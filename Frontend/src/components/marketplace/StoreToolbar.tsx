@@ -4,7 +4,7 @@
 // Sort and price live inline on desktop and in a bottom sheet on mobile.
 import { useState } from 'react';
 import { useTranslation } from 'next-i18next';
-import { ChevronDown, Search, SlidersHorizontal, X } from 'lucide-react';
+import { ChevronDown, Search, SlidersHorizontal, X, type LucideIcon } from 'lucide-react';
 
 export type SortOption = 'featured' | 'newest' | 'name_asc' | 'name_desc' | 'price_asc' | 'price_desc' | 'popularity';
 export const SORT_OPTIONS: SortOption[] = ['featured', 'newest', 'popularity', 'price_asc', 'price_desc', 'name_asc', 'name_desc'];
@@ -23,7 +23,7 @@ export const PRICE_FILTERS: PriceFilter[] = ['all', 'free', 'paid'];
 export interface CategoryChip {
   value: string;
   label: string;
-  emoji: string;
+  icon: LucideIcon;
   count: number;
 }
 
@@ -115,7 +115,7 @@ export default function StoreToolbar(p: StoreToolbarProps) {
         </button>
         {p.chips.map((chip) => (
           <button key={chip.value} type="button" onClick={() => p.onCategory(chip.value)} className={chipClass(p.activeCategory === chip.value)} aria-pressed={p.activeCategory === chip.value}>
-            <span aria-hidden>{chip.emoji}</span>
+            <chip.icon aria-hidden className="w-3.5 h-3.5" strokeWidth={1.75} />
             {chip.label}
             <span className="opacity-60">{chip.count}</span>
           </button>
