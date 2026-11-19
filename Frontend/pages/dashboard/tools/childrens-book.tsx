@@ -556,7 +556,7 @@ function ChildrensBookContent() {
                         className={`rounded-xl border-2 px-3 py-3 text-left transition ${form.pageCount === count ? 'border-purple-500 bg-purple-50 text-purple-800 shadow-sm' : 'border-gray-200 bg-white text-gray-700 hover:border-purple-300'}`}
                       >
                         <div className="text-lg font-bold">{t('pagesCount', { value: count })}</div>
-                        <div className="text-xs opacity-75">{t('priceGel', { amount: includedAccess ? 0 : count })}</div>
+                        <div className="text-xs opacity-75">{includedAccess ? t('priceFree') : t('priceGel', { amount: count })}</div>
                       </button>
                     ))}
                   </div>
@@ -694,7 +694,7 @@ function ChildrensBookContent() {
             </dl>
             <div className="mt-4 pt-4 border-t border-gray-100 flex items-baseline justify-between">
               <span className="text-sm font-semibold text-gray-700">{t('summaryPrice')}</span>
-              <span className="text-2xl font-black text-gray-900">{t('priceGel', { amount: includedAccess ? 0 : form.pageCount })}</span>
+              <span className="text-2xl font-black text-gray-900">{includedAccess ? t('priceFree') : t('priceGel', { amount: form.pageCount })}</span>
             </div>
             <p className="mt-2 text-xs text-gray-500">{t('summaryNote')}</p>
           </aside>

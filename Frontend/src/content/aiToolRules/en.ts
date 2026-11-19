@@ -14,8 +14,8 @@ const en: ToolRulesLocale = {
   },
   tools: {
     'childrens-book': {
-      accepts: ['Your child’s name, age and a short description of their look and interests', 'One optional photo: JPG, PNG or WebP, up to 8 MB', 'Book language: Georgian or English', 'Book length: 5, 10, 15 or 20 pages'],
-      limits: ['Price: 1 ₾ per page, paid after you approve the preview', 'One free revision after the preview', 'Audio narration and animated video are optional paid add-ons'],
+      accepts: ['Your child’s name, age and a short description of their look and interests', 'One optional photo: JPG, PNG or WebP, up to 8 MB', 'Book language: Georgian or English', 'Book length: 5 to 20 pages'],
+      limits: ['Price: 1 ₾ per page, paid after you approve the preview', 'Add-ons: narration +5 ₾, animated video +10 ₾', 'One free revision after the preview'],
       wontWork: ['HEIC, RAW or files over 8 MB — convert the photo to JPG first', 'Group photos or faces hidden by sunglasses, masks or heavy filters', 'Real celebrities or brand and cartoon characters as heroes', 'Other book languages or more than 20 pages'],
     },
     'english-tutor': {
@@ -25,7 +25,7 @@ const en: ToolRulesLocale = {
     },
     'smart-reader': {
       accepts: ['Text you paste or type into the reader', '11 languages: English, Georgian, German, Spanish, French, Ukrainian, Turkish, Armenian, Azerbaijani, Russian, Italian', 'Pronunciation check with your microphone in Chrome or Edge'],
-      limits: ['Every explanation, translation, summary or pronunciation check is one AI request'],
+      limits: ['Free for everyone, no sign-up needed', 'Up to 30 requests per 10 minutes and 200 per day from one device', 'Text up to 6,000 characters, phrases up to 200'],
       wontWork: ['Files, PDFs, e-books or web links — paste the text itself', 'DRM-protected e-books or copy-protected pages', 'Pronunciation check in browsers without speech recognition (Firefox, some iPhone browsers)'],
     },
     'educator-hub': {

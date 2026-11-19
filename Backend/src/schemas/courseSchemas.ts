@@ -3,8 +3,10 @@ import { isDigitalToolKey } from '../config/digitalTools';
 
 // AI tools this course includes for its enrolled, unfinished students
 // (Course.aiToolKeys — see services/learning/collegeAiAccessService.ts).
-const aiToolKeysField = z.array(z.string().refine(isDigitalToolKey, 'Unknown AI tool.')).max(20)
-  .transform(keys => Array.from(new Set(keys))).optional();
+// Keys that are no longer Digital Tools (e.g. the now-free smart-reader) are
+// dropped rather than rejected, so an old course still saves.
+const aiToolKeysField = z.array(z.string().max(60)).max(20)
+  .transform(keys => Array.from(new Set(keys.filter(isDigitalToolKey)))).optional();
 
 export const lessonSchema = z.object({
   title: z.string().min(3).max(200),

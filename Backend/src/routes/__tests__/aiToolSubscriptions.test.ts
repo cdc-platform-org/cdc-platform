@@ -46,7 +46,7 @@ test('monthly AI tools share the 29 GEL price; pay-per-use tools keep their own 
  const response = await api(null, '/api/digital-tools/catalog'); expect(response.status).toBe(200);
  const { data } = await response.json() as { data: { key: string; model: string; priceMinor: number; periodDays: number | null; trial: { days: number; cap: number } | null }[] };
  const monthly = data.filter(tool => tool.model === 'MONTHLY');
- expect(monthly.length).toBeGreaterThanOrEqual(9); expect(monthly.every(tool => tool.priceMinor === 2900 && tool.periodDays === 30)).toBe(true);
+ expect(monthly.length).toBeGreaterThanOrEqual(8); expect(monthly.every(tool => tool.priceMinor === 2900 && tool.periodDays === 30)).toBe(true);
  expect(data.find(tool => tool.key === 'childrens-book')).toMatchObject({ model: 'PER_BOOK', trial: { days: 3, cap: 3 } });
  // Every sold tool offers the 3-day trial (tools with their own model, e.g. course-mentor, are excluded).
  expect(data.filter(tool => tool.model).every(tool => tool.trial?.days === 3)).toBe(true);
@@ -64,7 +64,7 @@ test('repeated concurrent completion grants exactly one month to only the purcha
  const grants = await prisma.accessGrant.findMany({ where: { userId: user.id } }); expect(grants).toHaveLength(1);
  expect(grants[0].expiresAt!.getTime() - grants[0].startsAt!.getTime()).toBe(30 * 86400000);
  expect(await hasDigitalToolAccess(user.id, user.email, 'media-studio')).toBe(true);
- expect(await hasDigitalToolAccess(user.id, user.email, 'smart-reader')).toBe(false);
+ expect(await hasDigitalToolAccess(user.id, user.email, 'english-tutor')).toBe(false);
 });
 test('early renewal appends another month without losing existing paid days', async () => {
  const user = await buyer(); const first = await order(user); await applyBogPaymentResult(first.paymentId, 'completed', {});
@@ -99,16 +99,16 @@ test('learners of a course that includes the tool receive it without opening a p
 });
 test('a trial starts once, is capped, and ends in a paywall code instead of a dead end', async () => {
  const user = await buyer();
- const first = await api(user, '/api/digital-tools/smart-reader/trial', {}); expect(first.status).toBe(201);
- expect((await api(user, '/api/digital-tools/smart-reader/trial', {})).status).toBe(409);
- const access = await (await api(user, '/api/digital-tools/smart-reader/access')).json() as { data: { allowed: boolean; source: string; trial: { cap: number; remaining: number } } };
+ const first = await api(user, '/api/digital-tools/english-tutor/trial', {}); expect(first.status).toBe(201);
+ expect((await api(user, '/api/digital-tools/english-tutor/trial', {})).status).toBe(409);
+ const access = await (await api(user, '/api/digital-tools/english-tutor/access')).json() as { data: { allowed: boolean; source: string; trial: { cap: number; remaining: number } } };
  expect(access.data).toMatchObject({ allowed: true, source: 'TRIAL', trial: { cap: 30, remaining: 30 } });
- await prisma.aiToolTrial.updateMany({ where: { userId: user.id, toolKey: 'smart-reader' }, data: { usedUnits: 30 } });
- const locked = await (await api(user, '/api/digital-tools/smart-reader/access')).json() as { data: { allowed: boolean; lockedReason: string } };
+ await prisma.aiToolTrial.updateMany({ where: { userId: user.id, toolKey: 'english-tutor' }, data: { usedUnits: 30 } });
+ const locked = await (await api(user, '/api/digital-tools/english-tutor/access')).json() as { data: { allowed: boolean; lockedReason: string } };
  expect(locked.data).toMatchObject({ allowed: false, lockedReason: 'TRIAL_LIMIT_REACHED' });
  // Buying after the trial works and unlocks the tool.
- const { paymentId } = await order(user, 'smart-reader'); await applyBogPaymentResult(paymentId, 'completed', {});
- expect(await hasDigitalToolAccess(user.id, user.email, 'smart-reader')).toBe(true);
+ const { paymentId } = await order(user, 'english-tutor'); await applyBogPaymentResult(paymentId, 'completed', {});
+ expect(await hasDigitalToolAccess(user.id, user.email, 'english-tutor')).toBe(true);
 });
 test('a 100% promo code grants the 30-day period without a BOG order', async () => {
  const user = await buyer(); const code = `FREE${randomUUID().slice(0, 8).toUpperCase()}`;

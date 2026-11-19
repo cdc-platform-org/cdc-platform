@@ -14,8 +14,8 @@ const az: ToolRulesLocale = {
   },
   tools: {
     'childrens-book': {
-      accepts: ['Övladınızın adı, yaşı, görünüşü və maraqlarının qısa təsviri', 'İstəyə görə bir foto: JPG, PNG və ya WebP, 8 MB-a qədər', 'Kitabın dili: gürcü və ya ingilis', 'Həcm: 5, 10, 15 və ya 20 səhifə'],
-      limits: ['Qiymət: səhifəsi 1 ₾, önbaxışı təsdiqlədikdən sonra ödənilir', 'Önbaxışdan sonra bir pulsuz düzəliş', 'Səsləndirmə və animasiya videosu — istəyə görə ödənişli əlavələr'],
+      accepts: ['Övladınızın adı, yaşı, görünüşü və maraqlarının qısa təsviri', 'İstəyə görə bir foto: JPG, PNG və ya WebP, 8 MB-a qədər', 'Kitabın dili: gürcü və ya ingilis', 'Həcm: 5-dən 20 səhifəyə qədər'],
+      limits: ['Qiymət: səhifəsi 1 ₾, önbaxışı təsdiqlədikdən sonra ödənilir', 'Əlavələr: səsləndirmə +5 ₾, animasiya videosu +10 ₾', 'Önbaxışdan sonra bir pulsuz düzəliş'],
       wontWork: ['HEIC, RAW və ya 8 MB-dan böyük fayllar — əvvəlcə JPG-yə çevirin', 'Qrup fotoları və ya günəş eynəyi, maska, güclü filtrlə örtülmüş üz', 'Məşhurlar, brend və ya cizgi filmi personajları baş qəhrəman kimi', 'Başqa dillər və ya 20 səhifədən çox'],
     },
     'english-tutor': {
@@ -25,7 +25,7 @@ const az: ToolRulesLocale = {
     },
     'smart-reader': {
       accepts: ['Yapışdırdığınız və ya yazdığınız mətn', '11 dil: ingilis, gürcü, alman, ispan, fransız, ukrayna, türk, erməni, azərbaycan, rus, italyan', 'Chrome və ya Edge-də mikrofonla tələffüz yoxlaması'],
-      limits: ['Hər izah, tərcümə, xülasə və ya tələffüz yoxlaması bir süni intellekt sorğusudur'],
+      limits: ['Hamı üçün pulsuzdur, qeydiyyat tələb olunmur', 'Bir cihazdan 10 dəqiqədə 30, gündə 200 sorğu', 'Mətn 6 000 simvola, ifadə 200 simvola qədər'],
       wontWork: ['Fayl, PDF, elektron kitab və ya keçid — mətnin özünü yapışdırın', 'DRM ilə qorunan elektron kitablar və ya kopyalanmadan qorunan səhifələr', 'Nitq tanıması olmayan brauzerlərdə tələffüz yoxlaması (Firefox, bəzi iPhone brauzerləri)'],
     },
     'educator-hub': {

@@ -141,7 +141,7 @@ function ToolSection({ title, cards, manageLabel, learnMoreLabel, empty }: { tit
 // (/digital-tools/:key/access) so the chips here always match what the
 // tool page and its backend decide.
 const AI_TOOL_ORDER: AiToolKey[] = [
-  'childrens-book', 'english-tutor', 'smart-reader', 'educator-hub', 'chatbot-builder', 'ai-agents',
+  'childrens-book', 'english-tutor', 'educator-hub', 'chatbot-builder', 'ai-agents',
   'media-studio', 'design-studio', 'code-studio', 'proctoring', 'coloring-pages',
 ];
 

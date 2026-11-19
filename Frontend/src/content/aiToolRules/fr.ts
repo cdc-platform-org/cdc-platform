@@ -14,8 +14,8 @@ const fr: ToolRulesLocale = {
   },
   tools: {
     'childrens-book': {
-      accepts: ['Le prénom, l’âge et une courte description de l’apparence et des centres d’intérêt de votre enfant', 'Une photo facultative : JPG, PNG ou WebP, jusqu’à 8 Mo', 'Langue du livre : géorgien ou anglais', 'Longueur : 5, 10, 15 ou 20 pages'],
-      limits: ['Prix : 1 ₾ par page, payé après validation de l’aperçu', 'Une révision gratuite après l’aperçu', 'Narration audio et vidéo animée en option payante'],
+      accepts: ['Le prénom, l’âge et une courte description de l’apparence et des centres d’intérêt de votre enfant', 'Une photo facultative : JPG, PNG ou WebP, jusqu’à 8 Mo', 'Langue du livre : géorgien ou anglais', 'Longueur : de 5 à 20 pages'],
+      limits: ['Prix : 1 ₾ par page, payé après validation de l’aperçu', 'Options : narration +5 ₾, vidéo animée +10 ₾', 'Une révision gratuite après l’aperçu'],
       wontWork: ['HEIC, RAW ou fichiers de plus de 8 Mo : convertissez d’abord en JPG', 'Photos de groupe ou visages cachés par des lunettes de soleil, un masque ou des filtres', 'Célébrités ou personnages de marques et de dessins animés comme héros', 'Autres langues ou plus de 20 pages'],
     },
     'english-tutor': {
@@ -25,7 +25,7 @@ const fr: ToolRulesLocale = {
     },
     'smart-reader': {
       accepts: ['Le texte que vous collez ou saisissez', '11 langues : anglais, géorgien, allemand, espagnol, français, ukrainien, turc, arménien, azerbaïdjanais, russe, italien', 'Vérification de la prononciation au micro dans Chrome ou Edge'],
-      limits: ['Chaque explication, traduction, résumé ou vérification compte comme une requête IA'],
+      limits: ['Gratuit pour tous, sans inscription', 'Jusqu’à 30 requêtes par 10 minutes et 200 par jour par appareil', 'Texte jusqu’à 6 000 caractères, expressions jusqu’à 200'],
       wontWork: ['Fichiers, PDF, livres numériques ou liens : collez le texte lui-même', 'Livres numériques protégés par DRM ou pages protégées contre la copie', 'Vérification de la prononciation dans les navigateurs sans reconnaissance vocale (Firefox, certains navigateurs iPhone)'],
     },
     'educator-hub': {

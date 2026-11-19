@@ -14,8 +14,8 @@ const de: ToolRulesLocale = {
   },
   tools: {
     'childrens-book': {
-      accepts: ['Name, Alter und eine kurze Beschreibung von Aussehen und Interessen Ihres Kindes', 'Optional ein Foto: JPG, PNG oder WebP, bis 8 MB', 'Buchsprache: Georgisch oder Englisch', 'Umfang: 5, 10, 15 oder 20 Seiten'],
-      limits: ['Preis: 1 ₾ pro Seite, bezahlt nach Freigabe der Vorschau', 'Eine kostenlose Überarbeitung nach der Vorschau', 'Vertonung und Animationsvideo sind optionale kostenpflichtige Extras'],
+      accepts: ['Name, Alter und eine kurze Beschreibung von Aussehen und Interessen Ihres Kindes', 'Optional ein Foto: JPG, PNG oder WebP, bis 8 MB', 'Buchsprache: Georgisch oder Englisch', 'Umfang: 5 bis 20 Seiten'],
+      limits: ['Preis: 1 ₾ pro Seite, bezahlt nach Freigabe der Vorschau', 'Extras: Vertonung +5 ₾, Animationsvideo +10 ₾', 'Eine kostenlose Überarbeitung nach der Vorschau'],
       wontWork: ['HEIC, RAW oder Dateien über 8 MB – zuerst in JPG umwandeln', 'Gruppenfotos oder Gesichter hinter Sonnenbrille, Maske oder starken Filtern', 'Prominente, Marken- oder Zeichentrickfiguren als Helden', 'Andere Buchsprachen oder mehr als 20 Seiten'],
     },
     'english-tutor': {
@@ -25,7 +25,7 @@ const de: ToolRulesLocale = {
     },
     'smart-reader': {
       accepts: ['Text, den Sie einfügen oder eintippen', '11 Sprachen: Englisch, Georgisch, Deutsch, Spanisch, Französisch, Ukrainisch, Türkisch, Armenisch, Aserbaidschanisch, Russisch, Italienisch', 'Ausspracheprüfung per Mikrofon in Chrome oder Edge'],
-      limits: ['Jede Erklärung, Übersetzung, Zusammenfassung oder Ausspracheprüfung ist eine KI-Anfrage'],
+      limits: ['Kostenlos für alle, ohne Anmeldung', 'Bis zu 30 Anfragen pro 10 Minuten und 200 pro Tag je Gerät', 'Text bis 6.000 Zeichen, Wendungen bis 200'],
       wontWork: ['Dateien, PDFs, E-Books oder Weblinks – fügen Sie den Text selbst ein', 'DRM-geschützte E-Books oder kopiergeschützte Seiten', 'Ausspracheprüfung in Browsern ohne Spracherkennung (Firefox, manche iPhone-Browser)'],
     },
     'educator-hub': {

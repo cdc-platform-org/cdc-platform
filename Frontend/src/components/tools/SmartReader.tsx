@@ -300,7 +300,7 @@ export const SmartReader: React.FC = () => {
           </label>
         </div>
 
-        <ToolUsageRules toolKey="smart-reader" variant="compact" className="mb-3" />
+        <ToolUsageRules toolKey="smart-reader" variant="compact" className="mb-3" dark />
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}

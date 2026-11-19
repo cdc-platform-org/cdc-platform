@@ -95,6 +95,7 @@ const dict = {
     proLocked: 'ეს დონე ხელმისაწვდომია მხოლოდ PRO გეგმაზე.',
     dailyLimit: (used: number, limit: number) => `დღეს გამოყენებულია ${used}/${limit} უფასო გაკვეთილი.`,
     unlimited: 'შეუზღუდავი გაკვეთილები (PRO)',
+    trialRemaining: (left: number, cap: number) => `საცდელი პერიოდი: დარჩა ${left} AI მოთხოვნა ${cap}-დან (გაკვეთილი, შემოწმება, დიალოგი).`,
     upgrade: 'გადადით PRO-ზე',
     submit: 'შემოწმება',
     submitting: 'იგზავნება…',
@@ -152,6 +153,7 @@ const dict = {
     proLocked: 'This level is available on the Pro plan only.',
     dailyLimit: (used: number, limit: number) => `${used}/${limit} free lessons used today.`,
     unlimited: 'Unlimited lessons (PRO)',
+    trialRemaining: (left: number, cap: number) => `Free trial: ${left} of ${cap} AI requests left (lessons, checks, dialogue).`,
     upgrade: 'Upgrade to PRO',
     submit: 'Check Answers',
     submitting: 'Submitting…',
@@ -438,7 +440,8 @@ export default function EnglishTutorPanel({ lang }: EnglishTutorPanelProps) {
           </h2>
           {tutorState && (
             <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              {isPro || tutorState.dailyGenerationLimit === null ? t.unlimited : t.dailyLimit(tutorState.dailyGenerationUsed, tutorState.dailyGenerationLimit)}
+              {/* On the 3-day trial the real limit is the trial cap, not "unlimited". */}
+              {tutorState.trial?.state === 'ACTIVE' && tutorState.trial.cap ? t.trialRemaining(tutorState.trial.remaining, tutorState.trial.cap) : isPro || tutorState.dailyGenerationLimit === null ? t.unlimited : t.dailyLimit(tutorState.dailyGenerationUsed, tutorState.dailyGenerationLimit as number)}
             </div>
           )}
         </div>
