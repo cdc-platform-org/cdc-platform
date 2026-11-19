@@ -1,3 +1,4 @@
+import ToolUsageRules from '../../../src/components/tools/ToolUsageRules';
 import DigitalToolAccessGate from '../../../src/components/tools/DigitalToolAccessGate';
 import { useRouter } from 'next/router';
 import ToolGuideButton from '../../../src/components/tools/ToolGuideButton';
@@ -56,6 +57,7 @@ function ProctoredExamContent() {
         <title>{`${t.title} | CDC Platform`}</title>
       </Head>
       <ToolPageHeader icon={ShieldCheck} accent="cyan" title={t.title} subtitle={t.subtitle} actions={<ToolGuideButton guide="exam" />} />
+      <ToolUsageRules toolKey="proctoring" variant="compact" className="mb-6" />
       <ToolMediaBanner slug="proctoring" alt={t.title} />
       <ExamProctoringTab lang={lang} />
     </ToolShell>

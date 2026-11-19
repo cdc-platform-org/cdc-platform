@@ -120,6 +120,11 @@ export interface ToolCatalogEntry {
   // link it is shown instead of the cover photo, on the /tools card and at
   // the top of the tool's own page (ToolMediaBanner).
   videoUrl?: string;
+  // "How to use" video for an AI tool (https YouTube / Vimeo / Bunny Stream
+  // link). Shown as a "Watch video instruction" button on the tool's paywall
+  // and next to its input (ToolUsageRules); hidden when empty. Validated as
+  // https by the admin CMS route (Backend routes/admin/adminCms.ts).
+  instructionVideoUrl?: string;
   // Store flag (BESTSELLER | POPULAR | RECOMMENDED | NEW, see
   // src/data/productCategories.ts): flagged tools are listed first in the
   // Digital Store's AI tools section and get a badge. Empty = none.

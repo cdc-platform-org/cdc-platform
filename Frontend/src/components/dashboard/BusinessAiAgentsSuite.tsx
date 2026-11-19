@@ -1,3 +1,4 @@
+import ToolUsageRules from '../tools/ToolUsageRules';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Lock, Clock, FileText, TrendingUp, MessageCircle } from 'lucide-react';
@@ -206,6 +207,7 @@ export default function BusinessAiAgentsSuite({ lang }: { lang: SupportedLocale 
         )}
       </div>
 
+      <ToolUsageRules toolKey="ai-agents" variant="compact" className="mb-4" />
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <AiToolCard
           tool="content"

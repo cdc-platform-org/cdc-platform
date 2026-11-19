@@ -1,0 +1,74 @@
+import type { ToolRulesLocale } from './types';
+
+const es: ToolRulesLocale = {
+  ui: {
+    title: 'Normas y modo de uso',
+    accepts: 'Qué funciona',
+    limits: 'Límites',
+    wontWork: 'Qué no funciona',
+    showRules: 'Qué funciona y qué no',
+    hideRules: 'Ocultar normas',
+    watchVideo: 'Ver vídeo de instrucciones',
+    closeVideo: 'Cerrar vídeo',
+    trialLine: (days, amount) => (amount ? `Prueba gratuita: ${days} días, hasta ${amount}` : `Prueba gratuita: ${days} días`),
+  },
+  tools: {
+    'childrens-book': {
+      accepts: ['Nombre, edad y una breve descripción del aspecto y los intereses de tu hijo', 'Una foto opcional: JPG, PNG o WebP, hasta 8 MB', 'Idioma del libro: georgiano o inglés', 'Extensión: 5, 10, 15 o 20 páginas'],
+      limits: ['Precio: 1 ₾ por página, se paga tras aprobar la vista previa', 'Una revisión gratuita después de la vista previa', 'La narración y el vídeo animado son extras de pago opcionales'],
+      wontWork: ['HEIC, RAW o archivos de más de 8 MB: conviértelos antes a JPG', 'Fotos de grupo o caras tapadas por gafas de sol, mascarilla o filtros fuertes', 'Famosos o personajes de marcas y dibujos animados como protagonistas', 'Otros idiomas o más de 20 páginas'],
+    },
+    'english-tutor': {
+      accepts: ['Tu lengua materna y tu nivel actual (A1–C2)', 'Un tema de lección opcional, hasta 200 caracteres', 'Respuestas en el diálogo, hasta 2.000 caracteres cada una'],
+      limits: ['Un diálogo guarda los últimos 40 turnos', 'Cada lección, corrección y respuesta del diálogo es una consulta de IA'],
+      wontWork: ['Aprender idiomas distintos del inglés', 'Un certificado oficial: los niveles son solo de práctica', 'Subir audios o documentos para corregir'],
+    },
+    'smart-reader': {
+      accepts: ['Texto que pegues o escribas', '11 idiomas: inglés, georgiano, alemán, español, francés, ucraniano, turco, armenio, azerí, ruso e italiano', 'Comprobación de pronunciación con micrófono en Chrome o Edge'],
+      limits: ['Cada explicación, traducción, resumen o comprobación de pronunciación es una consulta de IA'],
+      wontWork: ['Archivos, PDF, libros electrónicos o enlaces: pega el texto', 'Libros con DRM o páginas protegidas contra copia', 'Comprobar la pronunciación en navegadores sin reconocimiento de voz (Firefox, algunos de iPhone)'],
+    },
+    'educator-hub': {
+      accepts: ['Fuente del examen: JPG, PNG, WebP o PDF hasta 15 MB, o texto pegado hasta 12.000 caracteres', 'Foto de deberes: JPG, PNG o WebP hasta 10 MB, o texto hasta 20.000 caracteres', 'Hasta 30 preguntas por examen, clases de 5–180 minutos', 'Resultado en georgiano o inglés'],
+      limits: ['Plan de pago: hasta 300 generaciones y 50 correcciones al mes', '20 generaciones cada 10 minutos', 'Solo una sesión activa a la vez'],
+      wontWork: ['Archivos Word, PowerPoint o HEIC: guárdalos antes como PDF o JPG', 'Letra ilegible en la foto', 'Notas finales sin tu revisión: la corrección de la IA es un borrador para el docente'],
+    },
+    'ai-agents': {
+      accepts: ['Una descripción de la tarea de 3 a 2.000 caracteres', 'Tres agentes: redactor, analista y asistente de negocio', 'Respuestas en georgiano o inglés'],
+      limits: ['20 consultas cada 5 minutos'],
+      wontWork: ['Subir archivos u hojas de cálculo: pega las cifras en la tarea', 'Datos en tiempo real de internet o del mercado: los agentes no navegan', 'Decisiones legales o financieras sin revisión de un especialista'],
+    },
+    'chatbot-builder': {
+      accepts: ['Archivos de conocimiento: PDF, DOCX, MD o TXT, hasta 20 MB cada uno', 'Preguntas y respuestas e instrucciones de 10–4.000 caracteres', 'Hasta 20 dominios web donde puede aparecer el chat'],
+      limits: ['1 chatbot activo por cuenta', 'Hasta 2.000 respuestas al mes', 'Cada visitante puede enviar 30 mensajes cada 5 minutos'],
+      wontWork: ['PDF escaneados sin texto seleccionable', 'Archivos de Excel o PowerPoint', 'Leer tu web automáticamente: añade el contenido como archivos o preguntas', 'Webs que no están en tu lista de dominios'],
+    },
+    'media-studio': {
+      accepts: ['Audio o vídeo: MP4, MOV, WEBM, MP3, WAV, M4A hasta 300 MB', 'Enlaces públicos de YouTube (youtube.com/watch, /shorts, youtu.be)', 'Texto a traducir hasta 2.000 caracteres; texto para locución hasta 8.000'],
+      limits: ['Cada transcripción, traducción o locución es una generación'],
+      wontWork: ['Vídeos de YouTube privados, solo para miembros o con restricción de edad', 'Enlaces de otras webs (Facebook, Instagram, TikTok, Google Drive): descarga y sube el archivo', 'Contenido con DRM como Netflix o cursos de pago'],
+    },
+    'design-studio': {
+      accepts: ['Imágenes de tu ordenador, editadas en el navegador', 'Dibujo vectorial con exportación', 'Preguntas al mentor de hasta 2.000 caracteres, en 9 idiomas'],
+      limits: ['Cada respuesta del mentor de IA es una consulta', 'Los archivos se quedan en tu navegador: guarda antes de cerrar la pestaña'],
+      wontWork: ['Pedir al mentor que edite la imagen: él explica, tú editas', 'Archivos de impresión muy grandes pueden ir lentos', 'Fuentes que no están instaladas en tu ordenador'],
+    },
+    'code-studio': {
+      accepts: ['HTML, CSS y JavaScript con vista previa en vivo', 'SQL sobre las tablas de ejemplo students, courses y orders: SELECT con WHERE, ORDER BY y LIMIT, e INSERT'],
+      limits: ['Todo se ejecuta en tu navegador; no se guarda nada en el servidor'],
+      wontWork: ['JOIN, CREATE TABLE o conectar una base de datos real', 'Código de servidor (Node.js, PHP, Python) o paquetes npm', 'Llamadas a API externas que bloquea el navegador'],
+    },
+    proctoring: {
+      accepts: ['Tema del examen (3–500 caracteres) y 1–50 preguntas de opción múltiple', 'Material: PDF, DOCX, MD o TXT hasta 20 MB; fotos de páginas hasta 15 MB', 'Vídeo o audio hasta 300 MB, o un enlace público de YouTube'],
+      limits: ['Cada examen nuevo o repetición cuenta como un examen', 'Los candidatos necesitan un ordenador con cámara, micrófono y navegador actual'],
+      wontWork: ['Vídeos de YouTube privados o con restricción de edad', 'PDF escaneados sin texto seleccionable: sube fotos de las páginas', 'Candidatos que bloquean la cámara: la sesión queda marcada'],
+    },
+    'coloring-pages': {
+      accepts: ['Un tema de 2–200 caracteres, en cualquier idioma', 'Páginas en blanco y negro listas para imprimir en A4'],
+      limits: ['1 página gratis y después paquetes de créditos; los créditos no caducan', 'Hasta 20 páginas por hora, un dibujo a la vez'],
+      wontWork: ['Contenido +18, odio, violencia, armas o drogas', 'Personas reales o personajes de marcas y dibujos animados', 'Imágenes en color: la herramienta solo dibuja contornos'],
+    },
+  },
+};
+
+export default es;
