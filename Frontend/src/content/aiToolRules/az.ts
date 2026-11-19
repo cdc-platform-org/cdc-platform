@@ -25,7 +25,7 @@ const az: ToolRulesLocale = {
     },
     'smart-reader': {
       accepts: ['Yapışdırdığınız və ya yazdığınız mətn', '11 dil: ingilis, gürcü, alman, ispan, fransız, ukrayna, türk, erməni, azərbaycan, rus, italyan', 'Chrome və ya Edge-də mikrofonla tələffüz yoxlaması'],
-      limits: ['Hər izah, tərcümə, xülasə və ya tələffüz yoxlaması bir süni intellekt sorğusudur'],
+      limits: ['Hamı üçün pulsuzdur, qeydiyyat tələb olunmur', 'Bir cihazdan 10 dəqiqədə 30, gündə 200 sorğu', 'Mətn 6 000 simvola, ifadə 200 simvola qədər'],
       wontWork: ['Fayl, PDF, elektron kitab və ya keçid — mətnin özünü yapışdırın', 'DRM ilə qorunan elektron kitablar və ya kopyalanmadan qorunan səhifələr', 'Nitq tanıması olmayan brauzerlərdə tələffüz yoxlaması (Firefox, bəzi iPhone brauzerləri)'],
     },
     'educator-hub': {

@@ -58,13 +58,16 @@ function useTrialRule(toolKey: string): AiToolCatalogEntry['trial'] {
   return trial;
 }
 
-function RuleList({ items, tone }: { items: string[]; tone: 'ok' | 'limit' | 'no' }) {
+function RuleList({ items, tone, dark = false }: { items: string[]; tone: 'ok' | 'limit' | 'no'; dark?: boolean }) {
   const Icon = tone === 'ok' ? CheckCircle2 : tone === 'no' ? XCircle : Gauge;
-  const color = tone === 'ok' ? 'text-emerald-600 dark:text-emerald-400' : tone === 'no' ? 'text-red-600 dark:text-red-400' : 'text-amber-600 dark:text-amber-400';
+  // Literal class names so Tailwind keeps them; `dark` = always-dark panel.
+  const color = dark
+    ? (tone === 'ok' ? 'text-emerald-400' : tone === 'no' ? 'text-red-400' : 'text-amber-400')
+    : (tone === 'ok' ? 'text-emerald-600 dark:text-emerald-400' : tone === 'no' ? 'text-red-600 dark:text-red-400' : 'text-amber-600 dark:text-amber-400');
   return (
     <ul className="grid gap-1.5">
       {items.map(item => (
-        <li key={item} className="flex items-start gap-2 text-sm text-cdc-ink leading-snug">
+        <li key={item} className={`flex items-start gap-2 text-sm leading-snug ${dark ? 'text-slate-200' : 'text-cdc-ink'}`}>
           <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${color}`} aria-hidden />{item}
         </li>
       ))}
@@ -72,7 +75,8 @@ function RuleList({ items, tone }: { items: string[]; tone: 'ok' | 'limit' | 'no
   );
 }
 
-export default function ToolUsageRules({ toolKey, variant = 'full', className = '' }: { toolKey: string; variant?: 'full' | 'compact'; className?: string }) {
+/** `dark`: the box sits inside an always-dark panel (homepage Smart Reader). */
+export default function ToolUsageRules({ toolKey, variant = 'full', className = '', dark = false }: { toolKey: string; variant?: 'full' | 'compact'; className?: string; dark?: boolean }) {
   const router = useRouter();
   const rules = useToolRules(router.locale);
   const copy = useAiToolsCopy(router.locale);
@@ -95,18 +99,18 @@ export default function ToolUsageRules({ toolKey, variant = 'full', className = 
   const player = video && showVideo && <div className="mt-3 max-w-2xl"><VideoEmbed url={video} title={t.watchVideo} /></div>;
   const lists = set && (
     <div className="grid gap-4 md:grid-cols-3">
-      <div><p className="mb-2 text-xs font-black uppercase tracking-wider text-cdc-muted">{t.accepts}</p><RuleList items={set.accepts} tone="ok" /></div>
-      <div><p className="mb-2 text-xs font-black uppercase tracking-wider text-cdc-muted">{t.limits}</p><RuleList items={limits} tone="limit" /></div>
-      <div><p className="mb-2 text-xs font-black uppercase tracking-wider text-cdc-muted">{t.wontWork}</p><RuleList items={set.wontWork} tone="no" /></div>
+      <div><p className={`mb-2 text-xs font-black uppercase tracking-wider ${dark ? 'text-slate-400' : 'text-cdc-muted'}`}>{t.accepts}</p><RuleList items={set.accepts} tone="ok" dark={dark} /></div>
+      <div><p className={`mb-2 text-xs font-black uppercase tracking-wider ${dark ? 'text-slate-400' : 'text-cdc-muted'}`}>{t.limits}</p><RuleList items={limits} tone="limit" dark={dark} /></div>
+      <div><p className={`mb-2 text-xs font-black uppercase tracking-wider ${dark ? 'text-slate-400' : 'text-cdc-muted'}`}>{t.wontWork}</p><RuleList items={set.wontWork} tone="no" dark={dark} /></div>
     </div>
   );
 
   if (variant === 'compact') {
     return (
-      <div className={`rounded-xl border border-cdc-border bg-cdc-bg/60 px-3 py-2 no-print ${className}`} data-testid={`tool-rules-compact-${toolKey}`}>
+      <div className={`rounded-xl border px-3 py-2 no-print ${dark ? 'border-white/10 bg-white/5 text-slate-100' : 'border-cdc-border bg-cdc-bg/60'} ${className}`} data-testid={`tool-rules-compact-${toolKey}`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           {set ? (
-            <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open} className="inline-flex items-center gap-1.5 text-xs font-bold text-cdc-ink">
+            <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open} className={`inline-flex items-center gap-1.5 text-xs font-bold ${dark ? 'text-slate-100' : 'text-cdc-ink'}`}>
               <Info className="w-4 h-4 text-cdc-primary-ink" aria-hidden />{open ? t.hideRules : t.showRules}
               <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
             </button>

@@ -25,7 +25,7 @@ const fr: ToolRulesLocale = {
     },
     'smart-reader': {
       accepts: ['Le texte que vous collez ou saisissez', '11 langues : anglais, géorgien, allemand, espagnol, français, ukrainien, turc, arménien, azerbaïdjanais, russe, italien', 'Vérification de la prononciation au micro dans Chrome ou Edge'],
-      limits: ['Chaque explication, traduction, résumé ou vérification compte comme une requête IA'],
+      limits: ['Gratuit pour tous, sans inscription', 'Jusqu’à 30 requêtes par 10 minutes et 200 par jour par appareil', 'Texte jusqu’à 6 000 caractères, expressions jusqu’à 200'],
       wontWork: ['Fichiers, PDF, livres numériques ou liens : collez le texte lui-même', 'Livres numériques protégés par DRM ou pages protégées contre la copie', 'Vérification de la prononciation dans les navigateurs sans reconnaissance vocale (Firefox, certains navigateurs iPhone)'],
     },
     'educator-hub': {

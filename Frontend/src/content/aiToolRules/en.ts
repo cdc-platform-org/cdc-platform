@@ -25,7 +25,7 @@ const en: ToolRulesLocale = {
     },
     'smart-reader': {
       accepts: ['Text you paste or type into the reader', '11 languages: English, Georgian, German, Spanish, French, Ukrainian, Turkish, Armenian, Azerbaijani, Russian, Italian', 'Pronunciation check with your microphone in Chrome or Edge'],
-      limits: ['Every explanation, translation, summary or pronunciation check is one AI request'],
+      limits: ['Free for everyone, no sign-up needed', 'Up to 30 requests per 10 minutes and 200 per day from one device', 'Text up to 6,000 characters, phrases up to 200'],
       wontWork: ['Files, PDFs, e-books or web links — paste the text itself', 'DRM-protected e-books or copy-protected pages', 'Pronunciation check in browsers without speech recognition (Firefox, some iPhone browsers)'],
     },
     'educator-hub': {

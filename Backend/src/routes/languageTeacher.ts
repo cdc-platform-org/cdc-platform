@@ -6,9 +6,8 @@
  *   POST /analyze-pronunciation
  *   POST /summarize
  */
-import { authenticate, requireApproved } from '../middleware/auth';
-import { requireDigitalToolAccess } from '../services/marketplace/digitalToolAccessService';
-import { Router, Request, Response } from 'express';
+import { Router, Request, Response, NextFunction } from 'express';
+import { rateLimit } from '../middleware/rateLimit';
 import { body, validationResult } from 'express-validator';
 import { callTextModel, callTextModelPlain, AiAgentError } from '../services/ai/aiAgentService';
 
@@ -22,8 +21,22 @@ import { callTextModel, callTextModelPlain, AiAgentError } from '../services/ai/
 // ============================================================
 
 const router = Router();
-// Every route here is one paid AI call, so each spends one trial request.
-router.use(authenticate, requireApproved, requireDigitalToolAccess('smart-reader', { meter: 1 }));
+// The Smart Reader is FREE for everyone, guests included (homepage section):
+// no login, no trial, no purchase. The browser does speech; only these small
+// text calls reach the AI, so they are capped per IP instead — a burst limit
+// and a daily limit — and inputs are size-limited.
+const burstLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 30, message: 'Too many requests. Please wait a few minutes.' });
+const dailyLimit = rateLimit({ windowMs: 24 * 60 * 60 * 1000, max: 200, message: 'Daily limit reached. Please come back tomorrow.' });
+export const SMART_READER_LIMITS = { textChars: 6000, phraseChars: 200 };
+function limitInputSize(req: Request, res: Response, next: NextFunction) {
+  const body = req.body ?? {};
+  const tooLong = (value: unknown, max: number) => typeof value === 'string' && value.length > max;
+  if (tooLong(body.text, SMART_READER_LIMITS.textChars) || tooLong(body.referenceText, SMART_READER_LIMITS.textChars) || tooLong(body.transcribedText, SMART_READER_LIMITS.textChars) || tooLong(body.targetPhrase, SMART_READER_LIMITS.phraseChars)) {
+    return res.status(413).json({ message: 'Text is too long.' });
+  }
+  next();
+}
+router.use(burstLimit, dailyLimit, limitInputSize);
 
 function respondAiError(res: Response, err: unknown) {
   if (err instanceof AiAgentError) return res.status(err.status).json({ message: err.message });

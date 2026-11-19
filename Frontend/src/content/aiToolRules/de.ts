@@ -25,7 +25,7 @@ const de: ToolRulesLocale = {
     },
     'smart-reader': {
       accepts: ['Text, den Sie einfügen oder eintippen', '11 Sprachen: Englisch, Georgisch, Deutsch, Spanisch, Französisch, Ukrainisch, Türkisch, Armenisch, Aserbaidschanisch, Russisch, Italienisch', 'Ausspracheprüfung per Mikrofon in Chrome oder Edge'],
-      limits: ['Jede Erklärung, Übersetzung, Zusammenfassung oder Ausspracheprüfung ist eine KI-Anfrage'],
+      limits: ['Kostenlos für alle, ohne Anmeldung', 'Bis zu 30 Anfragen pro 10 Minuten und 200 pro Tag je Gerät', 'Text bis 6.000 Zeichen, Wendungen bis 200'],
       wontWork: ['Dateien, PDFs, E-Books oder Weblinks – fügen Sie den Text selbst ein', 'DRM-geschützte E-Books oder kopiergeschützte Seiten', 'Ausspracheprüfung in Browsern ohne Spracherkennung (Firefox, manche iPhone-Browser)'],
     },
     'educator-hub': {

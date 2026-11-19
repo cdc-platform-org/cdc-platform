@@ -25,7 +25,7 @@ const tr: ToolRulesLocale = {
     },
     'smart-reader': {
       accepts: ['Yapıştırdığınız veya yazdığınız metin', '11 dil: İngilizce, Gürcüce, Almanca, İspanyolca, Fransızca, Ukraynaca, Türkçe, Ermenice, Azerbaycanca, Rusça, İtalyanca', 'Chrome veya Edge’de mikrofonla telaffuz kontrolü'],
-      limits: ['Her açıklama, çeviri, özet veya telaffuz kontrolü bir yapay zekâ isteğidir'],
+      limits: ['Herkes için ücretsiz, kayıt gerekmez', 'Bir cihazdan 10 dakikada 30, günde 200 istek', 'Metin en fazla 6.000, ifade en fazla 200 karakter'],
       wontWork: ['Dosya, PDF, e-kitap veya bağlantı — metnin kendisini yapıştırın', 'DRM korumalı e-kitaplar veya kopyalamaya karşı korumalı sayfalar', 'Ses tanıma olmayan tarayıcılarda telaffuz kontrolü (Firefox, bazı iPhone tarayıcıları)'],
     },
     'educator-hub': {

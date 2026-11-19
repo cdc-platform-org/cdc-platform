@@ -20,7 +20,6 @@ export const DIGITAL_TOOLS: readonly DigitalToolDefinition[] = [
   { key: 'code-studio', label: 'Code & SQL Studio', linkedProductId: null },
   { key: 'english-tutor', label: 'AI English Tutor', linkedProductId: null },
   { key: 'proctoring', label: 'AI Exam Proctoring', linkedProductId: null },
-  { key: 'smart-reader', label: 'AI Smart Reader', linkedProductId: null },
   { key: 'ai-agents', label: 'AI Agents', linkedProductId: null },
   { key: 'childrens-book', label: 'AI Books', linkedProductId: null },
   { key: 'coloring-pages', label: 'AI Coloring Pages', linkedProductId: null },
@@ -31,6 +30,10 @@ export const DIGITAL_TOOLS: readonly DigitalToolDefinition[] = [
   { key: 'media-studio', label: 'Media Studio', linkedProductId: null },
   { key: 'chatbot-builder', label: 'AI Chatbot Builder', linkedProductId: null },
 ];
+
+// The AI Smart Reader is free for everyone (routes/languageTeacher.ts), so it is
+// not a Digital Tool: no access check, no trial, not sold.
+export const FREE_PUBLIC_TOOLS = ['smart-reader'] as const;
 
 const DIGITAL_TOOL_KEYS = new Set(DIGITAL_TOOLS.map((tool) => tool.key));
 

@@ -19,7 +19,6 @@ export interface AiToolTrialRule {
 export const AI_TOOL_TRIAL_RULES: Record<string, AiToolTrialRule> = {
   'childrens-book': { cap: 3, unit: 'book' },
   'english-tutor': { cap: 30, unit: 'request' },
-  'smart-reader': { cap: 30, unit: 'request' },
   'educator-hub': { cap: 15, unit: 'generation' },
   'ai-agents': { cap: 30, unit: 'request' },
   'chatbot-builder': { cap: 100, unit: 'message' },

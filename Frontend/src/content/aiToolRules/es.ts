@@ -25,7 +25,7 @@ const es: ToolRulesLocale = {
     },
     'smart-reader': {
       accepts: ['Texto que pegues o escribas', '11 idiomas: inglés, georgiano, alemán, español, francés, ucraniano, turco, armenio, azerí, ruso e italiano', 'Comprobación de pronunciación con micrófono en Chrome o Edge'],
-      limits: ['Cada explicación, traducción, resumen o comprobación de pronunciación es una consulta de IA'],
+      limits: ['Gratis para todos, sin registro', 'Hasta 30 consultas cada 10 minutos y 200 al día por dispositivo', 'Texto de hasta 6.000 caracteres, frases de hasta 200'],
       wontWork: ['Archivos, PDF, libros electrónicos o enlaces: pega el texto', 'Libros con DRM o páginas protegidas contra copia', 'Comprobar la pronunciación en navegadores sin reconocimiento de voz (Firefox, algunos de iPhone)'],
     },
     'educator-hub': {
