@@ -270,5 +270,22 @@
   "essayFlag_OFF_TOPIC": "Fuera de tema",
   "essayFlag_NO_EVIDENCE": "Sin ejemplos ni citas",
   "essayFlag_WRONG_WORK": "Escribe sobre otra obra",
-  "essayFlag_ILLEGIBLE": "Difícil de leer"
+  "essayFlag_ILLEGIBLE": "Difícil de leer",
+  "hubHome": "Inicio",
+  "hubHomeTitle": "¿Qué necesitas hoy?",
+  "hubHomeSubtitle": "Elige una herramienta: cada resultado se puede editar, imprimir o descargar en Word.",
+  "navGroupCreate": "Crear",
+  "navGroupAssess": "Evaluar",
+  "navGroupAdapt": "Adaptar",
+  "navScrollLeft": "Anterior",
+  "navScrollRight": "Siguiente",
+  "moduleDesc_lessonPlan": "Con la estructura del currículo: objetivos, activación, desarrollo, reflexión.",
+  "moduleDesc_test": "Examen con solucionario, incluso desde tu libro; enlace de cuestionario en línea.",
+  "moduleDesc_essays": "Redacción, tarea de elección, comparativa o argumentativa con rúbrica y evaluación.",
+  "moduleDesc_bureaucracy": "Memoria, autoevaluación, plan de club, solicitud de proyecto.",
+  "moduleDesc_parentReports": "Carta a las familias: felicitación, rendimiento, conducta, asistencia.",
+  "moduleDesc_certificates": "Diplomas y certificados para el alumnado.",
+  "moduleDesc_grading": "Corrige deberes desde texto o foto, con nota y comentarios.",
+  "moduleDesc_rubric": "Rúbrica para cualquier tarea, con tu escala.",
+  "moduleDesc_sen": "Tareas en tres niveles y adaptaciones NEE."
 }

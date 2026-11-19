@@ -46,7 +46,8 @@ import {
   ParentLetterPurpose,
   educatorLanguageFor,
 } from '../../../src/services/educatorHubService';
-import ToolShell, { ToolTabs } from '../../../src/components/tools/ToolShell';
+import ToolShell from '../../../src/components/tools/ToolShell';
+import { EducatorHubSidebar, EducatorHubChips, HubHome } from '../../../src/components/tools/educatorHub/EducatorHubNav';
 import EducatorHubHeader from '../../../src/components/tools/educatorHub/EducatorHubHeader';
 import TestGeneratorTab from '../../../src/components/tools/educatorHub/TestGeneratorTab';
 import RubricTab from '../../../src/components/tools/educatorHub/RubricTab';
@@ -76,7 +77,17 @@ function EducatorHubContent() {
   const [stateError, setStateError] = useState(false);
   const [trialStarting, setTrialStarting] = useState(false);
   const [trialError, setTrialError] = useState<string | null>(null);
-  const [tab, setTab] = useState<TabId>('test');
+  // 'home' = start view with a card per module. ?tab=<id> deep-links a module.
+  const [tab, setTabState] = useState<TabId>('home');
+  useEffect(() => {
+    const q = router.query.tab;
+    if (typeof q === 'string' && (q === 'home' || REAL_TABS.some(r => r.id === q))) setTabState(q as TabId);
+  }, [router.query.tab]);
+  const setTab = (next: TabId) => {
+    setTabState(next);
+    router.replace({ pathname: router.pathname, query: next === 'home' ? {} : { tab: next } }, undefined, { shallow: true, scroll: false });
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const refreshState = () =>
     getEducatorHubState()
@@ -413,12 +424,11 @@ function EducatorHubContent() {
         />
 
         <ToolUsageRules toolKey="educator-hub" variant="compact" className="mb-4" />
-        <ToolTabs
-          ariaLabel={t('pageTitle')}
-          tabs={REAL_TABS.map(({ id, icon }) => ({ key: id, icon, label: t(TAB_LABEL_KEY[id].key, TAB_LABEL_KEY[id].fallback) }))}
-          active={tab}
-          onChange={setTab}
-        />
+        <EducatorHubChips t={t} active={tab} onChange={setTab} />
+        <div className="lg:grid lg:grid-cols-[250px_minmax(0,1fr)] lg:gap-6 lg:items-start">
+        <EducatorHubSidebar t={t} active={tab} onChange={setTab} />
+        <div className="min-w-0">
+        {tab === 'home' && <HubHome t={t} onOpen={setTab} />}
 
         {tab === 'essays' && <EssayAssignmentsTab t={t} hasAccess={hasAccess} onAccessChange={refreshState} />}
 
@@ -589,6 +599,8 @@ function EducatorHubContent() {
           marked no-print or lives outside #print-<tab> entirely. The target
           id is written to document.body's data attribute by ExportBar's
           handlePrint right before window.print() fires. */}
+        </div>
+        </div>
       <style jsx global>{`
         @media print {
           body * {

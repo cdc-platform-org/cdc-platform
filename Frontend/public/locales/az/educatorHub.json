@@ -270,5 +270,22 @@
   "essayFlag_OFF_TOPIC": "Mövzudan kənar",
   "essayFlag_NO_EVIDENCE": "Nümunə və sitat yoxdur",
   "essayFlag_WRONG_WORK": "Başqa əsərdən yazır",
-  "essayFlag_ILLEGIBLE": "Çətin oxunur"
+  "essayFlag_ILLEGIBLE": "Çətin oxunur",
+  "hubHome": "Əsas",
+  "hubHomeTitle": "Bu gün nə lazımdır?",
+  "hubHomeSubtitle": "Alət seçin — hər nəticəni dəyişmək, çap etmək və ya Word kimi yükləmək olar.",
+  "navGroupCreate": "Yarat",
+  "navGroupAssess": "Qiymətləndir",
+  "navGroupAdapt": "Uyğunlaşdır",
+  "navScrollLeft": "Əvvəlki",
+  "navScrollRight": "Növbəti",
+  "moduleDesc_lessonPlan": "Kurikulum strukturu ilə: nəticələr, motivasiya, dərketmə, refleksiya.",
+  "moduleDesc_test": "Cavab açarlı test, hətta dərslik səhifənizdən; onlayn quiz keçidi.",
+  "moduleDesc_essays": "İnşa, seçimli, müqayisəli və ya mühakimə tapşırığı meyar və qiymətləndirmə ilə.",
+  "moduleDesc_bureaucracy": "Hesabat, özünüqiymətləndirmə, dərnək planı, layihə müraciəti.",
+  "moduleDesc_parentReports": "Valideynə məktub: tərif, təlim, davranış, davamiyyət.",
+  "moduleDesc_certificates": "Şagirdlər üçün fəxri fərman və sertifikatlar.",
+  "moduleDesc_grading": "Ev tapşırığını mətn və ya fotodan bal və rəylə yoxlayın.",
+  "moduleDesc_rubric": "İstənilən tapşırıq üçün öz şkalanızla meyarlar.",
+  "moduleDesc_sen": "Üç səviyyəli tapşırıqlar və xüsusi ehtiyaclı şagird uyğunlaşdırmaları."
 }

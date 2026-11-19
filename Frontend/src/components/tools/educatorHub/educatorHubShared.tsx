@@ -7,10 +7,10 @@ import { useState } from 'react';
 import { markdownToDocxChildren, markdownToPlainText } from './markdownExport';
 import { NotebookPen, FileText, ClipboardList, PenSquare, Puzzle, BookOpen, FolderKanban, Mail, Crown, Copy, Printer, FileDown } from 'lucide-react';
 
-export type TabId = 'test' | 'essays' | 'rubric' | 'grading' | 'sen' | 'lessonPlan' | 'bureaucracy' | 'parentReports' | 'certificates';
+export type TabId = 'home' | 'test' | 'essays' | 'rubric' | 'grading' | 'sen' | 'lessonPlan' | 'bureaucracy' | 'parentReports' | 'certificates';
 
 // All 7 modules are real generation now — no more "coming soon" tier.
-export const REAL_TABS: { id: TabId; icon: typeof FileText }[] = [
+export const REAL_TABS: { id: Exclude<TabId, 'home'>; icon: typeof FileText }[] = [
   { id: 'test', icon: FileText },
   { id: 'essays', icon: NotebookPen },
   { id: 'rubric', icon: ClipboardList },
@@ -22,7 +22,17 @@ export const REAL_TABS: { id: TabId; icon: typeof FileText }[] = [
   { id: 'certificates', icon: Crown }, // New tab for certificates
 ];
 
-export const TAB_LABEL_KEY: Record<TabId, { key: string; fallback: string }> = {
+// Modules grouped the way a teacher thinks about the work (EducatorHubNav):
+// create material, assess students, adapt for individual needs.
+export type ModuleId = Exclude<TabId, 'home'>;
+export const HUB_GROUPS: { id: 'create' | 'assess' | 'adapt'; labelKey: string; items: ModuleId[] }[] = [
+  { id: 'create', labelKey: 'navGroupCreate', items: ['lessonPlan', 'test', 'essays', 'bureaucracy', 'parentReports', 'certificates'] },
+  { id: 'assess', labelKey: 'navGroupAssess', items: ['grading', 'rubric'] },
+  { id: 'adapt', labelKey: 'navGroupAdapt', items: ['sen'] },
+];
+export const MODULE_ICON = Object.fromEntries(REAL_TABS.map(tab => [tab.id, tab.icon])) as Record<ModuleId, typeof FileText>;
+
+export const TAB_LABEL_KEY: Record<ModuleId, { key: string; fallback: string }> = {
   test: { key: 'tabTestGenerator', fallback: 'ტესტები' },
   essays: { key: 'tabEssays', fallback: 'წერითი დავალებები' },
   rubric: { key: 'tabRubric', fallback: 'რუბრიკები' },

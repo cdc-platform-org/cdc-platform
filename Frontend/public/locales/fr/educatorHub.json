@@ -270,5 +270,22 @@
   "essayFlag_OFF_TOPIC": "Hors sujet",
   "essayFlag_NO_EVIDENCE": "Sans exemples ni citations",
   "essayFlag_WRONG_WORK": "Traite une autre œuvre",
-  "essayFlag_ILLEGIBLE": "Difficile à lire"
+  "essayFlag_ILLEGIBLE": "Difficile à lire",
+  "hubHome": "Accueil",
+  "hubHomeTitle": "De quoi avez-vous besoin aujourd’hui ?",
+  "hubHomeSubtitle": "Choisissez un outil : chaque résultat se modifie, s’imprime ou se télécharge en Word.",
+  "navGroupCreate": "Créer",
+  "navGroupAssess": "Évaluer",
+  "navGroupAdapt": "Adapter",
+  "navScrollLeft": "Précédent",
+  "navScrollRight": "Suivant",
+  "moduleDesc_lessonPlan": "Selon la structure du programme : objectifs, accroche, construction, réflexion.",
+  "moduleDesc_test": "Contrôle avec corrigé, même à partir de votre manuel ; lien de quiz en ligne.",
+  "moduleDesc_essays": "Rédaction, sujet au choix, étude comparée ou dissertation, avec grille et notation.",
+  "moduleDesc_bureaucracy": "Rapport d’activité, auto-évaluation, plan de club, dossier de projet.",
+  "moduleDesc_parentReports": "Lettre aux parents : félicitations, résultats, comportement, assiduité.",
+  "moduleDesc_certificates": "Diplômes et certificats pour les élèves.",
+  "moduleDesc_grading": "Corriger un devoir à partir d’un texte ou d’une photo, avec note et commentaire.",
+  "moduleDesc_rubric": "Grille d’évaluation pour toute tâche, sur votre barème.",
+  "moduleDesc_sen": "Tâches à trois niveaux et adaptations pour les élèves à besoins particuliers."
 }
