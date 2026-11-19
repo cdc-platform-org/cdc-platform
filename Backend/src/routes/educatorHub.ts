@@ -21,6 +21,7 @@ import { authenticate, requireApproved, requireCurrentEducatorSession } from '..
 import { rateLimit } from '../middleware/rateLimit';
 import { multerErrorHandler } from '../middleware/productUploads';
 import { EDUCATOR_VIP_PRICE_GEL } from '../services/educator/educatorVipService';
+import { educatorLanguageSchema } from '../services/educator/educatorLanguage';
 import { requireDigitalToolAccess, resolveDigitalToolAccess, lockedCode } from '../services/marketplace/digitalToolAccessService';
 import { startAiToolTrial, AiToolTrialError } from '../services/marketplace/aiToolTrialService';
 import { getEducatorUsage, hasReachedGenerationLimit, hasReachedGradingLimit, recordEducatorGeneration } from '../services/educator/educatorUsageService';
@@ -142,7 +143,7 @@ const generateTestSchema = z.object({
     .pipe(z.array(z.enum(['MULTIPLE_CHOICE', 'OPEN', 'MATCHING'])).min(1)),
   difficulty: z.enum(['EASY', 'MEDIUM', 'HARD', 'MIXED']),
   questionCount: z.coerce.number().int().min(1).max(30),
-  language: z.enum(['ka', 'en']),
+  language: educatorLanguageSchema,
   sourceText: z.string().max(12000).optional(),
 });
 
@@ -222,7 +223,7 @@ const generateRubricSchema = z.object({
   assessmentType: z.enum(['FORMATIVE', 'SUMMATIVE', 'DIAGNOSTIC', 'PROJECT']),
   skillOrTopic: z.string().min(1).max(500),
   scoringScale: z.string().min(1).max(200),
-  language: z.enum(['ka', 'en']),
+  language: educatorLanguageSchema,
 });
 
 router.post('/generate-rubric', generateRateLimit, requireCurrentEducatorSession, requireEducatorGeneration, async (req: Request, res: Response) => {
@@ -263,7 +264,7 @@ const gradeHomeworkSchema = z.object({
   assignmentPrompt: z.string().min(1).max(4000),
   studentWorkText: z.string().max(20000).optional(),
   gradingScale: z.string().min(1).max(100),
-  language: z.enum(['ka', 'en']),
+  language: educatorLanguageSchema,
 });
 
 router.post(
@@ -307,7 +308,7 @@ const generateDifferentiatedTaskSchema = z.object({
   grade: z.string().min(1).max(50),
   topic: z.string().min(1).max(500),
   senAdaptations: z.boolean(),
-  language: z.enum(['ka', 'en']),
+  language: educatorLanguageSchema,
 });
 
 router.post('/generate-differentiated-task', generateRateLimit, requireCurrentEducatorSession, requireEducatorGeneration, async (req: Request, res: Response) => {
@@ -336,7 +337,7 @@ const generateLessonPlanSchema = z.object({
   topic: z.string().min(1).max(500),
   durationMinutes: z.coerce.number().int().min(5).max(180),
   lessonType: z.enum(['STANDARD', 'STEM', 'PROJECT_BASED']),
-  language: z.enum(['ka', 'en']),
+  language: educatorLanguageSchema,
 });
 
 router.post('/generate-lesson-plan', generateRateLimit, requireCurrentEducatorSession, requireEducatorGeneration, async (req: Request, res: Response) => {
@@ -364,7 +365,7 @@ const generateBureaucracyDocSchema = z.object({
   subject: z.string().min(1).max(200),
   grade: z.string().min(1).max(50),
   keyPoints: z.string().min(1).max(4000),
-  language: z.enum(['ka', 'en']),
+  language: educatorLanguageSchema,
 });
 
 router.post('/generate-bureaucracy-doc', generateRateLimit, requireCurrentEducatorSession, requireEducatorGeneration, async (req: Request, res: Response) => {
@@ -392,7 +393,7 @@ const generateParentLetterSchema = z.object({
   grade: z.string().min(1).max(50),
   letterPurpose: z.enum(['PRAISE', 'ACADEMIC_IMPROVEMENT', 'BEHAVIORAL_NOTE', 'ATTENDANCE']),
   teacherNotes: z.string().min(1).max(4000),
-  language: z.enum(['ka', 'en']),
+  language: educatorLanguageSchema,
 });
 
 router.post('/generate-parent-letter', generateRateLimit, requireCurrentEducatorSession, requireEducatorGeneration, async (req: Request, res: Response) => {

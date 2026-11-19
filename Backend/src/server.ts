@@ -120,6 +120,7 @@ import aiAgentsSuiteRoutes from './routes/aiAgentsSuite';
 import englishTutorRoutes from './routes/englishTutor';
 import adminEnglishTutorRoutes from './routes/admin/adminEnglishTutor';
 import educatorHubRoutes from './routes/educatorHub';
+import educatorHubEssayRoutes from './routes/educatorHubEssays';
 import courseMentorRoutes from './routes/courseMentor';
 import courseMentorLearnRoutes from './routes/courseMentorLearn';
 import teacherQuizRoutes from './routes/teacherQuiz';
@@ -402,6 +403,8 @@ app.use('/api/projects', projectsRoutes);
 app.use('/api/ai-agents', aiAgentsSuiteRoutes);
 app.use('/api/english-tutor', requireToolVisible('english-tutor'), englishTutorRoutes);
 app.use('/api/admin/english-tutor', adminEnglishTutorRoutes);
+// Mounted before the hub router so /essays/* is not shadowed by it.
+app.use('/api/educator-hub/essays', requireToolVisible('educator-hub'), educatorHubEssayRoutes);
 app.use('/api/educator-hub', requireToolVisible('educator-hub'), educatorHubRoutes);
 app.use('/api/course-mentor/learn', courseMentorLearnRoutes);
 app.use('/api/course-mentor', requireToolVisible('course-mentor'), courseMentorRoutes);

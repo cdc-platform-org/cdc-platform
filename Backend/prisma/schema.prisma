@@ -5702,6 +5702,9 @@ enum EducatorGenerationType {
   LESSON_PLAN
   BUREAUCRACY
   PARENT_REPORT
+  // Country-aware essay / writing assignment (routes/educatorHubEssays.ts);
+  // counts toward the same "generations" budget.
+  ESSAY_ASSIGNMENT
 }
 
 // Who the quiz result is actually for — a parent can take it on behalf of
