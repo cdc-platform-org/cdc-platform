@@ -1,0 +1,74 @@
+import type { ToolRulesLocale } from './types';
+
+const fr: ToolRulesLocale = {
+  ui: {
+    title: 'Règles et mode d’emploi',
+    accepts: 'Ce qui fonctionne',
+    limits: 'Limites',
+    wontWork: 'Ce qui ne fonctionnera pas',
+    showRules: 'Ce qui fonctionne et ce qui ne fonctionne pas',
+    hideRules: 'Masquer les règles',
+    watchVideo: 'Voir la vidéo explicative',
+    closeVideo: 'Fermer la vidéo',
+    trialLine: (days, amount) => (amount ? `Essai gratuit : ${days} jours, jusqu’à ${amount}` : `Essai gratuit : ${days} jours`),
+  },
+  tools: {
+    'childrens-book': {
+      accepts: ['Le prénom, l’âge et une courte description de l’apparence et des centres d’intérêt de votre enfant', 'Une photo facultative : JPG, PNG ou WebP, jusqu’à 8 Mo', 'Langue du livre : géorgien ou anglais', 'Longueur : 5, 10, 15 ou 20 pages'],
+      limits: ['Prix : 1 ₾ par page, payé après validation de l’aperçu', 'Une révision gratuite après l’aperçu', 'Narration audio et vidéo animée en option payante'],
+      wontWork: ['HEIC, RAW ou fichiers de plus de 8 Mo : convertissez d’abord en JPG', 'Photos de groupe ou visages cachés par des lunettes de soleil, un masque ou des filtres', 'Célébrités ou personnages de marques et de dessins animés comme héros', 'Autres langues ou plus de 20 pages'],
+    },
+    'english-tutor': {
+      accepts: ['Votre langue maternelle et votre niveau (A1–C2)', 'Un thème de leçon facultatif, jusqu’à 200 caractères', 'Réponses dans le dialogue, jusqu’à 2 000 caractères chacune'],
+      limits: ['Un dialogue conserve les 40 derniers échanges', 'Chaque leçon, correction et réponse du dialogue compte comme une requête IA'],
+      wontWork: ['Apprendre une autre langue que l’anglais', 'Un certificat officiel : les niveaux servent à s’entraîner', 'Envoyer des fichiers audio ou des documents à corriger'],
+    },
+    'smart-reader': {
+      accepts: ['Le texte que vous collez ou saisissez', '11 langues : anglais, géorgien, allemand, espagnol, français, ukrainien, turc, arménien, azerbaïdjanais, russe, italien', 'Vérification de la prononciation au micro dans Chrome ou Edge'],
+      limits: ['Chaque explication, traduction, résumé ou vérification compte comme une requête IA'],
+      wontWork: ['Fichiers, PDF, livres numériques ou liens : collez le texte lui-même', 'Livres numériques protégés par DRM ou pages protégées contre la copie', 'Vérification de la prononciation dans les navigateurs sans reconnaissance vocale (Firefox, certains navigateurs iPhone)'],
+    },
+    'educator-hub': {
+      accepts: ['Source du contrôle : JPG, PNG, WebP ou PDF jusqu’à 15 Mo, ou texte collé jusqu’à 12 000 caractères', 'Photo de devoir : JPG, PNG ou WebP jusqu’à 10 Mo, ou texte jusqu’à 20 000 caractères', 'Jusqu’à 30 questions par contrôle, cours de 5 à 180 minutes', 'Résultat en géorgien ou en anglais'],
+      limits: ['Offre payante : jusqu’à 300 générations et 50 corrections par mois', '20 générations par tranche de 10 minutes', 'Une seule connexion active à la fois'],
+      wontWork: ['Fichiers Word, PowerPoint ou HEIC : enregistrez-les d’abord en PDF ou JPG', 'Écriture illisible sur la photo', 'Notes finales sans votre relecture : la correction IA est un brouillon pour l’enseignant'],
+    },
+    'ai-agents': {
+      accepts: ['Une description de tâche de 3 à 2 000 caractères', 'Trois agents : rédaction, analyse, assistant business', 'Réponses en géorgien ou en anglais'],
+      limits: ['20 requêtes toutes les 5 minutes'],
+      wontWork: ['Envoyer des fichiers ou tableurs : collez les chiffres dans la tâche', 'Données internet ou de marché en temps réel : les agents ne naviguent pas', 'Décisions juridiques ou financières sans avis d’un spécialiste'],
+    },
+    'chatbot-builder': {
+      accepts: ['Fichiers de connaissances : PDF, DOCX, MD ou TXT, jusqu’à 20 Mo chacun', 'Questions-réponses et consigne de 10 à 4 000 caractères', 'Jusqu’à 20 domaines où le chat peut apparaître'],
+      limits: ['1 chatbot actif par compte', 'Jusqu’à 2 000 réponses par mois', 'Chaque visiteur peut envoyer 30 messages toutes les 5 minutes'],
+      wontWork: ['PDF numérisés sans texte sélectionnable', 'Fichiers Excel ou PowerPoint', 'Lecture automatique de votre site : ajoutez son contenu en fichiers ou en Q&R', 'Sites absents de votre liste de domaines'],
+    },
+    'media-studio': {
+      accepts: ['Fichiers audio ou vidéo : MP4, MOV, WEBM, MP3, WAV, M4A jusqu’à 300 Mo', 'Liens YouTube publics (youtube.com/watch, /shorts, youtu.be)', 'Texte à traduire jusqu’à 2 000 caractères ; texte à doubler jusqu’à 8 000'],
+      limits: ['Chaque transcription, traduction ou voix off compte comme une génération'],
+      wontWork: ['Vidéos YouTube privées, réservées aux membres ou soumises à une limite d’âge', 'Liens d’autres sites (Facebook, Instagram, TikTok, Google Drive) : téléchargez puis envoyez le fichier', 'Flux protégés par DRM comme Netflix ou des cours payants'],
+    },
+    'design-studio': {
+      accepts: ['Images de votre ordinateur, retouchées dans le navigateur', 'Dessin vectoriel avec export', 'Questions au mentor jusqu’à 2 000 caractères, en 9 langues'],
+      limits: ['Chaque réponse du mentor IA compte comme une requête', 'Vos fichiers restent dans le navigateur : enregistrez avant de fermer l’onglet'],
+      wontWork: ['Demander au mentor de retoucher l’image : il explique, vous retouchez', 'Les très gros fichiers d’impression peuvent être lents', 'Les polices non installées sur votre ordinateur'],
+    },
+    'code-studio': {
+      accepts: ['HTML, CSS et JavaScript avec aperçu en direct', 'SQL sur les tables d’exemple students, courses et orders : SELECT avec WHERE, ORDER BY et LIMIT, et INSERT'],
+      limits: ['Tout s’exécute dans votre navigateur ; rien n’est enregistré sur le serveur'],
+      wontWork: ['JOIN, CREATE TABLE ou connexion à une vraie base de données', 'Code serveur (Node.js, PHP, Python) ou paquets npm', 'Appels à des API externes bloqués par le navigateur'],
+    },
+    proctoring: {
+      accepts: ['Thème de l’examen (3 à 500 caractères) et 1 à 50 QCM', 'Supports : PDF, DOCX, MD ou TXT jusqu’à 20 Mo ; photos de pages jusqu’à 15 Mo', 'Vidéo ou audio jusqu’à 300 Mo, ou un lien YouTube public'],
+      limits: ['Chaque nouvel examen ou repassage compte comme un examen', 'Les candidats ont besoin d’un ordinateur avec caméra, micro et navigateur récent'],
+      wontWork: ['Vidéos YouTube privées ou soumises à une limite d’âge', 'PDF numérisés sans texte sélectionnable : envoyez des photos des pages', 'Candidats qui bloquent la caméra : la session est signalée'],
+    },
+    'coloring-pages': {
+      accepts: ['Un thème de 2 à 200 caractères, dans n’importe quelle langue', 'Pages noir et blanc prêtes à imprimer en A4'],
+      limits: ['1 page gratuite, puis des packs de crédits ; les crédits n’expirent pas', 'Jusqu’à 20 pages par heure, un dessin à la fois'],
+      wontWork: ['Contenu +18, haine, violence, armes ou drogues', 'Personnes réelles, personnages de marques ou de dessins animés', 'Images en couleur : l’outil ne dessine que des contours'],
+    },
+  },
+};
+
+export default fr;

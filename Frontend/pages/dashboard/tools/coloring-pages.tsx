@@ -1,3 +1,4 @@
+import ToolUsageRules from '../../../src/components/tools/ToolUsageRules';
 import DigitalToolAccessGate from '../../../src/components/tools/DigitalToolAccessGate';
 /**
  * /dashboard/tools/coloring-pages — AI coloring-page generator.
@@ -92,6 +93,7 @@ function ColoringPagesTool() {
       <ToolPageHeader icon={Palette} accent="emerald" title={t.title} subtitle={t.subtitle} chips={chips} />
 
       <section className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-5 md:p-6 shadow-sm">
+        <ToolUsageRules toolKey="coloring-pages" variant="compact" className="mb-4" />
         <label htmlFor="coloring-topic" className="block text-sm font-bold text-slate-800 dark:text-slate-100 mb-2">{t.topicLabel}</label>
         <div className="flex flex-col sm:flex-row gap-3">
           <input

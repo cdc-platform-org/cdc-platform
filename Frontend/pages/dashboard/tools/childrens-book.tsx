@@ -1,3 +1,4 @@
+import ToolUsageRules from '../../../src/components/tools/ToolUsageRules';
 import { getAiToolSubscriptionState } from '../../../src/services/aiToolSubscriptionService';
 import DigitalToolAccessGate from '../../../src/components/tools/DigitalToolAccessGate';
 import { useEffect, useRef, useState, useCallback } from 'react';
@@ -596,6 +597,7 @@ function ChildrensBookContent() {
                   <label className={labelCls}>{t('characterFavoriteThingLabel')}</label>
                   <input className={inputCls} value={form.favoriteThing} onChange={(e) => setForm({ ...form, favoriteThing: e.target.value })} />
                 </div>
+                <div className="sm:col-span-2"><ToolUsageRules toolKey="childrens-book" variant="compact" /></div>
                 <div className="sm:col-span-2">
                   <label className={labelCls}>{t('appearanceLabel')}</label>
                   <textarea rows={2} maxLength={TEXT_FIELD_MAX} className={inputCls} placeholder={t('appearancePlaceholder')} value={form.appearance} onChange={(e) => setForm({ ...form, appearance: e.target.value })} />

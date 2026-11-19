@@ -1,3 +1,4 @@
+import ToolUsageRules from '../../../src/components/tools/ToolUsageRules';
 import dynamic from 'next/dynamic';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
@@ -28,6 +29,7 @@ export default function DesignStudioToolPage() {
       </Head>
       <ToolErrorBoundary>
         <StudioWorkspaceGuard studio="design" lang={lang}>
+            <ToolUsageRules toolKey="design-studio" variant="compact" className="mb-4" />
           <ToolShell>
             <ToolPageHeader
               icon={Palette}

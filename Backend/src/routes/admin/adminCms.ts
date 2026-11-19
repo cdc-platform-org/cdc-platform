@@ -14,6 +14,10 @@ import { extractBunnyStorageUrls, deleteBunnyStorageUrlIfManaged } from '../../s
 import { aboutHubSchema } from '../../services/cms/aboutHubSchema';
 
 const router = Router();
+
+function isHttpsUrl(value: string): boolean {
+  try { return new URL(value).protocol === 'https:'; } catch { return false; }
+}
 router.use(authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'));
 
 const updateContentSchema = z.object({
@@ -30,6 +34,12 @@ router.get('/:page', async (req: Request, res: Response) => {
 router.put('/:page', async (req: Request, res: Response) => {
   const result = updateContentSchema.safeParse(req.body);
   if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (req.params.page === 'tool-catalog') {
+    // AI tool instruction videos are embedded on paid tool pages: https only.
+    const tools = Array.isArray(result.data.content.tools) ? result.data.content.tools as { slug?: unknown; instructionVideoUrl?: unknown }[] : [];
+    const bad = tools.find(tool => typeof tool?.instructionVideoUrl === 'string' && tool.instructionVideoUrl.trim() && !isHttpsUrl(tool.instructionVideoUrl.trim()));
+    if (bad) return res.status(400).json({ message: `Instruction video for "${String(bad.slug)}" must be an https:// link.` });
+  }
   if (req.params.page === 'about') {
     const about = aboutHubSchema.safeParse(result.data.content);
     if (!about.success) return res.status(400).json({ errors: about.error.errors });

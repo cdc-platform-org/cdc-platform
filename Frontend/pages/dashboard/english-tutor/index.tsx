@@ -1,3 +1,4 @@
+import ToolUsageRules from '../../../src/components/tools/ToolUsageRules';
 import DigitalToolAccessGate from '../../../src/components/tools/DigitalToolAccessGate';
 import { useRouter } from 'next/router';
 import ToolGuideButton from '../../../src/components/tools/ToolGuideButton';
@@ -29,6 +30,7 @@ function EnglishTutorContent() {
   return (
     <ToolShell backHref="/dashboard/tools" width="narrow">
       <ToolPageHeader icon={GraduationCap} accent="purple" title={t.title} subtitle={t.subtitle} actions={<ToolGuideButton guide="englishTutor" />} />
+      <ToolUsageRules toolKey="english-tutor" variant="compact" className="mb-6" />
       <ToolMediaBanner slug="english-tutor" alt={t.title} />
       <EnglishTutorPanel lang={lang} />
     </ToolShell>

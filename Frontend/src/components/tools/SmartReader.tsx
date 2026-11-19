@@ -1,4 +1,5 @@
 import { Volume2, BookOpen, Languages } from 'lucide-react';
+import ToolUsageRules from './ToolUsageRules';
 import React, { useState, useEffect } from 'react';
 import { speakNaturally, stopNaturalSpeech } from '../../utils/naturalSpeech';
 import { useSmartReader } from '@/src/hooks/useSmartReader';
@@ -299,6 +300,7 @@ export const SmartReader: React.FC = () => {
           </label>
         </div>
 
+        <ToolUsageRules toolKey="smart-reader" variant="compact" className="mb-3" />
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}

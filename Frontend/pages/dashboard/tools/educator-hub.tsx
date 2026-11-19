@@ -6,6 +6,7 @@
  * BureaucracyTab, ParentReportsTab) and shared helpers are in
  * educatorHubShared.tsx.
  */
+import ToolUsageRules from '../../../src/components/tools/ToolUsageRules';
 import { useEffect, useState } from 'react';
 import { GetServerSideProps } from 'next';
 import { useRouter } from 'next/router';
@@ -402,6 +403,7 @@ function EducatorHubContent() {
           usage={usage}
         />
 
+        <ToolUsageRules toolKey="educator-hub" variant="compact" className="mb-4" />
         <ToolTabs
           ariaLabel={t('pageTitle')}
           tabs={REAL_TABS.map(({ id, icon }) => ({ key: id, icon, label: t(TAB_LABEL_KEY[id].key, TAB_LABEL_KEY[id].fallback) }))}

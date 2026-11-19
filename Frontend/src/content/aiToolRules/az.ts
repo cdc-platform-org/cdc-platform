@@ -1,0 +1,74 @@
+import type { ToolRulesLocale } from './types';
+
+const az: ToolRulesLocale = {
+  ui: {
+    title: 'Qaydalar və istifadə təlimatı',
+    accepts: 'Nə işləyir',
+    limits: 'Limitlər',
+    wontWork: 'Nə işləməyəcək',
+    showRules: 'Nə işləyir, nə işləmir',
+    hideRules: 'Qaydaları gizlət',
+    watchVideo: 'Video təlimata bax',
+    closeVideo: 'Videonu bağla',
+    trialLine: (days, amount) => (amount ? `Pulsuz sınaq: ${days} gün, ən çox ${amount}` : `Pulsuz sınaq: ${days} gün`),
+  },
+  tools: {
+    'childrens-book': {
+      accepts: ['Övladınızın adı, yaşı, görünüşü və maraqlarının qısa təsviri', 'İstəyə görə bir foto: JPG, PNG və ya WebP, 8 MB-a qədər', 'Kitabın dili: gürcü və ya ingilis', 'Həcm: 5, 10, 15 və ya 20 səhifə'],
+      limits: ['Qiymət: səhifəsi 1 ₾, önbaxışı təsdiqlədikdən sonra ödənilir', 'Önbaxışdan sonra bir pulsuz düzəliş', 'Səsləndirmə və animasiya videosu — istəyə görə ödənişli əlavələr'],
+      wontWork: ['HEIC, RAW və ya 8 MB-dan böyük fayllar — əvvəlcə JPG-yə çevirin', 'Qrup fotoları və ya günəş eynəyi, maska, güclü filtrlə örtülmüş üz', 'Məşhurlar, brend və ya cizgi filmi personajları baş qəhrəman kimi', 'Başqa dillər və ya 20 səhifədən çox'],
+    },
+    'english-tutor': {
+      accepts: ['Ana diliniz və hazırkı səviyyəniz (A1–C2)', 'İstəyə görə dərs mövzusu, 200 simvola qədər', 'Dialoqda cavablar, hər biri 2 000 simvola qədər'],
+      limits: ['Dialoq son 40 replikanı saxlayır', 'Hər dərs, cavab yoxlaması və dialoq cavabı bir süni intellekt sorğusudur'],
+      wontWork: ['İngilis dilindən başqa dil öyrənmək', 'Rəsmi sertifikat — səviyyələr yalnız məşq üçündür', 'Yoxlama üçün audio fayl və ya sənəd yükləmək'],
+    },
+    'smart-reader': {
+      accepts: ['Yapışdırdığınız və ya yazdığınız mətn', '11 dil: ingilis, gürcü, alman, ispan, fransız, ukrayna, türk, erməni, azərbaycan, rus, italyan', 'Chrome və ya Edge-də mikrofonla tələffüz yoxlaması'],
+      limits: ['Hər izah, tərcümə, xülasə və ya tələffüz yoxlaması bir süni intellekt sorğusudur'],
+      wontWork: ['Fayl, PDF, elektron kitab və ya keçid — mətnin özünü yapışdırın', 'DRM ilə qorunan elektron kitablar və ya kopyalanmadan qorunan səhifələr', 'Nitq tanıması olmayan brauzerlərdə tələffüz yoxlaması (Firefox, bəzi iPhone brauzerləri)'],
+    },
+    'educator-hub': {
+      accepts: ['Test mənbəyi: 15 MB-a qədər JPG, PNG, WebP və ya PDF, ya da 12 000 simvola qədər mətn', 'Ev tapşırığının fotosu: 10 MB-a qədər JPG, PNG və ya WebP, ya da 20 000 simvola qədər mətn', 'Testdə 30 suala qədər, 5–180 dəqiqəlik dərslər', 'Nəticə gürcü və ya ingilis dilində'],
+      limits: ['Ödənişli plan: ayda 300 generasiya və 50 ev tapşırığı yoxlaması', '10 dəqiqədə 20 generasiya', 'Eyni anda yalnız bir aktiv giriş'],
+      wontWork: ['Word, PowerPoint və ya HEIC faylları — əvvəlcə PDF və ya JPG kimi saxlayın', 'Fotoda oxunmayan əl yazısı', 'Sizin yoxlamanız olmadan yekun qiymətlər — süni intellektin qiyməti müəllim üçün qaralamadır'],
+    },
+    'ai-agents': {
+      accepts: ['3-dən 2 000 simvola qədər tapşırıq təsviri', 'Üç agent: kontent müəllifi, analitik, biznes köməkçisi', 'Gürcü və ya ingilis dilində cavablar'],
+      limits: ['5 dəqiqədə 20 sorğu'],
+      wontWork: ['Fayl və ya cədvəl yükləmək — rəqəmləri tapşırığa yapışdırın', 'Canlı internet və ya bazar məlumatları — agentlər internetdə axtarış etmir', 'Mütəxəssis yoxlaması olmadan hüquqi və ya maliyyə qərarları'],
+    },
+    'chatbot-builder': {
+      accepts: ['Bilik faylları: PDF, DOCX, MD və ya TXT, hər biri 20 MB-a qədər', 'Sual-cavablar və 10–4 000 simvolluq təlimat', 'Çatın görünə biləcəyi 20-yə qədər sayt domeni'],
+      limits: ['Hər hesabda 1 aktiv çatbot', 'Ayda 2 000-ə qədər cavab', 'Hər ziyarətçi 5 dəqiqədə 30 mesaj göndərə bilər'],
+      wontWork: ['Seçilə bilən mətni olmayan skan edilmiş PDF-lər', 'Excel və ya PowerPoint faylları', 'Saytın avtomatik oxunması — məzmunu fayl və ya sual-cavab kimi əlavə edin', 'İcazəli domenlər siyahısında olmayan saytlar'],
+    },
+    'media-studio': {
+      accepts: ['Audio və ya video: 300 MB-a qədər MP4, MOV, WEBM, MP3, WAV, M4A', 'Açıq YouTube keçidləri (youtube.com/watch, /shorts, youtu.be)', '2 000 simvola qədər tərcümə mətni; 8 000 simvola qədər səsləndirmə mətni'],
+      limits: ['Hər transkripsiya, tərcümə və ya səsləndirmə bir generasiyadır'],
+      wontWork: ['Şəxsi, yalnız üzvlər üçün və ya yaş məhdudiyyətli YouTube videoları', 'Başqa saytların keçidləri (Facebook, Instagram, TikTok, Google Drive) — faylı endirib yükləyin', 'Netflix və ya ödənişli kurslar kimi DRM ilə qorunan yayımlar'],
+    },
+    'design-studio': {
+      accepts: ['Kompüterinizdəki şəkillər, birbaşa brauzerdə redaktə olunur', 'İxracla vektor çəkmə', 'Mentora 2 000 simvola qədər suallar, 9 dildə'],
+      limits: ['Süni intellekt mentorunun hər cavabı bir sorğudur', 'Fayllar brauzerinizdə qalır — tabı bağlamazdan əvvəl yadda saxlayın'],
+      wontWork: ['Şəkli mentora redaktə etdirmək — o izah edir, siz redaktə edirsiniz', 'Çox böyük çap faylları brauzerdə yavaş işləyə bilər', 'Kompüterinizdə quraşdırılmamış şriftlər'],
+    },
+    'code-studio': {
+      accepts: ['Canlı önbaxışla HTML, CSS və JavaScript', 'students, courses və orders nümunə cədvəllərində SQL: WHERE, ORDER BY və LIMIT ilə SELECT və INSERT'],
+      limits: ['Hər şey brauzerinizdə işləyir; serverdə heç nə saxlanılmır'],
+      wontWork: ['JOIN, CREATE TABLE və ya real verilənlər bazasına qoşulma', 'Server kodu (Node.js, PHP, Python) və ya npm paketləri', 'Brauzerin blokladığı xarici API sorğuları'],
+    },
+    proctoring: {
+      accepts: ['İmtahan mövzusu (3–500 simvol) və 1–50 test sualı', 'Material: 20 MB-a qədər PDF, DOCX, MD və ya TXT; 15 MB-a qədər səhifə fotoları', '300 MB-a qədər video və ya audio, ya da açıq YouTube keçidi'],
+      limits: ['Hər yeni imtahan və ya təkrar test bir imtahan sayılır', 'Namizədlərə kamera, mikrofon və müasir brauzeri olan kompüter lazımdır'],
+      wontWork: ['Şəxsi və ya yaş məhdudiyyətli YouTube videoları', 'Seçilə bilən mətni olmayan skan edilmiş PDF-lər — səhifə fotolarını yükləyin', 'Kameranı bloklayan namizədlər — sessiya işarələnir'],
+    },
+    'coloring-pages': {
+      accepts: ['İstənilən dildə 2–200 simvolluq mövzu', 'A4 formatında çapa hazır ağ-qara səhifələr'],
+      limits: ['1 səhifə pulsuz, sonra kredit paketləri; kreditlərin müddəti bitmir', 'Saatda 20 səhifəyə qədər, eyni anda bir rəsm'],
+      wontWork: ['18+ məzmun, nifrət, zorakılıq, silah və ya narkotik', 'Real insanlar, brend və ya cizgi filmi personajları', 'Rəngli şəkillər — alət yalnız kontur çəkir'],
+    },
+  },
+};
+
+export default az;
