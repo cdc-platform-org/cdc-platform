@@ -17,6 +17,7 @@ import {
 import type { AiToolKey, AiToolsLocale } from '../../../content/aiTools';
 import { formatDate, formatGel } from '../../../content/aiTools';
 import { AI_TOOL_META, TIME_ONLY_TRIAL_TOOLS } from './toolMeta';
+import ToolUsageRules from '../ToolUsageRules';
 
 // Same pack table as Backend services/coloringPages/coloringPacks.ts; the
 // server always re-prices, this only labels the buttons.
@@ -188,6 +189,7 @@ export default function AiToolPaywall({ toolKey, copy, access, onRefresh, onCont
           {access.collegeAccessEndsAt && access.collegeAccess && <p className="text-xs text-emerald-700 dark:text-emerald-400 px-1">{t.includedByCourse(formatDate(copy, access.collegeAccessEndsAt))}</p>}
         </aside>
       </div>
+      <ToolUsageRules toolKey={toolKey} className="mt-6" />
     </Frame>
   );
 }

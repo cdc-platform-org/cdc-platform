@@ -21,11 +21,17 @@ const KNOWN_TOOLS: { slug: string; route: string; name: string; statusWired: boo
   { slug: 'childrens-book', route: '/dashboard/tools/childrens-book', name: 'პერსონალური საბავშვო წიგნი', statusWired: true },
   { slug: 'media-studio', route: '/dashboard/tools/media-studio', name: 'AI ხმის და ვიდეოს სტუდია', statusWired: true },
   { slug: 'educator-hub', route: '/dashboard/tools/educator-hub', name: 'AI Educator VIP Hub', statusWired: true },
+  { slug: 'course-mentor', route: '/dashboard/tools/course-mentor', name: 'პირადი დამხმარე მენტორი', statusWired: true },
   { slug: 'proctoring', route: '/dashboard/tools/proctored-exam', name: 'AI საპრაქტიკო გამოცდა', statusWired: true },
   { slug: 'english-tutor', route: '/dashboard/english-tutor', name: 'AI ინგლისურის რეპეტიტორი', statusWired: true },
   { slug: 'smart-reader', route: '/#ai-tools', name: 'AI ჭკვიანი წამკითხველი (მაღაზიის ბარათი)', statusWired: true },
   { slug: 'coloring-pages', route: '/dashboard/tools/coloring-pages', name: 'AI გასაფერადებელი გვერდები', statusWired: true },
   { slug: 'design-studio', route: '/dashboard/tools/design-studio', name: 'Ps + Ai დიზაინის სტუდია', statusWired: true },
+  // Listed so each AI tool gets its own instruction video (their card
+  // text/status still comes from the 'enterprise-ai' entry / code).
+  { slug: 'code-studio', route: '/dashboard/tools/code-studio', name: 'SQL & Frontend კოდის სტუდია', statusWired: false },
+  { slug: 'chatbot-builder', route: '/dashboard/tools/chatbot-builder', name: 'AI ჩატბოტის კონსტრუქტორი (ინსტრუქციის ვიდეო)', statusWired: false },
+  { slug: 'ai-agents', route: '/dashboard/ai-tools', name: 'ბიზნეს AI აგენტები (ინსტრუქციის ვიდეო)', statusWired: false },
   // /tools page cards that used to be hard-coded: text, bullets and cover
   // are editable; their visibility is still fixed in code.
   { slug: 'enterprise-ai', route: '/dashboard/tools/chatbot-builder', name: 'Enterprise AI ასისტენტი', statusWired: false },
@@ -192,6 +198,20 @@ function ToolEntryEditor({
         />
         {entry.videoUrl?.trim() && !parseVideoUrl(entry.videoUrl.trim()) && (
           <p className="text-[11px] text-red-600 mt-1">ეს ბმული ვერ ვიცანი. ჩასვი YouTube, Vimeo ან .mp4 ფაილის ბმული, თორემ ვიდეო არ გამოჩნდება.</p>
+        )}
+      </div>
+
+      <div>
+        <label className={labelClass}>ვიდეო ინსტრუქცია (არასავალდებულო) — როგორ გამოვიყენოთ ხელსაწყო. მხოლოდ https: YouTube, Vimeo ან Bunny Stream (iframe.mediadelivery.net) ბმული. ჩანს ხელსაწყოს გვერდზე და ატვირთვის/შეყვანის ველთან ღილაკით „ვიდეო ინსტრუქცია“; ცარიელი = არ ჩანს</label>
+        <input
+          value={entry.instructionVideoUrl ?? ''}
+          onChange={(e) => onChange({ instructionVideoUrl: e.target.value })}
+          className={inputClass}
+          placeholder="https://www.youtube.com/watch?v=..."
+          data-testid={`instruction-video-${entry.slug}`}
+        />
+        {entry.instructionVideoUrl?.trim() && (!entry.instructionVideoUrl.trim().startsWith('https://') || !parseVideoUrl(entry.instructionVideoUrl.trim())) && (
+          <p className="text-[11px] text-red-600 mt-1">ბმული უნდა იწყებოდეს https://-ით და იყოს YouTube, Vimeo ან Bunny Stream ვიდეო. ასეთი ბმული არ შეინახება.</p>
         )}
       </div>
 

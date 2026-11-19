@@ -1,3 +1,4 @@
+import ToolUsageRules from '../../../src/components/tools/ToolUsageRules';
 import { useEffect, useMemo, useRef, useState, SyntheticEvent } from 'react';
 import ToolGuideButton from '../../../src/components/tools/ToolGuideButton';
 import { GetServerSideProps } from 'next';
@@ -527,6 +528,7 @@ function MediaStudioContent() {
         <ToolPageHeader icon={Mic} accent="pink" title={t('pageTitle')} subtitle={t('pageSubtitle')} actions={<ToolGuideButton guide="mediaStudio" />} />
         <ToolMediaBanner slug="media-studio" alt={t('pageTitle')} />
 
+        <ToolUsageRules toolKey="media-studio" variant="compact" className="mb-4" />
         <ToolTabs
           tabs={[
             { key: 'tts', label: t('tabTts'), icon: Mic },

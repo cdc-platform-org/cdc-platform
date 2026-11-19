@@ -3,7 +3,7 @@ interface VideoEmbedProps {
   title?: string;
 }
 
-type ParsedVideo = { kind: 'youtube'; id: string } | { kind: 'vimeo'; id: string; hash?: string } | { kind: 'file' } | null;
+type ParsedVideo = { kind: 'youtube'; id: string } | { kind: 'vimeo'; id: string; hash?: string } | { kind: 'bunny'; library: string; id: string } | { kind: 'file' } | null;
 
 // Accepts the handful of URL shapes an admin is realistically going to
 // paste: a full YouTube watch/share/embed link, youtu.be, a Vimeo link, or a
@@ -39,6 +39,13 @@ export function parseVideoUrl(url: string): ParsedVideo {
     const hash = match?.[2] || parsed.searchParams.get('h');
     return match ? { kind: 'vimeo', id: match[1], ...(hash && /^[\da-f]+$/i.test(hash) ? { hash } : {}) } : null;
   }
+  // Bunny Stream player links (iframe.mediadelivery.net / player.mediadelivery.net
+  // /embed|play/<libraryId>/<videoGuid>) — https only, like the AI tool
+  // instruction videos the admin pastes in /admin/tools.
+  if ((host === 'iframe.mediadelivery.net' || host === 'player.mediadelivery.net') && parsed.protocol === 'https:') {
+    const match = parsed.pathname.match(/^\/(?:embed|play)\/(\d+)\/([\da-f-]{36})\/?$/i);
+    return match ? { kind: 'bunny', library: match[1], id: match[2] } : null;
+  }
   if (/\.(mp4|webm|ogg|mov)$/i.test(parsed.pathname)) {
     return { kind: 'file' };
   }
@@ -71,6 +78,16 @@ export default function VideoEmbed({ url, title }: VideoEmbedProps) {
           loading="lazy"
           className="absolute inset-0 w-full h-full border-none"
           allow="autoplay; fullscreen; picture-in-picture"
+          allowFullScreen
+        />
+      )}
+      {parsed.kind === 'bunny' && (
+        <iframe
+          src={`https://iframe.mediadelivery.net/embed/${parsed.library}/${parsed.id}?autoplay=false`}
+          title={title ?? 'Video'}
+          loading="lazy"
+          className="absolute inset-0 w-full h-full border-none"
+          allow="accelerometer; gyroscope; encrypted-media; picture-in-picture"
           allowFullScreen
         />
       )}
