@@ -14,8 +14,8 @@ const de: ToolRulesLocale = {
   },
   tools: {
     'childrens-book': {
-      accepts: ['Name, Alter und eine kurze Beschreibung von Aussehen und Interessen Ihres Kindes', 'Optional ein Foto: JPG, PNG oder WebP, bis 8 MB', 'Buchsprache: Georgisch oder Englisch', 'Umfang: 5, 10, 15 oder 20 Seiten'],
-      limits: ['Preis: 1 ₾ pro Seite, bezahlt nach Freigabe der Vorschau', 'Eine kostenlose Überarbeitung nach der Vorschau', 'Vertonung und Animationsvideo sind optionale kostenpflichtige Extras'],
+      accepts: ['Name, Alter und eine kurze Beschreibung von Aussehen und Interessen Ihres Kindes', 'Optional ein Foto: JPG, PNG oder WebP, bis 8 MB', 'Buchsprache: Georgisch oder Englisch', 'Umfang: 5 bis 20 Seiten'],
+      limits: ['Preis: 1 ₾ pro Seite, bezahlt nach Freigabe der Vorschau', 'Extras: Vertonung +5 ₾, Animationsvideo +10 ₾', 'Eine kostenlose Überarbeitung nach der Vorschau'],
       wontWork: ['HEIC, RAW oder Dateien über 8 MB – zuerst in JPG umwandeln', 'Gruppenfotos oder Gesichter hinter Sonnenbrille, Maske oder starken Filtern', 'Prominente, Marken- oder Zeichentrickfiguren als Helden', 'Andere Buchsprachen oder mehr als 20 Seiten'],
     },
     'english-tutor': {

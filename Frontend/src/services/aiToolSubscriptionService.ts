@@ -9,7 +9,11 @@ export type AiToolAccessSource = 'ADMIN' | 'PAID' | 'COURSE' | 'GRANT' | 'LEGACY
 export type AiToolLockedReason = 'TRIAL_LIMIT_REACHED' | 'TRIAL_EXPIRED' | 'TOOL_LOCKED';
 export type AiToolUnit = 'book' | 'request' | 'generation' | 'message' | 'exam' | 'page';
 
-export interface AiToolPricing { model: AiToolPricingModel | null; priceMinor: number | null; maxPriceMinor?: number; periodDays: number | null; }
+export interface AiToolPricing {
+  model: AiToolPricingModel | null; priceMinor: number | null; maxPriceMinor?: number; periodDays: number | null;
+  // PER_BOOK (children's book): price per page and optional add-ons, same constants checkout charges.
+  perPageMinor?: number; minBookMinor?: number; addOns?: { key: 'narration' | 'animation'; priceMinor: number }[];
+}
 export interface AiToolTrialState {
   state: 'AVAILABLE' | 'ACTIVE' | 'EXHAUSTED' | 'EXPIRED' | 'NOT_OFFERED';
   days: number; cap: number; unit: AiToolUnit | null; used: number; remaining: number; endsAt: string | null;

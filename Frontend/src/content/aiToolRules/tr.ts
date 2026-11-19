@@ -14,8 +14,8 @@ const tr: ToolRulesLocale = {
   },
   tools: {
     'childrens-book': {
-      accepts: ['Çocuğunuzun adı, yaşı ve görünüşü ile ilgi alanlarının kısa açıklaması', 'İsteğe bağlı bir fotoğraf: JPG, PNG veya WebP, en fazla 8 MB', 'Kitap dili: Gürcüce veya İngilizce', 'Uzunluk: 5, 10, 15 veya 20 sayfa'],
-      limits: ['Fiyat: sayfa başına 1 ₾, önizlemeyi onayladıktan sonra ödenir', 'Önizlemeden sonra bir ücretsiz düzeltme', 'Sesli anlatım ve animasyon videosu isteğe bağlı ücretli eklerdir'],
+      accepts: ['Çocuğunuzun adı, yaşı ve görünüşü ile ilgi alanlarının kısa açıklaması', 'İsteğe bağlı bir fotoğraf: JPG, PNG veya WebP, en fazla 8 MB', 'Kitap dili: Gürcüce veya İngilizce', 'Uzunluk: 5 ile 20 sayfa arası'],
+      limits: ['Fiyat: sayfa başına 1 ₾, önizleme onaylandıktan sonra ödenir', 'Ekler: seslendirme +5 ₾, animasyon videosu +10 ₾', 'Önizlemeden sonra bir ücretsiz düzeltme'],
       wontWork: ['HEIC, RAW veya 8 MB üzeri dosyalar — önce JPG’ye dönüştürün', 'Grup fotoğrafları ya da güneş gözlüğü, maske veya yoğun filtreyle kapanan yüzler', 'Ünlüler, marka veya çizgi film karakterleri kahraman olarak', 'Başka diller veya 20 sayfadan fazlası'],
     },
     'english-tutor': {

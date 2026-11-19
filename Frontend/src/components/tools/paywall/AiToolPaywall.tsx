@@ -145,8 +145,16 @@ export default function AiToolPaywall({ toolKey, copy, access, onRefresh, onCont
 
             {pricing.model === 'PER_BOOK' && pricing.priceMinor != null && (
               <>
-                <p className="mt-2 text-2xl font-black text-cdc-ink">{formatGel(copy, pricing.priceMinor)} <span className="text-sm font-bold text-cdc-muted">{t.perBookFrom}</span></p>
-                {pricing.maxPriceMinor != null && <p className="text-xs text-cdc-muted">{t.bookRange(formatGel(copy, pricing.priceMinor), formatGel(copy, pricing.maxPriceMinor))}</p>}
+                <p className="mt-2 text-2xl font-black text-cdc-ink">{formatGel(copy, pricing.perPageMinor ?? pricing.priceMinor)} <span className="text-sm font-bold text-cdc-muted">{t.perPage}</span></p>
+                {pricing.addOns?.length ? (
+                  <ul className="mt-2 space-y-1 text-xs text-cdc-muted">
+                    {pricing.addOns.map(addOn => (
+                      <li key={addOn.key} className="flex items-center justify-between gap-2">
+                        <span>{addOn.key === 'narration' ? t.addOnNarration : t.addOnAnimation}</span><span className="font-bold text-cdc-ink">+{formatGel(copy, addOn.priceMinor)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
                 <button type="button" onClick={onContinue} className={`${trial.state === 'AVAILABLE' ? toolSecondaryButton : toolPrimaryButton} mt-4 w-full`} data-testid="continue-per-book">
                   {t.createBook}<ArrowRight className="w-4 h-4" aria-hidden />
                 </button>

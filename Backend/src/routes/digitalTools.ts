@@ -13,7 +13,9 @@ import { AI_TOOL_MONTHLY_PRICE_MINOR, AI_TOOL_SUBSCRIPTION_DAYS, aiToolPricingMo
 import { AI_TOOL_TRIAL_DAYS, AI_TOOL_TRIAL_RULES } from '../config/aiToolTrials';
 import { DIGITAL_TOOLS, isDigitalToolKey } from '../config/digitalTools';
 import { COLORING_PACKS } from '../services/coloringPages/coloringPacks';
-import { calculateBookPrice } from '../services/childrensBook/bookStateService';
+import { calculateBookPrice, PRICE_PER_PAGE_TETRI } from '../services/childrensBook/bookStateService';
+import { AUDIO_ADDON_PRICE_TETRI } from '../services/childrensBook/bookNarrationService';
+import { ANIMATION_PRICE_TETRI } from '../services/childrensBook/bookAnimationPlan';
 import { authenticate, requireApproved, requireNotBannedOrDeleted } from '../middleware/auth';
 import { rateLimit } from '../middleware/rateLimit';
 import { getCollegeAiAccessStatus } from '../services/learning/collegeAiAccessService';
@@ -29,8 +31,13 @@ function pricingFor(key: string) {
   const model = aiToolPricingModel(key);
   if (model === 'MONTHLY') return { model, priceMinor: AI_TOOL_MONTHLY_PRICE_MINOR, periodDays: AI_TOOL_SUBSCRIPTION_DAYS };
   if (model === 'PER_BOOK') {
+    // Same constants checkout charges: pages x 1 GEL, +5 GEL narration, +10 GEL animated video.
     const prices = BOOK_PAGE_OPTIONS.map(calculateBookPrice);
-    return { model, priceMinor: Math.min(...prices), maxPriceMinor: Math.max(...prices), periodDays: null };
+    return {
+      model, priceMinor: PRICE_PER_PAGE_TETRI, perPageMinor: PRICE_PER_PAGE_TETRI,
+      minBookMinor: Math.min(...prices), maxPriceMinor: Math.max(...prices), periodDays: null,
+      addOns: [{ key: 'narration', priceMinor: AUDIO_ADDON_PRICE_TETRI }, { key: 'animation', priceMinor: ANIMATION_PRICE_TETRI }],
+    };
   }
   if (model === 'CREDIT_PACKS') {
     const prices = COLORING_PACKS.map(pack => pack.priceTetri);

@@ -14,8 +14,8 @@ const en: ToolRulesLocale = {
   },
   tools: {
     'childrens-book': {
-      accepts: ['Your child’s name, age and a short description of their look and interests', 'One optional photo: JPG, PNG or WebP, up to 8 MB', 'Book language: Georgian or English', 'Book length: 5, 10, 15 or 20 pages'],
-      limits: ['Price: 1 ₾ per page, paid after you approve the preview', 'One free revision after the preview', 'Audio narration and animated video are optional paid add-ons'],
+      accepts: ['Your child’s name, age and a short description of their look and interests', 'One optional photo: JPG, PNG or WebP, up to 8 MB', 'Book language: Georgian or English', 'Book length: 5 to 20 pages'],
+      limits: ['Price: 1 ₾ per page, paid after you approve the preview', 'Add-ons: narration +5 ₾, animated video +10 ₾', 'One free revision after the preview'],
       wontWork: ['HEIC, RAW or files over 8 MB — convert the photo to JPG first', 'Group photos or faces hidden by sunglasses, masks or heavy filters', 'Real celebrities or brand and cartoon characters as heroes', 'Other book languages or more than 20 pages'],
     },
     'english-tutor': {
