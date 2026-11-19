@@ -69,6 +69,7 @@
   "catalogTag": "1 GEL / page · Narration +5 GEL · Vidéo animée +10 GEL",
   "bookLengthLabel": "Longueur du livre",
   "pagesCount": "{{value}} pages",
+  "priceFree": "Gratuit",
   "priceGel": "{{amount}} GEL",
   "readButton": "Lire",
   "listenButton": "Écouter",

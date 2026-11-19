@@ -69,6 +69,7 @@
   "catalogTag": "1 GEL / Seite · Vertonung +5 GEL · Animationsvideo +10 GEL",
   "bookLengthLabel": "Buchlänge",
   "pagesCount": "{{value}} Seiten",
+  "priceFree": "Kostenlos",
   "priceGel": "{{amount}} GEL",
   "readButton": "Lesen",
   "listenButton": "Anhören",

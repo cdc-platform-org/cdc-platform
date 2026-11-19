@@ -69,6 +69,7 @@
   "catalogTag": "1 ₾ / 1 გვერდი · გახმოვანება +5 ₾ · ანიმაციური ვიდეო +10 ₾",
   "bookLengthLabel": "წიგნის მოცულობა",
   "pagesCount": "{{value}} გვერდი",
+  "priceFree": "უფასო",
   "priceGel": "{{amount}} ₾",
   "readButton": "წაკითხვა",
   "listenButton": "მოსმენა",

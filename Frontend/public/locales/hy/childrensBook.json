@@ -69,6 +69,7 @@
   "catalogTag": "1 GEL / էջ · Հնչյունավորում +5 GEL · Անիմացիոն տեսանյութ +10 GEL",
   "bookLengthLabel": "Գրքի ծավալը",
   "pagesCount": "{{value}} էջ",
+  "priceFree": "Անվճար",
   "priceGel": "{{amount}} GEL",
   "readButton": "Կարդալ",
   "listenButton": "Լսել",

@@ -69,6 +69,7 @@
   "catalogTag": "1 GEL / sayfa · Seslendirme +5 GEL · Animasyon videosu +10 GEL",
   "bookLengthLabel": "Kitap uzunluğu",
   "pagesCount": "{{value}} sayfa",
+  "priceFree": "Ücretsiz",
   "priceGel": "{{amount}} GEL",
   "readButton": "Oku",
   "listenButton": "Dinle",

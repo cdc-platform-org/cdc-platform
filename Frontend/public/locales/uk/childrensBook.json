@@ -69,6 +69,7 @@
   "catalogTag": "1 GEL / сторінка · Озвучення +5 GEL · Анімаційне відео +10 GEL",
   "bookLengthLabel": "Обсяг книги",
   "pagesCount": "{{value}} сторінок",
+  "priceFree": "Безкоштовно",
   "priceGel": "{{amount}} GEL",
   "readButton": "Читати",
   "listenButton": "Слухати",
