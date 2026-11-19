@@ -48,7 +48,8 @@ test('monthly AI tools share the 29 GEL price; pay-per-use tools keep their own 
  const monthly = data.filter(tool => tool.model === 'MONTHLY');
  expect(monthly.length).toBeGreaterThanOrEqual(9); expect(monthly.every(tool => tool.priceMinor === 2900 && tool.periodDays === 30)).toBe(true);
  expect(data.find(tool => tool.key === 'childrens-book')).toMatchObject({ model: 'PER_BOOK', trial: { days: 3, cap: 3 } });
- expect(data.every(tool => tool.trial?.days === 3)).toBe(true);
+ // Every sold tool offers the 3-day trial (tools with their own model, e.g. course-mentor, are excluded).
+ expect(data.filter(tool => tool.model).every(tool => tool.trial?.days === 3)).toBe(true);
 });
 test('checkout ignores a forged price and does not grant access before payment', async () => {
  const user = await buyer(); const response = await api(user, '/api/payments/checkout/ai-tool/media-studio', { price: 1, periodDays: 99999 }); expect(response.status).toBe(201);

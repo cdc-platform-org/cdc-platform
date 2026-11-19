@@ -30,7 +30,7 @@ const az: ToolRulesLocale = {
     },
     'educator-hub': {
       accepts: ['Test mənbəyi: 15 MB-a qədər JPG, PNG, WebP və ya PDF, ya da 12 000 simvola qədər mətn', 'Ev tapşırığının fotosu: 10 MB-a qədər JPG, PNG və ya WebP, ya da 20 000 simvola qədər mətn', 'Testdə 30 suala qədər, 5–180 dəqiqəlik dərslər', 'Nəticə gürcü və ya ingilis dilində'],
-      limits: ['Ödənişli plan: ayda 300 generasiya və 50 ev tapşırığı yoxlaması', '10 dəqiqədə 20 generasiya', 'Eyni anda yalnız bir aktiv giriş'],
+      limits: ['Ödənişli plan: ayda 300 generasiya və 50 ev tapşırığı yoxlaması', '10 dəqiqədə 20 generasiya'],
       wontWork: ['Word, PowerPoint və ya HEIC faylları — əvvəlcə PDF və ya JPG kimi saxlayın', 'Fotoda oxunmayan əl yazısı', 'Sizin yoxlamanız olmadan yekun qiymətlər — süni intellektin qiyməti müəllim üçün qaralamadır'],
     },
     'ai-agents': {

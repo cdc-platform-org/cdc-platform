@@ -4,13 +4,15 @@
  * form field class names used by every module.
  */
 import { useState } from 'react';
-import { FileText, ClipboardList, PenSquare, Puzzle, BookOpen, FolderKanban, Mail, Crown, Copy, Printer, FileDown } from 'lucide-react';
+import { markdownToDocxChildren, markdownToPlainText } from './markdownExport';
+import { NotebookPen, FileText, ClipboardList, PenSquare, Puzzle, BookOpen, FolderKanban, Mail, Crown, Copy, Printer, FileDown } from 'lucide-react';
 
-export type TabId = 'test' | 'rubric' | 'grading' | 'sen' | 'lessonPlan' | 'bureaucracy' | 'parentReports' | 'certificates';
+export type TabId = 'test' | 'essays' | 'rubric' | 'grading' | 'sen' | 'lessonPlan' | 'bureaucracy' | 'parentReports' | 'certificates';
 
 // All 7 modules are real generation now — no more "coming soon" tier.
 export const REAL_TABS: { id: TabId; icon: typeof FileText }[] = [
   { id: 'test', icon: FileText },
+  { id: 'essays', icon: NotebookPen },
   { id: 'rubric', icon: ClipboardList },
   { id: 'grading', icon: PenSquare },
   { id: 'sen', icon: Puzzle },
@@ -22,6 +24,7 @@ export const REAL_TABS: { id: TabId; icon: typeof FileText }[] = [
 
 export const TAB_LABEL_KEY: Record<TabId, { key: string; fallback: string }> = {
   test: { key: 'tabTestGenerator', fallback: 'ტესტები' },
+  essays: { key: 'tabEssays', fallback: 'წერითი დავალებები' },
   rubric: { key: 'tabRubric', fallback: 'რუბრიკები' },
   grading: { key: 'tabGrading', fallback: 'დავალებების გასწორება' },
   sen: { key: 'tabSen', fallback: 'დიფერენცირება & სსსმ' },
@@ -42,30 +45,43 @@ export function downloadBlob(blob: Blob, filename: string) {
   URL.revokeObjectURL(url);
 }
 
+// Sections are AI Markdown: converted to real Word headings / lists / tables
+// and to clean plain text (markdownExport.ts) instead of raw "###" markup.
 export async function exportDocx(sections: { heading: string; body: string }[], filename: string) {
-  const { Document, Packer, Paragraph, HeadingLevel, TextRun } = await import('docx');
-  const toParagraphs = (text: string) => text.split('\n').map((line) => new Paragraph({ children: [new TextRun(line)] }));
+  const { Document, Packer, Paragraph, HeadingLevel } = await import('docx');
   const children: any[] = [];
-  sections.forEach(({ heading, body }) => {
-    children.push(new Paragraph({ text: heading, heading: HeadingLevel.HEADING_1 }));
-    children.push(...toParagraphs(body));
-  });
+  for (const { heading, body } of sections) {
+    children.push(new Paragraph({ text: heading, heading: HeadingLevel.TITLE }));
+    children.push(...(await markdownToDocxChildren(body)));
+  }
   const doc = new Document({ sections: [{ children }] });
   const blob = await Packer.toBlob(doc);
   downloadBlob(blob, filename);
 }
 
 export function exportTxt(sections: { heading: string; body: string }[], filename: string) {
-  const text = sections.map(({ heading, body }) => `${heading}\n\n${body}`).join('\n\n---\n\n');
+  const text = sections.map(({ heading, body }) => `${heading}\n\n${markdownToPlainText(body)}`).join('\n\n---\n\n');
   downloadBlob(new Blob([text], { type: 'text/plain;charset=utf-8' }), filename);
 }
 
 // axios deserializes error bodies as expected here (no blob responseType on
 // any Educator Hub call) — same shape as this codebase's other AI-route
 // error extraction (see media-studio.tsx's own extractErrorMessage).
-export function extractErrorMessage(err: any, fallback: string): { message: string; code?: string } {
+// Backend messages are English; the teacher sees them through `t` (errUpload*,
+// errRateLimit, errValidation…, all 9 locales) whenever the status or code is
+// known, and the raw message only as a last resort.
+export function extractErrorMessage(err: any, fallback: string, t?: (key: string) => string): { message: string; code?: string } {
+  const status: number | undefined = err?.response?.status;
   const data = err?.response?.data;
-  return { message: data?.message ?? fallback, code: data?.code };
+  const code: string | undefined = data?.code;
+  if (t) {
+    if (status === 413) return { message: t('errUploadTooLarge'), code };
+    if (status === 400 && typeof data?.message === 'string' && /allowed|Upload rejected/i.test(data.message)) return { message: t('errUploadType'), code };
+    if (status === 429 && code !== 'QUOTA_EXCEEDED') return { message: t('errRateLimit'), code };
+    if (status === 400 && (code === 'VALIDATION' || Array.isArray(data?.errors))) return { message: t('errValidation'), code };
+    if (!err?.response) return { message: t('errNetwork'), code };
+  }
+  return { message: data?.message ?? fallback, code };
 }
 
 export function ExportBar({ t, sections, filenameBase, printAreaId }: { t: (k: string) => string; sections: { heading: string; body: string }[]; filenameBase: string; printAreaId: string }) {

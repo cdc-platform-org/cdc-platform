@@ -44,6 +44,7 @@ import {
   generateParentLetter,
   GeneratedParentLetter,
   ParentLetterPurpose,
+  educatorLanguageFor,
 } from '../../../src/services/educatorHubService';
 import ToolShell, { ToolTabs } from '../../../src/components/tools/ToolShell';
 import EducatorHubHeader from '../../../src/components/tools/educatorHub/EducatorHubHeader';
@@ -54,11 +55,15 @@ import SenTab from '../../../src/components/tools/educatorHub/SenTab';
 import LessonPlanTab from '../../../src/components/tools/educatorHub/LessonPlanTab';
 import BureaucracyTab from '../../../src/components/tools/educatorHub/BureaucracyTab';
 import ParentReportsTab from '../../../src/components/tools/educatorHub/ParentReportsTab';
+import EssayAssignmentsTab from '../../../src/components/tools/educatorHub/essays/EssayAssignmentsTab';
 import { TabId, REAL_TABS, TAB_LABEL_KEY, extractErrorMessage } from '../../../src/components/tools/educatorHub/educatorHubShared';
 
 function EducatorHubContent() {
   const router = useRouter();
+  // UI pieces that only have ka/en copy use `lang`; generations are written in
+  // the teacher's own site language (all 9 locales) via `outLang`.
   const lang = contentLocale(resolveLocale(router.locale));
+  const outLang = educatorLanguageFor(router.locale);
   const { t } = useTranslation('educatorHub');
 
   const [hubState, setHubState] = useState<EducatorHubState | null>(null);
@@ -92,7 +97,7 @@ function EducatorHubContent() {
       await startEducatorVipTrial();
       await refreshState();
     } catch (err) {
-      setTrialError(extractErrorMessage(err, t('trialStartError')).message);
+      setTrialError(extractErrorMessage(err, t('trialStartError'), t).message);
     } finally {
       setTrialStarting(false);
     }
@@ -102,11 +107,14 @@ function EducatorHubContent() {
   // usage/access banner instead of just showing a toast, since both change
   // what the header CTA should say.
   const handleModuleError = (err: any, fallback: string, setError: (msg: string) => void) => {
-    const { message, code } = extractErrorMessage(err, fallback);
-    if (code === 'VIP_REQUIRED' || code === 'QUOTA_EXCEEDED') {
+    const { message, code } = extractErrorMessage(err, fallback, t);
+    // Trial over / cap reached / no access: refresh so the header switches to
+    // the buy + trial state instead of leaving a dead "error" under the form.
+    if (code === 'TOOL_LOCKED' || code === 'TRIAL_LIMIT_REACHED' || code === 'TRIAL_EXPIRED' || code === 'QUOTA_EXCEEDED' || code === 'VIP_REQUIRED') {
       refreshState();
     }
-    setError(message);
+    const known: Record<string, string> = { TRIAL_LIMIT_REACHED: t('errTrialLimit'), TRIAL_EXPIRED: t('errTrialExpired'), TOOL_LOCKED: t('errLocked'), QUOTA_EXCEEDED: t('errQuota') };
+    setError((code && known[code]) || message);
   };
 
   // ---- Module 1: Test generator ----
@@ -149,7 +157,7 @@ function EducatorHubContent() {
         questionTypes: testTypes,
         difficulty: testDifficulty,
         questionCount: testCount,
-        language: lang,
+        language: outLang,
         sourceText: testSourceText.trim() || undefined,
         sourceFile: testSourceFile ?? undefined,
       });
@@ -173,6 +181,7 @@ function EducatorHubContent() {
     try {
       const { id, shareToken } = await createQuiz({
         title: `${testSubject} — ${testTopic}`,
+        // The no-login student quiz page has ka/en copy only.
         language: lang,
         questions: testResult.questions,
       });
@@ -218,7 +227,7 @@ function EducatorHubContent() {
         assessmentType: rubricAssessmentType,
         skillOrTopic: rubricSkill,
         scoringScale: rubricScale,
-        language: lang,
+        language: outLang,
       });
       setRubricResult(result);
       refreshState();
@@ -251,7 +260,7 @@ function EducatorHubContent() {
         studentWorkText: workSource === 'text' ? studentWorkText : undefined,
         studentWorkImage: workSource === 'image' ? studentWorkImage ?? undefined : undefined,
         gradingScale,
-        language: lang,
+        language: outLang,
       });
       setGradingResult(result);
       refreshState();
@@ -281,7 +290,7 @@ function EducatorHubContent() {
         grade: senGrade,
         topic: senTopic,
         senAdaptations,
-        language: lang,
+        language: outLang,
       });
       setSenResult(result);
       refreshState();
@@ -313,7 +322,7 @@ function EducatorHubContent() {
         topic: lessonTopic,
         durationMinutes: lessonDuration,
         lessonType,
-        language: lang,
+        language: outLang,
       });
       setLessonResult(result);
       refreshState();
@@ -343,7 +352,7 @@ function EducatorHubContent() {
         subject: bureaucracySubject,
         grade: bureaucracyGrade,
         keyPoints: bureaucracyKeyPoints,
-        language: lang,
+        language: outLang,
       });
       setBureaucracyResult(result);
       refreshState();
@@ -373,7 +382,7 @@ function EducatorHubContent() {
         grade: letterGrade,
         letterPurpose,
         teacherNotes: letterTeacherNotes,
-        language: lang,
+        language: outLang,
       });
       setLetterResult(result);
       refreshState();
@@ -410,6 +419,8 @@ function EducatorHubContent() {
           active={tab}
           onChange={setTab}
         />
+
+        {tab === 'essays' && <EssayAssignmentsTab t={t} hasAccess={hasAccess} onAccessChange={refreshState} />}
 
         {/* Module 8: Student Certificate & Diploma Builder (used to render
             above the page title; now sits with the other modules). */}

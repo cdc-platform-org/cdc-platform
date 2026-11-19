@@ -30,7 +30,7 @@ const fr: ToolRulesLocale = {
     },
     'educator-hub': {
       accepts: ['Source du contrôle : JPG, PNG, WebP ou PDF jusqu’à 15 Mo, ou texte collé jusqu’à 12 000 caractères', 'Photo de devoir : JPG, PNG ou WebP jusqu’à 10 Mo, ou texte jusqu’à 20 000 caractères', 'Jusqu’à 30 questions par contrôle, cours de 5 à 180 minutes', 'Résultat en géorgien ou en anglais'],
-      limits: ['Offre payante : jusqu’à 300 générations et 50 corrections par mois', '20 générations par tranche de 10 minutes', 'Une seule connexion active à la fois'],
+      limits: ['Offre payante : jusqu’à 300 générations et 50 corrections par mois', '20 générations par tranche de 10 minutes'],
       wontWork: ['Fichiers Word, PowerPoint ou HEIC : enregistrez-les d’abord en PDF ou JPG', 'Écriture illisible sur la photo', 'Notes finales sans votre relecture : la correction IA est un brouillon pour l’enseignant'],
     },
     'ai-agents': {
