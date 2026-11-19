@@ -270,5 +270,22 @@
   "essayFlag_OFF_TOPIC": "Off topic",
   "essayFlag_NO_EVIDENCE": "No examples or quotations",
   "essayFlag_WRONG_WORK": "Writes about another work",
-  "essayFlag_ILLEGIBLE": "Hard to read"
+  "essayFlag_ILLEGIBLE": "Hard to read",
+  "hubHome": "Start",
+  "hubHomeTitle": "What do you need today?",
+  "hubHomeSubtitle": "Pick a tool — every result can be edited, printed or downloaded as Word.",
+  "navGroupCreate": "Create",
+  "navGroupAssess": "Assess",
+  "navGroupAdapt": "Adapt",
+  "navScrollLeft": "Previous",
+  "navScrollRight": "Next",
+  "moduleDesc_lessonPlan": "Built on the national curriculum structure: outcomes, evocation, meaning, reflection.",
+  "moduleDesc_test": "A test with an answer key, even from your textbook page; online quiz link.",
+  "moduleDesc_essays": "Essay, choice, comparative or argumentative tasks with a rubric and grading.",
+  "moduleDesc_bureaucracy": "Activity report, self-assessment, club plan, project application.",
+  "moduleDesc_parentReports": "A letter to parents: praise, academic concern, behaviour, attendance.",
+  "moduleDesc_certificates": "Certificates and diplomas for students.",
+  "moduleDesc_grading": "Check homework from text or a photo, with a score and feedback.",
+  "moduleDesc_rubric": "An assessment rubric for any task, on your own scale.",
+  "moduleDesc_sen": "Three-level tasks and adaptations for students with special needs."
 }

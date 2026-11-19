@@ -270,5 +270,22 @@
   "essayFlag_OFF_TOPIC": "Thema verfehlt",
   "essayFlag_NO_EVIDENCE": "Keine Belege oder Zitate",
   "essayFlag_WRONG_WORK": "Schreibt über ein anderes Werk",
-  "essayFlag_ILLEGIBLE": "Schwer lesbar"
+  "essayFlag_ILLEGIBLE": "Schwer lesbar",
+  "hubHome": "Start",
+  "hubHomeTitle": "Was brauchen Sie heute?",
+  "hubHomeSubtitle": "Werkzeug wählen — jedes Ergebnis lässt sich bearbeiten, drucken oder als Word laden.",
+  "navGroupCreate": "Erstellen",
+  "navGroupAssess": "Bewerten",
+  "navGroupAdapt": "Anpassen",
+  "navScrollLeft": "Zurück",
+  "navScrollRight": "Weiter",
+  "moduleDesc_lessonPlan": "Nach Lehrplanstruktur: Ziele, Einstieg, Erarbeitung, Reflexion.",
+  "moduleDesc_test": "Test mit Lösungsblatt, auch aus Ihrer Buchseite; Online-Quiz-Link.",
+  "moduleDesc_essays": "Aufsatz, Wahl-, Vergleichs- oder Erörterungsaufgabe mit Raster und Bewertung.",
+  "moduleDesc_bureaucracy": "Tätigkeitsbericht, Selbstevaluation, AG-Plan, Projektantrag.",
+  "moduleDesc_parentReports": "Elternbrief: Lob, Leistung, Verhalten, Anwesenheit.",
+  "moduleDesc_certificates": "Urkunden und Zertifikate für Schüler.",
+  "moduleDesc_grading": "Hausaufgaben aus Text oder Foto prüfen, mit Punkten und Feedback.",
+  "moduleDesc_rubric": "Bewertungsraster für jede Aufgabe, mit Ihrer Skala.",
+  "moduleDesc_sen": "Aufgaben in drei Niveaus und Anpassungen bei Förderbedarf."
 }

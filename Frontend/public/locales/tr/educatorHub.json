@@ -270,5 +270,22 @@
   "essayFlag_OFF_TOPIC": "Konu dışı",
   "essayFlag_NO_EVIDENCE": "Örnek veya alıntı yok",
   "essayFlag_WRONG_WORK": "Başka bir eseri anlatıyor",
-  "essayFlag_ILLEGIBLE": "Zor okunuyor"
+  "essayFlag_ILLEGIBLE": "Zor okunuyor",
+  "hubHome": "Başlangıç",
+  "hubHomeTitle": "Bugün neye ihtiyacınız var?",
+  "hubHomeSubtitle": "Bir araç seçin — her sonuç düzenlenebilir, yazdırılabilir veya Word olarak indirilebilir.",
+  "navGroupCreate": "Oluştur",
+  "navGroupAssess": "Değerlendir",
+  "navGroupAdapt": "Uyarla",
+  "navScrollLeft": "Önceki",
+  "navScrollRight": "Sonraki",
+  "moduleDesc_lessonPlan": "Öğretim programı yapısında: kazanımlar, dikkat çekme, anlamlandırma, yansıtma.",
+  "moduleDesc_test": "Cevap anahtarlı sınav, kitap sayfanızdan bile; çevrim içi quiz bağlantısı.",
+  "moduleDesc_essays": "Kompozisyon, seçmeli, karşılaştırmalı veya tartışmacı ödev; puanlama anahtarı ve değerlendirme.",
+  "moduleDesc_bureaucracy": "Faaliyet raporu, öz değerlendirme, kulüp planı, proje başvurusu.",
+  "moduleDesc_parentReports": "Veliye mektup: övgü, akademik durum, davranış, devam.",
+  "moduleDesc_certificates": "Öğrenciler için belge ve sertifikalar.",
+  "moduleDesc_grading": "Ödevi metinden veya fotoğraftan puan ve geri bildirimle değerlendirin.",
+  "moduleDesc_rubric": "Her ödev için kendi ölçeğinizle puanlama anahtarı.",
+  "moduleDesc_sen": "Üç düzeyli görevler ve özel gereksinimli öğrenci uyarlamaları."
 }
