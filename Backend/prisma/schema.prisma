@@ -796,6 +796,7 @@ model User {
   projectsCreated               Project[]
   billingSubscriptions          BillingSubscription[]
   educatorGenerations           EducatorGeneration[]
+  teacherMaterials              TeacherMaterial[]
   mentorCourses                 MentorCourse[]
   mentorEnrollments             MentorEnrollment[]
   teacherQuizzes                TeacherQuiz[]
@@ -5705,6 +5706,33 @@ enum EducatorGenerationType {
   // Country-aware essay / writing assignment (routes/educatorHubEssays.ts);
   // counts toward the same "generations" budget.
   ESSAY_ASSIGNMENT
+  // Educator Hub tools added 2026-11 (routes/educatorHubTools.ts).
+  COMPLEX_TASK
+  YEAR_PLAN
+  WORKSHEET
+  JOURNAL_COMMENT
+}
+
+// "My materials": every Educator Hub result a teacher generates is saved
+// here (routes/educatorHubMaterials.ts) so it can be reopened, edited,
+// duplicated, exported or deleted. `content` holds the module's input and
+// output as JSON; `body` is the Markdown shown and exported.
+model TeacherMaterial {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  subject   String?
+  grade     String?
+  body      String
+  content   Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([userId, type])
+  @@map("teacher_materials")
 }
 
 // Who the quiz result is actually for — a parent can take it on behalf of
