@@ -661,6 +661,11 @@ function EducatorHubContent() {
             width: 100%;
           }
           .print-only { display: block !important; }
+          /* Only the printed area and its ancestors keep layout (no blank trailing pages). */
+          body *:not(:has([data-printing])):not([data-printing]):not([data-printing] *) { display: none !important; }
+          [data-printing] { position: static !important; }
+          /* Was used across the hub but never defined: export buttons inside a print area printed too. */
+          .no-print { display: none !important; }
           /* Worksheet answer key starts on its own sheet. */
           .print-page-break { break-before: page; page-break-before: always; }
           .print-table { width: 100%; border-collapse: collapse; font-size: 11px; }

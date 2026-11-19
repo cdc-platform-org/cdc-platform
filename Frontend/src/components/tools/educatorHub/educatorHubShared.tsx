@@ -117,8 +117,14 @@ export function ExportBar({ t, sections, filenameBase, printAreaId }: { t: (k: s
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
+  // data-printing marks the area so print CSS can drop everything else from
+  // layout (display:none), not just hide it, which used to leave blank pages.
   const handlePrint = () => {
+    const area = document.getElementById(printAreaId);
     document.body.setAttribute('data-print-target', printAreaId);
+    area?.setAttribute('data-printing', '');
+    const cleanup = () => { area?.removeAttribute('data-printing'); window.removeEventListener('afterprint', cleanup); };
+    window.addEventListener('afterprint', cleanup);
     window.print();
   };
   return (

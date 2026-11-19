@@ -36,15 +36,15 @@ export default function WorksheetTab({ t, hasAccess, onAccessChange, onOpenMater
         <ProfileSelect t={t} value={form.profileId} onChange={profileId => set({ profileId })} disabled={!hasAccess} />
         <div>
           <label className={labelClass}>{t('toolsSubject')}</label>
-          <input className={inputClass} value={form.subject} onChange={e => set({ subject: e.target.value })} placeholder={t('worksheetSubjectPlaceholder')} disabled={!hasAccess} />
+          <input aria-label={t('toolsSubject')} className={inputClass} value={form.subject} onChange={e => set({ subject: e.target.value })} placeholder={t('worksheetSubjectPlaceholder')} disabled={!hasAccess} />
         </div>
         <div>
           <label className={labelClass}>{t('toolsGrade')}</label>
-          <input className={inputClass} value={form.grade} onChange={e => set({ grade: e.target.value })} placeholder="5" disabled={!hasAccess} />
+          <input aria-label={t('toolsGrade')} className={inputClass} value={form.grade} onChange={e => set({ grade: e.target.value })} placeholder="5" disabled={!hasAccess} />
         </div>
         <div>
           <label className={labelClass}>{t('worksheetTopic')}</label>
-          <input className={inputClass} value={form.topic} onChange={e => set({ topic: e.target.value })} placeholder={t('worksheetTopicPlaceholder')} disabled={!hasAccess} />
+          <input aria-label={t('worksheetTopic')} className={inputClass} value={form.topic} onChange={e => set({ topic: e.target.value })} placeholder={t('worksheetTopicPlaceholder')} disabled={!hasAccess} />
         </div>
         <fieldset className="sm:col-span-2">
           <legend className={labelClass}>{t('worksheetTypes')}</legend>
@@ -52,7 +52,7 @@ export default function WorksheetTab({ t, hasAccess, onAccessChange, onOpenMater
             {WORKSHEET_EXERCISES.map(type => {
               const on = types.includes(type);
               return (
-                <label key={type} className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold cursor-pointer ${on ? 'bg-cdc-primary text-white border-cdc-primary' : 'bg-cdc-surface text-cdc-ink border-cdc-border'}`}>
+                <label key={type} className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-bold cursor-pointer ${on ? 'bg-cdc-primary text-white border-cdc-primary' : 'bg-cdc-surface text-cdc-ink border-cdc-border'}`}>
                   <input type="checkbox" className="sr-only" checked={on} onChange={() => toggle(type)} disabled={!hasAccess} />
                   {t(`worksheetType_${type}`)}
                 </label>
@@ -62,17 +62,17 @@ export default function WorksheetTab({ t, hasAccess, onAccessChange, onOpenMater
         </fieldset>
         <div>
           <label className={labelClass}>{t('worksheetCount')}</label>
-          <input type="number" min={3} max={30} className={inputClass} value={form.count} onChange={e => set({ count: Math.min(30, Math.max(3, Number(e.target.value) || 3)) })} disabled={!hasAccess} />
+          <input aria-label={t('worksheetCount')} type="number" min={3} max={30} className={inputClass} value={form.count} onChange={e => set({ count: Math.min(30, Math.max(3, Number(e.target.value) || 3)) })} disabled={!hasAccess} />
         </div>
         <div>
           <label className={labelClass}>{t('worksheetDifficulty')}</label>
-          <select className={inputClass} value={form.difficulty} onChange={e => set({ difficulty: e.target.value as WorksheetPayload['difficulty'] })} disabled={!hasAccess}>
+          <select aria-label={t('worksheetDifficulty')} className={inputClass} value={form.difficulty} onChange={e => set({ difficulty: e.target.value as WorksheetPayload['difficulty'] })} disabled={!hasAccess}>
             {(['EASY', 'MEDIUM', 'HARD', 'MIXED'] as const).map(d => <option key={d} className={optionClass} value={d}>{t(`worksheetDifficulty_${d}`)}</option>)}
           </select>
         </div>
         <div className="sm:col-span-2">
           <label className={labelClass}>{t('worksheetSource')}</label>
-          <textarea rows={3} maxLength={8000} className={inputClass} value={form.sourceText} onChange={e => set({ sourceText: e.target.value })} placeholder={t('worksheetSourcePlaceholder')} disabled={!hasAccess} />
+          <textarea aria-label={t('worksheetSource')} rows={3} maxLength={8000} className={inputClass} value={form.sourceText} onChange={e => set({ sourceText: e.target.value })} placeholder={t('worksheetSourcePlaceholder')} disabled={!hasAccess} />
         </div>
       </div>
       <GenerateButton busy={gen.busy} disabled={!hasAccess || !ready} onClick={generate} icon={FileSpreadsheet} label={t('worksheetGenerate')} busyLabel={t('worksheetGenerating')} />
@@ -90,7 +90,7 @@ export default function WorksheetTab({ t, hasAccess, onAccessChange, onOpenMater
               <RichTextEditor value={result.key} onChange={key => edit({ key })} rows={22} />
             </div>
           </div>
-          <label className="no-print mt-3 inline-flex items-center gap-2 text-xs font-bold text-cdc-ink cursor-pointer">
+          <label className="no-print mt-3 inline-flex min-h-[44px] items-center gap-2 text-xs font-bold text-cdc-ink cursor-pointer">
             <input type="checkbox" checked={printKey} onChange={e => setPrintKey(e.target.checked)} />{t('worksheetPrintKey')}
           </label>
           {/* Print layout: student sheet, then the key on a separate page. */}

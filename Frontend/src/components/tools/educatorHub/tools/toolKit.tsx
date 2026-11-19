@@ -56,7 +56,7 @@ export function ProfileSelect({ t, value, onChange, disabled }: { t: T; value: s
   return (
     <div>
       <label className={labelClass}>{t('toolsCountryLabel')}</label>
-      <select className={inputClass} value={value} onChange={e => onChange(e.target.value)} disabled={disabled || profiles.length === 0}>
+      <select aria-label={t('toolsCountryLabel')} className={inputClass} value={value} onChange={e => onChange(e.target.value)} disabled={disabled || profiles.length === 0}>
         {profiles.length === 0 && <option className={optionClass} value={value}>{value}</option>}
         {profiles.map(p => <option key={p.id} className={optionClass} value={p.id}>{p.name}</option>)}
       </select>
@@ -108,9 +108,9 @@ export function SavedBar({ t, materialId, dirty, getPatch, onSaved, onOpenMateri
   return (
     <div className="no-print mt-3 flex flex-wrap items-center gap-2 text-xs text-cdc-muted" data-testid="saved-bar">
       <span className="inline-flex items-center gap-1 font-bold text-emerald-700 dark:text-emerald-400"><Check className="w-3.5 h-3.5" aria-hidden />{t('toolsSavedToMaterials')}</span>
-      {onOpenMaterials && <button type="button" onClick={onOpenMaterials} className="font-bold text-cdc-primary-ink underline bg-transparent border-none cursor-pointer p-0">{t('toolsOpenMaterials')}</button>}
+      {onOpenMaterials && <button type="button" onClick={onOpenMaterials} className="inline-flex min-h-[44px] items-center font-bold text-cdc-primary-ink underline bg-transparent border-none cursor-pointer p-0">{t('toolsOpenMaterials')}</button>}
       {dirty && (
-        <button type="button" onClick={save} disabled={saving} className="inline-flex items-center gap-1 rounded-lg bg-cdc-primary px-3 py-1.5 font-bold text-white border-none cursor-pointer disabled:opacity-50">
+        <button type="button" onClick={save} disabled={saving} className="inline-flex min-h-[44px] items-center gap-1 rounded-lg bg-cdc-primary px-3 py-2 font-bold text-white border-none cursor-pointer disabled:opacity-50">
           {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden /> : <Save className="w-3.5 h-3.5" aria-hidden />}{t('toolsSaveChanges')}
         </button>
       )}

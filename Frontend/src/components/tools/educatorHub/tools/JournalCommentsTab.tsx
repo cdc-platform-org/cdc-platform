@@ -22,7 +22,7 @@ function CopyButton({ text, label, done }: { text: string; label: string; done: 
   const [copied, setCopied] = useState(false);
   return (
     <button type="button" onClick={async () => { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1500); }}
-      className="inline-flex items-center gap-1 rounded-lg bg-slate-100 dark:bg-slate-800 px-2.5 py-1.5 text-xs font-bold border-none cursor-pointer hover:bg-slate-200">
+      className="inline-flex min-h-[44px] items-center gap-1 rounded-lg bg-slate-100 dark:bg-slate-800 px-3 py-2 text-xs font-bold border-none cursor-pointer hover:bg-slate-200">
       {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden /> : <Copy className="w-3.5 h-3.5" aria-hidden />}{copied ? done : label}
     </button>
   );
@@ -50,7 +50,7 @@ export default function JournalCommentsTab({ t, hasAccess, onAccessChange, onOpe
   const allText = (comments ?? []).map(c => `${c.name}: ${c.comment}`).join('\n');
   const modeBtn = (m: typeof mode, Icon: typeof User, label: string) => (
     <button type="button" onClick={() => setMode(m)} aria-pressed={mode === m}
-      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold border-none cursor-pointer ${mode === m ? 'bg-cdc-primary text-white' : 'bg-slate-100 dark:bg-slate-800 text-cdc-ink'}`}>
+      className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold border-none cursor-pointer ${mode === m ? 'bg-cdc-primary text-white' : 'bg-slate-100 dark:bg-slate-800 text-cdc-ink'}`}>
       <Icon className="w-3.5 h-3.5" aria-hidden />{label}
     </button>
   );
@@ -62,37 +62,37 @@ export default function JournalCommentsTab({ t, hasAccess, onAccessChange, onOpe
         <ProfileSelect t={t} value={profileId} onChange={setProfileId} disabled={!hasAccess} />
         <div>
           <label className={labelClass}>{t('journalTone')}</label>
-          <select className={inputClass} value={tone} onChange={e => setTone(e.target.value as JournalTone)} disabled={!hasAccess}>
+          <select aria-label={t('journalTone')} className={inputClass} value={tone} onChange={e => setTone(e.target.value as JournalTone)} disabled={!hasAccess}>
             {(['WARM', 'NEUTRAL', 'FORMAL'] as const).map(x => <option key={x} className={optionClass} value={x}>{t(`journalTone_${x}`)}</option>)}
           </select>
         </div>
         <div>
           <label className={labelClass}>{t('toolsSubject')}</label>
-          <input className={inputClass} value={subject} onChange={e => setSubject(e.target.value)} placeholder={t('journalSubjectPlaceholder')} disabled={!hasAccess} />
+          <input aria-label={t('toolsSubject')} className={inputClass} value={subject} onChange={e => setSubject(e.target.value)} placeholder={t('journalSubjectPlaceholder')} disabled={!hasAccess} />
         </div>
         <div>
           <label className={labelClass}>{t('journalAssignment')}</label>
-          <input className={inputClass} value={assignment} onChange={e => setAssignment(e.target.value)} placeholder={t('journalAssignmentPlaceholder')} disabled={!hasAccess} />
+          <input aria-label={t('journalAssignment')} className={inputClass} value={assignment} onChange={e => setAssignment(e.target.value)} placeholder={t('journalAssignmentPlaceholder')} disabled={!hasAccess} />
         </div>
         {mode === 'single' ? (
           <>
             <div>
               <label className={labelClass}>{t('journalStudentName')}</label>
-              <input className={inputClass} value={single.name} maxLength={80} onChange={e => setSingle({ ...single, name: e.target.value })} disabled={!hasAccess} />
+              <input aria-label={t('journalStudentName')} className={inputClass} value={single.name} maxLength={80} onChange={e => setSingle({ ...single, name: e.target.value })} disabled={!hasAccess} />
             </div>
             <div>
               <label className={labelClass}>{t('journalScore')}</label>
-              <input className={inputClass} value={single.score} maxLength={20} onChange={e => setSingle({ ...single, score: e.target.value })} placeholder="8" disabled={!hasAccess} />
+              <input aria-label={t('journalScore')} className={inputClass} value={single.score} maxLength={20} onChange={e => setSingle({ ...single, score: e.target.value })} placeholder="8" disabled={!hasAccess} />
             </div>
             <div className="sm:col-span-2">
               <label className={labelClass}>{t('journalNote')}</label>
-              <textarea rows={2} maxLength={300} className={inputClass} value={single.note} onChange={e => setSingle({ ...single, note: e.target.value })} placeholder={t('journalNotePlaceholder')} disabled={!hasAccess} />
+              <textarea aria-label={t('journalNote')} rows={2} maxLength={300} className={inputClass} value={single.note} onChange={e => setSingle({ ...single, note: e.target.value })} placeholder={t('journalNotePlaceholder')} disabled={!hasAccess} />
             </div>
           </>
         ) : (
           <div className="sm:col-span-2">
             <label className={labelClass}>{t('journalBulkLabel')}</label>
-            <textarea rows={7} className={`${inputClass} font-mono`} value={bulk} onChange={e => setBulk(e.target.value)} placeholder={t('journalBulkPlaceholder')} disabled={!hasAccess} />
+            <textarea aria-label={t('journalBulkLabel')} rows={7} className={`${inputClass} font-mono`} value={bulk} onChange={e => setBulk(e.target.value)} placeholder={t('journalBulkPlaceholder')} disabled={!hasAccess} />
             <p className="mt-1 text-[11px] text-cdc-muted">{t('journalBulkHint', { count: students.length })}</p>
           </div>
         )}

@@ -65,9 +65,9 @@ export function YearPlanEditor({ t, plan, onChange }: { t: T; plan: YearPlanRows
                 <td className="p-2"><textarea rows={4} className={area} value={lines(th.complexTasks)} onChange={e => setTheme(i, { complexTasks: split(e.target.value) })} /></td>
                 <td className="p-2">
                   <div className="flex gap-1">
-                    <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={t('yearMoveUp')} className="p-1 rounded bg-slate-100 dark:bg-slate-800 border-none cursor-pointer disabled:opacity-30"><ArrowUp className="w-3.5 h-3.5" aria-hidden /></button>
-                    <button type="button" onClick={() => move(i, 1)} disabled={i === plan.themes.length - 1} aria-label={t('yearMoveDown')} className="p-1 rounded bg-slate-100 dark:bg-slate-800 border-none cursor-pointer disabled:opacity-30"><ArrowDown className="w-3.5 h-3.5" aria-hidden /></button>
-                    <button type="button" onClick={() => onChange({ ...plan, themes: plan.themes.filter((_, j) => j !== i) })} aria-label={t('yearRemoveRow')} className="p-1 rounded bg-rose-50 dark:bg-rose-950/40 text-rose-600 border-none cursor-pointer"><Trash2 className="w-3.5 h-3.5" aria-hidden /></button>
+                    <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={t('yearMoveUp')} className="inline-flex h-10 w-10 items-center justify-center rounded bg-slate-100 dark:bg-slate-800 border-none cursor-pointer disabled:opacity-30"><ArrowUp className="w-3.5 h-3.5" aria-hidden /></button>
+                    <button type="button" onClick={() => move(i, 1)} disabled={i === plan.themes.length - 1} aria-label={t('yearMoveDown')} className="inline-flex h-10 w-10 items-center justify-center rounded bg-slate-100 dark:bg-slate-800 border-none cursor-pointer disabled:opacity-30"><ArrowDown className="w-3.5 h-3.5" aria-hidden /></button>
+                    <button type="button" onClick={() => onChange({ ...plan, themes: plan.themes.filter((_, j) => j !== i) })} aria-label={t('yearRemoveRow')} className="inline-flex h-10 w-10 items-center justify-center rounded bg-rose-50 dark:bg-rose-950/40 text-rose-600 border-none cursor-pointer"><Trash2 className="w-3.5 h-3.5" aria-hidden /></button>
                   </div>
                 </td>
               </tr>
@@ -77,7 +77,7 @@ export function YearPlanEditor({ t, plan, onChange }: { t: T; plan: YearPlanRows
       </div>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <button type="button" onClick={() => onChange({ ...plan, themes: [...plan.themes, { title: '', hours: 0, concepts: [], outcomes: [], complexTasks: [] }] })}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 px-3 py-2 text-xs font-bold border-none cursor-pointer">
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 px-3 py-2 text-xs font-bold border-none cursor-pointer">
           <Plus className="w-3.5 h-3.5" aria-hidden />{t('yearAddRow')}
         </button>
         <span data-testid="year-total" className={`text-xs font-black ${total === plan.target ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
@@ -129,25 +129,25 @@ export default function YearPlanTab({ t, hasAccess, onAccessChange, onOpenMateri
         <ProfileSelect t={t} value={form.profileId} onChange={profileId => set({ profileId })} disabled={!hasAccess} />
         <div>
           <label className={labelClass}>{t('toolsSubject')}</label>
-          <input className={inputClass} value={form.subject} onChange={e => set({ subject: e.target.value })} placeholder={t('yearSubjectPlaceholder')} disabled={!hasAccess} />
+          <input aria-label={t('toolsSubject')} className={inputClass} value={form.subject} onChange={e => set({ subject: e.target.value })} placeholder={t('yearSubjectPlaceholder')} disabled={!hasAccess} />
         </div>
         <div>
           <label className={labelClass}>{t('toolsGrade')}</label>
-          <input className={inputClass} value={form.grade} onChange={e => set({ grade: e.target.value })} placeholder="7" disabled={!hasAccess} />
+          <input aria-label={t('toolsGrade')} className={inputClass} value={form.grade} onChange={e => set({ grade: e.target.value })} placeholder="7" disabled={!hasAccess} />
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className={labelClass}>{t('yearWeeks')}</label>
-            <input type="number" min={4} max={45} className={inputClass} value={form.weeks} onChange={e => set({ weeks: clamp(Number(e.target.value), 4, 45) })} disabled={!hasAccess} />
+            <input aria-label={t('yearWeeks')} type="number" min={4} max={45} className={inputClass} value={form.weeks} onChange={e => set({ weeks: clamp(Number(e.target.value), 4, 45) })} disabled={!hasAccess} />
           </div>
           <div>
             <label className={labelClass}>{t('yearHoursPerWeek')}</label>
-            <input type="number" min={1} max={12} className={inputClass} value={form.hoursPerWeek} onChange={e => set({ hoursPerWeek: clamp(Number(e.target.value), 1, 12) })} disabled={!hasAccess} />
+            <input aria-label={t('yearHoursPerWeek')} type="number" min={1} max={12} className={inputClass} value={form.hoursPerWeek} onChange={e => set({ hoursPerWeek: clamp(Number(e.target.value), 1, 12) })} disabled={!hasAccess} />
           </div>
         </div>
         <div className="sm:col-span-2">
           <label className={labelClass}>{t('yearNotes')}</label>
-          <textarea rows={2} className={inputClass} value={form.notes} onChange={e => set({ notes: e.target.value })} placeholder={t('yearNotesPlaceholder')} disabled={!hasAccess} />
+          <textarea aria-label={t('yearNotes')} rows={2} className={inputClass} value={form.notes} onChange={e => set({ notes: e.target.value })} placeholder={t('yearNotesPlaceholder')} disabled={!hasAccess} />
           <p className="mt-1 text-[11px] text-cdc-muted">{t('yearHoursHint', { total: form.weeks * form.hoursPerWeek })}</p>
         </div>
       </div>

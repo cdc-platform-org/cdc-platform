@@ -16,7 +16,9 @@ import { ExportBar } from '../educatorHubShared';
 import { YearPlanEditor, YearPlanPrint, yearPlanToMarkdown, type YearPlanRows } from './YearPlanTab';
 import { inputClass, optionClass, type T } from './toolKit';
 
-const dateFmt = (iso: string, locale?: string) => new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
+// dd.mm.yyyy: Intl's short month has no Georgian form in Chromium and
+// rendered "2026 M11 20".
+const dateFmt = (iso: string) => { const d = new Date(iso); return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`; };
 
 /** Year plans reopen as a table: rows from a saved edit (content.plan) or the original generation (content.output). */
 function yearPlanRows(material: Material): YearPlanRows | null {
@@ -45,7 +47,7 @@ export function RecentMaterials({ t, onOpen }: { t: T; onOpen: (id?: string) => 
     <div className="mb-6" data-testid="recent-materials">
       <div className="mb-2 flex items-center justify-between">
         <p className="text-xs font-black uppercase tracking-wider text-cdc-muted">{t('materialsRecent')}</p>
-        <button type="button" onClick={() => onOpen()} className="text-xs font-bold text-cdc-primary-ink bg-transparent border-none cursor-pointer">{t('materialsSeeAll')}</button>
+        <button type="button" onClick={() => onOpen()} className="inline-flex min-h-[44px] items-center text-xs font-bold text-cdc-primary-ink bg-transparent border-none cursor-pointer">{t('materialsSeeAll')}</button>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{items.map(item => <MaterialCard key={item.id} t={t} item={item} onOpen={onOpen} />)}</div>
     </div>
@@ -83,7 +85,7 @@ function MaterialDetail({ t, id, onBack, onChanged }: { t: T; id: string; onBack
   const remove = async () => {
     try { await deleteMaterial(id); onChanged(); onBack(); } catch { setState('error'); }
   };
-  const btn = 'inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold border-none cursor-pointer disabled:opacity-50';
+  const btn = 'inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold border-none cursor-pointer disabled:opacity-50';
 
   return (
     <div data-testid="material-detail">
@@ -166,7 +168,7 @@ export default function MaterialsTab({ t, initialOpenId }: { t: T; initialOpenId
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{items.map(item => <MaterialCard key={item.id} t={t} item={item} onOpen={setOpenId} />)}</div>
       {loading && <p className="py-4 text-sm text-cdc-muted flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" aria-hidden />{t('materialsLoading')}</p>}
       {!loading && items.length < total && (
-        <button type="button" onClick={() => load(page + 1)} className="mt-4 rounded-lg bg-slate-100 dark:bg-slate-800 px-4 py-2 text-xs font-bold border-none cursor-pointer">{t('materialsLoadMore')}</button>
+        <button type="button" onClick={() => load(page + 1)} className="mt-4 min-h-[44px] rounded-lg bg-slate-100 dark:bg-slate-800 px-4 py-2 text-xs font-bold border-none cursor-pointer">{t('materialsLoadMore')}</button>
       )}
     </div>
   );

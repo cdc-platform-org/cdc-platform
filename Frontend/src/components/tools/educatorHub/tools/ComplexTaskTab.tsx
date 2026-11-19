@@ -35,31 +35,31 @@ export default function ComplexTaskTab({ t, hasAccess, onAccessChange, onOpenMat
         <ProfileSelect t={t} value={form.profileId} onChange={profileId => set({ profileId })} disabled={!hasAccess} />
         <div>
           <label className={labelClass}>{t('toolsSubject')}</label>
-          <input className={inputClass} value={form.subject} onChange={e => set({ subject: e.target.value })} placeholder={t('complexSubjectPlaceholder')} disabled={!hasAccess} />
+          <input aria-label={t('toolsSubject')} className={inputClass} value={form.subject} onChange={e => set({ subject: e.target.value })} placeholder={t('complexSubjectPlaceholder')} disabled={!hasAccess} />
         </div>
         <div>
           <label className={labelClass}>{t('toolsGrade')}</label>
-          <input className={inputClass} value={form.grade} onChange={e => set({ grade: e.target.value })} placeholder="8" disabled={!hasAccess} />
+          <input aria-label={t('toolsGrade')} className={inputClass} value={form.grade} onChange={e => set({ grade: e.target.value })} placeholder="8" disabled={!hasAccess} />
         </div>
         <div>
           <label className={labelClass}>{t('complexDays')}</label>
-          <input type="number" min={1} max={30} className={inputClass} value={form.days} onChange={e => set({ days: Math.min(30, Math.max(1, Number(e.target.value) || 1)) })} disabled={!hasAccess} />
+          <input aria-label={t('complexDays')} type="number" min={1} max={30} className={inputClass} value={form.days} onChange={e => set({ days: Math.min(30, Math.max(1, Number(e.target.value) || 1)) })} disabled={!hasAccess} />
         </div>
         <div className="sm:col-span-2">
           <label className={labelClass}>{t('complexTopic')}</label>
-          <input className={inputClass} value={form.topic} onChange={e => set({ topic: e.target.value })} placeholder={t('complexTopicPlaceholder')} disabled={!hasAccess} />
+          <input aria-label={t('complexTopic')} className={inputClass} value={form.topic} onChange={e => set({ topic: e.target.value })} placeholder={t('complexTopicPlaceholder')} disabled={!hasAccess} />
         </div>
         <div className="sm:col-span-2">
           <label className={labelClass}>{t('complexIssues')}</label>
-          <textarea rows={2} className={inputClass} value={form.issues} onChange={e => set({ issues: e.target.value })} placeholder={t('complexIssuesPlaceholder')} disabled={!hasAccess} />
+          <textarea aria-label={t('complexIssues')} rows={2} className={inputClass} value={form.issues} onChange={e => set({ issues: e.target.value })} placeholder={t('complexIssuesPlaceholder')} disabled={!hasAccess} />
         </div>
         <div className="sm:col-span-2">
           <label className={labelClass}>{t('complexOutcomes')}</label>
-          <textarea rows={2} className={inputClass} value={form.outcomes} onChange={e => set({ outcomes: e.target.value })} placeholder={t('complexOutcomesPlaceholder')} disabled={!hasAccess} />
+          <textarea aria-label={t('complexOutcomes')} rows={2} className={inputClass} value={form.outcomes} onChange={e => set({ outcomes: e.target.value })} placeholder={t('complexOutcomesPlaceholder')} disabled={!hasAccess} />
         </div>
         <div className="sm:col-span-2">
           <label className={labelClass}>{t('complexProduct')}</label>
-          <input className={inputClass} value={form.product} onChange={e => set({ product: e.target.value })} placeholder={t('complexProductPlaceholder')} disabled={!hasAccess} />
+          <input aria-label={t('complexProduct')} className={inputClass} value={form.product} onChange={e => set({ product: e.target.value })} placeholder={t('complexProductPlaceholder')} disabled={!hasAccess} />
         </div>
       </div>
       <GenerateButton busy={gen.busy} disabled={!hasAccess || !ready} onClick={generate} icon={Layers} label={t('complexGenerate')} busyLabel={t('toolsGenerating')} />
