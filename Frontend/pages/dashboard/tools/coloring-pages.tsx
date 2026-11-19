@@ -122,7 +122,7 @@ function ColoringPagesTool() {
               type="button"
               disabled={generating}
               onClick={() => setTopic(ex)}
-              className="rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1 text-xs text-slate-700 dark:text-slate-200 cursor-pointer hover:border-cyan-400"
+              className="inline-flex min-h-[40px] items-center rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2 text-xs text-slate-700 dark:text-slate-200 cursor-pointer hover:border-cyan-400"
             >
               {ex}
             </button>

@@ -159,7 +159,7 @@ export default function TutorOnboardingFlow({ lang, onComplete }: TutorOnboardin
             <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{t.welcomeSubtitle}</p>
           </div>
           <p className="text-sm font-bold">{t.step1Title}</p>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-3 gap-2">
             {NATIVE_LANG_OPTIONS.map((opt) => (
               <button
                 key={opt.code}
@@ -189,7 +189,7 @@ export default function TutorOnboardingFlow({ lang, onComplete }: TutorOnboardin
       {step === 'goal' && (
         <div className="flex flex-col gap-5">
           <p className="text-sm font-bold">{t.step2Title}</p>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-3 gap-2">
             {GOAL_OPTIONS.map((opt) => (
               <button
                 key={opt.value}

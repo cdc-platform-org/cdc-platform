@@ -105,15 +105,17 @@ function AiToolCard({
     }
   };
 
+  // Theme tokens: the old white/5 glass card + text-white title was written
+  // for a dark page, so in light mode the title was white on white.
   return (
-    <div className="rounded-2xl border border-white/10 backdrop-blur-md bg-white/5 shadow-[0_8px_32px_rgba(0,0,0,0.12)] p-6 hover:border-purple-500/40 transition-all flex flex-col">
+    <div className="min-w-0 rounded-2xl border border-cdc-border bg-cdc-surface shadow-card p-4 sm:p-6 hover:border-purple-500/40 transition-all flex flex-col">
       <div className="flex items-center gap-3 mb-3">
         <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-purple-500 via-pink-500 to-cyan-500 flex items-center justify-center shrink-0 shadow-[0_4px_12px_rgba(168,85,247,0.3)]">
           <Icon className="w-5 h-5 text-white" />
         </div>
-        <h3 className="text-sm font-extrabold tracking-wide text-white">{t.assistantTitle}</h3>
+        <h3 className="text-sm font-extrabold tracking-wide text-cdc-ink">{t.assistantTitle}</h3>
       </div>
-      <p className="text-xs text-slate-400 mb-4">
+      <p className="text-xs text-cdc-muted mb-4">
         {t.assistantDesc}
       </p>
 
@@ -129,20 +131,20 @@ function AiToolCard({
             onChange={(e) => setPrompt(e.target.value)}
             placeholder={placeholder}
             rows={3}
-            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/60 px-3.5 py-2.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-purple-500/60 mb-3"
+            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/60 px-3.5 py-2.5 text-base sm:text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-purple-500/60 mb-3"
           />
           {error && <p className="text-[11px] text-rose-600 dark:text-rose-400 mb-2">{error}</p>}
           <button
             type="button"
             onClick={handleGenerate}
             disabled={loading || !prompt.trim()}
-            className="inline-flex items-center justify-center gap-1.5 text-xs font-bold text-white bg-gradient-to-r from-purple-500 to-pink-500 px-4 py-2.5 rounded-xl border-none cursor-pointer hover:opacity-90 disabled:opacity-50 mb-3 shadow-[0_4px_12px_rgba(168,85,247,0.3)]"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 text-sm sm:text-xs font-bold text-white bg-gradient-to-r from-purple-500 to-pink-500 px-4 py-2.5 rounded-xl border-none cursor-pointer hover:opacity-90 disabled:opacity-50 mb-3 shadow-[0_4px_12px_rgba(168,85,247,0.3)]"
           >
             {loading ? t.generating : t.generate}
           </button>
           <Link
             href="/about"
-            className="text-xs font-bold text-purple-500 hover:underline"
+            className="inline-flex min-h-[44px] items-center self-start text-xs font-bold text-purple-600 dark:text-purple-400 hover:underline"
           >
             {t.learnMore}
           </Link>

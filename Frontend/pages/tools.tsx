@@ -543,7 +543,7 @@ function CatalogCard({ card, learnMoreLabel, comingSoonLabel }: { card: CatalogC
             <button
               type="button"
               onClick={card.onLearnMore}
-              className="inline-flex items-center justify-center gap-1.5 text-sm font-bold text-cdc-primary-ink bg-transparent border-none cursor-pointer py-2 hover:underline"
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 text-sm font-bold text-cdc-primary-ink bg-transparent border-none cursor-pointer py-2 hover:underline"
             >
               <Info className="w-4 h-4" aria-hidden />
               {learnMoreLabel}

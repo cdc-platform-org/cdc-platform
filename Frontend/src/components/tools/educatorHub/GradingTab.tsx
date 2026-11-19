@@ -73,14 +73,14 @@ export default function GradingTab({
                   <button
                     type="button"
                     onClick={() => setWorkSource('text')}
-                    className={`text-xs font-bold px-3 py-1.5 rounded-full border cursor-pointer ${workSource === 'text' ? 'bg-cyan-600 text-white border-transparent' : 'bg-transparent text-slate-500 dark:text-slate-400 border-slate-300 dark:border-slate-700'}`}
+                    className={`min-h-[44px] text-xs font-bold px-4 py-2 rounded-full border cursor-pointer ${workSource === 'text' ? 'bg-cyan-600 text-white border-transparent' : 'bg-transparent text-slate-500 dark:text-slate-400 border-slate-300 dark:border-slate-700'}`}
                   >
                     {t('gradingWorkTextTab')}
                   </button>
                   <button
                     type="button"
                     onClick={() => setWorkSource('image')}
-                    className={`text-xs font-bold px-3 py-1.5 rounded-full border cursor-pointer ${workSource === 'image' ? 'bg-cyan-600 text-white border-transparent' : 'bg-transparent text-slate-500 dark:text-slate-400 border-slate-300 dark:border-slate-700'}`}
+                    className={`min-h-[44px] text-xs font-bold px-4 py-2 rounded-full border cursor-pointer ${workSource === 'image' ? 'bg-cyan-600 text-white border-transparent' : 'bg-transparent text-slate-500 dark:text-slate-400 border-slate-300 dark:border-slate-700'}`}
                   >
                     {t('gradingWorkImageTab')}
                   </button>

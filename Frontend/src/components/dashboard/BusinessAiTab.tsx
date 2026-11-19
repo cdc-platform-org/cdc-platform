@@ -427,7 +427,7 @@ export default function BusinessAiTab({ lang }: { lang: SupportedLocale }) {
         <button
           type="button"
           onClick={() => setShowCreateForm(true)}
-          className="inline-flex items-center gap-1.5 bg-gradient-to-r from-cyan-500 to-purple-600 text-white font-bold text-xs px-4 py-2.5 rounded-xl"
+          className="inline-flex min-h-[44px] items-center gap-1.5 bg-gradient-to-r from-cyan-500 to-purple-600 text-white font-bold text-xs px-4 py-2.5 rounded-xl"
         >
           <Plus className="w-3.5 h-3.5" />
           {t.createFirst}
@@ -545,7 +545,7 @@ export default function BusinessAiTab({ lang }: { lang: SupportedLocale }) {
         <button
           type="button"
           onClick={() => setShowCreateForm(true)}
-          className="inline-flex items-center gap-1.5 bg-gradient-to-r from-cyan-500 to-purple-600 text-white font-bold text-xs px-4 py-2.5 rounded-xl"
+          className="inline-flex min-h-[44px] items-center gap-1.5 bg-gradient-to-r from-cyan-500 to-purple-600 text-white font-bold text-xs px-4 py-2.5 rounded-xl"
         >
           <Plus className="w-3.5 h-3.5" />
           {t.newAgent}
@@ -669,7 +669,7 @@ export default function BusinessAiTab({ lang }: { lang: SupportedLocale }) {
                   type="button"
                   disabled={addingKnowledge || !newContent.trim()}
                   onClick={handleAddKnowledge}
-                  className="inline-flex items-center gap-1.5 bg-gradient-to-r from-cyan-500 to-purple-600 text-white font-bold text-xs px-4 py-2.5 rounded-xl disabled:opacity-60"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 bg-gradient-to-r from-cyan-500 to-purple-600 text-white font-bold text-xs px-4 py-2.5 rounded-xl disabled:opacity-60"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   {t.addKnowledge}

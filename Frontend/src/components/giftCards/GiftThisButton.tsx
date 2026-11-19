@@ -26,7 +26,7 @@ export default function GiftThisButton({ priceMinor, itemTitle, itemPath, lang, 
   return (
     <Link
       href={href}
-      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold no-underline transition ${cls} ${className}`}
+      className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-bold no-underline transition ${cls} ${className}`}
       title={lang === 'ka' ? 'იყიდე სასაჩუქრე ბარათი ამ პროდუქტისთვის' : 'Buy a gift card for this'}
     >
       <Gift className="h-3.5 w-3.5" /> {label}
