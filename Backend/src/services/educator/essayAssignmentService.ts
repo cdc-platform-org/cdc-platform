@@ -164,7 +164,11 @@ export function convertToScale(percent: number, profile: CurriculumProfile): { m
     const mark = Math.round((scale.max - (p / 100) * span) * 10) / 10;
     return { mark: mark.toFixed(1), passed: mark <= scale.pass };
   }
-  const mark = Math.round(scale.min + (p / 100) * span);
+  // Scales starting at 0/1 (GE 1–10, UA 1–12, ES 0–10, FR /20, TR /100) read as
+  // "share of the maximum" (50% of 10 = 5); offset scales like AZ 2–5 are linear.
+  const mark = scale.min <= 1
+    ? Math.max(scale.min, Math.round((p / 100) * scale.max))
+    : Math.round(scale.min + (p / 100) * span);
   return { mark: `${mark} / ${scale.max}`, passed: mark >= scale.pass };
 }
 

@@ -32,8 +32,12 @@ describe('curriculum profiles', () => {
 describe('convertToScale', () => {
   test('Georgia maps percent onto 1–10 with 5 as pass', () => {
     expect(convertToScale(100, GE)).toEqual({ mark: '10 / 10', passed: true });
-    expect(convertToScale(45, GE).passed).toBe(true); // 1 + 0.45*9 = 5.05 -> 5
-    expect(convertToScale(20, GE)).toEqual({ mark: '3 / 10', passed: false });
+    expect(convertToScale(50, GE)).toEqual({ mark: '5 / 10', passed: true });
+    expect(convertToScale(20, GE)).toEqual({ mark: '2 / 10', passed: false });
+    expect(convertToScale(0, GE).mark).toBe('1 / 10');
+    // Azerbaijan 2–5 is an offset scale: linear between 2 and 5.
+    expect(convertToScale(100, getCurriculumProfile('AZ')!).mark).toBe('5 / 5');
+    expect(convertToScale(0, getCurriculumProfile('AZ')!).mark).toBe('2 / 5');
   });
   test('Germany is inverted (1 is best, 4 passes)', () => {
     const DE = getCurriculumProfile('DE')!;
