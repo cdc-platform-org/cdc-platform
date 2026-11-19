@@ -57,5 +57,6 @@ export const GE: CurriculumProfile = {
     'A text limited to 4–5 sentences is not marked; a text of 150 words or fewer is not marked for language (NAEC exam rule — apply as guidance for X–XII).',
     'Quotations from the work must be accurate and placed in Georgian quotation marks „…“.',
     'Use the Georgian literary-language norms (სალიტერატურო ენის ნორმები) for spelling and punctuation.',
+    'A school learner is "მოსწავლე" (never "სტუდენტი", which means a university student).',
   ],
 };

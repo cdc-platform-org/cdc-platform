@@ -30,7 +30,7 @@ const en: ToolRulesLocale = {
     },
     'educator-hub': {
       accepts: ['Test source: JPG, PNG, WebP or PDF up to 15 MB, or pasted text up to 12,000 characters', 'Homework photo: JPG, PNG or WebP up to 10 MB, or text up to 20,000 characters', 'Up to 30 questions per test, lessons of 5–180 minutes', 'Output in Georgian or English'],
-      limits: ['Paid plan: up to 300 generations and 50 homework checks a month', '20 generations per 10 minutes', 'One active login at a time'],
+      limits: ['Paid plan: up to 300 generations and 50 homework checks a month', '20 generations per 10 minutes'],
       wontWork: ['Word, PowerPoint or HEIC files — save as PDF or JPG first', 'Handwriting that is unreadable in the photo', 'Final grades without your review — AI grading is a draft for the teacher'],
     },
     'ai-agents': {

@@ -30,7 +30,7 @@ const de: ToolRulesLocale = {
     },
     'educator-hub': {
       accepts: ['Testvorlage: JPG, PNG, WebP oder PDF bis 15 MB oder eingefügter Text bis 12.000 Zeichen', 'Hausaufgabenfoto: JPG, PNG oder WebP bis 10 MB oder Text bis 20.000 Zeichen', 'Bis 30 Fragen pro Test, Unterrichtsstunden von 5–180 Minuten', 'Ergebnis auf Georgisch oder Englisch'],
-      limits: ['Bezahlplan: bis 300 Generierungen und 50 Hausaufgabenkorrekturen pro Monat', '20 Generierungen pro 10 Minuten', 'Nur eine aktive Anmeldung gleichzeitig'],
+      limits: ['Bezahlplan: bis 300 Generierungen und 50 Hausaufgabenkorrekturen pro Monat', '20 Generierungen pro 10 Minuten'],
       wontWork: ['Word-, PowerPoint- oder HEIC-Dateien – zuerst als PDF oder JPG speichern', 'Auf dem Foto unleserliche Handschrift', 'Endnoten ohne Ihre Prüfung – die KI-Bewertung ist ein Entwurf für die Lehrkraft'],
     },
     'ai-agents': {

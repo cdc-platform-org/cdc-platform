@@ -30,7 +30,7 @@ const tr: ToolRulesLocale = {
     },
     'educator-hub': {
       accepts: ['Sınav kaynağı: 15 MB’a kadar JPG, PNG, WebP veya PDF ya da 12.000 karaktere kadar metin', 'Ödev fotoğrafı: 10 MB’a kadar JPG, PNG veya WebP ya da 20.000 karaktere kadar metin', 'Sınav başına 30 soruya kadar, 5–180 dakikalık dersler', 'Sonuç Gürcüce veya İngilizce'],
-      limits: ['Ücretli plan: ayda 300 üretim ve 50 ödev kontrolü', '10 dakikada 20 üretim', 'Aynı anda yalnızca bir aktif oturum'],
+      limits: ['Ücretli plan: ayda 300 üretim ve 50 ödev kontrolü', '10 dakikada 20 üretim'],
       wontWork: ['Word, PowerPoint veya HEIC dosyaları — önce PDF ya da JPG olarak kaydedin', 'Fotoğrafta okunamayan el yazısı', 'Sizin incelemeniz olmadan kesin notlar — yapay zekâ puanı öğretmen için bir taslaktır'],
     },
     'ai-agents': {

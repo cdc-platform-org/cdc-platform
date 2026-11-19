@@ -30,7 +30,7 @@ const es: ToolRulesLocale = {
     },
     'educator-hub': {
       accepts: ['Fuente del examen: JPG, PNG, WebP o PDF hasta 15 MB, o texto pegado hasta 12.000 caracteres', 'Foto de deberes: JPG, PNG o WebP hasta 10 MB, o texto hasta 20.000 caracteres', 'Hasta 30 preguntas por examen, clases de 5–180 minutos', 'Resultado en georgiano o inglés'],
-      limits: ['Plan de pago: hasta 300 generaciones y 50 correcciones al mes', '20 generaciones cada 10 minutos', 'Solo una sesión activa a la vez'],
+      limits: ['Plan de pago: hasta 300 generaciones y 50 correcciones al mes', '20 generaciones cada 10 minutos'],
       wontWork: ['Archivos Word, PowerPoint o HEIC: guárdalos antes como PDF o JPG', 'Letra ilegible en la foto', 'Notas finales sin tu revisión: la corrección de la IA es un borrador para el docente'],
     },
     'ai-agents': {
