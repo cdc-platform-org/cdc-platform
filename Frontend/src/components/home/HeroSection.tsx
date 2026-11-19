@@ -31,7 +31,7 @@ interface HeroSectionProps {
 
 const COPY = {
   ka: {
-    kicker: 'CDC — ციფრული პროფესიების ცენტრი',
+    kicker: 'CDC — ავტომატიზირებული სასწავლო პლატფორმა',
     lead: 'ისწავლე, განვითარდი, გახდი',
     highlight: 'ვერიფიცირებული პროფესიონალი',
     sub: 'ჩვენი პლატფორმა აერთიანებს გამოცდილი მენტორების ცოდნასა და თანამედროვე ციფრულ ინსტრუმენტებს, რათა სწავლა იყოს უფრო მოქნილი, პრაქტიკული და შედეგზე ორიენტირებული.',
@@ -44,7 +44,7 @@ const COPY = {
     lifeLink: 'ყველა ფოტო',
   },
   en: {
-    kicker: 'CDC — Center of Digital Careers',
+    kicker: 'CDC — Automated Learning Platform',
     lead: 'Learn, grow, become a',
     highlight: 'verified professional',
     sub: 'Our platform combines the knowledge of experienced mentors with modern digital tools, so learning is more flexible, hands-on and results-driven.',
