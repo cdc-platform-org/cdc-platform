@@ -5,10 +5,11 @@
  *     Adapt) plus a "Start" item — nothing can be clipped;
  *   - below lg: a horizontally scrollable chip row with edge fades and
  *     arrow buttons, every chip reachable by scroll, swipe or arrows.
- * Also exports HubHome, the start view ("What do you need today?").
+ * Also exports HubHome, the start view ("What do you need today?") with the
+ * teacher's recent materials on top.
  * Groups and ids: HUB_GROUPS in educatorHubShared.tsx.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, Home } from 'lucide-react';
 import type { TFunction } from 'i18next';
 import { HUB_GROUPS, MODULE_ICON, TAB_LABEL_KEY, type TabId } from './educatorHubShared';
@@ -96,11 +97,12 @@ export function EducatorHubChips({ t, active, onChange }: { t: T; active: TabId;
   );
 }
 
-export function HubHome({ t, onOpen }: { t: T; onOpen: (id: TabId) => void }) {
+export function HubHome({ t, onOpen, recent }: { t: T; onOpen: (id: TabId) => void; recent?: ReactNode }) {
   return (
     <section data-testid="hub-home">
       <h2 className="text-xl font-extrabold text-cdc-ink">{t('hubHomeTitle')}</h2>
       <p className="mt-1 mb-5 text-sm text-cdc-muted">{t('hubHomeSubtitle')}</p>
+      {recent}
       {HUB_GROUPS.map(group => (
         <div key={group.id} className="mb-6">
           <p className="mb-2 text-xs font-black uppercase tracking-wider text-cdc-muted">{t(group.labelKey)}</p>

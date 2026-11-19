@@ -46,8 +46,11 @@ router.post('/', async (req: Request, res: Response) => {
   res.status(201).json({ data: created });
 });
 
-const patchSchema = z.object({ title: z.string().trim().min(1).max(200).optional(), body: z.string().min(1).max(200_000).optional() })
-  .refine(value => value.title !== undefined || value.body !== undefined, 'Nothing to update.');
+// content: structured data the editor needs to reopen a material (e.g. the
+// edited year-plan rows), kept beside the Markdown body.
+const patchSchema = z.object({ title: z.string().trim().min(1).max(200).optional(), body: z.string().min(1).max(200_000).optional(), content: z.unknown().optional() })
+  .refine(value => value.title !== undefined || value.body !== undefined || value.content !== undefined, 'Nothing to update.')
+  .refine(value => value.content === undefined || JSON.stringify(value.content).length <= 400_000, 'Content too large.');
 
 router.patch('/:id', async (req: Request, res: Response) => {
   const parsed = patchSchema.safeParse(req.body);
