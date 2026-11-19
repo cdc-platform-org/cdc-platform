@@ -137,9 +137,38 @@ export async function generateWorksheet(input: WorksheetInput): Promise<Workshee
 Exercise types: ${input.exerciseTypes.map(t => EXERCISE_LABEL[t]).join(', ')}. Exactly ${input.count} numbered exercises in total, difficulty: ${input.difficulty.toLowerCase()}.
 "studentSheet": Markdown for students — a name/date line, short instructions per exercise block, and visible answer space (underscores or empty lines). No answers on this sheet.
 "answerKey": Markdown for the teacher — the answer to every exercise by number, with one-line explanations for anything non-obvious.
+Formatting rules (the sheet is printed and exported to Word, which cannot render LaTeX):
+- Never use LaTeX or \\( \\) / $ math. Write fractions as 2/5, powers as x², roots as √, multiplication as ×, division as :.
+- Matching exercises: number the left column (1, 2, 3...) and letter the right column (ა, ბ, გ... or A, B, C... in the output language) in SHUFFLED order so the answers are not on the same row; the student fills an empty line 1–__, 2–__ (never show real pairs as an example).
+- Multiple choice: options labelled with letters, exactly one correct, plausible distractors.
+- Use grammatically correct, natural imperative instructions for students.
 ${languageDirective(input.language)}
 Respond with strict JSON only: {"title": string, "studentSheet": string, "answerKey": string}`;
-  return parse(await callTextModel(prompt, 0.5), worksheetSchema);
+  const draft = parse(await callTextModel(prompt, 0.5), worksheetSchema);
+  return reviewWorksheet(draft, input);
+}
+
+// Second pass: a cold-temperature proofread. Live tests showed the first
+// draft can repeat an option, leave matching columns in order or misuse a
+// subject term; a reviewer pass fixes these. If the review fails, keep the
+// draft rather than losing the teacher's generation.
+async function reviewWorksheet(draft: z.infer<typeof worksheetSchema>, input: WorksheetInput) {
+  const prompt = `You are a meticulous ${input.subject} teacher proofreading a grade ${input.grade} worksheet and its answer key before printing.
+Fix every problem you find, otherwise keep the content:
+- each answer in the key must be mathematically/factually correct and match the exercise on the student sheet;
+- multiple choice: options must all be different, exactly one correct;
+- matching: the right column must be shuffled (no item paired with the option on its own row); the student sheet must show an empty answer line such as 1–__, 2–__, never real pairs as a "format example";
+- correct subject terminology and grammar in ${input.language === 'ka' ? 'Georgian (e.g. მრიცხველი / მნიშვნელი for numerator / denominator)' : 'the output language'};
+- no LaTeX; no answers on the student sheet; keep exactly ${input.count} exercises.
+${languageDirective(input.language)}
+Worksheet JSON:
+${JSON.stringify(draft)}
+Respond with the corrected worksheet as strict JSON only: {"title": string, "studentSheet": string, "answerKey": string}`;
+  try {
+    return parse(await callTextModel(prompt, 0.1), worksheetSchema);
+  } catch {
+    return draft;
+  }
 }
 
 // ---- eschool journal comments ----
