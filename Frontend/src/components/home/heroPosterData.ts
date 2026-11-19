@@ -37,21 +37,21 @@ export const POSTERS: Poster[] = [
 
 export const GROUP_COPY: Record<Group, { tag: Record<Lang, string>; teacher: Record<Lang, string> }> = {
   ai: {
-    tag: { ka: '100% AI მასწავლებელი', en: '100% AI teacher' },
-    teacher: { ka: 'ასწავლის: CDC AI მასწავლებელი', en: 'Taught by: CDC AI teacher' },
+    tag: { ka: 'ინტერაქტიული კურსი', en: 'Interactive course' },
+    teacher: { ka: 'ინტერაქტიული გაკვეთილები CDC-ის სასწავლო სისტემაში', en: 'Interactive lessons in the CDC learning system' },
   },
   hybrid: {
     tag: { ka: 'ჰიბრიდული კურსი', en: 'Hybrid course' },
-    teacher: { ka: 'ადამიანი-ლექტორი + 24/7 AI მენტორი', en: 'Human lecturer + 24/7 AI mentor' },
+    teacher: { ka: 'ლექტორი + 24/7 ციფრული მხარდაჭერა', en: 'Lecturer + 24/7 digital support' },
   },
   mentor: {
     tag: { ka: 'მენტორული კურსი', en: 'Mentoring course' },
-    teacher: { ka: 'ადამიანი-ლექტორი + AI ქეის-სიმულატორი', en: 'Human lecturer + AI case simulator' },
+    teacher: { ka: 'ლექტორი + პრაქტიკული ქეის-სიმულატორი', en: 'Lecturer + practical case simulator' },
   },
 };
 
 /** The Python poster names its teacher explicitly in the plan. */
 export const PYTHON_TEACHER: Record<Lang, string> = {
-  ka: 'CDC AI Python Mentor · სოკრატული მეთოდი',
-  en: 'CDC AI Python Mentor · Socratic method',
+  ka: 'CDC Python დამხმარე · სოკრატული მეთოდი',
+  en: 'CDC Python assistant · Socratic method',
 };
