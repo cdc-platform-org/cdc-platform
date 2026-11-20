@@ -16,6 +16,7 @@ import { requireDigitalToolAccess } from '../services/marketplace/digitalToolAcc
  *   GET /:id/conversations
  */
 import { Router, Request, Response, NextFunction } from 'express';
+import { Prisma } from '@prisma/client';
 import multer from 'multer';
 import { prisma } from '../lib/prisma';
 import { authenticate, requireApproved } from '../middleware/auth';
@@ -71,22 +72,23 @@ router.post('/', async (req: Request, res: Response) => {
   const result = createAgentSchema.safeParse(req.body);
   if (!result.success) return res.status(400).json({ errors: result.error.errors });
 
-  const activeCount = await prisma.agent.count({ where: { businessId: req.user!.id, status: { in: ['TRIAL', 'ACTIVE'] } } });
-  if (activeCount >= MAX_ACTIVE_AGENTS_PER_ACCOUNT) {
+  const agent = await prisma.$transaction(async tx => {
+    // Creation and resuming share the owner lock, so parallel requests cannot
+    // both claim the account's single active-agent slot.
+    await tx.$queryRaw(Prisma.sql`SELECT id FROM users WHERE id = ${req.user!.id} FOR UPDATE`);
+    const activeCount = await tx.agent.count({ where: { businessId: req.user!.id, status: { in: ['TRIAL', 'ACTIVE'] } } });
+    if (activeCount >= MAX_ACTIVE_AGENTS_PER_ACCOUNT) return null;
+    return tx.agent.create({
+      data: { ...result.data, businessId: req.user!.id, status: 'ACTIVE', trialEndsAt: new Date() },
+    });
+  });
+  if (!agent) {
     return res.status(403).json({
       message: 'Starter Plan allows 1 active AI agent per account. Pause or delete your existing agent, or contact us to upgrade.',
       code: 'AGENT_LIMIT_REACHED',
     });
   }
 
-  const agent = await prisma.agent.create({
-    data: {
-      ...result.data,
-      businessId: req.user!.id,
-      status: 'ACTIVE',
-      trialEndsAt: new Date(),
-    },
-  });
   res.status(201).json({ data: agent });
 });
 
@@ -108,13 +110,17 @@ router.put('/:id', loadOwnedAgent, async (req: Request, res: Response) => {
     if (!isAdmin && !paid && !trial && !await hasIncludedAiToolAccess(req.user!.id, 'chatbot-builder')) {
       return res.status(402).json({ code: 'PAYMENT_REQUIRED', message: 'To switch this agent on, pay for a month first.' });
     }
-    const others = await prisma.agent.count({ where: { businessId: req.agent!.businessId, id: { not: req.agent!.id }, status: { in: ['TRIAL', 'ACTIVE'] } } });
-    if (!isAdmin && others >= MAX_ACTIVE_AGENTS_PER_ACCOUNT) {
-      return res.status(403).json({ code: 'AGENT_LIMIT_REACHED', message: 'Starter Plan allows 1 active AI agent per account. Pause or delete your other agent first.' });
-    }
   }
 
-  const agent = await prisma.agent.update({ where: { id: req.agent!.id }, data: result.data });
+  const agent = await prisma.$transaction(async tx => {
+    if (result.data.status === 'ACTIVE') {
+      await tx.$queryRaw(Prisma.sql`SELECT id FROM users WHERE id = ${req.agent!.businessId} FOR UPDATE`);
+      const others = await tx.agent.count({ where: { businessId: req.agent!.businessId, id: { not: req.agent!.id }, status: { in: ['TRIAL', 'ACTIVE'] } } });
+      if (req.user!.role !== 'SuperAdmin' && others >= MAX_ACTIVE_AGENTS_PER_ACCOUNT) return null;
+    }
+    return tx.agent.update({ where: { id: req.agent!.id }, data: result.data });
+  });
+  if (!agent) return res.status(403).json({ code: 'AGENT_LIMIT_REACHED', message: 'Starter Plan allows 1 active AI agent per account. Pause or delete your other agent first.' });
   res.json({ data: agent });
 });
 
@@ -204,7 +210,7 @@ router.post(
         prisma.knowledgeDocument.create({
           data: {
             agentId: req.agent!.id,
-            question: chunks.length > 1 ? `📄 ${req.file!.originalname} (${i + 1}/${chunks.length})` : `📄 ${req.file!.originalname}`,
+            question: chunks.length > 1 ? `${req.file!.originalname} (${i + 1}/${chunks.length})` : req.file!.originalname,
             content,
           },
         })

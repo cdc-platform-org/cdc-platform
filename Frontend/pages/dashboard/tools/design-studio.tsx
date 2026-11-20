@@ -14,7 +14,7 @@ const DesignStudio2in1 = dynamic(() => import('../../../src/components/courses/D
 
 export default function DesignStudioToolPage() {
   const router = useRouter();
-  const lang = router.locale === 'ka' ? 'ka' : 'en';
+  const lang = router.locale || 'ka';
   const isKa = lang === 'ka';
 
   const title = isKa ? 'Ps + Ai დიზაინის სტუდია (2-in-1)' : 'Ps + Ai Design Studio (2-in-1)';

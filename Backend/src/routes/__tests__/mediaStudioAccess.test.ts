@@ -5,7 +5,8 @@ import { AddressInfo } from 'net';
 import jwt from 'jsonwebtoken';
 import { prisma } from '../../lib/prisma';
 import { JWT_SECRET } from '../../utils/env';
-import { createUser } from '../../test/factories';
+import { createUser as createFixtureUser } from '../../test/factories';
+import { startAiToolTrial } from '../../services/marketplace/aiToolTrialService';
 import mediaStudioRouter from '../mediaStudio';
 import { errorHandler } from '../../middleware/errorHandler';
 import { callTextModelPlain, AiAgentError } from '../../services/ai/aiAgentService';
@@ -15,7 +16,11 @@ jest.mock('../../services/ai/aiAgentService', () => ({
   AiAgentError: jest.requireActual('../../services/ai/aiAgentService').AiAgentError,
 }));
 
-type User = Awaited<ReturnType<typeof createUser>>;
+type User = Awaited<ReturnType<typeof createFixtureUser>>;
+const userIds: string[] = [];
+async function createUser(...args: Parameters<typeof createFixtureUser>) {
+  const user = await createFixtureUser(...args); userIds.push(user.id); return user;
+}
 let server: Server;
 let baseUrl: string;
 let requestNumber = 0;
@@ -37,6 +42,8 @@ beforeEach(() => {
 });
 afterAll(async () => {
   if (server) await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+  await prisma.accessGrant.deleteMany({ where: { OR: [{ userId: { in: userIds } }, { createdById: { in: userIds } }] } });
+  await prisma.user.deleteMany({ where: { id: { in: userIds } } });
   await prisma.$disconnect();
 });
 
@@ -70,5 +77,33 @@ describe('Media Studio Digital Tool entitlement gate', () => {
     const admin = await createUser({ adminRole: 'MODERATOR' });
     const response = await request('/media-studio/translate', admin, 'POST', { text: 'hello', targetLanguage: 'Georgian' });
     expect(response.status).toBe(200);
+  });
+
+  it('spends one trial generation for a translation and blocks at the cap', async () => {
+    const user = await createUser(); await startAiToolTrial(user.id, 'media-studio');
+    expect((await request('/media-studio/translate', user, 'POST', { text: 'Hello', targetLanguage: 'Georgian' })).status).toBe(200);
+    expect((await prisma.aiToolTrial.findUniqueOrThrow({ where: { userId_toolKey: { userId: user.id, toolKey: 'media-studio' } } })).usedUnits).toBe(1);
+    await prisma.aiToolTrial.updateMany({ where: { userId: user.id, toolKey: 'media-studio' }, data: { usedUnits: 10 } });
+    const response = await request('/media-studio/translate', user, 'POST', { text: 'Hello', targetLanguage: 'Georgian' });
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ code: 'TRIAL_LIMIT_REACHED', paywall: true });
+    expect(callTextModelPlain).toHaveBeenCalledTimes(1);
+  });
+
+  it('returns trial units after invalid inputs and provider failures', async () => {
+    const user = await createUser(); await startAiToolTrial(user.id, 'media-studio');
+    const expectRefund = async () => {
+      let used = 1;
+      for (let attempt = 0; attempt < 50 && used !== 0; attempt++) {
+        used = (await prisma.aiToolTrial.findUniqueOrThrow({ where: { userId_toolKey: { userId: user.id, toolKey: 'media-studio' } } })).usedUnits;
+        if (used) await new Promise(resolve => setTimeout(resolve, 20));
+      }
+      expect(used).toBe(0);
+    };
+    expect((await request('/media-studio/translate', user, 'POST', { text: '', targetLanguage: 'Georgian' })).status).toBe(400);
+    await expectRefund(); expect(callTextModelPlain).not.toHaveBeenCalled();
+    jest.mocked(callTextModelPlain).mockRejectedValueOnce(new AiAgentError('Provider unavailable'));
+    expect((await request('/media-studio/translate', user, 'POST', { text: 'Hello', targetLanguage: 'Georgian' })).status).toBe(502);
+    await expectRefund();
   });
 });

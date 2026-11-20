@@ -1,5 +1,10 @@
-/** Shared Gemini text model order for generation and provider diagnostics. */
-export const GEMINI_MODEL_FALLBACK_SEQUENCE = ['gemini-2.0-flash', 'gemini-1.5-flash'] as const;
+/**
+ * Shared Gemini model order for generation and diagnostics. These versioned
+ * Flash models were listed by this account's models API on 2026-11-20.
+ * Retired 2.0/1.5 models returned 404 and broke file/audio-only requests,
+ * which cannot use the Azure text fallback. Keep model upgrades explicit.
+ */
+export const GEMINI_MODEL_FALLBACK_SEQUENCE = ['gemini-3.5-flash', 'gemini-3.5-flash-lite'] as const;
 
 export function isGeminiCapacityError(error: unknown): boolean {
   const status = (error as { status?: number } | null)?.status;
