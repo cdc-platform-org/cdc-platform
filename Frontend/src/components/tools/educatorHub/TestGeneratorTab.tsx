@@ -121,8 +121,8 @@ export default function TestGeneratorTab({
                 <label className={labelClass}>{t('testQuestionTypesLabel')}</label>
                 <div className="flex flex-wrap gap-3">
                   {(['MULTIPLE_CHOICE', 'OPEN', 'MATCHING'] as QuestionType[]).map((type) => (
-                    <label key={type} className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
-                      <input type="checkbox" checked={testTypes.includes(type)} onChange={() => toggleTestType(type)} disabled={!hasAccess} />
+                    <label key={type} className="inline-flex min-h-[44px] items-center gap-2 pr-2 text-sm sm:text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
+                      <input type="checkbox" className="h-5 w-5" checked={testTypes.includes(type)} onChange={() => toggleTestType(type)} disabled={!hasAccess} />
                       {t(`testType${type === 'MULTIPLE_CHOICE' ? 'MultipleChoice' : type === 'OPEN' ? 'Open' : 'Matching'}`)}
                     </label>
                   ))}

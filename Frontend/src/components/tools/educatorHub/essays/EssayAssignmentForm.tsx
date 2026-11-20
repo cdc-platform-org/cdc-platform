@@ -104,17 +104,20 @@ export default function EssayAssignmentForm({ t, profiles, profile, form, disabl
           <p className={labelClass}>{form.type === 'CHOICE' ? t('essayWorksChoiceLabel') : form.type === 'COMPARATIVE' ? t('essayWorksCompareLabel') : t('essayWorkOptionalLabel')}</p>
           <div className="space-y-2">
             {form.works.map((work, i) => (
-              <div key={i} className="grid grid-cols-[auto_1fr_1fr_auto] items-center gap-2">
+              // Phones: title and author stack, so neither placeholder is cut to "სათაურ…".
+              <div key={i} className="grid grid-cols-[auto_minmax(0,1fr)_auto] sm:grid-cols-[auto_1fr_1fr_auto] items-center gap-2">
                 <span className="w-6 text-center text-xs font-black text-slate-400">{i + 1}</span>
+                <div className="contents max-sm:grid max-sm:w-full max-sm:gap-2">
                 <input className={inputClass} value={work.title} maxLength={200} disabled={disabled} onChange={e => setWork(i, { title: e.target.value })} placeholder={t('essayWorkTitlePlaceholder')} aria-label={t('essayWorkTitlePlaceholder')} />
                 <input className={inputClass} value={work.author ?? ''} maxLength={120} disabled={disabled} onChange={e => setWork(i, { author: e.target.value })} placeholder={t('essayWorkAuthorPlaceholder')} aria-label={t('essayWorkAuthorPlaceholder')} />
+                </div>
                 <button type="button" disabled={disabled || form.works.length <= limits.min} onClick={() => onChange({ works: form.works.filter((_, j) => j !== i) })}
-                  className="p-2 rounded-lg text-slate-400 hover:text-rose-600 disabled:opacity-30" aria-label={t('essayRemove')}><Trash2 className="w-4 h-4" aria-hidden /></button>
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 disabled:opacity-30" aria-label={t('essayRemove')}><Trash2 className="w-4 h-4" aria-hidden /></button>
               </div>
             ))}
           </div>
           {form.works.length < limits.max && (
-            <button type="button" disabled={disabled} onClick={() => onChange({ works: [...form.works, { title: '', author: '' }] })} className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-cyan-700 dark:text-cyan-400">
+            <button type="button" disabled={disabled} onClick={() => onChange({ works: [...form.works, { title: '', author: '' }] })} className="mt-1 inline-flex min-h-[44px] items-center gap-1.5 text-xs font-bold text-cyan-700 dark:text-cyan-400">
               <Plus className="w-4 h-4" aria-hidden />{t('essayAddWork')}
             </button>
           )}
@@ -144,16 +147,16 @@ export default function EssayAssignmentForm({ t, profiles, profile, form, disabl
         </div>
         <div className="space-y-2">
           {form.criteria.map((c, i) => (
-            <div key={i} className="grid grid-cols-[1fr_80px_auto] sm:grid-cols-[1fr_2fr_80px_auto] items-start gap-2">
+            <div key={i} className="grid grid-cols-[minmax(0,1fr)_4rem_2.75rem] sm:grid-cols-[1fr_2fr_80px_auto] items-start gap-2">
               <input className={inputClass} value={c.label} maxLength={120} disabled={disabled} onChange={e => setCriterion(i, { label: e.target.value })} aria-label={t('essayCriterionName')} />
               <input className={`${inputClass} hidden sm:block`} value={c.descriptor ?? ''} maxLength={500} disabled={disabled} onChange={e => setCriterion(i, { descriptor: e.target.value })} aria-label={t('essayCriterionDescriptor')} />
               <input type="number" min={1} max={100} className={inputClass} value={c.points} disabled={disabled} onChange={e => setCriterion(i, { points: Number(e.target.value) })} aria-label={t('essayCriterionPoints')} />
-              <button type="button" disabled={disabled || form.criteria.length <= 1} onClick={() => onChange({ criteria: form.criteria.filter((_, j) => j !== i) })} className="p-2 rounded-lg text-slate-400 hover:text-rose-600 disabled:opacity-30" aria-label={t('essayRemove')}><Trash2 className="w-4 h-4" aria-hidden /></button>
+              <button type="button" disabled={disabled || form.criteria.length <= 1} onClick={() => onChange({ criteria: form.criteria.filter((_, j) => j !== i) })} className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 disabled:opacity-30" aria-label={t('essayRemove')}><Trash2 className="w-4 h-4" aria-hidden /></button>
             </div>
           ))}
         </div>
         {form.criteria.length < 8 && (
-          <button type="button" disabled={disabled} onClick={() => onChange({ criteria: [...form.criteria, { label: '', points: 1 }] })} className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-cyan-700 dark:text-cyan-400">
+          <button type="button" disabled={disabled} onClick={() => onChange({ criteria: [...form.criteria, { label: '', points: 1 }] })} className="mt-1 inline-flex min-h-[44px] items-center gap-1.5 text-xs font-bold text-cyan-700 dark:text-cyan-400">
             <Plus className="w-4 h-4" aria-hidden />{t('essayAddCriterion')}
           </button>
         )}

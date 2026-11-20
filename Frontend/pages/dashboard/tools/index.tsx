@@ -106,7 +106,7 @@ function ToolCard({ tool, manageLabel, learnMoreLabel }: { tool: ToolCardData; m
       )}
       {tool.usageLine && <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">{tool.usageLine}</p>}
       {soon ? (
-        <Link href={tool.manageHref} className="mt-auto text-sm font-bold text-cyan-700 dark:text-cyan-400 no-underline hover:underline">
+        <Link href={tool.manageHref} className="mt-auto inline-flex min-h-[44px] items-center self-start text-sm font-bold text-cyan-700 dark:text-cyan-400 no-underline hover:underline">
           {learnMoreLabel} →
         </Link>
       ) : (

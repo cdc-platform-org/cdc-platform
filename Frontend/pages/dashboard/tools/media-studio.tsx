@@ -546,8 +546,8 @@ function MediaStudioContent() {
                 {t('ttsVoicesLoading')}
               </p>
             ) : voicesError ? (
-              <p className="text-sm text-amber-600 dark:text-amber-400 flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0" />
+              <p className="text-sm text-amber-600 dark:text-amber-400 flex items-start gap-2 [overflow-wrap:anywhere]">
+                <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
                 {voicesError}
               </p>
             ) : (

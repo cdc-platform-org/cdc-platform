@@ -64,8 +64,8 @@ export default function SenTab({
                 <input className={inputClass} value={senTopic} onChange={(e) => setSenTopic(e.target.value)} placeholder={t('senTopicPlaceholder')} disabled={!hasAccess} />
               </div>
               <div className="sm:col-span-2">
-                <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300 cursor-pointer">
-                  <input type="checkbox" checked={senAdaptations} onChange={(e) => setSenAdaptations(e.target.checked)} disabled={!hasAccess} />
+                <label className="flex min-h-[44px] items-center gap-2 text-sm text-slate-700 dark:text-slate-300 cursor-pointer">
+                  <input type="checkbox" className="h-5 w-5 shrink-0" checked={senAdaptations} onChange={(e) => setSenAdaptations(e.target.checked)} disabled={!hasAccess} />
                   {t('senAdaptationsToggle')}
                 </label>
               </div>

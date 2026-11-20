@@ -92,7 +92,7 @@ export default function ToolUsageRules({ toolKey, variant = 'full', className = 
   const limits = [...(set?.limits ?? []), ...(trial ? [t.trialLine(trial.days, trialAmount)] : [])];
 
   const videoButton = video && (
-    <button type="button" onClick={() => setShowVideo(v => !v)} className="inline-flex items-center gap-1.5 rounded-lg border border-cdc-border bg-cdc-surface px-3 py-1.5 text-xs font-bold text-cdc-primary-ink hover:bg-cdc-primary-soft" data-testid="tool-video-button">
+    <button type="button" onClick={() => setShowVideo(v => !v)} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-cdc-border bg-cdc-surface px-3 py-2 text-xs font-bold text-cdc-primary-ink hover:bg-cdc-primary-soft" data-testid="tool-video-button">
       {showVideo ? <X className="w-4 h-4" aria-hidden /> : <PlayCircle className="w-4 h-4" aria-hidden />}{showVideo ? t.closeVideo : t.watchVideo}
     </button>
   );
@@ -110,7 +110,7 @@ export default function ToolUsageRules({ toolKey, variant = 'full', className = 
       <div className={`rounded-xl border px-3 py-2 no-print ${dark ? 'border-white/10 bg-white/5 text-slate-100' : 'border-cdc-border bg-cdc-bg/60'} ${className}`} data-testid={`tool-rules-compact-${toolKey}`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           {set ? (
-            <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open} className={`inline-flex items-center gap-1.5 text-xs font-bold ${dark ? 'text-slate-100' : 'text-cdc-ink'}`}>
+            <button type="button" onClick={() => setOpen(v => !v)} aria-expanded={open} className={`inline-flex min-h-[44px] w-full items-center gap-1.5 text-left text-xs font-bold ${dark ? 'text-slate-100' : 'text-cdc-ink'}`}>
               <Info className="w-4 h-4 text-cdc-primary-ink" aria-hidden />{open ? t.hideRules : t.showRules}
               <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
             </button>

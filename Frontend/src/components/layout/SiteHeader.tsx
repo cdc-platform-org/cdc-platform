@@ -130,7 +130,7 @@ export default function SiteHeader({ darkMode: controlledDark, onToggleDarkMode 
     >
       <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-3 px-4 sm:px-6 h-16">
         <div className="flex items-center shrink-0">
-          <Link href="/" className="flex items-center gap-2.5 shrink-0 no-underline text-current" aria-label="CDC">
+          <Link href="/" className="flex min-h-[44px] items-center gap-2.5 shrink-0 no-underline text-current" aria-label="CDC">
             <Image src="/images/cdc-logo.png" alt="CDC" width={44} height={44} priority className="h-9 w-auto rounded-lg object-cover shadow-sm ring-1 ring-black/5 dark:ring-white/10" />
             <span className="hidden sm:inline font-black text-[15px] tracking-tight text-cdc-ink">CDC</span>
           </Link>
@@ -163,7 +163,7 @@ export default function SiteHeader({ darkMode: controlledDark, onToggleDarkMode 
               type="button"
               onClick={toggleDarkMode}
               aria-label="Toggle dark mode"
-              className="p-2 rounded-full border-none bg-transparent cursor-pointer text-cdc-muted hover:text-cdc-ink hover:bg-cdc-bg transition-colors"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full border-none bg-transparent cursor-pointer text-cdc-muted hover:text-cdc-ink hover:bg-cdc-bg transition-colors"
             >
               {darkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
             </button>
@@ -184,7 +184,7 @@ export default function SiteHeader({ darkMode: controlledDark, onToggleDarkMode 
               <button
                 type="button"
                 onClick={() => openAuthModal()}
-                className="sm:hidden rounded-lg px-3.5 py-1.5 text-xs font-semibold border-none cursor-pointer text-cdc-surface bg-cdc-ink whitespace-nowrap"
+                className="sm:hidden min-h-[44px] rounded-lg px-3.5 py-2 text-xs font-semibold border-none cursor-pointer text-cdc-surface bg-cdc-ink whitespace-nowrap"
               >
                 {t.login}
               </button>
@@ -194,7 +194,7 @@ export default function SiteHeader({ darkMode: controlledDark, onToggleDarkMode 
               onClick={() => setMobileMenuOpen((open) => !open)}
               aria-label="Toggle menu"
               aria-expanded={mobileMenuOpen}
-              className="min-[1280px]:hidden p-2 rounded-full border-none bg-transparent cursor-pointer text-cdc-ink hover:bg-cdc-bg"
+              className="min-[1280px]:hidden inline-flex h-11 w-11 items-center justify-center rounded-full border-none bg-transparent cursor-pointer text-cdc-ink hover:bg-cdc-bg"
             >
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>

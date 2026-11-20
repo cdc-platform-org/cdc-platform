@@ -124,8 +124,10 @@ export interface ToolTab<K extends string> {
 // whole phone screen before the form even started).
 export function ToolTabs<K extends string>({ tabs, active, onChange, ariaLabel }: { tabs: ToolTab<K>[]; active: K; onChange: (k: K) => void; ariaLabel?: string }) {
   return (
-    <div className="-mx-4 sm:mx-0 mb-6 no-print">
-      <div role="tablist" aria-label={ariaLabel} className="flex gap-1 overflow-x-auto px-4 sm:px-1 py-1 sm:rounded-2xl sm:bg-cdc-surface sm:border sm:border-cdc-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    // Phones: a 2-column grid, so every tab is fully visible (the old hidden-
+    // scrollbar row cut the second tab in half with no hint it could scroll).
+    <div className="mb-6 no-print">
+      <div role="tablist" aria-label={ariaLabel} className={`grid ${tabs.length > 1 ? 'grid-cols-2' : 'grid-cols-1'} gap-1.5 sm:flex sm:gap-1 sm:overflow-x-auto sm:px-1 py-1 sm:rounded-2xl sm:bg-cdc-surface sm:border sm:border-cdc-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden`}>
         {tabs.map(({ key, label, icon: Icon }) => {
           const selected = key === active;
           return (
@@ -135,7 +137,7 @@ export function ToolTabs<K extends string>({ tabs, active, onChange, ariaLabel }
               role="tab"
               aria-selected={selected}
               onClick={() => onChange(key)}
-              className={`shrink-0 inline-flex items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-sm font-bold border-none cursor-pointer transition-colors ${
+              className={`min-w-0 min-h-[44px] shrink-0 inline-flex items-center justify-center sm:justify-start gap-2 text-center sm:text-left sm:whitespace-nowrap rounded-xl px-3 sm:px-3.5 py-2 sm:py-2.5 text-sm font-bold border sm:border-none border-cdc-border cursor-pointer transition-colors ${
                 selected
                   ? 'bg-cdc-primary text-white shadow-sm'
                   : 'bg-cdc-surface sm:bg-transparent text-cdc-muted hover:text-cdc-ink hover:bg-cdc-bg'
