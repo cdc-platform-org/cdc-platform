@@ -81,13 +81,13 @@ export default function PromoCodeField({ targetType, targetId, lang, applied, on
             placeholder={t.placeholder}
             aria-label={t.placeholder}
             disabled={disabled}
-            className="flex-1 min-w-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm"
+            className="flex-1 min-w-0 min-h-[44px] rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm"
           />
           <button
             type="button"
             onClick={handleApply}
             disabled={disabled || applying || !input.trim()}
-            className="shrink-0 text-sm font-bold px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-60"
+            className="shrink-0 min-h-[44px] text-sm font-bold px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-60"
           >
             {applying ? '…' : t.apply}
           </button>

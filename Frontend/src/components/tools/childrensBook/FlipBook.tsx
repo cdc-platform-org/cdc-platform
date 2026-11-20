@@ -411,17 +411,18 @@ export default function FlipBook({ book, hasNarration, audioPreparing, onDownloa
         {stage}
       </div>
 
-      <div className="mx-auto mt-5 flex max-w-[1100px] items-center justify-between gap-3">
-        <button disabled={view <= 0 || !!flip} onClick={() => userTurn(view - 1)} className="inline-flex items-center gap-1 rounded-full border border-purple-200 bg-white px-4 py-2 text-sm font-medium text-purple-800 shadow-sm disabled:opacity-40">
+      {/* Grid, not justify-between: at 320px the "Open the book" button wrapped to three lines. */}
+      <div className="mx-auto mt-5 grid max-w-[1100px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 sm:gap-3">
+        <button disabled={view <= 0 || !!flip} onClick={() => userTurn(view - 1)} className="inline-flex min-h-[44px] items-center gap-1 whitespace-nowrap rounded-full border border-purple-200 bg-white px-3 sm:px-4 py-2 text-sm font-medium text-purple-800 shadow-sm disabled:opacity-40">
           <ChevronLeft className="h-4 w-4" />{t('readerPrevious')}
         </button>
-        <div className="flex items-center gap-3">
-          <span className="text-sm font-medium text-gray-600" aria-live="polite">{position}</span>
+        <div className="flex min-w-0 items-center justify-center gap-3">
+          <span className="truncate text-sm font-medium text-gray-600" aria-live="polite">{position}</span>
           <button onClick={toggleFullscreen} className="hidden rounded-full p-2 text-gray-500 hover:bg-purple-50 hover:text-purple-700 sm:inline-flex" aria-label={t('flipFullscreen')} title={t('flipFullscreen')}>
             {fullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
           </button>
         </div>
-        <button disabled={view >= lastView || !!flip} onClick={() => userTurn(view + 1)} className="inline-flex items-center gap-1 rounded-full bg-purple-700 px-4 py-2 text-sm font-medium text-white shadow-sm disabled:opacity-40">
+        <button disabled={view >= lastView || !!flip} onClick={() => userTurn(view + 1)} className="inline-flex min-h-[44px] items-center gap-1 whitespace-nowrap rounded-full bg-purple-700 px-3 sm:px-4 py-2 text-sm font-medium text-white shadow-sm disabled:opacity-40">
           {view === 0 ? t('flipOpenBook') : t('readerNext')}<ChevronRight className="h-4 w-4" />
         </button>
       </div>

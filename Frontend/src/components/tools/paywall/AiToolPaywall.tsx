@@ -97,18 +97,20 @@ export default function AiToolPaywall({ toolKey, copy, access, onRefresh, onCont
   const Frame = bare ? BareFrame : ToolShell;
   return (
     <Frame>
-      <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr] items-start" data-testid="ai-tool-paywall">
-        <section className="rounded-card border border-cdc-border bg-cdc-surface p-6 md:p-8 shadow-card">
-          <div className="flex items-start gap-4">
+      {/* grid-cols-1 + min-w-0: grid items default to min-width:auto, so one long
+          Georgian word or the promo row widened the card past a 320-390px screen. */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.35fr_1fr] items-start [overflow-wrap:anywhere]" data-testid="ai-tool-paywall">
+        <section className="min-w-0 rounded-card border border-cdc-border bg-cdc-surface p-4 sm:p-6 md:p-8 shadow-card">
+          <div className="flex items-start gap-3 sm:gap-4">
             <ToolIconTile icon={meta.icon} accent={meta.accent} size="lg" />
             <div className="min-w-0">
-              <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-cdc-ink" style={{ lineHeight: 1.3 }}>{tool.name}</h1>
+              <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight text-cdc-ink" style={{ lineHeight: 1.3 }}>{tool.name}</h1>
               <p className="mt-1.5 text-sm md:text-[15px] text-cdc-muted leading-relaxed">{tool.tagline}</p>
             </div>
           </div>
           <div role="status" className="mt-6 flex items-start gap-3 rounded-xl border border-cdc-primary/20 bg-cdc-primary-soft px-4 py-3">
             <Icon className="w-5 h-5 mt-0.5 shrink-0 text-cdc-primary-ink" aria-hidden />
-            <div>
+            <div className="min-w-0">
               <p className="text-sm font-extrabold text-cdc-ink">{headline}</p>
               <p className="text-sm text-cdc-muted leading-relaxed">{body}</p>
             </div>
@@ -124,7 +126,7 @@ export default function AiToolPaywall({ toolKey, copy, access, onRefresh, onCont
           </ul>
         </section>
 
-        <aside className="space-y-4">
+        <aside className="min-w-0 space-y-4">
           {trial.state === 'AVAILABLE' && (
             <div className="rounded-card border border-cdc-border bg-cdc-surface p-5 shadow-card">
               <p className="flex items-center gap-2 text-sm font-black text-cdc-ink"><Gift className="w-4 h-4 text-cdc-primary-ink" aria-hidden />{t.trialTitle}</p>

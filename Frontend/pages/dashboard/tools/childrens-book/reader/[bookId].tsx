@@ -149,7 +149,7 @@ function BookReaderContent() {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-3">
         {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : <Loader2 className="w-6 h-6 animate-spin text-purple-600" />}
-        {error && <button onClick={() => router.push('/dashboard/tools/childrens-book')} className="text-sm text-purple-700">{t('backToMyBooks')}</button>}
+        {error && <button onClick={() => router.push('/dashboard/tools/childrens-book')} className="inline-flex min-h-[44px] items-center text-sm text-purple-700 dark:text-purple-300">{t('backToMyBooks')}</button>}
       </div>
     );
   }
@@ -168,7 +168,7 @@ function BookReaderContent() {
       <SiteHeader />
       <main className="mx-auto max-w-6xl px-4 py-6">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <button onClick={() => router.push(`/dashboard/tools/childrens-book?bookId=${book.id}`)} className="inline-flex items-center gap-2 text-sm text-gray-600 hover:text-purple-700">
+          <button onClick={() => router.push(`/dashboard/tools/childrens-book?bookId=${book.id}`)} className="inline-flex min-h-[44px] items-center gap-2 text-sm text-gray-600 hover:text-purple-700">
             <ArrowLeft className="w-4 h-4" /> {t('backToMyBooks')}
           </button>
           {book.audioAddOnPurchased && <span className="inline-flex items-center gap-1.5 text-sm font-medium text-purple-700"><Headphones className="w-4 h-4" /> {t('audioStoryBadge')}</span>}

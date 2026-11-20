@@ -1,4 +1,4 @@
-import { Volume2, BookOpen, Languages } from 'lucide-react';
+import { Volume2, BookOpen, Languages, ArrowRight } from 'lucide-react';
 import ToolUsageRules from './ToolUsageRules';
 import React, { useState, useEffect } from 'react';
 import { speakNaturally, stopNaturalSpeech } from '../../utils/naturalSpeech';
@@ -141,27 +141,27 @@ export const SmartReader: React.FC = () => {
           <select
             value={learningLang}
             onChange={(e) => setLearningLang(e.target.value)}
-            className="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-200 min-w-0 max-w-full"
+            className="min-h-[44px] bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm sm:text-xs text-slate-200 min-w-0 max-w-full"
           >
-            <option value="English">🇬🇧 English</option>
-            <option value="German">🇩🇪 German</option>
-            <option value="Spanish">🇪🇸 Español</option>
-            <option value="French">🇫🇷 Français</option>
+            <option value="English">English</option>
+            <option value="German">German</option>
+            <option value="Spanish">Español</option>
+            <option value="French">Français</option>
           </select>
 
-          <span className="text-slate-500">➔</span>
+          <ArrowRight className="w-4 h-4 text-slate-500 shrink-0" aria-hidden />
 
           <select
             value={nativeLang}
             onChange={(e) => setNativeLang(e.target.value)}
-            className="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-200 min-w-0 max-w-full"
+            className="min-h-[44px] bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm sm:text-xs text-slate-200 min-w-0 max-w-full"
           >
-            <option value="Georgian">🇬🇪 ქართული</option>
-            <option value="English">🇬🇧 English</option>
-            <option value="Ukrainian">🇺🇦 Українська</option>
-            <option value="Turkish">🇹🇷 Türkçe</option>
-            <option value="Armenian">🇦🇲 Հայերեն</option>
-            <option value="Azerbaijani">🇦🇿 Azərbaycan</option>
+            <option value="Georgian">ქართული</option>
+            <option value="English">English</option>
+            <option value="Ukrainian">Українська</option>
+            <option value="Turkish">Türkçe</option>
+            <option value="Armenian">Հայերեն</option>
+            <option value="Azerbaijani">Azərbaycan</option>
           </select>
         </div>
       </div>

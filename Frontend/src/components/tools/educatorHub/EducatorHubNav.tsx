@@ -71,12 +71,12 @@ export function EducatorHubChips({ t, active, onChange }: { t: T; active: TabId;
       {edges.left && <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-10 bg-gradient-to-r from-cdc-bg to-transparent z-10" />}
       {edges.right && <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-10 bg-gradient-to-l from-cdc-bg to-transparent z-10" />}
       {edges.left && (
-        <button type="button" onClick={() => scrollBy(-200)} aria-label={t('navScrollLeft')} className="absolute left-0 top-1/2 -translate-y-1/2 z-20 rounded-full bg-cdc-surface border border-cdc-border p-1.5 shadow-sm">
+        <button type="button" onClick={() => scrollBy(-200)} aria-label={t('navScrollLeft')} className="absolute left-0 top-1/2 -translate-y-1/2 z-20 inline-flex h-11 w-11 items-center justify-center rounded-full bg-cdc-surface border border-cdc-border shadow-sm">
           <ChevronLeft className="w-4 h-4" aria-hidden />
         </button>
       )}
       {edges.right && (
-        <button type="button" onClick={() => scrollBy(200)} aria-label={t('navScrollRight')} className="absolute right-0 top-1/2 -translate-y-1/2 z-20 rounded-full bg-cdc-surface border border-cdc-border p-1.5 shadow-sm">
+        <button type="button" onClick={() => scrollBy(200)} aria-label={t('navScrollRight')} className="absolute right-0 top-1/2 -translate-y-1/2 z-20 inline-flex h-11 w-11 items-center justify-center rounded-full bg-cdc-surface border border-cdc-border shadow-sm">
           <ChevronRight className="w-4 h-4" aria-hidden />
         </button>
       )}
@@ -86,7 +86,7 @@ export function EducatorHubChips({ t, active, onChange }: { t: T; active: TabId;
           const isActive = active === id;
           return (
             <button key={id} type="button" role="tab" aria-selected={isActive} aria-current={isActive ? 'page' : undefined} onClick={() => onChange(id)}
-              className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-bold whitespace-nowrap ${isActive ? 'bg-cdc-primary text-white border-cdc-primary' : 'bg-cdc-surface text-cdc-ink border-cdc-border'}`}>
+              className={`shrink-0 inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-bold whitespace-nowrap ${isActive ? 'bg-cdc-primary text-white border-cdc-primary' : 'bg-cdc-surface text-cdc-ink border-cdc-border'}`}>
               <Icon className="w-4 h-4" aria-hidden />{label(t, id)}
             </button>
           );

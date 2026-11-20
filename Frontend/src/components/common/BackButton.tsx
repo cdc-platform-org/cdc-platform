@@ -39,7 +39,7 @@ export default function BackButton({ fallbackHref = '/', label, className = '', 
     <button
       type="button"
       onClick={handleClick}
-      className={`group inline-flex items-center gap-1.5 bg-transparent p-0 border-none shadow-none rounded-none cursor-pointer text-sm font-medium text-slate-600 dark:text-slate-400 transition-all duration-200 hover:text-blue-600 dark:hover:text-blue-400 ${className}`}
+      className={`group inline-flex min-h-[44px] items-center gap-1.5 bg-transparent p-0 border-none shadow-none rounded-none cursor-pointer text-sm font-medium text-slate-600 dark:text-slate-400 transition-all duration-200 hover:text-blue-600 dark:hover:text-blue-400 ${className}`}
     >
       <ChevronLeft className="w-4 h-4 transition-transform duration-200 group-hover:-translate-x-1" />
       {resolvedLabel}
