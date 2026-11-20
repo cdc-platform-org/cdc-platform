@@ -33,7 +33,7 @@ export async function saveTeacherMaterial(userId: string, input: SaveMaterialInp
     data: {
       userId, type: input.type, title: clip(input.title, TITLE_MAX) || input.type,
       subject: clip(input.subject, 200), grade: clip(input.grade, 50), body: input.body.slice(0, 200_000),
-      content: input.content === undefined ? Prisma.JsonNull : (input.content as Prisma.InputJsonValue),
+      content: input.content == null ? Prisma.JsonNull : (input.content as Prisma.InputJsonValue),
     },
     select: { id: true },
   });
@@ -72,7 +72,7 @@ export async function getTeacherMaterial(userId: string, id: string) {
 export async function updateTeacherMaterial(userId: string, id: string, patch: { title?: string; body?: string; content?: unknown }) {
   const result = await prisma.teacherMaterial.updateMany({
     where: { id, userId },
-    data: { ...(patch.title !== undefined ? { title: clip(patch.title, TITLE_MAX) || 'Untitled' } : {}), ...(patch.body !== undefined ? { body: patch.body.slice(0, 200_000) } : {}), ...(patch.content !== undefined ? { content: patch.content as Prisma.InputJsonValue } : {}) },
+    data: { ...(patch.title !== undefined ? { title: clip(patch.title, TITLE_MAX) || 'Untitled' } : {}), ...(patch.body !== undefined ? { body: patch.body.slice(0, 200_000) } : {}), ...(patch.content !== undefined ? { content: patch.content === null ? Prisma.JsonNull : patch.content as Prisma.InputJsonValue } : {}) },
   });
   return result.count === 1 ? getTeacherMaterial(userId, id) : null;
 }

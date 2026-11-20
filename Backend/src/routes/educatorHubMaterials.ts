@@ -19,7 +19,7 @@ router.use(authenticate, requireApproved);
 router.get('/', async (req: Request, res: Response) => {
   const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 100) : undefined;
   const type = typeof req.query.type === 'string' && (MATERIAL_TYPES as readonly string[]).includes(req.query.type) ? req.query.type : undefined;
-  const page = Math.max(1, Math.min(1000, Number(req.query.page) || 1));
+  const page = Math.max(1, Math.min(1000, Math.floor(Number(req.query.page) || 1)));
   const { items, total } = await listTeacherMaterials(req.user!.id, { q: q || undefined, type, take: 30, skip: (page - 1) * 30 });
   res.json({ data: { items, total, page, pageSize: 30 } });
 });
@@ -30,13 +30,14 @@ router.get('/:id', async (req: Request, res: Response) => {
   res.json({ data: material });
 });
 
+const contentSchema = z.unknown().optional().refine(value => value === undefined || JSON.stringify(value).length <= 400_000, 'Content too large.');
 const saveSchema = z.object({
   type: z.enum(MATERIAL_TYPES),
   title: z.string().trim().min(1).max(200),
   subject: z.string().trim().max(200).optional(),
   grade: z.string().trim().max(50).optional(),
   body: z.string().min(1).max(200_000),
-  content: z.unknown().optional(),
+  content: contentSchema,
 });
 
 router.post('/', async (req: Request, res: Response) => {
@@ -48,9 +49,8 @@ router.post('/', async (req: Request, res: Response) => {
 
 // content: structured data the editor needs to reopen a material (e.g. the
 // edited year-plan rows), kept beside the Markdown body.
-const patchSchema = z.object({ title: z.string().trim().min(1).max(200).optional(), body: z.string().min(1).max(200_000).optional(), content: z.unknown().optional() })
-  .refine(value => value.title !== undefined || value.body !== undefined || value.content !== undefined, 'Nothing to update.')
-  .refine(value => value.content === undefined || JSON.stringify(value.content).length <= 400_000, 'Content too large.');
+const patchSchema = z.object({ title: z.string().trim().min(1).max(200).optional(), body: z.string().min(1).max(200_000).optional(), content: contentSchema })
+  .refine(value => value.title !== undefined || value.body !== undefined || value.content !== undefined, 'Nothing to update.');
 
 router.patch('/:id', async (req: Request, res: Response) => {
   const parsed = patchSchema.safeParse(req.body);

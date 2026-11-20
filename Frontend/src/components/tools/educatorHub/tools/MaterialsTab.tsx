@@ -5,28 +5,22 @@
  * duplicate, delete, export to Word / TXT / print.
  * Also exports RecentMaterials for the hub's start view.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { FolderOpen, Search, Loader2, ArrowLeft, Copy, Trash2, Save, Check } from 'lucide-react';
 import RichTextEditor from '../../../shared/RichTextEditor';
 import {
   listMaterials, getMaterial, updateMaterial, duplicateMaterial, deleteMaterial, MATERIAL_TYPES,
-  type Material, type MaterialSummary, type MaterialType, type YearPlanTheme,
+  type Material, type MaterialSummary, type MaterialType,
 } from '../../../../services/educatorToolsService';
 import { ExportBar } from '../educatorHubShared';
 import { YearPlanEditor, YearPlanPrint, yearPlanToMarkdown, type YearPlanRows } from './YearPlanTab';
+import { readYearPlan, readWorksheet, type WorksheetContent } from './materialContent';
+import WorksheetContentEditor from './WorksheetContentEditor';
 import { inputClass, optionClass, type T } from './toolKit';
 
 // dd.mm.yyyy: Intl's short month has no Georgian form in Chromium and
 // rendered "2026 M11 20".
 const dateFmt = (iso: string) => { const d = new Date(iso); return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`; };
-
-/** Year plans reopen as a table: rows from a saved edit (content.plan) or the original generation (content.output). */
-function yearPlanRows(material: Material): YearPlanRows | null {
-  const c = material.content as { plan?: YearPlanRows; output?: { title: string; totalHours: number; themes: YearPlanTheme[] } } | null;
-  if (c?.plan?.themes) return c.plan;
-  if (c?.output?.themes) return { title: material.title, target: c.output.totalHours, themes: c.output.themes };
-  return null;
-}
 
 function MaterialCard({ t, item, onOpen }: { t: T; item: MaterialSummary; onOpen: (id: string) => void }) {
   return (
@@ -59,23 +53,27 @@ function MaterialDetail({ t, id, onBack, onChanged }: { t: T; id: string; onBack
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [plan, setPlan] = useState<YearPlanRows | null>(null);
+  const [worksheet, setWorksheet] = useState<WorksheetContent | null>(null);
+  const [printKey, setPrintKey] = useState(true);
   const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [dirty, setDirty] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
     getMaterial(id).then(m => {
-      setMaterial(m); setTitle(m.title); setBody(m.body); setPlan(m.type === 'YEAR_PLAN' ? yearPlanRows(m) : null); setDirty(false);
+      setMaterial(m); setTitle(m.title); setBody(m.body); setPlan(m.type === 'YEAR_PLAN' ? readYearPlan(m) : null);
+      setWorksheet(m.type === 'WORKSHEET' ? readWorksheet(m) : null); setDirty(false);
     }).catch(() => setState('error'));
   }, [id]);
 
   if (!material) return <p className="py-10 text-sm text-cdc-muted flex items-center gap-2">{state === 'error' ? t('genericError') : <><Loader2 className="w-4 h-4 animate-spin" aria-hidden />{t('materialsLoading')}</>}</p>;
 
-  const currentBody = plan ? yearPlanToMarkdown(t, { ...plan, title }) : body;
+  const currentBody = plan ? yearPlanToMarkdown(t, { ...plan, title }) : worksheet ? `${worksheet.studentSheet}\n\n---\n\n${worksheet.answerKey}` : body;
   const save = async () => {
     setState('saving');
     try {
-      await updateMaterial(id, { title: title.trim() || material.title, body: currentBody, ...(plan ? { content: { plan: { ...plan, title } } } : {}) });
+      await updateMaterial(id, { title: title.trim() || material.title, body: currentBody,
+        ...(plan ? { content: { plan: { ...plan, title } } } : worksheet ? { content: { output: { ...worksheet, title } } } : {}) });
       setState('saved'); setDirty(false); onChanged();
     } catch { setState('error'); }
   };
@@ -110,17 +108,22 @@ function MaterialDetail({ t, id, onBack, onChanged }: { t: T; id: string; onBack
       </div>
       {state === 'error' && <p role="alert" className="no-print mb-2 text-xs text-rose-600">{t('genericError')}</p>}
       {!plan && <input className={`${inputClass} no-print mb-3 font-black`} value={title} maxLength={200} onChange={e => { setTitle(e.target.value); setDirty(true); }} aria-label={t('materialsTitleLabel')} />}
-      <div id="print-material">
+      <div id={worksheet ? undefined : 'print-material'}>
         {plan ? (
           <>
             <YearPlanEditor t={t} plan={{ ...plan, title }} onChange={next => { setPlan(next); setTitle(next.title); setDirty(true); }} />
             <YearPlanPrint t={t} plan={{ ...plan, title }} />
           </>
+        ) : worksheet ? (
+          <WorksheetContentEditor t={t} value={worksheet} onChange={next => { setWorksheet(next); setDirty(true); }}
+            printKey={printKey} onPrintKeyChange={setPrintKey} printAreaId="print-material" />
         ) : (
           <RichTextEditor value={body} onChange={v => { setBody(v); setDirty(true); }} rows={24} />
         )}
       </div>
-      <div className="no-print"><ExportBar t={t} sections={[{ heading: title, body: currentBody }]} filenameBase="material" printAreaId="print-material" /></div>
+      <div className="no-print"><ExportBar t={t} sections={worksheet
+        ? [{ heading: title, body: worksheet.studentSheet }, ...(printKey ? [{ heading: t('worksheetAnswerKey'), body: worksheet.answerKey, pageBreak: true }] : [])]
+        : [{ heading: title, body: currentBody }]} filenameBase="material" printAreaId="print-material" /></div>
     </div>
   );
 }
@@ -135,19 +138,23 @@ export default function MaterialsTab({ t, initialOpenId }: { t: T; initialOpenId
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [openId, setOpenId] = useState<string | null>(initialOpenId ?? null);
+  const requestId = useRef(0);
 
   // Debounce typing so every keystroke is not a request.
   useEffect(() => { const h = setTimeout(() => setQuery(q.trim()), 300); return () => clearTimeout(h); }, [q]);
   const load = useCallback(async (nextPage = 1) => {
+    const currentRequest = ++requestId.current;
     setLoading(true); setError(false);
     try {
       const r = await listMaterials({ q: query, type, page: nextPage });
+      if (currentRequest !== requestId.current) return;
       setItems(prev => (nextPage === 1 ? r.items : [...prev, ...r.items])); setTotal(r.total); setPage(nextPage);
-    } catch { setError(true); } finally { setLoading(false); }
+    } catch { if (currentRequest === requestId.current) setError(true); }
+    finally { if (currentRequest === requestId.current) setLoading(false); }
   }, [query, type]);
   useEffect(() => { load(1); }, [load]);
 
-  if (openId) return <MaterialDetail t={t} id={openId} onBack={() => { setOpenId(null); load(1); }} onChanged={next => { if (next) setOpenId(next); }} />;
+  if (openId) return <MaterialDetail key={openId} t={t} id={openId} onBack={() => { setOpenId(null); load(1); }} onChanged={next => { if (next) setOpenId(next); }} />;
 
   return (
     <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4 sm:p-6" data-testid="materials-tab">

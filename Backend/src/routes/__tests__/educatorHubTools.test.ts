@@ -25,7 +25,7 @@ let base: string;
 let n = 0;
 const users: string[] = [];
 beforeAll(async () => {
-  const app = express(); app.set('trust proxy', true); app.use(express.json());
+  const app = express(); app.set('trust proxy', true); app.use(express.json({ limit: '1mb' }));
   app.use('/api/educator-hub/tools', toolsRouter); app.use('/api/educator-hub/materials', materialsRouter); app.use('/api/digital-tools', digitalToolsRouter); app.use(errorHandler);
   server = await new Promise<Server>(resolve => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -91,10 +91,42 @@ test('My materials: list, search, edit, duplicate, delete — owner only', async
   expect(listed.data.items.map(i => i.id)).toContain(id);
   expect((await call(other, 'GET', `/api/educator-hub/materials/${id}`)).status).toBe(404);
   expect((await call(other, 'DELETE', `/api/educator-hub/materials/${id}`)).status).toBe(404);
+  expect((await call(other, 'PATCH', `/api/educator-hub/materials/${id}`, { title: 'Not mine' })).status).toBe(404);
+  expect((await call(other, 'POST', `/api/educator-hub/materials/${id}/duplicate`, {})).status).toBe(404);
   const patched = await (await call(owner, 'PATCH', `/api/educator-hub/materials/${id}`, { title: 'წილადები — ვარიანტი 2' })).json() as { data: { title: string } };
   expect(patched.data.title).toBe('წილადები — ვარიანტი 2');
   const copy = await (await call(owner, 'POST', `/api/educator-hub/materials/${id}/duplicate`, { suffix: '(ასლი)' })).json() as { data: { id: string; title: string } };
   expect(copy.data.title).toContain('(ასლი)');
   expect((await call(owner, 'DELETE', `/api/educator-hub/materials/${id}`)).status).toBe(204);
   expect((await call(owner, 'GET', `/api/educator-hub/materials/${id}`)).status).toBe(404);
+});
+
+test('materials accept cleared JSON content and normalize fractional page numbers', async () => {
+  const user = await teacher();
+  const created = await call(user, 'POST', '/api/educator-hub/materials', { type: 'YEAR_PLAN', title: 'Plan', body: 'Draft', content: null });
+  expect(created.status).toBe(201);
+  const { data: { id } } = await created.json() as { data: { id: string } };
+  const patched = await call(user, 'PATCH', `/api/educator-hub/materials/${id}`, { content: null });
+  expect(patched.status).toBe(200);
+  expect((await patched.json() as { data: { content: unknown } }).data.content).toBeNull();
+  const listed = await call(user, 'GET', '/api/educator-hub/materials?page=1.5');
+  expect(listed.status).toBe(200);
+  expect((await listed.json() as { data: { page: number } }).data.page).toBe(1);
+  expect((await call(user, 'POST', '/api/educator-hub/materials', { type: 'TEST', title: 'Too big', body: 'Draft', content: 'x'.repeat(400_001) })).status).toBe(400);
+});
+
+test('mismatched journal feedback fails without saving or spending the teacher trial', async () => {
+  const user = await teacher();
+  await call(user, 'POST', '/api/digital-tools/educator-hub/trial', {});
+  ai.mockResolvedValueOnce(JSON.stringify({ comments: [{ name: 'Other student', comment: 'Unrelated feedback' }] }));
+  const response = await call(user, 'POST', '/api/educator-hub/tools/journal-comments', { language: 'ka', students: [{ name: 'ნიკა' }] });
+  expect(response.status).toBe(502);
+  // Refunding runs on the response finish event.
+  let usedUnits = 1;
+  for (let attempt = 0; attempt < 50 && usedUnits !== 0; attempt++) {
+    usedUnits = (await prisma.aiToolTrial.findUnique({ where: { userId_toolKey: { userId: user.id, toolKey: 'educator-hub' } } }))!.usedUnits;
+    if (usedUnits !== 0) await new Promise(resolve => setTimeout(resolve, 20));
+  }
+  expect(usedUnits).toBe(0);
+  expect(await prisma.teacherMaterial.count({ where: { userId: user.id } })).toBe(0);
 });

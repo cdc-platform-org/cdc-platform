@@ -6,8 +6,7 @@
  */
 import { useState } from 'react';
 import { FileSpreadsheet } from 'lucide-react';
-import RichTextEditor from '../../../shared/RichTextEditor';
-import MarkdownContent from '../../../shared/MarkdownContent';
+import WorksheetContentEditor from './WorksheetContentEditor';
 import { generateWorksheet, WORKSHEET_EXERCISES, type WorksheetExercise, type WorksheetPayload } from '../../../../services/educatorToolsService';
 import { ExportBar } from '../educatorHubShared';
 import { ToolCard, ProfileSelect, GenerateButton, ErrorLine, SavedBar, useGeneration, useHubLocale, gridClass, inputClass, labelClass, optionClass, type ToolTabProps } from './toolKit';
@@ -28,7 +27,6 @@ export default function WorksheetTab({ t, hasAccess, onAccessChange, onOpenMater
     const res = await gen.run(() => generateWorksheet({ profileId: form.profileId, language, subject: form.subject, grade: form.grade, topic: form.topic, exerciseTypes: types, count: form.count, difficulty: form.difficulty, sourceText: form.sourceText.trim() || undefined }));
     if (res) { setResult({ title: res.data.title, sheet: res.data.studentSheet, key: res.data.answerKey, materialId: res.materialId }); setDirty(false); }
   };
-  const edit = (patch: Partial<NonNullable<typeof result>>) => { if (result) { setResult({ ...result, ...patch }); setDirty(true); } };
 
   return (
     <ToolCard icon={FileSpreadsheet} title={t('worksheetTitle')} intro={t('worksheetIntro')}>
@@ -52,7 +50,7 @@ export default function WorksheetTab({ t, hasAccess, onAccessChange, onOpenMater
             {WORKSHEET_EXERCISES.map(type => {
               const on = types.includes(type);
               return (
-                <label key={type} className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-bold cursor-pointer ${on ? 'bg-cdc-primary text-white border-cdc-primary' : 'bg-cdc-surface text-cdc-ink border-cdc-border'}`}>
+                <label key={type} className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-bold cursor-pointer ${on ? 'bg-cdc-primary text-white border-cdc-primary' : 'bg-cdc-surface text-cdc-ink border-cdc-border'}`}>
                   <input type="checkbox" className="sr-only" checked={on} onChange={() => toggle(type)} disabled={!hasAccess} />
                   {t(`worksheetType_${type}`)}
                 </label>
@@ -80,24 +78,9 @@ export default function WorksheetTab({ t, hasAccess, onAccessChange, onOpenMater
 
       {result ? (
         <div className="mt-6">
-          <div className="no-print grid gap-4 xl:grid-cols-2">
-            <div>
-              <h3 className="text-sm font-black mb-2">{t('worksheetStudentSheet')}</h3>
-              <RichTextEditor value={result.sheet} onChange={sheet => edit({ sheet })} rows={22} />
-            </div>
-            <div>
-              <h3 className="text-sm font-black mb-2">{t('worksheetAnswerKey')}</h3>
-              <RichTextEditor value={result.key} onChange={key => edit({ key })} rows={22} />
-            </div>
-          </div>
-          <label className="no-print mt-3 inline-flex min-h-[44px] items-center gap-2 text-xs font-bold text-cdc-ink cursor-pointer">
-            <input type="checkbox" checked={printKey} onChange={e => setPrintKey(e.target.checked)} />{t('worksheetPrintKey')}
-          </label>
-          {/* Print layout: student sheet, then the key on a separate page. */}
-          <div id="print-worksheet" className="print-only">
-            <MarkdownContent content={result.sheet} />
-            {printKey && <div className="print-page-break"><MarkdownContent content={result.key} /></div>}
-          </div>
+          <WorksheetContentEditor t={t} value={{ title: result.title, studentSheet: result.sheet, answerKey: result.key }}
+            onChange={next => { setResult({ ...result, sheet: next.studentSheet, key: next.answerKey }); setDirty(true); }}
+            printKey={printKey} onPrintKeyChange={setPrintKey} printAreaId="print-worksheet" />
           <SavedBar t={t} materialId={result.materialId} dirty={dirty} getPatch={() => ({ body: `${result.sheet}\n\n---\n\n${result.key}`, content: { output: { title: result.title, studentSheet: result.sheet, answerKey: result.key } } })} onSaved={() => setDirty(false)} onOpenMaterials={onOpenMaterials} />
           <div className="no-print">
             <ExportBar t={t} filenameBase="worksheet" printAreaId="print-worksheet"

@@ -85,8 +85,9 @@ export type YearPlan = { title: string; themes: YearPlanTheme[]; totalHours: num
 
 /** Makes the theme hours add up exactly to the school-year total (largest remainder). */
 export function normalizeHours(themes: YearPlanTheme[], total: number): YearPlanTheme[] {
-  const sum = themes.reduce((acc, t) => acc + Math.max(0, t.hours), 0) || themes.length;
-  const raw = themes.map(t => ((Math.max(0, t.hours) || 1) / sum) * total);
+  const sum = themes.reduce((acc, t) => acc + Math.max(0, t.hours), 0);
+  // Zero-hour themes must not gain weight unless the entire draft is zero.
+  const raw = themes.map(t => (sum > 0 ? Math.max(0, t.hours) / sum : 1 / themes.length) * total);
   const floors = raw.map(Math.floor);
   let left = total - floors.reduce((a, b) => a + b, 0);
   const order = raw.map((r, i) => [r - floors[i], i] as const).sort((a, b) => b[0] - a[0]);
@@ -182,7 +183,8 @@ export function clampComment(text: string, max = JOURNAL_COMMENT_MAX): string {
   const cut = clean.slice(0, max);
   const sentence = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? '));
   if (sentence > max * 0.5) return cut.slice(0, sentence + 1);
-  return `${cut.slice(0, cut.lastIndexOf(' ')).replace(/[,;:\s]+$/, '')}…`;
+  const lastSpace = cut.lastIndexOf(' ');
+  return `${cut.slice(0, lastSpace > 0 ? lastSpace : Math.max(0, max - 1)).replace(/[,;:\s]+$/, '')}…`;
 }
 
 export interface JournalInput {
@@ -202,9 +204,14 @@ ${rows}
 ${languageDirective(input.language)}
 Respond with strict JSON only: {"comments": [{"name": string, "comment": string}]} in the same order as the list.`;
   const result = parse(await callTextModel(prompt, 0.5), journalSchema);
-  // Keep the teacher's order and names even if the model reorders or renames.
-  return input.students.map((s, i) => {
-    const row = result.comments.find(c => c.name.trim() === s.name.trim()) ?? result.comments[i];
-    return { name: s.name, comment: clampComment(row?.comment ?? '') };
+  // Never assign another student's feedback when the model omits or renames a
+  // row. Consume each match once, including students with identical names.
+  if (result.comments.length !== input.students.length) throw new EducatorAiError('AI returned incomplete student comments. Please try again.');
+  const remaining = [...result.comments];
+  return input.students.map(s => {
+    const index = remaining.findIndex(c => c.name.trim() === s.name.trim());
+    if (index < 0 || !remaining[index].comment.trim()) throw new EducatorAiError('AI returned mismatched student comments. Please try again.');
+    const [row] = remaining.splice(index, 1);
+    return { name: s.name, comment: clampComment(row.comment) };
   });
 }

@@ -65,9 +65,9 @@ export function YearPlanEditor({ t, plan, onChange }: { t: T; plan: YearPlanRows
                 <td className="p-2"><textarea rows={4} className={area} value={lines(th.complexTasks)} onChange={e => setTheme(i, { complexTasks: split(e.target.value) })} /></td>
                 <td className="p-2">
                   <div className="flex gap-1">
-                    <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={t('yearMoveUp')} className="inline-flex h-10 w-10 items-center justify-center rounded bg-slate-100 dark:bg-slate-800 border-none cursor-pointer disabled:opacity-30"><ArrowUp className="w-3.5 h-3.5" aria-hidden /></button>
-                    <button type="button" onClick={() => move(i, 1)} disabled={i === plan.themes.length - 1} aria-label={t('yearMoveDown')} className="inline-flex h-10 w-10 items-center justify-center rounded bg-slate-100 dark:bg-slate-800 border-none cursor-pointer disabled:opacity-30"><ArrowDown className="w-3.5 h-3.5" aria-hidden /></button>
-                    <button type="button" onClick={() => onChange({ ...plan, themes: plan.themes.filter((_, j) => j !== i) })} aria-label={t('yearRemoveRow')} className="inline-flex h-10 w-10 items-center justify-center rounded bg-rose-50 dark:bg-rose-950/40 text-rose-600 border-none cursor-pointer"><Trash2 className="w-3.5 h-3.5" aria-hidden /></button>
+                    <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={t('yearMoveUp')} className="inline-flex h-11 w-11 items-center justify-center rounded bg-slate-100 dark:bg-slate-800 border-none cursor-pointer disabled:opacity-30"><ArrowUp className="w-3.5 h-3.5" aria-hidden /></button>
+                    <button type="button" onClick={() => move(i, 1)} disabled={i === plan.themes.length - 1} aria-label={t('yearMoveDown')} className="inline-flex h-11 w-11 items-center justify-center rounded bg-slate-100 dark:bg-slate-800 border-none cursor-pointer disabled:opacity-30"><ArrowDown className="w-3.5 h-3.5" aria-hidden /></button>
+                    <button type="button" onClick={() => onChange({ ...plan, themes: plan.themes.filter((_, j) => j !== i) })} aria-label={t('yearRemoveRow')} className="inline-flex h-11 w-11 items-center justify-center rounded bg-rose-50 dark:bg-rose-950/40 text-rose-600 border-none cursor-pointer"><Trash2 className="w-3.5 h-3.5" aria-hidden /></button>
                   </div>
                 </td>
               </tr>
