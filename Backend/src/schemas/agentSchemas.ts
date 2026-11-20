@@ -7,9 +7,11 @@ const agentFieldsSchema = z.object({
   // Exact-match against the widget's request Origin header — the core of
   // POST /api/v1/chat's abuse defense, so this can't be left empty.
   allowedOrigins: z
-    .array(z.string().trim().url('Each origin must be a valid URL, e.g. https://example.com').regex(/^https?:\/\//, 'Origins must start with http:// or https://'))
+    .array(z.string().trim().url('Each origin must be a valid URL, e.g. https://example.com').regex(/^https?:\/\//i, 'Origins must start with http:// or https://')
+      .transform(value => new URL(value).origin))
     .min(1, 'Add at least one allowed origin.')
-    .max(20),
+    .max(20)
+    .transform(origins => [...new Set(origins)]),
   fallbackPhone: z.string().trim().max(30).optional().nullable(),
 });
 
