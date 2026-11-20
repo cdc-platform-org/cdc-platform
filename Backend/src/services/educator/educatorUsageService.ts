@@ -28,7 +28,7 @@ export async function getEducatorUsage(userId: string): Promise<EducatorUsageSta
   const since = new Date(Date.now() - WINDOW_MS);
   const [generationsUsed, gradingsUsed] = await Promise.all([
     prisma.educatorGeneration.count({
-      where: { userId, type: { in: ['TEST_GENERATOR', 'RUBRIC', 'SEN', 'LESSON_PLAN', 'BUREAUCRACY', 'PARENT_REPORT', 'ESSAY_ASSIGNMENT'] }, createdAt: { gte: since } },
+      where: { userId, type: { in: ['TEST_GENERATOR', 'RUBRIC', 'SEN', 'LESSON_PLAN', 'BUREAUCRACY', 'PARENT_REPORT', 'ESSAY_ASSIGNMENT', 'COMPLEX_TASK', 'YEAR_PLAN', 'WORKSHEET', 'JOURNAL_COMMENT'] }, createdAt: { gte: since } },
     }),
     prisma.educatorGeneration.count({ where: { userId, type: 'GRADING', createdAt: { gte: since } } }),
   ]);

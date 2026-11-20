@@ -5,11 +5,12 @@
  */
 import { useState } from 'react';
 import { markdownToDocxChildren, markdownToPlainText } from './markdownExport';
-import { NotebookPen, FileText, ClipboardList, PenSquare, Puzzle, BookOpen, FolderKanban, Mail, Crown, Copy, Printer, FileDown } from 'lucide-react';
+import { NotebookPen, FileText, ClipboardList, PenSquare, Puzzle, BookOpen, FolderKanban, Mail, Crown, Copy, Printer, FileDown, Layers, CalendarRange, FileSpreadsheet, MessageSquareText, FolderOpen } from 'lucide-react';
 
-export type TabId = 'home' | 'test' | 'essays' | 'rubric' | 'grading' | 'sen' | 'lessonPlan' | 'bureaucracy' | 'parentReports' | 'certificates';
+export type TabId = 'home' | 'test' | 'essays' | 'rubric' | 'grading' | 'sen' | 'lessonPlan' | 'bureaucracy' | 'parentReports' | 'certificates'
+  | 'yearPlan' | 'complexTask' | 'worksheet' | 'journal' | 'materials';
 
-// All 7 modules are real generation now — no more "coming soon" tier.
+// Every module is real generation (plus the My materials library).
 export const REAL_TABS: { id: Exclude<TabId, 'home'>; icon: typeof FileText }[] = [
   { id: 'test', icon: FileText },
   { id: 'essays', icon: NotebookPen },
@@ -19,16 +20,24 @@ export const REAL_TABS: { id: Exclude<TabId, 'home'>; icon: typeof FileText }[] 
   { id: 'lessonPlan', icon: BookOpen },
   { id: 'bureaucracy', icon: FolderKanban },
   { id: 'parentReports', icon: Mail },
-  { id: 'certificates', icon: Crown }, // New tab for certificates
+  { id: 'certificates', icon: Crown },
+  { id: 'yearPlan', icon: CalendarRange },
+  { id: 'complexTask', icon: Layers },
+  { id: 'worksheet', icon: FileSpreadsheet },
+  { id: 'journal', icon: MessageSquareText },
+  { id: 'materials', icon: FolderOpen },
 ];
 
 // Modules grouped the way a teacher thinks about the work (EducatorHubNav):
-// create material, assess students, adapt for individual needs.
+// plan the year and lessons, create material, assess students, adapt for
+// individual needs, and the library of everything saved.
 export type ModuleId = Exclude<TabId, 'home'>;
-export const HUB_GROUPS: { id: 'create' | 'assess' | 'adapt'; labelKey: string; items: ModuleId[] }[] = [
-  { id: 'create', labelKey: 'navGroupCreate', items: ['lessonPlan', 'test', 'essays', 'bureaucracy', 'parentReports', 'certificates'] },
-  { id: 'assess', labelKey: 'navGroupAssess', items: ['grading', 'rubric'] },
+export const HUB_GROUPS: { id: 'plan' | 'create' | 'assess' | 'adapt' | 'library'; labelKey: string; items: ModuleId[] }[] = [
+  { id: 'plan', labelKey: 'navGroupPlan', items: ['yearPlan', 'lessonPlan', 'complexTask'] },
+  { id: 'create', labelKey: 'navGroupCreate', items: ['test', 'worksheet', 'essays', 'bureaucracy', 'parentReports', 'certificates'] },
+  { id: 'assess', labelKey: 'navGroupAssess', items: ['grading', 'rubric', 'journal'] },
   { id: 'adapt', labelKey: 'navGroupAdapt', items: ['sen'] },
+  { id: 'library', labelKey: 'navGroupLibrary', items: ['materials'] },
 ];
 export const MODULE_ICON = Object.fromEntries(REAL_TABS.map(tab => [tab.id, tab.icon])) as Record<ModuleId, typeof FileText>;
 
@@ -42,6 +51,11 @@ export const TAB_LABEL_KEY: Record<ModuleId, { key: string; fallback: string }> 
   bureaucracy: { key: 'tabBureaucracy', fallback: 'დოკუმენტაცია' },
   parentReports: { key: 'tabParentReports', fallback: 'მშობლის რეპორტები' },
   certificates: { key: 'tabCertificates', fallback: 'სერტიფიკატები' },
+  yearPlan: { key: 'tabYearPlan', fallback: 'წლიური გეგმა' },
+  complexTask: { key: 'tabComplexTask', fallback: 'კომპლექსური დავალება' },
+  worksheet: { key: 'tabWorksheet', fallback: 'სამუშაო ფურცელი' },
+  journal: { key: 'tabJournal', fallback: 'ჟურნალის კომენტარები' },
+  materials: { key: 'tabMaterials', fallback: 'ჩემი მასალები' },
 };
 
 export function downloadBlob(blob: Blob, filename: string) {
@@ -57,11 +71,13 @@ export function downloadBlob(blob: Blob, filename: string) {
 
 // Sections are AI Markdown: converted to real Word headings / lists / tables
 // and to clean plain text (markdownExport.ts) instead of raw "###" markup.
-export async function exportDocx(sections: { heading: string; body: string }[], filename: string) {
+// pageBreak: start that section on a new page (worksheet answer key).
+export type ExportSection = { heading: string; body: string; pageBreak?: boolean };
+export async function exportDocx(sections: ExportSection[], filename: string) {
   const { Document, Packer, Paragraph, HeadingLevel } = await import('docx');
   const children: any[] = [];
-  for (const { heading, body } of sections) {
-    children.push(new Paragraph({ text: heading, heading: HeadingLevel.TITLE }));
+  for (const { heading, body, pageBreak } of sections) {
+    children.push(new Paragraph({ text: heading, heading: HeadingLevel.TITLE, pageBreakBefore: !!pageBreak }));
     children.push(...(await markdownToDocxChildren(body)));
   }
   const doc = new Document({ sections: [{ children }] });
@@ -94,15 +110,21 @@ export function extractErrorMessage(err: any, fallback: string, t?: (key: string
   return { message: data?.message ?? fallback, code };
 }
 
-export function ExportBar({ t, sections, filenameBase, printAreaId }: { t: (k: string) => string; sections: { heading: string; body: string }[]; filenameBase: string; printAreaId: string }) {
+export function ExportBar({ t, sections, filenameBase, printAreaId }: { t: (k: string) => string; sections: ExportSection[]; filenameBase: string; printAreaId: string }) {
   const [copied, setCopied] = useState(false);
   const handleCopy = async () => {
     await navigator.clipboard.writeText(sections.map((s) => `${s.heading}\n\n${s.body}`).join('\n\n---\n\n'));
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
+  // data-printing marks the area so print CSS can drop everything else from
+  // layout (display:none), not just hide it, which used to leave blank pages.
   const handlePrint = () => {
+    const area = document.getElementById(printAreaId);
     document.body.setAttribute('data-print-target', printAreaId);
+    area?.setAttribute('data-printing', '');
+    const cleanup = () => { area?.removeAttribute('data-printing'); window.removeEventListener('afterprint', cleanup); };
+    window.addEventListener('afterprint', cleanup);
     window.print();
   };
   return (

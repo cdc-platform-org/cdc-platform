@@ -19,6 +19,7 @@ import { isAiAgentConfigured, EducatorAiError } from '../services/educator/educa
 import { ESSAY_TYPES, generateEssayAssignment, gradeEssay } from '../services/educator/essayAssignmentService';
 import { educatorLanguageSchema } from '../services/educator/educatorLanguage';
 import { hasReachedGenerationLimit, hasReachedGradingLimit, recordEducatorGeneration } from '../services/educator/educatorUsageService';
+import { saveTeacherMaterialSafe } from '../services/educator/teacherMaterialService';
 
 const router = Router();
 router.use(authenticate, requireApproved);
@@ -80,7 +81,9 @@ router.post('/generate', generateRateLimit, validate(generateSchema), requireGen
   try {
     const result = await generateEssayAssignment({ ...body, profile, gradeBandLabel: band.label });
     await recordEducatorGeneration(res.req.user!.id, 'ESSAY_ASSIGNMENT');
-    res.json({ data: result });
+    const rubricMd = result.rubric.map(r => `### ${r.label} (${r.maxPoints})\n${r.levels.map(l => `- **${l.points}** — ${l.descriptor}`).join('\n')}`).join('\n\n');
+    const materialId = await saveTeacherMaterialSafe(res.req.user!.id, { type: 'ESSAY', title: result.title, subject: body.subject, grade: body.grade, body: `${result.studentSheet}\n\n---\n\n${result.teacherGuide}\n\n---\n\n${rubricMd}`, content: { input: body, output: result } });
+    res.json({ data: result, materialId });
   } catch (err) {
     handleAiError(err, res);
   }
@@ -133,7 +136,9 @@ router.post('/grade', generateRateLimit, parseGradePayload, requireGeneration, a
       studentImage: req.file ? { mimeType: req.file.mimetype, data: req.file.buffer.toString('base64') } : undefined,
     });
     await recordEducatorGeneration(req.user!.id, 'GRADING');
-    res.json({ data: result });
+    const gradeMd = [`**${result.mark}** (${result.totalPoints} / ${result.maxPoints})`, ...result.criteria.map(c => `- **${c.label}** ${c.points} / ${c.maxPoints}: ${c.comment}`), result.strengths, result.improvements, result.feedbackToStudent].join('\n\n');
+    const materialId = await saveTeacherMaterialSafe(req.user!.id, { type: 'ESSAY_GRADE', title: `${body.title} — ${result.mark}`, body: gradeMd, content: { input: { ...body, studentText: body.studentText?.slice(0, 20000) }, output: result } });
+    res.json({ data: result, materialId });
   } catch (err) {
     handleAiError(err, res);
   }

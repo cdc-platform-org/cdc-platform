@@ -57,7 +57,12 @@ import LessonPlanTab from '../../../src/components/tools/educatorHub/LessonPlanT
 import BureaucracyTab from '../../../src/components/tools/educatorHub/BureaucracyTab';
 import ParentReportsTab from '../../../src/components/tools/educatorHub/ParentReportsTab';
 import EssayAssignmentsTab from '../../../src/components/tools/educatorHub/essays/EssayAssignmentsTab';
-import { TabId, REAL_TABS, TAB_LABEL_KEY, extractErrorMessage } from '../../../src/components/tools/educatorHub/educatorHubShared';
+import ComplexTaskTab from '../../../src/components/tools/educatorHub/tools/ComplexTaskTab';
+import YearPlanTab from '../../../src/components/tools/educatorHub/tools/YearPlanTab';
+import WorksheetTab from '../../../src/components/tools/educatorHub/tools/WorksheetTab';
+import JournalCommentsTab from '../../../src/components/tools/educatorHub/tools/JournalCommentsTab';
+import MaterialsTab, { RecentMaterials } from '../../../src/components/tools/educatorHub/tools/MaterialsTab';
+import { TabId, REAL_TABS, extractErrorMessage } from '../../../src/components/tools/educatorHub/educatorHubShared';
 
 function EducatorHubContent() {
   const router = useRouter();
@@ -406,6 +411,8 @@ function EducatorHubContent() {
 
   const hasAccess = hubState?.hasAccess ?? false;
   const usage = hubState?.usage;
+  const [materialToOpen, setMaterialToOpen] = useState<string | null>(null);
+  const toolProps = { t, hasAccess, onAccessChange: refreshState, onOpenMaterials: () => { setMaterialToOpen(null); setTab('materials'); } };
 
   return (
     <ToolShell>
@@ -428,7 +435,14 @@ function EducatorHubContent() {
         <div className="lg:grid lg:grid-cols-[250px_minmax(0,1fr)] lg:gap-6 lg:items-start">
         <EducatorHubSidebar t={t} active={tab} onChange={setTab} />
         <div className="min-w-0">
-        {tab === 'home' && <HubHome t={t} onOpen={setTab} />}
+        {tab === 'home' && <HubHome t={t} onOpen={setTab} recent={<RecentMaterials t={t} onOpen={id => { setMaterialToOpen(id ?? null); setTab('materials'); }} />} />}
+
+        {/* Newer tools own their state (src/components/tools/educatorHub/tools/). */}
+        {tab === 'complexTask' && <ComplexTaskTab {...toolProps} />}
+        {tab === 'yearPlan' && <YearPlanTab {...toolProps} />}
+        {tab === 'worksheet' && <WorksheetTab {...toolProps} />}
+        {tab === 'journal' && <JournalCommentsTab {...toolProps} />}
+        {tab === 'materials' && <MaterialsTab key={materialToOpen ?? 'list'} t={t} initialOpenId={materialToOpen} />}
 
         {tab === 'essays' && <EssayAssignmentsTab t={t} hasAccess={hasAccess} onAccessChange={refreshState} />}
 
@@ -619,7 +633,15 @@ function EducatorHubContent() {
           body[data-print-target='print-bureaucracy'] #print-bureaucracy,
           body[data-print-target='print-bureaucracy'] #print-bureaucracy *,
           body[data-print-target='print-letter'] #print-letter,
-          body[data-print-target='print-letter'] #print-letter * {
+          body[data-print-target='print-letter'] #print-letter *,
+          body[data-print-target='print-complex'] #print-complex,
+          body[data-print-target='print-complex'] #print-complex *,
+          body[data-print-target='print-yearplan'] #print-yearplan,
+          body[data-print-target='print-yearplan'] #print-yearplan *,
+          body[data-print-target='print-worksheet'] #print-worksheet,
+          body[data-print-target='print-worksheet'] #print-worksheet *,
+          body[data-print-target='print-material'] #print-material,
+          body[data-print-target='print-material'] #print-material * {
             visibility: visible;
           }
           #print-test,
@@ -628,13 +650,29 @@ function EducatorHubContent() {
           #print-sen,
           #print-lesson,
           #print-bureaucracy,
-          #print-letter {
+          #print-letter,
+          #print-complex,
+          #print-yearplan,
+          #print-worksheet,
+          #print-material {
             position: absolute;
             top: 0;
             left: 0;
             width: 100%;
           }
+          .print-only { display: block !important; }
+          /* Only the printed area and its ancestors keep layout (no blank trailing pages). */
+          body *:not(:has([data-printing])):not([data-printing]):not([data-printing] *) { display: none !important; }
+          [data-printing] { position: static !important; }
+          /* Was used across the hub but never defined: export buttons inside a print area printed too. */
+          .no-print { display: none !important; }
+          /* Worksheet answer key starts on its own sheet. */
+          .print-page-break { break-before: page; page-break-before: always; }
+          .print-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+          .print-table th, .print-table td { border: 1px solid #94a3b8; padding: 4px 6px; vertical-align: top; text-align: left; }
+          @page { margin: 14mm; }
         }
+        .print-only { display: none; }
       `}</style>
     </ToolShell>
   );

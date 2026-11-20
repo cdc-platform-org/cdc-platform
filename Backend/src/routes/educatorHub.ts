@@ -21,6 +21,7 @@ import { authenticate, requireApproved, requireCurrentEducatorSession } from '..
 import { rateLimit } from '../middleware/rateLimit';
 import { multerErrorHandler } from '../middleware/productUploads';
 import { EDUCATOR_VIP_PRICE_GEL } from '../services/educator/educatorVipService';
+import { saveTeacherMaterialSafe } from '../services/educator/teacherMaterialService';
 import { educatorLanguageSchema } from '../services/educator/educatorLanguage';
 import { requireDigitalToolAccess, resolveDigitalToolAccess, lockedCode } from '../services/marketplace/digitalToolAccessService';
 import { startAiToolTrial, AiToolTrialError } from '../services/marketplace/aiToolTrialService';
@@ -168,7 +169,8 @@ router.post(
         sourceFile: req.file ? { mimeType: req.file.mimetype, data: req.file.buffer.toString('base64') } : undefined,
       });
       await recordEducatorGeneration(req.user!.id, 'TEST_GENERATOR');
-      res.json({ data: result });
+      const materialId = await saveTeacherMaterialSafe(req.user!.id, { type: 'TEST', title: `${parsed.data.subject} — ${parsed.data.topic}`, subject: parsed.data.subject, grade: parsed.data.grade, body: `${result.testSheet}\n\n---\n\n${result.answerKey}`, content: { input: parsed.data, output: result } });
+      res.json({ data: result, materialId });
     } catch (err) {
       handleAiError(err, res);
     }
@@ -238,7 +240,8 @@ router.post('/generate-rubric', generateRateLimit, requireCurrentEducatorSession
   try {
     const result = await generateRubric(parsed.data);
     await recordEducatorGeneration(req.user!.id, 'RUBRIC');
-    res.json({ data: result });
+    const materialId = await saveTeacherMaterialSafe(req.user!.id, { type: 'RUBRIC', title: `${parsed.data.subject} — ${parsed.data.skillOrTopic}`, subject: parsed.data.subject, grade: parsed.data.grade, body: result.rubric, content: { input: parsed.data, output: result } });
+    res.json({ data: result, materialId });
   } catch (err) {
     handleAiError(err, res);
   }
@@ -294,7 +297,8 @@ router.post(
         language: parsed.data.language,
       });
       await recordEducatorGeneration(req.user!.id, 'GRADING');
-      res.json({ data: result });
+      const materialId = await saveTeacherMaterialSafe(req.user!.id, { type: 'GRADING', title: parsed.data.assignmentPrompt.slice(0, 120), subject: undefined, grade: undefined, body: `${result.score}\n\n${result.errorAnalysis}\n\n${result.feedback}`, content: { input: parsed.data, output: result } });
+      res.json({ data: result, materialId });
     } catch (err) {
       handleAiError(err, res);
     }
@@ -323,7 +327,8 @@ router.post('/generate-differentiated-task', generateRateLimit, requireCurrentEd
   try {
     const result = await generateDifferentiatedTask(parsed.data);
     await recordEducatorGeneration(req.user!.id, 'SEN');
-    res.json({ data: result });
+    const materialId = await saveTeacherMaterialSafe(req.user!.id, { type: 'SEN', title: `${parsed.data.subject} — ${parsed.data.topic}`, subject: parsed.data.subject, grade: parsed.data.grade, body: [result.basicLevel, result.standardLevel, result.advancedLevel, result.senAdaptations].filter(Boolean).join('\n\n---\n\n'), content: { input: parsed.data, output: result } });
+    res.json({ data: result, materialId });
   } catch (err) {
     handleAiError(err, res);
   }
@@ -352,7 +357,8 @@ router.post('/generate-lesson-plan', generateRateLimit, requireCurrentEducatorSe
   try {
     const result = await generateLessonPlan(parsed.data);
     await recordEducatorGeneration(req.user!.id, 'LESSON_PLAN');
-    res.json({ data: result });
+    const materialId = await saveTeacherMaterialSafe(req.user!.id, { type: 'LESSON_PLAN', title: `${parsed.data.subject} — ${parsed.data.topic}`, subject: parsed.data.subject, grade: parsed.data.grade, body: result.lessonPlan, content: { input: parsed.data, output: result } });
+    res.json({ data: result, materialId });
   } catch (err) {
     handleAiError(err, res);
   }
@@ -380,7 +386,8 @@ router.post('/generate-bureaucracy-doc', generateRateLimit, requireCurrentEducat
   try {
     const result = await generateBureaucracyDoc(parsed.data);
     await recordEducatorGeneration(req.user!.id, 'BUREAUCRACY');
-    res.json({ data: result });
+    const materialId = await saveTeacherMaterialSafe(req.user!.id, { type: 'BUREAUCRACY', title: `${parsed.data.subject} — ${parsed.data.documentType}`, subject: parsed.data.subject, grade: parsed.data.grade, body: result.document, content: { input: parsed.data, output: result } });
+    res.json({ data: result, materialId });
   } catch (err) {
     handleAiError(err, res);
   }
@@ -408,7 +415,8 @@ router.post('/generate-parent-letter', generateRateLimit, requireCurrentEducator
   try {
     const result = await generateParentLetter(parsed.data);
     await recordEducatorGeneration(req.user!.id, 'PARENT_REPORT');
-    res.json({ data: result });
+    const materialId = await saveTeacherMaterialSafe(req.user!.id, { type: 'PARENT_LETTER', title: `${parsed.data.studentName} — ${parsed.data.letterPurpose}`, subject: undefined, grade: parsed.data.grade, body: result.letter, content: { input: parsed.data, output: result } });
+    res.json({ data: result, materialId });
   } catch (err) {
     handleAiError(err, res);
   }
