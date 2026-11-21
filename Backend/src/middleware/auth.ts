@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { prisma } from '../lib/prisma';
 import { JWT_SECRET } from '../utils/env';
+import { isTokenRevoked } from '../services/account/sessionRevocation';
 
 export interface AuthenticatedUser {
   id: string;
@@ -31,34 +32,52 @@ interface JwtPayload {
   role: AuthenticatedUser['role'];
   email: string;
   sid?: string;
+  iat?: number;
 }
 
-export function authenticate(req: Request, res: Response, next: NextFunction) {
+// A token signed before the user's password was last changed or reset is
+// refused (services/account/sessionRevocation.ts). Fails OPEN when the
+// lookup itself errors: this is defense in depth on top of the JWT check,
+// and a database hiccup must not sign every user out at once.
+async function revoked(payload: JwtPayload): Promise<boolean> {
+  try {
+    return await isTokenRevoked(payload.userId, payload.iat);
+  } catch (err) {
+    console.error('[auth] session revocation check failed — allowing the request:', err);
+    return false;
+  }
+}
+
+export async function authenticate(req: Request, res: Response, next: NextFunction) {
   const authHeader = req.headers.authorization;
   if (!authHeader?.startsWith('Bearer ')) {
     return res.status(401).json({ message: 'Missing or malformed Authorization header.' });
   }
   const token = authHeader.slice('Bearer '.length);
+  let payload: JwtPayload;
   try {
-    const payload = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] }) as JwtPayload;
-    req.user = { id: payload.userId, role: payload.role, email: payload.email, sid: payload.sid };
-    next();
+    payload = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] }) as JwtPayload;
   } catch {
     return res.status(401).json({ message: 'Invalid or expired token.' });
   }
+  if (await revoked(payload)) {
+    return res.status(401).json({ message: 'This session ended because the password was changed. Please sign in again.' });
+  }
+  req.user = { id: payload.userId, role: payload.role, email: payload.email, sid: payload.sid };
+  next();
 }
 
-// Like authenticate(), but never rejects — a missing/invalid/expired token
-// just proceeds as anonymous (req.user stays undefined). For routes that are
-// public by default but behave differently for a logged-in caller (e.g. the
-// blog list/detail routes showing drafts to admins only).
-export function optionalAuthenticate(req: Request, res: Response, next: NextFunction) {
+// Like authenticate(), but never rejects — a missing/invalid/expired/revoked
+// token just proceeds as anonymous (req.user stays undefined). For routes that
+// are public by default but behave differently for a logged-in caller (e.g.
+// the blog list/detail routes showing drafts to admins only).
+export async function optionalAuthenticate(req: Request, res: Response, next: NextFunction) {
   const authHeader = req.headers.authorization;
   if (!authHeader?.startsWith('Bearer ')) return next();
   const token = authHeader.slice('Bearer '.length);
   try {
     const payload = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] }) as JwtPayload;
-    req.user = { id: payload.userId, role: payload.role, email: payload.email };
+    if (!(await revoked(payload))) req.user = { id: payload.userId, role: payload.role, email: payload.email };
   } catch {
     // Invalid/expired token on an optional-auth route — proceed as anonymous
     // rather than 401ing a visitor who just has a stale token in storage.

@@ -1,5 +1,6 @@
 /**
  * Account settings: PUT /me (profile fields) and PUT /me/password.
+ * A password change signs out every other session (services/account/sessionRevocation.ts).
  */
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
@@ -8,8 +9,9 @@ import { updateProfileSchema, changePasswordSchema } from '../../schemas/authSch
 import { authenticate } from '../../middleware/auth';
 import { sendPayoutIbanChangedEmail } from '../../services/integrations/emailService';
 import { detectSessionAnomaly } from '../../services/account/sessionAnomalyService';
+import { forgetCachedRevocation, revocationUpdate } from '../../services/account/sessionRevocation';
 import { verifyStepUp, StepUpRequiredError } from '../../utils/stepUpAuth';
-import { toUserResponse } from './shared';
+import { signToken, toUserResponse } from './shared';
 
 const router = Router();
 
@@ -87,8 +89,14 @@ router.put('/me/password', authenticate, async (req, res) => {
     return res.status(400).json({ message: 'Current password is incorrect.' });
   }
   const hashed = await bcrypt.hash(result.data.newPassword, 12);
-  await prisma.user.update({ where: { id: user.id }, data: { password: hashed } });
-  res.json({ message: 'Password updated successfully.' });
+  // Same write as the new hash: from now on every token issued before this
+  // moment — on any device, including one an attacker may hold — is refused.
+  await prisma.user.update({ where: { id: user.id }, data: { password: hashed, ...revocationUpdate() } });
+  forgetCachedRevocation(user.id);
+  // This device stays signed in with a fresh token (signed after the
+  // revocation, so it is valid); Frontend authService.changePassword stores it.
+  const token = await signToken(user);
+  res.json({ message: 'Password updated successfully.', token });
 });
 
 export default router;

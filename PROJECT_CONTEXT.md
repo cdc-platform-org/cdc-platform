@@ -58,6 +58,12 @@ Each Gemini model gets up to 2 attempts with a delay between them before falling
 
 ---
 
+## Session Revocation on Password Change
+
+Login tokens are stateless 7-day JWTs (`routes/auth/shared.ts` `signToken`). Changing the password (`PUT /api/auth/me/password`) or completing a reset (`POST /api/auth/reset-password`) writes `User.sessionsRevokedAt` in the same update as the new hash; `middleware/auth.ts` (`authenticate`, `optionalAuthenticate`) then refuses every token whose `iat` predates it (`services/account/sessionRevocation.ts`, second precision, 30 s in-process cache, fails open if the lookup errors). The device that changed the password receives a fresh token in the response, which `Frontend/src/services/authService.ts` stores, so only the other sessions end.
+
+---
+
 ## B2B Escrow Flow
 
 Gig proposals are gated on `User.isVerifiedGraduate` (`routes/gigs.ts`) — set either by passing the freelancer skill exam or completing a CDC course. `services/payments/escrowService.ts` applies the same `PLATFORM_COMMISSION_RATE = 0.2` (20%) split as the Digital Store's own commission constant — independently defined in each service rather than shared, since they're two separate revenue streams that happen to share a number today, not one policy.
