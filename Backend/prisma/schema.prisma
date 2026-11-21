@@ -468,6 +468,10 @@ model User {
   // Self-service password reset (POST /api/auth/forgot-password + /reset-password).
   passwordResetToken            String?                 @unique
   passwordResetTokenExpires     DateTime?
+  // Every login token issued before this moment is rejected (services/account/
+  // sessionRevocation.ts) — set when the password changes or is reset, so a
+  // stolen 7-day JWT does not outlive the password it was obtained with.
+  sessionsRevokedAt             DateTime?
   // Set for accounts created (or later linked) via Google/GitHub/Facebook
   // Sign-In. Such accounts get a random unusable password hash — there is
   // no password-based login path for them unless they later set one (see
