@@ -2,17 +2,18 @@
  * Shell rules of the CDC guard (PreToolUse on Bash and PowerShell). Each rule reads one simple
  * command from lib/shell.mjs and returns a finding { decision: 'deny' | 'ask', rule, reason } or null.
  *   deny — secrets (S1, S2), GitHub pushes (S3), force-push (S4), skipped git hooks (S5),
- *          deleting the project/repo/drive (S6), shutting the PC down (S9)
+ *          deleting the project/repo/drive (S6), shutting the PC down (S9), a sentinel marker (S11)
  *   ask  — the owner decides: discarding work (S6), production actions (S7, lib/guard-prod.mjs),
  *          npm/yarn in this pnpm repo (S8), killing apps (S9), harness changes (S10)
  * Rule ids are documented in docs/AGENT_HARNESS.md; every rule has cases in tests/guard.test.mjs.
  */
 import path from 'node:path';
 import { cmdName, parse, unwrap } from './shell.mjs';
-import { secretPathsIn, isHarnessPath } from './secrets.mjs';
+import { secretPathsIn, isHarnessPath, isSecretVar } from './secrets.mjs';
 import { git } from './git.mjs';
 import { canon } from './io.mjs';
 import { prodRules } from './guard-prod.mjs';
+import { MARKER_RE } from './redact.mjs';
 
 export const deny = (rule, reason) => ({ decision: 'deny', rule, reason });
 export const ask = (rule, reason) => ({ decision: 'ask', rule, reason });
@@ -22,11 +23,6 @@ const GREP_LIKE = new Set(['grep', 'egrep', 'fgrep', 'rg', 'ag', 'ack', 'findstr
 const PROGRAM_FIRST = new Set(['sed', 'awk', 'gawk', 'mawk', 'perl', 'jq']);
 const PRINTERS = new Set(['echo', 'printf', 'write-output', 'write-host', 'write-information', 'write-verbose', 'print']);
 const COMMIT_VALUE_LONG = new Set(['--message', '--file', '--author', '--date', '--template', '--reuse-message', '--reedit-message', '--fixup', '--squash', '--trailer', '--cleanup']);
-const SECRET_VAR_RE = /^(?=[A-Za-z0-9_]*[A-Za-z])[A-Za-z0-9_]*(?:SECRET|TOKEN|PASSWORD|PASSWD|PASSPHRASE|API_?KEY|ACCESS_?KEY|ACCOUNT_?KEY|PRIVATE_?KEY|CONN(?:ECTION)?_?STR(?:ING)?|DATABASE_URL|DB_URL|CREDENTIALS?|_SAS|_KEY|_PAT)[A-Za-z0-9_]*$/i;
-
-export function isSecretVar(name) {
-  return SECRET_VAR_RE.test(name) && !/^NEXT_PUBLIC_/i.test(name);
-}
 
 /** Drop the pattern argument of grep-like tools: it is a regex, not a file. */
 function dropGrepPattern(name, args) {
@@ -299,6 +295,9 @@ const RULES = [ruleSecretFiles, ruleRecursiveGrep, ruleEnvDump, ruleGit, ruleDan
 
 /** Judge a whole Bash/PowerShell command line. Returns the strongest finding, or null to let it run. */
 export function checkShell(text, dialect, ctx) {
+  if (MARKER_RE.test(text)) {
+    return deny('S11', 'the command carries a redaction marker — the sentinel hid a real value from you there, and writing the marker anywhere would destroy or fake that value. Work around that value, or ask the owner.');
+  }
   const findings = [];
   let cwd = ctx.cwd;
   for (const simple of parse(text, dialect)) {

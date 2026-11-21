@@ -78,6 +78,13 @@ export function findSecret(text) {
   return null;
 }
 
+const SECRET_VAR_RE = /^(?=[A-Za-z0-9_]*[A-Za-z])[A-Za-z0-9_]*(?:SECRET|TOKEN|PASSWORD|PASSWD|PASSPHRASE|API_?KEY|ACCESS_?KEY|ACCOUNT_?KEY|PRIVATE_?KEY|CONN(?:ECTION)?_?STR(?:ING)?|DATABASE_URL|DB_URL|CREDENTIALS?|_SAS|_KEY|_PAT)[A-Za-z0-9_]*$/i;
+
+/** A variable or setting NAME that holds a secret (JWT_SECRET, GEMINI_API_KEY, …); NEXT_PUBLIC_* is public by design. */
+export function isSecretVar(name) {
+  return SECRET_VAR_RE.test(name) && !/^NEXT_PUBLIC_/i.test(name);
+}
+
 /** Show enough to locate a value, never enough to use it. */
 export function mask(value) {
   const v = String(value ?? '');

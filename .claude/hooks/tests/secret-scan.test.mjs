@@ -57,6 +57,15 @@ test('broken JSON stops the commit; JSONC tsconfig passes', () => {
   unstageAll();
 });
 
+test('a redaction marker on an added line stops the commit', () => {
+  write(repo, 'src/m.ts', `export const k = "${'[' + 'REDACTED:'}jwt]";\n`);
+  sh(repo, 'add', 'src/m.ts');
+  const r = scan();
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /src\/m\.ts:1: holds a sentinel redaction marker/);
+  unstageAll();
+});
+
 test('end to end: the real pre-commit hook blocks `git commit`', () => {
   fs.cpSync(path.join(REPO_ROOT, '.githooks'), path.join(repo, '.githooks'), { recursive: true });
   fs.cpSync(path.join(REPO_ROOT, '.claude', 'hooks', 'lib'), path.join(repo, '.claude', 'hooks', 'lib'), { recursive: true });
