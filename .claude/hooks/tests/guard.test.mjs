@@ -201,6 +201,9 @@ const SHELL = [
   ['ask', 'S10', 'git rm .githooks/pre-commit'],
 
   ['deny', 'S0', 'powershell -enc AAAAAA=='],
+
+  ['deny', 'S11', `echo "token=${'[' + 'REDACTED:'}jwt]" > notes.txt`],
+  ['deny', 'S11', `sed -i 's/old/${'[' + 'REDACTED:'}stripe-live-key]/' Backend/src/config.ts`],
 ];
 
 describe('guard: shell commands', () => {
@@ -235,6 +238,9 @@ const EDITS = [
   ['allow', null, 'Write', { file_path: '.claude/worktrees/feat-x/Frontend/src/a.tsx', content: 'export {};' }],
   ['allow', null, 'Edit', { file_path: 'Frontend/src/components/a.tsx', old_string: 'a', new_string: 'b' }],
   ['allow', null, 'Write', { file_path: path.join(os.homedir(), '.claude', 'projects', 'x', 'memory', 'note.md'), content: 'x' }],
+  ['deny', 'E6', 'Write', { file_path: 'Backend/src/x.ts', content: `const k = "${'[' + 'REDACTED:'}stripe-live-key]";` }],
+  ['deny', 'E6', 'Edit', { file_path: 'Backend/src/y.ts', old_string: 'a', new_string: `JWT_SECRET=${'[' + 'REDACTED:'}env-assignment]` }],
+  ['allow', null, 'Edit', { file_path: 'docs/AGENT_HARNESS.md', old_string: 'a', new_string: 'the sentinel writes [REDACTED:…] markers' }],
 ];
 
 describe('guard: file edits', () => {

@@ -4,11 +4,13 @@
  * whole tree — and stops the commit when
  *   1. a secret file is staged (.env, keys, .claude/settings.local.json),
  *   2. an ADDED line holds a credential (patterns in .claude/hooks/lib/secrets.mjs),
- *   3. a staged JSON file does not parse (locale files break silently otherwise).
+ *   3. a staged JSON file does not parse (locale files break silently otherwise),
+ *   4. an ADDED line holds a sentinel redaction marker (a real value was overwritten by it).
  * Values are masked in the report. Enable per clone: git config core.hooksPath .githooks
  */
 import { git } from '../.claude/hooks/lib/git.mjs';
 import { findSecret, isSecretFile, mask } from '../.claude/hooks/lib/secrets.mjs';
+import { MARKER_RE } from '../.claude/hooks/lib/redact.mjs';
 
 const JSONC_RE = /(?:^|\/)(?:tsconfig|jsconfig)[^/]*\.json$|(?:^|\/)\.vscode\/|(?:^|\/)\.devcontainer\/|\.jsonc$/i;
 const cwd = process.cwd();
@@ -29,6 +31,7 @@ for (const line of diff.split('\n')) {
   if (line.startsWith('+') && file && file !== '/dev/null') {
     const hit = findSecret(line.slice(1));
     if (hit) problems.push(`${file}:${lineNo}: looks like a live credential (${hit.id}: ${mask(hit.value)}) — move it to an environment variable`);
+    if (MARKER_RE.test(line)) problems.push(`${file}:${lineNo}: holds a sentinel redaction marker — a real value was replaced by it; restore the original (ask the owner)`);
     lineNo++;
   }
 }

@@ -75,7 +75,7 @@ function brief(dir, source) {
   const worktrees = wt ? (wt.match(/^worktree /gm) ?? []).length : 0;
   if (worktrees > 1) out.push(`- Worktrees: ${worktrees} (git worktree list) — other sessions may be working in them.`);
 
-  out.push('- Harness: GUARD refuses or asks before risky commands; STOP-VERIFY checks the TS/JSON files you edit before you finish; reviewers in .claude/agents; skills /verify, /ship, /reflect; review contract REVIEW.md.');
+  out.push('- Harness: GUARD refuses or asks before risky commands; STOP-VERIFY checks the TS/JSON files you edit before you finish; SENTINEL hides credentials in tool output as [REDACTED:<kind>] (never write that marker back); reviewers in .claude/agents; skills /verify, /ship, /reflect; review contract REVIEW.md.');
   return out;
 }
 
