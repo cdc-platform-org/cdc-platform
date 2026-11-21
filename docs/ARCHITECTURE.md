@@ -81,8 +81,12 @@ Money is always stored as `Int` minor units (tetri / cents), never `Float`.
 │  ├─ public/locales/<lang>/<namespace>.json   Translations (ka is the default)
 │  └─ e2e/                  Playwright tests
 │
-├─ docs/                    Architecture + feature docs (this file)
+├─ docs/                    Architecture + feature docs (this file; agent harness: AGENT_HARNESS.md)
 ├─ scripts/deploy-prod.ps1  Manual production deploy (needs explicit approval)
+├─ .claude/                 Claude Code harness: hooks (guard, stop-verify, session brief) + their
+│                           tests, reviewer agents, path-scoped rules, skills — see docs/AGENT_HARNESS.md
+├─ .githooks/               pre-commit secret/JSON scan (enable: git config core.hooksPath .githooks)
+├─ REVIEW.md                Review contract: severity scale + CDC domain invariants
 └─ .github/workflows/       Legacy GitHub workflows (code now lives on Azure DevOps)
 ```
 
@@ -171,7 +175,11 @@ Money is always stored as `Int` minor units (tetri / cents), never `Float`.
 ```bash
 cd Backend && npx tsc --noEmit && npm test && npm run build
 cd Frontend && npx tsc --noEmit && npm run build
+node --test ".claude/hooks/tests/*.test.mjs"   # only when .claude/hooks or .githooks changed
 ```
+
+For Claude Code these run through `/verify`; the Stop hook already type-checks the files a session
+edited, and `.githooks/pre-commit` scans every commit for credentials and broken JSON.
 
 Production deploys go only through `scripts/deploy-prod.ps1`, with explicit
 approval. Code is hosted on Azure DevOps (`azure` remote); `main` there is the

@@ -1,0 +1,9 @@
+#!/bin/sh
+# Pre-commit: secret scan + JSON syntax of the staged changes (.githooks/secret-scan.mjs).
+# Enabled per clone with:  git config core.hooksPath .githooks
+# Agents may never bypass it (--no-verify is refused by .claude/hooks/guard.mjs).
+if ! command -v node >/dev/null 2>&1; then
+  echo "pre-commit: node not found - secret scan skipped (install Node.js to enable it)" >&2
+  exit 0
+fi
+exec node "$(git rev-parse --show-toplevel)/.githooks/secret-scan.mjs"
