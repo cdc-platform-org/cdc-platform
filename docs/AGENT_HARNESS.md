@@ -116,11 +116,10 @@ machine with `/approve`, the Obsidian knowledge graph, auto-summarised session e
 maker–checker orchestration — they fit a new single-track project, not a live product with dozens of
 parallel branches (an in-repo state file would conflict on every branch).
 
-Done: phase 1 (guard, stop-verify, brief, pre-commit, reviewers — PR 68) and the output sentinel (phase 2, step 1).
+Done: phase 1 (guard, stop-verify, brief, pre-commit, reviewers — PR 68), the output sentinel (PR 69) and
+CI on Azure DevOps (`azure-pipelines.yml`; the owner creates the pipeline and the branch policy once — `docs/CI.md`).
 Next candidates (owner decides):
-1. **CI on Azure DevOps** — an `azure-pipelines.yml` PR check (tsc, jest, build, this drill); the old
-   GitHub Actions no longer run.
-2. **Status line** — model, context %, compaction count, prompt-cache warm/cold.
-3. **Lessons in the repo** — the durable lessons from the machine-local memory, so cloud sessions and
+1. **Status line** — model, context %, compaction count, prompt-cache warm/cold.
+2. **Lessons in the repo** — the durable lessons from the machine-local memory, so cloud sessions and
    other machines see them.
-4. **Cost and audit report** — what agents did and spent per session, from Claude Code's transcripts.
+3. **Cost and audit report** — what agents did and spent per session, from Claude Code's transcripts.
