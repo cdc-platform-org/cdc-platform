@@ -1,2 +1,4 @@
 # Shell scripts run inside Linux containers; CRLF breaks the shebang (exit 127).
 *.sh text eol=lf
+# Git hooks run through sh as well (core.hooksPath = .githooks).
+.githooks/* text eol=lf
