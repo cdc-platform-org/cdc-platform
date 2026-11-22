@@ -1,6 +1,6 @@
 /**
  * Product agent — theme pools and the "what to make next" context.
- * Exports: THEME_POOLS, pickThemeContext, ThemeContext, themeNotes.
+ * Exports: THEME_POOLS, pickThemeContext, ThemeContext, ThemeOverride, themeNotes.
  *
  * Pools hold evergreen, broadly popular themes for each category (styles
  * and subjects only — never a named artist, brand or character). Each run
@@ -122,7 +122,15 @@ function pickWeighted<T>(items: T[]): T {
 
 const BRIEF_MAX_AGE_MS = 21 * 86_400_000;
 
-export async function pickThemeContext(category: AgentCategoryKey): Promise<ThemeContext> {
+// A theme chosen by the caller (the studio pipeline's command) instead of
+// the brief/pool pick. Best sellers, recent titles and lessons are still
+// gathered so the product stays informed by what sells here.
+export interface ThemeOverride {
+  theme: string;
+  styleNotes?: string;
+}
+
+export async function pickThemeContext(category: AgentCategoryKey, override?: ThemeOverride): Promise<ThemeContext> {
   const storeCategory = { in: storeCategoryValues(category) };
   const [recentRuns, bestSellers, recentProducts, brief, outcomes] = await Promise.all([
     prisma.productAgentRun.findMany({ where: { category }, orderBy: { startedAt: 'desc' }, take: 40, select: { theme: true } }),
@@ -141,9 +149,9 @@ export async function pickThemeContext(category: AgentCategoryKey): Promise<Them
   const briefThemes = brief && Date.now() - brief.createdAt.getTime() < BRIEF_MAX_AGE_MS ? (brief.themes as unknown as TrendTheme[]) : [];
 
   // Mostly follow this week's brief; sometimes explore the evergreen pool.
-  let chosen: { theme: string; styleNotes?: string } | undefined;
+  let chosen: { theme: string; styleNotes?: string } | undefined = override ? { theme: override.theme, styleNotes: override.styleNotes } : undefined;
   const freshBrief = briefThemes.filter((t) => !used.has(t.theme) && !rejected.has(t.theme));
-  if (freshBrief.length && Math.random() < 0.85) chosen = pickWeighted(freshBrief);
+  if (!chosen && freshBrief.length && Math.random() < 0.85) chosen = pickWeighted(freshBrief);
   if (!chosen) {
     const pool = THEME_POOLS[category].filter((t) => !rejected.has(t));
     const fresh = pool.filter((t) => !used.has(t));

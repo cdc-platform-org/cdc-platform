@@ -129,6 +129,9 @@ export interface GenerateImageFailure {
   // Deliberately stripped of anything that could carry a credential/header
   // value — see safeguard in the catch block below.
   safeErrorMessage: string;
+  // Server-requested wait before retrying (retry-after-ms / Retry-After
+  // headers on a 429/503), when Azure sent one. Used by the AI gateway.
+  retryAfterMs?: number;
 }
 
 export type GenerateImageResult = GenerateImageSuccess | GenerateImageFailure;
@@ -207,7 +210,7 @@ export async function generateImage(params: GenerateImageParams): Promise<Genera
     // parsed `error` body — read only the fields needed to classify/report
     // safely; never forward the raw error object (it can include request
     // headers, which would risk echoing the Authorization/api-key value).
-    const anyErr = err as { status?: number; code?: string; error?: { code?: string; message?: string }; message?: string };
+    const anyErr = err as { status?: number; code?: string; error?: { code?: string; message?: string }; message?: string; headers?: unknown };
     const status = anyErr?.status;
     const errorCode = anyErr?.error?.code ?? anyErr?.code;
     const message = anyErr?.error?.message ?? anyErr?.message ?? 'Unknown error calling Azure gpt-image-2.';
@@ -219,6 +222,26 @@ export async function generateImage(params: GenerateImageParams): Promise<Genera
       httpStatus: status,
       errorClassification: classifyImageError(status, errorCode, message),
       safeErrorMessage: message,
+      retryAfterMs: parseRetryAfterHeaders(anyErr?.headers),
     };
   }
+}
+
+// Reads only the two retry headers (never any other header value) from an
+// SDK error's headers, which are a fetch Headers object or a plain record.
+export function parseRetryAfterHeaders(headers: unknown, now = Date.now()): number | undefined {
+  if (!headers || typeof headers !== 'object') return undefined;
+  const get = (name: string): string | undefined => {
+    const h = headers as { get?: (n: string) => string | null } & Record<string, unknown>;
+    const v = typeof h.get === 'function' ? h.get(name) : (h[name] ?? h[name.toLowerCase()]);
+    return typeof v === 'string' && v.trim() ? v.trim() : undefined;
+  };
+  const ms = Number(get('retry-after-ms'));
+  if (Number.isFinite(ms) && ms >= 0 && get('retry-after-ms') !== undefined) return ms;
+  const ra = get('retry-after');
+  if (ra === undefined) return undefined;
+  const seconds = Number(ra);
+  if (Number.isFinite(seconds) && seconds >= 0) return seconds * 1000;
+  const date = Date.parse(ra);
+  return Number.isFinite(date) ? Math.max(0, date - now) : undefined;
 }

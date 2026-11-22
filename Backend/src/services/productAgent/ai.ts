@@ -1,15 +1,18 @@
 /**
  * Product agent — the two paid AI calls (gpt-image-2 image, Azure OpenAI
  * text) wrapped with cost accounting.
- * Exports: RunCost, generateArtwork, writeJson.
+ * Exports: RunCost, generateArtwork, writeJson, WriteJsonOptions.
+ *
+ * Both go through the shared AI gateway (services/aiGateway/), which paces
+ * them against the Azure quota and retries 429/5xx/timeouts.
  *
  * Every call adds its measured cost to a RunCost, which the runner stores on
  * ProductAgentRun.estimatedCostUsd — the admin page's spend numbers and the
  * monthly budget stop both read from that.
  */
 import { z } from 'zod';
-import { generateImage, GenerateImageParams } from '../ai/azureImageService';
-import { callAzureChatCompletionFull } from '../ai/azureChatCompletionService';
+import { GenerateImageParams } from '../ai/azureImageService';
+import { gatewayChat, gatewayImage, GatewayPriority } from '../aiGateway';
 import { ArtworkKind, inspectArtwork } from './qa';
 
 // USD per 1M tokens. gpt-image-2's public rate is $30/M image output tokens
@@ -20,6 +23,9 @@ const IMAGE_OUTPUT_USD_PER_M = Number(process.env.PRODUCT_AGENT_IMAGE_OUT_USD_PE
 const IMAGE_INPUT_USD_PER_M = 5;
 const TEXT_INPUT_USD_PER_M = Number(process.env.PRODUCT_AGENT_TEXT_IN_USD_PER_M) || 2.5;
 const TEXT_OUTPUT_USD_PER_M = Number(process.env.PRODUCT_AGENT_TEXT_OUT_USD_PER_M) || 10;
+// gpt-4o-mini (the gateway's 'mini' tier) public rates, 2026-11.
+const MINI_INPUT_USD_PER_M = Number(process.env.PRODUCT_AGENT_MINI_IN_USD_PER_M) || 0.15;
+const MINI_OUTPUT_USD_PER_M = Number(process.env.PRODUCT_AGENT_MINI_OUT_USD_PER_M) || 0.6;
 // When Azure omits usage, assume a high-quality 2048x3072 image's typical
 // token count (measured 2026-11-13: 12,736 output tokens).
 const FALLBACK_IMAGE_OUTPUT_TOKENS = 13_000;
@@ -32,12 +38,13 @@ export class RunCost {
     const out = usage?.outputTokens ?? FALLBACK_IMAGE_OUTPUT_TOKENS;
     this.usd += (out * IMAGE_OUTPUT_USD_PER_M + (usage?.inputTokens ?? 100) * IMAGE_INPUT_USD_PER_M) / 1_000_000;
   }
-  addText(usage?: { promptTokens: number; completionTokens: number }): void {
+  addText(usage?: { promptTokens: number; completionTokens: number }, tier: 'main' | 'mini' = 'main'): void {
     if (!usage) {
-      this.usd += 0.01;
+      this.usd += tier === 'mini' ? 0.001 : 0.01;
       return;
     }
-    this.usd += (usage.promptTokens * TEXT_INPUT_USD_PER_M + usage.completionTokens * TEXT_OUTPUT_USD_PER_M) / 1_000_000;
+    const [inRate, outRate] = tier === 'mini' ? [MINI_INPUT_USD_PER_M, MINI_OUTPUT_USD_PER_M] : [TEXT_INPUT_USD_PER_M, TEXT_OUTPUT_USD_PER_M];
+    this.usd += (usage.promptTokens * inRate + usage.completionTokens * outRate) / 1_000_000;
   }
 }
 
@@ -50,21 +57,15 @@ const ART_GUARDRAILS =
   'No text, letters, numbers, signature or watermark anywhere in the image. No frame, no mat, no wall — only the flat artwork filling the whole canvas.';
 
 async function generateOnce(cost: RunCost, prompt: string, size: GenerateImageParams['size'], quality: 'high' | 'medium'): Promise<Buffer> {
-  // One retry on a transient failure only; a content-filter or schema error
-  // would fail the same way again and just cost money.
-  for (let attempt = 1; attempt <= 2; attempt++) {
-    const result = await generateImage({ prompt, size, quality, outputFormat: 'png' });
-    if (result.success) {
-      cost.addImage(result.usage);
-      return result.buffer;
-    }
-    const retryable = ['QUOTA_OR_RATE_LIMIT', 'AZURE_SERVICE', 'NETWORK_OR_TIMEOUT'].includes(result.errorClassification);
-    if (!retryable || attempt === 2) {
-      throw new Error(`Image generation failed (${result.errorClassification}): ${result.safeErrorMessage.slice(0, 300)}`);
-    }
-    await new Promise((r) => setTimeout(r, 15_000));
+  // The gateway retries transient failures (honouring Retry-After) and
+  // fails fast on content-filter / schema errors, which would only fail the
+  // same way again and cost money.
+  const result = await gatewayImage({ prompt, size, quality, outputFormat: 'png' }, { label: 'product-agent:image' });
+  if (result.success) {
+    cost.addImage(result.usage);
+    return result.buffer;
   }
-  throw new Error('unreachable');
+  throw new Error(`Image generation failed (${result.errorClassification}): ${result.safeErrorMessage.slice(0, 300)}`);
 }
 
 // Generates a picture and, when `qa` is given, has the vision model inspect
@@ -88,16 +89,31 @@ ${ART_GUARDRAILS}`;
 A previous attempt had these problems, avoid them: ${verdict.problems.join('; ')}.`, params.size, params.quality);
 }
 
+export interface WriteJsonOptions {
+  // Gateway tier: 'main' (default, the full model) or 'mini' (cheaper).
+  tier?: 'main' | 'mini';
+  priority?: GatewayPriority;
+  label?: string;
+}
+
 // One JSON-mode chat call validated against a Zod schema; on a schema
 // mismatch the model gets one chance to fix its own output.
-export async function writeJson<T>(cost: RunCost, system: string, user: string, schema: z.ZodType<T>): Promise<T> {
+export async function writeJson<T>(cost: RunCost, system: string, user: string, schema: z.ZodType<T>, opts: WriteJsonOptions = {}): Promise<T> {
   const messages: { role: 'system' | 'user' | 'assistant'; content: string }[] = [
     { role: 'system', content: system },
     { role: 'user', content: user },
   ];
   for (let attempt = 1; attempt <= 2; attempt++) {
-    const res = await callAzureChatCompletionFull({ messages, jsonMode: true, temperature: 0.9, maxOutputTokens: 6000 });
-    cost.addText(res.usage);
+    const res = await gatewayChat({
+      tier: opts.tier ?? 'main',
+      messages,
+      jsonMode: true,
+      temperature: 0.9,
+      maxOutputTokens: 6000,
+      priority: opts.priority,
+      label: opts.label ?? 'product-agent:writeJson',
+    });
+    cost.addText(res.usage, opts.tier ?? 'main');
     let parsed: unknown;
     try {
       parsed = JSON.parse(res.content);

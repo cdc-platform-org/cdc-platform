@@ -35,7 +35,7 @@ export interface AgentRun {
   id: string;
   category: AgentCategoryKey;
   status: 'QUEUED' | 'RUNNING' | 'SUCCEEDED' | 'FAILED';
-  trigger: 'SCHEDULE' | 'MANUAL';
+  trigger: 'SCHEDULE' | 'MANUAL' | 'PIPELINE';
   theme: string | null;
   productId: string | null;
   imageCount: number;

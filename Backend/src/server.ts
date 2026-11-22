@@ -107,6 +107,7 @@ import adminProductRoutes from './routes/admin/adminProducts';
 import adminProductTemplateRoutes from './routes/admin/adminProductTemplates';
 import designRoutes from './routes/designs';
 import adminProductAgentRoutes from './routes/admin/adminProductAgent';
+import adminStudioPipelineRoutes from './routes/admin/adminStudioPipeline';
 import adminOpportunitiesRoutes from './routes/admin/adminOpportunities';
 import adminMarketingRoutes from './routes/admin/adminMarketing';
 import adminMarketingPlannerRoutes from './routes/admin/adminMarketingPlanner';
@@ -388,6 +389,7 @@ app.use('/api/admin/products', adminProductRoutes);
 app.use('/api/admin/product-templates', adminProductTemplateRoutes);
 app.use('/api/designs', designRoutes);
 app.use('/api/admin/product-agent', adminProductAgentRoutes);
+app.use('/api/admin/studio-pipeline', adminStudioPipelineRoutes);
 app.use('/api/admin/opportunities', adminOpportunitiesRoutes);
 app.use('/api/admin/marketing', adminMarketingRoutes);
 app.use('/api/admin/marketing-planner', adminMarketingPlannerRoutes);
@@ -501,6 +503,7 @@ app.listen(PORT, () => {
 // from a single external scheduler, not this timer.
 import { scheduleJob } from './utils/scheduler';
 import { recoverInterruptedRuns, runDailyBatch } from './services/productAgent';
+import { resumePipelineJobs } from './services/studioPipeline';
 import { runWeeklyAutoPlan } from './services/marketingPlanner';
 import { sweepScheduledGiftCards } from './services/payments/giftCardService';
 
@@ -519,7 +522,12 @@ scheduleJob('sweepScheduledGiftCards', '*/15 * * * *', async () => {
 // category up to its daily count from the configured hour on. Does nothing
 // while the agent is switched off in /admin/product-agent. Runs left
 // half-done by a restart are marked failed first.
-recoverInterruptedRuns().catch((err) => console.error('[product-agent] recovery failed:', err));
+// Studio pipeline jobs (services/studioPipeline/) resume after that, from
+// their first unfinished item.
+recoverInterruptedRuns()
+  .catch((err) => console.error('[product-agent] recovery failed:', err))
+  .then(() => resumePipelineJobs())
+  .catch((err) => console.error('[studio-pipeline] resume failed:', err));
 scheduleJob('productAgentDailyBatch', '7 * * * *', async () => {
   const result = await runDailyBatch();
   if (result.queued > 0 || result.reason === 'monthly budget reached') console.log('[product-agent] batch:', result);

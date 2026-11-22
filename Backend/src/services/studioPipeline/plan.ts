@@ -1,0 +1,82 @@
+/**
+ * Studio pipeline — turns a free-text admin command (Georgian or English)
+ * into a validated plan: how many products, which product-agent category,
+ * which theme.
+ * Exports: PipelinePlan, pipelinePlanSchema, parseCommand, normalizePlan.
+ *
+ * One 'main'-tier JSON call through the AI gateway. The model's output is
+ * never trusted as-is: count is clamped to 1–20 and an unknown category
+ * falls back to wall-art prints. Runner: ./runner.ts.
+ */
+import { z } from 'zod';
+import { gatewayChat, GatewayPriority } from '../aiGateway';
+import { RunCost } from '../productAgent/ai';
+import { AGENT_CATEGORIES, AGENT_CATEGORY_KEYS, AgentCategoryKey, isAgentCategoryKey } from '../productAgent/categories';
+
+export const MAX_ITEMS = 20;
+export const DEFAULT_CATEGORY: AgentCategoryKey = 'PRINTS';
+
+export const pipelinePlanSchema = z.object({
+  count: z.number().int().min(1).max(MAX_ITEMS),
+  category: z.enum(AGENT_CATEGORY_KEYS as [AgentCategoryKey, ...AgentCategoryKey[]]),
+  theme: z.object({ en: z.string().trim().min(2).max(200), ka: z.string().trim().min(1).max(200) }),
+  notes: z.string().max(1000).default(''),
+});
+export type PipelinePlan = z.infer<typeof pipelinePlanSchema>;
+
+// What the model may return: loose, then normalised in code.
+const aiPlanSchema = z.object({
+  count: z.coerce.number().optional(),
+  category: z.string().optional(),
+  themeEn: z.string().min(1),
+  themeKa: z.string().min(1),
+  notes: z.string().optional(),
+});
+
+export function normalizePlan(raw: z.infer<typeof aiPlanSchema>): PipelinePlan {
+  const count = Math.min(MAX_ITEMS, Math.max(1, Math.round(Number.isFinite(raw.count) ? (raw.count as number) : 1)));
+  const category = raw.category && isAgentCategoryKey(raw.category) ? raw.category : DEFAULT_CATEGORY;
+  return pipelinePlanSchema.parse({
+    count,
+    category,
+    theme: { en: raw.themeEn.trim().slice(0, 200), ka: raw.themeKa.trim().slice(0, 200) },
+    notes: (raw.notes ?? '').trim().slice(0, 1000),
+  });
+}
+
+const SYSTEM = `You turn an admin's command for a digital-product studio into a JSON plan. The command may be in Georgian or English.
+Categories (use the key):
+${AGENT_CATEGORY_KEYS.map((k) => `- ${k}: ${AGENT_CATEGORIES[k].labelEn} / ${AGENT_CATEGORIES[k].labelKa}`).join('\n')}
+Rules: "count" is how many products to make (1-${MAX_ITEMS}; default 1 if not said). "category" defaults to PRINTS (wall-art prints) when unclear; "პრინტი" means PRINTS.
+"themeEn" is a short English art direction for the theme (styles and subjects only — never a named artist, brand or character). "themeKa" is the same theme as a short Georgian label.
+"notes" holds any other wishes from the command (colours, audience, sizes), in English, or "".
+Phrases like "run the full cycle" / "სრულ ციკლზე" are not part of the theme.
+Return JSON only: {"count": number, "category": string, "themeEn": string, "themeKa": string, "notes": string}`;
+
+export async function parseCommand(command: string, priority: GatewayPriority = 'interactive'): Promise<{ plan: PipelinePlan; costUsd: number }> {
+  const text = command.trim().slice(0, 2000);
+  if (!text) throw new Error('Command is empty.');
+  const cost = new RunCost();
+  const messages: { role: 'system' | 'user' | 'assistant'; content: string }[] = [
+    { role: 'system', content: SYSTEM },
+    { role: 'user', content: text },
+  ];
+  // One repair round on a malformed answer; the gateway itself never retries
+  // a successful-but-invalid response.
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const res = await gatewayChat({ tier: 'main', messages, jsonMode: true, temperature: 0.2, maxOutputTokens: 400, priority, label: 'studio-pipeline:parse' });
+    cost.addText(res.usage);
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(res.content);
+    } catch {
+      parsed = undefined;
+    }
+    const check = aiPlanSchema.safeParse(parsed);
+    if (check.success) return { plan: normalizePlan(check.data), costUsd: cost.usd };
+    if (attempt === 2) throw new Error('Could not understand the command. Try naming the number of products and the theme.');
+    messages.push({ role: 'assistant', content: res.content });
+    messages.push({ role: 'user', content: `That JSON is invalid (${check.error.issues.slice(0, 3).map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}). Return the full corrected JSON only.` });
+  }
+  throw new Error('unreachable');
+}

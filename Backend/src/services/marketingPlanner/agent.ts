@@ -10,7 +10,13 @@
  */
 import { z } from 'zod';
 import { prisma } from '../../lib/prisma';
-import { RunCost, writeJson } from '../productAgent/ai';
+import { RunCost, writeJson, WriteJsonOptions } from '../productAgent/ai';
+
+// Gateway tiers: the weekly plan (choosing products, days, angles) is
+// reasoning work for 'main'; captions and their proofread are routine
+// copy for the cheaper 'mini'. Both in the background lane.
+const MAIN: WriteJsonOptions = { tier: 'main', priority: 'background', label: 'marketing-planner:plan' };
+const MINI: WriteJsonOptions = { tier: 'mini', priority: 'background', label: 'marketing-planner:caption' };
 import { upcomingOccasions } from '../productAgent/trends';
 import { ProductCandidate } from './candidates';
 import { MarketingPlannerSettingsView } from './settings';
@@ -106,7 +112,7 @@ ${list}
 
 Return JSON: {"posts":[{"productId":string,"platform":"FACEBOOK"|"INSTAGRAM","dayIndex":0-6,"hour":9-22,"angle":string}]}`;
 
-  const plan = await writeJson(cost, MARKETING_RULES, user, planSchema);
+  const plan = await writeJson(cost, MARKETING_RULES, user, planSchema, MAIN);
 
   // The model's choice is only trusted after code checks it: known ids, the
   // requested count per platform, one post per platform per day.
@@ -162,7 +168,7 @@ ${examples}
 
 Return JSON: {"caption": string (no URL, no hashtags inside), "hashtags": string[] (without the # sign)}`;
 
-  const draft = await writeJson(cost, MARKETING_RULES, user, postSchema);
+  const draft = await writeJson(cost, MARKETING_RULES, user, postSchema, MINI);
   // Second pass as a Georgian copy editor: the first draft regularly has case
   // agreement slips ("თქვენი სახლს") and invented words; a proofread call
   // costs well under a cent and catches most of them.
@@ -175,7 +181,8 @@ Hashtags: keep only real words (Georgian or English); replace transliterated or 
 ${JSON.stringify(draft)}
 <<<END_POST>>>
 Return the corrected JSON in the same shape: {"caption": string, "hashtags": string[]}`,
-    postSchema
+    postSchema,
+    MINI
   );
   const hashtags = res.hashtags.map((h) => h.replace(/^#+/, '').replace(/\s+/g, '')).filter(Boolean);
   // Belt and braces: strip any URL the model wrote anyway.

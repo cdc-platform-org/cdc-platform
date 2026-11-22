@@ -70,6 +70,13 @@ export interface CallAzureChatOptions {
   jsonMode?: boolean;
   maxOutputTokens?: number;
   signal?: AbortSignal;
+  // Primary-resource deployment to call instead of AZURE_OPENAI_DEPLOYMENT_NAME
+  // (the AI gateway's main/mini tiers). The secondary region keeps its own
+  // AZURE_OPENAI_DEPLOYMENT_NAME_SECONDARY when that is set.
+  deployment?: string;
+  // How many primary->secondary rounds to try (default 2). The AI gateway
+  // passes 1 because it runs its own paced retry loop around this call.
+  maxRounds?: number;
 }
 
 const BASE_RETRY_DELAY_MS = 500;
@@ -95,6 +102,8 @@ export interface AzureChatCompletionResult {
 
 export async function callAzureChatCompletionFull(options: CallAzureChatOptions): Promise<AzureChatCompletionResult> {
   const { messages, temperature = 0.7, jsonMode = false } = options;
+  const primaryDeployment = options.deployment || AZURE_OPENAI_DEPLOYMENT_NAME;
+  const rounds = Math.max(1, options.maxRounds ?? ROUNDS_PER_REGION);
   const buildArgs = (model: string) => ({
     model,
     messages: messages as any,
@@ -110,7 +119,7 @@ export async function callAzureChatCompletionFull(options: CallAzureChatOptions)
   const regions: { label: string; call: () => Promise<AzureChatCompletionResult> }[] = [
     {
       label: 'primary',
-      call: async () => toResult(await getAzureOpenaiClient().chat.completions.create(buildArgs(AZURE_OPENAI_DEPLOYMENT_NAME), { signal: options.signal })),
+      call: async () => toResult(await getAzureOpenaiClient().chat.completions.create(buildArgs(primaryDeployment), { signal: options.signal })),
     },
   ];
   if (isSecondaryAzureConfigured()) {
@@ -119,14 +128,14 @@ export async function callAzureChatCompletionFull(options: CallAzureChatOptions)
       call: async () =>
         toResult(
           await getSecondaryClient().chat.completions.create(
-            buildArgs(AZURE_OPENAI_DEPLOYMENT_NAME_SECONDARY || AZURE_OPENAI_DEPLOYMENT_NAME), { signal: options.signal }
+            buildArgs(AZURE_OPENAI_DEPLOYMENT_NAME_SECONDARY || primaryDeployment), { signal: options.signal }
           )
         ),
     });
   }
 
   let lastErr: unknown;
-  for (let round = 0; round < ROUNDS_PER_REGION; round++) {
+  for (let round = 0; round < rounds; round++) {
     for (const region of regions) {
       options.signal?.throwIfAborted();
       try {
@@ -137,7 +146,7 @@ export async function callAzureChatCompletionFull(options: CallAzureChatOptions)
         lastErr = err;
         const status = (err as { status?: number })?.status;
         console.error(
-          `[azureChatCompletionService] ${region.label} region, round ${round + 1}/${ROUNDS_PER_REGION} failed:`,
+          `[azureChatCompletionService] ${region.label} region, round ${round + 1}/${rounds} failed:`,
           { status: typeof status === 'number' ? status : null }
         );
         if (status === 400) throw err;
@@ -150,9 +159,9 @@ export async function callAzureChatCompletionFull(options: CallAzureChatOptions)
         // wait below.
       }
     }
-    if (round < ROUNDS_PER_REGION - 1 && isRetryableAzureError(lastErr)) {
+    if (round < rounds - 1 && isRetryableAzureError(lastErr)) {
       await sleep(BASE_RETRY_DELAY_MS * 2 ** round);
-    } else if (round < ROUNDS_PER_REGION - 1 && !isRetryableAzureError(lastErr)) {
+    } else if (round < rounds - 1 && !isRetryableAzureError(lastErr)) {
       break;
     }
   }
