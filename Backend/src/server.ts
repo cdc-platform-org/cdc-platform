@@ -504,6 +504,7 @@ app.listen(PORT, () => {
 import { scheduleJob } from './utils/scheduler';
 import { recoverInterruptedRuns, runDailyBatch } from './services/productAgent';
 import { resumePipelineJobs } from './services/studioPipeline';
+import { runDailyTrendsIfDue } from './services/trendIntel';
 import { runWeeklyAutoPlan } from './services/marketingPlanner';
 import { sweepScheduledGiftCards } from './services/payments/giftCardService';
 
@@ -528,6 +529,12 @@ recoverInterruptedRuns()
   .catch((err) => console.error('[product-agent] recovery failed:', err))
   .then(() => resumePipelineJobs())
   .catch((err) => console.error('[studio-pipeline] resume failed:', err));
+// Daily trend & bestseller intelligence (services/trendIntel/): hourly
+// check, writes one brief per UTC day from TREND_INTEL_HOUR_UTC (default 4).
+scheduleJob('trendIntelDaily', '23 * * * *', async () => {
+  const result = await runDailyTrendsIfDue();
+  if (result.status !== 'skipped') console.log('[trend-intel] daily run:', result);
+});
 scheduleJob('productAgentDailyBatch', '7 * * * *', async () => {
   const result = await runDailyBatch();
   if (result.queued > 0 || result.reason === 'monthly budget reached') console.log('[product-agent] batch:', result);

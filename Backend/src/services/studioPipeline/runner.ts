@@ -64,6 +64,7 @@ function styleNotes(plan: PipelinePlan, index: number): string {
   return [
     `Part of one themed collection: "${plan.theme.en}". This is product ${index + 1} of ${plan.count} — make it clearly different from the others in subject and composition.`,
     plan.notes ? `Admin notes: ${plan.notes}` : '',
+    plan.trend ? `Trend style "${plan.trend.styleName}" (today's brief); top sellers: ${plan.trend.bestsellerStructure}.` : '',
   ]
     .filter(Boolean)
     .join(' ');

@@ -7,6 +7,8 @@
  *   GET  /jobs/:id         job with its items
  *   POST /jobs/:id/cancel  stop before the next item
  *   GET  /gateway/stats    AI gateway queue / budget / 429 numbers per tier
+ *   GET  /trends/today     latest daily trend brief + today's run status (services/trendIntel/)
+ *   POST /trends/refresh   redo today's brief now, in the background (202)
  *
  * Auth: admin session (SUPER_ADMIN / MANAGER) or the owner's CLI token —
  * middleware/studioCliAuth.ts. Logic: services/studioPipeline/.
@@ -21,6 +23,7 @@ import { hideMoneyFromNonSuperAdmin } from '../../middleware/moneyVisibility';
 import { studioAdminOrCliAuth } from '../../middleware/studioCliAuth';
 import { isAzureImageConfigured } from '../../services/ai/azureImageService';
 import { getGatewayStats } from '../../services/aiGateway';
+import { getDayRow, getLatestBrief, runDailyTrends, utcDay } from '../../services/trendIntel';
 import { cancelJob, createJob, isJobActive, parseCommand, pipelinePlanSchema, PipelinePlan } from '../../services/studioPipeline';
 
 const router = Router();
@@ -103,6 +106,32 @@ router.post('/jobs/:id/cancel', async (req: Request, res: Response) => {
 
 router.get('/gateway/stats', (_req: Request, res: Response) => {
   res.json({ data: getGatewayStats() });
+});
+
+router.get('/trends/today', async (_req: Request, res: Response) => {
+  const [today, latest] = await Promise.all([getDayRow(utcDay()), getLatestBrief()]);
+  res.json({
+    data: {
+      today: today ? { day: today.day, status: today.status, error: today.error, sources: today.sources, updatedAt: today.updatedAt, costUsd: today.costUsd } : null,
+      latest,
+      sourcesConfigured: {
+        store: true,
+        etsy: !!process.env.ETSY_API_KEY?.trim(),
+        pinterest: !!process.env.PINTEREST_ACCESS_TOKEN?.trim(),
+        calendar: true,
+      },
+    },
+  });
+});
+
+router.post('/trends/refresh', async (_req: Request, res: Response) => {
+  const today = await getDayRow(utcDay());
+  if (today?.status === 'RUNNING' && Date.now() - today.updatedAt.getTime() < 30 * 60_000) {
+    return res.status(409).json({ message: 'Today’s brief is already being written.' });
+  }
+  // ~1 minute (Etsy searches + one gpt-4o call): runs after the response.
+  void runDailyTrends({ trigger: 'MANUAL', force: true }).catch((err) => console.error('[trend-intel] manual refresh failed:', err));
+  res.status(202).json({ data: { day: utcDay(), status: 'RUNNING' } });
 });
 
 export default router;

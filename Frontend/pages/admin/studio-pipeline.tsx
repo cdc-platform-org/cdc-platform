@@ -6,12 +6,13 @@
 // Backend/src/services/studioPipeline/ and services/aiGateway/.
 import { useCallback, useEffect, useState } from 'react';
 import Head from 'next/head';
-import { Workflow } from 'lucide-react';
+import { ListChecks, TrendingUp, Workflow } from 'lucide-react';
 import AdminGuard from '../../src/components/admin/AdminGuard';
 import AdminLayout from '../../src/components/admin/AdminLayout';
 import CommandCard from '../../src/components/admin/studioPipeline/CommandCard';
 import JobDetail from '../../src/components/admin/studioPipeline/JobDetail';
 import GatewayPanel from '../../src/components/admin/studioPipeline/GatewayPanel';
+import TrendsPanel from '../../src/components/admin/studioPipeline/TrendsPanel';
 import { isJobActive, JobStatusChip } from '../../src/components/admin/studioPipeline/StatusChip';
 import { useCanSeeMoney } from '../../src/components/admin/useCanSeeMoney';
 import { adminLocale, at, atf } from '../../src/i18n/admin';
@@ -45,6 +46,7 @@ function StudioPipelineAdmin() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [tab, setTab] = useState<'pipeline' | 'trends'>('pipeline');
 
   const loadList = useCallback(async () => {
     try {
@@ -139,41 +141,68 @@ function StudioPipelineAdmin() {
           </p>
         </div>
 
-        {error && <p className="text-sm text-red-600">{error}</p>}
-        {notice && <p className="text-sm text-emerald-700">{notice}</p>}
-
-        <CommandCard categories={categories} onPreview={preview} onRun={run} />
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <section className="space-y-2 lg:col-span-1">
-            <h2 className="text-lg font-semibold text-gray-900">{at('Jobs')}</h2>
-            {!loaded && <p className="text-sm text-gray-400">{at('Loading…')}</p>}
-            {loaded && !jobs.length && <p className="text-sm text-gray-500">{at('No jobs yet.')}</p>}
-            <ul className="space-y-2">
-              {jobs.map((j) => (
-                <li key={j.id}>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedId(j.id)}
-                    className={`w-full text-left rounded-lg border px-3 py-2 transition ${
-                      j.id === selectedId ? 'border-indigo-300 bg-indigo-50/60' : 'border-gray-200 bg-white hover:bg-gray-50'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <JobStatusChip status={j.status} />
-                      <span className="text-[11px] text-gray-400">{new Date(j.createdAt).toLocaleString(adminLocale())}</span>
-                    </div>
-                    <div className="mt-1 text-sm text-gray-800 line-clamp-2">{j.plan?.theme?.ka || j.command}</div>
-                    <div className="text-[11px] text-gray-500">{atf('{0} products', j._count?.items ?? j.plan?.count ?? 0)}</div>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-          <div className="lg:col-span-2">{selected && <JobDetail job={selected} canSeeMoney={canSeeMoney} onCancel={cancel} />}</div>
+        <div className="flex gap-1 border-b border-gray-200" role="tablist">
+          {(
+            [
+              ['pipeline', at('Pipeline'), ListChecks],
+              ['trends', at('Trends today'), TrendingUp],
+            ] as const
+          ).map(([key, label, Icon]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={tab === key}
+              onClick={() => setTab(key)}
+              className={`inline-flex items-center gap-1.5 px-3 py-2 text-sm -mb-px border-b-2 ${
+                tab === key ? 'border-indigo-600 text-indigo-700 font-medium' : 'border-transparent text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              <Icon className="w-4 h-4" /> {label}
+            </button>
+          ))}
         </div>
 
-        {gateway.length > 0 && <GatewayPanel stats={gateway} />}
+        {tab === 'trends' && <TrendsPanel />}
+        {tab === 'pipeline' && (
+          <>
+            {error && <p className="text-sm text-red-600">{error}</p>}
+            {notice && <p className="text-sm text-emerald-700">{notice}</p>}
+
+            <CommandCard categories={categories} onPreview={preview} onRun={run} />
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              <section className="space-y-2 lg:col-span-1">
+                <h2 className="text-lg font-semibold text-gray-900">{at('Jobs')}</h2>
+                {!loaded && <p className="text-sm text-gray-400">{at('Loading…')}</p>}
+                {loaded && !jobs.length && <p className="text-sm text-gray-500">{at('No jobs yet.')}</p>}
+                <ul className="space-y-2">
+                  {jobs.map((j) => (
+                    <li key={j.id}>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedId(j.id)}
+                        className={`w-full text-left rounded-lg border px-3 py-2 transition ${
+                          j.id === selectedId ? 'border-indigo-300 bg-indigo-50/60' : 'border-gray-200 bg-white hover:bg-gray-50'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <JobStatusChip status={j.status} />
+                          <span className="text-[11px] text-gray-400">{new Date(j.createdAt).toLocaleString(adminLocale())}</span>
+                        </div>
+                        <div className="mt-1 text-sm text-gray-800 line-clamp-2">{j.plan?.theme?.ka || j.command}</div>
+                        <div className="text-[11px] text-gray-500">{atf('{0} products', j._count?.items ?? j.plan?.count ?? 0)}</div>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+              <div className="lg:col-span-2">{selected && <JobDetail job={selected} canSeeMoney={canSeeMoney} onCancel={cancel} />}</div>
+            </div>
+
+            {gateway.length > 0 && <GatewayPanel stats={gateway} />}
+          </>
+        )}
       </div>
     </>
   );

@@ -11,6 +11,7 @@
 import { prisma } from '../../lib/prisma';
 import { AgentCategoryKey, storeCategoryValues } from './categories';
 import { getThemeOutcomes, TrendTheme } from './trends';
+import { getLatestBrief } from '../trendIntel';
 
 export const THEME_POOLS: Record<AgentCategoryKey, string[]> = {
   PRINTS: [
@@ -132,7 +133,7 @@ export interface ThemeOverride {
 
 export async function pickThemeContext(category: AgentCategoryKey, override?: ThemeOverride): Promise<ThemeContext> {
   const storeCategory = { in: storeCategoryValues(category) };
-  const [recentRuns, bestSellers, recentProducts, brief, outcomes] = await Promise.all([
+  const [recentRuns, bestSellers, recentProducts, brief, outcomes, daily] = await Promise.all([
     prisma.productAgentRun.findMany({ where: { category }, orderBy: { startedAt: 'desc' }, take: 40, select: { theme: true } }),
     prisma.digitalProduct.findMany({
       where: { category: storeCategory, status: 'APPROVED', salesCount: { gt: 0 } },
@@ -143,6 +144,9 @@ export async function pickThemeContext(category: AgentCategoryKey, override?: Th
     prisma.digitalProduct.findMany({ where: { category: storeCategory }, orderBy: { createdAt: 'desc' }, take: 30, select: { titleEn: true, title: true } }),
     prisma.productAgentTrendBrief.findFirst({ where: { category }, orderBy: { createdAt: 'desc' } }),
     getThemeOutcomes(category),
+    // Today's cross-source brief (trendIntel/) — ranked trends with styles,
+    // keywords and bestseller structure. Failure must never stop a run.
+    getLatestBrief().catch(() => null),
   ]);
   const used = new Set(recentRuns.map((r) => r.theme).filter(Boolean));
   const rejected = new Set(outcomes.filter((o) => o.outcome === 'REJECTED' || o.outcome === 'DELETED').map((o) => o.theme));
@@ -151,6 +155,11 @@ export async function pickThemeContext(category: AgentCategoryKey, override?: Th
   // Mostly follow this week's brief; sometimes explore the evergreen pool.
   let chosen: { theme: string; styleNotes?: string } | undefined = override ? { theme: override.theme, styleNotes: override.styleNotes } : undefined;
   const freshBrief = briefThemes.filter((t) => !used.has(t.theme) && !rejected.has(t.theme));
+  const dailyTrends = (daily?.brief.trends ?? [])
+    .filter((t) => t.category === category && !used.has(t.themeEn) && !rejected.has(t.themeEn))
+    .map((t) => ({ theme: t.themeEn, styleNotes: `${t.styleName}. Top sellers: ${t.bestsellerStructure}. Buyer keywords: ${t.keywords.slice(0, 6).join(', ')}` }));
+  // Daily data-backed trends first, then the weekly brief, then the pool.
+  if (!chosen && dailyTrends.length && Math.random() < 0.7) chosen = pickWeighted(dailyTrends);
   if (!chosen && freshBrief.length && Math.random() < 0.85) chosen = pickWeighted(freshBrief);
   if (!chosen) {
     const pool = THEME_POOLS[category].filter((t) => !rejected.has(t));

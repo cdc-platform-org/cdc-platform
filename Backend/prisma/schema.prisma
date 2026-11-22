@@ -6699,3 +6699,44 @@ model PipelineItem {
   @@index([status])
   @@map("pipeline_items")
 }
+
+// ============================================================
+// Daily trend & bestseller intelligence (services/trendIntel/): one row per
+// UTC day with the gpt-4o brief and the status of each source, plus the raw
+// (aggregated) signals it was written from. Extends the weekly per-category
+// ProductAgentTrendBrief; themes.ts and the studio pipeline read the latest
+// READY day.
+// ============================================================
+model TrendBriefDaily {
+  id        String        @id @default(uuid())
+  // YYYY-MM-DD (UTC) — unique, so the daily job is idempotent.
+  day       String        @unique
+  // RUNNING | READY | FAILED
+  status    String        @default("RUNNING")
+  brief     Json?
+  // { store: "on"|"off"|"error", etsy: ..., pinterest: ..., calendar: ..., errors: {...} }
+  sources   Json          @default("{}")
+  costUsd   Float         @default(0)
+  error     String?
+  // SCHEDULE | MANUAL
+  trigger   String        @default("SCHEDULE")
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  signals   TrendSignal[]
+
+  @@map("trend_briefs_daily")
+}
+
+model TrendSignal {
+  id        String          @id @default(uuid())
+  briefId   String
+  brief     TrendBriefDaily @relation(fields: [briefId], references: [id], onDelete: Cascade)
+  // store | etsy | pinterest | calendar
+  source    String
+  keyword   String?
+  data      Json
+  createdAt DateTime        @default(now())
+
+  @@index([briefId])
+  @@map("trend_signals")
+}
