@@ -505,6 +505,7 @@ import { scheduleJob } from './utils/scheduler';
 import { recoverInterruptedRuns, runDailyBatch } from './services/productAgent';
 import { resumePipelineJobs } from './services/studioPipeline';
 import { runDailyTrendsIfDue } from './services/trendIntel';
+import { ffmpegVersion } from './services/productAgent/video/render';
 import { runWeeklyAutoPlan } from './services/marketingPlanner';
 import { sweepScheduledGiftCards } from './services/payments/giftCardService';
 
@@ -529,6 +530,13 @@ recoverInterruptedRuns()
   .catch((err) => console.error('[product-agent] recovery failed:', err))
   .then(() => resumePipelineJobs())
   .catch((err) => console.error('[studio-pipeline] resume failed:', err));
+// Product preview videos (productAgent/video/) need ffmpeg: log which one
+// this container has, so a missing binary shows up at startup, not on the
+// first product.
+ffmpegVersion()
+  .then((v) => console.log(`[product-video] ${v}`))
+  .catch((err) => console.error('[product-video] ffmpeg self-check failed:', err instanceof Error ? err.message : err));
+
 // Daily trend & bestseller intelligence (services/trendIntel/): hourly
 // check, writes one brief per UTC day from TREND_INTEL_HOUR_UTC (default 4).
 scheduleJob('trendIntelDaily', '23 * * * *', async () => {
