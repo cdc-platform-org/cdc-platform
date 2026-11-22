@@ -20,6 +20,7 @@ import { renderTemplatePdf } from '../template/renderPdf';
 import { buildColoringPdf, clampPageCount, cleanLineArt, coloringBookEstimate } from '../formats/coloring';
 import { listingCover, sizeGuideInfographic, sizeGuidePdf } from '../formats/sizeGuide';
 import { PAPER } from '../formats/specs';
+import { buildVectorZip } from '../formats/vectorPack';
 import { Generator, Layout, newTemplate, slug } from './shared';
 
 // Line art is cleaned at 7.5 × 10 in, which fits inside both Letter and A4
@@ -77,7 +78,8 @@ export const generateColoringBook: Generator = async (ctx) => {
       prompt: `Coloring book page for ${brief.audience}: ${p.subject}. ${brief.style}. Clean bold black outlines on pure white, no shading, no grey fills, no text, no border, large simple areas to colour, portrait page.`,
       size: '1024x1536',
       quality: 'medium',
-      qa: 'lineart',
+      qa: 'coloring',
+      strictQa: true,
     });
     lineArt.push(await cleanLineArt(art, PAGE_W, PAGE_H));
   }
@@ -93,6 +95,8 @@ export const generateColoringBook: Generator = async (ctx) => {
     { label: 'A4', pixels: '210 × 297 mm', sizesKa: `ევროპული ფორმატი · ${pages} გვერდი + ყდა`, sizesEn: `European format · ${pages} pages + cover` },
   ], HOW_TO);
 
+  // Every page traced to SVG / EPS / vector PDF (+ the 300 DPI PNGs).
+  const vectors = await buildVectorZip(lineArt.map((png, i) => ({ name: `page-${String(i + 1).padStart(2, '0')}`, png })), 'lineart', { includePng: true });
   const samples = await Promise.all(lineArt.slice(0, 3));
   const pageRenders = [cover, ...samples];
   const coverImage = await listingCover([cover, samples[0], samples[1]], brief.titleKa, `${pages} pages · Letter + A4 PDF`, '#f3efe6');
@@ -105,8 +109,8 @@ export const generateColoringBook: Generator = async (ctx) => {
   ];
   const receive = (lang: 'ka' | 'en') =>
     lang === 'ka'
-      ? [`${pages} გასაფერადებელი გვერდი + ფერადი ყდა`, 'PDF ორ ზომაში: Letter და A4 (300 DPI)', 'ზომების გზამკვლევი (PDF)', 'ციფრული ფაილი — ფიზიკური წიგნი არ იგზავნება']
-      : [`${pages} coloring pages + colour cover`, 'PDF in two sizes: Letter and A4 (300 DPI)', 'Size guide (PDF)', 'Digital download — no physical book is shipped'];
+      ? [`${pages} გასაფერადებელი გვერდი + ფერადი ყდა`, 'PDF ორ ზომაში: Letter და A4 (300 DPI)', 'ვექტორული ფაილები: SVG, EPS და ვექტორული PDF თითო გვერდზე + PNG (ZIP)', 'ზომების გზამკვლევი (PDF)', 'ციფრული ფაილი — ფიზიკური წიგნი არ იგზავნება']
+      : [`${pages} coloring pages + colour cover`, 'PDF in two sizes: Letter and A4 (300 DPI)', 'Vector files: SVG, EPS and vector PDF for every page + PNG (ZIP)', 'Size guide (PDF)', 'Digital download — no physical book is shipped'];
   console.log(`[product-agent] coloring book ${pages} pages, estimate $${estimate.usd}, ${estimate.images} images (~${estimate.minutes} min)`);
   return {
     category: ctx.category,
@@ -122,6 +126,7 @@ export const generateColoringBook: Generator = async (ctx) => {
       { buffer: letter, name: `${base}_coloring-book_Letter.pdf`, mimetype: 'application/pdf' },
       { buffer: a4, name: `${base}_coloring-book_A4.pdf`, mimetype: 'application/pdf' },
       { buffer: guide, name: 'size-guide.pdf', mimetype: 'application/pdf' },
+      { buffer: vectors, name: `${base}_vector-svg-eps-pdf_png.zip`, mimetype: 'application/zip' },
     ],
   };
 };

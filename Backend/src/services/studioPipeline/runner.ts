@@ -15,6 +15,7 @@
 import { Prisma, PipelineItem, PipelineJobSource } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { runProductOnce } from '../productAgent';
+import type { QaVerdict } from '../productAgent/qa';
 import { AgentCategoryKey } from '../productAgent/categories';
 import { getProductAgentSettings, getSpendSummary } from '../productAgent/settings';
 import { PipelinePlan } from './plan';
@@ -22,7 +23,8 @@ import { PipelinePlan } from './plan';
 const SITE_URL = (process.env.FRONTEND_URL || 'https://cdc.org.ge').replace(/\/+$/, '');
 
 type StepDetails = { startedAt?: string; finishedAt?: string; error?: string };
-type Steps = { design?: StepDetails; store?: StepDetails };
+// qa: every vision/edge QA verdict of the item's run (ai.ts / qa.ts).
+type Steps = { design?: StepDetails; store?: StepDetails; qa?: QaVerdict[] };
 
 let jobChain: Promise<void> = Promise.resolve();
 const activeJobs = new Set<string>();
@@ -86,6 +88,7 @@ async function runItem(jobId: string, item: PipelineItem, plan: PipelinePlan): P
   try {
     const outcome = await runProductOnce(item.category as AgentCategoryKey, 'PIPELINE', {
       theme: { theme: item.theme, styleNotes: styleNotes(plan, item.index) },
+      generator: { pageCount: plan.pageCount },
       onPhase: async (p) => {
         if (p === 'design') {
           steps.design = { startedAt: now() };
@@ -99,6 +102,20 @@ async function runItem(jobId: string, item: PipelineItem, plan: PipelinePlan): P
       },
     });
     await prisma.pipelineJob.update({ where: { id: jobId }, data: { costUsd: { increment: outcome.costUsd } } });
+    if (outcome.qa.length) steps.qa = outcome.qa;
+    if (outcome.status === 'QA_FAILED') {
+      // Failed QA twice: nothing was published; the reasons stay on the item.
+      steps.design = { ...steps.design, finishedAt: now(), error: outcome.error ?? 'Failed quality check.' };
+      await setItem(item.id, {
+        status: 'QA_FAILED',
+        designStatus: 'FAILED',
+        storeStatus: 'SKIPPED',
+        productAgentRunId: outcome.runId,
+        costUsd: outcome.costUsd,
+        steps: steps as Prisma.InputJsonValue,
+      });
+      return;
+    }
     if (outcome.status === 'SUCCEEDED' && outcome.productId) {
       steps.store = { ...steps.store, finishedAt: now() };
       await setItem(item.id, {
@@ -161,6 +178,7 @@ export interface PipelineReport {
   total: number;
   created: number;
   failed: number;
+  qaFailed: number;
   cancelled: number;
   totalCostUsd: number;
   stoppedReason?: string;
@@ -176,14 +194,15 @@ export function buildReport(items: PipelineItem[], jobCostUsd: number, stoppedRe
   return {
     total: items.length,
     created: items.filter((i) => i.productId).length,
-    failed: items.filter((i) => i.status === 'FAILED').length,
+    failed: items.filter((i) => i.status === 'FAILED' || i.status === 'QA_FAILED').length,
+    qaFailed: items.filter((i) => i.status === 'QA_FAILED').length,
     cancelled: items.filter((i) => i.status === 'CANCELLED').length,
     totalCostUsd: Math.round(jobCostUsd * 100) / 100,
     ...(stoppedReason ? { stoppedReason } : {}),
     products: items
       .filter((i) => i.productId)
       .map((i) => ({ index: i.index, productId: i.productId as string, adminUrl: `${SITE_URL}/admin/products` })),
-    failures: items.filter((i) => i.status === 'FAILED').map((i) => ({ index: i.index, error: errorOf(i) })),
+    failures: items.filter((i) => i.status === 'FAILED' || i.status === 'QA_FAILED').map((i) => ({ index: i.index, error: errorOf(i) })),
   };
 }
 

@@ -10,6 +10,7 @@
  */
 import { z } from 'zod';
 import { gatewayChat, GatewayPriority } from '../aiGateway';
+import { clampPageCount } from '../productAgent/formats/coloring';
 import { RunCost } from '../productAgent/ai';
 import { AGENT_CATEGORIES, AGENT_CATEGORY_KEYS, AgentCategoryKey, isAgentCategoryKey } from '../productAgent/categories';
 import { pickTrend } from '../trendIntel';
@@ -26,6 +27,8 @@ export const pipelinePlanSchema = z.object({
   trend: z
     .object({ day: z.string(), rank: z.number().int(), styleName: z.string(), tags: z.array(z.string()).max(13), bestsellerStructure: z.string() })
     .optional(),
+  // Coloring books only: pages per book (10–50, default 30).
+  pageCount: z.number().int().min(10).max(50).optional(),
 });
 export type PipelinePlan = z.infer<typeof pipelinePlanSchema>;
 
@@ -39,6 +42,7 @@ const aiPlanSchema = z.object({
   // No explicit theme in the command, or it asks for "trending".
   useTrend: z.boolean().optional(),
   categoryGiven: z.boolean().optional(),
+  pageCount: z.coerce.number().optional(),
 });
 
 export function normalizePlan(raw: z.input<typeof aiPlanSchema>): PipelinePlan {
@@ -49,6 +53,7 @@ export function normalizePlan(raw: z.input<typeof aiPlanSchema>): PipelinePlan {
     category,
     theme: { en: (raw.themeEn ?? '').trim().slice(0, 200), ka: (raw.themeKa ?? '').trim().slice(0, 200) },
     notes: (raw.notes ?? '').trim().slice(0, 1000),
+    ...(category === 'COLORING_BOOK' ? { pageCount: clampPageCount(raw.pageCount) } : {}),
   });
 }
 
@@ -60,7 +65,9 @@ Rules: "count" is how many products to make (1-${MAX_ITEMS}; default 1 if not sa
 "notes" holds any other wishes from the command (colours, audience, sizes), in English, or "".
 "useTrend": true when the command names no concrete theme or asks for trending / popular / ტრენდული designs; then themeEn/themeKa may be "". "categoryGiven": true only if the command names the product type.
 Phrases like "run the full cycle" / "სრულ ციკლზე" are not part of the theme.
-Return JSON only: {"count": number, "category": string, "themeEn": string, "themeKa": string, "notes": string, "useTrend": boolean, "categoryGiven": boolean}`;
+Product words: "set of 3" / "gallery wall" / "პრინტი" -> PRINTS; "coloring book" / "გასაფერადებელი ალბომი" / "გასაფერადებელი წიგნი" -> COLORING_BOOK (single coloring pages/worksheets -> KIDS_WORKSHEETS); "t-shirt" / "მაისური" -> TSHIRT_PNG; "mug" / "ჭიქა" -> MUG_WRAP; "tote" / "ჩანთა" -> TOTE_PNG; "stickers" / "სტიკერები" -> STICKER_SHEET.
+"pageCount": pages per coloring book when the command says so (e.g. "40 გვერდით" -> 40), else null. "count" is the number of products (books), not pages.
+Return JSON only: {"count": number, "category": string, "themeEn": string, "themeKa": string, "notes": string, "pageCount": number|null, "useTrend": boolean, "categoryGiven": boolean}`;
 
 // A command without a theme (or "trending") takes today's best trend for
 // its category — or the overall top trend when no category was named.

@@ -85,7 +85,7 @@ beforeEach(() => {
     await opts?.onPhase?.('design');
     await opts?.onPhase?.('store');
     n += 1;
-    return { runId: `run${n}`, status: 'SUCCEEDED', productId: `new${n}`, costUsd: 1.5, error: null };
+    return { runId: `run${n}`, status: 'SUCCEEDED', productId: `new${n}`, costUsd: 1.5, error: null, qa: [] };
   });
 });
 
@@ -130,7 +130,7 @@ it('cancel stops the job before its next item', async () => {
   let release!: () => void;
   run.mockImplementationOnce(async () => {
     await new Promise<void>((r) => (release = r));
-    return { runId: 'r1', status: 'SUCCEEDED', productId: 'p1', costUsd: 1, error: null };
+    return { runId: 'r1', status: 'SUCCEEDED', productId: 'p1', costUsd: 1, error: null, qa: [] };
   });
   const job = await createJob({ command: 'x', plan, source: 'ADMIN', userId: 'u1' });
   await new Promise((r) => setImmediate(r));
@@ -155,10 +155,28 @@ it('stops at the product agent monthly budget', async () => {
 it('marks the failed step when the product agent fails during design', async () => {
   run.mockImplementation(async (_c, _t, opts) => {
     await opts?.onPhase?.('design');
-    return { runId: 'rf', status: 'FAILED', productId: null, costUsd: 0.2, error: 'Image generation failed (CONTENT_FILTER)' };
+    return { runId: 'rf', status: 'FAILED', productId: null, costUsd: 0.2, error: 'Image generation failed (CONTENT_FILTER)', qa: [] };
   });
   const job = await createJob({ command: 'x', plan: { ...plan, count: 1 }, source: 'ADMIN', userId: 'u1' });
   await settle(job.id);
   expect(db.items[0]).toMatchObject({ status: 'FAILED', designStatus: 'FAILED', storeStatus: 'SKIPPED' });
   expect(db.items[0].steps.design.error).toContain('CONTENT_FILTER');
+});
+
+it('marks an item QA_FAILED with the QA reasons and publishes nothing', async () => {
+  const verdicts = [
+    { kind: 'coloring' as const, attempt: 1, ok: false, problems: ['grey shading'], at: 't1' },
+    { kind: 'coloring' as const, attempt: 2, ok: false, problems: ['text in the art'], at: 't2' },
+  ];
+  run.mockImplementation(async (_c, _t, opts) => {
+    await opts?.onPhase?.('design');
+    return { runId: 'rq', status: 'QA_FAILED', productId: null, costUsd: 0.3, error: 'QA_FAILED (coloring): text in the art', qa: verdicts };
+  });
+  const job = await createJob({ command: 'x', plan: { ...plan, count: 1, category: 'COLORING_BOOK', pageCount: 40 }, source: 'ADMIN', userId: 'u1' });
+  await settle(job.id);
+  expect(run.mock.calls[0][2]?.generator).toEqual({ pageCount: 40 });
+  expect(db.items[0]).toMatchObject({ status: 'QA_FAILED', designStatus: 'FAILED', storeStatus: 'SKIPPED', productId: null });
+  expect(db.items[0].steps.qa).toEqual(verdicts);
+  expect(db.jobs[0]).toMatchObject({ status: 'FAILED', report: expect.objectContaining({ failed: 1, qaFailed: 1, created: 0 }) });
+  expect(db.jobs[0].report.failures[0].error).toContain('text in the art');
 });
