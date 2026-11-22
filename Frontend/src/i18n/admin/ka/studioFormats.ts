@@ -8,4 +8,10 @@ export const KA_STUDIO_FORMATS: Record<string, string> = {
   "Estimated cost: ${0}": "სავარაუდო ხარჯი: ${0}",
   "Failed quality check": "ხარისხის შემოწმება ვერ გაიარა",
   "Quality checks: {0} passed, {1} failed": "ხარისხის შემოწმება: {0} გაიარა, {1} ვერ გაიარა",
+  // Preview video (JobDetail)
+  "Video": "ვიდეო",
+  "Download video 1080×1080": "ვიდეოს ჩამოტვირთვა 1080×1080",
+  "Download video 1080×1350": "ვიდეოს ჩამოტვირთვა 1080×1350",
+  "For Etsy and social posts. No sound.": "Etsy-სა და სოციალური ქსელებისთვის. ხმის გარეშე.",
+  "Video failed: {0}": "ვიდეო ვერ შეიქმნა: {0}",
 };
