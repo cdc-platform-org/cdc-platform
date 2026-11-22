@@ -78,6 +78,11 @@ const en: ToolRulesLocale = {
       limits: ["The course appears on the site after an admin reviews and approves it", "Every course gets an AI assistant that helps students in their own language", "Large videos take a few minutes to upload and process"],
       wontWork: ["Files over 2 GB — split them into several lessons", "DRM-protected videos or videos you do not own the rights to", "A private YouTube link as the lesson video"],
     },
+    'course-mentor': {
+      accepts: ["PDF, Word, PowerPoint, Excel, OpenDocument, EPUB, RTF, text and code files, ZIP, images (PNG, JPG, WEBP)", "Typed answers up to 20,000 characters", "Photos and screenshots of your work — the mentor looks at them directly"],
+      limits: ["One file per answer, up to 20 MB", "Scanned PDFs are read with OCR and may take longer", "ZIP: only the text, code, Office and PDF files inside are read, up to 30 files", "The mentor reads up to about 16,000 characters of an attached file"],
+      wontWork: ["Password-protected or DRM-protected files cannot be read", "Video and audio files", "Images inside a ZIP — upload the image on its own instead", "node_modules, .git and build folders inside a ZIP — they are skipped"],
+    },
   },
 };
 

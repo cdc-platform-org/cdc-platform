@@ -78,6 +78,11 @@ const fr: ToolRulesLocale = {
       limits: ["Le cours apparaît après vérification et validation par un administrateur", "Chaque cours a un assistant IA qui aide les élèves dans leur langue", "Les grandes vidéos prennent quelques minutes à téléverser et traiter"],
       wontWork: ["Fichiers de plus de 2 Go : découpe-les en plusieurs leçons", "Vidéos protégées par DRM ou dont tu n'as pas les droits", "Un lien YouTube privé comme vidéo de leçon"],
     },
+    'course-mentor': {
+      accepts: ["PDF, Word, PowerPoint, Excel, OpenDocument, EPUB, RTF, fichiers texte et code, ZIP, images (PNG, JPG, WEBP)", "Réponses saisies jusqu’à 20 000 caractères", "Photos et captures de ton travail : le mentor les regarde directement"],
+      limits: ["Un fichier par réponse, jusqu’à 20 Mo", "Les PDF scannés sont lus par OCR et peuvent prendre plus de temps", "ZIP : seuls les fichiers texte, code, Office et PDF qu’il contient sont lus, jusqu’à 30 fichiers", "Le mentor lit jusqu’à environ 16 000 caractères d’un fichier joint"],
+      wontWork: ["Les fichiers protégés par mot de passe ou DRM ne peuvent pas être lus", "Fichiers vidéo et audio", "Images dans un ZIP : envoie l’image seule", "Dossiers node_modules, .git et de build dans un ZIP : ils sont ignorés"],
+    },
   },
 };
 

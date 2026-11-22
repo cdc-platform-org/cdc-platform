@@ -78,6 +78,11 @@ const tr: ToolRulesLocale = {
       limits: ["Kurs, bir yönetici inceleyip onayladıktan sonra sitede görünür", "Her kursta öğrencilere kendi dillerinde yardım eden bir yapay zekâ asistanı vardır", "Büyük videoların yüklenip işlenmesi birkaç dakika sürer"],
       wontWork: ["2 GB üzeri dosyalar — birkaç derse böl", "DRM korumalı veya hakkına sahip olmadığın videolar", "Ders videosu olarak özel bir YouTube bağlantısı"],
     },
+    'course-mentor': {
+      accepts: ["PDF, Word, PowerPoint, Excel, OpenDocument, EPUB, RTF, metin ve kod dosyaları, ZIP, görseller (PNG, JPG, WEBP)", "Yazılı cevaplar en fazla 20.000 karakter", "Çalışmanın fotoğrafları ve ekran görüntüleri — mentor onlara doğrudan bakar"],
+      limits: ["Cevap başına bir dosya, en fazla 20 MB", "Taranmış PDF'ler OCR ile okunur ve daha uzun sürebilir", "ZIP: yalnızca içindeki metin, kod, Office ve PDF dosyaları okunur, en fazla 30 dosya", "Mentor ekli bir dosyadan yaklaşık 16.000 karaktere kadar okur"],
+      wontWork: ["Parola veya DRM korumalı dosyalar okunamaz", "Video ve ses dosyaları", "ZIP içindeki görseller — görseli ayrı yükleyin", "ZIP içindeki node_modules, .git ve build klasörleri — atlanır"],
+    },
   },
 };
 
