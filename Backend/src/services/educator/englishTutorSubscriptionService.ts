@@ -5,6 +5,7 @@ import { AI_TOOL_MONTHLY_PRICE_MINOR } from '../../config/aiToolSubscriptions';
  * TutorTrialAlreadyUsedError, startTutorTrial, TutorSubscriptionResult,
  * completeTutorSubscriptionPurchase, cancelTutorSubscriptionAutoRenew, sweepExpiredTutorSubscriptions.
  */
+import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 
 // ============================================================
@@ -61,13 +62,13 @@ export interface TutorSubscriptionResult {
 // being a harmless no-op there — this one differs only in that a double
 // delivery here extends access rather than no-op'ing, still never
 // *reduces* what the student is owed).
-export async function completeTutorSubscriptionPurchase(userId: string): Promise<TutorSubscriptionResult> {
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { tutorSubscriptionPeriodEnd: true } });
+export async function completeTutorSubscriptionPurchase(userId: string, tx: Prisma.TransactionClient = prisma): Promise<TutorSubscriptionResult> {
+  const user = await tx.user.findUnique({ where: { id: userId }, select: { tutorSubscriptionPeriodEnd: true } });
   const now = new Date();
   const base = user?.tutorSubscriptionPeriodEnd && user.tutorSubscriptionPeriodEnd.getTime() > now.getTime() ? user.tutorSubscriptionPeriodEnd : now;
   const tutorSubscriptionPeriodEnd = new Date(base.getTime() + TUTOR_SUBSCRIPTION_PERIOD_DAYS * 24 * 60 * 60 * 1000);
 
-  await prisma.user.update({
+  await tx.user.update({
     where: { id: userId },
     data: {
       tutorSubscriptionTier: 'PRO',

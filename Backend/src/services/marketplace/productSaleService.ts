@@ -2,6 +2,7 @@
  * Service (digital store & marketplace).
  * Exports: ProductSaleResult, completeProductPurchase.
  */
+import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { getCommissionRate } from '../payments/platformFeeScheduleService';
 import { isIdentityVerified } from '../../utils/freelancerVerification';
@@ -68,8 +69,10 @@ export async function completeProductPurchase(params: {
   userId: string;
   productId: string;
   amount: number;
-}): Promise<ProductSaleResult> {
-  return prisma.$transaction(async (tx) => {
+}, transaction?: Prisma.TransactionClient): Promise<ProductSaleResult> {
+  // With `transaction`, the caller's transaction (e.g. the Stripe webhook's
+  // "mark payment COMPLETED") commits or rolls back together with this.
+  const fulfill = async (tx: Prisma.TransactionClient): Promise<ProductSaleResult> => {
     const product = await tx.digitalProduct.findUnique({
       where: { id: params.productId },
       select: {
@@ -156,5 +159,6 @@ export async function completeProductPurchase(params: {
       commissionAmount: purchase.commissionAmount,
       netAmount: purchase.netAmount,
     };
-  });
+  };
+  return transaction ? fulfill(transaction) : prisma.$transaction(fulfill);
 }

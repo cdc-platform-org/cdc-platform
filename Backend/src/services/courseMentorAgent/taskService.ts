@@ -1,6 +1,6 @@
 /**
  * Course Mentor Agent — practice tasks, tests and homework.
- * Exports: generateTasks, submitTask, publicTask, TASKS_PER_REQUEST.
+ * Exports: generateTasks, submitTask, publicTask, generatedSchema, TASKS_PER_REQUEST.
  *
  * Generation: in-class practice on gpt-4o-mini, homework on gpt-4o (it is
  * graded later and must be right). Answer keys stay in the database and are
@@ -20,12 +20,16 @@ import { buildGradingPrompt, buildTaskGenerationPrompt } from './prompts/tutorPr
 import { consumeUsage } from './usageLimits';
 import { assertCourseServing } from './enrollmentService';
 import { CourseMentorError } from './types';
+import { TASK_TYPE_KEYS, TaskTypeKey, normalizeTaskType } from './taskTypes';
+import { readSubmissionFile } from './submissionContent';
 
 export const TASKS_PER_REQUEST = 4;
 const MAX_ANSWER_CHARS = 20_000;
 
-const taskTypeSchema = z.enum(['QUIZ', 'SHORT_ANSWER', 'CODING', 'DEBUGGING', 'MATCHING', 'DESIGN', 'PROJECT']);
-const generatedSchema = z.object({
+// One source of truth: every type in the catalogue (taskTypes.ts, which the
+// prompt lists) is accepted. Model spellings like "case-study" are normalised.
+const taskTypeSchema = z.preprocess(normalizeTaskType, z.enum(TASK_TYPE_KEYS as [TaskTypeKey, ...TaskTypeKey[]]));
+export const generatedSchema = z.object({
   tasks: z
     .array(
       z.object({
@@ -55,8 +59,25 @@ const gradeSchema = z.object({
 interface TaskContent { title: string; instructions: string; options?: string[]; starterCode?: string; language?: string }
 interface AnswerKey { correctOption?: number; modelAnswer: string; rubric: string[]; lastMistakes?: string[] }
 
-export function publicTask(t: { id: string; type: string; isHomework: boolean; difficulty: string; content: unknown; answer: string | null; attachment: string | null; score: number | null; feedback: string | null; submittedAt: Date | null; gradedAt: Date | null }) {
-  return { ...t, attachment: t.attachment ? true : null };
+type TaskRow = { id: string; type: string; isHomework: boolean; difficulty: string; content: unknown; answer: string | null; attachment: string | null; score: number | null; feedback: string | null; submittedAt: Date | null; gradedAt: Date | null };
+
+// What the browser may see. An explicit allow-list (never a spread of the
+// DB row): answerKey (correct option, model answer, rubric) must stay on the
+// server, and so must the private attachment URL.
+export function publicTask(t: TaskRow) {
+  return {
+    id: t.id,
+    type: t.type,
+    isHomework: t.isHomework,
+    difficulty: t.difficulty,
+    content: t.content,
+    answer: t.answer,
+    attachment: t.attachment ? true : null,
+    score: t.score,
+    feedback: t.feedback,
+    submittedAt: t.submittedAt,
+    gradedAt: t.gradedAt,
+  };
 }
 
 async function ownedSession(studentId: string, sessionId: string) {
@@ -131,6 +152,11 @@ export async function submitTask(
   const answer = (input.answer ?? '').slice(0, MAX_ANSWER_CHARS);
   if (!answer.trim() && !input.file) throw new CourseMentorError(400, 'Write an answer or attach a file.', 'EMPTY');
 
+  // Read the file BEFORE spending usage or storing it: an unreadable file is
+  // refused with a clear message instead of being graded blind.
+  const isQuizCheck = task.type === 'QUIZ' && key.correctOption !== undefined;
+  const fileContent = input.file && !isQuizCheck ? await readSubmissionFile(input.file) : null;
+
   let attachment: string | null = task.attachment;
   if (input.file) {
     const stored = await uploadToSpace('private-media', {
@@ -145,14 +171,15 @@ export async function submitTask(
   let score: number;
   let feedback: string | null;
   let mistakes: string[] = [];
-  if (task.type === 'QUIZ' && key.correctOption !== undefined) {
+  if (isQuizCheck) {
     // Deterministic, free: the chosen option index arrives as the answer.
     const chosen = Number(answer);
     const correct = chosen === key.correctOption;
     score = correct ? 100 : 0;
     // Correct: no text needed (the UI shows a check icon). Wrong: the right
     // option plus the explanation.
-    feedback = correct ? null : `${content.options?.[key.correctOption] ?? ''}\n\n${key.modelAnswer}`;
+    const rightOption = key.correctOption === undefined ? undefined : content.options?.[key.correctOption];
+    feedback = correct ? null : `${rightOption ?? ''}\n\n${key.modelAnswer}`;
     if (!correct) mistakes = [content.title];
   } else {
     await consumeUsage(studentId, 'aiCalls');
@@ -165,11 +192,9 @@ export async function submitTask(
       instructions: content.instructions,
       modelAnswer: key.modelAnswer,
       rubric: key.rubric,
-      answer: answer || '(see attached image)',
+      answer: [answer.trim(), fileContent?.text].filter(Boolean).join('\n\n') || '(see attached image)',
     });
-    const image = input.file && /^image\/(png|jpe?g|webp)$/.test(input.file.mimetype)
-      ? [{ mimeType: input.file.mimetype, data: input.file.buffer.toString('base64') }]
-      : undefined;
+    const image = fileContent?.image ? [fileContent.image] : undefined;
     const graded = image
       ? parseModelJson(await callTextModel(prompt, 0.2, image, { maxOutputTokens: 1500, timeoutMs: 120_000 }), gradeSchema)
       : await jsonWithModel('main', prompt, gradeSchema, 1500);
