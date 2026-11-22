@@ -24,6 +24,8 @@ export interface GeneratorContext {
   theme: ThemeContext;
   category: AgentCategoryKey;
   priceGel: number;
+  // Per-run options from the studio pipeline (e.g. coloring-book page count).
+  options?: { pageCount?: number };
 }
 
 export type Generator = (ctx: GeneratorContext) => Promise<ProductDraft>;

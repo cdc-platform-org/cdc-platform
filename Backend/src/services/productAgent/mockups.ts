@@ -1,6 +1,6 @@
 /**
  * Product agent — store mockup images (cover + gallery) built by compositing.
- * Exports: wallMockup, flatLayMockup, MockupFrame.
+ * Exports: wallMockup, flatLayMockup, productMockup, MockupFrame, ProductMockupKind.
  *
  * A handful of empty-room and desk photos are generated once with
  * gpt-image-2 and saved as ProductAgentAsset rows; every later mockup is
@@ -28,6 +28,20 @@ const ROOM_PROMPTS: Record<string, string[]> = {
     'calm bedroom with a low wooden bed and white linen bedding, a bedside table with a small lamp, warm white wall',
     'japandi bedroom with a light oak bed frame, beige bedding and a paper lamp, soft sand-coloured wall',
   ],
+  // Blank products for the print-on-demand formats (productMockup below):
+  // plain, front-on, centred, so the design can be placed by fixed ratios.
+  TSHIRT: [
+    'a plain white cotton crew-neck t-shirt laid perfectly flat, front view, centred, filling about 80% of the frame, on a light wooden floor',
+    'a plain heather-grey cotton t-shirt on a wooden hanger against a warm white wall, front view, centred, filling about 80% of the frame',
+  ],
+  MUG: [
+    'a plain glossy white 11 oz ceramic coffee mug, handle on the right, straight side view at eye level, centred, on a light oak table, soft blurred kitchen background',
+    'a plain white ceramic mug, handle on the right, straight side view, centred, on a white marble counter with a sprig of eucalyptus far in the background',
+  ],
+  TOTE: [
+    'a plain natural cream canvas tote bag hanging flat on a white wall, front view, centred, the bag body filling about 70% of the frame',
+    'a plain natural canvas tote bag lying flat on a light linen surface, front view, centred, filling about 75% of the frame',
+  ],
   DESK: [
     'top-down flat lay photo of a light oak desk, a small plant in one corner, a pen and a cup of coffee near the edges, large empty area in the middle',
     'top-down flat lay photo of a white marble desk surface with a eucalyptus sprig and a pencil at the edges, large empty area in the middle',
@@ -42,10 +56,13 @@ async function libraryImage(cost: RunCost, kind: keyof typeof ROOM_PROMPTS): Pro
     if (res.ok) return Buffer.from(await res.arrayBuffer());
   }
   const scene = ROOM_PROMPTS[kind][existing.length % ROOM_PROMPTS[kind].length];
+  const isProduct = kind === 'TSHIRT' || kind === 'MUG' || kind === 'TOTE';
   const prompt = kind === 'DESK'
     ? `Photorealistic ${scene}. Soft natural daylight, gentle shadows, interior-magazine quality. No paper, no documents, no screens, no text.`
-    : `Photorealistic interior photograph, straight-on eye-level view: ${scene}. The whole upper half of the picture is a plain, completely empty wall with nothing hanging on it, furniture only in the lower part of the picture. Soft natural daylight from a window on the side, interior-magazine quality. No artwork, no picture frames, no mirrors, no shelves on the wall, no text.`;
-  const buffer = await generateArtwork(cost, { prompt, size: '1536x1024', quality: 'medium', guardrails: false, qa: kind === 'DESK' ? undefined : 'room' });
+    : isProduct
+      ? `Photorealistic product photo: ${scene}. Completely blank product with no print, no logo, no label, no text. Soft even daylight, gentle realistic shadows, e-commerce mockup quality.`
+      : `Photorealistic interior photograph, straight-on eye-level view: ${scene}. The whole upper half of the picture is a plain, completely empty wall with nothing hanging on it, furniture only in the lower part of the picture. Soft natural daylight from a window on the side, interior-magazine quality. No artwork, no picture frames, no mirrors, no shelves on the wall, no text.`;
+  const buffer = await generateArtwork(cost, { prompt, size: '1536x1024', quality: 'medium', guardrails: false, qa: kind === 'DESK' || isProduct ? undefined : 'room' });
   const url = await uploadImage({ buffer, mimetype: 'image/png', folderName: 'product-agent-assets', filename: `${kind.toLowerCase()}-${Date.now()}-${crypto.randomUUID()}.png` });
   await prisma.productAgentAsset.create({ data: { kind, url } });
   return buffer;
@@ -143,4 +160,28 @@ export async function flatLayMockup(cost: RunCost, pages: Buffer[]): Promise<Buf
     layers.push({ input: rotated, left: Math.max(0, Math.round(cx - (rm.width ?? 0) / 2)), top: Math.max(0, Math.round(OUT_H / 2 - (rm.height ?? 0) / 2)) });
   }
   return sharp(canvas).composite(layers).jpeg({ quality: 90 }).toBuffer();
+}
+
+export type ProductMockupKind = 'TSHIRT' | 'MUG' | 'TOTE';
+
+// Where the print sits on the blank product photo, as shares of the 1600x1200
+// canvas: the library prompts ask for a centred, front-on product, so a fixed
+// box lands on the chest / mug body / bag body.
+const PRINT_BOX: Record<ProductMockupKind, { x: number; y: number; w: number; h: number }> = {
+  TSHIRT: { x: 0.39, y: 0.3, w: 0.22, h: 0.34 },
+  MUG: { x: 0.35, y: 0.36, w: 0.22, h: 0.3 },
+  TOTE: { x: 0.37, y: 0.38, w: 0.26, h: 0.34 },
+};
+
+/** The design composited onto a blank t-shirt / mug / tote photo from the reusable library (multiply blend, so fabric shading shows through). */
+export async function productMockup(cost: RunCost, design: Buffer, kind: ProductMockupKind): Promise<Buffer> {
+  const canvas = await toCanvas(await libraryImage(cost, kind));
+  const box = PRINT_BOX[kind];
+  const w = Math.round(OUT_W * box.w);
+  const h = Math.round(OUT_H * box.h);
+  const art = await sharp(design).resize(w, h, { fit: kind === 'MUG' ? 'cover' : 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
+  return sharp(canvas)
+    .composite([{ input: art, left: Math.round(OUT_W * box.x), top: Math.round(OUT_H * box.y), blend: 'multiply' }])
+    .jpeg({ quality: 90 })
+    .toBuffer();
 }

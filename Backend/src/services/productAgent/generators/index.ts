@@ -12,6 +12,9 @@ import { generateBusinessTemplates } from './businessTemplates';
 import { generateInvitations } from './invitations';
 import { generateExamPrep } from './examPrep';
 import { generateVectorLogos } from './vectorLogos';
+import { generateMugWrap, generateTotePng, generateTshirtPng } from './pod';
+import { generateStickerSheet } from './stickers';
+import { generateColoringBook } from './coloringBook';
 
 export const GENERATORS: Record<AgentCategoryKey, Generator> = {
   PRINTS: generatePrints,
@@ -22,4 +25,9 @@ export const GENERATORS: Record<AgentCategoryKey, Generator> = {
   INVITATIONS: generateInvitations,
   EXAM_PREP: generateExamPrep,
   VECTOR_LOGOS: generateVectorLogos,
+  TSHIRT_PNG: generateTshirtPng,
+  MUG_WRAP: generateMugWrap,
+  TOTE_PNG: generateTotePng,
+  STICKER_SHEET: generateStickerSheet,
+  COLORING_BOOK: generateColoringBook,
 };
