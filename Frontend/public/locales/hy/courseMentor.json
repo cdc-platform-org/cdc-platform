@@ -203,6 +203,12 @@
     "lessonDone": "Դասն ավարտված է",
     "strengths": "Լավ ստացվեց",
     "struggles": "Կրկնելու համար",
-    "nextSteps": "Հաջորդ քայլերը"
+    "nextSteps": "Հաջորդ քայլերը",
+    "fileRulesTitle": "Ընդունվող ֆայլեր",
+    "fileRulesFormats": "PDF, Word, PowerPoint, Excel, OpenDocument, EPUB, RTF, տեքստային և կոդի ֆայլեր, ZIP, պատկերներ (PNG, JPG, WEBP)",
+    "fileRulesSize": "Մեկ պատասխանի համար մեկ ֆայլ, մինչև 20 ՄԲ",
+    "fileRulesOcr": "Սկանավորված PDF-ները կարդացվում են OCR-ով և կարող են ավելի երկար տևել",
+    "fileRulesZip": "ZIP՝ կարդացվում են միայն ներսում գտնվող տեքստային, կոդի, Office և PDF ֆայլերը, մինչև 30 ֆայլ",
+    "fileRulesLocked": "Գաղտնաբառով կամ DRM-ով պաշտպանված ֆայլերը հնարավոր չէ կարդալ"
   }
 }

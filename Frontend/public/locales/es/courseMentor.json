@@ -203,6 +203,12 @@
     "lessonDone": "Clase completada",
     "strengths": "Bien hecho",
     "struggles": "Para practicar",
-    "nextSteps": "Próximos pasos"
+    "nextSteps": "Próximos pasos",
+    "fileRulesTitle": "Archivos aceptados",
+    "fileRulesFormats": "PDF, Word, PowerPoint, Excel, OpenDocument, EPUB, RTF, archivos de texto y código, ZIP, imágenes (PNG, JPG, WEBP)",
+    "fileRulesSize": "Un archivo por respuesta, hasta 20 MB",
+    "fileRulesOcr": "Los PDF escaneados se leen con OCR y pueden tardar más",
+    "fileRulesZip": "ZIP: solo se leen los archivos de texto, código, Office y PDF que contiene, hasta 30 archivos",
+    "fileRulesLocked": "Los archivos protegidos con contraseña o DRM no se pueden leer"
   }
 }

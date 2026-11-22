@@ -6,12 +6,19 @@
 import { useState } from 'react';
 import { useTranslation } from 'next-i18next';
 import ReactMarkdown from 'react-markdown';
-import { CheckCircle2, XCircle, Loader2, Send, Paperclip, Home } from 'lucide-react';
+import { CheckCircle2, XCircle, Loader2, Send, Paperclip, Home, Info } from 'lucide-react';
 import { MentorTask, submitMentorTask, apiErrorMessage } from '../../../../services/courseMentorService';
 import { inputClass } from '../CourseForm';
 
 const FILE_TYPES = new Set(['DESIGN', 'PROJECT', 'PRACTICAL']);
 const CODE_TYPES = new Set(['CODING', 'DEBUGGING']);
+// Mirrors SUBMISSION_EXTENSIONS in Backend services/courseMentorAgent/submissionContent.ts
+// (the server checks again; this only filters the file picker).
+const ACCEPT = ['image/png', 'image/jpeg', 'image/webp', '.png', '.jpg', '.jpeg', '.webp', '.pdf', '.docx', '.doc', '.rtf', '.odt', '.pptx', '.odp', '.xlsx', '.ods', '.epub', '.zip',
+  '.txt', '.md', '.csv', '.tsv', '.json', '.xml', '.yml', '.yaml', '.toml', '.ini', '.log', '.html', '.htm', '.css', '.scss', '.sass', '.less', '.js', '.jsx', '.mjs', '.cjs', '.ts', '.tsx', '.vue', '.svelte',
+  '.py', '.java', '.kt', '.c', '.h', '.cpp', '.hpp', '.cc', '.cs', '.go', '.rs', '.rb', '.php', '.swift', '.dart', '.sql', '.sh', '.bat', '.ps1', '.r', '.m', '.scala', '.lua', '.pl', '.ipynb', '.gradle', '.properties'].join(',');
+const MAX_FILE_BYTES = 20 * 1024 * 1024;
+const FILE_RULES = ['fileRulesFormats', 'fileRulesSize', 'fileRulesOcr', 'fileRulesZip', 'fileRulesLocked'] as const;
 
 export default function TaskCard({ task, disabled, onUpdated }: { task: MentorTask; disabled: boolean; onUpdated: (t: MentorTask) => void }) {
   const { t } = useTranslation('courseMentor');
@@ -33,6 +40,18 @@ export default function TaskCard({ task, disabled, onUpdated }: { task: MentorTa
     } finally {
       setBusy(false);
     }
+  };
+
+  // Over-size files are refused here so the student is not left waiting for
+  // a 20 MB upload that the server will reject anyway.
+  const pickFile = (f: File | undefined) => {
+    if (f && f.size > MAX_FILE_BYTES) {
+      setFile(undefined);
+      setError(t('learn.fileRulesSize'));
+      return;
+    }
+    setError(null);
+    setFile(f);
   };
 
   const canSubmit = task.type === 'QUIZ' ? choice !== null : answer.trim().length > 0 || !!file;
@@ -68,11 +87,19 @@ export default function TaskCard({ task, disabled, onUpdated }: { task: MentorTa
       )}
 
       {FILE_TYPES.has(task.type) && !disabled && (
-        <label className="inline-flex items-center gap-2 text-sm text-cdc-muted cursor-pointer">
-          <Paperclip className="w-4 h-4" aria-hidden />
-          <span>{file ? file.name : t('learn.attachFile')}</span>
-          <input type="file" accept="image/*,.pdf,.zip,.txt" className="hidden" onChange={(e) => setFile(e.target.files?.[0])} />
-        </label>
+        <div className="space-y-2">
+          <label className="inline-flex items-center gap-2 text-sm text-cdc-muted cursor-pointer">
+            <Paperclip className="w-4 h-4" aria-hidden />
+            <span>{file ? file.name : t('learn.attachFile')}</span>
+            <input type="file" accept={ACCEPT} className="hidden" onChange={(e) => pickFile(e.target.files?.[0])} />
+          </label>
+          <div className="rounded-lg border border-cdc-border bg-cdc-surface p-2.5 text-xs text-cdc-muted">
+            <p className="flex items-center gap-1.5 font-bold text-cdc-ink mb-1"><Info className="w-3.5 h-3.5" aria-hidden />{t('learn.fileRulesTitle')}</p>
+            <ul className="list-disc pl-5 space-y-0.5">
+              {FILE_RULES.map((k) => <li key={k}>{t(`learn.${k}`)}</li>)}
+            </ul>
+          </div>
+        </div>
       )}
 
       {task.feedback && (

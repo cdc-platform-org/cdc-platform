@@ -203,6 +203,12 @@
     "lessonDone": "გაკვეთილი დასრულდა",
     "strengths": "კარგად გამოგივიდა",
     "struggles": "გასამეორებელია",
-    "nextSteps": "შემდეგი ნაბიჯები"
+    "nextSteps": "შემდეგი ნაბიჯები",
+    "fileRulesTitle": "მისაღები ფაილები",
+    "fileRulesFormats": "PDF, Word, PowerPoint, Excel, OpenDocument, EPUB, RTF, ტექსტური და კოდის ფაილები, ZIP, სურათები (PNG, JPG, WEBP)",
+    "fileRulesSize": "ერთ პასუხზე ერთი ფაილი, 20 MB-მდე",
+    "fileRulesOcr": "დასკანერებული PDF იკითხება OCR-ით და შეიძლება მეტი დრო დასჭირდეს",
+    "fileRulesZip": "ZIP: იკითხება მხოლოდ შიგნით არსებული ტექსტური, კოდის, Office და PDF ფაილები, 30 ფაილამდე",
+    "fileRulesLocked": "პაროლით ან DRM-ით დაცული ფაილები ვერ წაიკითხება"
   }
 }

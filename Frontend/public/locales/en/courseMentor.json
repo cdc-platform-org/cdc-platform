@@ -203,6 +203,12 @@
     "lessonDone": "Lesson completed",
     "strengths": "Went well",
     "struggles": "To practise",
-    "nextSteps": "Next steps"
+    "nextSteps": "Next steps",
+    "fileRulesTitle": "Accepted files",
+    "fileRulesFormats": "PDF, Word, PowerPoint, Excel, OpenDocument, EPUB, RTF, text and code files, ZIP, images (PNG, JPG, WEBP)",
+    "fileRulesSize": "One file per answer, up to 20 MB",
+    "fileRulesOcr": "Scanned PDFs are read with OCR and may take longer",
+    "fileRulesZip": "ZIP: only the text, code, Office and PDF files inside are read, up to 30 files",
+    "fileRulesLocked": "Password-protected or DRM-protected files cannot be read"
   }
 }

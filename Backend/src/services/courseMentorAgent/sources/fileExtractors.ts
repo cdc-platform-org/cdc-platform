@@ -1,6 +1,6 @@
 /**
  * Course Mentor sources — text extraction for every supported file format.
- * Exports: SUPPORTED_FILE_EXTENSIONS, extensionOf, extractTextFromFile, ExtractedText.
+ * Exports: SUPPORTED_FILE_EXTENSIONS, extensionOf, extractTextFromFile, ExtractedText, ExtractOptions.
  *
  * Formats:
  *  - PDF (text; scanned PDFs fall back to OCR in ocr.ts), DOCX (mammoth via
@@ -40,7 +40,7 @@ export function extensionOf(filename: string): string {
 // A PDF with less text than this per page is treated as a scan.
 const MIN_CHARS_PER_PAGE = 80;
 
-async function extractPdf(buffer: Buffer): Promise<ExtractedText> {
+async function extractPdf(buffer: Buffer, allowOcr: boolean): Promise<ExtractedText> {
   const parser = new PDFParse({ data: buffer });
   let text = '';
   let pages = 1;
@@ -52,7 +52,7 @@ async function extractPdf(buffer: Buffer): Promise<ExtractedText> {
     await parser.destroy();
   }
   const meaningful = text.replace(/--\s*\d+\s+of\s+\d+\s*--/g, '').replace(/\s+/g, '');
-  if (meaningful.length / pages >= MIN_CHARS_PER_PAGE) return { text };
+  if (meaningful.length / pages >= MIN_CHARS_PER_PAGE || !allowOcr) return { text };
   const ocr = await ocrScannedPdf(buffer);
   return { text: ocr.text, note: `OCR: ${ocr.pages} pages${ocr.truncated ? ' (limit reached)' : ''}` };
 }
@@ -147,11 +147,18 @@ function rtfToText(rtf: string): string {
     .trim();
 }
 
-export async function extractTextFromFile(buffer: Buffer, filename: string, mimeType: string): Promise<ExtractedText> {
+export interface ExtractOptions {
+  // false = never call the OCR model (scanned PDFs return only their text
+  // layer, images throw). Used for files inside a student's ZIP, to bound cost.
+  ocr?: boolean;
+}
+
+export async function extractTextFromFile(buffer: Buffer, filename: string, mimeType: string, opts: ExtractOptions = {}): Promise<ExtractedText> {
   const ext = extensionOf(filename);
+  const allowOcr = opts.ocr !== false;
   switch (ext) {
     case 'pdf':
-      return extractPdf(buffer);
+      return extractPdf(buffer, allowOcr);
     case 'docx':
       return { text: await parseDocumentToMarkdown(buffer, mimeType, filename) };
     case 'doc': {
@@ -171,6 +178,7 @@ export async function extractTextFromFile(buffer: Buffer, filename: string, mime
     case 'html': case 'htm':
       return { text: htmlToText(buffer.toString('utf8')) };
     case 'png': case 'jpg': case 'jpeg': case 'webp':
+      if (!allowOcr) throw new Error('OCR disabled for this file.');
       return { text: await ocrImage(buffer, ext === 'jpg' ? 'image/jpeg' : `image/${ext}`), note: 'OCR: 1 image' };
     case 'txt': case 'md': case 'csv': case 'tsv': case 'json':
       return { text: buffer.toString('utf8') };

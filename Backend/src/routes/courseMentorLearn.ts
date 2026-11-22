@@ -32,6 +32,7 @@ import {
   generateTasks,
   submitTask,
 } from '../services/courseMentorAgent';
+import { SUBMISSION_EXTENSIONS } from '../services/courseMentorAgent/submissionContent';
 
 const router = Router();
 router.use(authenticate, requireApproved);
@@ -40,14 +41,19 @@ router.use(authenticate, requireApproved);
 const chatRateLimit = rateLimit({ windowMs: 60 * 1000, max: 12, message: 'Too many messages. Please slow down a little.' });
 const joinRateLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 10, message: 'Too many attempts. Please wait a few minutes.' });
 
+// Accepted by file extension (browsers send unreliable mimetypes for code and
+// Office files); what is actually readable is decided in submissionContent.ts.
+const SUBMISSION_MAX_BYTES = 20 * 1024 * 1024;
 const submissionUpload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024, files: 1 },
+  limits: { fileSize: SUBMISSION_MAX_BYTES, files: 1 },
   fileFilter: (_req, file, cb) => {
     file.originalname = Buffer.from(file.originalname, 'latin1').toString('utf8');
-    const ok = /^(image\/(png|jpe?g|webp)|application\/pdf|application\/zip|text\/.+)$/.test(file.mimetype);
+    const name = file.originalname.toLowerCase();
+    const ext = name.includes('.') ? name.slice(name.lastIndexOf('.') + 1) : '';
+    const ok = SUBMISSION_EXTENSIONS.includes(ext) || /^(image\/(png|jpe?g|webp)|application\/pdf|application\/zip|text\/.+)$/.test(file.mimetype);
     if (ok) cb(null, true);
-    else cb(new Error('Allowed files: images, PDF, ZIP or text.'));
+    else cb(new Error('Accepted files (max 20 MB): PDF, Word (DOCX/DOC), PowerPoint (PPTX), Excel (XLSX), OpenDocument (ODT/ODP/ODS), EPUB, RTF, text and code files, ZIP, and images (PNG, JPG, WEBP).'));
   },
 });
 
@@ -105,6 +111,9 @@ router.post('/sessions/:sessionId/finish', handle(async (req, res) => {
 
 router.post('/tasks/:taskId/submit', chatRateLimit, handle(async (req, res) => {
   await new Promise<void>((resolve, reject) => submissionUpload.single('file')(req, res, (err?: unknown) => (err ? reject(err) : resolve()))).catch((err) => {
+    if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
+      throw new CourseMentorError(413, 'The file is larger than 20 MB. Compress it, split it, or upload only the files that matter.', 'FILE_TOO_LARGE');
+    }
     throw new CourseMentorError(400, err instanceof Error ? err.message : 'Upload failed.', 'UPLOAD_ERROR');
   });
   const answer = typeof req.body?.answer === 'string' ? req.body.answer : undefined;

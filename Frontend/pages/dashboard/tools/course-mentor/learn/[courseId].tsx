@@ -14,6 +14,7 @@ import ProtectedRoute from '../../../../../src/components/auth/ProtectedRoute';
 import ToolErrorBoundary from '../../../../../src/components/common/ToolErrorBoundary';
 import SEOHead from '../../../../../src/components/seo/SEOHead';
 import ToolShell, { ToolPageHeader, ToolChip } from '../../../../../src/components/tools/ToolShell';
+import ToolUsageRules from '../../../../../src/components/tools/ToolUsageRules';
 import LessonSessionView from '../../../../../src/components/tools/courseMentor/learn/LessonSessionView';
 import { KIND_TONE } from '../../../../../src/components/tools/courseMentor/LessonCard';
 import { getStudentCourse, startLesson, StudentCourse, LessonSession, apiErrorMessage } from '../../../../../src/services/courseMentorService';
@@ -71,6 +72,7 @@ function StudentCourseView({ courseId }: { courseId: string }) {
         chips={course.progress.averageScore !== null ? <ToolChip tone="brand">{t('learn.average', { score: course.progress.averageScore })}</ToolChip> : undefined}
       />
       <div className="h-2 rounded-full bg-cdc-surface border border-cdc-border overflow-hidden mb-6"><div className="h-full bg-cdc-primary" style={{ width: `${pct}%` }} /></div>
+      <ToolUsageRules toolKey="course-mentor" variant="compact" className="mb-4" />
       {error && <p role="alert" className="text-sm font-semibold text-red-600 mb-4">{error}</p>}
 
       <div className="grid lg:grid-cols-[280px_1fr] gap-6">
