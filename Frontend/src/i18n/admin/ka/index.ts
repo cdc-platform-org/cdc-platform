@@ -4,6 +4,7 @@
 // `npm run check:admin-i18n` fails when an at() string has no entry here.
 import { KA_CONTENT } from './content';
 import { KA_ENUMS } from './enums';
+import { KA_ETSY } from './etsy';
 import { KA_FINANCE } from './finance';
 import { KA_LEARNING } from './learning';
 import { KA_MARKET } from './market';
@@ -18,4 +19,5 @@ export const KA: Record<string, string> = {
   ...KA_MARKET,
   ...KA_CONTENT,
   ...KA_FINANCE,
+  ...KA_ETSY,
 };

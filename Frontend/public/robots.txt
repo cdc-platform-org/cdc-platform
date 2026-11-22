@@ -29,5 +29,7 @@ Disallow: /courses/*/learn
 Disallow: /courses/*/exam
 Disallow: /auth/oauth-callback
 Disallow: /auth/pending-approval
+Disallow: /etsy/
+Disallow: /*/etsy/
 
 Sitemap: https://cdc.org.ge/sitemap.xml

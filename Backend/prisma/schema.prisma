@@ -6555,3 +6555,67 @@ model MentorUsageDay {
   @@id([studentId, day])
   @@map("mentor_usage_days")
 }
+
+// ============================================================
+// Etsy buyer access (services/marketplace/etsyAccessService.ts)
+// A hidden, noindex page per Etsy listing (/etsy/<slug>). The slug is a long
+// random secret printed inside the Etsy download PDF / buyer message; the
+// buyer also types their Etsy order number + email, and only then the page
+// shows its store products' files (signed, short-lived download links).
+// ============================================================
+model EtsyAccessPage {
+  id                   String            @id @default(uuid())
+  // Secret, unguessable URL part. "Regenerate link" in admin replaces it,
+  // so a leaked link stops working while existing unlocked devices keep
+  // their access (claims are tied to the page id, not the slug).
+  slug                 String            @unique
+  title                String
+  intro                String            @default("")
+  // DigitalProduct ids whose files this page hands out (order kept).
+  productIds           String[]          @default([])
+  // Extra [{ label, url }] links (e.g. a Canva template, a video guide).
+  extraLinks           Json              @default("[]")
+  isActive             Boolean           @default(true)
+  // true = only order numbers an admin imported from Etsy's Orders CSV can
+  // unlock (strict). false = any well-formed order number unlocks, but
+  // every claim is logged and the order can be blocked.
+  requireImportedOrder Boolean           @default(false)
+  // How many different browsers/devices one order number may unlock.
+  maxDevicesPerOrder   Int               @default(3)
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+  claims               EtsyAccessClaim[]
+
+  @@map("etsy_access_pages")
+}
+
+// Etsy order numbers the admin imported (Etsy Orders CSV) or blocked.
+model EtsyOrder {
+  id          String   @id @default(uuid())
+  orderNumber String   @unique
+  buyerEmail  String?
+  buyerName   String?
+  blocked     Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@map("etsy_orders")
+}
+
+// One unlocked browser/device. The raw token lives only in the buyer's
+// browser; we keep its sha256.
+model EtsyAccessClaim {
+  id          String         @id @default(uuid())
+  pageId      String
+  page        EtsyAccessPage @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  orderNumber String
+  email       String
+  tokenHash   String         @unique
+  ip          String?
+  userAgent   String?
+  revoked     Boolean        @default(false)
+  createdAt   DateTime       @default(now())
+  lastSeenAt  DateTime       @default(now())
+
+  @@index([pageId, orderNumber])
+  @@map("etsy_access_claims")
+}
