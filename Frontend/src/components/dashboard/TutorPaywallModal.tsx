@@ -6,6 +6,7 @@ import { checkoutEnglishTutorSubscriptionStripe, stripeWithBogFallback } from '.
 import { PromoValidationResult } from '../../services/paymentService';
 import PromoCodeField from '../shared/PromoCodeField';
 import CheckoutGatewayPicker, { useCheckoutGateway } from '../payments/CheckoutGatewayPicker';
+import { AI_TOOL_TRIAL_DAYS, IMIAKO_PRICE_GEL, IMIAKO_ACCESS_PERIOD_DAYS } from '@/src/config/aiToolOffer';
 
 interface TutorPaywallModalProps {
   lang: 'ka' | 'en';
@@ -22,22 +23,22 @@ interface TutorPaywallModalProps {
 const dict = {
   ka: {
     title: 'IMIAKO PRO',
-    trialEnded: 'თქვენი 5-დღიანი ტესტ-ვერსია IMIAKO-სთან დასრულდა. გააგრძელეთ სწავლა ბარათის მიბმით (29 ₾/თვე).',
+    trialEnded: `თქვენი ${AI_TOOL_TRIAL_DAYS}-დღიანი ტესტ-ვერსია IMIAKO-სთან დასრულდა. გააგრძელეთ სწავლა წვდომის შეძენით (${IMIAKO_PRICE_GEL} ₾ / ${IMIAKO_ACCESS_PERIOD_DAYS} დღე).`,
     upsell: 'გახსენით შეუზღუდავი გაკვეთილები, ყველა დონე (A1-C2) და შეუზღუდავი დიალოგი/როლური თამაში.',
-    startTrial: '3-დღიანი უფასო პერიოდის დაწყება (ბარათის გარეშე)',
+    startTrial: `${AI_TOOL_TRIAL_DAYS}-დღიანი უფასო პერიოდის დაწყება (ბარათის გარეშე)`,
     startingTrial: 'იწყება…',
-    upgrade: 'PRO-ზე გადასვლა — 29 ₾/თვე',
+    upgrade: `PRO-ზე გადასვლა — ${IMIAKO_PRICE_GEL} ₾/თვე`,
     upgradeDiscounted: (amount: string) => `PRO-ზე გადასვლა — ${amount} ₾ პირველი თვე`,
     redirecting: 'გადამისამართება…',
     close: 'დახურვა',
   },
   en: {
     title: 'IMIAKO PRO',
-    trialEnded: 'Your 3-day trial with IMIAKO has ended. Buy access to keep learning (29 GEL / 30 days).',
+    trialEnded: `Your ${AI_TOOL_TRIAL_DAYS}-day trial with IMIAKO has ended. Buy access to keep learning (${IMIAKO_PRICE_GEL} GEL / ${IMIAKO_ACCESS_PERIOD_DAYS} days).`,
     upsell: 'Unlock unlimited lessons, every level (A1-C2), and unlimited Dialogue/Roleplay.',
-    startTrial: 'Start 3-day free trial (no card required)',
+    startTrial: `Start ${AI_TOOL_TRIAL_DAYS}-day free trial (no card required)`,
     startingTrial: 'Starting…',
-    upgrade: 'Upgrade to PRO — 29 GEL/month',
+    upgrade: `Upgrade to PRO — ${IMIAKO_PRICE_GEL} GEL/month`,
     upgradeDiscounted: (amount: string) => `Upgrade to PRO — ${amount} GEL first month`,
     redirecting: 'Redirecting…',
     close: 'Close',

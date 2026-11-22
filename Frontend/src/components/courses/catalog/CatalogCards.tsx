@@ -9,6 +9,7 @@ import { LiveTraining } from '../../../types/liveTraining';
 import { formatPrice } from '../../../utils/coursePricing';
 import { courseLanguageBadge } from '../../../utils/courseLanguage';
 import LearningRatingSummary from '../../shared/LearningRatingSummary';
+import { formatPlatformDateTime } from '@/src/utils/dateTime';
 
 type T = TFunction<'courses', undefined>;
 type Lang = 'ka' | 'en';
@@ -50,7 +51,7 @@ export function CatalogLiveTrainingCard({ training: tr, lang, t }: { training: L
       <p className="mt-2 text-sm leading-relaxed text-cdc-muted line-clamp-3">{tr.description}</p>
       <p className="mt-4 flex items-center gap-1.5 text-sm text-cdc-muted">
         <Calendar className="w-4 h-4 text-cdc-primary-ink" aria-hidden="true" />
-        {new Date(tr.scheduledAt).toLocaleString(lang === 'ka' ? 'ka-GE' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' })}
+        {formatPlatformDateTime(tr.scheduledAt, lang)}
       </p>
 
       <div className="mt-auto pt-5">

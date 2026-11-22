@@ -5,6 +5,7 @@
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../../lib/prisma';
+import { forgetCachedRevocation, revocationUpdate } from './sessionRevocation';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const HARD_DELETE_AFTER_DAYS = 60;
@@ -68,9 +69,13 @@ export async function cleanupExpiredDeletedAccounts(): Promise<CleanupResult> {
             email: `deleted-${id}@deleted.cdc-platform.local`,
             password: tombstonePassword,
             dataPurgedAt: new Date(),
+            // Same as a password change: every JWT issued before now stops
+            // working, so a purged account cannot keep using an old session.
+            ...revocationUpdate(),
           },
         }),
       ]);
+      forgetCachedRevocation(id);
       anonymizedUserIds.push(id);
     } catch (err: any) {
       failures.push({ userId: id, error: err?.message ?? 'Unknown error during anonymization' });

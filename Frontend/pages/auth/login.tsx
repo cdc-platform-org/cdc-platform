@@ -14,6 +14,7 @@ import { useTranslation } from 'next-i18next';
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import { GetStaticProps } from 'next';
 import { resolveLocale } from '../../src/utils/locale';
+import SEOHead from '../../src/components/seo/SEOHead';
 
 function LoginPage() {
   const router = useRouter();
@@ -221,10 +222,16 @@ function LoginPage() {
 }
 
 export default function LoginPageWrapper() {
+  const { t } = useTranslation('auth');
+  // Outside GuestRoute so the title/description are in the server-rendered
+  // HTML even while GuestRoute is still resolving the session.
   return (
-    <GuestRoute>
-      <LoginPage />
-    </GuestRoute>
+    <>
+      <SEOHead title={t('login.metaTitle')} description={t('login.metaDescription')} canonicalPath="/auth/login" />
+      <GuestRoute>
+        <LoginPage />
+      </GuestRoute>
+    </>
   );
 }
 

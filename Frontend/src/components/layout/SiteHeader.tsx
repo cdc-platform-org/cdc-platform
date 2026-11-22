@@ -77,13 +77,17 @@ export default function SiteHeader({ darkMode: controlledDark, onToggleDarkMode 
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Lock page scroll behind the open mobile drawer.
+  // Lock page scroll behind the open mobile drawer. The body flag also lets
+  // fixed overlays (CookieConsentBanner) step aside while the drawer is open,
+  // otherwise the banner covered the menu on phones (390px).
   useEffect(() => {
     if (!mobileMenuOpen) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    document.body.dataset.mobileMenuOpen = 'true';
     return () => {
       document.body.style.overflow = prev;
+      delete document.body.dataset.mobileMenuOpen;
     };
   }, [mobileMenuOpen]);
 

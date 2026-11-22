@@ -451,8 +451,13 @@ export default function Home() {
   return (
     <div className="-mx-4 sm:-mx-6 px-4 sm:px-6 learning-surface min-h-screen font-sans antialiased transition-colors duration-300 relative text-cdc-ink bg-cdc-bg">
       <SEOHead
-        title="ციფრული პროფესიების ცენტრი (CDC) - საუკეთესო პროფესიები საქართველოში"
-        description="ციფრული პროფესიების ცენტრი (CDC) გთავაზობთ ტოპ 10 პროფესიას საქართველოში, მათ შორის მაღალანაზღაურებადი პროფესიები, AI ტესტების გენერატორი და მასწავლებლის ასისტენტი."
+        // Per-locale title from home.json (it used to be Georgian on every locale,
+        // including the English homepage). The Georgian description keeps its
+        // original keyword-rich wording; other locales use home.json's metaDescription.
+        title={t('metaTitle')}
+        description={contentLang === 'ka'
+          ? 'ციფრული პროფესიების ცენტრი (CDC) გთავაზობთ ტოპ 10 პროფესიას საქართველოში, მათ შორის მაღალანაზღაურებადი პროფესიები, AI ტესტების გენერატორი და მასწავლებლის ასისტენტი.'
+          : t('metaDescription')}
         canonicalPath="/"
         jsonLd={[
           ORGANIZATION_SCHEMA,

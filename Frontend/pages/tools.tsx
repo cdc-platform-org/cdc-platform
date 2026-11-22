@@ -45,6 +45,7 @@ import VideoEmbed, { parseVideoUrl } from '@/src/components/shared/VideoEmbed';
 import type { LucideIcon } from 'lucide-react';
 import type { ToolCatalogEntry } from '@/src/types/siteContent';
 import { ToolIconTile, ToolChip, toolPrimaryButton, toolSecondaryButton, type ToolAccent } from '@/src/components/tools/ToolShell';
+import { AI_TOOL_TRIAL_DAYS } from '@/src/config/aiToolOffer';
 
 // Real per-locale copy for all 9 site locales (not the 6-locale `dict`
 // below, which still aliases de/es/fr/uk to English strings) — meta
@@ -87,7 +88,7 @@ const dict = {
     // Card 3 — Candidate Screener
     tutorTitle: 'IMIAKO — AI ინგლისურის რეპეტიტორი',
     tutorDesc: 'ინგლისური ნულიდან, ნაბიჯ-ნაბიჯ: A1 კურსი, კითხვა, წერა, გრამატიკა, ლექსიკა, მოსმენა და დიალოგი — ახსნილი ქართულად.',
-    tutorBadge: 'უფასო საცდელი',
+    tutorBadge: `${AI_TOOL_TRIAL_DAYS}-დღიანი უფასო საცდელი`,
     tutorCta: 'სწავლის დაწყება',
     screenerTitle: 'AI კანდიდატების შერჩევა და HR ასისტენტი',
     screenerDesc: 'AI ასისტენტი, რომელიც დამსაქმებლებს ეხმარება კანდიდატების პირველად გადარჩევასა და HR პროცესების ავტომატიზაციაში.',
@@ -154,7 +155,7 @@ const dict = {
     examCta: '10 Days Free',
     tutorTitle: 'IMIAKO — AI English Tutor',
     tutorDesc: 'English from zero, step by step: an A1 course plus reading, writing, grammar, vocabulary, listening and dialogue practice — explained in your language.',
-    tutorBadge: 'Free trial',
+    tutorBadge: `${AI_TOOL_TRIAL_DAYS}-day free trial`,
     tutorCta: 'Start learning',
     screenerTitle: 'AI Candidate Screener & HR Assistant',
     screenerDesc: 'An AI assistant that helps employers pre-screen candidates and automate HR workflows.',
@@ -216,7 +217,7 @@ const dict = {
     examCta: '10 Days Free',
     tutorTitle: 'IMIAKO — AI English Tutor',
     tutorDesc: 'English from zero, step by step: an A1 course plus reading, writing, grammar, vocabulary, listening and dialogue practice — explained in your language.',
-    tutorBadge: 'Free trial',
+    tutorBadge: `${AI_TOOL_TRIAL_DAYS} Tage kostenlos testen`,
     tutorCta: 'Start learning',
     screenerTitle: 'AI Candidate Screener & HR Assistant',
     screenerDesc: 'An AI assistant that helps employers pre-screen candidates and automate HR workflows.',
@@ -278,7 +279,7 @@ const dict = {
     examCta: '10 Days Free',
     tutorTitle: 'IMIAKO — AI English Tutor',
     tutorDesc: 'English from zero, step by step: an A1 course plus reading, writing, grammar, vocabulary, listening and dialogue practice — explained in your language.',
-    tutorBadge: 'Free trial',
+    tutorBadge: `Prueba gratuita de ${AI_TOOL_TRIAL_DAYS} días`,
     tutorCta: 'Start learning',
     screenerTitle: 'AI Candidate Screener & HR Assistant',
     screenerDesc: 'An AI assistant that helps employers pre-screen candidates and automate HR workflows.',
@@ -340,7 +341,7 @@ const dict = {
     examCta: '10 Days Free',
     tutorTitle: 'IMIAKO — AI English Tutor',
     tutorDesc: 'English from zero, step by step: an A1 course plus reading, writing, grammar, vocabulary, listening and dialogue practice — explained in your language.',
-    tutorBadge: 'Free trial',
+    tutorBadge: `Essai gratuit de ${AI_TOOL_TRIAL_DAYS} jours`,
     tutorCta: 'Start learning',
     screenerTitle: 'AI Candidate Screener & HR Assistant',
     screenerDesc: 'An AI assistant that helps employers pre-screen candidates and automate HR workflows.',
@@ -402,7 +403,7 @@ const dict = {
     examCta: '10 Days Free',
     tutorTitle: 'IMIAKO — AI English Tutor',
     tutorDesc: 'English from zero, step by step: an A1 course plus reading, writing, grammar, vocabulary, listening and dialogue practice — explained in your language.',
-    tutorBadge: 'Free trial',
+    tutorBadge: `${AI_TOOL_TRIAL_DAYS}-денна безкоштовна пробна версія`,
     tutorCta: 'Start learning',
     screenerTitle: 'AI Candidate Screener & HR Assistant',
     screenerDesc: 'An AI assistant that helps employers pre-screen candidates and automate HR workflows.',

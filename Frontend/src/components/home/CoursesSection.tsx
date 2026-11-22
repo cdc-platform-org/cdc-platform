@@ -6,6 +6,7 @@ import { bestsellerId } from '../../utils/courseBadges';
 import SectionHeader from './SectionHeader';
 import { Course } from '../../types/lms';
 import type { TFunction } from 'i18next';
+import { IMIAKO_OFFER_VARS } from '@/src/config/aiToolOffer';
 
 interface CoursesSectionProps {
   t: TFunction<"home", undefined>;
@@ -43,7 +44,7 @@ export default function CoursesSection({ t, coursesLoading, courses, contentLang
           className="relative overflow-hidden rounded-[1.25rem] p-6 sm:p-8 flex flex-col justify-between no-underline text-white cdc-aurora shadow-card-hover"
         >
           <span className="absolute top-4 right-4 text-[11px] font-semibold px-2.5 py-1 rounded-md bg-white/15 text-white">
-            {t('imiakoBadgeFreeTrial')}
+            {t('imiakoBadgeFreeTrial', IMIAKO_OFFER_VARS)}
           </span>
           <div>
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-md bg-white/10 text-white/80">
@@ -64,7 +65,7 @@ export default function CoursesSection({ t, coursesLoading, courses, contentLang
             </ul>
           </div>
           <div>
-            <p className="text-sm font-semibold mb-4 text-white/90">{t('imiakoPricing')}</p>
+            <p className="text-sm font-semibold mb-4 text-white/90">{t('imiakoPricing', IMIAKO_OFFER_VARS)}</p>
             <span className="block text-center py-3 rounded-xl font-bold text-sm bg-white text-violet-900">{t('imiakoCta')}</span>
           </div>
         </Link>

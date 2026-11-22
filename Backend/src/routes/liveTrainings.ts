@@ -19,6 +19,7 @@ import { resolveNotificationLocale } from '../utils/notificationLocale';
 import { withCurrentLiveTrainingPrice, LiveTrainingPricingInput } from '../services/learning/liveTrainingPricing';
 import { withTrainingRatings } from '../services/learning/learningRatingService';
 import { lockLearningTarget, countPendingLearningSeats, reserveLearningCheckout } from '../services/payments/learningCheckoutService';
+import { isLiveTrainingEnded, notEndedLiveTrainingWhere, LIVE_TRAINING_ENDED_MESSAGE } from '../services/learning/liveTrainingSchedule';
 
 const router = Router();
 
@@ -118,12 +119,14 @@ router.get('/', optionalAuthenticate, async (req: Request, res: Response) => {
   const trainings = await prisma.liveTraining.findMany({
     where: {
       ...(category ? { category: String(category) } : {}),
-      ...(includeDrafts ? {} : { published: true }),
+      // The public list is "scheduled" trainings, so finished ones drop off.
+      // Admins (includeDrafts) still see everything for management.
+      ...(includeDrafts ? {} : { published: true, ...notEndedLiveTrainingWhere() }),
     },
     include: { _count: { select: { leads: true, enrollments: enrollmentCountSelect } } },
     orderBy: { scheduledAt: 'asc' },
   });
-  res.json({ data: await withTrainingRatings(trainings.map(withCapacityAndPrice)) });
+  res.json({ data: await withTrainingRatings(trainings.map((t) => ({ ...withCapacityAndPrice(t), isEnded: isLiveTrainingEnded(t) }))) });
 });
 
 router.get('/:id', optionalAuthenticate, async (req: Request, res: Response) => {
@@ -147,7 +150,9 @@ router.get('/:id', optionalAuthenticate, async (req: Request, res: Response) => 
     isEnrolled = enrollment?.status === 'ACTIVE' || enrollment?.status === 'COMPLETED';
   }
 
-  res.json({ data: (await withTrainingRatings([{ ...withCapacityAndPrice(training), isEnrolled }]))[0] });
+  // The detail page stays reachable after the end (enrollees still need it);
+  // isEnded lets the UI replace register/pay with an "ended" notice.
+  res.json({ data: (await withTrainingRatings([{ ...withCapacityAndPrice(training), isEnrolled, isEnded: isLiveTrainingEnded(training) }]))[0] });
 });
 
 // Broadcasts to every admin-team member — same pattern as blogAgentService's
@@ -184,6 +189,7 @@ router.post('/:id/register', registerRateLimit, async (req: Request, res: Respon
       include: { _count: { select: { leads: true, enrollments: enrollmentCountSelect } } },
     });
     if (!training) return { error: 'Live training not found.', status: 404 } as const;
+    if (isLiveTrainingEnded(training)) return { error: LIVE_TRAINING_ENDED_MESSAGE, status: 409 } as const;
     const existing = await tx.liveTrainingLead.findFirst({
       where: { liveTrainingId: training.id, phone: leadData.phone },
     });
@@ -255,6 +261,7 @@ router.post('/:id/enroll', authenticate, requireNotBannedOrDeleted, async (req: 
     include: { _count: { select: { leads: true, enrollments: enrollmentCountSelect } } },
   });
   if (!training) return res.status(404).json({ message: 'Live training not found.' });
+  if (isLiveTrainingEnded(training)) return res.status(409).json({ message: LIVE_TRAINING_ENDED_MESSAGE });
   if (training.price && training.price > 0) {
     return res.status(400).json({ message: 'This training requires payment. Please use the registration & payment option.' });
   }

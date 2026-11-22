@@ -20,6 +20,7 @@ import { notifyCourseEnrollment } from '../../services/learning/courseEnrollment
 import { completeLiveTrainingPurchase, notifyLiveTrainingEnrollment } from '../../services/learning/liveTrainingSaleService';
 import { getCurrentLiveTrainingPrice } from '../../services/learning/liveTrainingPricing';
 import { reserveLearningCheckout } from '../../services/payments/learningCheckoutService';
+import { isLiveTrainingEnded, LIVE_TRAINING_ENDED_MESSAGE } from '../../services/learning/liveTrainingSchedule';
 import { sendRegistrationStatusWhatsApp, formatWhatsAppDate } from '../../services/integrations/whatsappService';
 import { resolveNotificationLocale } from '../../utils/notificationLocale';
 import {
@@ -210,6 +211,7 @@ router.post(
       include: { _count: { select: { leads: true, enrollments: { where: { status: { not: 'CANCELLED' } } } } } },
     });
     if (!training) return res.status(404).json({ message: 'Live training not found.' });
+    if (isLiveTrainingEnded(training)) return res.status(409).json({ message: LIVE_TRAINING_ENDED_MESSAGE });
     if (!training.price || training.price <= 0) {
       return res.status(400).json({ message: 'This training is free — enroll directly instead of checking out.' });
     }

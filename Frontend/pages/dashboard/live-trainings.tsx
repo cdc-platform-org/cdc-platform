@@ -12,6 +12,7 @@ import BackButton from '../../src/components/common/BackButton';
 import { getMyLiveTrainingEnrollments, cancelLiveTrainingEnrollment } from '../../src/services/liveTrainingService';
 import { MyLiveTrainingEnrollment } from '../../src/types/liveTraining';
 import { resolveLocale } from '../../src/utils/locale';
+import { formatPlatformDateTime } from '@/src/utils/dateTime';
 
 const EN_STRINGS = {
   title: 'Live Trainings',
@@ -60,11 +61,9 @@ const dict = {
   uk: EN_STRINGS,
 };
 
+// Fixed locale + Asia/Tbilisi zone: identical on server and client (no hydration mismatch).
 function formatDateTime(iso: string, locale: string): string {
-  return new Date(iso).toLocaleString(locale === 'ka' ? 'ka-GE' : 'en-US', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  });
+  return formatPlatformDateTime(iso, locale);
 }
 
 function EnrollmentCard({
