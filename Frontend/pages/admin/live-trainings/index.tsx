@@ -34,6 +34,7 @@ import SessionDetailsFields from '../../../src/components/admin/liveTrainings/Se
 import MediaFields from '../../../src/components/admin/liveTrainings/MediaFields';
 import IakoAssistantFields from '../../../src/components/admin/liveTrainings/IakoAssistantFields';
 import LiveTrainingList from '../../../src/components/admin/liveTrainings/LiveTrainingList';
+import TrainerReviewQueue from '../../../src/components/admin/liveTrainings/TrainerReviewQueue';
 
 import { at } from '../../../src/i18n/admin';
 import { useCanSeeMoney } from '../../../src/components/admin/useCanSeeMoney';
@@ -539,6 +540,13 @@ function AdminLiveTrainingsDashboard() {
           <h1 className="text-2xl font-semibold text-gray-900">ლაივ ტრენინგები / ვორქშოფები</h1>
           <p className="text-sm text-gray-500 mt-1">შექმენით ერთჯერადი ლაივ სესია და მართეთ რეგისტრირებული ლიდები.</p>
         </div>
+
+        <TrainerReviewQueue
+          trainings={trainings}
+          canSeeMoney={canSeeMoney}
+          startEdit={startEdit}
+          onReviewed={(updated) => setTrainings((prev) => prev.map((t) => (t.id === updated.id ? { ...t, ...updated } : t)))}
+        />
 
         <div className="bg-white/95 backdrop-blur-md rounded-2xl border border-gray-200/80 shadow-md shadow-slate-200/40 transition-all duration-300 hover:border-cyan-400/50 hover:shadow-lg hover:shadow-cyan-500/10 p-6 md:p-8 mb-10">
           <h2 className="text-base font-semibold text-gray-900 mb-6">{editingId ? 'ტრენინგის რედაქტირება' : 'ახალი ტრენინგი'}</h2>

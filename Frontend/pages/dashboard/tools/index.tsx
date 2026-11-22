@@ -106,7 +106,7 @@ function ToolCard({ tool, manageLabel, learnMoreLabel }: { tool: ToolCardData; m
       )}
       {tool.usageLine && <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">{tool.usageLine}</p>}
       {soon ? (
-        <Link href={tool.manageHref} className="mt-auto text-sm font-bold text-cyan-700 dark:text-cyan-400 no-underline hover:underline">
+        <Link href={tool.manageHref} className="mt-auto inline-flex min-h-[44px] items-center self-start text-sm font-bold text-cyan-700 dark:text-cyan-400 no-underline hover:underline">
           {learnMoreLabel} →
         </Link>
       ) : (
@@ -141,7 +141,7 @@ function ToolSection({ title, cards, manageLabel, learnMoreLabel, empty }: { tit
 // (/digital-tools/:key/access) so the chips here always match what the
 // tool page and its backend decide.
 const AI_TOOL_ORDER: AiToolKey[] = [
-  'childrens-book', 'english-tutor', 'smart-reader', 'educator-hub', 'chatbot-builder', 'ai-agents',
+  'childrens-book', 'english-tutor', 'educator-hub', 'chatbot-builder', 'ai-agents',
   'media-studio', 'design-studio', 'code-studio', 'proctoring', 'coloring-pages',
 ];
 

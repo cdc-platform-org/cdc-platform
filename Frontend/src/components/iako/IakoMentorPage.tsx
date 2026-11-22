@@ -176,10 +176,10 @@ export default function IakoMentorPage({ resource, backHref, backLabel, guideHre
     <Head><title>{t.title} | CDC</title></Head>
     <SiteHeader />
     <main className="max-w-3xl mx-auto px-4 sm:px-6 py-8">
-      <Link href={backHref} className="text-sm text-cyan-700 dark:text-cyan-300">← {backLabel}</Link>
+      <Link href={backHref} className="inline-flex min-h-[44px] items-center text-sm text-cyan-700 dark:text-cyan-300">← {backLabel}</Link>
 
       {loading ? <p role="status" className="mt-8">{t.loading}</p> : failed ? (
-        <div role="alert" className="mt-8 rounded-2xl border border-red-200 p-6"><p>{error || t.genericError}</p><button type="button" onClick={() => void load()} className="mt-3 underline">{t.retry}</button></div>
+        <div role="alert" className="mt-8 rounded-2xl border border-red-200 p-6"><p>{error || t.genericError}</p><button type="button" onClick={() => void load()} className="mt-3 inline-flex min-h-[44px] items-center underline">{t.retry}</button></div>
       ) : <>
         <div className="my-6 flex flex-wrap items-start justify-between gap-4">
           <div>

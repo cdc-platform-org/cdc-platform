@@ -1,3 +1,4 @@
+import ToolUsageRules from '../tools/ToolUsageRules';
 import { useState, useEffect, useCallback, useRef, ChangeEvent, FormEvent } from 'react';
 import AiToolCheckoutCard from '../tools/AiToolCheckoutCard';
 import { checkoutBusinessAiAgent } from '../../services/paymentService';
@@ -426,7 +427,7 @@ export default function BusinessAiTab({ lang }: { lang: SupportedLocale }) {
         <button
           type="button"
           onClick={() => setShowCreateForm(true)}
-          className="inline-flex items-center gap-1.5 bg-gradient-to-r from-cyan-500 to-purple-600 text-white font-bold text-xs px-4 py-2.5 rounded-xl"
+          className="inline-flex min-h-[44px] items-center gap-1.5 bg-gradient-to-r from-cyan-500 to-purple-600 text-white font-bold text-xs px-4 py-2.5 rounded-xl"
         >
           <Plus className="w-3.5 h-3.5" />
           {t.createFirst}
@@ -544,7 +545,7 @@ export default function BusinessAiTab({ lang }: { lang: SupportedLocale }) {
         <button
           type="button"
           onClick={() => setShowCreateForm(true)}
-          className="inline-flex items-center gap-1.5 bg-gradient-to-r from-cyan-500 to-purple-600 text-white font-bold text-xs px-4 py-2.5 rounded-xl"
+          className="inline-flex min-h-[44px] items-center gap-1.5 bg-gradient-to-r from-cyan-500 to-purple-600 text-white font-bold text-xs px-4 py-2.5 rounded-xl"
         >
           <Plus className="w-3.5 h-3.5" />
           {t.newAgent}
@@ -668,13 +669,14 @@ export default function BusinessAiTab({ lang }: { lang: SupportedLocale }) {
                   type="button"
                   disabled={addingKnowledge || !newContent.trim()}
                   onClick={handleAddKnowledge}
-                  className="inline-flex items-center gap-1.5 bg-gradient-to-r from-cyan-500 to-purple-600 text-white font-bold text-xs px-4 py-2.5 rounded-xl disabled:opacity-60"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 bg-gradient-to-r from-cyan-500 to-purple-600 text-white font-bold text-xs px-4 py-2.5 rounded-xl disabled:opacity-60"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   {t.addKnowledge}
                 </button>
               </div>
 
+              <ToolUsageRules toolKey="chatbot-builder" variant="compact" />
               <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-4 flex items-center gap-3">
                 <UploadCloud className="w-5 h-5 text-slate-400 shrink-0" />
                 <div className="min-w-0 flex-1">

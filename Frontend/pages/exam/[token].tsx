@@ -916,7 +916,7 @@ export default function CandidateExamPage() {
                   type="button"
                   onClick={handleEnableMedia}
                   disabled={mediaStatus === 'requesting'}
-                  className="text-xs font-bold text-cyan-400 bg-transparent border border-cyan-500/40 rounded-lg px-3 py-2 cursor-pointer disabled:opacity-60"
+                  className="min-h-[44px] text-xs font-bold text-cyan-400 bg-transparent border border-cyan-500/40 rounded-lg px-3 py-2 cursor-pointer disabled:opacity-60"
                 >
                   {mediaStatus === 'requesting' ? t.cameraMicChecking : t.cameraMicAllow}
                 </button>

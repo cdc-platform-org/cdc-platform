@@ -11,7 +11,6 @@ import { at } from '../../../i18n/admin';
 
 export const COURSE_AI_TOOL_OPTIONS: { key: string; label: string }[] = [
   { key: 'english-tutor', label: 'IMIAKO — AI English Tutor' },
-  { key: 'smart-reader', label: 'AI Smart Reader' },
   { key: 'educator-hub', label: 'AI Educator VIP Hub' },
   { key: 'ai-agents', label: 'Business AI Agents' },
   { key: 'chatbot-builder', label: 'AI Chatbot Builder' },
@@ -25,7 +24,7 @@ export const COURSE_AI_TOOL_OPTIONS: { key: string; label: string }[] = [
 
 const SUGGESTIONS: { pattern: RegExp; keys: string[] }[] = [
   { pattern: /(დიზაინ|design|გრაფიკ|graphic|ფოტო|photo|ვიდეო|video)/i, keys: ['design-studio', 'media-studio'] },
-  { pattern: /(ინგლის|english)/i, keys: ['english-tutor', 'smart-reader'] },
+  { pattern: /(ინგლის|english)/i, keys: ['english-tutor'] },
   { pattern: /(პროგრამ|programming|code|sql|web|frontend|backend|python|javascript)/i, keys: ['code-studio'] },
   { pattern: /(მასწავლ|teacher|educat|პედაგოგ)/i, keys: ['educator-hub'] },
   { pattern: /(ბიზნეს|business|მარკეტინგ|marketing|startup|სტარტაპ)/i, keys: ['ai-agents', 'chatbot-builder'] },

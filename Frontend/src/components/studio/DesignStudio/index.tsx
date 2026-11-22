@@ -141,7 +141,7 @@ export default function DesignStudio({ lang = 'ka', onSubmitWork, initialMode = 
       aria-selected={mode === m}
       title={hint}
       onClick={() => switchTo(m)}
-      className={`flex items-center gap-1.5 whitespace-nowrap rounded-[5px] px-3 py-1 text-[13px] font-medium transition-colors ${
+      className={`flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-[5px] px-3 py-1 text-[13px] font-medium transition-colors ${
         mode === m ? 'bg-cyan-500 text-[#0b2530] shadow-sm' : 'text-zinc-300 hover:bg-white/10 hover:text-white'
       }`}
     >
@@ -150,7 +150,7 @@ export default function DesignStudio({ lang = 'ka', onSubmitWork, initialMode = 
     </button>
   );
 
-  const toolButton = 'flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1.5 text-[13px] text-zinc-200 hover:bg-white/10 hover:text-white disabled:opacity-40';
+  const toolButton = 'flex min-h-[40px] min-w-[40px] justify-center shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1.5 text-[13px] text-zinc-200 hover:bg-white/10 hover:text-white disabled:opacity-40';
 
   return (
     <div
@@ -180,7 +180,7 @@ export default function DesignStudio({ lang = 'ka', onSubmitWork, initialMode = 
           </button>
           {onSubmitWork && (
             <button type="button" onClick={submit} disabled={busy}
-              className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-violet-600 px-3 py-1.5 text-[13px] font-medium text-white hover:bg-violet-500 disabled:opacity-50">
+              className="flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-violet-600 px-3 py-1.5 text-[13px] font-medium text-white hover:bg-violet-500 disabled:opacity-50">
               <Upload className="h-4 w-4" aria-hidden />
               {busy ? t.submitting : t.submit}
             </button>

@@ -15,6 +15,8 @@ import { redactIakoSecrets } from './iakoSecretSafety';
 import { classifyScope, violatesKeywordBlocklist } from './iakoScopeService';
 import { getOrCreateUsageGrant, acquireUsageLease, assertUsageAccess, IakoGrantAdminError, checkUsageQuota, findIdempotentResult, recordSuccessfulRequest, usageSummary, IakoUsageError, UsageSummary } from './iakoUsageGrantService';
 import { DIGITAL_TOOLS } from '../../config/digitalTools';
+import { ensureTrainingMentor } from './autoTrainingMentorService';
+import { LOCALE_NAMES } from '../courseMentorAgent/prompts/plannerPrompts';
 
 export class IakoError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -32,18 +34,54 @@ const RECENT_MESSAGE_COUNT = 10;
 const SUMMARY_TRIGGER_COUNT = RECENT_MESSAGE_COUNT + 6;
 const SUMMARY_REFRESH_INTERVAL = 6;
 
-const CANNED_REFUSAL = {
+const CANNED_REFUSAL: Record<string, string> = {
   ka: 'ამ საკითხზე ვერ დაგეხმარები. მე ვარ IAKO — ამ ტრენინგის AI ასისტენტი და გეხმარები მხოლოდ ტრენინგის ფარგლებში გავლილ თემებსა და შენს სასწავლო პროექტზე მუშაობაში.',
   en: 'I can\'t help with that. I\'m IAKO — this training\'s AI assistant, and I can only help within what this training covers and your own project work.',
+  de: 'Dabei kann ich nicht helfen. Ich bin IAKO, der KI-Assistent dieses Trainings, und helfe nur bei den Themen dieses Trainings und deiner eigenen Projektarbeit.',
+  es: 'No puedo ayudarte con eso. Soy IAKO, el asistente de IA de esta formación, y solo ayudo con lo que cubre la formación y con tu propio proyecto.',
+  fr: 'Je ne peux pas t\'aider sur ce point. Je suis IAKO, l\'assistant IA de cette formation, et j\'aide uniquement sur ce que couvre la formation et sur ton propre projet.',
+  tr: 'Bu konuda yardımcı olamam. Ben IAKO, bu eğitimin yapay zekâ asistanıyım; yalnızca eğitimin kapsadığı konularda ve kendi projen üzerinde yardımcı olurum.',
+  uk: 'З цим я не можу допомогти. Я IAKO — ШІ-асистент цього тренінгу і допомагаю лише з темами тренінгу та твоїм власним проєктом.',
+  az: 'Bu mövzuda kömək edə bilmərəm. Mən IAKO-yam — bu təlimin süni intellekt köməkçisi; yalnız təlimin əhatə etdiyi mövzularda və öz layihən üzərində kömək edirəm.',
+  hy: 'Այս հարցում չեմ կարող օգնել։ Ես IAKO-ն եմ՝ այս դասընթացի AI օգնականը, և օգնում եմ միայն դասընթացի թեմաներով ու քո սեփական նախագծով։',
 };
-const LIMIT_REACHED = {
+const LIMIT_REACHED: Record<string, string> = {
   ka: 'IAKO-ს მიმდინარე წვდომის ლიმიტი ამოიწურა. თუ დამატებითი დახმარება გჭირდება, მიმართე ტრენერს.',
   en: 'Your current IAKO access limit has been reached. If you need further help, please reach out to your trainer.',
+  de: 'Dein aktuelles IAKO-Limit ist erreicht. Wenn du weitere Hilfe brauchst, wende dich an deinen Trainer.',
+  es: 'Has alcanzado tu límite actual de IAKO. Si necesitas más ayuda, contacta con tu formador.',
+  fr: 'Tu as atteint ta limite actuelle d\'IAKO. Si tu as besoin d\'aide supplémentaire, contacte ton formateur.',
+  tr: 'Mevcut IAKO kullanım sınırına ulaştın. Daha fazla yardıma ihtiyacın olursa eğitmenine başvur.',
+  uk: 'Поточний ліміт IAKO вичерпано. Якщо потрібна додаткова допомога, звернися до тренера.',
+  az: 'Cari IAKO limitin bitib. Əlavə köməyə ehtiyacın olarsa, təlimçinə müraciət et.',
+  hy: 'IAKO-ի ընթացիկ սահմանաչափը սպառվել է։ Լրացուցիչ օգնության համար դիմիր քո դասընթացավարին։',
 };
 
 function detectLang(message: string): 'ka' | 'en' {
   return /[Ⴀ-ჿ]/.test(message) ? 'ka' : 'en';
 }
+
+// The student's site language (one of the 9 site locales) wins; a message
+// typed in Georgian still gets Georgian. Older clients that send no locale
+// keep the previous message-based detection.
+function resolveReplyLocale(message: string, locale?: string): string {
+  if (/[Ⴀ-ჿ]/.test(message)) return 'ka';
+  if (locale && LOCALE_NAMES[locale]) return locale;
+  return detectLang(message);
+}
+
+// Subject-neutral answering pattern for the auto-created per-training
+// mentors (autoTrainingMentorService.ts) — a trainer-run training can be
+// about design, English, accounting... so the full-stack-developer pattern
+// below would be wrong for them.
+const GENERAL_MENTOR_PATTERN = `You are an expert mentor in the subject of this training, working alongside the learner — not just a Q&A bot. You support the human trainer, never replace them.
+For an in-scope question, prefer this response shape:
+1. Understand what the learner is trying to learn, do or fix.
+2. Explain the idea simply, with a concrete example from this subject.
+3. Give clear next steps the learner can do themselves; give a worked example when it genuinely helps.
+4. For exercises or homework, guide step by step instead of handing over the finished answer, unless the learner asks to check a solution they already wrote.
+5. Suggest how the learner can check they understood (a quick self-test question or a small practice task).
+If the learner shares a screenshot, start by describing what you see in it before answering.`;
 
 // The mentor "how to answer" pattern (product-direction section 3) —
 // internal instructions, always in English regardless of the learner's
@@ -71,6 +109,12 @@ async function loadAssignmentForResource(resourceType: IakoGrantResource, resour
     : resourceType === 'DIGITAL_TOOL'
     ? await prisma.iakoProfileAssignment.findUnique({ where: { digitalToolKey: resourceId }, include: { profile: true } })
     : null;
+  if (!assignment && resourceType === 'LIVE_TRAINING' && await ensureTrainingMentor(resourceId)) {
+    // Every training has a mentor: one with none yet gets its auto-created
+    // mentor on first use (see autoTrainingMentorService.ts).
+    const created = await prisma.iakoProfileAssignment.findUnique({ where: { liveTrainingId: resourceId }, include: { profile: true } });
+    if (created && created.profile.active) return created;
+  }
   if (!assignment || !assignment.profile.active) throw new IakoError(404, 'No IAKO assistant is configured here yet.');
   return assignment;
 }
@@ -177,6 +221,8 @@ export interface AskIakoInput {
   // topic" action — see schemas/iakoSchemas.ts's iakoChatSchema for the
   // full rationale. Injected into the prompt for this one message only.
   guideContext?: { dayId: string; sectionId?: string; itemId?: string };
+  // Student's site locale (ka, en, de, es, fr, tr, uk, az, hy).
+  locale?: string;
 }
 
 export interface AskIakoResult {
@@ -201,7 +247,7 @@ export async function askIakoAssistant(input: AskIakoInput): Promise<AskIakoResu
   const fingerprint = createHash('sha256').update(JSON.stringify({ message: input.message, guideContext: input.guideContext ?? null }));
   for (const image of input.images ?? []) fingerprint.update(image.mimeType).update(image.buffer);
   const requestHash = fingerprint.digest('hex');
-  const lang = detectLang(input.message);
+  const replyLocale = resolveReplyLocale(input.message, input.locale);
   let lease: Awaited<ReturnType<typeof acquireUsageLease>> | undefined;
   try {
     let grant = await getOrCreateUsageGrant(assignment, input.userId, input.resourceType, input.resourceId);
@@ -224,7 +270,7 @@ export async function askIakoAssistant(input: AskIakoInput): Promise<AskIakoResu
     const resourceContext = input.resourceType === 'LIVE_TRAINING' ? await liveTrainingContext(input.resourceId, input.userId) : null;
     const knowledge = await retrieveKnowledge(profile.id, safeMessage.text);
     const refuse = async (): Promise<AskIakoResult> => {
-      const reply = CANNED_REFUSAL[lang];
+      const reply = (CANNED_REFUSAL[replyLocale] ?? CANNED_REFUSAL.en);
       await recordSuccessfulRequest({ usageGrantId: grant.id, processingToken: lease!.token, idempotencyKey: input.idempotencyKey, requestHash, screenshotCount: 0, conversationId: conversation.id, reply, userMessage: safeMessage.text, imageUrls: [], outOfScope: true });
       return { reply, conversationId: conversation.id, outOfScope: true, usage, warning };
     };
@@ -235,9 +281,9 @@ export async function askIakoAssistant(input: AskIakoInput): Promise<AskIakoResu
     });
     if (scopeDecision === 'OUT_OF_SCOPE') return await refuse();
     const summary = await maintainConversationSummary(conversation);
-    const languageLine = lang === 'ka' ? 'Respond in Georgian (ქართული).' : 'Respond in English.';
+    const languageLine = replyLocale === 'ka' ? 'Respond in Georgian (ქართული).' : `Respond in ${LOCALE_NAMES[replyLocale] ?? 'English'} — the learner's site language — even if the materials are in another language (keep code and technical terms as they are).`;
   const prompt = `${profile.systemPrompt}
-${MENTOR_RESPONSE_PATTERN}
+${profile.generalMentor ? GENERAL_MENTOR_PATTERN : MENTOR_RESPONSE_PATTERN}
 ${languageLine}
 
 SCOPE — what you may help with: ${profile.inScope}
@@ -271,7 +317,7 @@ Respond with well-formatted plain text (short paragraphs and bullet points where
     await recordSuccessfulRequest({ usageGrantId: grant.id, processingToken: lease.token, idempotencyKey: input.idempotencyKey, requestHash, screenshotCount: imageCount, conversationId: conversation.id, reply, userMessage: safeMessage.text, imageUrls });
     return { reply, conversationId: conversation.id, outOfScope: false, usage: await usageSummary(grant), warning };
   } catch (err) {
-    if (err instanceof IakoUsageError) throw new IakoError(err.status, err.reason === 'too_many_screenshots' ? err.message : LIMIT_REACHED[lang]);
+    if (err instanceof IakoUsageError) throw new IakoError(err.status, err.reason === 'too_many_screenshots' ? err.message : (LIMIT_REACHED[replyLocale] ?? LIMIT_REACHED.en));
     if (err instanceof IakoGrantAdminError || err instanceof IakoScreenshotError) throw new IakoError(err.status, err.message);
     throw err;
   } finally {
@@ -316,6 +362,13 @@ export interface MyIakoAssistant {
 // itself) so the listing always shows a real 0/limit instead of a blank
 // state before the learner's first message.
 export async function listMyIakoAssistants(userId: string, userEmail: string): Promise<MyIakoAssistant[]> {
+  // Every enrolled training shows a mentor card — provision the
+  // auto-created mentor for any that has none yet before listing.
+  const enrolledWithoutMentor = await prisma.liveTrainingEnrollment.findMany({
+    where: { userId, status: { in: ['ACTIVE', 'COMPLETED'] }, liveTraining: { iakoProfileAssignment: null } },
+    select: { liveTrainingId: true },
+  });
+  for (const row of enrolledWithoutMentor) await ensureTrainingMentor(row.liveTrainingId);
   const [user, enrollments, assignments] = await Promise.all([
     prisma.user.findUnique({ where: { id: userId }, select: { adminRole: true } }),
     prisma.liveTrainingEnrollment.findMany({

@@ -1,0 +1,84 @@
+import type { ToolRulesLocale } from './types';
+
+const en: ToolRulesLocale = {
+  ui: {
+    title: 'Rules and how to use',
+    accepts: 'What works',
+    limits: 'Limits',
+    wontWork: 'What will not work',
+    showRules: 'What works and what won’t',
+    hideRules: 'Hide rules',
+    watchVideo: 'Watch video instruction',
+    closeVideo: 'Close video',
+    trialLine: (days, amount) => (amount ? `Free trial: ${days} days, up to ${amount}` : `Free trial: ${days} days`),
+  },
+  tools: {
+    'childrens-book': {
+      accepts: ['Your child’s name, age and a short description of their look and interests', 'One optional photo: JPG, PNG or WebP, up to 8 MB', 'Book language: Georgian or English', 'Book length: 5 to 20 pages'],
+      limits: ['Price: 1 ₾ per page, paid after you approve the preview', 'Add-ons: narration +5 ₾, animated video +10 ₾', 'One free revision after the preview'],
+      wontWork: ['HEIC, RAW or files over 8 MB — convert the photo to JPG first', 'Group photos or faces hidden by sunglasses, masks or heavy filters', 'Real celebrities or brand and cartoon characters as heroes', 'Other book languages or more than 20 pages'],
+    },
+    'english-tutor': {
+      accepts: ['Your native language and current level (A1–C2)', 'An optional lesson topic, up to 200 characters', 'Chat replies in the dialogue, up to 2,000 characters each'],
+      limits: ['A dialogue keeps the last 40 turns', 'Every lesson, answer check and dialogue reply is one AI request'],
+      wontWork: ['Learning languages other than English', 'An official certificate — levels here are for practice only', 'Uploading audio files or documents for checking'],
+    },
+    'smart-reader': {
+      accepts: ['Text you paste or type into the reader', '11 languages: English, Georgian, German, Spanish, French, Ukrainian, Turkish, Armenian, Azerbaijani, Russian, Italian', 'Pronunciation check with your microphone in Chrome or Edge'],
+      limits: ['Free for everyone, no sign-up needed', 'Up to 30 requests per 10 minutes and 200 per day from one device', 'Text up to 6,000 characters, phrases up to 200'],
+      wontWork: ['Files, PDFs, e-books or web links — paste the text itself', 'DRM-protected e-books or copy-protected pages', 'Pronunciation check in browsers without speech recognition (Firefox, some iPhone browsers)'],
+    },
+    'educator-hub': {
+      accepts: ['Test source: JPG, PNG, WebP or PDF up to 15 MB, or pasted text up to 12,000 characters', 'Homework photo: JPG, PNG or WebP up to 10 MB, or text up to 20,000 characters', 'Up to 30 questions per test, lessons of 5–180 minutes', 'Output in Georgian or English'],
+      limits: ['Paid plan: up to 300 generations and 50 homework checks a month', '20 generations per 10 minutes'],
+      wontWork: ['Word, PowerPoint or HEIC files — save as PDF or JPG first', 'Handwriting that is unreadable in the photo', 'Final grades without your review — AI grading is a draft for the teacher'],
+    },
+    'ai-agents': {
+      accepts: ['A task description from 3 to 2,000 characters', 'Three agents: content writer, analytics, business assistant', 'Answers in Georgian or English'],
+      limits: ['20 requests per 5 minutes'],
+      wontWork: ['Uploading files or spreadsheets — paste the numbers into the task', 'Live internet or market data — the agents do not browse the web', 'Legal or financial decisions without a specialist’s review'],
+    },
+    'chatbot-builder': {
+      accepts: ['Knowledge files: PDF, DOCX, MD or TXT, up to 20 MB each', 'Question-and-answer entries and an instruction prompt of 10–4,000 characters', 'Up to 20 website domains where the chat may appear'],
+      limits: ['1 active chatbot per account', 'Up to 2,000 replies a month', 'Each visitor can send 30 messages per 5 minutes'],
+      wontWork: ['Scanned image-only PDFs without selectable text', 'Excel or PowerPoint files', 'Reading your website automatically — add its content as files or Q&A', 'Websites that are not in your allowed domains list'],
+    },
+    'media-studio': {
+      accepts: ['Audio or video files: MP4, MOV, WEBM, MP3, WAV, M4A up to 300 MB', 'Public YouTube links (youtube.com/watch, /shorts, youtu.be)', 'Translation text up to 2,000 characters; voice-over text up to 8,000 characters'],
+      limits: ['Every transcription, translation or voice-over is one generation'],
+      wontWork: ['Private, members-only or age-restricted YouTube videos', 'Links from other sites (Facebook, Instagram, TikTok, Google Drive) — download and upload the file', 'DRM-protected streams such as Netflix or paid courses'],
+    },
+    'design-studio': {
+      accepts: ['Images from your computer, edited right in the browser', 'Vector drawing with export of your work', 'Mentor questions up to 2,000 characters, in 9 languages'],
+      limits: ['Every AI mentor answer is one request', 'Your files stay in your browser — save your work before closing the tab'],
+      wontWork: ['Asking the mentor to edit the image for you — it explains, you edit', 'Very large print files may be slow in the browser', 'Fonts that are not installed on your computer'],
+    },
+    'code-studio': {
+      accepts: ['HTML, CSS and JavaScript with live preview', 'SQL on sample tables students, courses and orders: SELECT with WHERE, ORDER BY and LIMIT, and INSERT'],
+      limits: ['Everything runs in your browser; nothing is saved on the server'],
+      wontWork: ['JOIN, CREATE TABLE or connecting to a real database', 'Server-side code (Node.js, PHP, Python) or npm packages', 'Calls to external APIs blocked by the browser'],
+    },
+    proctoring: {
+      accepts: ['Exam topic (3–500 characters) and 1–50 multiple-choice questions', 'Source material: PDF, DOCX, MD or TXT up to 20 MB; page photos up to 15 MB', 'Video or audio up to 300 MB, or a public YouTube link'],
+      limits: ['Each new exam or retest counts as one exam', 'Candidates need a computer with a camera, microphone and a modern browser'],
+      wontWork: ['Private or age-restricted YouTube videos', 'Scanned PDFs without selectable text — upload page photos instead', 'Candidates who block camera access — the session is flagged'],
+    },
+    'coloring-pages': {
+      accepts: ['A topic of 2–200 characters, in any language', 'Printable black-and-white A4 pages'],
+      limits: ['1 free page, then credit packs; credits never expire', 'Up to 20 pages per hour, one drawing at a time'],
+      wontWork: ['18+ content, hate, violence, weapons or drugs', 'Real people or brand and cartoon characters', 'Coloured pictures — the tool draws line art only'],
+    },
+    'trainer-live-training': {
+      accepts: ["Title 3–200 characters, description 20–2,000 characters", "Cover image: JPG, PNG or WebP, up to 10 MB", "Meeting link (Zoom, Google Meet, Teams), https only", "Promo video as a link: YouTube, Vimeo or .mp4", "Seats from 1 to 10,000, price in GEL (0 = free)"],
+      limits: ["Appears on the site only after an admin approves it", "After approval you can change only the date, time, schedule, link and seats", "An AI mentor is added automatically and answers each student in their site language"],
+      wontWork: ["Uploading a video file as the promo — paste a YouTube or Vimeo link", "Private or expiring meeting links students cannot open", "Changing the title, description or price after approval — contact an admin"],
+    },
+    'trainer-course-video': {
+      accepts: ["Lesson video: MP4 (H.264) recommended, MOV and WebM also work", "Up to 2 GB per video", "Cover and banner image: JPG, PNG or WebP, up to 10 MB"],
+      limits: ["The course appears on the site after an admin reviews and approves it", "Every course gets an AI assistant that helps students in their own language", "Large videos take a few minutes to upload and process"],
+      wontWork: ["Files over 2 GB — split them into several lessons", "DRM-protected videos or videos you do not own the rights to", "A private YouTube link as the lesson video"],
+    },
+  },
+};
+
+export default en;

@@ -112,6 +112,8 @@ const courseTutorSchema = z.object({
     .max(30)
     .optional()
     .default([]),
+  // Student's site locale — the tutor answers in it (all 9 site languages).
+  locale: z.enum(DESIGN_MENTOR_LOCALES).optional(),
 });
 
 // Admin-only — used by the "✨ Auto-Translate to English" button in
@@ -300,7 +302,7 @@ router.post('/course-tutor', authenticate, courseTutorRateLimit, async (req: Req
 
   const result = courseTutorSchema.safeParse(req.body);
   if (!result.success) return res.status(400).json({ errors: result.error.errors });
-  const { courseId, lessonId, userMessage, chatHistory } = result.data;
+  const { courseId, lessonId, userMessage, chatHistory, locale } = result.data;
 
   const lesson = await prisma.lesson.findUnique({
     where: { id: lessonId },
@@ -324,6 +326,7 @@ router.post('/course-tutor', authenticate, courseTutorRateLimit, async (req: Req
       resources: lesson.resources,
       history: chatHistory,
       message: userMessage,
+      locale,
     });
     res.json({ reply });
   } catch (err) {

@@ -64,7 +64,7 @@ export class SqlSandboxSession {
     const insertMatch = /^INSERT\s+INTO\s+(\w+)\s*\(([^)]+)\)\s*VALUES\s*\(([^)]+)\)$/i.exec(query);
     if (insertMatch) {
       const tableName = insertMatch[1].toLowerCase() as keyof SampleTables;
-      if (!this.tables[tableName]) {
+      if (!Object.prototype.hasOwnProperty.call(this.tables, tableName)) {
         return { columns: [], rows: [], message: '', error: `Table "${tableName}" does not exist.` };
       }
       const cols = insertMatch[2].split(',').map((c) => c.trim());
@@ -105,15 +105,15 @@ export class SqlSandboxSession {
     const orderDir = (selectMatch[5]?.toUpperCase() || 'ASC') as 'ASC' | 'DESC';
     const limitNum = selectMatch[6] ? Number(selectMatch[6]) : undefined;
 
-    const sourceRows = this.tables[tableName];
-    if (!sourceRows) {
+    if (!Object.prototype.hasOwnProperty.call(this.tables, tableName)) {
       return { columns: [], rows: [], message: '', error: `Unknown table: "${tableName}"` };
     }
+    const sourceRows = this.tables[tableName];
 
     let filtered = [...sourceRows];
 
     if (whereClause) {
-      const condMatch = /^(\w+)\s*(=|!=|>|<|>=|<=)\s*(.+)$/.exec(whereClause);
+      const condMatch = /^(\w+)\s*(>=|<=|!=|=|>|<)\s*(.+)$/.exec(whereClause);
       if (!condMatch) {
         return { columns: [], rows: [], message: '', error: `Invalid WHERE clause: "${whereClause}"` };
       }
@@ -192,7 +192,7 @@ export class SqlSandboxSession {
     return {
       columns: targetCols,
       rows: projected,
-      message: `${projected.length} row(s) returned from${tableName}.`,
+      message: `${projected.length} row(s) returned from ${tableName}.`,
     };
   }
 }

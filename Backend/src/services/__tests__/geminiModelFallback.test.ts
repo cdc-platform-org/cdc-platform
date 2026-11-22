@@ -14,7 +14,7 @@ jest.mock('../account/auditLogService', () => ({ logAdminAction: jest.fn() }));
 jest.mock('../account/systemJunkCleanupService', () => ({ purgeSystemJunk: jest.fn() }));
 jest.mock('@sentry/node', () => ({ captureException: jest.fn() }));
 
-import { callTextModel } from '../ai/aiAgentService';
+import { callTextModel, callTextModelPlain } from '../ai/aiAgentService';
 import { generateAgentReply } from '../ai/businessAiChatService';
 import { clearCourseTutorCache, generateTutorReply } from '../learning/courseTutorService';
 import { generateExamQuestions } from '../exams/examProctoringService';
@@ -27,6 +27,7 @@ const payload = {
 const success = { response: { text: () => JSON.stringify(payload) } };
 const callers: [string, () => Promise<unknown>][] = [
   ['AI agent', () => callTextModel('test', 0.1)],
+  ['media transcription', () => callTextModelPlain('Transcribe this audio.', 0.1, { fileUri: 'https://generativelanguage.googleapis.com/v1beta/files/test-audio', mimeType: 'audio/mp3' })],
   ['business chat', () => generateAgentReply({ systemPrompt: 'Help', knowledgeContext: '', history: [], message: 'test' })],
   ['course tutor', () => generateTutorReply({ lessonId: 'test', courseTitle: 'Test', courseDescription: '', sectionTitle: 'Section', lessonTitle: 'Lesson', assignmentPrompt: null, resources: [], history: [], message: 'test' })],
   ['exam proctoring', () => generateExamQuestions({ topic: 'Test', mcqCount: 1 })],
@@ -43,17 +44,17 @@ beforeEach(() => {
 afterEach(() => { jest.clearAllTimers(); jest.useRealTimers(); jest.restoreAllMocks(); });
 
 describe.each(callers)('%s model selection', (_name, call) => {
-  test('uses gemini-2.0-flash on success', async () => {
+  test('uses the current pinned Flash model on success', async () => {
     mockGenerateContent.mockResolvedValue(success);
     await call();
-    expect(mockGetGenerativeModel.mock.calls.map((args: unknown[]) => (args[0] as { model: string }).model)).toEqual(['gemini-2.0-flash']);
+    expect(mockGetGenerativeModel.mock.calls.map((args: unknown[]) => (args[0] as { model: string }).model)).toEqual(['gemini-3.5-flash']);
   });
 
   test.each([429, 503])('falls back immediately on HTTP %s, including status-only SDK errors', async (status) => {
     mockGenerateContent.mockRejectedValueOnce(Object.assign(new Error('Provider rejected request'), { status })).mockResolvedValue(success);
     const result = await call();
-    expect(mockGetGenerativeModel.mock.calls.map((args: unknown[]) => (args[0] as { model: string }).model)).toEqual(['gemini-2.0-flash', 'gemini-1.5-flash']);
-    if (_name === 'health diagnostic') expect(result).toMatchObject({ ok: true, message: expect.stringContaining('gemini-1.5-flash') });
+    expect(mockGetGenerativeModel.mock.calls.map((args: unknown[]) => (args[0] as { model: string }).model)).toEqual(['gemini-3.5-flash', 'gemini-3.5-flash-lite']);
+    if (_name === 'health diagnostic') expect(result).toMatchObject({ ok: true, message: expect.stringContaining('gemini-3.5-flash-lite') });
   });
 });
 

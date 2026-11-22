@@ -21,6 +21,8 @@ import { authenticate, requireApproved, requireCurrentEducatorSession } from '..
 import { rateLimit } from '../middleware/rateLimit';
 import { multerErrorHandler } from '../middleware/productUploads';
 import { EDUCATOR_VIP_PRICE_GEL } from '../services/educator/educatorVipService';
+import { saveTeacherMaterialSafe } from '../services/educator/teacherMaterialService';
+import { educatorLanguageSchema } from '../services/educator/educatorLanguage';
 import { requireDigitalToolAccess, resolveDigitalToolAccess, lockedCode } from '../services/marketplace/digitalToolAccessService';
 import { startAiToolTrial, AiToolTrialError } from '../services/marketplace/aiToolTrialService';
 import { getEducatorUsage, hasReachedGenerationLimit, hasReachedGradingLimit, recordEducatorGeneration } from '../services/educator/educatorUsageService';
@@ -142,7 +144,7 @@ const generateTestSchema = z.object({
     .pipe(z.array(z.enum(['MULTIPLE_CHOICE', 'OPEN', 'MATCHING'])).min(1)),
   difficulty: z.enum(['EASY', 'MEDIUM', 'HARD', 'MIXED']),
   questionCount: z.coerce.number().int().min(1).max(30),
-  language: z.enum(['ka', 'en']),
+  language: educatorLanguageSchema,
   sourceText: z.string().max(12000).optional(),
 });
 
@@ -167,7 +169,8 @@ router.post(
         sourceFile: req.file ? { mimeType: req.file.mimetype, data: req.file.buffer.toString('base64') } : undefined,
       });
       await recordEducatorGeneration(req.user!.id, 'TEST_GENERATOR');
-      res.json({ data: result });
+      const materialId = await saveTeacherMaterialSafe(req.user!.id, { type: 'TEST', title: `${parsed.data.subject} — ${parsed.data.topic}`, subject: parsed.data.subject, grade: parsed.data.grade, body: `${result.testSheet}\n\n---\n\n${result.answerKey}`, content: { input: parsed.data, output: result } });
+      res.json({ data: result, materialId });
     } catch (err) {
       handleAiError(err, res);
     }
@@ -222,7 +225,7 @@ const generateRubricSchema = z.object({
   assessmentType: z.enum(['FORMATIVE', 'SUMMATIVE', 'DIAGNOSTIC', 'PROJECT']),
   skillOrTopic: z.string().min(1).max(500),
   scoringScale: z.string().min(1).max(200),
-  language: z.enum(['ka', 'en']),
+  language: educatorLanguageSchema,
 });
 
 router.post('/generate-rubric', generateRateLimit, requireCurrentEducatorSession, requireEducatorGeneration, async (req: Request, res: Response) => {
@@ -237,7 +240,8 @@ router.post('/generate-rubric', generateRateLimit, requireCurrentEducatorSession
   try {
     const result = await generateRubric(parsed.data);
     await recordEducatorGeneration(req.user!.id, 'RUBRIC');
-    res.json({ data: result });
+    const materialId = await saveTeacherMaterialSafe(req.user!.id, { type: 'RUBRIC', title: `${parsed.data.subject} — ${parsed.data.skillOrTopic}`, subject: parsed.data.subject, grade: parsed.data.grade, body: result.rubric, content: { input: parsed.data, output: result } });
+    res.json({ data: result, materialId });
   } catch (err) {
     handleAiError(err, res);
   }
@@ -263,7 +267,7 @@ const gradeHomeworkSchema = z.object({
   assignmentPrompt: z.string().min(1).max(4000),
   studentWorkText: z.string().max(20000).optional(),
   gradingScale: z.string().min(1).max(100),
-  language: z.enum(['ka', 'en']),
+  language: educatorLanguageSchema,
 });
 
 router.post(
@@ -293,7 +297,8 @@ router.post(
         language: parsed.data.language,
       });
       await recordEducatorGeneration(req.user!.id, 'GRADING');
-      res.json({ data: result });
+      const materialId = await saveTeacherMaterialSafe(req.user!.id, { type: 'GRADING', title: parsed.data.assignmentPrompt.slice(0, 120), subject: undefined, grade: undefined, body: `${result.score}\n\n${result.errorAnalysis}\n\n${result.feedback}`, content: { input: parsed.data, output: result } });
+      res.json({ data: result, materialId });
     } catch (err) {
       handleAiError(err, res);
     }
@@ -307,7 +312,7 @@ const generateDifferentiatedTaskSchema = z.object({
   grade: z.string().min(1).max(50),
   topic: z.string().min(1).max(500),
   senAdaptations: z.boolean(),
-  language: z.enum(['ka', 'en']),
+  language: educatorLanguageSchema,
 });
 
 router.post('/generate-differentiated-task', generateRateLimit, requireCurrentEducatorSession, requireEducatorGeneration, async (req: Request, res: Response) => {
@@ -322,7 +327,8 @@ router.post('/generate-differentiated-task', generateRateLimit, requireCurrentEd
   try {
     const result = await generateDifferentiatedTask(parsed.data);
     await recordEducatorGeneration(req.user!.id, 'SEN');
-    res.json({ data: result });
+    const materialId = await saveTeacherMaterialSafe(req.user!.id, { type: 'SEN', title: `${parsed.data.subject} — ${parsed.data.topic}`, subject: parsed.data.subject, grade: parsed.data.grade, body: [result.basicLevel, result.standardLevel, result.advancedLevel, result.senAdaptations].filter(Boolean).join('\n\n---\n\n'), content: { input: parsed.data, output: result } });
+    res.json({ data: result, materialId });
   } catch (err) {
     handleAiError(err, res);
   }
@@ -336,7 +342,7 @@ const generateLessonPlanSchema = z.object({
   topic: z.string().min(1).max(500),
   durationMinutes: z.coerce.number().int().min(5).max(180),
   lessonType: z.enum(['STANDARD', 'STEM', 'PROJECT_BASED']),
-  language: z.enum(['ka', 'en']),
+  language: educatorLanguageSchema,
 });
 
 router.post('/generate-lesson-plan', generateRateLimit, requireCurrentEducatorSession, requireEducatorGeneration, async (req: Request, res: Response) => {
@@ -351,7 +357,8 @@ router.post('/generate-lesson-plan', generateRateLimit, requireCurrentEducatorSe
   try {
     const result = await generateLessonPlan(parsed.data);
     await recordEducatorGeneration(req.user!.id, 'LESSON_PLAN');
-    res.json({ data: result });
+    const materialId = await saveTeacherMaterialSafe(req.user!.id, { type: 'LESSON_PLAN', title: `${parsed.data.subject} — ${parsed.data.topic}`, subject: parsed.data.subject, grade: parsed.data.grade, body: result.lessonPlan, content: { input: parsed.data, output: result } });
+    res.json({ data: result, materialId });
   } catch (err) {
     handleAiError(err, res);
   }
@@ -364,7 +371,7 @@ const generateBureaucracyDocSchema = z.object({
   subject: z.string().min(1).max(200),
   grade: z.string().min(1).max(50),
   keyPoints: z.string().min(1).max(4000),
-  language: z.enum(['ka', 'en']),
+  language: educatorLanguageSchema,
 });
 
 router.post('/generate-bureaucracy-doc', generateRateLimit, requireCurrentEducatorSession, requireEducatorGeneration, async (req: Request, res: Response) => {
@@ -379,7 +386,8 @@ router.post('/generate-bureaucracy-doc', generateRateLimit, requireCurrentEducat
   try {
     const result = await generateBureaucracyDoc(parsed.data);
     await recordEducatorGeneration(req.user!.id, 'BUREAUCRACY');
-    res.json({ data: result });
+    const materialId = await saveTeacherMaterialSafe(req.user!.id, { type: 'BUREAUCRACY', title: `${parsed.data.subject} — ${parsed.data.documentType}`, subject: parsed.data.subject, grade: parsed.data.grade, body: result.document, content: { input: parsed.data, output: result } });
+    res.json({ data: result, materialId });
   } catch (err) {
     handleAiError(err, res);
   }
@@ -392,7 +400,7 @@ const generateParentLetterSchema = z.object({
   grade: z.string().min(1).max(50),
   letterPurpose: z.enum(['PRAISE', 'ACADEMIC_IMPROVEMENT', 'BEHAVIORAL_NOTE', 'ATTENDANCE']),
   teacherNotes: z.string().min(1).max(4000),
-  language: z.enum(['ka', 'en']),
+  language: educatorLanguageSchema,
 });
 
 router.post('/generate-parent-letter', generateRateLimit, requireCurrentEducatorSession, requireEducatorGeneration, async (req: Request, res: Response) => {
@@ -407,7 +415,8 @@ router.post('/generate-parent-letter', generateRateLimit, requireCurrentEducator
   try {
     const result = await generateParentLetter(parsed.data);
     await recordEducatorGeneration(req.user!.id, 'PARENT_REPORT');
-    res.json({ data: result });
+    const materialId = await saveTeacherMaterialSafe(req.user!.id, { type: 'PARENT_LETTER', title: `${parsed.data.studentName} — ${parsed.data.letterPurpose}`, subject: undefined, grade: parsed.data.grade, body: result.letter, content: { input: parsed.data, output: result } });
+    res.json({ data: result, materialId });
   } catch (err) {
     handleAiError(err, res);
   }

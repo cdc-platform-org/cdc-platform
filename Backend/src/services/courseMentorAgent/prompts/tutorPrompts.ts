@@ -120,7 +120,7 @@ MODEL ANSWER: ${input.modelAnswer}
 RUBRIC: ${input.rubric.join(' | ')}
 
 <answer>
-${input.answer.slice(0, 12000)}
+${input.answer.slice(0, 24000)}
 </answer>
 
 Score 0-100 against the rubric (partial credit allowed; correct alternative solutions or wordings are fine).

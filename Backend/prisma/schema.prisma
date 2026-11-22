@@ -468,6 +468,10 @@ model User {
   // Self-service password reset (POST /api/auth/forgot-password + /reset-password).
   passwordResetToken            String?                 @unique
   passwordResetTokenExpires     DateTime?
+  // Every login token issued before this moment is rejected (services/account/
+  // sessionRevocation.ts) — set when the password changes or is reset, so a
+  // stolen 7-day JWT does not outlive the password it was obtained with.
+  sessionsRevokedAt             DateTime?
   // Set for accounts created (or later linked) via Google/GitHub/Facebook
   // Sign-In. Such accounts get a random unusable password hash — there is
   // no password-based login path for them unless they later set one (see
@@ -796,6 +800,7 @@ model User {
   projectsCreated               Project[]
   billingSubscriptions          BillingSubscription[]
   educatorGenerations           EducatorGeneration[]
+  teacherMaterials              TeacherMaterial[]
   mentorCourses                 MentorCourse[]
   mentorEnrollments             MentorEnrollment[]
   teacherQuizzes                TeacherQuiz[]
@@ -1213,6 +1218,24 @@ enum LiveTrainingPriceType {
   TOTAL
 }
 
+// A multi-session live training vs a one-off hands-on workshop. Purely a
+// label (cards, trainer dashboard, admin list) — both share every other
+// LiveTraining mechanic (classroom, enrollment, IAKO mentor).
+enum LiveTrainingFormat {
+  TRAINING
+  WORKSHOP
+}
+
+// Moderation state for a live training a TRAINER proposed from their own
+// dashboard (routes/trainerLiveTrainings.ts). Null = admin-authored, which
+// skips review entirely (same split as Course.instructorId null vs set).
+enum LiveTrainingReviewStatus {
+  PENDING_REVIEW
+  NEEDS_REVISION
+  APPROVED
+  REJECTED
+}
+
 // Mentor Course QA Approval System — see Course.status/instructorId and
 // routes/instructorCourses.ts, routes/adminCourseModeration.ts.
 //   DRAFT           - being authored by the instructor, not yet submitted.
@@ -1555,6 +1578,14 @@ model LiveTraining {
   // session that originated the course.
   convertedToCourseId String?               @unique
   convertedToCourse   Course?               @relation(fields: [convertedToCourseId], references: [id])
+  format              LiveTrainingFormat    @default(TRAINING)
+  // Set when a trainer created this training themselves (their User id —
+  // plain column, the trainer link that matters for access is the
+  // LiveTrainingTrainerAssignment row created alongside it).
+  createdByUserId     String?
+  reviewStatus        LiveTrainingReviewStatus?
+  // Admin's note back to the trainer on NEEDS_REVISION / REJECTED.
+  reviewNote          String?
   createdAt           DateTime              @default(now())
   updatedAt           DateTime              @updatedAt
 
@@ -1578,6 +1609,8 @@ model LiveTraining {
   examSessions          ExamSession[]
 
   @@index([published])
+  @@index([createdByUserId])
+  @@index([reviewStatus])
   @@map("live_trainings")
 }
 
@@ -2603,6 +2636,11 @@ model IakoAssistantProfile {
   defaultScreenshotLimit          Int?     @default(30)
   defaultMaxScreenshotsPerMessage Int      @default(3)
   defaultAccessDays               Int?     @default(10)
+  // True for the per-training mentor auto-created by
+  // services/iako/autoTrainingMentorService.ts: uses a subject-neutral
+  // answering pattern instead of the full-stack-developer one, because a
+  // trainer-run training can be about any subject (design, English, ...).
+  generalMentor                   Boolean  @default(false)
   createdById                     String
   createdBy                       User     @relation("IakoProfilesCreated", fields: [createdById], references: [id])
   createdAt                       DateTime @default(now())
@@ -5702,6 +5740,36 @@ enum EducatorGenerationType {
   LESSON_PLAN
   BUREAUCRACY
   PARENT_REPORT
+  // Country-aware essay / writing assignment (routes/educatorHubEssays.ts);
+  // counts toward the same "generations" budget.
+  ESSAY_ASSIGNMENT
+  // Educator Hub tools added 2026-11 (routes/educatorHubTools.ts).
+  COMPLEX_TASK
+  YEAR_PLAN
+  WORKSHEET
+  JOURNAL_COMMENT
+}
+
+// "My materials": every Educator Hub result a teacher generates is saved
+// here (routes/educatorHubMaterials.ts) so it can be reopened, edited,
+// duplicated, exported or deleted. `content` holds the module's input and
+// output as JSON; `body` is the Markdown shown and exported.
+model TeacherMaterial {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  subject   String?
+  grade     String?
+  body      String
+  content   Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([userId, type])
+  @@map("teacher_materials")
 }
 
 // Who the quiz result is actually for — a parent can take it on behalf of

@@ -41,7 +41,7 @@ router.post('/', async (req: Request, res: Response) => {
   const result = createTrainerSchema.safeParse(req.body);
   if (!result.success) return res.status(400).json({ errors: result.error.errors });
 
-  const user = await prisma.user.findUnique({ where: { id: result.data.userId }, select: { id: true, name: true, email: true } });
+  const user = await prisma.user.findUnique({ where: { id: result.data.userId }, select: { id: true, name: true, email: true, role: true } });
   if (!user) return res.status(404).json({ message: 'No user found with that id.' });
 
   const existing = await prisma.trainerProfile.findUnique({ where: { userId: user.id } });
@@ -51,6 +51,14 @@ router.post('/', async (req: Request, res: Response) => {
     ? await prisma.trainerProfile.update({ where: { id: existing.id }, data: { active: true }, include: { user: { select: { id: true, name: true, email: true } } } })
     : await prisma.trainerProfile.create({ data: { userId: user.id }, include: { user: { select: { id: true, name: true, email: true } } } });
 
+  // Same single trainer/mentor status as the Role dropdown (see
+  // admin.ts's syncTrainerProfileWithRole): a Student enabled here also
+  // gets the Mentor role, so they can upload video courses too. Client
+  // and SuperAdmin accounts keep their role.
+  if (user.role === 'Student') {
+    await prisma.user.update({ where: { id: user.id }, data: { role: 'Mentor' } });
+    await logAdminAction({ action: 'user.role_change', targetType: 'User', targetId: user.id, performedById: req.user!.id, metadata: { from: 'Student', to: 'Mentor', via: 'trainer.enable' } });
+  }
   await logAdminAction({ action: 'trainer.profile.enabled', targetType: 'TrainerProfile', targetId: profile.id, performedById: req.user!.id, metadata: { userId: user.id } });
   res.status(201).json({ data: profile });
 });

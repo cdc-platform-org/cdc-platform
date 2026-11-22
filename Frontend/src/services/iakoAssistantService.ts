@@ -1,4 +1,5 @@
 import apiClient from './apiClient';
+import { currentSiteLocale } from '../utils/locale';
 
 export interface IakoProfile {
   id: string;
@@ -137,6 +138,9 @@ export async function askIako(resource: IakoResource, message: string, idempoten
   form.append('message', message);
   form.append('idempotencyKey', idempotencyKey);
   if (guideContext) form.append('guideContext', JSON.stringify(guideContext));
+  // The mentor answers in the student's site language.
+  const locale = currentSiteLocale();
+  if (locale) form.append('locale', locale);
   (images ?? []).forEach((image) => form.append('images', image));
   return (await apiClient.post(`${resourcePath(resource)}/chat`, form, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 90000 })).data.data;
 }

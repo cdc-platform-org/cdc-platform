@@ -22,6 +22,15 @@ async function ownerChatAccess(businessId: string): Promise<'INCLUDED' | 'TRIAL'
 
 const router = Router();
 
+// Older saved settings may contain a trailing slash or a URL path. Compare
+// browser origins consistently with the canonical form used by new settings.
+function allowsOrigin(allowed: string[], origin: string | undefined): boolean {
+  if (!origin || !/^https?:\/\//i.test(origin)) return false;
+  return allowed.some(value => {
+    try { return new URL(value).origin === origin; } catch { return false; }
+  });
+}
+
 // Public, unauthenticated, called directly from third-party sites via
 // widget.js — this is the whole reason allowedOrigins/CORS validation and
 // rate limiting exist below; there's no logged-in user to hold accountable.
@@ -69,7 +78,7 @@ router.get('/agents/:agentId/config', async (req: Request, res: Response) => {
   if (!agent) return res.status(404).json({ message: 'Agent not found.' });
 
   const origin = req.headers.origin;
-  if (!origin || !agent.allowedOrigins.includes(origin)) {
+  if (!allowsOrigin(agent.allowedOrigins, origin)) {
     return res.status(403).json({ message: 'This origin is not authorized to use this agent.' });
   }
 
@@ -101,7 +110,7 @@ router.post('/chat', chatRateLimit, async (req: Request, res: Response) => {
   // API; this route enforces its own allow-list against the agent's
   // configured origins instead of trusting the browser alone).
   const origin = req.headers.origin;
-  if (!origin || !agent.allowedOrigins.includes(origin)) {
+  if (!allowsOrigin(agent.allowedOrigins, origin)) {
     return res.status(403).json({ message: 'This origin is not authorized to use this agent.' });
   }
 
@@ -114,9 +123,7 @@ router.post('/chat', chatRateLimit, async (req: Request, res: Response) => {
   // A 3-day-trial chatbot spends one trial message per reply; when they run
   // out it answers like an expired trial (no LLM call, no cost).
   const usesTrial = ownerAccess === 'TRIAL' && !validPaidPeriod && !legacyAgentTrial && agent.status !== 'PAUSED';
-  const trialCharged = usesTrial && await consumeAiToolTrialUnits(agent.businessId, 'chatbot-builder', 1);
-  const trialSpent = usesTrial && !trialCharged;
-  const trialExpired = trialSpent || (ownerAccess === 'NONE' && !validPaidPeriod && !legacyAgentTrial);
+  const trialExpired = ownerAccess === 'NONE' && !validPaidPeriod && !legacyAgentTrial;
   if (agent.status === 'PAUSED' || trialExpired) {
     // No LLM call is made — this is the actual "reject the completion
     // request" enforcement, before any usage/cost is incurred. `reason`
@@ -144,6 +151,28 @@ router.post('/chat', chatRateLimit, async (req: Request, res: Response) => {
       unavailable: true,
       reason: 'MESSAGE_LIMIT_REACHED',
     });
+  }
+
+  // Spend only after all availability checks. A monthly-limit response does
+  // not produce an AI reply and must not consume the owner's trial.
+  const trialCharged = usesTrial && await consumeAiToolTrialUnits(agent.businessId, 'chatbot-builder', 1);
+  if (usesTrial && !trialCharged) return res.json({
+    conversationId: conversationId ?? null,
+    reply: 'This assistant is temporarily unavailable. Please try again later or contact us directly.',
+    unavailable: true,
+    reason: 'TRIAL_EXPIRED',
+  });
+  // Includes database failures before/after the provider call, not just AI
+  // errors. This route doesn't use the authenticated tool-meter middleware.
+  if (trialCharged) {
+    let settled = false;
+    const refund = () => {
+      if (settled) return;
+      settled = true;
+      refundAiToolTrialUnits(agent.businessId, 'chatbot-builder', 1).catch(err => console.error('[chatApi] trial refund failed:', err));
+    };
+    res.once('finish', () => { if (res.statusCode >= 400) refund(); else settled = true; });
+    res.once('close', () => { if (!res.writableFinished) refund(); });
   }
 
   let conversation = conversationId
@@ -185,7 +214,6 @@ router.post('/chat', chatRateLimit, async (req: Request, res: Response) => {
   } catch (err) {
     const errMessage = err instanceof BusinessAiChatError ? err.message : 'Unexpected error generating a reply.';
     console.error('[chatApi] generateAgentReply failed:', errMessage);
-    if (trialCharged) await refundAiToolTrialUnits(agent.businessId, 'chatbot-builder', 1);
     return res.status(502).json({
       conversationId: conversation.id,
       reply: agent.fallbackPhone

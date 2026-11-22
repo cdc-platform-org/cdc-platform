@@ -7,6 +7,7 @@ import SiteHeader from '../../../src/components/layout/SiteHeader';
 import SiteFooter from '../../../src/components/layout/SiteFooter';
 import BackButton from '../../../src/components/common/BackButton';
 import LaunchKitDrawer from '../../../src/components/admin/LaunchKitDrawer';
+import ToolUsageRules from '../../../src/components/tools/ToolUsageRules';
 import {
   getInstructorCourse,
   updateInstructorCourse,
@@ -391,6 +392,8 @@ function InstructorCourseEditorContent({ courseId }: { courseId: string }) {
 
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-2">Curriculum</p>
+          {/* Video/image upload rules for trainers, in the site language (aiToolRules key). */}
+          <ToolUsageRules toolKey="trainer-course-video" variant="compact" className="mb-3" />
           <SectionEditor course={course} onChanged={load} />
         </div>
 

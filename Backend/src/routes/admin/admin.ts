@@ -71,6 +71,13 @@ export async function applyUserRoleChange(params: {
     data: { role: params.newRole },
     omit: { password: true },
   });
+  // One status, both abilities: "Mentor" in the admin Role dropdown is the
+  // trainer/mentor status — it unlocks the Instructor Studio (video courses,
+  // gated on role) AND the trainer workspace (live trainings/workshops,
+  // gated on an active TrainerProfile). Taking the role away switches the
+  // trainer workspace off too; the profile row is kept so re-granting
+  // restores the trainer's existing training assignments.
+  await syncTrainerProfileWithRole(user.id, params.newRole);
   await logAdminAction({
     action: 'user.role_change',
     targetType: 'User',
@@ -79,6 +86,14 @@ export async function applyUserRoleChange(params: {
     metadata: { from: user.role, to: params.newRole },
   });
   return updated;
+}
+
+export async function syncTrainerProfileWithRole(userId: string, role: Role) {
+  if (role === 'Mentor') {
+    await prisma.trainerProfile.upsert({ where: { userId }, create: { userId, active: true }, update: { active: true } });
+  } else if (role !== 'SuperAdmin') {
+    await prisma.trainerProfile.updateMany({ where: { userId, active: true }, data: { active: false } });
+  }
 }
 
 // Generic counterpart to POST /approve and /reject — same two real status

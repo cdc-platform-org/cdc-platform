@@ -7,6 +7,12 @@ export type LiveTrainingPriceType = 'MONTHLY' | 'TOTAL';
 
 export interface LiveTraining {
   id: string;
+  // Trainer-proposed trainings (Backend routes/trainerLiveTrainings.ts);
+  // reviewStatus null = admin-authored, no review.
+  format?: 'TRAINING' | 'WORKSHOP';
+  createdByUserId?: string | null;
+  reviewStatus?: 'PENDING_REVIEW' | 'NEEDS_REVISION' | 'APPROVED' | 'REJECTED' | null;
+  reviewNote?: string | null;
   averageRating?: number | null;
   reviewCount?: number;
   title: string;

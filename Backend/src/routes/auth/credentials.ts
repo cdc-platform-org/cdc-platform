@@ -16,6 +16,7 @@ import {
 } from '../../schemas/authSchemas';
 import { authenticate } from '../../middleware/auth';
 import { sendVerificationEmail, sendPasswordResetEmail } from '../../services/integrations/emailService';
+import { forgetCachedRevocation, revocationUpdate } from '../../services/account/sessionRevocation';
 import {
   loginRateLimit,
   authRateLimit,
@@ -278,10 +279,13 @@ router.post('/reset-password', authRateLimit, async (req, res) => {
   }
 
   const hashed = await bcrypt.hash(result.data.password, 12);
+  // A reset also ends every existing session (services/account/sessionRevocation.ts):
+  // someone who knew the old password must not stay signed in with it.
   await prisma.user.update({
     where: { id: user.id },
-    data: { password: hashed, passwordResetToken: null, passwordResetTokenExpires: null },
+    data: { password: hashed, passwordResetToken: null, passwordResetTokenExpires: null, ...revocationUpdate() },
   });
+  forgetCachedRevocation(user.id);
 
   res.json({ message: 'Password reset successfully. You can now log in with your new password.' });
 });

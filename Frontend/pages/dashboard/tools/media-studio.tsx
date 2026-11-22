@@ -1,3 +1,4 @@
+import ToolUsageRules from '../../../src/components/tools/ToolUsageRules';
 import { useEffect, useMemo, useRef, useState, SyntheticEvent } from 'react';
 import ToolGuideButton from '../../../src/components/tools/ToolGuideButton';
 import { GetServerSideProps } from 'next';
@@ -527,6 +528,7 @@ function MediaStudioContent() {
         <ToolPageHeader icon={Mic} accent="pink" title={t('pageTitle')} subtitle={t('pageSubtitle')} actions={<ToolGuideButton guide="mediaStudio" />} />
         <ToolMediaBanner slug="media-studio" alt={t('pageTitle')} />
 
+        <ToolUsageRules toolKey="media-studio" variant="compact" className="mb-4" />
         <ToolTabs
           tabs={[
             { key: 'tts', label: t('tabTts'), icon: Mic },
@@ -544,8 +546,8 @@ function MediaStudioContent() {
                 {t('ttsVoicesLoading')}
               </p>
             ) : voicesError ? (
-              <p className="text-sm text-amber-600 dark:text-amber-400 flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0" />
+              <p className="text-sm text-amber-600 dark:text-amber-400 flex items-start gap-2 [overflow-wrap:anywhere]">
+                <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
                 {voicesError}
               </p>
             ) : (

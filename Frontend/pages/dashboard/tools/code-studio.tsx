@@ -2,6 +2,7 @@
  * @fileoverview Standalone Code & SQL Simulation Studio page in the user dashboard.
  */
 
+import ToolUsageRules from '../../../src/components/tools/ToolUsageRules';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import ProtectedRoute from '../../../src/components/auth/ProtectedRoute';
@@ -32,6 +33,7 @@ export default function CodeSqlStudioToolPage() {
             </h1>
           </div>
           <StudioWorkspaceGuard studio="code" lang={lang}>
+            <ToolUsageRules toolKey="code-studio" variant="compact" className="mb-4" />
             <CodeSqlStudio lang={lang} />
           </StudioWorkspaceGuard>
         </main>

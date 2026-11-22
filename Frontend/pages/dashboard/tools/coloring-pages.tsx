@@ -1,3 +1,4 @@
+import ToolUsageRules from '../../../src/components/tools/ToolUsageRules';
 import DigitalToolAccessGate from '../../../src/components/tools/DigitalToolAccessGate';
 /**
  * /dashboard/tools/coloring-pages — AI coloring-page generator.
@@ -92,6 +93,7 @@ function ColoringPagesTool() {
       <ToolPageHeader icon={Palette} accent="emerald" title={t.title} subtitle={t.subtitle} chips={chips} />
 
       <section className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-5 md:p-6 shadow-sm">
+        <ToolUsageRules toolKey="coloring-pages" variant="compact" className="mb-4" />
         <label htmlFor="coloring-topic" className="block text-sm font-bold text-slate-800 dark:text-slate-100 mb-2">{t.topicLabel}</label>
         <div className="flex flex-col sm:flex-row gap-3">
           <input
@@ -120,7 +122,7 @@ function ColoringPagesTool() {
               type="button"
               disabled={generating}
               onClick={() => setTopic(ex)}
-              className="rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1 text-xs text-slate-700 dark:text-slate-200 cursor-pointer hover:border-cyan-400"
+              className="inline-flex min-h-[40px] items-center rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2 text-xs text-slate-700 dark:text-slate-200 cursor-pointer hover:border-cyan-400"
             >
               {ex}
             </button>

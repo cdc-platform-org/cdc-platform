@@ -52,6 +52,8 @@ export interface GenerateTutorReplyParams {
   // (routes/ai.ts) caps this before it reaches here.
   history: TutorChatTurn[];
   message: string;
+  // Student's site locale; replies are written in that language.
+  locale?: string;
 }
 
 // Bounds the prompt size for a long tutoring session, same reasoning as
@@ -200,13 +202,25 @@ export function clearCourseTutorCache(): number {
   return size;
 }
 
+const LOCALE_LANGUAGE: Record<string, string> = {
+  ka: 'Georgian', en: 'English', de: 'German', es: 'Spanish', fr: 'French',
+  tr: 'Turkish', uk: 'Ukrainian', az: 'Azerbaijani', hy: 'Armenian',
+};
+
+function languageInstruction(locale?: string): string {
+  const language = locale ? LOCALE_LANGUAGE[locale] : undefined;
+  return language
+    ? `Always reply in ${language} (the student's site language), even when the course material is in another language; keep code and technical terms as they are.`
+    : `Reply in the language the student writes in.`;
+}
+
 export async function generateTutorReply(params: GenerateTutorReplyParams): Promise<string> {
   if (!isCourseTutorConfigured()) {
     throw new CourseTutorError('The AI tutor is not configured (GEMINI_API_KEY/AZURE_OPENAI_* missing).');
   }
 
   const cacheEligible = params.history.length === 0;
-  const key = cacheEligible ? cacheKey(params.lessonId, params.message) : null;
+  const key = cacheEligible ? cacheKey(`${params.lessonId}:${params.locale ?? ''}`, params.message) : null;
   if (key) {
     const cached = getCached(key);
     if (cached) return cached;
@@ -222,9 +236,13 @@ export async function generateTutorReply(params: GenerateTutorReplyParams): Prom
   if (params.resources.length) contextLines.push(`Lesson resources: ${params.resources.join(', ')}`);
 
   const systemInstruction =
-    `You are an expert AI Technical Tutor for the course "${params.courseTitle}". Your focus is to guide the ` +
-    `student through the lesson "${params.lessonTitle}" and its assignments. Answer technical questions, ` +
-    `explain complex concepts simply, provide code examples, and debug code. Be encouraging, clear, and ` +
+    // Subject-neutral on purpose: trainers upload courses on any subject
+    // (design, languages, business...), not only programming.
+    `You are the AI mentor-assistant for the course "${params.courseTitle}" and an expert in its subject. ` +
+    `You support the course's trainer, never replace them. Your focus is to guide the student through the ` +
+    `lesson "${params.lessonTitle}" and its assignments. Answer questions about the subject, explain complex ` +
+    `concepts simply with concrete examples from this field (code examples and debugging when the course is ` +
+    `about programming). ${languageInstruction(params.locale)} Be encouraging, clear, and ` +
     `concise. Guide the student step-by-step rather than giving away direct answers to assignments unless ` +
     `explicitly asked to explain the solution. Stay strictly within the scope of this course's topic — if ` +
     `asked something unrelated, gently redirect the student back to the lesson.\n\n` +

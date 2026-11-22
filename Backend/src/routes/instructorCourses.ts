@@ -22,7 +22,7 @@ import { Router, Request, Response, NextFunction } from 'express';
 import multer from 'multer';
 import path from 'path';
 import { prisma } from '../lib/prisma';
-import { authenticate, requireRole, requireApproved } from '../middleware/auth';
+import { authenticate, requireCurrentRole, requireApproved } from '../middleware/auth';
 import { uploadImage } from '../services/integrations/imageStorage';
 import {
   createBunnyVideo,
@@ -54,7 +54,7 @@ import { sectionCreateSchema, sectionUpdateSchema, lessonCreateSchema, lessonUpd
 // ============================================================
 
 const router = Router();
-router.use(authenticate, requireApproved, requireRole('Mentor'));
+router.use(authenticate, requireApproved, requireCurrentRole('Mentor'));
 
 const EDITABLE_STATUSES = ['DRAFT', 'NEEDS_REVISION'] as const;
 

@@ -37,7 +37,7 @@ export default function AiToolSubscriptionActions({ toolKey, href }: { toolKey: 
   if (error || !entry) return <p role="alert" className="text-xs text-red-600 dark:text-red-400">{t.error} <button type="button" onClick={() => setRetry(v => v + 1)} className="underline">{t.retry}</button></p>;
 
   const target = href || '#';
-  const price = entry.priceMinor != null ? formatGel(copy, entry.priceMinor) : null;
+  const price = entry.model === 'PER_BOOK' && entry.perPageMinor != null ? formatGel(copy, entry.perPageMinor) : entry.priceMinor != null ? formatGel(copy, entry.priceMinor) : null;
   const trialAvailable = !state || state.trial.state === 'AVAILABLE';
   const trialAmount = entry.trial && entry.trial.cap && !TIME_ONLY_TRIAL_TOOLS.has(key) ? copy.units[entry.trial.unit](entry.trial.cap) : '';
   let statusLine: string | null = null;
@@ -49,9 +49,12 @@ export default function AiToolSubscriptionActions({ toolKey, href }: { toolKey: 
     <div className="mt-4 w-full border-t border-cdc-border pt-4">
       {price && (
         <p className="text-lg font-extrabold text-cdc-ink">
-          {entry.model === 'PER_BOOK' || entry.model === 'CREDIT_PACKS' ? `${price} +` : price}{' '}
-          <span className="text-[11px] font-normal text-cdc-muted">{entry.model === 'MONTHLY' && entry.periodDays ? t.perPeriod(entry.periodDays) : entry.model === 'PER_BOOK' ? t.perBookFrom : ''}</span>
+          {entry.model === 'CREDIT_PACKS' ? `${price} +` : price}{' '}
+          <span className="text-[11px] font-normal text-cdc-muted">{entry.model === 'MONTHLY' && entry.periodDays ? t.perPeriod(entry.periodDays) : entry.model === 'PER_BOOK' ? t.perPage : ''}</span>
         </p>
+      )}
+      {entry.model === 'PER_BOOK' && entry.addOns?.length && (
+        <p className="text-[11px] text-cdc-muted">{entry.addOns.map(a => `${a.key === 'narration' ? t.addOnNarration : t.addOnAnimation} +${formatGel(copy, a.priceMinor)}`).join(' · ')}</p>
       )}
       {statusLine && <p className="mt-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">{statusLine}</p>}
       {state?.allowed ? (

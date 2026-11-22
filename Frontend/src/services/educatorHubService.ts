@@ -21,6 +21,9 @@ export interface EducatorHubState {
   educatorVipPaidUntil?: string | null;
   priceGel?: number;
   usage: EducatorUsage | null;
+  // Unified 3-day trial (Backend aiToolTrialService) and why access is locked.
+  trial?: { state: 'AVAILABLE' | 'ACTIVE' | 'EXHAUSTED' | 'EXPIRED' | 'NOT_OFFERED'; used: number; cap: number; remaining: number; endsAt: string | null };
+  lockedReason?: 'TRIAL_LIMIT_REACHED' | 'TRIAL_EXPIRED' | 'TOOL_LOCKED' | null;
 }
 
 export async function getEducatorHubState(): Promise<EducatorHubState> {
@@ -43,7 +46,7 @@ export interface GenerateTestPayload {
   questionTypes: QuestionType[];
   difficulty: Difficulty;
   questionCount: number;
-  language: 'ka' | 'en';
+  language: EducatorLanguage;
   sourceText?: string;
   sourceFile?: File;
 }
@@ -84,7 +87,7 @@ export interface GenerateRubricPayload {
   assessmentType: 'FORMATIVE' | 'SUMMATIVE' | 'DIAGNOSTIC' | 'PROJECT';
   skillOrTopic: string;
   scoringScale: string;
-  language: 'ka' | 'en';
+  language: EducatorLanguage;
 }
 
 export interface GeneratedRubric {
@@ -101,7 +104,7 @@ export interface GradeHomeworkPayload {
   studentWorkText?: string;
   studentWorkImage?: File;
   gradingScale: string;
-  language: 'ka' | 'en';
+  language: EducatorLanguage;
 }
 
 export interface GradedHomework {
@@ -126,7 +129,7 @@ export interface GenerateDifferentiatedTaskPayload {
   grade: string;
   topic: string;
   senAdaptations: boolean;
-  language: 'ka' | 'en';
+  language: EducatorLanguage;
 }
 
 export interface GeneratedDifferentiatedTask {
@@ -149,7 +152,7 @@ export interface GenerateLessonPlanPayload {
   topic: string;
   durationMinutes: number;
   lessonType: LessonType;
-  language: 'ka' | 'en';
+  language: EducatorLanguage;
 }
 
 export interface GeneratedLessonPlan {
@@ -168,7 +171,7 @@ export interface GenerateBureaucracyDocPayload {
   subject: string;
   grade: string;
   keyPoints: string;
-  language: 'ka' | 'en';
+  language: EducatorLanguage;
 }
 
 export interface GeneratedBureaucracyDoc {
@@ -187,7 +190,7 @@ export interface GenerateParentLetterPayload {
   grade: string;
   letterPurpose: ParentLetterPurpose;
   teacherNotes: string;
-  language: 'ka' | 'en';
+  language: EducatorLanguage;
 }
 
 export interface GeneratedParentLetter {
@@ -197,6 +200,13 @@ export interface GeneratedParentLetter {
 export async function generateParentLetter(payload: GenerateParentLetterPayload): Promise<GeneratedParentLetter> {
   const response = await apiClient.post<{ data: GeneratedParentLetter }>('/educator-hub/generate-parent-letter', payload, { timeout: 90 * 1000 });
   return response.data.data;
+}
+
+// Output language of every generation: any of the 9 site locales.
+export const EDUCATOR_LANGUAGES = ['ka', 'en', 'az', 'de', 'es', 'fr', 'hy', 'tr', 'uk'] as const;
+export type EducatorLanguage = (typeof EDUCATOR_LANGUAGES)[number];
+export function educatorLanguageFor(locale: string | undefined): EducatorLanguage {
+  return (EDUCATOR_LANGUAGES as readonly string[]).includes(locale ?? '') ? (locale as EducatorLanguage) : 'en';
 }
 
 // ---- Sharing a generated test as a no-login student quiz ----

@@ -35,8 +35,10 @@ export interface AiToolsUi {
   payDiscounted: (amount: string) => string;
   redirecting: string;
   noAutoRenew: string;
-  perBookFrom: string;
-  bookRange: (min: string, max: string) => string;
+  /** "/ page" after the per-page price of the children's book. */
+  perPage: string;
+  addOnNarration: string;
+  addOnAnimation: string;
   createBook: string;
   bookNote: string;
   packsTitle: string;

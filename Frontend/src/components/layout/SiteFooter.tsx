@@ -213,10 +213,12 @@ const STRINGS = {
 // inspiration) built on the cdc-* tokens from tailwind.config.js, so the
 // same markup serves dark mode. Content and the Bank of Georgia merchant
 // compliance blocks (payment badges, legal entity, ID code) are unchanged.
+// Phones: 44px tap height and wrapping, since long Georgian words such as
+// "კონფიდენციალურობის" are wider than a 320px two-column footer cell.
 const navLink =
-  'inline-block py-1.5 sm:py-0 text-cdc-muted hover:text-cdc-primary-ink transition-colors duration-150 no-underline';
+  'inline-flex items-center min-h-[44px] sm:min-h-0 max-w-full [overflow-wrap:anywhere] py-1 sm:py-0 text-cdc-muted hover:text-cdc-primary-ink transition-colors duration-150 no-underline';
 const headingClass = 'text-sm font-bold text-cdc-ink mb-4';
-const listClass = 'space-y-1 sm:space-y-2.5 text-sm';
+const listClass = 'space-y-0 sm:space-y-2.5 text-sm';
 
 export default function SiteFooter() {
   const router = useRouter();

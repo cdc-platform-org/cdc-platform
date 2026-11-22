@@ -1,4 +1,5 @@
 import apiClient from './apiClient';
+import { setCookie } from '../utils/cookies';
 import {
   AuthResponse,
   LoginPayload,
@@ -93,8 +94,16 @@ export async function updateProfile(payload: UpdateProfilePayload): Promise<User
   return response.data.user;
 }
 
-export async function changePassword(payload: ChangePasswordPayload): Promise<{ message: string }> {
+export async function changePassword(payload: ChangePasswordPayload): Promise<{ message: string; token?: string }> {
   const response = await apiClient.put('/auth/me/password', payload);
+  // A password change signs out every other session (Backend
+  // services/account/sessionRevocation.ts) and hands THIS one a fresh token —
+  // keep it (same storage as useAuth's login), or the next request would 401.
+  const token = response.data?.token;
+  if (typeof token === 'string') {
+    localStorage.setItem('cdc_access_token', token);
+    setCookie('token', token, 7);
+  }
   return response.data;
 }
 

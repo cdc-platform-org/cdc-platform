@@ -32,6 +32,7 @@ import { ORGANIZATION_SCHEMA, buildSoftwareApplicationSchema, buildWebSiteSchema
 import SmartReader from '@/src/components/tools/SmartReader';
 import HomeOverlays from '../src/components/home/HomeOverlays';
 import SaleCountdownBar from '../src/components/courses/SaleCountdownBar';
+import CareerPathSection from '../src/components/home/CareerPathSection';
 import HeroSection from '../src/components/home/HeroSection';
 import AboutBentoSection from '../src/components/home/AboutBentoSection';
 import GalleryPreviewSection from '../src/components/home/GalleryPreviewSection';
@@ -473,6 +474,8 @@ export default function Home() {
       <SaleCountdownBar courses={courses} lang={contentLang} />
 
       <HeroSection courses={courses} coursesLoading={coursesLoading} t={t} cms={cms} translate={translate} promoVideo={promoVideo} setShowPromoVideo={setShowPromoVideo} />
+
+      <CareerPathSection />
 
       <AboutBentoSection t={t} darkMode={darkMode} cms={cms} translate={translate} />
 

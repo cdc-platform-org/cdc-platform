@@ -42,6 +42,9 @@ export default function LiveTrainingList({
                         {!t.published && (
                           <span className="text-[10px] font-bold uppercase tracking-wider text-amber-600 bg-amber-50 px-2 py-0.5 rounded">დრაფტი</span>
                         )}
+                        {t.reviewStatus && (
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-700 bg-cyan-50 px-2 py-0.5 rounded">{at('Proposed by a trainer')}</span>
+                        )}
                         {t.isFull && (
                           <span className="text-[10px] font-bold uppercase tracking-wider text-red-600 bg-red-50 px-2 py-0.5 rounded">სავსეა</span>
                         )}

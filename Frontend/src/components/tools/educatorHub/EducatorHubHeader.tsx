@@ -66,7 +66,9 @@ export default function EducatorHubHeader({
           {!stateLoading && !stateError && !hasAccess && (
             <div className="mt-5 rounded-2xl border border-amber-300 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 p-5">
               <h3 className="text-sm font-black text-amber-800 dark:text-amber-300 mb-1">{t('vipRequiredTitle')}</h3>
-              <p className="text-xs text-amber-700 dark:text-amber-400 mb-3">{t('vipRequiredDesc')}</p>
+              <p className="text-xs text-amber-700 dark:text-amber-400 mb-3">
+                {hubState?.lockedReason === 'TRIAL_LIMIT_REACHED' ? t('errTrialLimit') : hubState?.lockedReason === 'TRIAL_EXPIRED' ? t('errTrialExpired') : t('vipRequiredDesc')}
+              </p>
               {hubState?.trialAvailable ? (
                 <button
                   type="button"
@@ -96,7 +98,7 @@ export default function EducatorHubHeader({
           {hasAccess && hubState && !hubState.isVipActive && hubState.trialActive && (
             <details className="mt-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4">
               <summary className="cursor-pointer text-sm font-bold text-slate-800 dark:text-slate-100">
-                {lang === 'ka' ? 'VIP-ის შეძენა საცდელის დასრულებამდე' : 'Get VIP before your trial ends'}
+                {t('vipBuyBeforeTrialEnds')}
               </summary>
               <div className="mt-3 max-w-sm">
                 <AiToolCheckoutCard lang={lang} priceGel={hubState.priceGel ?? 50} promoTargetId="educator-hub" checkout={(code) => checkoutEducatorVip(lang, code)} onActivated={refreshState} compact />
@@ -106,13 +108,17 @@ export default function EducatorHubHeader({
 
           {hubState?.isVipActive && hubState.educatorVipPaidUntil && (
             <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">
-              {lang === 'ka' ? 'VIP აქტიურია ' : 'VIP active until '}
-              {new Date(hubState.educatorVipPaidUntil).toLocaleDateString(lang === 'ka' ? 'ka-GE' : 'en-GB')}
-              {lang === 'ka' ? '-მდე.' : '.'}
+              {t('vipActiveUntil', { date: new Date(hubState.educatorVipPaidUntil).toLocaleDateString(lang === 'ka' ? 'ka-GE' : 'en-GB') })}
             </p>
           )}
 
-          {hasAccess && usage && (
+          {/* On the 3-day trial the real limit is the trial cap (15), not the
+              paid plan's monthly 300 / 50 — show the one that will stop them. */}
+          {hasAccess && hubState?.trial?.state === 'ACTIVE' && !hubState.isVipActive ? (
+            <div className="mt-5 flex flex-wrap gap-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4">
+              <UsageMeter label={t('usageMeterTrialLabel')} used={hubState.trial.used} limit={hubState.trial.cap} />
+            </div>
+          ) : hasAccess && usage && (
             <div className="mt-5 flex flex-wrap gap-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4">
               <UsageMeter label={t('usageMeterGenerationsLabel')} used={usage.generationsUsed} limit={usage.generationsLimit} />
               <UsageMeter label={t('usageMeterGradingsLabel')} used={usage.gradingsUsed} limit={usage.gradingsLimit} />

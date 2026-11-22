@@ -1,6 +1,7 @@
+import ToolUsageRules from '../tools/ToolUsageRules';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Lock, Clock, FileText, TrendingUp, MessageCircle } from 'lucide-react';
+import { Lock, Clock, FileText, TrendingUp, MessageCircle, Loader2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { getAiAgentsSuiteState, aiTrialDaysRemaining, generateWithAiAgent, AiAgentSuiteTool } from '../../services/aiAgentsSuiteService';
 import { SupportedLocale } from '../../utils/locale';
@@ -29,6 +30,8 @@ const dictBase = {
     locked: 'ხელმისაწვდომია აქტიური საცდელი/გამოწერით',
     error: 'დაფიქსირდა შეცდომა. სცადეთ თავიდან.',
     learnMore: 'გაიგეთ მეტი',
+    checking: 'წვდომა მოწმდება…',
+    retry: 'ხელახლა ცდა',
   },
   en: {
     title: 'Business AI Agents',
@@ -53,6 +56,8 @@ const dictBase = {
     locked: 'Available with an active trial/subscription',
     error: 'Something went wrong. Please try again.',
     learnMore: 'Learn more',
+    checking: 'Checking access…',
+    retry: 'Retry',
   },
 };
 
@@ -89,7 +94,7 @@ function AiToolCard({
   const [error, setError] = useState<string | null>(null);
 
   const handleGenerate = async () => {
-    if (!prompt.trim() || locked) return;
+    if (prompt.trim().length < 3 || locked) return;
     setLoading(true);
     setError(null);
     try {
@@ -104,16 +109,18 @@ function AiToolCard({
     }
   };
 
+  // Theme tokens: the old white/5 glass card + text-white title was written
+  // for a dark page, so in light mode the title was white on white.
   return (
-    <div className="rounded-2xl border border-white/10 backdrop-blur-md bg-white/5 shadow-[0_8px_32px_rgba(0,0,0,0.12)] p-6 hover:border-purple-500/40 transition-all flex flex-col">
+    <div className="min-w-0 rounded-2xl border border-cdc-border bg-cdc-surface shadow-card p-4 sm:p-6 hover:border-purple-500/40 transition-all flex flex-col">
       <div className="flex items-center gap-3 mb-3">
         <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-purple-500 via-pink-500 to-cyan-500 flex items-center justify-center shrink-0 shadow-[0_4px_12px_rgba(168,85,247,0.3)]">
           <Icon className="w-5 h-5 text-white" />
         </div>
-        <h3 className="text-sm font-extrabold tracking-wide text-white">{t.assistantTitle}</h3>
+        <h3 className="text-sm font-extrabold tracking-wide text-cdc-ink">{title}</h3>
       </div>
-      <p className="text-xs text-slate-400 mb-4">
-        {t.assistantDesc}
+      <p className="text-xs text-cdc-muted mb-4">
+        {description}
       </p>
 
       {locked ? (
@@ -124,24 +131,26 @@ function AiToolCard({
       ) : (
         <>
           <textarea
+            aria-label={title}
+            maxLength={2000}
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
             placeholder={placeholder}
             rows={3}
-            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/60 px-3.5 py-2.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-purple-500/60 mb-3"
+            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950/60 px-3.5 py-2.5 text-base sm:text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-purple-500/60 mb-3"
           />
           {error && <p className="text-[11px] text-rose-600 dark:text-rose-400 mb-2">{error}</p>}
           <button
             type="button"
             onClick={handleGenerate}
-            disabled={loading || !prompt.trim()}
-            className="inline-flex items-center justify-center gap-1.5 text-xs font-bold text-white bg-gradient-to-r from-purple-500 to-pink-500 px-4 py-2.5 rounded-xl border-none cursor-pointer hover:opacity-90 disabled:opacity-50 mb-3 shadow-[0_4px_12px_rgba(168,85,247,0.3)]"
+            disabled={loading || prompt.trim().length < 3}
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 text-sm sm:text-xs font-bold text-white bg-gradient-to-r from-purple-500 to-pink-500 px-4 py-2.5 rounded-xl border-none cursor-pointer hover:opacity-90 disabled:opacity-50 mb-3 shadow-[0_4px_12px_rgba(168,85,247,0.3)]"
           >
             {loading ? t.generating : t.generate}
           </button>
           <Link
             href="/about"
-            className="text-xs font-bold text-purple-500 hover:underline"
+            className="inline-flex min-h-[44px] items-center self-start text-xs font-bold text-purple-600 dark:text-purple-400 hover:underline"
           >
             {t.learnMore}
           </Link>
@@ -160,18 +169,23 @@ export default function BusinessAiAgentsSuite({ lang }: { lang: SupportedLocale 
   const t = dict[lang];
   const { user } = useAuth();
   const [accessState, setAccessState] = useState<{ hasAccess: boolean; source: string; accessSource?: string; trialEndsAt?: string | null } | null>(null);
+  const [accessError, setAccessError] = useState(false);
+  const [refreshIndex, setRefreshIndex] = useState(0);
   useEffect(() => {
     let active = true;
-    const refresh = () => { if (user) void getAiAgentsSuiteState().then(state => { if (active) setAccessState(state); }).catch(() => { if (active) setAccessState({ hasAccess: false, source: 'NONE' }); }); };
+    const refresh = () => {
+      setAccessError(false);
+      if (user) void getAiAgentsSuiteState().then(state => { if (active) setAccessState(state); }).catch(() => { if (active) setAccessError(true); });
+    };
     setAccessState(null); refresh(); window.addEventListener('focus', refresh);
     return () => { active = false; window.removeEventListener('focus', refresh); };
-  }, [user?.id]);
-  const hasAccess = accessState?.hasAccess ?? false;
+  }, [user?.id, refreshIndex]);
+  const hasAccess = !accessError && (accessState?.hasAccess ?? false);
   // accessSource is the shared AI tool decision (paid / course / admin / 3-day trial).
   const collegeAccess = accessState?.accessSource === 'COURSE';
   const paidAccess = accessState?.accessSource === 'PAID' || accessState?.accessSource === 'GRANT';
   const daysRemaining = user ? aiTrialDaysRemaining(accessState?.trialEndsAt ?? user.aiTrialEndsAt) : 0;
-  const unlimited = !!user?.aiSubscriptionActive || user?.role === 'SuperAdmin';
+  const unlimited = !!user?.aiSubscriptionActive || user?.role === 'SuperAdmin' || accessState?.accessSource === 'ADMIN';
   // A Client who's never been verified (or is under review) hasn't "expired"
   // a trial — they've never had one yet. Distinct messaging + no false
   // "contact us to renew" CTA for that case.
@@ -193,10 +207,11 @@ export default function BusinessAiAgentsSuite({ lang }: { lang: SupportedLocale 
         }`}
       >
         <p className={`flex items-center gap-2 text-sm font-bold ${hasAccess ? 'text-cyan-700 dark:text-cyan-400' : 'text-amber-700 dark:text-amber-400'}`}>
-          <Clock className="w-4 h-4 shrink-0" />
-          {collegeAccess ? (lang === 'ka' ? 'AI აგენტები შედის შენს კურსში მის დასრულებამდე' : 'AI agents are included in your course until it ends') : paidAccess ? (lang === 'ka' ? 'წვდომა აქტიურია' : 'Access active') : unlimited ? t.unlimited : hasAccess ? t.trialActive(daysRemaining) : verificationPending ? t.verificationPending : t.trialExpired}
+          {!accessState && !accessError ? <Loader2 className="w-4 h-4 animate-spin shrink-0" /> : <Clock className="w-4 h-4 shrink-0" />}
+          {accessError ? t.error : !accessState ? t.checking : collegeAccess ? (lang === 'ka' ? 'AI აგენტები შედის შენს კურსში მის დასრულებამდე' : 'AI agents are included in your course until it ends') : paidAccess ? (lang === 'ka' ? 'წვდომა აქტიურია' : 'Access active') : unlimited ? t.unlimited : hasAccess ? t.trialActive(daysRemaining) : verificationPending ? t.verificationPending : t.trialExpired}
         </p>
-        {!hasAccess && !verificationPending && (
+        {accessError && <button type="button" onClick={() => setRefreshIndex(value => value + 1)} className="min-h-[44px] rounded-lg bg-cdc-primary px-4 py-2 text-sm font-bold text-white">{t.retry}</button>}
+        {accessState && !accessError && !hasAccess && !verificationPending && (
           <Link
             href="/marketplace?category=ai-tools"
             className="text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 px-4 py-2 rounded-lg no-underline"
@@ -206,6 +221,7 @@ export default function BusinessAiAgentsSuite({ lang }: { lang: SupportedLocale 
         )}
       </div>
 
+      <ToolUsageRules toolKey="ai-agents" variant="compact" className="mb-4" />
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <AiToolCard
           tool="content"

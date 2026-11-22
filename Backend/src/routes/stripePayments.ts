@@ -790,49 +790,72 @@ export async function applyStripePaymentResult(stripePaymentId: string, session:
   // Checkout completion can precede settlement for delayed payment methods.
   if (session.payment_status !== 'paid') return;
   if (await completeLearningPayment('STRIPE', stripePaymentId, rawEvent, typeof session.payment_intent === 'string' ? session.payment_intent : null)) return;
-  const stripePayment = await prisma.stripePayment.update({
-    where: { id: stripePaymentId },
-    data: {
-      status: 'COMPLETED',
-      completedAt: new Date(),
-      stripePaymentIntentId: typeof session.payment_intent === 'string' ? session.payment_intent : null,
-      rawEvent: rawEvent as any,
-    },
-  });
+  const paymentIntentId = typeof session.payment_intent === 'string' ? session.payment_intent : null;
+  // The payment turns COMPLETED in the SAME transaction as the fulfillment
+  // (product access, subscription, enrollment, escrow). If fulfillment throws,
+  // everything rolls back and the payment stays PENDING, so the webhook's 500
+  // makes Stripe retry and the retry (or the /status poll) fulfills it.
+  // Previously the payment was marked COMPLETED first; a failed fulfillment
+  // then left the buyer charged with nothing, and every retry was skipped as
+  // "already processed". The row lock makes webhook + poll one completion.
+  const completed = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM stripe_payments WHERE id = ${stripePaymentId} FOR UPDATE`;
+    const payment = await tx.stripePayment.findUnique({ where: { id: stripePaymentId } });
+    if (!payment || payment.status !== 'PENDING') return null;
+    let newCourse: { id: string; title: string } | null = null;
 
-  if (stripePayment.purpose === 'COURSE') {
-    const { isNewEnrollment, course } = await completeCoursePurchase({
-      userId: stripePayment.userId,
-      courseId: stripePayment.referenceId,
-      // GEL, not stripePayment.amount (USD/EUR cents) — see amountGel's own
-      // schema comment. The instructor's earningsBalance is GEL tetri.
-      amount: stripePayment.amountGel,
+    if (payment.purpose === 'PRODUCT') {
+      // GEL, not payment.amount (USD/EUR cents) — see amountGel's own schema
+      // comment. The creator's earningsBalance is GEL tetri.
+      await completeProductPurchase({ userId: payment.userId, productId: payment.referenceId, amount: payment.amountGel }, tx);
+    } else if (payment.purpose === 'ENGLISH_TUTOR_SUBSCRIPTION') {
+      // Not idempotent on its own (each call adds a period), so it must only
+      // ever run inside this locked, status-guarded transaction.
+      await completeTutorSubscriptionPurchase(payment.userId, tx);
+    } else if (payment.purpose === 'COURSE') {
+      // Normally handled by completeLearningPayment above; kept as a fallback.
+      const { isNewEnrollment, course } = await completeCoursePurchase({ userId: payment.userId, courseId: payment.referenceId, amount: payment.amountGel }, tx);
+      if (isNewEnrollment && course) newCourse = course;
+    } else if (payment.purpose === 'LIVE_TRAINING') {
+      await completeLiveTrainingPurchase({ userId: payment.userId, liveTrainingId: payment.referenceId }, tx);
+    } else if (payment.purpose === 'GIG_ESCROW_FUNDING') {
+      // captureEscrow writes outside this transaction, but it is idempotent
+      // (one GigTransaction per gig), so a rolled-back attempt is safe to retry.
+      const gig = await tx.gig.findUnique({ where: { id: payment.referenceId } });
+      const existingTransaction = gig ? await tx.gigTransaction.findUnique({ where: { gigId: gig.id } }) : null;
+      if (gig && gig.assignedFreelancerId && !existingTransaction) {
+        const application = await tx.gigApplication.findFirst({
+          where: { gigId: gig.id, applicantId: gig.assignedFreelancerId, status: 'accepted' },
+        });
+        if (application) {
+          await captureEscrow({
+            gigId: gig.id,
+            gigApplicationId: application.id,
+            clientId: gig.postedById,
+            freelancerId: gig.assignedFreelancerId,
+            // GEL tetri (what the freelancer's earningsBalance is in); currency
+            // stays what the client was actually charged in, for the audit trail.
+            grossAmount: payment.amountGel,
+            currency: payment.currency,
+            providerRef: payment.stripeSessionId,
+          });
+        }
+      }
+    }
+
+    const updated = await tx.stripePayment.update({
+      where: { id: payment.id },
+      data: { status: 'COMPLETED', completedAt: new Date(), stripePaymentIntentId: paymentIntentId, rawEvent: rawEvent as any },
     });
-    if (isNewEnrollment && course) await notifyCourseEnrollment(stripePayment.userId, course);
-  } else if (stripePayment.purpose === 'GIG_ESCROW_FUNDING') {
-    const gig = await prisma.gig.findUnique({ where: { id: stripePayment.referenceId } });
-    if (!gig || !gig.assignedFreelancerId) return;
-    const existingTransaction = await prisma.gigTransaction.findUnique({ where: { gigId: gig.id } });
-    if (existingTransaction) return; // already funded — safe no-op on retry
-    const application = await prisma.gigApplication.findFirst({
-      where: { gigId: gig.id, applicantId: gig.assignedFreelancerId, status: 'accepted' },
-    });
-    if (!application) return;
-    await captureEscrow({
-      gigId: gig.id,
-      gigApplicationId: application.id,
-      clientId: gig.postedById,
-      freelancerId: gig.assignedFreelancerId,
-      // GEL, not stripePayment.amount (USD/EUR cents) — see amountGel's own
-      // schema comment. `currency` below stays what the client was actually
-      // charged in, for the audit trail; grossAmount is always GEL tetri,
-      // same as the BOG-funded path, since that's what the freelancer's
-      // earningsBalance is denominated in.
-      grossAmount: stripePayment.amountGel,
-      currency: stripePayment.currency,
-      providerRef: stripePayment.stripeSessionId,
-    });
-  } else if (stripePayment.purpose === 'MENTORSHIP') {
+    return { stripePayment: updated, newCourse };
+  }, { timeout: 20_000 });
+  if (!completed) return;
+  const { stripePayment, newCourse } = completed;
+  if (newCourse) await notifyCourseEnrollment(stripePayment.userId, newCourse).catch((err) => console.error('[stripe-webhook] enrollment notification failed:', err));
+
+  // Mentorship: the payment itself is the booking confirmation; escrow,
+  // calendar and emails below each log + alert on failure without undoing it.
+  if (stripePayment.purpose === 'MENTORSHIP') {
     const booking = await prisma.mentorshipBooking.findUnique({
       where: { stripePaymentId: stripePayment.id },
       include: { mentor: { select: { name: true, email: true } }, student: { select: { name: true, email: true } } },
@@ -894,18 +917,6 @@ export async function applyStripePaymentResult(stripePaymentId: string, session:
     } catch (err) {
       console.error('[stripe-webhook] Mentorship booking emails failed:', err);
     }
-  } else if (stripePayment.purpose === 'PRODUCT') {
-    await completeProductPurchase({
-      userId: stripePayment.userId,
-      productId: stripePayment.referenceId,
-      // GEL, not stripePayment.amount (USD/EUR cents) — see amountGel's own
-      // schema comment. The creator's earningsBalance is GEL tetri.
-      amount: stripePayment.amountGel,
-    });
-  } else if (stripePayment.purpose === 'LIVE_TRAINING') {
-    await completeLiveTrainingPurchase({ userId: stripePayment.userId, liveTrainingId: stripePayment.referenceId });
-  } else if (stripePayment.purpose === 'ENGLISH_TUTOR_SUBSCRIPTION') {
-    await completeTutorSubscriptionPurchase(stripePayment.userId);
   }
 }
 

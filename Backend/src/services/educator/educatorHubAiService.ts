@@ -10,6 +10,7 @@
  */
 import { z } from 'zod';
 import { callTextModel, isAiAgentConfigured, AiAgentError, InlineImagePart } from '../ai/aiAgentService';
+import { ESSAY_LANGUAGE_NAME, languageDirective, type EducatorLanguage } from './educatorLanguage';
 
 // ============================================================
 // AI Educator VIP Hub — all 7 modules (test generator, rubric builder,
@@ -46,7 +47,9 @@ function parseOrThrow<T extends z.ZodTypeAny>(raw: string, schema: T): z.infer<T
   return result.data;
 }
 
-const LANGUAGE_NAME: Record<'ka' | 'en', string> = { ka: 'Georgian', en: 'English' };
+// All 9 site locales (see educatorLanguage.ts); every prompt ends with
+// languageDirective() so headings and labels don't drift into English.
+const LANGUAGE_NAME = ESSAY_LANGUAGE_NAME;
 
 // ---- Module 1: Smart Test & Answer Key Generator ----
 
@@ -57,7 +60,7 @@ export interface GenerateTestParams {
   questionTypes: Array<'MULTIPLE_CHOICE' | 'OPEN' | 'MATCHING'>;
   difficulty: 'EASY' | 'MEDIUM' | 'HARD' | 'MIXED';
   questionCount: number;
-  language: 'ka' | 'en';
+  language: EducatorLanguage;
   // Optional grounding material — a textbook page/paragraph (as text) or a
   // photo/scanned PDF page (as an inline part, sent straight to Gemini's
   // vision input same as gradeHomework's studentWorkImage — no separate
@@ -120,6 +123,8 @@ Then write a SEPARATE teacher's answer key: the correct answer for every questio
 
 Finally, also produce the exact same ${params.questionCount} questions again as structured data (same order, same content as the printable sheet above) for an interactive online version: for each question, give its type as "MULTIPLE_CHOICE" (for multiple-choice) or "FREE_TEXT" (for open-ended AND matching questions — for a matching question, phrase it so a student can answer it by typing, e.g. "Match each term to its definition: write pairs like A-1, B-2..."). "options" is an object like {"A": "...", "B": "...", "C": "...", "D": "..."} for MULTIPLE_CHOICE only (omit for FREE_TEXT). "correctAnswer" is the correct letter for MULTIPLE_CHOICE, or the model answer / key points for FREE_TEXT.
 
+${languageDirective(params.language)}
+
 Respond with strict JSON matching this shape, where testSheet and answerKey are Markdown strings:
 {"testSheet": string, "answerKey": string, "questions": [{"question": string, "type": "MULTIPLE_CHOICE" | "FREE_TEXT", "options"?: {"A": string, "B": string, "C": string, "D": string}, "correctAnswer": string}]}`;
 
@@ -135,7 +140,7 @@ export interface GenerateRubricParams {
   assessmentType: 'FORMATIVE' | 'SUMMATIVE' | 'DIAGNOSTIC' | 'PROJECT';
   skillOrTopic: string;
   scoringScale: string; // e.g. "0-10", "1-5", "ვერ აკმაყოფილებს / ნაწილობრივ / სრულად"
-  language: 'ka' | 'en';
+  language: EducatorLanguage;
 }
 
 const rubricGenerationSchema = z.object({
@@ -157,6 +162,8 @@ export async function generateRubric(params: GenerateRubricParams): Promise<Gene
 
 Write ${lang}, formatted as a clean Markdown table (or tables) that a teacher can use directly. Use this scoring scale: ${params.scoringScale}. For each criterion, describe what performance looks like at every level of the scale — specific, observable, actionable language a teacher could apply consistently across different students' work, not generic filler.
 
+${languageDirective(params.language)}
+
 Respond with strict JSON matching this shape, where the field is a Markdown string containing the full rubric (criteria table(s) plus a short intro line):
 {"rubric": string}`;
 
@@ -171,7 +178,7 @@ export interface GradeHomeworkParams {
   studentWorkText?: string;
   studentWorkImage?: InlineImagePart;
   gradingScale: string; // e.g. "0-100", "0-10"
-  language: 'ka' | 'en';
+  language: EducatorLanguage;
 }
 
 const gradingResultSchema = z.object({
@@ -196,9 +203,11 @@ export async function gradeHomework(params: GradeHomeworkParams): Promise<Graded
 Write ${lang}. Grade using this scale: ${params.gradingScale}. Be specific and evidence-based — reference the actual content of the student's work, never generic praise or criticism.
 
 Produce three things, each formatted as Markdown:
-1. A score on the given scale, with one short sentence of justification.
+1. A score written as "<points> / <maximum of the scale>" (for example "7 / 10"), followed by one short sentence of justification.
 2. An error analysis: concretely flag the specific mistakes, misunderstandings, or weak points found in the work (quote or reference them directly), organized as a short list.
 3. Constructive feedback written directly to the student (and readable by a parent) — what they did well, what to improve, and one concrete, encouraging next step. Warm but honest, never empty flattery.
+
+${languageDirective(params.language)}
 
 Respond with strict JSON matching this shape:
 {"score": string, "errorAnalysis": string, "feedback": string}`;
@@ -214,7 +223,7 @@ export interface GenerateDifferentiatedTaskParams {
   grade: string;
   topic: string;
   senAdaptations: boolean;
-  language: 'ka' | 'en';
+  language: EducatorLanguage;
 }
 
 const differentiatedTaskSchema = z.object({
@@ -240,6 +249,8 @@ Write ${lang}, formatted as clean Markdown. Create THREE separate versions of th
 3. Advanced — extended, more complex or open-ended, for students ready for a challenge.
 ${senClause}
 
+${languageDirective(params.language)}
+
 Respond with strict JSON matching this shape, where every field is a Markdown string${params.senAdaptations ? '' : ' (omit "senAdaptations" entirely)'}:
 {"basicLevel": string, "standardLevel": string, "advancedLevel": string${params.senAdaptations ? ', "senAdaptations": string' : ''}}`;
 
@@ -255,7 +266,7 @@ export interface GenerateLessonPlanParams {
   topic: string;
   durationMinutes: number;
   lessonType: 'STANDARD' | 'STEM' | 'PROJECT_BASED';
-  language: 'ka' | 'en';
+  language: EducatorLanguage;
 }
 
 const lessonPlanSchema = z.object({
@@ -287,6 +298,8 @@ Write ${lang}, formatted as clean Markdown, aligned with Georgia's National Curr
 
 Be specific and classroom-ready, not generic filler a teacher would have to rewrite before using.
 
+${languageDirective(params.language)}
+
 Respond with strict JSON matching this shape, where the field is a single Markdown string containing the full plan:
 {"lessonPlan": string}`;
 
@@ -303,7 +316,7 @@ export interface GenerateBureaucracyDocParams {
   subject: string;
   grade: string;
   keyPoints: string;
-  language: 'ka' | 'en';
+  language: EducatorLanguage;
 }
 
 const bureaucracyDocSchema = z.object({
@@ -327,6 +340,8 @@ export async function generateBureaucracyDoc(params: GenerateBureaucracyDocParam
 
 Write ${lang}, formatted as clean Markdown structured as a formal, ready-to-print document matching the conventions Georgian public/private school administration expects for this document type — appropriate headings/sections, a formal register, and administratively complete (nothing a reviewer would send back asking to be filled in). Expand the given key points into full, well-organized prose/sections rather than just restating them as a list.
 
+${languageDirective(params.language)}
+
 Respond with strict JSON matching this shape, where the field is a single Markdown string containing the full document:
 {"document": string}`;
 
@@ -343,7 +358,7 @@ export interface GenerateParentLetterParams {
   grade: string;
   letterPurpose: ParentLetterPurpose;
   teacherNotes: string;
-  language: 'ka' | 'en';
+  language: EducatorLanguage;
 }
 
 const parentLetterSchema = z.object({
@@ -366,6 +381,8 @@ export async function generateParentLetter(params: GenerateParentLetterParams): 
   const prompt = `You are ${params.grade ? `grade ${params.grade}'s` : 'a'} teacher writing a letter to the parent(s) of student "${params.studentName}". The letter's purpose is: ${purposeLabel}. The teacher's specific notes to base it on: "${params.teacherNotes}".
 
 Write ${lang}, formatted as clean Markdown. The letter should be polished, warm, and professional — ready for the teacher to copy, print, or send directly via email/chat with no further editing. Address the parent respectfully, reference the specific notes given (don't be generic), and close with an appropriate, professional sign-off placeholder for the teacher's name.
+
+${languageDirective(params.language)}
 
 Respond with strict JSON matching this shape, where the field is a single Markdown string containing the full letter:
 {"letter": string}`;
