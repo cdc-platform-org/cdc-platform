@@ -5,7 +5,7 @@ import { useRouter } from 'next/router';
 import type { GetStaticProps } from 'next';
 import { useTranslation } from 'next-i18next';
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
-import { CalendarPlus, CheckCircle2, Clapperboard, PencilLine, Send, Users } from 'lucide-react';
+import { CalendarPlus, CheckCircle2, Clapperboard, MonitorPlay, PencilLine, Send, Users } from 'lucide-react';
 import ProtectedRoute from '@/src/components/auth/ProtectedRoute';
 import SiteHeader from '@/src/components/layout/SiteHeader';
 import {
@@ -66,6 +66,9 @@ function TrainingCard({ training, onResubmitted }: { training: MyAssignedLiveTra
               <PencilLine className="h-4 w-4" aria-hidden />{t('edit')}
             </Link>
           )}
+          <Link href={`/dashboard/live-classroom/${training.id}`} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-cdc-border px-4 py-2 text-sm font-bold text-cdc-ink hover:bg-cdc-primary-soft">
+            <MonitorPlay className="h-4 w-4" aria-hidden />{t('classroom')}
+          </Link>
           <Link href={`/dashboard/trainer/${training.id}`} className="learning-primary">{t('open')}</Link>
         </div>
       </div>

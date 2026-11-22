@@ -822,6 +822,9 @@ model User {
   generatedLaunchKits           LaunchKit[]
   digitalMarketingGenerations   DigitalMarketingGeneration[]
   liveTrainingEnrollments       LiveTrainingEnrollment[]
+  liveClassroomMessages         LiveClassroomMessage[]
+  liveClassroomAttendance       LiveClassroomAttendance[]
+  liveTrainingCertificates      LiveTrainingCertificate[]
   careerQuizSubmissions         CareerQuizSubmission[]
   bookProjects                  BookProject[]
   coloringAccount               ColoringAccount?
@@ -1464,7 +1467,11 @@ model Course {
 
 model LiveTraining {
   classroomRecordings LiveClassroomRecording[]
-  id                  String                @id @default(uuid())
+  classroomMessages   LiveClassroomMessage[]
+  classroomAttendance LiveClassroomAttendance[]
+  classroomScreens    LiveClassroomScreenFrame[]
+  certificates        LiveTrainingCertificate[]
+  id                  String                     @id @default(uuid())
   title               String
   titleEn             String?
   description         String
@@ -1485,7 +1492,7 @@ model LiveTraining {
   // purpose, same as it always has for a non-discounted training.
   discountPercent     Int?
   discountEndDate     DateTime?
-  isOnSale            Boolean               @default(false)
+  isOnSale            Boolean                    @default(false)
   // Optional override shown on the sale badge instead of the computed
   // "-{discountPercent}%" text — see Course.discountBadgeText's identical
   // comment.
@@ -1495,7 +1502,7 @@ model LiveTraining {
   // level (@default) so existing rows and any write that omits this field
   // still render an unambiguous label rather than silently showing the
   // wrong one.
-  priceType           LiveTrainingPriceType @default(MONTHLY)
+  priceType           LiveTrainingPriceType      @default(MONTHLY)
   // Program length in months (e.g. 2) — paired with priceType/price for the
   // "350 GEL/month (2 months, 700 GEL total)" label; null for a single-
   // session/short workshop where "duration in months" doesn't apply.
@@ -1524,14 +1531,14 @@ model LiveTraining {
   // Group-viability floor — see LiveTrainingLead's registeredCount-derived
   // "min threshold met" badge on both the admin and public pages. 0 means
   // no minimum is enforced.
-  minCapacity         Int                   @default(0)
+  minCapacity         Int                        @default(0)
   maxCapacity         Int
-  published           Boolean               @default(false)
+  published           Boolean                    @default(false)
   // Same enum/meaning as Course.language — which language(s) the live
   // session itself is conducted in, shown via the same courseLanguageBadge()
   // helper. Defaults to GEORGIAN (this platform's primary audience), same
   // default as Course.language.
-  language            CourseLanguage        @default(GEORGIAN)
+  language            CourseLanguage             @default(GEORGIAN)
   // Pasted join link (Zoom/Meet/etc.) for the actual live session — same
   // plain-URL convention as HRSupportRequest.meetingUrl, not a real
   // Zoom/Meet API integration. Null until an admin sets it once the cohort
@@ -1576,9 +1583,9 @@ model LiveTraining {
   // merge: the new Course still needs real sections/lessons authored by
   // hand, this just lets past leads be notified and traced back to the
   // session that originated the course.
-  convertedToCourseId String?               @unique
-  convertedToCourse   Course?               @relation(fields: [convertedToCourseId], references: [id])
-  format              LiveTrainingFormat    @default(TRAINING)
+  convertedToCourseId String?                    @unique
+  convertedToCourse   Course?                    @relation(fields: [convertedToCourseId], references: [id])
+  format              LiveTrainingFormat         @default(TRAINING)
   // Set when a trainer created this training themselves (their User id —
   // plain column, the trainer link that matters for access is the
   // LiveTrainingTrainerAssignment row created alongside it).
@@ -1586,8 +1593,8 @@ model LiveTraining {
   reviewStatus        LiveTrainingReviewStatus?
   // Admin's note back to the trainer on NEEDS_REVISION / REJECTED.
   reviewNote          String?
-  createdAt           DateTime              @default(now())
-  updatedAt           DateTime              @updatedAt
+  createdAt           DateTime                   @default(now())
+  updatedAt           DateTime                   @updatedAt
 
   leads                 LiveTrainingLead[]
   enrollments           LiveTrainingEnrollment[]
@@ -6210,24 +6217,103 @@ model LiveClassroomRecording {
   @@map("live_classroom_recordings")
 }
 
-model CourseReadinessRecord {
-  id               String   @id @default(uuid())
+// Live classroom chat — plain text, polled by the classroom page. Only the
+// training's enrolled students, assigned trainers and admins can read or
+// post (routes/liveClassroom.ts classroomAccess). deletedAt = a trainer/admin
+// hid the message; the row stays for moderation history.
+model LiveClassroomMessage {
+  id         String       @id @default(uuid())
+  trainingId String
+  training   LiveTraining @relation(fields: [trainingId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  body       String
+  deletedAt  DateTime?
+  createdAt  DateTime     @default(now())
+
+  @@index([trainingId, createdAt])
+  @@map("live_classroom_messages")
+}
+
+// Automatic attendance: one row per student per training per calendar day
+// (Asia/Tbilisi), filled by the classroom page's presence heartbeat.
+// minutesPresent only grows while heartbeats keep arriving (a gap longer than
+// the grace window is not counted). markedByTrainer = the trainer set the
+// row by hand (e.g. a student who joined the call but never opened the page).
+model LiveClassroomAttendance {
+  id              String       @id @default(uuid())
+  trainingId      String
+  training        LiveTraining @relation(fields: [trainingId], references: [id], onDelete: Cascade)
+  userId          String
+  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessionDate     DateTime     @db.Date
+  firstSeenAt     DateTime     @default(now())
+  lastSeenAt      DateTime     @default(now())
+  minutesPresent  Int          @default(0)
+  present         Boolean      @default(true)
+  markedByTrainer Boolean      @default(false)
+
+  @@unique([trainingId, userId, sessionDate])
+  @@index([trainingId, sessionDate])
+  @@map("live_classroom_attendance")
+}
+
+// Latest shared-screen snapshot per student, overwritten every few seconds.
+// Kept in the database (an UNLOGGED table, see the migration) instead of
+// process memory so it survives an app restart and works with more than one
+// instance. Rows older than the live window are ignored and swept.
+model LiveClassroomScreenFrame {
+  trainingId   String
+  training     LiveTraining @relation(fields: [trainingId], references: [id], onDelete: Cascade)
+  userId       String
+  studentName  String
+  studentEmail String
+  imageDataUrl String
+  activeTool   String?
+  updatedAt    DateTime     @default(now())
+
+  @@id([trainingId, userId])
+  @@index([updatedAt])
+  @@map("live_classroom_screen_frames")
+}
+
+// Certificate for finishing a live training/workshop, issued automatically
+// when the trainer or an admin marks the enrollment COMPLETED. Same
+// verification code format and public /verify + download routes as
+// CourseCertificate (routes/courses/examAndCertificates.ts).
+model LiveTrainingCertificate {
+  id               String       @id @default(uuid())
   userId           String
-  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  courseId         String
-  course           Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  aiMentorScore    Int      @default(0) // 0..100 (weight 25%)
-  attendanceScore  Int      @default(0) // 0..100 (weight 25%)
-  assignmentsScore Int      @default(0) // 0..100 (weight 25%)
-  lecturerScore    Int      @default(0) // 0..100 (weight 25%)
-  totalScore       Int      @default(0) // Weighted average 0..100 (must be >= 90 to unlock exam)
-  aiCritique       String?
-  aiEvidenceHash   String?
+  user             User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  liveTrainingId   String
+  liveTraining     LiveTraining @relation(fields: [liveTrainingId], references: [id], onDelete: Restrict)
+  verificationCode String       @unique
+  instructorName   String
+  issuedAt         DateTime     @default(now())
+  emailSentAt      DateTime?
+
+  @@unique([userId, liveTrainingId])
+  @@map("live_training_certificates")
+}
+
+model CourseReadinessRecord {
+  id                    String   @id @default(uuid())
+  userId                String
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId              String
+  course                Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  aiMentorScore         Int      @default(0) // 0..100 (weight 25%)
+  attendanceScore       Int      @default(0) // 0..100 (weight 25%)
+  assignmentsScore      Int      @default(0) // 0..100 (weight 25%)
+  lecturerScore         Int      @default(0) // 0..100 (weight 25%)
+  totalScore            Int      @default(0) // Weighted average 0..100 (must be >= 90 to unlock exam)
+  aiCritique            String?
+  aiEvidenceHash        String?
   lecturerEvaluatedById String?
-  lecturerNote     String?
-  lecturerName     String?
-  evaluatedAt      DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  lecturerNote          String?
+  lecturerName          String?
+  evaluatedAt           DateTime @default(now())
+  updatedAt             DateTime @updatedAt
 
   @@unique([userId, courseId])
   @@index([userId])
@@ -6243,17 +6329,17 @@ model CourseReadinessRecord {
 // PUBLISHED. Settings are a singleton row, defaults in marketingPlanner/settings.ts.
 // ============================================================
 model MarketingPlannerSettings {
-  id                 String   @id @default(uuid())
+  id               String   @id @default(uuid())
   // Weekly auto-plan switch. "Plan next week" on the admin page works even
   // when this is off.
-  enabled            Boolean  @default(false)
-  facebookPerWeek    Int      @default(3)
-  instagramPerWeek   Int      @default(3)
+  enabled          Boolean  @default(false)
+  facebookPerWeek  Int      @default(3)
+  instagramPerWeek Int      @default(3)
   // Default posting hour, Tbilisi time (UTC+4, no DST).
-  postHourTbilisi    Int      @default(19)
+  postHourTbilisi  Int      @default(19)
   // Free-text brand/voice notes the admin wants every post to follow.
-  brandNotes         String   @default("")
-  updatedAt          DateTime @updatedAt
+  brandNotes       String   @default("")
+  updatedAt        DateTime @updatedAt
 }
 
 model MarketingPost {
@@ -6355,8 +6441,8 @@ model MentorCourse {
   createdAt        DateTime           @default(now())
   updatedAt        DateTime           @updatedAt
 
-  documents MentorSourceDocument[]
-  chunks    MentorSourceChunk[]
+  documents   MentorSourceDocument[]
+  chunks      MentorSourceChunk[]
   modules     MentorModule[]
   lessons     MentorLesson[]
   enrollments MentorEnrollment[]
@@ -6429,15 +6515,15 @@ model MentorModule {
 }
 
 model MentorLesson {
-  id             String           @id @default(uuid())
+  id             String                @id @default(uuid())
   courseId       String
-  course         MentorCourse     @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  course         MentorCourse          @relation(fields: [courseId], references: [id], onDelete: Cascade)
   moduleId       String
-  module         MentorModule     @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  module         MentorModule          @relation(fields: [moduleId], references: [id], onDelete: Cascade)
   // 1-based order across the whole course.
   position       Int
-  date           DateTime         @db.Date
-  kind           MentorLessonKind @default(LEARN)
+  date           DateTime              @db.Date
+  kind           MentorLessonKind      @default(LEARN)
   title          String
   objectives     String[]
   topics         String[]
@@ -6445,9 +6531,9 @@ model MentorLesson {
   // questions, homework) — shape in courseMentorAgent/types.ts.
   plan           Json
   sourceChunkIds String[]
-  teacherEdited  Boolean          @default(false)
-  createdAt      DateTime         @default(now())
-  updatedAt      DateTime         @updatedAt
+  teacherEdited  Boolean               @default(false)
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
   sessions       MentorLessonSession[]
 
   @@unique([courseId, position])
@@ -6458,13 +6544,13 @@ model MentorLesson {
 // ---- Stage 2: students learning with the mentor ----
 
 model MentorEnrollment {
-  id        String       @id @default(uuid())
+  id        String                @id @default(uuid())
   courseId  String
-  course    MentorCourse @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  course    MentorCourse          @relation(fields: [courseId], references: [id], onDelete: Cascade)
   studentId String
-  student   User         @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  joinedAt  DateTime     @default(now())
-  active    Boolean      @default(true)
+  student   User                  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  joinedAt  DateTime              @default(now())
+  active    Boolean               @default(true)
   sessions  MentorLessonSession[]
 
   @@unique([courseId, studentId])
@@ -6480,15 +6566,15 @@ enum MentorSessionStatus {
 // One student working through one lesson: the mentor chat, the tasks and
 // the end-of-lesson evaluation that stage 3's teacher report is built from.
 model MentorLessonSession {
-  id           String              @id @default(uuid())
+  id           String               @id @default(uuid())
   enrollmentId String
-  enrollment   MentorEnrollment    @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  enrollment   MentorEnrollment     @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
   lessonId     String
-  lesson       MentorLesson        @relation(fields: [lessonId], references: [id], onDelete: Cascade)
-  status       MentorSessionStatus @default(IN_PROGRESS)
+  lesson       MentorLesson         @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  status       MentorSessionStatus  @default(IN_PROGRESS)
   // Language the mentor teaches this student in (their site locale).
-  locale       String              @default("ka")
-  startedAt    DateTime            @default(now())
+  locale       String               @default("ka")
+  startedAt    DateTime             @default(now())
   completedAt  DateTime?
   // 0-100 from graded tasks; null until something is graded.
   score        Float?
@@ -6553,12 +6639,12 @@ model MentorTask {
 
 // Daily per-student AI call counter — the cost cap behind the seat price.
 model MentorUsageDay {
-  studentId String
-  day       String // YYYY-MM-DD (UTC)
-  messages  Int    @default(0)
-  aiCalls   Int    @default(0)
+  studentId   String
+  day         String // YYYY-MM-DD (UTC)
+  messages    Int    @default(0)
+  aiCalls     Int    @default(0)
   // Chat turns escalated from gpt-4o-mini to gpt-4o (student stuck / hard code).
-  escalations Int  @default(0)
+  escalations Int    @default(0)
 
   @@id([studentId, day])
   @@map("mentor_usage_days")

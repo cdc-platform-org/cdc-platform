@@ -83,6 +83,16 @@ const es: ToolRulesLocale = {
       limits: ["Un archivo por respuesta, hasta 20 MB", "Los PDF escaneados se leen con OCR y pueden tardar más", "ZIP: solo se leen los archivos de texto, código, Office y PDF que contiene, hasta 30 archivos", "El mentor lee hasta unos 16.000 caracteres de un archivo adjunto"],
       wontWork: ["Los archivos protegidos con contraseña o DRM no se pueden leer", "Archivos de vídeo y audio", "Imágenes dentro de un ZIP: sube la imagen por separado", "Carpetas node_modules, .git y de compilación dentro de un ZIP: se omiten"],
     },
+    'trainer-final-exam': {
+      accepts: ["Título del examen de 3 a 200 caracteres, tema de 3 a 500", "Material opcional: apuntes o texto de la lección pegados, hasta 120 000 caracteres", "De 1 a 50 preguntas de opción múltiple, tiempo de 5 a 180 minutos"],
+      limits: ["Hasta 10 exámenes por formación", "Los estudiantes ven el examen en su página mientras está abierto; los resultados se asocian por el correo que escriben", "La generación tarda alrededor de un minuto"],
+      wontWork: ["Eliminar un examen que alguien ya hizo: ciérralo en su lugar", "Subir un archivo aquí: pega el texto", "Editar preguntas tras generarlas: crea un examen nuevo"],
+    },
+    'trainer-live-classroom': {
+      accepts: ["Compartir pantalla en Chrome, Edge o Firefox de escritorio", "Mensajes de chat de hasta 1000 caracteres", "Grabación de la sesión (formador): WebM, hasta 100 MB"],
+      limits: ["Las pantallas compartidas se actualizan cada 3 segundos; no es vídeo en directo", "La asistencia solo cuenta mientras esta página está abierta", "El enlace de la llamada se abre para los estudiantes 2 horas antes del inicio"],
+      wontWork: ["Compartir pantalla en la mayoría de móviles y tabletas", "Grabaciones de más de 1 hora aprox. (más de 100 MB)", "Enviar archivos por el chat: comparte un enlace"],
+    },
   },
 };
 

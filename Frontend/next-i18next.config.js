@@ -40,6 +40,7 @@ module.exports = {
     'billing',
     'bookAnimation',
     'childrensBook',
+    'classroom',
     'common',
     'courses',
     'educatorHub',

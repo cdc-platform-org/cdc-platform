@@ -8,6 +8,7 @@
  *   POST /:id/enroll
  *   DELETE /:id/enroll
  */
+import { isMeetingLinkVisible } from '../services/learning/liveTrainingMeetingLink';
 import { Router, Request, Response } from 'express';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma';
@@ -71,20 +72,7 @@ function withCapacityAndPrice<
   return withCurrentLiveTrainingPrice(withCapacity(training));
 }
 
-// A meeting link is only ever worth showing shortly before the session
-// starts through its end — never the moment it's pasted in, days early.
-// endDate is optional (a single-instant session), so a fallback window
-// covers that case rather than requiring every training to set one.
-const MEETING_LINK_VISIBLE_BEFORE_MS = 2 * 60 * 60 * 1000; // 2h before startDate
-const MEETING_LINK_VISIBLE_FALLBACK_MS = 6 * 60 * 60 * 1000; // used when endDate is unset
-
-function isMeetingLinkVisible(training: { startDate: Date | null; endDate: Date | null }): boolean {
-  if (!training.startDate) return false;
-  const now = Date.now();
-  const start = training.startDate.getTime();
-  const end = training.endDate ? training.endDate.getTime() : start + MEETING_LINK_VISIBLE_FALLBACK_MS;
-  return now >= start - MEETING_LINK_VISIBLE_BEFORE_MS && now <= end;
-}
+// Meeting-link time window: services/learning/liveTrainingMeetingLink.ts.
 
 // Public list/detail responses use this explicit allow-list instead of
 // returning the whole row. The join links (meetingUrl, classroomUrl,
@@ -176,7 +164,15 @@ async function trainingLinksFor(req: Request, trainingId: string, isStaff: boole
 router.get('/mine', authenticate, async (req: Request, res: Response) => {
   const enrollments = await prisma.liveTrainingEnrollment.findMany({
     where: { userId: req.user!.id, status: { in: ['ACTIVE', 'COMPLETED'] } },
-    include: { liveTraining: true },
+    include: {
+      liveTraining: {
+        include: {
+          certificates: { where: { userId: req.user!.id }, select: { verificationCode: true } },
+          // The open final exam, if the trainer/admin published one.
+          examSessions: { where: { status: 'ACTIVE' }, select: { title: true, candidateToken: true, durationMinutes: true }, orderBy: { createdAt: 'desc' }, take: 1 },
+        },
+      },
+    },
     orderBy: { liveTraining: { scheduledAt: 'asc' } },
   });
 
@@ -195,6 +191,10 @@ router.get('/mine', authenticate, async (req: Request, res: Response) => {
       meetingUrl: isMeetingLinkVisible(e.liveTraining) ? e.liveTraining.meetingUrl : null,
       classroomUrl: isMeetingLinkVisible(e.liveTraining) ? e.liveTraining.classroomUrl : null,
       recordingUrl: e.liveTraining.recordingUrl,
+      certificateCode: e.liveTraining.certificates[0]?.verificationCode ?? null,
+      finalExam: e.status === 'ACTIVE' && e.liveTraining.examSessions[0]
+        ? { title: e.liveTraining.examSessions[0].title, token: e.liveTraining.examSessions[0].candidateToken, durationMinutes: e.liveTraining.examSessions[0].durationMinutes }
+        : null,
     })),
   });
 });

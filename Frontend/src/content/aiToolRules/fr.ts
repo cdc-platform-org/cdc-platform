@@ -83,6 +83,16 @@ const fr: ToolRulesLocale = {
       limits: ["Un fichier par réponse, jusqu’à 20 Mo", "Les PDF scannés sont lus par OCR et peuvent prendre plus de temps", "ZIP : seuls les fichiers texte, code, Office et PDF qu’il contient sont lus, jusqu’à 30 fichiers", "Le mentor lit jusqu’à environ 16 000 caractères d’un fichier joint"],
       wontWork: ["Les fichiers protégés par mot de passe ou DRM ne peuvent pas être lus", "Fichiers vidéo et audio", "Images dans un ZIP : envoie l’image seule", "Dossiers node_modules, .git et de build dans un ZIP : ils sont ignorés"],
     },
+    'trainer-final-exam': {
+      accepts: ["Titre de l’examen de 3 à 200 caractères, sujet de 3 à 500", "Support facultatif : notes ou texte de leçon collés, jusqu’à 120 000 caractères", "1 à 50 questions à choix multiples, durée de 5 à 180 minutes"],
+      limits: ["Jusqu’à 10 examens par formation", "Les apprenants voient l’examen sur leur page tant qu’il est ouvert ; les résultats sont associés via l’e-mail saisi", "La génération prend environ une minute"],
+      wontWork: ["Supprimer un examen déjà passé : fermez-le plutôt", "Téléverser un fichier ici : collez le texte", "Modifier les questions après génération : créez un nouvel examen"],
+    },
+    'trainer-live-classroom': {
+      accepts: ["Partage d’écran dans Chrome, Edge ou Firefox sur ordinateur", "Messages de chat jusqu’à 1 000 caractères", "Enregistrement de session (formateur) : WebM, jusqu’à 100 Mo"],
+      limits: ["Les écrans partagés se rafraîchissent toutes les 3 secondes ; ce n’est pas une vidéo en direct", "La présence ne compte que lorsque cette page est ouverte", "Le lien d’appel s’ouvre pour les apprenants 2 heures avant le début"],
+      wontWork: ["Le partage d’écran sur la plupart des téléphones et tablettes", "Les enregistrements de plus d’environ 1 heure (plus de 100 Mo)", "Envoyer des fichiers dans le chat : partagez un lien"],
+    },
   },
 };
 
