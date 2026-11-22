@@ -3,6 +3,7 @@
  * Exports: completeChildrensBookPurchase, assertBookReadyForCheckout, BookNotFoundError,
  * BookPreviewNotConfirmedError, BookNotEligibleForCheckoutError.
  */
+import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { canInitiatePayment } from './bookStateService';
 import { calculateAudioPrice, calculateTotalBookPrice } from './bookNarrationService';
@@ -18,14 +19,14 @@ import { calculateAudioPrice, calculateTotalBookPrice } from './bookNarrationSer
 // sufficient" pattern bookStateService's own comments describe.
 // ============================================================
 
-export async function completeChildrensBookPurchase(params: { bookProjectId: string }): Promise<{ handled: boolean }> {
-  const book = await prisma.bookProject.findUnique({ where: { id: params.bookProjectId } });
+export async function completeChildrensBookPurchase(params: { bookProjectId: string }, client: Prisma.TransactionClient = prisma): Promise<{ handled: boolean }> {
+  const book = await client.bookProject.findUnique({ where: { id: params.bookProjectId } });
   if (!book) return { handled: false };
 
   const audioPriceGel = calculateAudioPrice(!!book.audioAddOnPurchased);
   const totalPriceGel = calculateTotalBookPrice(book.priceGel, !!book.audioAddOnPurchased, !!book.animationAddOnPurchased);
 
-  const result = await prisma.bookProject.updateMany({
+  const result = await client.bookProject.updateMany({
     where: { id: params.bookProjectId, status: 'PAYMENT_PENDING' },
     data: { status: 'PAID', audioPriceGel, totalPriceGel },
   });

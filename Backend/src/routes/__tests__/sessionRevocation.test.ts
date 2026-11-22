@@ -86,6 +86,38 @@ describe('session revocation', () => {
     expect(await bcrypt.compare('NewPassw0rd!42', stored.password)).toBe(true);
   });
 
+  it('a token signed in the same second as the change is refused too (session version, not just iat)', async () => {
+    const user = await userWithPassword();
+    // Signed like signToken signs a fresh login (no revocation yet -> sv 0), with an iat of "now".
+    const sameSecond = jwt.sign({ userId: user.id, role: user.role, email: user.email, sv: 0 }, JWT_SECRET, { algorithm: 'HS256', expiresIn: '1h' });
+    expect((await call('/probe', sameSecond)).status).toBe(200);
+
+    const res = await call('/auth/me/password', sameSecond, 'PUT', { currentPassword: OLD_PASSWORD, newPassword: 'NewPassw0rd!42' });
+    expect(res.status).toBe(200);
+    const { token } = (await res.json()) as { token: string };
+    // Same iat second as the revocation, but signed under the old session version.
+    expect((await call('/probe', sameSecond)).status).toBe(401);
+    expect((await call('/probe', token)).status).toBe(200);
+    expect((jwt.decode(token) as { sv: number }).sv).toBe(
+      (await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).sessionsRevokedAt!.getTime()
+    );
+
+    // A second change ends the session the first one handed out.
+    const again = await call('/auth/me/password', token, 'PUT', { currentPassword: 'NewPassw0rd!42', newPassword: 'Third1Passw0rd!' });
+    expect(again.status).toBe(200);
+    clearRevocationCache();
+    expect((await call('/probe', token)).status).toBe(401);
+  });
+
+  it('a legacy token without a session version still follows the iat rule', async () => {
+    const user = await userWithPassword();
+    await prisma.user.update({ where: { id: user.id }, data: { sessionsRevokedAt: new Date(Date.now() - 120_000) } });
+    const legacyNewer = jwt.sign({ userId: user.id, role: user.role, email: user.email }, JWT_SECRET, { algorithm: 'HS256', expiresIn: '1h' });
+    const legacyOlder = jwt.sign({ userId: user.id, role: user.role, email: user.email, iat: Math.floor(Date.now() / 1000) - 600 }, JWT_SECRET, { algorithm: 'HS256', expiresIn: '1h' });
+    expect((await call('/probe', legacyNewer)).status).toBe(200);
+    expect((await call('/probe', legacyOlder)).status).toBe(401);
+  });
+
   it('a wrong current password changes and revokes nothing', async () => {
     const user = await userWithPassword();
     const before = oldToken(user);

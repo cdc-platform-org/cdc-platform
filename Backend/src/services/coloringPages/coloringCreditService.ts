@@ -46,8 +46,9 @@ export async function refundCredit(userId: string, source: CreditSource): Promis
 
 // Called from the BOG callback (and a 0-amount path if ever added).
 // Idempotent: only the PENDING -> COMPLETED winner adds the credits.
-export async function completeColoringCreditPurchase(purchaseId: string): Promise<boolean> {
-  return prisma.$transaction(async (tx) => {
+// Pass `transaction` to run inside the caller's (the BOG callback's) transaction.
+export async function completeColoringCreditPurchase(purchaseId: string, transaction?: Prisma.TransactionClient): Promise<boolean> {
+  const fulfill = async (tx: Prisma.TransactionClient) => {
     const purchase = await tx.coloringCreditPurchase.findUnique({ where: { id: purchaseId } });
     if (!purchase) return false;
     const claimed = await tx.coloringCreditPurchase.updateMany({
@@ -61,9 +62,10 @@ export async function completeColoringCreditPurchase(purchaseId: string): Promis
       create: { userId: purchase.userId, balance: purchase.credits },
     });
     return true;
-  });
+  };
+  return transaction ? fulfill(transaction) : prisma.$transaction(fulfill);
 }
 
-export async function failColoringCreditPurchase(purchaseId: string): Promise<void> {
-  await prisma.coloringCreditPurchase.updateMany({ where: { id: purchaseId, status: 'PENDING' }, data: { status: 'FAILED' } });
+export async function failColoringCreditPurchase(purchaseId: string, client: Prisma.TransactionClient = prisma): Promise<void> {
+  await client.coloringCreditPurchase.updateMany({ where: { id: purchaseId, status: 'PENDING' }, data: { status: 'FAILED' } });
 }

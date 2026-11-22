@@ -32,6 +32,9 @@ interface JwtPayload {
   role: AuthenticatedUser['role'];
   email: string;
   sid?: string;
+  // Session version (services/account/sessionRevocation.ts): must still match
+  // the user's current one, or the token predates a password change/reset.
+  sv?: number;
   iat?: number;
 }
 
@@ -41,7 +44,7 @@ interface JwtPayload {
 // and a database hiccup must not sign every user out at once.
 async function revoked(payload: JwtPayload): Promise<boolean> {
   try {
-    return await isTokenRevoked(payload.userId, payload.iat);
+    return await isTokenRevoked(payload.userId, payload.iat, payload.sv);
   } catch (err) {
     console.error('[auth] session revocation check failed — allowing the request:', err);
     return false;
