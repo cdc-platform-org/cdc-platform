@@ -1218,6 +1218,24 @@ enum LiveTrainingPriceType {
   TOTAL
 }
 
+// A multi-session live training vs a one-off hands-on workshop. Purely a
+// label (cards, trainer dashboard, admin list) — both share every other
+// LiveTraining mechanic (classroom, enrollment, IAKO mentor).
+enum LiveTrainingFormat {
+  TRAINING
+  WORKSHOP
+}
+
+// Moderation state for a live training a TRAINER proposed from their own
+// dashboard (routes/trainerLiveTrainings.ts). Null = admin-authored, which
+// skips review entirely (same split as Course.instructorId null vs set).
+enum LiveTrainingReviewStatus {
+  PENDING_REVIEW
+  NEEDS_REVISION
+  APPROVED
+  REJECTED
+}
+
 // Mentor Course QA Approval System — see Course.status/instructorId and
 // routes/instructorCourses.ts, routes/adminCourseModeration.ts.
 //   DRAFT           - being authored by the instructor, not yet submitted.
@@ -1560,6 +1578,14 @@ model LiveTraining {
   // session that originated the course.
   convertedToCourseId String?               @unique
   convertedToCourse   Course?               @relation(fields: [convertedToCourseId], references: [id])
+  format              LiveTrainingFormat    @default(TRAINING)
+  // Set when a trainer created this training themselves (their User id —
+  // plain column, the trainer link that matters for access is the
+  // LiveTrainingTrainerAssignment row created alongside it).
+  createdByUserId     String?
+  reviewStatus        LiveTrainingReviewStatus?
+  // Admin's note back to the trainer on NEEDS_REVISION / REJECTED.
+  reviewNote          String?
   createdAt           DateTime              @default(now())
   updatedAt           DateTime              @updatedAt
 
@@ -1583,6 +1609,8 @@ model LiveTraining {
   examSessions          ExamSession[]
 
   @@index([published])
+  @@index([createdByUserId])
+  @@index([reviewStatus])
   @@map("live_trainings")
 }
 
@@ -2608,6 +2636,11 @@ model IakoAssistantProfile {
   defaultScreenshotLimit          Int?     @default(30)
   defaultMaxScreenshotsPerMessage Int      @default(3)
   defaultAccessDays               Int?     @default(10)
+  // True for the per-training mentor auto-created by
+  // services/iako/autoTrainingMentorService.ts: uses a subject-neutral
+  // answering pattern instead of the full-stack-developer one, because a
+  // trainer-run training can be about any subject (design, English, ...).
+  generalMentor                   Boolean  @default(false)
   createdById                     String
   createdBy                       User     @relation("IakoProfilesCreated", fields: [createdById], references: [id])
   createdAt                       DateTime @default(now())

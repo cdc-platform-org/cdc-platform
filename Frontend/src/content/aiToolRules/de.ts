@@ -68,6 +68,16 @@ const de: ToolRulesLocale = {
       limits: ['1 Seite gratis, danach Guthabenpakete; Guthaben verfällt nicht', 'Bis zu 20 Seiten pro Stunde, jeweils eine Zeichnung'],
       wontWork: ['Inhalte ab 18, Hass, Gewalt, Waffen oder Drogen', 'Reale Personen, Marken- oder Zeichentrickfiguren', 'Farbbilder – das Werkzeug zeichnet nur Umrisse'],
     },
+    'trainer-live-training': {
+      accepts: ["Titel 3–200 Zeichen, Beschreibung 20–2.000 Zeichen", "Titelbild: JPG, PNG oder WebP, bis 10 MB", "Meeting-Link (Zoom, Google Meet, Teams), nur https", "Promo-Video als Link: YouTube, Vimeo oder .mp4", "Plätze von 1 bis 10.000, Preis in GEL (0 = kostenlos)"],
+      limits: ["Erscheint erst nach Freigabe durch einen Admin auf der Website", "Nach der Freigabe sind nur Datum, Uhrzeit, Zeitplan, Link und Plätze änderbar", "Ein KI-Mentor wird automatisch hinzugefügt und antwortet jedem Teilnehmer in seiner Website-Sprache"],
+      wontWork: ["Eine Videodatei als Promo hochladen — füge einen YouTube- oder Vimeo-Link ein", "Private oder ablaufende Meeting-Links, die Teilnehmer nicht öffnen können", "Titel, Beschreibung oder Preis nach der Freigabe ändern — wende dich an einen Admin"],
+    },
+    'trainer-course-video': {
+      accepts: ["Lektionsvideo: MP4 (H.264) empfohlen, MOV und WebM gehen auch", "Bis 2 GB pro Video", "Titel- und Bannerbild: JPG, PNG oder WebP, bis 10 MB"],
+      limits: ["Der Kurs erscheint nach Prüfung und Freigabe durch einen Admin", "Jeder Kurs hat einen KI-Assistenten, der Lernenden in ihrer Sprache hilft", "Große Videos brauchen einige Minuten zum Hochladen und Verarbeiten"],
+      wontWork: ["Dateien über 2 GB — auf mehrere Lektionen aufteilen", "DRM-geschützte Videos oder Videos ohne eigene Rechte", "Ein privater YouTube-Link als Lektionsvideo"],
+    },
   },
 };
 

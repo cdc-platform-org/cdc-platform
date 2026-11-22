@@ -68,6 +68,16 @@ const en: ToolRulesLocale = {
       limits: ['1 free page, then credit packs; credits never expire', 'Up to 20 pages per hour, one drawing at a time'],
       wontWork: ['18+ content, hate, violence, weapons or drugs', 'Real people or brand and cartoon characters', 'Coloured pictures — the tool draws line art only'],
     },
+    'trainer-live-training': {
+      accepts: ["Title 3–200 characters, description 20–2,000 characters", "Cover image: JPG, PNG or WebP, up to 10 MB", "Meeting link (Zoom, Google Meet, Teams), https only", "Promo video as a link: YouTube, Vimeo or .mp4", "Seats from 1 to 10,000, price in GEL (0 = free)"],
+      limits: ["Appears on the site only after an admin approves it", "After approval you can change only the date, time, schedule, link and seats", "An AI mentor is added automatically and answers each student in their site language"],
+      wontWork: ["Uploading a video file as the promo — paste a YouTube or Vimeo link", "Private or expiring meeting links students cannot open", "Changing the title, description or price after approval — contact an admin"],
+    },
+    'trainer-course-video': {
+      accepts: ["Lesson video: MP4 (H.264) recommended, MOV and WebM also work", "Up to 2 GB per video", "Cover and banner image: JPG, PNG or WebP, up to 10 MB"],
+      limits: ["The course appears on the site after an admin reviews and approves it", "Every course gets an AI assistant that helps students in their own language", "Large videos take a few minutes to upload and process"],
+      wontWork: ["Files over 2 GB — split them into several lessons", "DRM-protected videos or videos you do not own the rights to", "A private YouTube link as the lesson video"],
+    },
   },
 };
 

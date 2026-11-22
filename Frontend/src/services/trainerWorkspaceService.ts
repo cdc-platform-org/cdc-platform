@@ -9,6 +9,8 @@ import apiClient from './apiClient';
 
 export interface TrainerMe {
   isTrainer: boolean;
+  // Same trainer/mentor status also unlocks the Instructor Studio.
+  canUploadCourses?: boolean;
   id?: string;
   createdAt?: string;
 }
@@ -31,6 +33,39 @@ export interface MyAssignedLiveTraining {
   endDate: string | null;
   participantCount: number;
   assignedAt: string;
+  // Trainer-proposed trainings (Backend routes/trainerLiveTrainings.ts).
+  format?: TrainingFormat;
+  language?: 'GEORGIAN' | 'ENGLISH' | 'BOTH';
+  price?: number | null;
+  priceType?: 'MONTHLY' | 'TOTAL';
+  durationMonths?: number | null;
+  scheduleDays?: string | null;
+  videoUrl?: string | null;
+  createdByUserId?: string | null;
+  reviewStatus?: TrainingReviewStatus | null;
+  reviewNote?: string | null;
+}
+
+export type TrainingFormat = 'TRAINING' | 'WORKSHOP';
+export type TrainingReviewStatus = 'PENDING_REVIEW' | 'NEEDS_REVISION' | 'APPROVED' | 'REJECTED';
+
+// Fields a trainer may send; price is in tetri (minor units).
+export interface TrainerTrainingInput {
+  title: string;
+  description: string;
+  category: string;
+  format: TrainingFormat;
+  language: 'GEORGIAN' | 'ENGLISH' | 'BOTH';
+  price: number;
+  priceType: 'MONTHLY' | 'TOTAL';
+  durationMonths: number | null;
+  scheduledAt: string;
+  startDate: string | null;
+  endDate: string | null;
+  scheduleDays: string | null;
+  maxCapacity: number;
+  meetingUrl: string;
+  videoUrl: string;
 }
 
 export interface TrainerParticipantEnrollment {
@@ -135,4 +170,27 @@ export async function uploadTrainerVideo(trainingId: string, file: File): Promis
 
 export async function deleteTrainerVideo(trainingId: string): Promise<void> {
   await apiClient.delete(`/trainer/live-trainings/${encodeURIComponent(trainingId)}/trainer-video`);
+}
+
+// ---- Trainer-proposed trainings & workshops (admin approves before publish) ----
+
+export async function createTrainerTraining(input: TrainerTrainingInput): Promise<MyAssignedLiveTraining> {
+  const response = await apiClient.post<{ data: MyAssignedLiveTraining }>('/trainer/live-trainings', input);
+  return response.data.data;
+}
+
+export async function updateTrainerTraining(id: string, input: Partial<TrainerTrainingInput>): Promise<MyAssignedLiveTraining> {
+  const response = await apiClient.put<{ data: MyAssignedLiveTraining }>(`/trainer/live-trainings/${encodeURIComponent(id)}`, input);
+  return response.data.data;
+}
+
+export async function resubmitTrainerTraining(id: string): Promise<void> {
+  await apiClient.post(`/trainer/live-trainings/${encodeURIComponent(id)}/submit`);
+}
+
+export async function uploadTrainerTrainingThumbnail(id: string, file: File): Promise<string | null> {
+  const form = new FormData();
+  form.append('image', file);
+  const response = await apiClient.post<{ data: MyAssignedLiveTraining }>(`/trainer/live-trainings/${encodeURIComponent(id)}/thumbnail`, form);
+  return response.data.data.thumbnailUrl;
 }

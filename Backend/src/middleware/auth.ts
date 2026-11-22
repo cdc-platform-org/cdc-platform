@@ -101,6 +101,20 @@ export function requireRole(...allowedRoles: AuthenticatedUser['role'][]) {
   };
 }
 
+// Like requireRole, but reads the role from the database instead of the
+// login token — so a role an admin grants (e.g. the trainer/mentor status)
+// works immediately, without the user having to log out and back in.
+export function requireCurrentRole(...allowedRoles: AuthenticatedUser['role'][]) {
+  return async (req: Request, res: Response, next: NextFunction) => {
+    if (!req.user) return res.status(403).json({ message: 'You do not have permission to perform this action.' });
+    const user = await prisma.user.findUnique({ where: { id: req.user.id }, select: { role: true } });
+    if (!user || (user.role !== 'SuperAdmin' && !allowedRoles.includes(user.role))) {
+      return res.status(403).json({ message: 'You do not have permission to perform this action.' });
+    }
+    next();
+  };
+}
+
 export async function requireApproved(req: Request, res: Response, next: NextFunction) {
   if (!req.user) {
     return res.status(401).json({ message: 'Authentication required.' });

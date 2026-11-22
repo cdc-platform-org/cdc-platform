@@ -68,6 +68,16 @@ const fr: ToolRulesLocale = {
       limits: ['1 page gratuite, puis des packs de crédits ; les crédits n’expirent pas', 'Jusqu’à 20 pages par heure, un dessin à la fois'],
       wontWork: ['Contenu +18, haine, violence, armes ou drogues', 'Personnes réelles, personnages de marques ou de dessins animés', 'Images en couleur : l’outil ne dessine que des contours'],
     },
+    'trainer-live-training': {
+      accepts: ["Titre de 3 à 200 caractères, description de 20 à 2 000", "Image de couverture : JPG, PNG ou WebP, jusqu'à 10 Mo", "Lien de réunion (Zoom, Google Meet, Teams), https uniquement", "Vidéo promo en lien : YouTube, Vimeo ou .mp4", "Places de 1 à 10 000, prix en GEL (0 = gratuit)"],
+      limits: ["Visible sur le site seulement après validation par un administrateur", "Après validation, seuls la date, l'heure, le planning, le lien et les places sont modifiables", "Un mentor IA est ajouté automatiquement et répond à chaque élève dans la langue de son site"],
+      wontWork: ["Téléverser un fichier vidéo comme promo : colle un lien YouTube ou Vimeo", "Liens de réunion privés ou expirés que les élèves ne peuvent pas ouvrir", "Modifier le titre, la description ou le prix après validation : contacte un administrateur"],
+    },
+    'trainer-course-video': {
+      accepts: ["Vidéo de leçon : MP4 (H.264) recommandé, MOV et WebM acceptés", "Jusqu'à 2 Go par vidéo", "Image de couverture et bannière : JPG, PNG ou WebP, jusqu'à 10 Mo"],
+      limits: ["Le cours apparaît après vérification et validation par un administrateur", "Chaque cours a un assistant IA qui aide les élèves dans leur langue", "Les grandes vidéos prennent quelques minutes à téléverser et traiter"],
+      wontWork: ["Fichiers de plus de 2 Go : découpe-les en plusieurs leçons", "Vidéos protégées par DRM ou dont tu n'as pas les droits", "Un lien YouTube privé comme vidéo de leçon"],
+    },
   },
 };
 

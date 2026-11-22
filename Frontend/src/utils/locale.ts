@@ -76,3 +76,12 @@ export function pickText<T>(dict: Partial<Record<SupportedLocale, T>> & { ka: T;
   if (locale === 'ka') return dict.ka;
   return dict[locale] ?? dict.en;
 }
+
+// The visitor's current site locale, readable outside React (API service
+// helpers). Next.js i18n routing keeps <html lang> in sync with the route's
+// locale. Used to tell the AI mentors which language to answer in.
+export function currentSiteLocale(): string | undefined {
+  if (typeof document === 'undefined') return undefined;
+  const lang = document.documentElement.lang?.slice(0, 2).toLowerCase();
+  return (SITE_LOCALES as readonly string[]).includes(lang) ? lang : undefined;
+}

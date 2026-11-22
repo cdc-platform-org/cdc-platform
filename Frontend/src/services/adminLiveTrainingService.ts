@@ -204,3 +204,13 @@ export async function updateLiveTrainingExamSessionStatus(
 export async function deleteLiveTrainingExamSession(trainingId: string, sessionId: string): Promise<void> {
   await apiClient.delete(`/admin/live-trainings/${trainingId}/exam-sessions/${sessionId}`);
 }
+
+// Approve (publishes) / request changes / reject a trainer-proposed training.
+export async function reviewTrainerLiveTraining(
+  id: string,
+  action: 'APPROVE' | 'REQUEST_REVISION' | 'REJECT',
+  note?: string
+): Promise<LiveTraining> {
+  const response = await apiClient.post<{ data: LiveTraining }>(`/admin/live-trainings/${id}/review`, { action, note });
+  return response.data.data;
+}

@@ -9,6 +9,7 @@
  *   PUT /live-trainings/:id/guides/days/:dayId
  *   POST /live-trainings/:id/trainer-video
  *   DELETE /live-trainings/:id/trainer-video
+ *   + create/edit/submit routes in trainerLiveTrainings.ts
  */
 import { Router, Request, Response, NextFunction } from 'express';
 import path from 'path';
@@ -22,6 +23,7 @@ import { trainingDaySchema } from '../schemas/trainingGuideSchemas';
 import { videoUpload, multerErrorHandler } from '../middleware/productUploads';
 import { uploadImage } from '../services/integrations/imageStorage';
 import { BunnyStorageUploadError } from '../services/integrations/bunnyStorage';
+import trainerLiveTrainingsRoutes from './trainerLiveTrainings';
 
 // ============================================================
 // IAKO Trainer Tools — authenticated Trainer workspace (Phase 1 MVP).
@@ -47,12 +49,20 @@ router.use(authenticate, requireNotBannedOrDeleted);
 // tell "not a trainer" apart from "network error" without every non-trainer
 // visitor to /dashboard tripping a console error.
 router.get('/me', async (req: Request, res: Response) => {
-  const profile = await prisma.trainerProfile.findUnique({ where: { userId: req.user!.id } });
-  if (!profile || !profile.active) return res.json({ data: { isTrainer: false } });
-  res.json({ data: { isTrainer: true, id: profile.id, createdAt: profile.createdAt } });
+  const [profile, user] = await Promise.all([
+    prisma.trainerProfile.findUnique({ where: { userId: req.user!.id } }),
+    prisma.user.findUnique({ where: { id: req.user!.id }, select: { role: true } }),
+  ]);
+  // Video courses (Instructor Studio) are gated on the Mentor role — same
+  // trainer/mentor status, see admin.ts's syncTrainerProfileWithRole.
+  const canUploadCourses = user?.role === 'Mentor' || user?.role === 'SuperAdmin';
+  if (!profile || !profile.active) return res.json({ data: { isTrainer: false, canUploadCourses } });
+  res.json({ data: { isTrainer: true, canUploadCourses, id: profile.id, createdAt: profile.createdAt } });
 });
 
 router.use(requireTrainer);
+// Create / edit / resubmit trainer-proposed trainings and workshops.
+router.use(trainerLiveTrainingsRoutes);
 
 function handleTrainerError(err: unknown, res: Response) {
   if (err instanceof TrainerAccessError || err instanceof TrainingGuideError) {

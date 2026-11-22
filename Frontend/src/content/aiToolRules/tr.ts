@@ -68,6 +68,16 @@ const tr: ToolRulesLocale = {
       limits: ['1 sayfa ücretsiz, sonra kredi paketleri; kredilerin süresi dolmaz', 'Saatte en fazla 20 sayfa, aynı anda bir çizim'],
       wontWork: ['+18 içerik, nefret, şiddet, silah veya uyuşturucu', 'Gerçek kişiler, marka veya çizgi film karakterleri', 'Renkli resimler — araç yalnızca çizgi çizer'],
     },
+    'trainer-live-training': {
+      accepts: ["Başlık 3–200 karakter, açıklama 20–2.000 karakter", "Kapak görseli: JPG, PNG veya WebP, en fazla 10 MB", "Toplantı bağlantısı (Zoom, Google Meet, Teams), yalnızca https", "Tanıtım videosu bağlantı olarak: YouTube, Vimeo veya .mp4", "Kontenjan 1 ile 10.000 arası, fiyat GEL cinsinden (0 = ücretsiz)"],
+      limits: ["Sitede yalnızca bir yönetici onayladıktan sonra görünür", "Onaydan sonra yalnızca tarih, saat, program, bağlantı ve kontenjan değiştirilebilir", "Otomatik olarak bir yapay zekâ mentoru eklenir ve her öğrenciye site dilinde yanıt verir"],
+      wontWork: ["Tanıtım için video dosyası yüklemek — YouTube veya Vimeo bağlantısı yapıştır", "Öğrencilerin açamayacağı özel veya süresi dolan toplantı bağlantıları", "Onaydan sonra başlık, açıklama veya fiyatı değiştirmek — bir yöneticiye başvur"],
+    },
+    'trainer-course-video': {
+      accepts: ["Ders videosu: MP4 (H.264) önerilir, MOV ve WebM de olur", "Video başına en fazla 2 GB", "Kapak ve banner görseli: JPG, PNG veya WebP, en fazla 10 MB"],
+      limits: ["Kurs, bir yönetici inceleyip onayladıktan sonra sitede görünür", "Her kursta öğrencilere kendi dillerinde yardım eden bir yapay zekâ asistanı vardır", "Büyük videoların yüklenip işlenmesi birkaç dakika sürer"],
+      wontWork: ["2 GB üzeri dosyalar — birkaç derse böl", "DRM korumalı veya hakkına sahip olmadığın videolar", "Ders videosu olarak özel bir YouTube bağlantısı"],
+    },
   },
 };
 

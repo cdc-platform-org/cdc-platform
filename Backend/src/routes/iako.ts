@@ -64,6 +64,7 @@ async function chatHandler(resourceType: 'LIVE_TRAINING' | 'DIGITAL_TOOL', resou
     const data = await askIakoAssistant({
       resourceType, resourceId, userId: req.user!.id, userEmail: req.user!.email,
       message: result.data.message, idempotencyKey: result.data.idempotencyKey, images, guideContext: result.data.guideContext,
+      locale: result.data.locale,
     });
     res.json({ data });
   } catch (err) {

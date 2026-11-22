@@ -6,6 +6,7 @@
  *   POST /
  *   POST /generate-workspace
  *   PUT /:id
+ *   POST /:id/review
  *   POST /:id/regenerate-synopsis
  *   DELETE /:id
  *   GET /:id/leads
@@ -233,6 +234,12 @@ router.put('/:id', async (req: Request, res: Response) => {
       },
       include: { _count: { select: { leads: true, enrollments: enrollmentCountSelect } } },
     });
+    // Publishing a trainer-proposed training from the normal edit form
+    // counts as approving it (same outcome as POST /:id/review APPROVE).
+    if (result.data.published === true && training.reviewStatus && training.reviewStatus !== 'APPROVED') {
+      await prisma.liveTraining.update({ where: { id: training.id }, data: { reviewStatus: 'APPROVED', reviewNote: null } });
+      training.reviewStatus = 'APPROVED';
+    }
     await logAdminAction({ action: 'liveTraining.update', targetType: 'LiveTraining', targetId: training.id, performedById: req.user!.id });
     // Fire-and-forget, only when recordingUrl actually changed to a new
     // truthy value — never blocks this response, and never re-runs the
@@ -248,6 +255,34 @@ router.put('/:id', async (req: Request, res: Response) => {
     if (err.code === 'P2025') return res.status(404).json({ message: 'Live training not found.' });
     throw err;
   }
+});
+
+// ============================================================
+// Review of a trainer-proposed training (LiveTraining.reviewStatus set —
+// see routes/trainerLiveTrainings.ts). APPROVE publishes it; the other two
+// keep it hidden and show the note to the trainer on their dashboard.
+// ============================================================
+const reviewSchema = z.object({
+  action: z.enum(['APPROVE', 'REQUEST_REVISION', 'REJECT']),
+  note: z.string().trim().max(2000).optional(),
+}).refine((d) => d.action === 'APPROVE' || !!d.note, { message: 'Write a note for the trainer.', path: ['note'] });
+
+router.post('/:id/review', async (req: Request, res: Response) => {
+  const result = reviewSchema.safeParse(req.body);
+  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  const existing = await prisma.liveTraining.findUnique({ where: { id: req.params.id }, select: { id: true, reviewStatus: true } });
+  if (!existing) return res.status(404).json({ message: 'Live training not found.' });
+  if (!existing.reviewStatus) return res.status(400).json({ message: 'This training was created by an admin and has no review.' });
+  const { action, note } = result.data;
+  const data = action === 'APPROVE'
+    ? { reviewStatus: 'APPROVED' as const, published: true, reviewNote: null }
+    : { reviewStatus: action === 'REJECT' ? 'REJECTED' as const : 'NEEDS_REVISION' as const, published: false, reviewNote: note ?? null };
+  const training = await prisma.liveTraining.update({
+    where: { id: existing.id }, data,
+    include: { _count: { select: { leads: true, enrollments: enrollmentCountSelect } } },
+  });
+  await logAdminAction({ action: `liveTraining.review.${action.toLowerCase()}`, targetType: 'LiveTraining', targetId: training.id, performedById: req.user!.id, metadata: { note: note ?? null } });
+  res.json({ data: withCapacityAndPrice(training) });
 });
 
 // Explicit re-run, independent of the auto-trigger in PUT above — for the

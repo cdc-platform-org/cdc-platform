@@ -1,4 +1,5 @@
 import apiClient from './apiClient';
+import { currentSiteLocale } from '../utils/locale';
 import {
   Course,
   CoursePayload,
@@ -302,7 +303,8 @@ export async function askCourseTutor(
   _isRetry = false
 ): Promise<string> {
   try {
-    const response = await apiClient.post<{ reply: string }>('/ai/course-tutor', params);
+    // The tutor answers in the student's site language.
+    const response = await apiClient.post<{ reply: string }>('/ai/course-tutor', { ...params, locale: currentSiteLocale() });
     return response.data.reply;
   } catch (err: any) {
     // 502 is specifically how routes/ai.ts's /course-tutor reports any

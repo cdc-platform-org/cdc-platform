@@ -67,6 +67,8 @@ export const iakoChatSchema = z.object({
     if (typeof value !== 'string') return value;
     try { return JSON.parse(value); } catch { return value; }
   }, z.object({ dayId: z.string().uuid(), sectionId: z.string().min(1).max(200).optional(), itemId: z.string().min(1).max(200).optional() }).strict().optional()),
+  // Student's site locale — the mentor replies in it (all 9 site languages).
+  locale: z.enum(['ka', 'en', 'de', 'es', 'fr', 'tr', 'uk', 'az', 'hy']).optional(),
 });
 
 export const iakoUsageGrantPatchSchema = z.object({

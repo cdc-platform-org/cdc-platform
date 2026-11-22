@@ -68,6 +68,16 @@ const az: ToolRulesLocale = {
       limits: ['1 səhifə pulsuz, sonra kredit paketləri; kreditlərin müddəti bitmir', 'Saatda 20 səhifəyə qədər, eyni anda bir rəsm'],
       wontWork: ['18+ məzmun, nifrət, zorakılıq, silah və ya narkotik', 'Real insanlar, brend və ya cizgi filmi personajları', 'Rəngli şəkillər — alət yalnız kontur çəkir'],
     },
+    'trainer-live-training': {
+      accepts: ["Başlıq 3–200 simvol, təsvir 20–2 000 simvol", "Üz qabığı şəkli: JPG, PNG və ya WebP, maksimum 10 MB", "Görüş linki (Zoom, Google Meet, Teams), yalnız https", "Promo video link kimi: YouTube, Vimeo və ya .mp4", "Yer sayı 1-dən 10 000-ə qədər, qiymət GEL ilə (0 = pulsuz)"],
+      limits: ["Saytda yalnız admin təsdiqindən sonra görünür", "Təsdiqdən sonra yalnız tarix, vaxt, cədvəl, link və yer sayı dəyişdirilə bilər", "Süni intellekt mentoru avtomatik əlavə olunur və hər tələbəyə saytın dilində cavab verir"],
+      wontWork: ["Promo üçün video faylı yükləmək — YouTube və ya Vimeo linki yapışdır", "Tələbələrin aça bilməyəcəyi şəxsi və ya müddəti bitən görüş linkləri", "Təsdiqdən sonra başlığı, təsviri və ya qiyməti dəyişmək — adminə müraciət et"],
+    },
+    'trainer-course-video': {
+      accepts: ["Dərs videosu: MP4 (H.264) tövsiyə olunur, MOV və WebM də olar", "Hər video maksimum 2 GB", "Üz qabığı və banner şəkli: JPG, PNG və ya WebP, maksimum 10 MB"],
+      limits: ["Kurs admin yoxlayıb təsdiqlədikdən sonra saytda görünür", "Hər kursun tələbələrə öz dillərində kömək edən süni intellekt köməkçisi var", "Böyük videoların yüklənməsi və emalı bir neçə dəqiqə çəkir"],
+      wontWork: ["2 GB-dan böyük fayllar — bir neçə dərsə böl", "DRM ilə qorunan və ya hüququ sənə məxsus olmayan videolar", "Dərs videosu kimi şəxsi YouTube linki"],
+    },
   },
 };
 
