@@ -12,6 +12,7 @@ import { z } from 'zod';
 import { gatewayChat, GatewayPriority } from '../aiGateway';
 import { RunCost } from '../productAgent/ai';
 import { AGENT_CATEGORIES, AGENT_CATEGORY_KEYS, AgentCategoryKey, isAgentCategoryKey } from '../productAgent/categories';
+import { pickTrend } from '../trendIntel';
 
 export const MAX_ITEMS = 20;
 export const DEFAULT_CATEGORY: AgentCategoryKey = 'PRINTS';
@@ -21,6 +22,10 @@ export const pipelinePlanSchema = z.object({
   category: z.enum(AGENT_CATEGORY_KEYS as [AgentCategoryKey, ...AgentCategoryKey[]]),
   theme: z.object({ en: z.string().trim().min(2).max(200), ka: z.string().trim().min(1).max(200) }),
   notes: z.string().max(1000).default(''),
+  // Set when the theme came from today's trend brief (trendIntel/).
+  trend: z
+    .object({ day: z.string(), rank: z.number().int(), styleName: z.string(), tags: z.array(z.string()).max(13), bestsellerStructure: z.string() })
+    .optional(),
 });
 export type PipelinePlan = z.infer<typeof pipelinePlanSchema>;
 
@@ -28,18 +33,21 @@ export type PipelinePlan = z.infer<typeof pipelinePlanSchema>;
 const aiPlanSchema = z.object({
   count: z.coerce.number().optional(),
   category: z.string().optional(),
-  themeEn: z.string().min(1),
-  themeKa: z.string().min(1),
+  themeEn: z.string().default(''),
+  themeKa: z.string().default(''),
   notes: z.string().optional(),
+  // No explicit theme in the command, or it asks for "trending".
+  useTrend: z.boolean().optional(),
+  categoryGiven: z.boolean().optional(),
 });
 
-export function normalizePlan(raw: z.infer<typeof aiPlanSchema>): PipelinePlan {
+export function normalizePlan(raw: z.input<typeof aiPlanSchema>): PipelinePlan {
   const count = Math.min(MAX_ITEMS, Math.max(1, Math.round(Number.isFinite(raw.count) ? (raw.count as number) : 1)));
   const category = raw.category && isAgentCategoryKey(raw.category) ? raw.category : DEFAULT_CATEGORY;
   return pipelinePlanSchema.parse({
     count,
     category,
-    theme: { en: raw.themeEn.trim().slice(0, 200), ka: raw.themeKa.trim().slice(0, 200) },
+    theme: { en: (raw.themeEn ?? '').trim().slice(0, 200), ka: (raw.themeKa ?? '').trim().slice(0, 200) },
     notes: (raw.notes ?? '').trim().slice(0, 1000),
   });
 }
@@ -50,8 +58,27 @@ ${AGENT_CATEGORY_KEYS.map((k) => `- ${k}: ${AGENT_CATEGORIES[k].labelEn} / ${AGE
 Rules: "count" is how many products to make (1-${MAX_ITEMS}; default 1 if not said). "category" defaults to PRINTS (wall-art prints) when unclear; "პრინტი" means PRINTS.
 "themeEn" is a short English art direction for the theme (styles and subjects only — never a named artist, brand or character). "themeKa" is the same theme as a short Georgian label.
 "notes" holds any other wishes from the command (colours, audience, sizes), in English, or "".
+"useTrend": true when the command names no concrete theme or asks for trending / popular / ტრენდული designs; then themeEn/themeKa may be "". "categoryGiven": true only if the command names the product type.
 Phrases like "run the full cycle" / "სრულ ციკლზე" are not part of the theme.
-Return JSON only: {"count": number, "category": string, "themeEn": string, "themeKa": string, "notes": string}`;
+Return JSON only: {"count": number, "category": string, "themeEn": string, "themeKa": string, "notes": string, "useTrend": boolean, "categoryGiven": boolean}`;
+
+// A command without a theme (or "trending") takes today's best trend for
+// its category — or the overall top trend when no category was named.
+// Without a fresh brief it falls back to a generic theme so the job can run.
+export async function applyTrend(raw: z.infer<typeof aiPlanSchema>): Promise<PipelinePlan> {
+  const noTheme = raw.themeEn.trim().length < 2 || !raw.themeKa.trim();
+  if (!raw.useTrend && !noTheme) return normalizePlan(raw);
+  const category = raw.categoryGiven && raw.category && isAgentCategoryKey(raw.category) ? raw.category : undefined;
+  const trend = await pickTrend(category, { anyCategory: !category }).catch(() => null);
+  if (!trend) {
+    return normalizePlan({ ...raw, themeEn: noTheme ? 'current best-selling style for this category' : raw.themeEn, themeKa: noTheme ? 'ტრენდული სტილი' : raw.themeKa });
+  }
+  const plan = normalizePlan({ ...raw, category: category ?? trend.category, themeEn: trend.themeEn, themeKa: trend.themeKa });
+  return {
+    ...plan,
+    trend: { day: trend.day, rank: trend.rank, styleName: trend.styleName, tags: trend.tags.slice(0, 13), bestsellerStructure: trend.bestsellerStructure },
+  };
+}
 
 export async function parseCommand(command: string, priority: GatewayPriority = 'interactive'): Promise<{ plan: PipelinePlan; costUsd: number }> {
   const text = command.trim().slice(0, 2000);
@@ -73,7 +100,7 @@ export async function parseCommand(command: string, priority: GatewayPriority = 
       parsed = undefined;
     }
     const check = aiPlanSchema.safeParse(parsed);
-    if (check.success) return { plan: normalizePlan(check.data), costUsd: cost.usd };
+    if (check.success) return { plan: await applyTrend(check.data), costUsd: cost.usd };
     if (attempt === 2) throw new Error('Could not understand the command. Try naming the number of products and the theme.');
     messages.push({ role: 'assistant', content: res.content });
     messages.push({ role: 'user', content: `That JSON is invalid (${check.error.issues.slice(0, 3).map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}). Return the full corrected JSON only.` });

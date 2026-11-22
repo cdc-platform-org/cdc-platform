@@ -103,3 +103,68 @@ export async function getGatewayStats(): Promise<GatewayTierStats[]> {
   const res = await apiClient.get<{ data: GatewayTierStats[] }>('/admin/studio-pipeline/gateway/stats');
   return res.data.data;
 }
+
+// ---- Daily trend brief (Backend/src/services/trendIntel/) -----------------
+
+export type TrendSource = "store" | "etsy" | "pinterest" | "calendar" | "model";
+
+export interface DailyTrend {
+  rank: number;
+  name: string;
+  styleName: string;
+  category: AgentCategoryKey;
+  themeEn: string;
+  themeKa: string;
+  keywords: string[];
+  formats: string[];
+  priceUsd: { min: number; max: number };
+  priceGel: { min: number; max: number };
+  bestsellerStructure: string;
+  tags: string[];
+  sources: TrendSource[];
+  confidence: "high" | "medium" | "low";
+  why: string;
+}
+
+export interface DailyBrief {
+  summary: string;
+  trends: DailyTrend[];
+  styles: { name: string; description: string }[];
+  priceRanges: {
+    format: string;
+    usd: { min: number; max: number };
+    gel: { min: number; max: number };
+    note?: string;
+  }[];
+}
+
+export interface TrendsToday {
+  today: {
+    day: string;
+    status: "RUNNING" | "READY" | "FAILED";
+    error: string | null;
+    sources: Record<string, unknown>;
+    updatedAt: string;
+  } | null;
+  latest: {
+    day: string;
+    brief: DailyBrief;
+    sources: Record<string, unknown>;
+    updatedAt: string;
+  } | null;
+  sourcesConfigured: Record<
+    "store" | "etsy" | "pinterest" | "calendar",
+    boolean
+  >;
+}
+
+export async function getTrendsToday(): Promise<TrendsToday> {
+  const res = await apiClient.get<{ data: TrendsToday }>(
+    "/admin/studio-pipeline/trends/today",
+  );
+  return res.data.data;
+}
+
+export async function refreshTrendsNow(): Promise<void> {
+  await apiClient.post("/admin/studio-pipeline/trends/refresh");
+}

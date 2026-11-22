@@ -18,6 +18,7 @@ import { z } from 'zod';
 import { prisma } from '../../lib/prisma';
 import { RunCost, writeJson } from './ai';
 import { AGENT_CATEGORIES, AGENT_CATEGORY_KEYS, AgentCategoryKey, storeCategoryValues } from './categories';
+import { upcomingEvents } from '../trendIntel/calendar';
 
 export interface ThemeOutcome {
   theme: string;
@@ -52,33 +53,10 @@ export async function getThemeOutcomes(category: AgentCategoryKey, days = 120): 
     });
 }
 
-// Fixed-date occasions people buy printables for in Georgia. Orthodox
-// Easter moves every year, so it is described by season only.
-const OCCASIONS: Array<{ month: number; day: number; name: string }> = [
-  { month: 1, day: 1, name: 'New Year (ახალი წელი) — biggest gifting/decor season' },
-  { month: 1, day: 7, name: 'Orthodox Christmas (შობა)' },
-  { month: 2, day: 14, name: "Valentine's Day" },
-  { month: 3, day: 3, name: 'Mother’s Day in Georgia (დედის დღე)' },
-  { month: 3, day: 8, name: 'International Women’s Day — very popular in Georgia' },
-  { month: 4, day: 15, name: 'Orthodox Easter season (აღდგომა, date varies Apr–May)' },
-  { month: 5, day: 26, name: 'Independence Day of Georgia' },
-  { month: 6, day: 1, name: 'Children’s Day, start of summer holidays, wedding season' },
-  { month: 9, day: 15, name: 'Back to school / university start (სწავლის დაწყება)' },
-  { month: 10, day: 20, name: 'Tbilisoba and autumn harvest (რთველი)' },
-  { month: 11, day: 25, name: 'Black Friday and pre-holiday shopping' },
-  { month: 12, day: 15, name: 'Christmas / New Year decor, cards, planners for next year' },
-];
-
+// Upcoming occasions (Georgia, US, EU), from the shared seasonal calendar
+// in trendIntel/calendar.ts (moving feasts such as Easter are computed there).
 export function upcomingOccasions(now = new Date(), weeks = 8): string[] {
-  const out: string[] = [];
-  for (const o of OCCASIONS) {
-    for (const year of [now.getUTCFullYear(), now.getUTCFullYear() + 1]) {
-      const d = new Date(Date.UTC(year, o.month - 1, o.day));
-      const diffDays = (d.getTime() - now.getTime()) / 86_400_000;
-      if (diffDays >= -3 && diffDays <= weeks * 7) out.push(`${o.name} — in ${Math.max(0, Math.round(diffDays))} days`);
-    }
-  }
-  return out;
+  return upcomingEvents(now, weeks).map((e) => `${e.name} (${e.region}; ${e.hint}) — in ${e.daysAway} days`);
 }
 
 const trendSchema = z.object({
