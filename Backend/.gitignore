@@ -13,3 +13,6 @@ public/uploads/*
 # BOOK_USE_CLOUD_STORAGE isn't set (services/bookStorageService.ts) —
 # runtime output, not source.
 local-storage/
+
+# Studio pipeline CLI config (scripts/studio.ts) — holds STUDIO_CLI_TOKEN.
+.env.studio

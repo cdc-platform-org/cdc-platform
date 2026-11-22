@@ -318,3 +318,25 @@ export const BOOK_USE_CLOUD_STORAGE = process.env.BOOK_USE_CLOUD_STORAGE === 'tr
 // constant here — see services/bookMockConfig.ts's resolveBookPayableAmountTetri(),
 // which reads process.env directly (and hard-forces this off in
 // production) for its own stated reason.
+
+// Shared Azure AI gateway (services/aiGateway/): which chat deployment each
+// tier uses and the per-deployment quota the gateway paces itself against.
+// Both deployments fall back to AZURE_OPENAI_DEPLOYMENT_NAME, so leaving them
+// unset keeps today's single-deployment behaviour. Limits are the Azure
+// quota as configured on the deployment; the gateway works to 85% of it.
+export const AZURE_OPENAI_MAIN_DEPLOYMENT = (process.env.AZURE_OPENAI_MAIN_DEPLOYMENT || '').trim();
+export const AZURE_OPENAI_MINI_DEPLOYMENT = (process.env.AZURE_OPENAI_MINI_DEPLOYMENT || '').trim();
+function positiveNumberEnv(key: string, fallback: number | undefined): number | undefined {
+  const n = Number(process.env[key]);
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+}
+export const AZURE_TPM_MAIN = positiveNumberEnv('AZURE_TPM_MAIN', 30_000) as number;
+export const AZURE_TPM_MINI = positiveNumberEnv('AZURE_TPM_MINI', 60_000) as number;
+// Optional: no requests-per-minute cap unless set.
+export const AZURE_RPM_MAIN = positiveNumberEnv('AZURE_RPM_MAIN', undefined);
+export const AZURE_RPM_MINI = positiveNumberEnv('AZURE_RPM_MINI', undefined);
+export const AZURE_IMAGE_RPM = positiveNumberEnv('AZURE_IMAGE_RPM', 3) as number;
+
+// STUDIO_CLI_TOKEN (Studio pipeline CLI, Backend/scripts/studio.ts) is read
+// per request in middleware/studioCliAuth.ts, not here: ignored unless it is
+// at least 32 characters.

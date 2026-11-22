@@ -36,7 +36,7 @@ export default function AgentRunsTable({ runs, categories }: { runs: AgentRun[];
               <td className="px-4 py-2 whitespace-nowrap text-gray-600">{new Date(r.startedAt).toLocaleString('ka-GE')}</td>
               <td className="px-4 py-2">
                 {label(r.category)}
-                <div className="text-[11px] text-gray-400">{r.trigger === 'SCHEDULE' ? 'განრიგით' : 'ხელით'}</div>
+                <div className="text-[11px] text-gray-400">{r.trigger === 'SCHEDULE' ? 'განრიგით' : r.trigger === 'PIPELINE' ? 'Studio Pipeline' : 'ხელით'}</div>
               </td>
               <td className={`px-4 py-2 font-medium ${STATUS_CLS[r.status]}`}>
                 {STATUS[r.status]}

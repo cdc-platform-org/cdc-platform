@@ -1,0 +1,108 @@
+/**
+ * Express router mounted at `/api/admin/studio-pipeline` (see server.ts).
+ * Endpoints:
+ *   POST /preview          { command } -> parsed plan (one AI parse call, nothing else spent)
+ *   POST /jobs             { command } or { plan } -> new job, runs in the background (202)
+ *   GET  /jobs             ?page=1&pageSize=20 -> recent jobs
+ *   GET  /jobs/:id         job with its items
+ *   POST /jobs/:id/cancel  stop before the next item
+ *   GET  /gateway/stats    AI gateway queue / budget / 429 numbers per tier
+ *
+ * Auth: admin session (SUPER_ADMIN / MANAGER) or the owner's CLI token —
+ * middleware/studioCliAuth.ts. Logic: services/studioPipeline/.
+ * Products it creates are ordinary PENDING DigitalProducts approved on
+ * /admin/products.
+ */
+import { Router, Request, Response } from 'express';
+import { z } from 'zod';
+import { prisma } from '../../lib/prisma';
+import { rateLimit } from '../../middleware/rateLimit';
+import { hideMoneyFromNonSuperAdmin } from '../../middleware/moneyVisibility';
+import { studioAdminOrCliAuth } from '../../middleware/studioCliAuth';
+import { isAzureImageConfigured } from '../../services/ai/azureImageService';
+import { getGatewayStats } from '../../services/aiGateway';
+import { cancelJob, createJob, isJobActive, parseCommand, pipelinePlanSchema, PipelinePlan } from '../../services/studioPipeline';
+
+const router = Router();
+router.use(
+  rateLimit({ windowMs: 60_000, max: 60, message: 'Too many studio pipeline requests. Try again in a minute.' }),
+  studioAdminOrCliAuth,
+  hideMoneyFromNonSuperAdmin
+);
+
+const commandSchema = z.object({ command: z.string().trim().min(3).max(2000) });
+
+function errorMessage(err: unknown, fallback: string): string {
+  return err instanceof Error && err.message ? err.message.slice(0, 300) : fallback;
+}
+
+router.post('/preview', async (req: Request, res: Response) => {
+  const parsed = commandSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  try {
+    const { plan, costUsd } = await parseCommand(parsed.data.command, 'interactive');
+    res.json({ data: { plan, costUsd } });
+  } catch (err) {
+    res.status(502).json({ message: errorMessage(err, 'Could not parse the command.') });
+  }
+});
+
+router.post('/jobs', async (req: Request, res: Response) => {
+  const body = z.object({ command: z.string().trim().max(2000).optional(), plan: pipelinePlanSchema.optional() }).safeParse(req.body ?? {});
+  if (!body.success) return res.status(400).json({ errors: body.error.errors });
+  if (!body.data.plan && !body.data.command) return res.status(400).json({ message: 'Send a command or a plan.' });
+  if (!isAzureImageConfigured()) return res.status(503).json({ message: 'Azure gpt-image-2 is not configured (AZURE_IMAGE_* env).' });
+  let plan: PipelinePlan;
+  let parseCostUsd = 0;
+  if (body.data.plan) {
+    plan = body.data.plan;
+  } else {
+    try {
+      ({ plan, costUsd: parseCostUsd } = await parseCommand(body.data.command as string, 'interactive'));
+    } catch (err) {
+      return res.status(502).json({ message: errorMessage(err, 'Could not parse the command.') });
+    }
+  }
+  const cli = res.locals.studioCli === true;
+  const job = await createJob({
+    command: body.data.command || `${plan.count} x ${plan.category}: ${plan.theme.en}`,
+    plan,
+    source: cli ? 'CLI' : 'ADMIN',
+    userId: cli ? null : (req.user?.id ?? null),
+    parseCostUsd,
+  });
+  res.status(202).json({ data: job });
+});
+
+router.get('/jobs', async (req: Request, res: Response) => {
+  const page = Math.max(1, Number(req.query.page) || 1);
+  const pageSize = Math.min(100, Math.max(1, Number(req.query.pageSize) || 20));
+  const [jobs, total] = await Promise.all([
+    prisma.pipelineJob.findMany({
+      orderBy: { createdAt: 'desc' },
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+      include: { _count: { select: { items: true } } },
+    }),
+    prisma.pipelineJob.count(),
+  ]);
+  res.json({ data: jobs, meta: { total, page, pageSize } });
+});
+
+router.get('/jobs/:id', async (req: Request, res: Response) => {
+  const job = await prisma.pipelineJob.findUnique({ where: { id: req.params.id }, include: { items: { orderBy: { index: 'asc' } } } });
+  if (!job) return res.status(404).json({ message: 'Job not found.' });
+  res.json({ data: { ...job, active: isJobActive(job.id) } });
+});
+
+router.post('/jobs/:id/cancel', async (req: Request, res: Response) => {
+  const ok = await cancelJob(req.params.id);
+  if (!ok) return res.status(409).json({ message: 'Only a queued or running job can be cancelled.' });
+  res.json({ data: { id: req.params.id, status: 'CANCELLED' } });
+});
+
+router.get('/gateway/stats', (_req: Request, res: Response) => {
+  res.json({ data: getGatewayStats() });
+});
+
+export default router;

@@ -2280,7 +2280,7 @@ model ProductAgentRun {
   category         String
   // "RUNNING" | "SUCCEEDED" | "FAILED"
   status           String          @default("RUNNING")
-  // "SCHEDULE" | "MANUAL"
+  // "SCHEDULE" | "MANUAL" | "PIPELINE" (studio pipeline job)
   trigger          String
   theme            String?
   productId        String?
@@ -6618,4 +6618,84 @@ model EtsyAccessClaim {
 
   @@index([pageId, orderNumber])
   @@map("etsy_access_claims")
+}
+
+// ============================================================
+// Studio pipeline (services/studioPipeline/): one admin or CLI command
+// ("make 5 winter prints and run the full cycle") becomes a PipelineJob with
+// one PipelineItem per product. Items run one by one through the product
+// agent (design + CDC store draft); Etsy and social steps come in later
+// stages and are NOT_ENABLED for now.
+// ============================================================
+enum PipelineJobStatus {
+  QUEUED
+  RUNNING
+  WAITING_APPROVAL
+  DONE
+  FAILED
+  CANCELLED
+}
+
+enum PipelineJobSource {
+  ADMIN
+  CLI
+  SCHEDULE
+}
+
+enum PipelineStepStatus {
+  PENDING
+  RUNNING
+  DONE
+  FAILED
+  SKIPPED
+  NOT_ENABLED
+}
+
+model PipelineJob {
+  id          String            @id @default(uuid())
+  command     String
+  // Parsed plan: { count, category, theme: { en, ka }, notes }.
+  plan        Json
+  status      PipelineJobStatus @default(QUEUED)
+  source      PipelineJobSource
+  // Admin user id; null for CLI/schedule jobs.
+  createdById String?
+  costUsd     Float             @default(0)
+  report      Json?
+  error       String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  startedAt   DateTime?
+  finishedAt  DateTime?
+  items       PipelineItem[]
+
+  @@index([status])
+  @@index([createdAt])
+  @@map("pipeline_jobs")
+}
+
+model PipelineItem {
+  id                String             @id @default(uuid())
+  jobId             String
+  job               PipelineJob        @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  index             Int
+  category          String
+  theme             String
+  // Item-level state, same values as the job's.
+  status            PipelineJobStatus  @default(QUEUED)
+  productId         String?
+  productAgentRunId String?
+  designStatus      PipelineStepStatus @default(PENDING)
+  storeStatus       PipelineStepStatus @default(PENDING)
+  etsyStatus        PipelineStepStatus @default(NOT_ENABLED)
+  socialStatus      PipelineStepStatus @default(NOT_ENABLED)
+  // Per-step details: { design: { startedAt, finishedAt, error }, store: {...} }.
+  steps             Json               @default("{}")
+  costUsd           Float              @default(0)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  @@index([jobId])
+  @@index([status])
+  @@map("pipeline_items")
 }

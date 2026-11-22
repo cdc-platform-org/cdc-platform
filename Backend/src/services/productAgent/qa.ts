@@ -10,7 +10,7 @@
  */
 import sharp from 'sharp';
 import { z } from 'zod';
-import { callAzureChatCompletionFull } from '../ai/azureChatCompletionService';
+import { gatewayChat } from '../aiGateway';
 import type { RunCost } from './ai';
 
 export type ArtworkKind = 'art' | 'lineart' | 'background' | 'room';
@@ -27,7 +27,10 @@ const resultSchema = z.object({ ok: z.boolean(), problems: z.array(z.string()).m
 export async function inspectArtwork(cost: RunCost, image: Buffer, kind: ArtworkKind): Promise<{ ok: boolean; problems: string[] }> {
   try {
     const small = await sharp(image).resize(512, 512, { fit: 'inside' }).jpeg({ quality: 80 }).toBuffer();
-    const res = await callAzureChatCompletionFull({
+    // Vision QA needs the full model: gateway 'main' tier.
+    const res = await gatewayChat({
+      tier: 'main',
+      label: 'product-agent:qa',
       jsonMode: true,
       temperature: 0,
       maxOutputTokens: 300,

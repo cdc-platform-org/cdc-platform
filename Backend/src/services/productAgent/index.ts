@@ -1,7 +1,8 @@
 /**
  * Product agent — runner: creates products one at a time, records each
  * attempt (and its cost) as a ProductAgentRun, and runs the daily batch.
- * Exports: enqueueRuns, runDailyBatch, recoverInterruptedRuns, isAgentBusy.
+ * Exports: enqueueRuns, runProductOnce, RunOptions, RunOutcome, runDailyBatch,
+ * recoverInterruptedRuns, isAgentBusy.
  *
  * Settings/spend: ./settings.ts · categories: ./categories.ts · per-category
  * generators: ./generators/ · upload + DigitalProduct row: ./publish.ts.
@@ -14,7 +15,7 @@ import { AGENT_CATEGORIES, AGENT_CATEGORY_KEYS, AgentCategoryKey } from './categ
 import { GENERATORS } from './generators';
 import { publishDraft } from './publish';
 import { getProductAgentSettings, getSpendSummary, startOfUtcDay } from './settings';
-import { pickThemeContext } from './themes';
+import { pickThemeContext, ThemeOverride } from './themes';
 import { refreshTrendBrief } from './trends';
 
 // One product at a time per instance: a print set holds three 2048×3072
@@ -27,17 +28,31 @@ export function isAgentBusy(): boolean {
   return pending > 0;
 }
 
+// Extra inputs for one run that are not stored on ProductAgentRun: a
+// caller-chosen theme (studio pipeline) and a phase callback so the caller
+// can show design vs store progress. Kept in memory by run id; a run that
+// survives a restart is failed by recoverInterruptedRuns anyway.
+export interface RunOptions {
+  theme?: ThemeOverride;
+  onPhase?: (phase: 'design' | 'store') => void | Promise<void>;
+}
+const runOptions = new Map<string, RunOptions>();
+
 async function executeRun(runId: string): Promise<void> {
   const run = await prisma.productAgentRun.findUnique({ where: { id: runId } });
   if (!run || run.status !== 'QUEUED') return;
   const category = run.category as AgentCategoryKey;
+  const opts = runOptions.get(runId) ?? {};
+  runOptions.delete(runId);
   const cost = new RunCost();
   await prisma.productAgentRun.update({ where: { id: runId }, data: { status: 'RUNNING', startedAt: new Date() } });
   try {
     const settings = await getProductAgentSettings();
-    const theme = await pickThemeContext(category);
+    const theme = await pickThemeContext(category, opts.theme);
     await prisma.productAgentRun.update({ where: { id: runId }, data: { theme: theme.theme } });
+    await opts.onPhase?.('design');
     const draft = await GENERATORS[category]({ cost, quality: settings.imageQuality, theme, category, priceGel: AGENT_CATEGORIES[category].defaultPriceGel });
+    await opts.onPhase?.('store');
     const productId = await publishDraft(draft);
     await prisma.productAgentRun.update({
       where: { id: runId },
@@ -75,6 +90,31 @@ export async function enqueueRuns(categories: AgentCategoryKey[], trigger: 'MANU
     void schedule(run.id);
   }
   return ids;
+}
+
+export interface RunOutcome {
+  runId: string;
+  status: 'SUCCEEDED' | 'FAILED';
+  productId: string | null;
+  costUsd: number;
+  error: string | null;
+}
+
+// Creates one product and waits for it. Goes through the same single
+// chain as every other run, so it never overlaps another image job.
+export async function runProductOnce(category: AgentCategoryKey, trigger: 'MANUAL' | 'PIPELINE', options: RunOptions = {}): Promise<RunOutcome> {
+  if (!isAzureImageConfigured()) throw new Error('Azure gpt-image-2 is not configured (AZURE_IMAGE_* env).');
+  const run = await prisma.productAgentRun.create({ data: { category, trigger, status: 'QUEUED' } });
+  runOptions.set(run.id, options);
+  await schedule(run.id);
+  const done = await prisma.productAgentRun.findUnique({ where: { id: run.id } });
+  return {
+    runId: run.id,
+    status: done?.status === 'SUCCEEDED' ? 'SUCCEEDED' : 'FAILED',
+    productId: done?.productId ?? null,
+    costUsd: done?.estimatedCostUsd ?? 0,
+    error: done?.error ?? null,
+  };
 }
 
 // Runs left after a restart/deploy can never finish — mark them failed so
