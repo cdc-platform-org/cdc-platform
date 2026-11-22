@@ -11,7 +11,12 @@ export type AgentCategoryKey =
   | 'BUSINESS_TEMPLATES'
   | 'VECTOR_LOGOS'
   | 'INVITATIONS'
-  | 'EXAM_PREP';
+  | 'EXAM_PREP'
+  | 'TSHIRT_PNG'
+  | 'MUG_WRAP'
+  | 'TOTE_PNG'
+  | 'STICKER_SHEET'
+  | 'COLORING_BOOK';
 
 export interface ProductAgentSettings {
   enabled: boolean;

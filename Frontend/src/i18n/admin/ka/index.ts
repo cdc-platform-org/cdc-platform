@@ -10,6 +10,7 @@ import { KA_LEARNING } from './learning';
 import { KA_MARKET } from './market';
 import { KA_PEOPLE } from './people';
 import { KA_STUDIO } from './studio';
+import { KA_STUDIO_FORMATS } from './studioFormats';
 import { KA_SYSTEM } from './system';
 
 export const KA: Record<string, string> = {
@@ -21,5 +22,6 @@ export const KA: Record<string, string> = {
   ...KA_CONTENT,
   ...KA_FINANCE,
   ...KA_ETSY,
+  ...KA_STUDIO_FORMATS,
   ...KA_STUDIO,
 };

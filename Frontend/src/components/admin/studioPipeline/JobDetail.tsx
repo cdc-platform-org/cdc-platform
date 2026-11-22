@@ -75,6 +75,23 @@ export default function JobDetail({ job, canSeeMoney, onCancel }: Props) {
               </div>
               {item.productId && <p className="text-[11px] text-gray-400 break-all">ID: {item.productId}</p>}
               {error && <p className="text-xs text-red-600 break-words">{error}</p>}
+              {item.status === 'QA_FAILED' && <JobStatusChip status="QA_FAILED" />}
+              {!!item.steps?.qa?.length && (
+                <details className="text-xs text-gray-600">
+                  <summary className="cursor-pointer text-gray-500">
+                    {atf('Quality checks: {0} passed, {1} failed', item.steps.qa.filter((v) => v.ok).length, item.steps.qa.filter((v) => !v.ok).length)}
+                  </summary>
+                  <ul className="mt-1 space-y-0.5">
+                    {item.steps.qa
+                      .filter((v) => !v.ok)
+                      .map((v, i) => (
+                        <li key={i}>
+                          {v.kind} #{v.attempt}: {v.problems.join('; ')}
+                        </li>
+                      ))}
+                  </ul>
+                </details>
+              )}
             </li>
           );
         })}

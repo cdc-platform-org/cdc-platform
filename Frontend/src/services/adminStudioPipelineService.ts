@@ -4,7 +4,8 @@
 import apiClient from './apiClient';
 import type { AgentCategoryKey } from './adminProductAgentService';
 
-export type PipelineJobStatus = 'QUEUED' | 'RUNNING' | 'WAITING_APPROVAL' | 'DONE' | 'FAILED' | 'CANCELLED';
+// QA_FAILED: item only — its pictures failed the vision QA gate twice, nothing was published.
+export type PipelineJobStatus = 'QUEUED' | 'RUNNING' | 'WAITING_APPROVAL' | 'DONE' | 'FAILED' | 'CANCELLED' | 'QA_FAILED';
 export type PipelineStepStatus = 'PENDING' | 'RUNNING' | 'DONE' | 'FAILED' | 'SKIPPED' | 'NOT_ENABLED';
 
 export interface PipelinePlan {
@@ -12,12 +13,31 @@ export interface PipelinePlan {
   category: AgentCategoryKey;
   theme: { en: string; ka: string };
   notes: string;
+  // Coloring books only.
+  pageCount?: number;
+}
+
+// What a plan will take before it runs (Backend studioPipeline/estimate.ts).
+// usd is stripped by the API for non-SUPER_ADMIN tiers.
+export interface PlanEstimate {
+  images: number;
+  minutes: number;
+  usd?: number;
+}
+
+export interface QaVerdict {
+  kind: string;
+  attempt: number;
+  ok: boolean;
+  problems: string[];
+  at: string;
 }
 
 export interface PipelineReport {
   total: number;
   created: number;
   failed: number;
+  qaFailed?: number;
   cancelled: number;
   // Money fields are stripped by the API for non-SUPER_ADMIN tiers.
   totalCostUsd?: number;
@@ -39,7 +59,7 @@ export interface PipelineItem {
   storeStatus: PipelineStepStatus;
   etsyStatus: PipelineStepStatus;
   socialStatus: PipelineStepStatus;
-  steps: { design?: StepDetails; store?: StepDetails };
+  steps: { design?: StepDetails; store?: StepDetails; qa?: QaVerdict[] };
   costUsd?: number;
 }
 
@@ -74,9 +94,9 @@ export interface GatewayTierStats {
   lastError: { at: string; kind: string; message: string } | null;
 }
 
-export async function previewCommand(command: string): Promise<PipelinePlan> {
-  const res = await apiClient.post<{ data: { plan: PipelinePlan } }>('/admin/studio-pipeline/preview', { command });
-  return res.data.data.plan;
+export async function previewCommand(command: string): Promise<{ plan: PipelinePlan; estimate?: PlanEstimate }> {
+  const res = await apiClient.post<{ data: { plan: PipelinePlan; estimate?: PlanEstimate } }>('/admin/studio-pipeline/preview', { command });
+  return { plan: res.data.data.plan, estimate: res.data.data.estimate };
 }
 
 // Sends the already-previewed plan, so the run uses exactly what was shown.
