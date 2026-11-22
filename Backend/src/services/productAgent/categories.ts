@@ -105,6 +105,54 @@ export const AGENT_CATEGORIES = {
     estimatedCostUsd: 0.06,
     needsFactCheck: true,
   },
+  // Digital downloads for print-on-demand / home crafting (studio stage 2).
+  // Sold as files only — no physical fulfilment.
+  TSHIRT_PNG: {
+    labelKa: 'მაისურის დიზაინი (PNG, გამჭვირვალე)',
+    labelEn: 'T-shirt design PNG (transparent)',
+    storeCategory: 'design-business',
+    legacyStoreCategory: 'Design & Graphics / T-shirt PNG',
+    defaultPriceGel: 9,
+    estimatedCostUsd: 0.5,
+    needsFactCheck: false,
+  },
+  MUG_WRAP: {
+    labelKa: 'ჭიქის სუბლიმაციის შაბლონი (11oz + 15oz)',
+    labelEn: 'Mug sublimation wrap (11 oz + 15 oz)',
+    storeCategory: 'design-business',
+    legacyStoreCategory: 'Design & Graphics / Mug Wraps',
+    defaultPriceGel: 8,
+    estimatedCostUsd: 0.5,
+    needsFactCheck: false,
+  },
+  TOTE_PNG: {
+    labelKa: 'ტოტ-ჩანთის დიზაინი (PNG, გამჭვირვალე)',
+    labelEn: 'Tote bag design PNG (transparent)',
+    storeCategory: 'design-business',
+    legacyStoreCategory: 'Design & Graphics / Tote PNG',
+    defaultPriceGel: 8,
+    estimatedCostUsd: 0.5,
+    needsFactCheck: false,
+  },
+  STICKER_SHEET: {
+    labelKa: 'სტიკერების ფურცელი (die-cut PNG + PDF)',
+    labelEn: 'Die-cut sticker sheet (PNG + PDF)',
+    storeCategory: 'design-business',
+    legacyStoreCategory: 'Design & Graphics / Sticker Sheets',
+    defaultPriceGel: 7,
+    estimatedCostUsd: 0.8,
+    needsFactCheck: false,
+  },
+  COLORING_BOOK: {
+    labelKa: 'გასაფერადებელი ალბომი (30–50 გვერდი)',
+    labelEn: 'Coloring book (30–50 pages)',
+    storeCategory: 'coloring',
+    legacyStoreCategory: 'Kids & Education / Coloring Books',
+    defaultPriceGel: 15,
+    // 30 pages at medium quality; the admin preview shows the exact estimate.
+    estimatedCostUsd: 2.4,
+    needsFactCheck: false,
+  },
 } as const satisfies Record<string, AgentCategoryDefinition>;
 
 export type AgentCategoryKey = keyof typeof AGENT_CATEGORIES;
