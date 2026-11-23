@@ -2,6 +2,7 @@
 // validated in code; a malformed answer gets one repair round.
 import { gatewayChat } from '../../aiGateway';
 import { normalizePlan, parseCommand } from '../plan';
+import { estimatePlan } from '../estimate';
 import { buildReport } from '../runner';
 
 jest.mock('../../aiGateway', () => ({ gatewayChat: jest.fn() }));
@@ -52,5 +53,27 @@ describe('buildReport', () => {
     expect(r).toMatchObject({ total: 2, created: 1, failed: 1, totalCostUsd: 2.35 });
     expect(r.products[0]).toMatchObject({ productId: 'p1' });
     expect(r.failures[0]).toEqual({ index: 1, error: 'content filter' });
+  });
+});
+
+describe('new formats and page count', () => {
+  it('parses a coloring-book command with a page count', async () => {
+    chat.mockResolvedValueOnce(reply('{"count":5,"category":"COLORING_BOOK","themeEn":"cozy winter houses","themeKa":"ზამთრის სახლები","notes":"","pageCount":40}'));
+    const { plan } = await parseCommand('5 გასაფერადებელი ალბომი 40 გვერდით');
+    expect(plan).toMatchObject({ count: 5, category: 'COLORING_BOOK', pageCount: 40 });
+    expect(JSON.stringify(chat.mock.calls[0][0].messages)).toContain('COLORING_BOOK');
+  });
+
+  it('defaults the page count to 30 and ignores it for other categories', () => {
+    expect(normalizePlan({ count: 1, category: 'COLORING_BOOK', themeEn: 'x theme', themeKa: 'თ' }).pageCount).toBe(30);
+    expect(normalizePlan({ count: 1, category: 'MUG_WRAP', themeEn: 'x theme', themeKa: 'თ', pageCount: 40 }).pageCount).toBeUndefined();
+  });
+
+  it('estimates images, minutes and USD before a run', () => {
+    const book = estimatePlan({ count: 2, category: 'COLORING_BOOK', pageCount: 40 }, 3);
+    expect(book.images).toBe(98);
+    expect(book.minutes).toBeGreaterThanOrEqual(49);
+    expect(book.usd).toBeGreaterThan(3);
+    expect(estimatePlan({ count: 5, category: 'PRINTS' }, 3)).toMatchObject({ images: 20, usd: 6 });
   });
 });

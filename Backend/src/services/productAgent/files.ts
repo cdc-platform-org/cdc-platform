@@ -27,7 +27,8 @@ export const PORTRAIT_PRINT_SPECS: PrintSpec[] = [
   { ratioId: '2x3', ratioLabel: '2:3', widthPx: 4800, heightPx: 7200, fitsKa: '20×30, 40×60, 60×90 სმ; 4×6, 8×12, 16×24 დიუმი', fitsEn: '20×30, 40×60, 60×90 cm; 4×6, 8×12, 16×24 in' },
   { ratioId: '3x4', ratioLabel: '3:4', widthPx: 5400, heightPx: 7200, fitsKa: '30×40, 45×60 სმ; 6×8, 9×12, 18×24 დიუმი', fitsEn: '30×40, 45×60 cm; 6×8, 9×12, 18×24 in' },
   { ratioId: '4x5', ratioLabel: '4:5', widthPx: 4800, heightPx: 6000, fitsKa: '40×50 სმ; 8×10, 16×20 დიუმი', fitsEn: '40×50 cm; 8×10, 16×20 in' },
-  { ratioId: 'ISO', ratioLabel: 'A (ISO)', widthPx: 4961, heightPx: 7016, fitsKa: 'A5, A4, A3, A2', fitsEn: 'A5, A4, A3, A2' },
+  // ISO master = A2 at 300 DPI; A1 prints from it at ~212 DPI (sharp at viewing distance).
+  { ratioId: 'ISO', ratioLabel: 'A (ISO)', widthPx: 4961, heightPx: 7016, fitsKa: 'A5, A4, A3, A2 (300 DPI); A1 (~212 DPI)', fitsEn: 'A5, A4, A3, A2 (300 DPI); A1 (~212 DPI)' },
   { ratioId: '11x14', ratioLabel: '11:14', widthPx: 3300, heightPx: 4200, fitsKa: '28×35.5 სმ; 11×14 დიუმი', fitsEn: '28×35.5 cm; 11×14 in' },
 ];
 

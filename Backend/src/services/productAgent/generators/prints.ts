@@ -5,7 +5,10 @@
  * Mirrors the admin's own floral set: 3 prints, KA/EN title with sizes,
  * print-ready 300 DPI PDFs, a room-mockup cover with all three framed and a
  * per-print room mockup gallery. Portrait sets ship 5 ratios per artwork so
- * they fit almost any ready-made frame; square sets ship one 1:1 file.
+ * they fit almost any ready-made frame (2:3, 3:4, 4:5, ISO A1–A5, 11×14);
+ * square sets ship one 1:1 file. Files are named by ratio and pixel size,
+ * plus a bilingual size-guide PDF. Store images (7): typeset cover, two
+ * triptych rooms, two single-print rooms, a texture close-up, the size guide.
  */
 import { z } from 'zod';
 import { writeJson, generateArtwork } from '../ai';
@@ -15,6 +18,8 @@ import { wallMockup } from '../mockups';
 import { themeNotes } from '../themes';
 import { Generator, slug } from './shared';
 import { DraftFile } from '../publish';
+import { listingCover, sizeGuideInfographic, sizeGuidePdf, textureCloseUp } from '../formats/sizeGuide';
+import { isoSizeList } from '../formats/specs';
 
 const briefSchema = z.object({
   collectionNameKa: z.string().min(3).max(80),
@@ -58,6 +63,7 @@ Prefer portrait unless the theme suits square.`,
         size: square ? '2048x2048' : '2048x3072',
         quality: ctx.quality,
         qa: 'art',
+        strictQa: true,
       })
     );
   }
@@ -66,7 +72,7 @@ Prefer portrait unless the theme suits square.`,
   for (let i = 0; i < arts.length; i++) {
     for (const spec of specs) {
       const base = `${String(i + 1).padStart(2, '0')}-${slug(brief.artworks[i].nameEn)}`;
-      files.push({ buffer: await printPdfFromArtwork(arts[i], spec, brief.artworks[i].nameEn), name: `${base}_${spec.ratioId}.pdf`, mimetype: 'application/pdf' });
+      files.push({ buffer: await printPdfFromArtwork(arts[i], spec, brief.artworks[i].nameEn), name: `${base}_${spec.ratioId}_${spec.widthPx}x${spec.heightPx}px_300dpi.pdf`, mimetype: 'application/pdf' });
     }
   }
 
@@ -74,15 +80,35 @@ Prefer portrait unless the theme suits square.`,
   const frames = arts.map((art) => ({ art, ratio }));
   const mainRoom = brief.room === 'bedroom' ? 'ROOM_BEDROOM' : 'ROOM_LIVING';
   const otherRoom = mainRoom === 'ROOM_LIVING' ? 'ROOM_BEDROOM' : 'ROOM_LIVING';
-  const cover = await wallMockup(ctx.cost, frames, mainRoom);
-  const gallery: Buffer[] = [];
-  for (let i = 0; i < arts.length; i++) gallery.push(await wallMockup(ctx.cost, [frames[i]], i % 2 ? mainRoom : otherRoom, 0.48));
-  gallery.push(await wallMockup(ctx.cost, frames, otherRoom, 0.38));
+  const guide = await sizeGuidePdf(
+    brief.collectionNameEn,
+    specs.map((s) => ({
+      label: s.ratioLabel,
+      pixels: `${s.widthPx} × ${s.heightPx} px`,
+      sizesKa: s.ratioId === 'ISO' ? isoSizeList('ka') : s.fitsKa,
+      sizesEn: s.ratioId === 'ISO' ? isoSizeList('en') : s.fitsEn,
+    })),
+    {
+      ka: ['აირჩიეთ ფაილი, რომლის პროპორციაც თქვენს ჩარჩოს ემთხვევა.', 'დაბეჭდეთ 100%-ით, სქელ ფოტოქაღალდზე ან ტილოზე.', 'პატარა ზომისთვის იგივე ფაილი გამოიყენეთ — პროპორცია იგივე რჩება.'],
+      en: ['Pick the file whose ratio matches your frame.', 'Print at 100% on heavy photo paper or canvas.', 'For a smaller size use the same file — the ratio stays the same.'],
+    }
+  );
+  files.push({ buffer: guide, name: 'size-guide.pdf', mimetype: 'application/pdf' });
+
+  const cover = await listingCover(arts, brief.collectionNameKa, square ? '3 prints · 1:1 · 300 DPI' : '3 prints · 5 ratios (2:3, 3:4, 4:5, A1–A5, 11×14) · 300 DPI');
+  const gallery: Buffer[] = [
+    await wallMockup(ctx.cost, frames, mainRoom),
+    await wallMockup(ctx.cost, frames, otherRoom, 0.38),
+    await wallMockup(ctx.cost, [frames[0]], otherRoom, 0.48),
+    await wallMockup(ctx.cost, [frames[1]], mainRoom, 0.48),
+    await textureCloseUp(arts[0]),
+    await sizeGuideInfographic(guide),
+  ];
 
   const big = specs[0];
   const sizeKa = square ? `${cmLabel(big.widthPx)} × ${cmLabel(big.heightPx)} სმ (${inchLabel(big.widthPx)} × ${inchLabel(big.heightPx)} დიუმი)` : '5 პროპორცია, A5-დან 60 × 90 სმ-მდე';
   const sizeEn = square ? `${cmLabel(big.widthPx)} × ${cmLabel(big.heightPx)} cm (${inchLabel(big.widthPx)} × ${inchLabel(big.heightPx)} inches)` : '5 Ratios, A5 up to 60 × 90 cm';
-  const total = files.length;
+  const total = files.length - 1; // print PDFs, without the size guide
 
   const receiveKa = [
     `ნაკრები — 3 ციფრული პრინტი${square ? ', თითოეული ცალკე PDF ფაილად' : ''}`,

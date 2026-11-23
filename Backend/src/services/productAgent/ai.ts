@@ -13,7 +13,7 @@
 import { z } from 'zod';
 import { GenerateImageParams } from '../ai/azureImageService';
 import { gatewayChat, gatewayImage, GatewayPriority } from '../aiGateway';
-import { ArtworkKind, inspectArtwork } from './qa';
+import { ArtworkKind, inspectArtwork, QaFailedError, QaVerdict } from './qa';
 
 // USD per 1M tokens. gpt-image-2's public rate is $30/M image output tokens
 // and $5/M text input (2026-11); Azure bills on the same token basis. The
@@ -33,6 +33,8 @@ const FALLBACK_IMAGE_OUTPUT_TOKENS = 13_000;
 export class RunCost {
   usd = 0;
   images = 0;
+  // Every vision-QA verdict of this run (studio pipeline shows them per item).
+  qa: QaVerdict[] = [];
   addImage(usage?: { inputTokens: number; outputTokens: number }): void {
     this.images += 1;
     const out = usage?.outputTokens ?? FALLBACK_IMAGE_OUTPUT_TOKENS;
@@ -74,7 +76,9 @@ async function generateOnce(cost: RunCost, prompt: string, size: GenerateImagePa
 // still reviewed by the admin before it is published.
 export async function generateArtwork(
   cost: RunCost,
-  params: { prompt: string; size: GenerateImageParams['size']; quality: 'high' | 'medium'; guardrails?: boolean; qa?: ArtworkKind }
+  // strictQa: a second failed inspection throws QaFailedError instead of
+  // using the picture anyway (formats that must not ship with defects).
+  params: { prompt: string; size: GenerateImageParams['size']; quality: 'high' | 'medium'; guardrails?: boolean; qa?: ArtworkKind; strictQa?: boolean }
 ): Promise<Buffer> {
   const prompt = params.guardrails === false ? params.prompt : `${params.prompt}
 
@@ -82,11 +86,17 @@ ${ART_GUARDRAILS}`;
   const first = await generateOnce(cost, prompt, params.size, params.quality);
   if (!params.qa) return first;
   const verdict = await inspectArtwork(cost, first, params.qa);
+  cost.qa.push({ kind: params.qa, attempt: 1, ok: verdict.ok, problems: verdict.problems, at: new Date().toISOString() });
   if (verdict.ok) return first;
   console.log(`[product-agent] image rejected by QA (${params.qa}): ${verdict.problems.join('; ')} — regenerating once`);
-  return generateOnce(cost, `${prompt}
+  const second = await generateOnce(cost, `${prompt}
 
 A previous attempt had these problems, avoid them: ${verdict.problems.join('; ')}.`, params.size, params.quality);
+  if (!params.strictQa) return second;
+  const again = await inspectArtwork(cost, second, params.qa);
+  cost.qa.push({ kind: params.qa, attempt: 2, ok: again.ok, problems: again.problems, at: new Date().toISOString() });
+  if (!again.ok) throw new QaFailedError(params.qa, again.problems);
+  return second;
 }
 
 export interface WriteJsonOptions {

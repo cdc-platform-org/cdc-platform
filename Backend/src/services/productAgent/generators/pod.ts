@@ -17,7 +17,8 @@ import { productMockup, ProductMockupKind } from '../mockups';
 import { themeNotes } from '../themes';
 import { DraftFile, ProductDraft } from '../publish';
 import { POD_SPECS, PodFormat } from '../formats/specs';
-import { placeOnCanvas, removePlainBackground } from '../formats/transparent';
+import { placeOnCanvas, removePlainBackground, touchesEdge } from '../formats/transparent';
+import { QaFailedError } from '../qa';
 import { listingCover, sizeGuideInfographic, sizeGuidePdf, SizeRow, textureCloseUp } from '../formats/sizeGuide';
 import { Generator, GeneratorContext, slug } from './shared';
 
@@ -58,6 +59,21 @@ async function sizeRows(formats: PodFormat[]): Promise<SizeRow[]> {
   }));
 }
 
+// Vision QA (strict) on the drawn picture, then a code check that the
+// cut-out does not touch the image border; one regeneration if it does,
+// QA_FAILED if it still does.
+export async function cutOut(ctx: GeneratorContext, prompt: string, qa: 'pod' | 'sticker', size: '2048x2048' | '1024x1024', quality: 'high' | 'medium'): Promise<Buffer> {
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const art = await generateArtwork(ctx.cost, { prompt: attempt === 1 ? prompt : `${prompt}
+Keep the whole design well inside the canvas.`, size, quality, qa, strictQa: true });
+    const cut = await removePlainBackground(art);
+    const edge = await touchesEdge(cut);
+    ctx.cost.qa.push({ kind: qa, attempt, ok: !edge, problems: edge ? ['design touches the image edge after background removal'] : [], at: new Date().toISOString() });
+    if (!edge) return cut;
+  }
+  throw new QaFailedError(qa, ['design is cut off at the image edge after background removal (twice)']);
+}
+
 async function build(ctx: GeneratorContext, kind: Kind): Promise<ProductDraft> {
   const brief = await writeJson(ctx.cost, SYSTEM(kind), `Theme: ${ctx.theme.theme}.\n${themeNotes(ctx.theme) || ''}`, briefSchema);
   const formats: PodFormat[] = kind === 'MUG' ? ['MUG_11OZ', 'MUG_15OZ'] : [kind];
@@ -65,7 +81,7 @@ async function build(ctx: GeneratorContext, kind: Kind): Promise<ProductDraft> {
   let design: Buffer; // what the mockups and cover show
 
   if (kind === 'MUG') {
-    const art = await generateArtwork(ctx.cost, { prompt: `${brief.prompt}\n\nSeamless wide horizontal mug-wrap artwork, full-bleed, no empty margins, no mug shown.`, size: '3072x1024', quality: ctx.quality, qa: 'background' });
+    const art = await generateArtwork(ctx.cost, { prompt: `${brief.prompt}\n\nSeamless wide horizontal mug-wrap artwork, full-bleed, no empty margins, no mug shown.`, size: '3072x1024', quality: ctx.quality, qa: 'background', strictQa: true });
     for (const f of formats) {
       const s = POD_SPECS[f];
       const png = await sharp(art).resize(s.widthPx, s.heightPx, { fit: 'cover', kernel: 'lanczos3' }).withMetadata({ density: 300 }).png({ compressionLevel: 9 }).toBuffer();
@@ -73,8 +89,7 @@ async function build(ctx: GeneratorContext, kind: Kind): Promise<ProductDraft> {
     }
     design = art;
   } else {
-    const art = await generateArtwork(ctx.cost, { prompt: `${brief.prompt}\n\nIsolated single design on a plain flat pure white background, no shadow, no t-shirt or bag shown, no frame.`, size: '2048x2048', quality: ctx.quality });
-    const cut = await removePlainBackground(art);
+    const cut = await cutOut(ctx, `${brief.prompt}\n\nIsolated single design on a plain flat pure white background with wide empty margins on every side, no shadow, no t-shirt or bag shown, no frame.`, 'pod', '2048x2048', ctx.quality);
     const s = POD_SPECS[kind];
     const png = await placeOnCanvas(cut, s.widthPx, s.heightPx);
     files.push({ buffer: png, name: `${slug(brief.nameEn)}_${kind.toLowerCase()}_${s.widthPx}x${s.heightPx}px_300dpi_transparent.png`, mimetype: 'image/png' });

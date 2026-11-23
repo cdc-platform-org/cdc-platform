@@ -6634,6 +6634,8 @@ enum PipelineJobStatus {
   DONE
   FAILED
   CANCELLED
+  // Item only: its pictures failed vision QA twice, nothing was published.
+  QA_FAILED
 }
 
 enum PipelineJobSource {

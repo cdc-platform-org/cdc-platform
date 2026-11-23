@@ -11,6 +11,7 @@
 import { prisma } from '../../lib/prisma';
 import { isAzureImageConfigured } from '../ai/azureImageService';
 import { RunCost } from './ai';
+import { QaFailedError, QaVerdict } from './qa';
 import { AGENT_CATEGORIES, AGENT_CATEGORY_KEYS, AgentCategoryKey } from './categories';
 import { GENERATORS } from './generators';
 import { publishDraft } from './publish';
@@ -35,8 +36,12 @@ export function isAgentBusy(): boolean {
 export interface RunOptions {
   theme?: ThemeOverride;
   onPhase?: (phase: 'design' | 'store') => void | Promise<void>;
+  // Generator options (e.g. coloring-book page count).
+  generator?: { pageCount?: number };
 }
 const runOptions = new Map<string, RunOptions>();
+// QA verdicts of finished runs, picked up (and cleared) by runProductOnce.
+const runQa = new Map<string, QaVerdict[]>();
 
 async function executeRun(runId: string): Promise<void> {
   const run = await prisma.productAgentRun.findUnique({ where: { id: runId } });
@@ -51,22 +56,25 @@ async function executeRun(runId: string): Promise<void> {
     const theme = await pickThemeContext(category, opts.theme);
     await prisma.productAgentRun.update({ where: { id: runId }, data: { theme: theme.theme } });
     await opts.onPhase?.('design');
-    const draft = await GENERATORS[category]({ cost, quality: settings.imageQuality, theme, category, priceGel: AGENT_CATEGORIES[category].defaultPriceGel });
+    const draft = await GENERATORS[category]({ cost, quality: settings.imageQuality, theme, category, priceGel: AGENT_CATEGORIES[category].defaultPriceGel, options: opts.generator });
     await opts.onPhase?.('store');
     const productId = await publishDraft(draft);
     await prisma.productAgentRun.update({
       where: { id: runId },
       data: { status: 'SUCCEEDED', productId, imageCount: cost.images, estimatedCostUsd: cost.usd, finishedAt: new Date() },
     });
-    console.log(`[product-agent] ${category} created ${productId} ($${cost.usd.toFixed(2)})`);
+    console.log(`[product-agent] ${category} created ${productId} ($${cost.usd.toFixed(2)}, ${cost.images} images)`);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    console.error(`[product-agent] ${category} run ${runId} failed:`, message);
+    console.error(`[product-agent] ${category} run ${runId} failed ($${cost.usd.toFixed(2)} spent):`, message);
     await prisma.productAgentRun.update({
       where: { id: runId },
-      // Money spent before the failure still counts toward the budget.
-      data: { status: 'FAILED', error: message.slice(0, 1000), imageCount: cost.images, estimatedCostUsd: cost.usd, finishedAt: new Date() },
+      // Money spent before the failure still counts toward the budget. A
+      // picture that failed QA twice is QA_FAILED: nothing was published.
+      data: { status: err instanceof QaFailedError ? 'QA_FAILED' : 'FAILED', error: message.slice(0, 1000), imageCount: cost.images, estimatedCostUsd: cost.usd, finishedAt: new Date() },
     });
+  } finally {
+    if (cost.qa.length) runQa.set(runId, cost.qa);
   }
 }
 
@@ -94,10 +102,11 @@ export async function enqueueRuns(categories: AgentCategoryKey[], trigger: 'MANU
 
 export interface RunOutcome {
   runId: string;
-  status: 'SUCCEEDED' | 'FAILED';
+  status: 'SUCCEEDED' | 'FAILED' | 'QA_FAILED';
   productId: string | null;
   costUsd: number;
   error: string | null;
+  qa: QaVerdict[];
 }
 
 // Creates one product and waits for it. Goes through the same single
@@ -108,12 +117,15 @@ export async function runProductOnce(category: AgentCategoryKey, trigger: 'MANUA
   runOptions.set(run.id, options);
   await schedule(run.id);
   const done = await prisma.productAgentRun.findUnique({ where: { id: run.id } });
+  const qa = runQa.get(run.id) ?? [];
+  runQa.delete(run.id);
   return {
     runId: run.id,
-    status: done?.status === 'SUCCEEDED' ? 'SUCCEEDED' : 'FAILED',
+    status: done?.status === 'SUCCEEDED' ? 'SUCCEEDED' : done?.status === 'QA_FAILED' ? 'QA_FAILED' : 'FAILED',
     productId: done?.productId ?? null,
     costUsd: done?.estimatedCostUsd ?? 0,
     error: done?.error ?? null,
+    qa,
   };
 }
 
