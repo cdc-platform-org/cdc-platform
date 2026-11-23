@@ -4,6 +4,7 @@
  * releaseHRSupportEscrow, flagHRSupportEscrowForReview, resolveHRSupportDispute,
  * autoReleaseHRSupportEscrows.
  */
+import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { getCommissionRate } from './platformFeeScheduleService';
 
@@ -41,8 +42,8 @@ export class HRSupportEscrowError extends Error {
 // commission split (never re-derived later), and places the request into
 // escrow. Idempotent: a webhook retry against a request that already has
 // commissionAmount set is a no-op.
-export async function captureHRSupportEscrow(params: { requestId: string; grossAmount: number }): Promise<void> {
-  const request = await prisma.hRSupportRequest.findUnique({
+export async function captureHRSupportEscrow(params: { requestId: string; grossAmount: number }, client: Prisma.TransactionClient = prisma): Promise<void> {
+  const request = await client.hRSupportRequest.findUnique({
     where: { id: params.requestId },
     select: { commissionAmount: true },
   });
@@ -53,7 +54,7 @@ export async function captureHRSupportEscrow(params: { requestId: string; grossA
   const commissionAmount = Math.round(params.grossAmount * commissionRate);
   const netAmount = params.grossAmount - commissionAmount;
 
-  await prisma.hRSupportRequest.update({
+  await client.hRSupportRequest.update({
     where: { id: params.requestId },
     data: {
       commissionRate,

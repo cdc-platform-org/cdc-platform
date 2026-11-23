@@ -11,6 +11,7 @@ import { User } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { rateLimit } from '../../middleware/rateLimit';
 import { issueSessionId } from '../../services/educator/educatorVipService';
+import { currentSessionVersion } from '../../services/account/sessionRevocation';
 import {
   JWT_SECRET,
   GOOGLE_CLIENT_ID,
@@ -111,9 +112,14 @@ export async function maybePromoteSuperAdmin(user: User): Promise<User> {
 // issueSessionId) and embeds it as the `sid` claim — see
 // middleware/auth.ts's requireCurrentEducatorSession for what this
 // actually enforces (Educator VIP Hub routes only, not sitewide).
+//
+// `sv` is the session version (services/account/sessionRevocation.ts): read
+// AFTER any password update has been written, so the token a password change
+// hands back carries the new version and every older token stops working.
 export async function signToken(user: { id: string; role: string; email: string }) {
   const sid = await issueSessionId(user.id);
-  return jwt.sign({ userId: user.id, role: user.role, email: user.email, sid }, JWT_SECRET, { expiresIn: '7d' });
+  const sv = await currentSessionVersion(user.id);
+  return jwt.sign({ userId: user.id, role: user.role, email: user.email, sid, sv }, JWT_SECRET, { expiresIn: '7d' });
 }
 
 // Called at every one of this file's five successful-authentication points

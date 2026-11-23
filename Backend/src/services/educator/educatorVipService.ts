@@ -4,6 +4,7 @@ import { AI_TOOL_MONTHLY_PRICE_MINOR } from '../../config/aiToolSubscriptions';
  * Exports: EDUCATOR_TRIAL_DAYS, EDUCATOR_VIP_PRICE_GEL, EDUCATOR_VIP_PERIOD_DAYS,
  * completeEducatorVipPurchase, EducatorTrialAlreadyUsedError, startEducatorVipTrial, issueSessionId.
  */
+import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import crypto from 'crypto';
 
@@ -26,12 +27,13 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // period, so an early renewal never loses days. No recurring charge: access
 // simply lapses when educatorVipPaidUntil passes (hasEducatorVipAccess
 // compares the date, no sweep needed).
-export async function completeEducatorVipPurchase(userId: string): Promise<{ educatorVipPaidUntil: Date }> {
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { educatorVipPaidUntil: true } });
+// `client` lets the BOG callback run this inside its payment transaction.
+export async function completeEducatorVipPurchase(userId: string, client: Prisma.TransactionClient = prisma): Promise<{ educatorVipPaidUntil: Date }> {
+  const user = await client.user.findUnique({ where: { id: userId }, select: { educatorVipPaidUntil: true } });
   const now = Date.now();
   const base = user?.educatorVipPaidUntil && user.educatorVipPaidUntil.getTime() > now ? user.educatorVipPaidUntil.getTime() : now;
   const educatorVipPaidUntil = new Date(base + EDUCATOR_VIP_PERIOD_DAYS * DAY_MS);
-  await prisma.user.update({ where: { id: userId }, data: { educatorVipPaidUntil } });
+  await client.user.update({ where: { id: userId }, data: { educatorVipPaidUntil } });
   return { educatorVipPaidUntil };
 }
 

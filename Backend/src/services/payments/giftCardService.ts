@@ -41,30 +41,40 @@ export function generateGiftCode(): string {
   return `GIFT-${block()}-${block()}`;
 }
 
+// The database half (claim + mint), for callers that already hold a
+// transaction (the BOG callback). Returns true when this call minted the code;
+// the caller then runs deliverDueGiftCard() after its own commit.
+export async function claimGiftCardPurchase(giftCardId: string, tx: Prisma.TransactionClient): Promise<boolean> {
+  const claimed = await tx.giftCard.updateMany({ where: { id: giftCardId, status: 'PENDING_PAYMENT' }, data: { status: 'SCHEDULED' } });
+  if (claimed.count !== 1) return false;
+  const card = await tx.giftCard.findUniqueOrThrow({ where: { id: giftCardId } });
+  const expiresAt = new Date(Date.now() + GIFT_CARD_VALIDITY_DAYS * 24 * 60 * 60 * 1000);
+  let promo: PromoCode | null = null;
+  for (let attempt = 0; attempt < 5 && !promo; attempt++) {
+    const code = generateGiftCode();
+    if (await tx.promoCode.findUnique({ where: { code }, select: { id: true } })) continue;
+    promo = await tx.promoCode.create({
+      data: { code, discountAmount: card.amount, applicableType: 'ALL', isGiftCard: true, expiresAt, isActive: true },
+    });
+  }
+  if (!promo) throw new Error('Could not generate a unique gift card code.');
+  await tx.giftCard.update({ where: { id: card.id }, data: { promoCodeId: promo.id } });
+  return true;
+}
+
+/** Emails the card now when its delivery date has come (otherwise the scheduled sweep does). */
+export async function deliverDueGiftCard(giftCardId: string): Promise<void> {
+  const card = await prisma.giftCard.findUniqueOrThrow({ where: { id: giftCardId } });
+  if (card.deliverAt.getTime() <= Date.now()) await deliverGiftCard(card.id);
+}
+
 // Mints the code and moves the card PENDING_PAYMENT -> SCHEDULED. Idempotent:
 // a retried callback finds the card already past PENDING_PAYMENT and does
 // nothing. Delivery (email) happens right after when deliverAt is due.
 export async function fulfillGiftCardPurchase(giftCardId: string): Promise<{ handled: boolean }> {
-  const minted = await prisma.$transaction(async (tx) => {
-    const claimed = await tx.giftCard.updateMany({ where: { id: giftCardId, status: 'PENDING_PAYMENT' }, data: { status: 'SCHEDULED' } });
-    if (claimed.count !== 1) return false;
-    const card = await tx.giftCard.findUniqueOrThrow({ where: { id: giftCardId } });
-    const expiresAt = new Date(Date.now() + GIFT_CARD_VALIDITY_DAYS * 24 * 60 * 60 * 1000);
-    let promo: PromoCode | null = null;
-    for (let attempt = 0; attempt < 5 && !promo; attempt++) {
-      const code = generateGiftCode();
-      if (await tx.promoCode.findUnique({ where: { code }, select: { id: true } })) continue;
-      promo = await tx.promoCode.create({
-        data: { code, discountAmount: card.amount, applicableType: 'ALL', isGiftCard: true, expiresAt, isActive: true },
-      });
-    }
-    if (!promo) throw new Error('Could not generate a unique gift card code.');
-    await tx.giftCard.update({ where: { id: card.id }, data: { promoCodeId: promo.id } });
-    return true;
-  });
+  const minted = await prisma.$transaction((tx) => claimGiftCardPurchase(giftCardId, tx));
   if (!minted) return { handled: false };
-  const card = await prisma.giftCard.findUniqueOrThrow({ where: { id: giftCardId } });
-  if (card.deliverAt.getTime() <= Date.now()) await deliverGiftCard(card.id);
+  await deliverDueGiftCard(giftCardId);
   return { handled: true };
 }
 
@@ -102,8 +112,8 @@ export async function issueComplimentaryGiftCard(params: {
   return prisma.giftCard.findUniqueOrThrow({ where: { id: card.id }, include: { promoCode: true } });
 }
 
-export async function cancelGiftCardPurchase(giftCardId: string): Promise<void> {
-  await prisma.giftCard.updateMany({ where: { id: giftCardId, status: 'PENDING_PAYMENT' }, data: { status: 'CANCELLED' } });
+export async function cancelGiftCardPurchase(giftCardId: string, client: Prisma.TransactionClient = prisma): Promise<void> {
+  await client.giftCard.updateMany({ where: { id: giftCardId, status: 'PENDING_PAYMENT' }, data: { status: 'CANCELLED' } });
 }
 
 // SCHEDULED -> DELIVERED is claimed BEFORE sending, so two overlapping
