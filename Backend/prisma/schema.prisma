@@ -6721,7 +6721,7 @@ model TrendBriefDaily {
   id        String        @id @default(uuid())
   // YYYY-MM-DD (UTC) — unique, so the daily job is idempotent.
   day       String        @unique
-  // RUNNING | READY | FAILED
+  // RUNNING | READY | DEGRADED (no usable trends, source data kept) | FAILED
   status    String        @default("RUNNING")
   brief     Json?
   // { store: "on"|"off"|"error", etsy: ..., pinterest: ..., calendar: ..., errors: {...} }

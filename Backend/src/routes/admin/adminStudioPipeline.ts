@@ -114,7 +114,7 @@ router.get('/trends/today', async (_req: Request, res: Response) => {
   const [today, latest] = await Promise.all([getDayRow(utcDay()), getLatestBrief()]);
   res.json({
     data: {
-      today: today ? { day: today.day, status: today.status, error: today.error, sources: today.sources, updatedAt: today.updatedAt, costUsd: today.costUsd } : null,
+      today: today ? { day: today.day, status: today.status, error: today.error, sources: today.sources, updatedAt: today.updatedAt, costUsd: today.costUsd, summary: (today.brief as { summary?: string } | null)?.summary ?? null } : null,
       latest,
       sourcesConfigured: {
         store: true,

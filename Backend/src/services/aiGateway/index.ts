@@ -104,6 +104,8 @@ export interface GatewayChatParams {
   tier: 'main' | 'mini';
   messages: AzureChatMessage[];
   jsonMode?: boolean;
+  // Structured outputs; see azureChatCompletionService.CallAzureChatOptions.
+  jsonSchema?: { name: string; schema: Record<string, unknown> };
   temperature?: number;
   maxOutputTokens?: number;
   priority?: GatewayPriority;
@@ -126,6 +128,7 @@ export async function gatewayChat(params: GatewayChatParams): Promise<GatewayCha
     const res = await callAzureChatCompletionFull({
       messages: params.messages,
       jsonMode: params.jsonMode,
+      jsonSchema: params.jsonSchema,
       temperature: params.temperature,
       maxOutputTokens: params.maxOutputTokens,
       deployment,

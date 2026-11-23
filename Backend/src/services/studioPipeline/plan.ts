@@ -38,7 +38,8 @@ const aiPlanSchema = z.object({
   category: z.string().optional(),
   themeEn: z.string().default(''),
   themeKa: z.string().default(''),
-  notes: z.string().optional(),
+  // The model sometimes returns notes as a list: join it instead of failing.
+  notes: z.preprocess((v) => (Array.isArray(v) ? v.join('; ') : v == null ? undefined : v), z.string().optional()),
   // No explicit theme in the command, or it asks for "trending".
   useTrend: z.boolean().optional(),
   categoryGiven: z.boolean().optional(),
@@ -52,7 +53,7 @@ export function normalizePlan(raw: z.input<typeof aiPlanSchema>): PipelinePlan {
     count,
     category,
     theme: { en: (raw.themeEn ?? '').trim().slice(0, 200), ka: (raw.themeKa ?? '').trim().slice(0, 200) },
-    notes: (raw.notes ?? '').trim().slice(0, 1000),
+    notes: String(raw.notes ?? '').trim().slice(0, 1000),
     ...(category === 'COLORING_BOOK' ? { pageCount: clampPageCount(raw.pageCount) } : {}),
   });
 }

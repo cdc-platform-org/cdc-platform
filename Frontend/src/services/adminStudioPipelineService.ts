@@ -157,17 +157,23 @@ export interface DailyBrief {
   styles: { name: string; description: string }[];
   priceRanges: {
     format: string;
-    usd: { min: number; max: number };
-    gel: { min: number; max: number };
+    usd?: { min: number; max: number };
+    gel?: { min: number; max: number };
     note?: string;
   }[];
+  // Partial brief: some model output was dropped or fewer than 10 trends.
+  degraded?: boolean;
+  droppedTrends?: number;
+  issues?: string[];
 }
 
 export interface TrendsToday {
   today: {
     day: string;
-    status: "RUNNING" | "READY" | "FAILED";
+    // DEGRADED: the model answer had no usable trends (source data kept).
+    status: "RUNNING" | "READY" | "DEGRADED" | "FAILED";
     error: string | null;
+    summary?: string | null;
     sources: Record<string, unknown>;
     updatedAt: string;
   } | null;

@@ -94,17 +94,9 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks());
 
 describe('daily brief schema', () => {
-  it('accepts a complete brief and rejects one with fewer than 10 trends', () => {
+  it('accepts a complete stored brief (stricter cases: briefSchema.test.ts)', () => {
     expect(dailyBriefSchema.safeParse(sampleBrief()).success).toBe(true);
-    const short = { ...sampleBrief(), trends: sampleBrief().trends.slice(0, 9) };
-    expect(dailyBriefSchema.safeParse(short).success).toBe(false);
-  });
-
-  it('rejects an unknown category or source and an inverted price range', () => {
-    const bad = (patch: Record<string, unknown>) => ({ ...sampleBrief(), trends: [{ ...trend(1), ...patch }, ...sampleBrief().trends.slice(1)] });
-    expect(dailyBriefSchema.safeParse(bad({ category: 'POSTERS' })).success).toBe(false);
-    expect(dailyBriefSchema.safeParse(bad({ sources: ['etsy-sales'] })).success).toBe(false);
-    expect(dailyBriefSchema.safeParse(bad({ priceUsd: { min: 10, max: 5 } })).success).toBe(false);
+    expect(dailyBriefSchema.safeParse({ ...sampleBrief(), trends: [{ ...trend(1), category: 'POSTERS' }] }).success).toBe(false);
   });
 
   it('normalizes tags to 13 unique Etsy tags of at most 20 characters', () => {
