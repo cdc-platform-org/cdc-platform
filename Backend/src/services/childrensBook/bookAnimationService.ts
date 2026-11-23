@@ -22,6 +22,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { callTextModel } from '../ai/aiAgentService';
 import { isBookAiMocked } from './bookMockConfig';
@@ -300,16 +301,31 @@ export async function resumeBookAnimations(): Promise<number> {
 
 // Called by the BOG callback (routes/payments/) and the free/promo/admin
 // paths. Idempotent: only a PAYMENT_PENDING row moves to QUEUED.
-export async function completeBookAnimationPurchase(params: { bookProjectId: string; paidVia: string }): Promise<{ handled: boolean }> {
-  const result = await prisma.bookAnimation.updateMany({
+// The database half of a paid animation: PAYMENT_PENDING -> QUEUED. Returns
+// the animation id when this call won the claim (null otherwise). Takes a
+// client so the BOG callback can commit it together with the payment row;
+// the render itself must start only after that commit (startPaidBookAnimation).
+export async function claimBookAnimationPurchase(
+  params: { bookProjectId: string; paidVia: string },
+  client: Prisma.TransactionClient = prisma
+): Promise<string | null> {
+  const result = await client.bookAnimation.updateMany({
     where: { bookProjectId: params.bookProjectId, status: 'PAYMENT_PENDING' },
     data: { status: 'QUEUED', paidAt: new Date(), paidVia: params.paidVia, error: null },
   });
-  if (result.count === 1) {
-    const animation = await prisma.bookAnimation.findUnique({ where: { bookProjectId: params.bookProjectId }, select: { id: true } });
-    if (animation) await startBookAnimation(animation.id).catch((err) => console.error('[book-animation] failed to start after payment:', err));
-  }
-  return { handled: result.count === 1 };
+  if (result.count !== 1) return null;
+  const animation = await client.bookAnimation.findUnique({ where: { bookProjectId: params.bookProjectId }, select: { id: true } });
+  return animation?.id ?? null;
+}
+
+export async function startPaidBookAnimation(animationId: string): Promise<void> {
+  await startBookAnimation(animationId).catch((err) => console.error('[book-animation] failed to start after payment:', err));
+}
+
+export async function completeBookAnimationPurchase(params: { bookProjectId: string; paidVia: string }): Promise<{ handled: boolean }> {
+  const animationId = await claimBookAnimationPurchase(params);
+  if (animationId) await startPaidBookAnimation(animationId);
+  return { handled: animationId !== null };
 }
 
 // Free (re)render — admin testing, or the owner's retry of a paid FAILED

@@ -9,6 +9,7 @@
  *   DELETE /:id/enroll
  */
 import { Router, Request, Response } from 'express';
+import { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { authenticate, optionalAuthenticate, requireNotBannedOrDeleted } from '../middleware/auth';
 import { rateLimit } from '../middleware/rateLimit';
@@ -85,6 +86,91 @@ function isMeetingLinkVisible(training: { startDate: Date | null; endDate: Date 
   return now >= start - MEETING_LINK_VISIBLE_BEFORE_MS && now <= end;
 }
 
+// Public list/detail responses use this explicit allow-list instead of
+// returning the whole row. The join links (meetingUrl, classroomUrl,
+// recordingUrl) and internal review fields are deliberately NOT here: the
+// list used to return them to anyone, so a paid session's Zoom/Meet and
+// Classroom links were readable without paying. A new column is private
+// until someone adds it here on purpose.
+const publicTrainingSelect = {
+  id: true,
+  title: true,
+  titleEn: true,
+  description: true,
+  descriptionEn: true,
+  category: true,
+  scheduledAt: true,
+  price: true,
+  discountPercent: true,
+  discountEndDate: true,
+  isOnSale: true,
+  discountBadgeText: true,
+  priceType: true,
+  durationMonths: true,
+  thumbnailUrl: true,
+  videoUrl: true,
+  scheduleDays: true,
+  trainerVideoUrl: true,
+  mediaConsentFormUrl: true,
+  minCapacity: true,
+  maxCapacity: true,
+  published: true,
+  language: true,
+  synopsisStatus: true,
+  synopsisKa: true,
+  synopsisEn: true,
+  synopsisRu: true,
+  startDate: true,
+  endDate: true,
+  convertedToCourseId: true,
+  format: true,
+  createdAt: true,
+  updatedAt: true,
+  _count: { select: { leads: true, enrollments: enrollmentCountSelect } },
+} satisfies Prisma.LiveTrainingSelect;
+
+type TrainingLinks = { meetingUrl: string | null; classroomUrl: string | null; recordingUrl: string | null };
+const NO_LINKS: TrainingLinks = { meetingUrl: null, classroomUrl: null, recordingUrl: null };
+
+// Who may see a training's join links on the detail page, and when:
+//  - admin team (SUPER_ADMIN/MANAGER), the trainer who created it and any
+//    assigned trainer: always (they run the session);
+//  - an ACTIVE enrollee: meeting/classroom links only inside the time window
+//    (isMeetingLinkVisible), the recording any time;
+//  - a COMPLETED enrollee: the recording only;
+//  - everyone else (anonymous, not enrolled, cancelled): nothing.
+// Same rules as GET /mine, which is what the student dashboard uses.
+async function trainingLinksFor(req: Request, trainingId: string, isStaff: boolean): Promise<{ links: TrainingLinks; isEnrolled: boolean }> {
+  if (!req.user) return { links: NO_LINKS, isEnrolled: false };
+  const userId = req.user.id;
+  const [row, enrollment] = await Promise.all([
+    prisma.liveTraining.findUnique({
+      where: { id: trainingId },
+      select: {
+        meetingUrl: true, classroomUrl: true, recordingUrl: true, startDate: true, endDate: true, createdByUserId: true,
+        trainerAssignments: { where: { trainerProfile: { userId } }, select: { id: true } },
+      },
+    }),
+    prisma.liveTrainingEnrollment.findUnique({
+      where: { userId_liveTrainingId: { userId, liveTrainingId: trainingId } },
+      select: { status: true },
+    }),
+  ]);
+  const isEnrolled = enrollment?.status === 'ACTIVE' || enrollment?.status === 'COMPLETED';
+  if (!row) return { links: NO_LINKS, isEnrolled };
+  const runsIt = isStaff || row.createdByUserId === userId || row.trainerAssignments.length > 0;
+  if (runsIt) return { links: { meetingUrl: row.meetingUrl, classroomUrl: row.classroomUrl, recordingUrl: row.recordingUrl }, isEnrolled };
+  if (enrollment?.status === 'ACTIVE') {
+    const open = isMeetingLinkVisible(row);
+    return {
+      links: { meetingUrl: open ? row.meetingUrl : null, classroomUrl: open ? row.classroomUrl : null, recordingUrl: row.recordingUrl },
+      isEnrolled,
+    };
+  }
+  if (enrollment?.status === 'COMPLETED') return { links: { ...NO_LINKS, recordingUrl: row.recordingUrl }, isEnrolled };
+  return { links: NO_LINKS, isEnrolled };
+}
+
 // Registered ahead of GET /:id below — "mine" would otherwise be swallowed
 // by that route as if it were a training id.
 router.get('/mine', authenticate, async (req: Request, res: Response) => {
@@ -123,36 +209,32 @@ router.get('/', optionalAuthenticate, async (req: Request, res: Response) => {
       // Admins (includeDrafts) still see everything for management.
       ...(includeDrafts ? {} : { published: true, ...notEndedLiveTrainingWhere() }),
     },
-    include: { _count: { select: { leads: true, enrollments: enrollmentCountSelect } } },
+    select: publicTrainingSelect,
     orderBy: { scheduledAt: 'asc' },
   });
-  res.json({ data: await withTrainingRatings(trainings.map((t) => ({ ...withCapacityAndPrice(t), isEnded: isLiveTrainingEnded(t) }))) });
+  // The list never carries join links, not even for an enrollee — the
+  // dashboard reads them from GET /mine, the detail page from GET /:id.
+  res.json({ data: await withTrainingRatings(trainings.map((t) => ({ ...withCapacityAndPrice(t), ...NO_LINKS, isEnded: isLiveTrainingEnded(t) }))) });
 });
 
 router.get('/:id', optionalAuthenticate, async (req: Request, res: Response) => {
   const includeDrafts = await canViewDrafts(req);
   const training = await prisma.liveTraining.findFirst({
     where: { id: req.params.id, ...(includeDrafts ? {} : { published: true }) },
-    include: { _count: { select: { leads: true, enrollments: enrollmentCountSelect } } },
+    select: publicTrainingSelect,
   });
   if (!training) return res.status(404).json({ message: 'Live training not found.' });
 
-  // Server-verified, not inferred from any client-side action — the
-  // frontend used to only ever know "enrolled" from its own in-session
+  // isEnrolled is server-verified, not inferred from any client-side action —
+  // the frontend used to only ever know "enrolled" from its own in-session
   // button click, so reloading this page (or a real payment landing via a
   // separate BOG/Stripe redirect round-trip) never showed the true state.
-  // False for an anonymous visitor.
-  let isEnrolled = false;
-  if (req.user) {
-    const enrollment = await prisma.liveTrainingEnrollment.findUnique({
-      where: { userId_liveTrainingId: { userId: req.user.id, liveTrainingId: training.id } },
-    });
-    isEnrolled = enrollment?.status === 'ACTIVE' || enrollment?.status === 'COMPLETED';
-  }
+  // Links are null unless trainingLinksFor() allows them. Anonymous: all false/null.
+  const { links, isEnrolled } = await trainingLinksFor(req, training.id, includeDrafts);
 
-  // The detail page stays reachable after the end (enrollees still need it);
-  // isEnded lets the UI replace register/pay with an "ended" notice.
-  res.json({ data: (await withTrainingRatings([{ ...withCapacityAndPrice(training), isEnrolled, isEnded: isLiveTrainingEnded(training) }]))[0] });
+  // The detail page stays reachable after the end (enrollees still need the
+  // recording); isEnded lets the UI replace register/pay with an "ended" notice.
+  res.json({ data: (await withTrainingRatings([{ ...withCapacityAndPrice(training), ...links, isEnrolled, isEnded: isLiveTrainingEnded(training) }]))[0] });
 });
 
 // Broadcasts to every admin-team member — same pattern as blogAgentService's

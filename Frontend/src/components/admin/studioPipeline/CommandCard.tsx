@@ -3,25 +3,28 @@
 import { useState } from 'react';
 import { Eye, LoaderCircle, Play } from 'lucide-react';
 import { at, atf } from '../../../i18n/admin';
-import type { PipelinePlan } from '../../../services/adminStudioPipelineService';
+import type { PipelinePlan, PlanEstimate } from '../../../services/adminStudioPipelineService';
 import type { AgentCategory } from '../../../services/adminProductAgentService';
 
 interface Props {
   categories: AgentCategory[];
-  onPreview: (command: string) => Promise<PipelinePlan>;
+  onPreview: (command: string) => Promise<{ plan: PipelinePlan; estimate?: PlanEstimate }>;
   onRun: (command: string, plan: PipelinePlan) => Promise<void>;
 }
 
 export default function CommandCard({ categories, onPreview, onRun }: Props) {
   const [command, setCommand] = useState('');
   const [plan, setPlan] = useState<PipelinePlan | null>(null);
+  const [estimate, setEstimate] = useState<PlanEstimate | null>(null);
   const [busy, setBusy] = useState<'preview' | 'run' | null>(null);
   const label = (key: string) => categories.find((c) => c.key === key)?.labelKa ?? key;
 
   const preview = async () => {
     setBusy('preview');
     try {
-      setPlan(await onPreview(command));
+      const res = await onPreview(command);
+      setPlan(res.plan);
+      setEstimate(res.estimate ?? null);
     } finally {
       setBusy(null);
     }
@@ -83,6 +86,7 @@ export default function CommandCard({ categories, onPreview, onRun }: Props) {
           <div>
             <dt className="text-xs text-gray-500">{at('Products')}</dt>
             <dd className="font-semibold text-gray-900">{plan.count}</dd>
+            {plan.pageCount && <dd className="text-xs text-gray-500">{atf('{0} pages each', plan.pageCount)}</dd>}
           </div>
           <div>
             <dt className="text-xs text-gray-500">{at('Category')}</dt>
@@ -94,6 +98,13 @@ export default function CommandCard({ categories, onPreview, onRun }: Props) {
             <dd className="text-xs text-gray-500">{plan.theme.en}</dd>
           </div>
           {plan.notes && <div className="sm:col-span-3 text-xs text-gray-600">{atf('Notes: {0}', plan.notes)}</div>}
+          {estimate && (
+            <div className="sm:col-span-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-indigo-100 pt-2 text-xs text-gray-700">
+              <span>{atf('Images: {0}', estimate.images)}</span>
+              <span>{atf('About {0} min', estimate.minutes)}</span>
+              {typeof estimate.usd === 'number' && <span>{atf('Estimated cost: ${0}', estimate.usd.toFixed(2))}</span>}
+            </div>
+          )}
         </dl>
       )}
     </section>

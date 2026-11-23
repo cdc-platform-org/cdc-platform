@@ -4,6 +4,7 @@ import { AI_TOOL_MONTHLY_PRICE_MINOR } from '../../config/aiToolSubscriptions';
  * Exports: BUSINESS_AI_PRICE_GEL, BUSINESS_AI_PERIOD_DAYS, AgentCheckoutError, assertAgentPurchasable,
  * completeAgentPurchase.
  */
+import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 
 // ============================================================
@@ -40,8 +41,8 @@ export async function assertAgentPurchasable(agentId: string, userId: string) {
 // Fulfillment for a confirmed BUSINESS_AI_AGENT payment. Extends from the
 // later of now or the current paid period and switches the agent on.
 // Returns null when the agent was deleted in the meantime.
-export async function completeAgentPurchase(agentId: string): Promise<{ paidUntil: Date } | null> {
-  const agent = await prisma.agent.findUnique({ where: { id: agentId }, select: { paidUntil: true, status: true, trialEndsAt: true } });
+export async function completeAgentPurchase(agentId: string, client: Prisma.TransactionClient = prisma): Promise<{ paidUntil: Date } | null> {
+  const agent = await client.agent.findUnique({ where: { id: agentId }, select: { paidUntil: true, status: true, trialEndsAt: true } });
   if (!agent) return null;
   // Paying during the trial keeps the remaining free days: the paid month
   // starts when the trial would have ended.
@@ -49,6 +50,6 @@ export async function completeAgentPurchase(agentId: string): Promise<{ paidUnti
   const trialLeft = agent.status === 'TRIAL' ? agent.trialEndsAt.getTime() : 0;
   const base = Math.max(now, agent.paidUntil?.getTime() ?? 0, trialLeft);
   const paidUntil = new Date(base + BUSINESS_AI_PERIOD_DAYS * DAY_MS);
-  await prisma.agent.update({ where: { id: agentId }, data: { paidUntil, status: 'ACTIVE' } });
+  await client.agent.update({ where: { id: agentId }, data: { paidUntil, status: 'ACTIVE' } });
   return { paidUntil };
 }

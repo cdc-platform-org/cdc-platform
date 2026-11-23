@@ -9,15 +9,17 @@
  */
 import sharp from 'sharp';
 import { z } from 'zod';
-import { generateArtwork, writeJson } from '../ai';
+import { writeJson } from '../ai';
+import { cutOut } from './pod';
 import { composeDescription } from '../listingText';
 import { renderPdfPages } from '../files';
 import { flatLayMockup } from '../mockups';
 import { themeNotes } from '../themes';
 import { DraftFile } from '../publish';
 import { STICKER } from '../formats/specs';
-import { placeOnCanvas, removePlainBackground } from '../formats/transparent';
+import { placeOnCanvas } from '../formats/transparent';
 import { buildStickerSheetPdf, dieCut } from '../formats/stickerSheet';
+import { buildVectorZip } from '../formats/vectorPack';
 import { listingCover, sizeGuideInfographic, sizeGuidePdf, textureCloseUp } from '../formats/sizeGuide';
 import { Generator, slug } from './shared';
 
@@ -47,12 +49,8 @@ export const generateStickerSheet: Generator = async (ctx) => {
   const files: DraftFile[] = [];
   for (let i = 0; i < brief.stickers.length; i++) {
     const s = brief.stickers[i];
-    const art = await generateArtwork(ctx.cost, {
-      prompt: `Die-cut sticker illustration: ${s.prompt}. ${brief.style}. Single object, thick clean outline, flat colours, isolated on a plain flat pure white background, no shadow, no text.`,
-      size: '1024x1024',
-      quality: 'medium',
-    });
-    const png = await placeOnCanvas(await removePlainBackground(art), STICKER.sizePx, STICKER.sizePx, 0.94);
+    const cut = await cutOut(ctx, `Die-cut sticker illustration: ${s.prompt}. ${brief.style}. Single object, thick clean outline, flat colours, isolated on a plain flat pure white background with empty margins, no shadow, no text.`, 'sticker', '1024x1024', 'medium');
+    const png = await placeOnCanvas(cut, STICKER.sizePx, STICKER.sizePx, 0.94);
     singles.push(png);
     cuts.push(await dieCut(png));
     files.push({ buffer: png, name: `sticker-${String(i + 1).padStart(2, '0')}-${slug(s.nameEn)}_3in_300dpi.png`, mimetype: 'image/png' });
@@ -67,6 +65,9 @@ export const generateStickerSheet: Generator = async (ctx) => {
     { label: 'Sheet A4', pixels: '210 × 297 mm', sizesKa: `სტიკერი ფურცელზე ${STICKER.printSizeIn} დიუმი, ჭრის ხაზით`, sizesEn: `${STICKER.printSizeIn} in stickers with cut line` },
   ], HOW_TO);
   files.push({ buffer: guide, name: 'size-guide.pdf', mimetype: 'application/pdf' });
+  // Each sticker traced to SVG / EPS / vector PDF, with the cut line as a magenta path.
+  const vectors = await buildVectorZip(singles.map((png, i) => ({ name: `sticker-${String(i + 1).padStart(2, '0')}-${slug(brief.stickers[i].nameEn)}`, png })), 'sticker');
+  files.push({ buffer: vectors, name: `${slug(brief.nameEn)}_vector-svg-eps-pdf.zip`, mimetype: 'application/zip' });
 
   const [sheetPage] = await renderPdfPages(letter, 1, 1100);
   const flats = await Promise.all(cuts.slice(0, 3).map((c) => sharp(c).flatten({ background: '#ffffff' }).png().toBuffer()));
@@ -79,8 +80,8 @@ export const generateStickerSheet: Generator = async (ctx) => {
   ];
   const receive = (lang: 'ka' | 'en') =>
     lang === 'ka'
-      ? [`${singles.length} სტიკერი ცალკე PNG-ად (3 × 3 დიუმი, 300 DPI, გამჭვირვალე)`, 'დასაბეჭდი ფურცელი PDF — Letter და A4, ჭრის ხაზით', 'ზომების გზამკვლევი (PDF)', 'ციფრული ფაილი — ფიზიკური ნივთი არ იგზავნება']
-      : [`${singles.length} stickers as separate PNGs (3 × 3 in, 300 DPI, transparent)`, 'Printable sheet PDF — Letter and A4, with cut line', 'Size guide (PDF)', 'Digital download — no physical item is shipped'];
+      ? [`${singles.length} სტიკერი ცალკე PNG-ად (3 × 3 დიუმი, 300 DPI, გამჭვირვალე)`, 'დასაბეჭდი ფურცელი PDF — Letter და A4, ჭრის ხაზით', 'ვექტორული ფაილები: SVG, EPS, ვექტორული PDF (ZIP)', 'ზომების გზამკვლევი (PDF)', 'ციფრული ფაილი — ფიზიკური ნივთი არ იგზავნება']
+      : [`${singles.length} stickers as separate PNGs (3 × 3 in, 300 DPI, transparent)`, 'Printable sheet PDF — Letter and A4, with cut line', 'Vector files: SVG, EPS, vector PDF (ZIP)', 'Size guide (PDF)', 'Digital download — no physical item is shipped'];
   return {
     category: ctx.category,
     titleKa: `CDC Studio — ${brief.nameKa} | ${singles.length} სტიკერი | PNG + PDF`,

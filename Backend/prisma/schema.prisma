@@ -2101,6 +2101,9 @@ model DigitalProduct {
   // (VideoEmbed.tsx) tells the two apart by parsing the URL shape, not by a
   // separate flag here.
   previewVideoUrl    String?
+  // Portrait (1080×1350) preview video made from the agent's mockups
+  // (productAgent/video/); the square one goes into previewVideoUrl when empty.
+  previewVideoPortraitUrl String?
   // Optional admin-authored override for the "How it Works" 3-step panel on
   // /store/[id] — an array of exactly 3 { icon, titleKa, titleEn, bodyKa,
   // bodyEn } objects (validated in adminProducts.ts's zod schema, not here).
@@ -6634,6 +6637,8 @@ enum PipelineJobStatus {
   DONE
   FAILED
   CANCELLED
+  // Item only: its pictures failed vision QA twice, nothing was published.
+  QA_FAILED
 }
 
 enum PipelineJobSource {
@@ -6689,6 +6694,11 @@ model PipelineItem {
   storeStatus       PipelineStepStatus @default(PENDING)
   etsyStatus        PipelineStepStatus @default(NOT_ENABLED)
   socialStatus      PipelineStepStatus @default(NOT_ENABLED)
+  // Preview video (productAgent/video/), rendered after the store step.
+  videoStatus       PipelineStepStatus @default(NOT_ENABLED)
+  videoSquareUrl    String?
+  videoPortraitUrl  String?
+  videoError        String?
   // Per-step details: { design: { startedAt, finishedAt, error }, store: {...} }.
   steps             Json               @default("{}")
   costUsd           Float              @default(0)

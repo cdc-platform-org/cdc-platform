@@ -3,6 +3,7 @@
  * Exports: MentorshipEscrowError, captureMentorshipEscrow, releaseMentorshipEscrow,
  * flagMentorshipEscrowForReview, resolveMentorshipDispute, autoReleaseMentorshipEscrows.
  */
+import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { DEFAULT_SESSION_MINUTES } from '../learning/mentorAvailabilityService';
 import { getCommissionRate } from './platformFeeScheduleService';
@@ -42,8 +43,8 @@ export class MentorshipEscrowError extends Error {
 // escrow. Does NOT touch the mentor's earningsBalance — see
 // releaseMentorshipEscrow for that. Idempotent: a webhook retry against a
 // booking that already has commissionAmount set is a no-op.
-export async function captureMentorshipEscrow(params: { bookingId: string; grossAmount: number }): Promise<void> {
-  const booking = await prisma.mentorshipBooking.findUnique({
+export async function captureMentorshipEscrow(params: { bookingId: string; grossAmount: number }, client: Prisma.TransactionClient = prisma): Promise<void> {
+  const booking = await client.mentorshipBooking.findUnique({
     where: { id: params.bookingId },
     select: { commissionAmount: true, scheduledAt: true },
   });
@@ -55,7 +56,7 @@ export async function captureMentorshipEscrow(params: { bookingId: string; gross
   const netAmount = params.grossAmount - commissionAmount;
   const autoReleaseAt = new Date(booking.scheduledAt.getTime() + DEFAULT_SESSION_MINUTES * 60_000 + AUTO_RELEASE_GRACE_MS);
 
-  await prisma.mentorshipBooking.update({
+  await client.mentorshipBooking.update({
     where: { id: params.bookingId },
     data: {
       commissionRate,

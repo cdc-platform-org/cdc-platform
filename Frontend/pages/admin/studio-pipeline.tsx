@@ -21,6 +21,7 @@ import {
   GatewayTierStats,
   PipelineJob,
   PipelinePlan,
+  PlanEstimate,
   cancelPipelineJob,
   createPipelineJob,
   getGatewayStats,
@@ -92,7 +93,7 @@ function StudioPipelineAdmin() {
     return () => clearInterval(t);
   }, [active, selectedId, loadList, loadDetail]);
 
-  const preview = async (command: string): Promise<PipelinePlan> => {
+  const preview = async (command: string): Promise<{ plan: PipelinePlan; estimate?: PlanEstimate }> => {
     setError(null);
     try {
       return await previewCommand(command);

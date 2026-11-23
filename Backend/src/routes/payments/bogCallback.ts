@@ -6,6 +6,7 @@
  */
 import { completeAiToolSubscriptionPayment } from '../../services/payments/aiToolSubscriptionService';
 import { Router, Request, Response } from 'express';
+import { BogPayment, Prisma } from '@prisma/client';
 import * as Sentry from '@sentry/node';
 import { prisma } from '../../lib/prisma';
 import { authenticate } from '../../middleware/auth';
@@ -26,8 +27,8 @@ import { completeEducatorVipPurchase } from '../../services/educator/educatorVip
 import { completeAgentPurchase } from '../../services/ai/agentSubscriptionService';
 import { completeChildrensBookPurchase } from '../../services/childrensBook/bookPurchaseFulfillment';
 import { startFinalGeneration } from '../../services/childrensBook/bookFinalGenerationService';
-import { completeBookAnimationPurchase } from '../../services/childrensBook/bookAnimationService';
-import { fulfillGiftCardPurchase, cancelGiftCardPurchase, releaseGiftCardHold } from '../../services/payments/giftCardService';
+import { claimBookAnimationPurchase, startPaidBookAnimation } from '../../services/childrensBook/bookAnimationService';
+import { claimGiftCardPurchase, deliverDueGiftCard, cancelGiftCardPurchase, releaseGiftCardHold } from '../../services/payments/giftCardService';
 import { completeColoringCreditPurchase, failColoringCreditPurchase } from '../../services/coloringPages/coloringCreditService';
 
 const router = Router();
@@ -75,8 +76,9 @@ router.post('/bog/callback', async (req: Request, res: Response) => {
     // enrollment, payout) never caught up, which is exactly the kind of
     // error that needs an alert, not just a log line.
     Sentry.captureException(err, { extra: { bogPaymentId: bogPayment.id, bogOrderId, statusKey } });
-    // 500 so BOG's retry mechanism re-delivers; grant logic below is
-    // idempotent (unique constraints / status guard above) so a retry is safe.
+    // 500 so BOG's retry mechanism re-delivers. Safe: a failed completion
+    // rolled back entirely (the payment is still PENDING), and a completed
+    // one is skipped by the status guard / row lock.
     return res.status(500).json({ message: 'Failed to process callback.' });
   }
   res.status(200).json({ received: true });
@@ -94,83 +96,167 @@ export async function applyBogPaymentResult(
   }
 
   if (statusKey !== 'completed') {
-    const changed = await prisma.bogPayment.updateMany({
-      where: { id: bogPaymentId, status: 'PENDING' },
-      data: { status: 'FAILED', rawCallback: rawCallback as any },
-    });
-    if (!changed.count) return;
-    const failedPayment = await prisma.bogPayment.findUniqueOrThrow({ where: { id: bogPaymentId } });
-    // Whatever part of a gift card balance this checkout had spent goes
-    // back on the card (runs once: only the PENDING -> FAILED winner gets here).
-    await releaseGiftCardHold(failedPayment);
-    // A mentorship booking is created up-front at checkout (before payment
-    // completes) so the chosen slot survives the BOG redirect round-trip —
-    // but that means a declined card / abandoned checkout otherwise leaves
-    // a SCHEDULED booking with no payment behind it, permanently blocking
-    // the slot for everyone else (assertSlotAvailable/generateMentorSlots
-    // only ever check status != CANCELLED, never payment status). Cancel it
-    // here so the slot frees up the moment BOG reports the payment as
-    // terminally failed, not just when it happens to succeed.
-    if (failedPayment.purpose === 'MENTORSHIP') {
-      await prisma.mentorshipBooking.updateMany({
-        where: { bogPaymentId: failedPayment.id, status: 'SCHEDULED' },
-        data: { status: 'CANCELLED' },
-      });
-    } else if (failedPayment.purpose === 'GIFT_CARD') {
-      await cancelGiftCardPurchase(failedPayment.referenceId);
-    } else if (failedPayment.purpose === 'COLORING_CREDITS') {
-      await failColoringCreditPurchase(failedPayment.referenceId);
-    } else if (failedPayment.purpose === 'HR_SUPPORT') {
-      // Same reasoning as MENTORSHIP above — the request row is created
-      // up-front (see routes/payments/'s checkout/hr-support route) so a
-      // declined card doesn't leave it stuck showing as pending forever.
-      await prisma.hRSupportRequest.updateMany({
-        where: { id: failedPayment.referenceId, status: 'PENDING_PAYMENT' },
-        data: { status: 'CANCELLED' },
-      });
-    }
+    await failBogPayment(bogPaymentId, rawCallback);
     return;
   }
 
+  // Course / live-training and AI-tool payments have their own atomic
+  // completion (status + access in one transaction).
   if (await completeAiToolSubscriptionPayment(bogPaymentId, rawCallback)) return;
   if (await completeLearningPayment('BOG', bogPaymentId, rawCallback)) return;
 
-  const bogPayment = await prisma.bogPayment.update({
-    where: { id: bogPaymentId },
-    data: { status: 'COMPLETED', completedAt: new Date(), rawCallback: rawCallback as any },
-  });
+  const completed = await completeBogPaymentAtomically(bogPaymentId, rawCallback);
+  if (completed) await runPostCompletionSideEffects(completed);
+}
 
-  if (bogPayment.purpose === 'COURSE') {
-    // Only notify on the genuine first completion — a retried/duplicate
-    // webhook delivery for an already-enrolled purchase must not resend it,
-    // and must not double-credit the instructor either (see
-    // courseSaleService.ts's atomic claim).
-    const { isNewEnrollment, course } = await completeCoursePurchase({
-      userId: bogPayment.userId,
-      courseId: bogPayment.referenceId,
-      amount: bogPayment.amount + bogPayment.giftCardAmount,
+// What the transaction hands to the post-commit step: things that talk to the
+// outside world (emails, calendar, background renders) and must never run for
+// a completion that was rolled back.
+type BogCompletion = {
+  bogPayment: BogPayment;
+  newCourse: { id: string; title: string } | null;
+  startBookGeneration: boolean;
+  bookAnimationId: string | null;
+  giftCardMinted: boolean;
+};
+
+// The payment row turns COMPLETED in the SAME transaction as the fulfillment
+// (product access, subscription period, enrollment, credits, escrow). If any
+// fulfillment step throws, everything rolls back and the payment stays
+// PENDING, so the callback's 500 makes BOG retry and the retry (or the
+// /bog/status poll, or admin reconciliation) fulfills it. Previously the
+// payment was marked COMPLETED first: a failed fulfillment left the buyer
+// charged with nothing, and every retry was skipped as "already processed".
+// The row lock (SELECT ... FOR UPDATE) turns concurrent callbacks/polls into
+// exactly one completion: the second caller waits, then sees COMPLETED.
+async function completeBogPaymentAtomically(bogPaymentId: string, rawCallback: unknown): Promise<BogCompletion | null> {
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM bog_payments WHERE id = ${bogPaymentId} FOR UPDATE`;
+    const payment = await tx.bogPayment.findUnique({ where: { id: bogPaymentId } });
+    if (!payment || payment.status !== 'PENDING') return null;
+
+    const result: Omit<BogCompletion, 'bogPayment'> = {
+      newCourse: null, startBookGeneration: false, bookAnimationId: null, giftCardMinted: false,
+    };
+    // A gift-card-paid part is prepaid revenue too, so seller/instructor
+    // shares are computed on cash + gift card.
+    const grossWithGiftCard = payment.amount + payment.giftCardAmount;
+
+    switch (payment.purpose) {
+      case 'COURSE': {
+        // Normally handled by completeLearningPayment above; kept as a fallback.
+        const { isNewEnrollment, course } = await completeCoursePurchase(
+          { userId: payment.userId, courseId: payment.referenceId, amount: grossWithGiftCard }, tx
+        );
+        if (isNewEnrollment && course) result.newCourse = course;
+        break;
+      }
+      case 'LIVE_TRAINING':
+        await completeLiveTrainingPurchase({ userId: payment.userId, liveTrainingId: payment.referenceId }, tx);
+        break;
+      case 'PRODUCT':
+        // Completes the purchase and, for a product with a real external
+        // creator, credits their net share — see productSaleService.ts.
+        await completeProductPurchase({ userId: payment.userId, productId: payment.referenceId, amount: grossWithGiftCard }, tx);
+        break;
+      case 'ENGLISH_TUTOR_SUBSCRIPTION':
+        // Not idempotent on its own (each call adds a period) — safe only
+        // because it runs inside this locked, status-guarded transaction.
+        await completeTutorSubscriptionPurchase(payment.userId, tx);
+        break;
+      case 'EDUCATOR_VIP':
+        await completeEducatorVipPurchase(payment.userId, tx);
+        break;
+      case 'BUSINESS_AI_AGENT': {
+        const done = await completeAgentPurchase(payment.referenceId, tx);
+        if (!done) console.warn(`[bog-callback] Business AI agent ${payment.referenceId} was deleted before payment ${payment.id} completed.`);
+        break;
+      }
+      case 'CHILDRENS_BOOK': {
+        // PAYMENT_PENDING -> PAID; generation starts after the commit.
+        const { handled } = await completeChildrensBookPurchase({ bookProjectId: payment.referenceId }, tx);
+        result.startBookGeneration = handled;
+        break;
+      }
+      case 'BOOK_ANIMATION':
+        result.bookAnimationId = await claimBookAnimationPurchase({ bookProjectId: payment.referenceId, paidVia: 'BOG' }, tx);
+        break;
+      case 'COLORING_CREDITS':
+        // Adds the pack's credits once (PENDING -> COMPLETED claim on the purchase).
+        await completeColoringCreditPurchase(payment.referenceId, tx);
+        break;
+      case 'GIFT_CARD':
+        // Mints the code now; the email goes out after the commit (or on the chosen date).
+        result.giftCardMinted = await claimGiftCardPurchase(payment.referenceId, tx);
+        break;
+      case 'GIG_ESCROW_FUNDING': {
+        const gig = await tx.gig.findUnique({ where: { id: payment.referenceId } });
+        const existingTransaction = gig ? await tx.gigTransaction.findUnique({ where: { gigId: gig.id } }) : null;
+        if (gig && gig.assignedFreelancerId && !existingTransaction) {
+          const application = await tx.gigApplication.findFirst({
+            where: { gigId: gig.id, applicantId: gig.assignedFreelancerId, status: 'accepted' },
+          });
+          if (application) {
+            await captureEscrow({
+              gigId: gig.id,
+              gigApplicationId: application.id,
+              clientId: gig.postedById,
+              freelancerId: gig.assignedFreelancerId,
+              grossAmount: payment.amount,
+              currency: payment.currency,
+              providerRef: payment.bogOrderId,
+            }, tx);
+          }
+        }
+        break;
+      }
+      case 'MENTORSHIP': {
+        // Places the payment into escrow (does NOT credit the mentor yet —
+        // see mentorshipEscrowService.ts). Inside the transaction on purpose:
+        // a capture failure used to be logged and swallowed, leaving the
+        // booking paid-but-unescrowed; now it rolls back and BOG retries.
+        const booking = await tx.mentorshipBooking.findUnique({ where: { bogPaymentId: payment.id }, select: { id: true } });
+        if (booking) await captureMentorshipEscrow({ bookingId: booking.id, grossAmount: payment.amount }, tx);
+        break;
+      }
+      case 'HR_SUPPORT':
+        // Same reasoning as MENTORSHIP above.
+        await captureHRSupportEscrow({ requestId: payment.referenceId, grossAmount: payment.amount }, tx);
+        break;
+      default:
+        break;
+    }
+
+    const bogPayment = await tx.bogPayment.update({
+      where: { id: payment.id },
+      data: { status: 'COMPLETED', completedAt: new Date(), rawCallback: rawCallback as Prisma.InputJsonValue },
     });
-    if (isNewEnrollment && course) await notifyCourseEnrollment(bogPayment.userId, course);
-  } else if (bogPayment.purpose === 'GIG_ESCROW_FUNDING') {
-    const gig = await prisma.gig.findUnique({ where: { id: bogPayment.referenceId } });
-    if (!gig || !gig.assignedFreelancerId) return;
-    const existingTransaction = await prisma.gigTransaction.findUnique({ where: { gigId: gig.id } });
-    if (existingTransaction) return; // already funded — safe no-op on retry
-    const application = await prisma.gigApplication.findFirst({
-      where: { gigId: gig.id, applicantId: gig.assignedFreelancerId, status: 'accepted' },
-    });
-    if (!application) return;
-    await captureEscrow({
-      gigId: gig.id,
-      gigApplicationId: application.id,
-      clientId: gig.postedById,
-      freelancerId: gig.assignedFreelancerId,
-      grossAmount: bogPayment.amount,
-      currency: bogPayment.currency,
-      providerRef: bogPayment.bogOrderId,
-    });
+    return { bogPayment, ...result };
+  }, { timeout: 20_000 });
+}
+
+// Runs only after the completion above has committed. Each step is
+// best-effort: the buyer already has access, so a failed email/calendar
+// call is logged (and alerted where it matters), never rolled back.
+async function runPostCompletionSideEffects(completed: BogCompletion) {
+  const { bogPayment } = completed;
+
+  if (completed.newCourse) {
+    await notifyCourseEnrollment(bogPayment.userId, completed.newCourse)
+      .catch((err) => console.error('[bog-callback] enrollment notification failed:', err));
   }
-  else if (bogPayment.purpose === 'MENTORSHIP') {
+  if (completed.startBookGeneration) {
+    // A failure to start here is retried by the startup resume sweep / the user's Retry.
+    await startFinalGeneration(bogPayment.referenceId)
+      .catch((err) => console.error('[bog-callback] Failed to start children\'s book generation:', err));
+  }
+  if (completed.bookAnimationId) await startPaidBookAnimation(completed.bookAnimationId);
+  if (completed.giftCardMinted) {
+    await deliverDueGiftCard(bogPayment.referenceId)
+      .catch((err) => console.error('[bog-callback] gift card delivery failed:', err));
+  }
+
+  if (bogPayment.purpose === 'MENTORSHIP') {
     const booking = await prisma.mentorshipBooking.findUnique({
       where: { bogPaymentId: bogPayment.id },
       include: { mentor: { select: { name: true, email: true } }, student: { select: { name: true, email: true } } },
@@ -178,24 +264,6 @@ export async function applyBogPaymentResult(
     // Should always exist (created alongside the BogPayment at checkout) —
     // if genuinely missing there's nothing to put on a calendar.
     if (!booking) return;
-
-    try {
-      // Places the payment into escrow — does NOT credit the mentor yet.
-      // See mentorshipEscrowService.ts's own comment for the full release
-      // lifecycle (student confirmation, 24h auto-release, or admin
-      // dispute resolution).
-      await captureMentorshipEscrow({ bookingId: booking.id, grossAmount: bogPayment.amount });
-    } catch (err) {
-      // Never silently drop a real capture failure — the calendar/email
-      // steps below are still best-effort, but the mentor's eventual
-      // payout must not fail silently, so this is logged loudly for
-      // follow-up. AUDIT NOTE (fixed): console.error alone means a
-      // transient DB hiccup here leaves the booking paid-but-unescrowed
-      // with nothing alerting anyone to retry it — Sentry now captures it
-      // the same way the outer callback handler does for a top-level failure.
-      console.error('[bog-callback] Failed to capture mentorship escrow:', err);
-      Sentry.captureException(err, { extra: { bogPaymentId: bogPayment.id, bookingId: booking.id, stage: 'captureMentorshipEscrow' } });
-    }
 
     let meetLink: string | null = null;
     try {
@@ -220,7 +288,8 @@ export async function applyBogPaymentResult(
       // admin to follow up on, never rolled back into a failed payment.
       const message = err instanceof Error ? err.message : 'Calendar event creation failed.';
       console.error('[bog-callback] Google Calendar event creation failed:', message);
-      await prisma.mentorshipBooking.update({ where: { id: booking.id }, data: { calendarSyncError: message } });
+      await prisma.mentorshipBooking.update({ where: { id: booking.id }, data: { calendarSyncError: message } })
+        .catch((e) => console.error('[bog-callback] could not record calendarSyncError:', e));
     }
 
     // Mentor/student/admin confirmation emails fire regardless of whether
@@ -242,65 +311,13 @@ export async function applyBogPaymentResult(
     } catch (err) {
       console.error('[bog-callback] Mentorship booking emails failed:', err);
     }
-  } else if (bogPayment.purpose === 'PRODUCT') {
-    // Completes the purchase and, for a product with a real external
-    // creator, credits their 80% net share — see productSaleService.ts.
-    await completeProductPurchase({
-      userId: bogPayment.userId,
-      productId: bogPayment.referenceId,
-      amount: bogPayment.amount + bogPayment.giftCardAmount,
-    });
-  } else if (bogPayment.purpose === 'LIVE_TRAINING') {
-    // Idempotent on retry — see completeLiveTrainingPurchase's own comment.
-    await completeLiveTrainingPurchase({ userId: bogPayment.userId, liveTrainingId: bogPayment.referenceId });
-  } else if (bogPayment.purpose === 'ENGLISH_TUTOR_SUBSCRIPTION') {
-    await completeTutorSubscriptionPurchase(bogPayment.userId);
-  } else if (bogPayment.purpose === 'EDUCATOR_VIP') {
-    await completeEducatorVipPurchase(bogPayment.userId);
-  } else if (bogPayment.purpose === 'BUSINESS_AI_AGENT') {
-    const done = await completeAgentPurchase(bogPayment.referenceId);
-    if (!done) console.warn(`[bog-callback] Business AI agent ${bogPayment.referenceId} was deleted before payment ${bogPayment.id} completed.`);
-  } else if (bogPayment.purpose === 'CHILDRENS_BOOK') {
-    // Idempotent on retry — the underlying updateMany only ever matches a
-    // book still in PAYMENT_PENDING (see bookPurchaseFulfillment.ts).
-    // Generation then starts in the background right away — a paid book
-    // never waits for the user to press a button (and a failure to start
-    // here is retried by the startup resume sweep / the user's Retry).
-    const { handled } = await completeChildrensBookPurchase({ bookProjectId: bogPayment.referenceId });
-    if (handled) {
-      await startFinalGeneration(bogPayment.referenceId).catch((err) => console.error('[bog-callback] Failed to start children\'s book generation:', err));
-    }
-  } else if (bogPayment.purpose === 'BOOK_ANIMATION') {
-    // Idempotent: only a PAYMENT_PENDING animation moves to QUEUED; the
-    // render starts in the background (bookAnimationService.ts).
-    await completeBookAnimationPurchase({ bookProjectId: bogPayment.referenceId, paidVia: 'BOG' });
-  } else if (bogPayment.purpose === 'COLORING_CREDITS') {
-    // Adds the pack's credits once — idempotent (PENDING -> COMPLETED claim).
-    await completeColoringCreditPurchase(bogPayment.referenceId);
-  } else if (bogPayment.purpose === 'GIFT_CARD') {
-    // Mints the code and emails the recipient now (or on the chosen date).
-    // Idempotent on retry — see giftCardService.fulfillGiftCardPurchase.
-    await fulfillGiftCardPurchase(bogPayment.referenceId);
   } else if (bogPayment.purpose === 'HR_SUPPORT') {
-    // Places the payment into escrow — does NOT credit a specialist yet
-    // (none is assigned at this point). See hrSupportEscrowService.ts's own
-    // comment for the full release lifecycle.
     try {
-      await captureHRSupportEscrow({ requestId: bogPayment.referenceId, grossAmount: bogPayment.amount });
-    } catch (err) {
-      // Same reasoning as the mentorship capture above — a failure here
-      // leaves the request paid-but-unescrowed with no specialist payout
-      // ever able to happen, so it needs a real alert, not just a log line.
-      console.error('[bog-callback] Failed to capture HR Assistance escrow:', err);
-      Sentry.captureException(err, { extra: { bogPaymentId: bogPayment.id, requestId: bogPayment.referenceId, stage: 'captureHRSupportEscrow' } });
-    }
-
-    const hrRequest = await prisma.hRSupportRequest.findUnique({
-      where: { id: bogPayment.referenceId },
-      include: { vacancy: { select: { title: true } }, requestedBy: { select: { name: true, email: true } } },
-    });
-    if (hrRequest) {
-      try {
+      const hrRequest = await prisma.hRSupportRequest.findUnique({
+        where: { id: bogPayment.referenceId },
+        include: { vacancy: { select: { title: true } }, requestedBy: { select: { name: true, email: true } } },
+      });
+      if (hrRequest) {
         await sendHRSupportRequestAlertEmail({
           requestId: hrRequest.id,
           vacancyTitle: hrRequest.vacancy.title,
@@ -310,11 +327,47 @@ export async function applyBogPaymentResult(
           grossAmount: hrRequest.grossAmount,
           currency: hrRequest.currency,
         });
-      } catch (err) {
-        console.error('[bog-callback] HR Assistance alert email failed:', err);
       }
+    } catch (err) {
+      console.error('[bog-callback] HR Assistance alert email failed:', err);
     }
   }
+}
+
+// PENDING -> FAILED together with everything that undoes the checkout's
+// up-front holds (gift card balance, mentorship slot, HR request, gift card /
+// coloring purchase rows), all in one transaction: a crash half-way can no
+// longer leave a FAILED payment with the slot or the gift card balance still
+// held. Runs once: only the PENDING -> FAILED winner does the cleanup.
+async function failBogPayment(bogPaymentId: string, rawCallback: unknown) {
+  await prisma.$transaction(async (tx) => {
+    const changed = await tx.bogPayment.updateMany({
+      where: { id: bogPaymentId, status: 'PENDING' },
+      data: { status: 'FAILED', rawCallback: rawCallback as Prisma.InputJsonValue },
+    });
+    if (!changed.count) return;
+    const failedPayment = await tx.bogPayment.findUniqueOrThrow({ where: { id: bogPaymentId } });
+    await releaseGiftCardHold(failedPayment, tx);
+    // A mentorship booking is created up-front at checkout (before payment
+    // completes) so the chosen slot survives the BOG redirect round-trip —
+    // a declined card must free the slot again, not block it forever.
+    if (failedPayment.purpose === 'MENTORSHIP') {
+      await tx.mentorshipBooking.updateMany({
+        where: { bogPaymentId: failedPayment.id, status: 'SCHEDULED' },
+        data: { status: 'CANCELLED' },
+      });
+    } else if (failedPayment.purpose === 'GIFT_CARD') {
+      await cancelGiftCardPurchase(failedPayment.referenceId, tx);
+    } else if (failedPayment.purpose === 'COLORING_CREDITS') {
+      await failColoringCreditPurchase(failedPayment.referenceId, tx);
+    } else if (failedPayment.purpose === 'HR_SUPPORT') {
+      // Same reasoning as MENTORSHIP — the request row is created up-front.
+      await tx.hRSupportRequest.updateMany({
+        where: { id: failedPayment.referenceId, status: 'PENDING_PAYMENT' },
+        data: { status: 'CANCELLED' },
+      });
+    }
+  });
 }
 
 // ============================================================

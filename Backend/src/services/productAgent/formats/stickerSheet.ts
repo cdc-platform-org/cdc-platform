@@ -15,9 +15,10 @@ import { PAPER, PaperKey, STICKER } from './specs';
 async function grow(alpha: Buffer, w: number, h: number, radius: number): Promise<Buffer> {
   // Blur spreads the mask outwards; a low threshold turns it back to a hard
   // edge roughly `radius` px further out.
-  const blurred = await sharp(alpha, { raw: { width: w, height: h, channels: 1 } }).blur(Math.max(0.3, radius / 2)).raw().toBuffer();
+  const r = await sharp(alpha, { raw: { width: w, height: h, channels: 1 } }).blur(Math.max(0.3, radius / 2)).raw().toBuffer({ resolveWithObject: true });
+  const c = r.info.channels; // sharp may widen a 1-channel input
   const out = Buffer.alloc(w * h);
-  for (let i = 0; i < out.length; i++) out[i] = blurred[i] > 12 ? 255 : 0;
+  for (let i = 0; i < out.length; i++) out[i] = r.data[i * c] > 12 ? 255 : 0;
   return out;
 }
 
@@ -31,7 +32,8 @@ export async function dieCut(stickerPng: Buffer, offsetPx = STICKER.offsetPx, li
     .composite([{ input: art, left: pad, top: pad }])
     .png()
     .toBuffer();
-  const alpha = await sharp(canvas).extractChannel(3).raw().toBuffer();
+  const ar = await sharp(canvas).extractChannel(3).raw().toBuffer({ resolveWithObject: true });
+  const alpha = ar.info.channels === 1 ? ar.data : Buffer.from(Uint8Array.from({ length: size * size }, (_, i) => ar.data[i * ar.info.channels]));
   const offset = await grow(alpha, size, size, offsetPx);
   const outer = await grow(offset, size, size, linePx);
   const rgba = Buffer.alloc(size * size * 4);

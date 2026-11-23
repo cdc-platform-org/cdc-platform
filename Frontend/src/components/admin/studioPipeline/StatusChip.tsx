@@ -1,6 +1,6 @@
 // Status chips for the Studio Pipeline admin page: job/item statuses and
 // the four per-item steps (Design, CDC store, Etsy, Social).
-import { Ban, CircleCheck, CircleDashed, CircleMinus, CircleX, Clock, Hourglass, LoaderCircle } from 'lucide-react';
+import { Ban, CircleCheck, CircleDashed, CircleMinus, CircleX, Clock, Hourglass, LoaderCircle, ShieldAlert } from 'lucide-react';
 import type { ComponentType } from 'react';
 import { at } from '../../../i18n/admin';
 import type { PipelineJobStatus, PipelineStepStatus } from '../../../services/adminStudioPipelineService';
@@ -23,6 +23,7 @@ const JOB: Record<PipelineJobStatus, Look> = {
   DONE: { label: () => at('Done'), cls: 'bg-emerald-50 text-emerald-700', Icon: CircleCheck },
   FAILED: { label: () => at('Failed'), cls: 'bg-red-50 text-red-700', Icon: CircleX },
   CANCELLED: { label: () => at('Cancelled'), cls: 'bg-gray-100 text-gray-500', Icon: Ban },
+  QA_FAILED: { label: () => at('Failed quality check'), cls: 'bg-rose-50 text-rose-700', Icon: ShieldAlert },
 };
 
 function Chip({ look, prefix }: { look: Look; prefix?: string }) {

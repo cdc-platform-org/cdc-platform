@@ -1,7 +1,7 @@
 /**
  * Express router mounted at `/api/admin/studio-pipeline` (see server.ts).
  * Endpoints:
- *   POST /preview          { command } -> parsed plan (one AI parse call, nothing else spent)
+ *   POST /preview          { command } -> parsed plan + cost/time estimate (one AI parse call, nothing else spent)
  *   POST /jobs             { command } or { plan } -> new job, runs in the background (202)
  *   GET  /jobs             ?page=1&pageSize=20 -> recent jobs
  *   GET  /jobs/:id         job with its items
@@ -25,6 +25,7 @@ import { isAzureImageConfigured } from '../../services/ai/azureImageService';
 import { getGatewayStats } from '../../services/aiGateway';
 import { getDayRow, getLatestBrief, runDailyTrends, utcDay } from '../../services/trendIntel';
 import { cancelJob, createJob, isJobActive, parseCommand, pipelinePlanSchema, PipelinePlan } from '../../services/studioPipeline';
+import { estimatePlan } from '../../services/studioPipeline/estimate';
 
 const router = Router();
 router.use(
@@ -44,7 +45,8 @@ router.post('/preview', async (req: Request, res: Response) => {
   if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
   try {
     const { plan, costUsd } = await parseCommand(parsed.data.command, 'interactive');
-    res.json({ data: { plan, costUsd } });
+    // estimate: images, minutes and USD the run would take (shown before Run).
+    res.json({ data: { plan, costUsd, estimate: estimatePlan(plan) } });
   } catch (err) {
     res.status(502).json({ message: errorMessage(err, 'Could not parse the command.') });
   }

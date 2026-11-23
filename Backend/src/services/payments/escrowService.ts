@@ -2,6 +2,7 @@
  * Service (payments, billing & escrow).
  * Exports: captureEscrow, refundEscrow, releaseEscrow.
  */
+import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { hasFreelancerRights } from '../../utils/freelancerVerification';
 import { getCommissionRate } from './platformFeeScheduleService';
@@ -43,7 +44,7 @@ export async function captureEscrow(params: {
   grossAmount: number;
   currency: string;
   providerRef: string;
-}) {
+}, client: Prisma.TransactionClient = prisma) {
   // Verification status is checked and locked in right here, at capture
   // time — not re-derived at release. A freelancer who verifies mid-gig
   // doesn't retroactively lower the commission on an already-funded escrow;
@@ -57,7 +58,7 @@ export async function captureEscrow(params: {
   const commissionAmount = Math.round(params.grossAmount * commissionRate);
   const netAmount = params.grossAmount - commissionAmount;
 
-  await prisma.gigTransaction.createMany({
+  await client.gigTransaction.createMany({
     data: [
       {
         gigId: params.gigId,
@@ -77,7 +78,7 @@ export async function captureEscrow(params: {
     skipDuplicates: true,
   });
 
-  return prisma.gigTransaction.findUniqueOrThrow({ where: { gigId: params.gigId } });
+  return client.gigTransaction.findUniqueOrThrow({ where: { gigId: params.gigId } });
 }
 // Dispute resolved in the client's favor — marks escrow REFUNDED and does
 // NOT credit the freelancer. Same posture as the course-payment refund
