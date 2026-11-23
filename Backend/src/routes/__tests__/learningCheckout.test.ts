@@ -80,7 +80,7 @@ function post(path: string, user?: User, body: unknown = {}) {
 async function training(maxCapacity = 20, price: number | null = 10000) {
   return prisma.liveTraining.create({ data: {
     title: 'Checkout integration training', description: 'An isolated test training.', category: 'Engineering',
-    scheduledAt: new Date('2026-12-01T12:00:00Z'), published: true, maxCapacity, price,
+    scheduledAt: new Date('2030-12-01T12:00:00Z'), published: true, maxCapacity, price,
   } });
 }
 

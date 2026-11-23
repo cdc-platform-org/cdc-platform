@@ -11,6 +11,7 @@ import { getSiteContent } from '../../services/siteContentService';
 import { ToolCatalogContent, ToolCatalogEntry } from '../../types/siteContent';
 import { findToolEntry, isHiddenAdminOnly, overrideText, overrideList } from '../../utils/toolCatalog';
 import { highlightRank } from '../../data/productCategories';
+import { IMIAKO_OFFER_VARS } from '@/src/config/aiToolOffer';
 
 const STORE_TOOLS = [
   { id: 'ai-agents', href: '/dashboard/ai-tools', icon: Sparkles, accent: 'from-violet-500 to-cyan-600' },
@@ -72,7 +73,7 @@ export function useStoreTools(lang: 'ka' | 'en', viewerIsAdmin: boolean): { tool
         desc: ka ? 'Photoshop-ისა და Illustrator-ის სიმულაციური სამუშაო გარემო — ფენები, ფილტრები, ვექტორი და PNG/SVG ექსპორტი' : 'Photoshop & Illustrator simulation workspace — layers, filters, vectors & PNG/SVG export',
         badge: 'Ps + Ai',
       },
-      'english-tutor': { title: th('imiakoCardTitle'), desc: th('imiakoFeature1'), badge: th('imiakoBadgeFreeTrial') },
+      'english-tutor': { title: th('imiakoCardTitle'), desc: th('imiakoFeature1'), badge: th('imiakoBadgeFreeTrial', IMIAKO_OFFER_VARS) },
       'educator-hub': { title: tEdu('pageTitle'), desc: tEdu('pageSubtitle'), badge: tEdu('vipBadge') },
       'media-studio': { title: tm('catalogTitle'), desc: tm('catalogDesc'), badge: tm('catalogTag') },
       'smart-reader': {

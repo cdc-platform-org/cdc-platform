@@ -1,5 +1,5 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
-import { removeCookie } from '../utils/cookies';
+import { getAuthToken, clearAuthSession } from '../utils/authStorage';
 
 // Exported so the GitHub/Facebook social-login buttons (plain <a> links to
 // the backend's redirect-based OAuth routes, not axios calls) can build
@@ -29,7 +29,7 @@ declare module 'axios' {
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
     if (typeof window !== 'undefined') {
-      const token = localStorage.getItem('cdc_access_token');
+      const token = getAuthToken();
       if (token && config.headers) {
         config.headers.Authorization = `Bearer ${token}`;
       }
@@ -62,9 +62,7 @@ apiClient.interceptors.response.use(
     }
     if (error.response?.status === 401) {
       if (typeof window !== 'undefined') {
-        localStorage.removeItem('cdc_access_token');
-        localStorage.removeItem('cdc_user');
-        removeCookie('token');
+        clearAuthSession();
         if (!error.config?.silent401 && !window.location.pathname.startsWith('/auth')) {
           window.location.href = '/auth/login';
         }

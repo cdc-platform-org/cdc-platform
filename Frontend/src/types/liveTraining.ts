@@ -89,6 +89,9 @@ export interface LiveTraining {
   // (ACTIVE status) — see Backend's GET /live-trainings/:id. False for an
   // anonymous visitor, never inferred client-side.
   isEnrolled: boolean;
+  // Server-computed (Backend services/learning/liveTrainingSchedule.ts):
+  // the backend also rejects register/enroll/checkout once this is true.
+  isEnded?: boolean;
 }
 
 // One row per active enrollment, as returned by GET /live-trainings/mine —

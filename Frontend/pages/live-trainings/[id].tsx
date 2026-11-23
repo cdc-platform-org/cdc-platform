@@ -22,6 +22,7 @@ import { useAuthModal } from '../../src/context/AuthModalContext';
 import LearningRatingsSection from '../../src/components/shared/LearningRatingsSection';
 import LearningRatingSummary from '../../src/components/shared/LearningRatingSummary';
 import { localizePromoError } from '../../src/components/shared/PromoCodeField';
+import { formatPlatformDateTime } from '../../src/utils/dateTime';
 
 const EN_STRINGS = {
   loading: 'Loading…',
@@ -29,6 +30,7 @@ const EN_STRINGS = {
   seatsRemaining: (n: number, total: number) => `${n} seats left of ${total}`,
   registeredOf: (n: number, total: number) => `${n} / ${total} registered`,
   full: 'Fully Booked',
+  ended: 'This training has ended. Registration is closed.',
   minMet: 'Minimum group reached — this session is confirmed to run',
   minNotMet: (n: number, min: number) => `${n} more needed to reach the minimum group of ${min}`,
   firstNameLabel: 'First name',
@@ -86,6 +88,7 @@ const dict = {
     seatsRemaining: (n: number, total: number) => `დარჩენილია ${n} ადგილი ${total}-დან`,
     registeredOf: (n: number, total: number) => `${n} / ${total} დარეგისტრირებულია`,
     full: 'ადგილები შევსებულია',
+    ended: 'ტრენინგი დასრულებულია. რეგისტრაცია დახურულია.',
     minMet: 'მინიმალური ჯგუფი შევსებულია — სესია დადასტურებულია',
     // Explicitly names the minimum-group threshold (a separate, usually
     // much smaller number from maxCapacity/room size above) — without it,
@@ -119,10 +122,10 @@ const dict = {
     promoCode: 'პრომო კოდი', promoApplied: 'პრომო კოდი გააქტიურდა', apply: 'გამოყენება', removePromo: 'პრომო კოდის გაუქმება', invalidPromo: 'პრომო კოდი არასწორია.',
   },
   en: EN_STRINGS,
-  de: { ...EN_STRINGS, ...DE_REFUND_GUARANTEE },
-  es: { ...EN_STRINGS, ...ES_REFUND_GUARANTEE },
-  fr: { ...EN_STRINGS, ...FR_REFUND_GUARANTEE },
-  uk: { ...EN_STRINGS, ...UK_REFUND_GUARANTEE },
+  de: { ...EN_STRINGS, ...DE_REFUND_GUARANTEE, ended: 'Diese Schulung ist beendet. Die Anmeldung ist geschlossen.' },
+  es: { ...EN_STRINGS, ...ES_REFUND_GUARANTEE, ended: 'Esta capacitación ha finalizado. La inscripción está cerrada.' },
+  fr: { ...EN_STRINGS, ...FR_REFUND_GUARANTEE, ended: 'Cette formation est terminée. Les inscriptions sont closes.' },
+  uk: { ...EN_STRINGS, ...UK_REFUND_GUARANTEE, ended: 'Тренінг завершився. Реєстрацію закрито.' },
 };
 
 export default function LiveTrainingDetailPage({ initialTraining }: { initialTraining: LiveTraining | null }) {
@@ -336,7 +339,7 @@ export default function LiveTrainingDetailPage({ initialTraining }: { initialTra
         <div className="flex flex-wrap items-center gap-4 mb-6 text-sm text-slate-300">
           <span className="flex items-center gap-1.5">
             <Calendar size={15} className="text-cyan-400" />
-            {new Date(training.scheduledAt).toLocaleString()}
+            {formatPlatformDateTime(training.scheduledAt, lang)}
           </span>
           <span className="font-bold text-cyan-400">
             {training.saleActive && training.currentPrice != null ? (
@@ -406,6 +409,14 @@ export default function LiveTrainingDetailPage({ initialTraining }: { initialTra
                 {t.goToDashboard}
               </Link>
           </div>
+        ) : training.isEnded ? (
+          <button
+            type="button"
+            disabled
+            className="w-full rounded-lg bg-slate-800 px-4 py-3 text-sm font-bold text-slate-500 cursor-not-allowed"
+          >
+            {t.ended}
+          </button>
         ) : training.isFull && !success ? (
           <button
             type="button"

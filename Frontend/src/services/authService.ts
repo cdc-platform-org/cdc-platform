@@ -1,5 +1,5 @@
 import apiClient from './apiClient';
-import { setCookie } from '../utils/cookies';
+import { replaceAuthToken } from '../utils/authStorage';
 import {
   AuthResponse,
   LoginPayload,
@@ -101,8 +101,7 @@ export async function changePassword(payload: ChangePasswordPayload): Promise<{ 
   // keep it (same storage as useAuth's login), or the next request would 401.
   const token = response.data?.token;
   if (typeof token === 'string') {
-    localStorage.setItem('cdc_access_token', token);
-    setCookie('token', token, 7);
+    replaceAuthToken(token);
   }
   return response.data;
 }

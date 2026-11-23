@@ -5,6 +5,7 @@
 import { BarChart3, BookOpen, Bot, Code2, Gift, Globe, GraduationCap, Lock, MessageSquareText, ShieldCheck, Sparkles, Target, Users } from 'lucide-react';
 import Link from 'next/link';
 import type { TFunction } from 'i18next';
+import { IMIAKO_OFFER_VARS } from '@/src/config/aiToolOffer';
 
 interface ToolsShowcaseSectionProps {
   // Kept for the existing call site; styling is token-based now.
@@ -69,7 +70,7 @@ export default function ToolsShowcaseSection({ t, canUseAiAssistant, handleAiCta
                     className="vip-btn-primary no-underline"
                   >
                     <Sparkles className="w-4 h-4" />
-                    {t('sevenDaysFree')}
+                    {t('sevenDaysFree', IMIAKO_OFFER_VARS)}
                   </Link>
                 ) : (
                   <button
@@ -78,7 +79,7 @@ export default function ToolsShowcaseSection({ t, canUseAiAssistant, handleAiCta
                     className="vip-btn-primary cursor-pointer"
                   >
                     <Sparkles className="w-4 h-4" />
-                    {t('sevenDaysFree')}
+                    {t('sevenDaysFree', IMIAKO_OFFER_VARS)}
                   </button>
                 )}
               </div>
@@ -113,7 +114,7 @@ export default function ToolsShowcaseSection({ t, canUseAiAssistant, handleAiCta
                   ].map(({ icon: Icon, key }) => (
                     <li key={key} className="flex items-center gap-2.5 text-sm font-medium text-cdc-ink">
                       <Icon className="w-4 h-4 text-cdc-primary-ink shrink-0" />
-                      {t(key)}
+                      {t(key, IMIAKO_OFFER_VARS)}
                     </li>
                   ))}
                 </ul>

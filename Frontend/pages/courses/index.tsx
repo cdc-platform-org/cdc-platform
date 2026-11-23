@@ -33,6 +33,7 @@ import { CourseCardSkeleton } from '../../src/components/courses/CourseCard';
 import { isPublishedCourse } from '../../src/utils/courseCatalog';
 import { bestsellerId } from '../../src/utils/courseBadges';
 import SaleCountdownBar from '../../src/components/courses/SaleCountdownBar';
+import { IMIAKO_OFFER_VARS } from '@/src/config/aiToolOffer';
 
 type ContentTab = 'all' | 'courses' | 'live' | 'ai-teachers';
 const INTERNAL_TEST_CATEGORY = /(?:^|[^a-z0-9])(?:qa|e2e|test(?:ing)?|fixture|fixtures|demo|seed)(?:$|[^a-z0-9])/i;
@@ -60,7 +61,7 @@ export default function CoursesPage() {
   const { openAuthModal } = useAuthModal();
 
   const aiTeacherCopy: Record<(typeof AI_TEACHERS)[number]['id'], { title: string; desc: string; badge: string }> = {
-    'english-tutor': { title: th('imiakoCardTitle'), desc: th('imiakoFeature1'), badge: th('imiakoBadgeFreeTrial') },
+    'english-tutor': { title: th('imiakoCardTitle'), desc: th('imiakoFeature1'), badge: th('imiakoBadgeFreeTrial', IMIAKO_OFFER_VARS) },
   };
 
   // Same "guest -> auth modal -> resume" pattern as marketplace/index.tsx's

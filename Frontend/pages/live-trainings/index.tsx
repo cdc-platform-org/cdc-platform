@@ -9,6 +9,7 @@ import { LiveTraining } from '../../src/types/liveTraining';
 import { getLiveTrainings } from '../../src/services/liveTrainingService';
 import { resolveLocale } from '@/src/utils/locale';
 import { formatLiveTrainingPriceLabel } from '@/src/utils/liveTrainingPricing';
+import { formatPlatformDateTime } from '@/src/utils/dateTime';
 import LearningRatingSummary from '../../src/components/shared/LearningRatingSummary';
 
 const EN_STRINGS = {
@@ -117,7 +118,7 @@ export default function LiveTrainingsIndexPage() {
                   <div className="flex items-center justify-between gap-2 mb-2">
                     <div className="flex items-center gap-1.5 text-xs text-slate-500">
                       <Calendar size={12} />
-                      {new Date(tr.scheduledAt).toLocaleString()}
+                      {formatPlatformDateTime(tr.scheduledAt, lang)}
                     </div>
                     <span className="text-xs font-black text-cyan-400 shrink-0 text-right">
                       {tr.saleActive && tr.currentPrice != null ? (

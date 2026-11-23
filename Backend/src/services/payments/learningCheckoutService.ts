@@ -6,6 +6,7 @@
 import { Prisma, PromoCode } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { claimPromoRedemption } from './couponService';
+import { isLiveTrainingEnded, LIVE_TRAINING_ENDED_MESSAGE } from '../learning/liveTrainingSchedule';
 
 type LearningPurpose = 'COURSE' | 'LIVE_TRAINING';
 
@@ -78,6 +79,9 @@ export async function reserveLearningCheckout<T>(params: {
         include: { _count: { select: { leads: true, enrollments: { where: { status: { not: 'CANCELLED' } } } } } },
       });
       if (!training?.published) throw new LearningCheckoutError(404, 'Live training not found.');
+      // No new seats or payments once the training is over. allowFreeOnPaid is
+      // the admin-configured invite path, an explicit admin decision.
+      if (!params.allowFreeOnPaid && isLiveTrainingEnded(training)) throw new LearningCheckoutError(409, LIVE_TRAINING_ENDED_MESSAGE);
       if (!params.gateway && !params.allowFreeOnPaid && training.price && training.price > 0) {
         throw new LearningCheckoutError(400, 'This training requires payment. Please use the registration & payment option.');
       }

@@ -52,7 +52,7 @@ async function createTraining(maxCapacity = 20) {
       title: 'Lead registration test',
       description: 'A live training used for callback registration tests.',
       category: 'Engineering',
-      scheduledAt: new Date('2026-12-01T12:00:00Z'),
+      scheduledAt: new Date('2030-12-01T12:00:00Z'),
       published: true,
       maxCapacity,
       price: 70000,
