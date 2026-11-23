@@ -13,7 +13,8 @@ import SiteFooter from '../../src/components/layout/SiteFooter';
 import BackButton from '../../src/components/common/BackButton';
 import MarkdownContent from '../../src/components/shared/MarkdownContent';
 import ProductGallery from '../../src/components/shared/ProductGallery';
-import VideoEmbed from '../../src/components/shared/VideoEmbed';
+import VideoEmbed, { parseVideoUrl } from '../../src/components/shared/VideoEmbed';
+import ProductPreviewVideo from '../../src/components/store/ProductPreviewVideo';
 import ProductReviewsSection from '../../src/components/store/ProductReviewsSection';
 import ProductDownloadList from '../../src/components/store/ProductDownloadList';
 import { useAuth } from '../../src/context/AuthContext';
@@ -231,6 +232,12 @@ function StoreProductContent({ initialProduct }: { initialProduct: DigitalProduc
         <div className="grid md:grid-cols-2 gap-8 mb-10">
           <div>
             <ProductGallery images={[product.imageUrl, ...product.previewImages]} alt={productTitle(product, contentLang)} />
+            {/* Direct MP4 previews (incl. the auto-made mockup video) play inline under the gallery. */}
+            {product.previewVideoUrl && parseVideoUrl(product.previewVideoUrl)?.kind === 'file' && (
+              <div className="mt-4">
+                <ProductPreviewVideo src={product.previewVideoUrl} poster={product.imageUrl} title={productTitle(product, contentLang)} />
+              </div>
+            )}
           </div>
           <div className="flex flex-col">
             <div className="flex items-center gap-2 mb-2 flex-wrap">
@@ -378,7 +385,7 @@ function StoreProductContent({ initialProduct }: { initialProduct: DigitalProduc
           </div>
         </div>
 
-        {product.previewVideoUrl && (
+        {product.previewVideoUrl && parseVideoUrl(product.previewVideoUrl)?.kind !== 'file' && (
           <div className="mb-10">
             <VideoEmbed url={product.previewVideoUrl} title={productTitle(product, contentLang)} />
           </div>

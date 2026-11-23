@@ -2,7 +2,7 @@
 // (Design, CDC store, Etsy, Social), cost, product link, errors, and the
 // final report. Used by pages/admin/studio-pipeline.tsx.
 import Link from 'next/link';
-import { Ban, ExternalLink } from 'lucide-react';
+import { Ban, Download, ExternalLink } from 'lucide-react';
 import { adminLocale, at, atf } from '../../../i18n/admin';
 import type { PipelineJob } from '../../../services/adminStudioPipelineService';
 import { isJobActive, JobStatusChip, StepChip } from './StatusChip';
@@ -72,7 +72,27 @@ export default function JobDetail({ job, canSeeMoney, onCancel }: Props) {
                 <StepChip step={at('CDC store')} status={item.storeStatus} />
                 <StepChip step="Etsy" status={item.etsyStatus} />
                 <StepChip step={at('Social')} status={item.socialStatus} />
+                {item.videoStatus && item.videoStatus !== 'NOT_ENABLED' && <StepChip step={at('Video')} status={item.videoStatus} />}
               </div>
+              {(item.videoSquareUrl || item.videoPortraitUrl) && (
+                <div className="flex flex-wrap items-start gap-3">
+                  <video src={item.videoSquareUrl ?? item.videoPortraitUrl ?? undefined} controls muted playsInline preload="metadata" className="w-48 rounded-lg border border-gray-200 bg-black" />
+                  <div className="flex flex-col gap-1.5 text-sm">
+                    {item.videoSquareUrl && (
+                      <a href={item.videoSquareUrl} download className="inline-flex items-center gap-1 text-indigo-600 hover:underline">
+                        <Download className="w-3.5 h-3.5" /> {at('Download video 1080×1080')}
+                      </a>
+                    )}
+                    {item.videoPortraitUrl && (
+                      <a href={item.videoPortraitUrl} download className="inline-flex items-center gap-1 text-indigo-600 hover:underline">
+                        <Download className="w-3.5 h-3.5" /> {at('Download video 1080×1350')}
+                      </a>
+                    )}
+                    <span className="text-xs text-gray-400">{at('For Etsy and social posts. No sound.')}</span>
+                  </div>
+                </div>
+              )}
+              {item.videoStatus === 'FAILED' && item.videoError && <p className="text-xs text-amber-700">{atf('Video failed: {0}', item.videoError)}</p>}
               {item.productId && <p className="text-[11px] text-gray-400 break-all">ID: {item.productId}</p>}
               {error && <p className="text-xs text-red-600 break-words">{error}</p>}
               {item.status === 'QA_FAILED' && <JobStatusChip status="QA_FAILED" />}

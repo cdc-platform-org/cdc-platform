@@ -89,6 +89,14 @@ async function runItem(jobId: string, item: PipelineItem, plan: PipelinePlan): P
     const outcome = await runProductOnce(item.category as AgentCategoryKey, 'PIPELINE', {
       theme: { theme: item.theme, styleNotes: styleNotes(plan, item.index) },
       generator: { pageCount: plan.pageCount },
+      onVideo: async (u) => {
+        await setItem(item.id, {
+          videoStatus: u.status,
+          ...(u.squareUrl ? { videoSquareUrl: u.squareUrl } : {}),
+          ...(u.portraitUrl ? { videoPortraitUrl: u.portraitUrl } : {}),
+          ...(u.error ? { videoError: u.error } : {}),
+        }).catch((err) => console.error('[studio-pipeline] video status update failed:', err instanceof Error ? err.message : err));
+      },
       onPhase: async (p) => {
         if (p === 'design') {
           steps.design = { startedAt: now() };
@@ -122,6 +130,8 @@ async function runItem(jobId: string, item: PipelineItem, plan: PipelinePlan): P
         status: 'WAITING_APPROVAL',
         designStatus: 'DONE',
         storeStatus: 'DONE',
+        // videoStatus is not touched here: the background video queue
+        // reports RUNNING / DONE / FAILED through onVideo.
         productId: outcome.productId,
         productAgentRunId: outcome.runId,
         costUsd: outcome.costUsd,
@@ -258,6 +268,9 @@ export async function resumePipelineJobs(): Promise<number> {
     });
     startJob(id);
   }
+  // Preview videos live in an in-memory queue: any left unfinished by the
+  // restart are reported as failed (the product itself is fine).
+  await prisma.pipelineItem.updateMany({ where: { videoStatus: { in: ['PENDING', 'RUNNING'] } }, data: { videoStatus: 'FAILED', videoError: 'Interrupted by a server restart.' } });
   if (jobs.length) console.log(`[studio-pipeline] resumed ${jobs.length} job(s) after restart`);
   return jobs.length;
 }

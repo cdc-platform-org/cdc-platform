@@ -59,6 +59,11 @@ export interface PipelineItem {
   storeStatus: PipelineStepStatus;
   etsyStatus: PipelineStepStatus;
   socialStatus: PipelineStepStatus;
+  // Preview video (Backend productAgent/video/), rendered after the store step.
+  videoStatus?: PipelineStepStatus;
+  videoSquareUrl?: string | null;
+  videoPortraitUrl?: string | null;
+  videoError?: string | null;
   steps: { design?: StepDetails; store?: StepDetails; qa?: QaVerdict[] };
   costUsd?: number;
 }

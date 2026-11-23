@@ -12,6 +12,7 @@ import { prisma } from '../../lib/prisma';
 import { isAzureImageConfigured } from '../ai/azureImageService';
 import { RunCost } from './ai';
 import { QaFailedError, QaVerdict } from './qa';
+import { enqueueProductVideo, isVideoEnabled, VideoUpdate } from './video/queue';
 import { AGENT_CATEGORIES, AGENT_CATEGORY_KEYS, AgentCategoryKey } from './categories';
 import { GENERATORS } from './generators';
 import { publishDraft } from './publish';
@@ -38,6 +39,8 @@ export interface RunOptions {
   onPhase?: (phase: 'design' | 'store') => void | Promise<void>;
   // Generator options (e.g. coloring-book page count).
   generator?: { pageCount?: number };
+  // Preview-video progress (rendered in the background after publishing).
+  onVideo?: (u: VideoUpdate) => void | Promise<void>;
 }
 const runOptions = new Map<string, RunOptions>();
 // QA verdicts of finished runs, picked up (and cleared) by runProductOnce.
@@ -59,6 +62,9 @@ async function executeRun(runId: string): Promise<void> {
     const draft = await GENERATORS[category]({ cost, quality: settings.imageQuality, theme, category, priceGel: AGENT_CATEGORIES[category].defaultPriceGel, options: opts.generator });
     await opts.onPhase?.('store');
     const productId = await publishDraft(draft);
+    // $0 preview video from the finished mockups, in its own background
+    // queue: never blocks the next product and never fails this one.
+    if (isVideoEnabled()) void enqueueProductVideo(productId, [draft.cover, ...draft.gallery], opts.onVideo);
     await prisma.productAgentRun.update({
       where: { id: runId },
       data: { status: 'SUCCEEDED', productId, imageCount: cost.images, estimatedCostUsd: cost.usd, finishedAt: new Date() },
