@@ -196,6 +196,12 @@ export default function TrendsPanel() {
           {atf("Today’s brief failed: {0}", data.today.error ?? "")}
         </p>
       )}
+      {data?.today?.status === "DEGRADED" && (
+        <p className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-3">
+          <span className="font-medium">{at("Partial data")}</span> —{" "}
+          {at("today’s AI answer had no usable trends; the source data is saved and the brief will be retried. Showing the latest usable brief.")}
+        </p>
+      )}
       {data && !brief && (
         <p className="text-sm text-gray-500">
           {at("No brief yet. It is written once a day, or press Refresh now.")}
@@ -204,9 +210,17 @@ export default function TrendsPanel() {
 
       {brief && (
         <>
-          <p className="text-sm text-gray-700 bg-indigo-50/60 border border-indigo-100 rounded-lg p-3">
-            {brief.summary}
-          </p>
+          {brief.degraded && (
+            <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 inline-block">
+              <span className="font-medium">{at("Partial data")}</span> ·{" "}
+              {atf("{0} trends; {1} malformed item(s) skipped", brief.trends.length, brief.droppedTrends ?? 0)}
+            </p>
+          )}
+          {brief.summary && (
+            <p className="text-sm text-gray-700 bg-indigo-50/60 border border-indigo-100 rounded-lg p-3">
+              {brief.summary}
+            </p>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {brief.trends.map((t) => (
               <article

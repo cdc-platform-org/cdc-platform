@@ -75,4 +75,7 @@ export const KA_STUDIO: Record<string, string> = {
   "Sources: {0}": "წყაროები: {0}",
   "Styles": "სტილები",
   "Price ranges by format": "ფასები ფორმატის მიხედვით",
+  "Partial data": "ნაწილობრივი მონაცემები",
+  "today’s AI answer had no usable trends; the source data is saved and the brief will be retried. Showing the latest usable brief.": "დღევანდელ AI პასუხში გამოსადეგი ტრენდი ვერ მოიძებნა; წყაროების მონაცემები შენახულია და ანგარიში თავიდან დაიწერება. ნაჩვენებია ბოლო გამოსადეგი ანგარიში.",
+  "{0} trends; {1} malformed item(s) skipped": "{0} ტრენდი; გამოტოვებულია {1} დაზიანებული ჩანაწერი",
 };

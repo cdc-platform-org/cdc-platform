@@ -77,6 +77,10 @@ export interface CallAzureChatOptions {
   // How many primary->secondary rounds to try (default 2). The AI gateway
   // passes 1 because it runs its own paced retry loop around this call.
   maxRounds?: number;
+  // Structured outputs (response_format json_schema, strict). Takes
+  // precedence over jsonMode. A deployment/api-version that does not
+  // support it answers 400 — callers fall back to plain jsonMode.
+  jsonSchema?: { name: string; schema: Record<string, unknown> };
 }
 
 const BASE_RETRY_DELAY_MS = 500;
@@ -109,7 +113,11 @@ export async function callAzureChatCompletionFull(options: CallAzureChatOptions)
     messages: messages as any,
     temperature,
     ...(options.maxOutputTokens != null ? { max_tokens: options.maxOutputTokens } : {}),
-    ...(jsonMode ? { response_format: { type: 'json_object' as const } } : {}),
+    ...(options.jsonSchema
+      ? { response_format: { type: 'json_schema' as const, json_schema: { name: options.jsonSchema.name, schema: options.jsonSchema.schema, strict: true } } }
+      : jsonMode
+        ? { response_format: { type: 'json_object' as const } }
+        : {}),
   });
   const toResult = (response: { choices: { message?: { content?: string | null } }[]; usage?: { prompt_tokens: number; completion_tokens: number } }): AzureChatCompletionResult => ({
     content: response.choices[0]?.message?.content || '',

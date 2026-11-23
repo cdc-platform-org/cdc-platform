@@ -59,7 +59,7 @@ async function claimDay(day: string, trigger: 'SCHEDULE' | 'MANUAL', force: bool
   const age = Date.now() - existing.updatedAt.getTime();
   if (existing.status === 'RUNNING' && age < RUNNING_STALE_MS) return { skip: 'already running' };
   if (!force && existing.status === 'READY') return { skip: 'already done today' };
-  if (!force && existing.status === 'FAILED' && age < FAILED_RETRY_MS) return { skip: 'failed recently, retry later' };
+  if (!force && (existing.status === 'FAILED' || existing.status === 'DEGRADED') && age < FAILED_RETRY_MS) return { skip: 'failed recently, retry later' };
   // Optimistic re-claim: only one caller wins the update on the old updatedAt.
   const res = await prisma.trendBriefDaily.updateMany({
     where: { id: existing.id, updatedAt: existing.updatedAt },
@@ -72,7 +72,7 @@ async function claimDay(day: string, trigger: 'SCHEDULE' | 'MANUAL', force: bool
 
 export async function runDailyTrends(
   opts: { trigger?: 'SCHEDULE' | 'MANUAL'; force?: boolean; now?: Date; collectors?: Partial<TrendCollectors> } = {}
-): Promise<{ status: 'ran' | 'skipped' | 'failed'; reason?: string; briefId?: string; costUsd?: number }> {
+): Promise<{ status: 'ran' | 'skipped' | 'failed'; reason?: string; briefId?: string; costUsd?: number; degraded?: boolean }> {
   const now = opts.now ?? new Date();
   const day = utcDay(now);
   const c = { ...DEFAULT_COLLECTORS, ...opts.collectors };
@@ -115,12 +115,22 @@ export async function runDailyTrends(
 
   try {
     const brief = await c.writeBrief(signals, cost);
+    // A brief with at least one trend is usable (READY, maybe marked
+    // degraded = partial); one with none is DEGRADED: kept with its source
+    // signals for the admin, retried like a failed day.
+    const status = brief.trends.length ? 'READY' : 'DEGRADED';
     await prisma.trendBriefDaily.update({
       where: { id: briefId },
-      data: { status: 'READY', brief: brief as unknown as Prisma.InputJsonValue, sources, costUsd: cost.usd, error: null },
+      data: {
+        status,
+        brief: brief as unknown as Prisma.InputJsonValue,
+        sources,
+        costUsd: cost.usd,
+        error: status === 'DEGRADED' ? (brief.issues?.slice(0, 3).join('; ') || 'No usable trends in the model answer.').slice(0, 1000) : null,
+      },
     });
-    console.log(`[trend-intel] ${day} brief ready (${brief.trends.length} trends, etsy=${etsy.status}, pinterest=${pinterest.status}, $${cost.usd.toFixed(3)})`);
-    return { status: 'ran', briefId, costUsd: cost.usd };
+    console.log(`[trend-intel] ${day} brief ${status}${brief.degraded ? ' (partial)' : ''} (${brief.trends.length} trends, ${brief.droppedTrends ?? 0} dropped, etsy=${etsy.status}, pinterest=${pinterest.status}, $${cost.usd.toFixed(3)})`);
+    return { status: 'ran', briefId, costUsd: cost.usd, degraded: !!brief.degraded };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     await prisma.trendBriefDaily.update({ where: { id: briefId }, data: { status: 'FAILED', sources, costUsd: cost.usd, error: message.slice(0, 1000) } });
