@@ -10,6 +10,7 @@
  *   POST /live-trainings/:id/trainer-video
  *   DELETE /live-trainings/:id/trainer-video
  *   + create/edit/submit routes in trainerLiveTrainings.ts
+ *   + guide days / exams / completion / attendance in trainerClassroomTools.ts
  */
 import { Router, Request, Response, NextFunction } from 'express';
 import path from 'path';
@@ -24,6 +25,7 @@ import { videoUpload, multerErrorHandler } from '../middleware/productUploads';
 import { uploadImage } from '../services/integrations/imageStorage';
 import { BunnyStorageUploadError } from '../services/integrations/bunnyStorage';
 import trainerLiveTrainingsRoutes from './trainerLiveTrainings';
+import trainerClassroomToolsRoutes from './trainerClassroomTools';
 
 // ============================================================
 // IAKO Trainer Tools — authenticated Trainer workspace (Phase 1 MVP).
@@ -63,6 +65,8 @@ router.get('/me', async (req: Request, res: Response) => {
 router.use(requireTrainer);
 // Create / edit / resubmit trainer-proposed trainings and workshops.
 router.use(trainerLiveTrainingsRoutes);
+// Guide days, final exam, completion + certificates, attendance.
+router.use(trainerClassroomToolsRoutes);
 
 function handleTrainerError(err: unknown, res: Response) {
   if (err instanceof TrainerAccessError || err instanceof TrainingGuideError) {
@@ -111,12 +115,38 @@ router.get('/live-trainings/:id', async (req: Request, res: Response) => {
 router.get('/live-trainings/:id/participants', async (req: Request, res: Response) => {
   try {
     await requireAssignedTraining(req.trainerProfileId!, req.params.id);
-    const enrollments = await prisma.liveTrainingEnrollment.findMany({
-      where: { liveTrainingId: req.params.id },
-      include: { user: { select: { id: true, name: true, email: true } } },
-      orderBy: { enrolledAt: 'desc' },
-    });
-    res.json({ data: enrollments });
+    const trainingId = req.params.id;
+    const [enrollments, certificates, attendance, submissions] = await Promise.all([
+      prisma.liveTrainingEnrollment.findMany({
+        where: { liveTrainingId: trainingId },
+        include: { user: { select: { id: true, name: true, email: true } } },
+        orderBy: { enrolledAt: 'desc' },
+      }),
+      prisma.liveTrainingCertificate.findMany({ where: { liveTrainingId: trainingId }, select: { userId: true, verificationCode: true, emailSentAt: true } }),
+      prisma.liveClassroomAttendance.groupBy({ by: ['userId'], where: { trainingId, present: true }, _count: { _all: true }, _sum: { minutesPresent: true } }),
+      // Final-exam results are matched to a student by the email they typed
+      // when starting the exam.
+      prisma.examSubmission.findMany({
+        where: { examSession: { liveTrainingId: trainingId }, status: { not: 'IN_PROGRESS' } },
+        select: { candidateEmail: true, totalScore: true },
+      }),
+    ]);
+    const certByUser = new Map(certificates.map((c) => [c.userId, c]));
+    const attendanceByUser = new Map(attendance.map((a) => [a.userId, a]));
+    const bestScore = new Map<string, number>();
+    for (const s of submissions) {
+      if (s.totalScore == null) continue;
+      const key = s.candidateEmail.trim().toLowerCase();
+      bestScore.set(key, Math.max(bestScore.get(key) ?? 0, s.totalScore));
+    }
+    res.json({ data: enrollments.map((e) => ({
+      ...e,
+      certificateCode: certByUser.get(e.userId)?.verificationCode ?? null,
+      certificateEmailed: !!certByUser.get(e.userId)?.emailSentAt,
+      daysPresent: attendanceByUser.get(e.userId)?._count._all ?? 0,
+      minutesPresent: attendanceByUser.get(e.userId)?._sum.minutesPresent ?? 0,
+      bestExamScore: bestScore.get(e.user.email.trim().toLowerCase()) ?? null,
+    })) });
   } catch (err) {
     handleTrainerError(err, res);
   }
@@ -132,7 +162,8 @@ router.get('/live-trainings/:id/participants', async (req: Request, res: Respons
 // handler), create/delete days, reorder, change pause/visibility/timezone
 // settings, manage reference sources, or set attendanceFormUrl/
 // feedbackFormUrl (Google Form links stay an admin-configured, training-
-// operations concern). Those stay admin-only for Phase 1.
+// operations concern). Those stay admin-only. Appending a new day (and
+// removing an unused draft day) is in trainerClassroomTools.ts.
 // ============================================================
 router.get('/live-trainings/:id/guides', async (req: Request, res: Response) => {
   try {

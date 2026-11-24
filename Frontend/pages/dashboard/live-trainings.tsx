@@ -4,7 +4,8 @@ import Head from 'next/head';
 import Link from 'next/link';
 import { GetStaticProps } from 'next';
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
-import { Video, Radio, PlayCircle, X, GraduationCap, CheckCircle2 } from 'lucide-react';
+import { useTranslation } from 'next-i18next';
+import { Video, Radio, PlayCircle, X, GraduationCap, CheckCircle2, MonitorPlay, FileDown, ClipboardCheck } from 'lucide-react';
 import ProtectedRoute from '../../src/components/auth/ProtectedRoute';
 import SiteHeader from '../../src/components/layout/SiteHeader';
 import SiteFooter from '../../src/components/layout/SiteFooter';
@@ -13,6 +14,8 @@ import { getMyLiveTrainingEnrollments, cancelLiveTrainingEnrollment } from '../.
 import { MyLiveTrainingEnrollment } from '../../src/types/liveTraining';
 import { resolveLocale } from '../../src/utils/locale';
 import { formatPlatformDateTime } from '@/src/utils/dateTime';
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
 
 const EN_STRINGS = {
   title: 'Live Trainings',
@@ -76,6 +79,7 @@ function EnrollmentCard({
   onCancelled: () => void;
 }) {
   const t = dict[lang];
+  const { t: tc } = useTranslation('classroom');
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const title = lang === 'ka' ? enrollment.title : enrollment.titleEn || enrollment.title;
@@ -124,6 +128,41 @@ function EnrollmentCard({
       {error && <p className="text-xs text-red-500 mt-2">{error}</p>}
 
       <div className="flex flex-wrap gap-2 mt-4">
+        <Link
+          href={`/dashboard/live-classroom/${enrollment.liveTrainingId}`}
+          className="flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 rounded-xl border border-cyan-500/50 text-cyan-700 dark:text-cyan-300 no-underline"
+        >
+          <MonitorPlay className="w-3.5 h-3.5" />
+          {tc('my.openRoom')}
+        </Link>
+
+        {enrollment.finalExam && (
+          <Link
+            href={`/exam/${enrollment.finalExam.token}`}
+            className="flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 rounded-xl bg-amber-500 text-white no-underline"
+          >
+            <ClipboardCheck className="w-3.5 h-3.5" />
+            {tc('my.finalExam')} · {tc('my.examMinutes', { count: enrollment.finalExam.durationMinutes })}
+          </Link>
+        )}
+
+        {enrollment.certificateCode && (
+          <>
+            <a
+              href={`${API_BASE_URL}/courses/certificates/download/${enrollment.certificateCode}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 rounded-xl bg-emerald-600 text-white no-underline"
+            >
+              <FileDown className="w-3.5 h-3.5" />
+              {tc('my.certificate')}
+            </a>
+            <Link href={`/verify/${enrollment.certificateCode}`} className="flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 no-underline">
+              {tc('my.verify')}
+            </Link>
+          </>
+        )}
+
         {enrollment.meetingUrl ? (
           <a
             href={enrollment.meetingUrl}
@@ -241,5 +280,5 @@ export default function LiveTrainingsPage() {
 }
 
 export const getStaticProps: GetStaticProps = async ({ locale }) => ({
-  props: { ...(await serverSideTranslations(locale ?? 'ka', ['common'])) },
+  props: { ...(await serverSideTranslations(locale ?? 'ka', ['common', 'classroom'])) },
 });

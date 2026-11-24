@@ -83,6 +83,16 @@ const en: ToolRulesLocale = {
       limits: ["One file per answer, up to 20 MB", "Scanned PDFs are read with OCR and may take longer", "ZIP: only the text, code, Office and PDF files inside are read, up to 30 files", "The mentor reads up to about 16,000 characters of an attached file"],
       wontWork: ["Password-protected or DRM-protected files cannot be read", "Video and audio files", "Images inside a ZIP — upload the image on its own instead", "node_modules, .git and build folders inside a ZIP — they are skipped"],
     },
+    'trainer-final-exam': {
+      accepts: ["Exam title 3–200 characters, topic 3–500 characters", "Optional material: pasted notes or lesson text, up to 120,000 characters", "1–50 multiple choice questions, time limit 5–180 minutes"],
+      limits: ["Up to 10 exams per training", "Students see the exam on their live trainings page while it is open; results are matched to them by the email they type", "Generating takes about a minute"],
+      wontWork: ["Deleting an exam someone already took: close it instead", "Uploading a file here: paste the text instead", "Editing questions after generating: create a new exam"],
+    },
+    'trainer-live-classroom': {
+      accepts: ["Screen sharing in desktop Chrome, Edge or Firefox", "Chat messages up to 1,000 characters", "Session recording (trainer): WebM, up to 100 MB"],
+      limits: ["Shared screens refresh every 3 seconds; this is not a live video stream", "Attendance counts only while this page stays open", "The call link opens for students 2 hours before the start"],
+      wontWork: ["Screen sharing on most phones and tablets", "Recordings longer than about 1 hour (over 100 MB)", "Sending files in the chat: share a link instead"],
+    },
   },
 };
 

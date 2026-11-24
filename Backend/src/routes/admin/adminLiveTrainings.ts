@@ -39,9 +39,9 @@ import {
   liveTrainingUpdateSchema,
   liveTrainingLeadUpdateSchema,
 } from '../../schemas/liveTrainingSchemas';
+import { completeLiveTrainingEnrollment } from '../../services/learning/liveTrainingCompletionService';
 import { createExamSessionSchema, updateExamSessionSchema } from '../../schemas/examProctoringSchemas';
 import { processLiveTrainingSynopsis } from '../../services/learning/liveTrainingSynopsisService';
-import { grantGraduateStatus } from '../../services/learning/graduateStatusService';
 import { generateExamQuestions, ExamProctoringAiError, isExamProctoringConfigured } from '../../services/exams/examProctoringService';
 import { setupCourseWorkspace } from '../../services/ai/googleAgentService';
 import { withCurrentLiveTrainingPrice, validateLiveTrainingDiscount, LiveTrainingPricingInput } from '../../services/learning/liveTrainingPricing';
@@ -253,6 +253,8 @@ router.put('/:id', async (req: Request, res: Response) => {
     res.json({ data: withCapacityAndPrice(training) });
   } catch (err: any) {
     if (err.code === 'P2025') return res.status(404).json({ message: 'Live training not found.' });
+    // Issued certificates must stay verifiable (onDelete: Restrict).
+    if (err.code === 'P2003') return res.status(409).json({ message: 'Certificates were issued for this training, so it cannot be deleted. Unpublish it instead.' });
     throw err;
   }
 });
@@ -462,28 +464,13 @@ router.post('/:id/grant', async (req: Request, res: Response) => {
 // graduateStatusService.grantGraduateStatus; idempotent for a student who
 // is already a graduate from an earlier course exam pass.
 // ============================================================
-async function completeEnrollment(
+// Shared with the trainer workspace; also issues the certificate.
+function completeEnrollment(
   enrollment: { id: string; userId: string; liveTrainingId: string; status: string },
   trainingTitle: string,
   performedById: string
 ) {
-  const updated = await prisma.liveTrainingEnrollment.update({
-    where: { id: enrollment.id },
-    data: { status: 'COMPLETED', completedAt: new Date() },
-    include: { user: { select: { id: true, name: true, email: true } } },
-  });
-  await logAdminAction({
-    action: 'liveTraining.enrollment.complete',
-    targetType: 'LiveTrainingEnrollment',
-    targetId: enrollment.id,
-    performedById,
-    metadata: { trainingTitle, userId: enrollment.userId },
-  });
-  await grantGraduateStatus(enrollment.userId, performedById, 'live_training_completed', {
-    liveTrainingId: enrollment.liveTrainingId,
-    trainingTitle,
-  });
-  return updated;
+  return completeLiveTrainingEnrollment(enrollment, trainingTitle, performedById, 'admin');
 }
 
 router.post('/:id/enrollments/:enrollmentId/complete', async (req: Request, res: Response) => {

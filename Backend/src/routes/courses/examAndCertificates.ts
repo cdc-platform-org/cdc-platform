@@ -419,6 +419,31 @@ router.get('/:id/certificate', authenticate, requireCourseAccess, async (req: Re
   }
 });
 
+
+// LiveTrainingCertificate (issued when a live training/workshop enrollment is
+// completed, see services/learning/liveTrainingCompletionService.ts), in the
+// same shape the verify/download routes below need.
+async function findLiveTrainingCertificate(code: string) {
+  const cert = await prisma.liveTrainingCertificate.findUnique({
+    where: { verificationCode: code },
+    include: {
+      user: { select: { name: true, legalFirstNameKa: true, legalLastNameKa: true, legalFirstNameEn: true, legalLastNameEn: true } },
+      liveTraining: { select: { title: true, titleEn: true } },
+    },
+  });
+  if (!cert) return null;
+  const { user } = cert;
+  return {
+    verificationCode: cert.verificationCode,
+    studentName: user.legalFirstNameKa && user.legalLastNameKa ? `${user.legalFirstNameKa} ${user.legalLastNameKa}` : user.name,
+    studentNameEn: user.legalFirstNameEn && user.legalLastNameEn ? `${user.legalFirstNameEn} ${user.legalLastNameEn}` : null,
+    courseTitle: cert.liveTraining.title,
+    courseTitleEn: cert.liveTraining.titleEn,
+    instructorName: cert.instructorName,
+    issuedAt: cert.issuedAt,
+  };
+}
+
 // ---- Public certificate verification (no auth) — the target of the QR code
 // printed on every certificate PDF, see certificateService.ts. Deliberately
 // returns only what's needed to confirm authenticity, not the student's
@@ -433,6 +458,22 @@ router.get('/verify/:code', async (req: Request, res: Response) => {
     },
   });
   if (!certificate) {
+    // A live training / workshop certificate (LiveTrainingCertificate).
+    const live = await findLiveTrainingCertificate(req.params.code);
+    if (live) {
+      return res.json({
+        data: {
+          verificationCode: live.verificationCode,
+          studentName: live.studentName,
+          studentNameEn: live.studentNameEn,
+          courseTitle: live.courseTitle,
+          courseTitleEn: live.courseTitleEn,
+          instructorName: live.instructorName,
+          instructorTitle: null,
+          issuedAt: live.issuedAt,
+        },
+      });
+    }
     // Not a real CourseCertificate — fall back to a manually-issued one
     // (retroactive certs for graduates/courses with no User/Course row).
     const manual = await prisma.manualCertificate.findUnique({ where: { verificationCode: req.params.code } });
@@ -495,6 +536,7 @@ router.get('/certificates/download/:code', async (req: Request, res: Response) =
   });
 
   let pdfPromise: Promise<Buffer>;
+  const live = certificate ? null : await findLiveTrainingCertificate(code);
   if (certificate) {
     const legalNameKa =
       certificate.user.legalFirstNameKa && certificate.user.legalLastNameKa
@@ -512,6 +554,16 @@ router.get('/certificates/download/:code', async (req: Request, res: Response) =
       instructorName: certificate.course.mentorName || 'CDC Faculty',
       issueDate: certificate.issuedAt,
       verificationCode: certificate.verificationCode,
+    });
+  } else if (live) {
+    pdfPromise = generateCertificatePdf({
+      studentName: live.studentName,
+      studentNameSecondary: live.studentNameEn,
+      courseTitle: live.courseTitle,
+      courseTitleEn: live.courseTitleEn,
+      instructorName: live.instructorName,
+      issueDate: live.issuedAt,
+      verificationCode: live.verificationCode,
     });
   } else {
     const manual = await prisma.manualCertificate.findUnique({ where: { verificationCode: code } });

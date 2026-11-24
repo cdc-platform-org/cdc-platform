@@ -83,6 +83,16 @@ const de: ToolRulesLocale = {
       limits: ["Eine Datei pro Antwort, bis 20 MB", "Gescannte PDFs werden per OCR gelesen und können länger dauern", "ZIP: Gelesen werden nur die enthaltenen Text-, Code-, Office- und PDF-Dateien, bis zu 30 Dateien", "Der Mentor liest bis zu etwa 16.000 Zeichen einer angehängten Datei"],
       wontWork: ["Passwort- oder DRM-geschützte Dateien können nicht gelesen werden", "Video- und Audiodateien", "Bilder in einem ZIP — lade das Bild einzeln hoch", "node_modules-, .git- und Build-Ordner in einem ZIP — sie werden übersprungen"],
     },
+    'trainer-final-exam': {
+      accepts: ["Prüfungstitel 3–200 Zeichen, Thema 3–500 Zeichen", "Optionales Material: eingefügte Notizen oder Lektionstext, bis 120.000 Zeichen", "1–50 Multiple-Choice-Fragen, Zeitlimit 5–180 Minuten"],
+      limits: ["Bis zu 10 Prüfungen pro Training", "Lernende sehen die Prüfung auf ihrer Seite, solange sie offen ist; Ergebnisse werden über die eingegebene E-Mail zugeordnet", "Die Erstellung dauert etwa eine Minute"],
+      wontWork: ["Eine bereits abgelegte Prüfung löschen: schließe sie stattdessen", "Hier eine Datei hochladen: füge den Text ein", "Fragen nach der Erstellung bearbeiten: erstelle eine neue Prüfung"],
+    },
+    'trainer-live-classroom': {
+      accepts: ["Bildschirmfreigabe in Chrome, Edge oder Firefox am Computer", "Chatnachrichten bis 1.000 Zeichen", "Sitzungsaufnahme (Trainer): WebM, bis 100 MB"],
+      limits: ["Geteilte Bildschirme werden alle 3 Sekunden aktualisiert; das ist kein Live-Video", "Anwesenheit zählt nur, solange diese Seite geöffnet ist", "Der Anruf-Link öffnet für Lernende 2 Stunden vor Beginn"],
+      wontWork: ["Bildschirmfreigabe auf den meisten Smartphones und Tablets", "Aufnahmen länger als etwa 1 Stunde (über 100 MB)", "Dateien im Chat senden: teile stattdessen einen Link"],
+    },
   },
 };
 

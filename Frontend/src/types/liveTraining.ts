@@ -114,6 +114,10 @@ export interface MyLiveTrainingEnrollment {
   meetingUrl: string | null;
   classroomUrl: string | null;
   recordingUrl: string | null;
+  // Issued when the trainer/admin marks the enrollment completed.
+  certificateCode?: string | null;
+  // The open final exam (link /exam/:token), only while the seat is ACTIVE.
+  finalExam?: { title: string; token: string; durationMinutes: number } | null;
 }
 
 export interface LiveTrainingEnrollment {

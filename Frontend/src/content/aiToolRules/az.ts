@@ -83,6 +83,16 @@ const az: ToolRulesLocale = {
       limits: ["Hər cavab üçün bir fayl, 20 MB-a qədər", "Skan edilmiş PDF-lər OCR ilə oxunur və daha çox vaxt apara bilər", "ZIP: içindəki yalnız mətn, kod, Office və PDF faylları oxunur, 30 fayla qədər", "Mentor əlavə edilmiş fayldan təxminən 16 000 simvola qədər oxuyur"],
       wontWork: ["Parol və ya DRM ilə qorunan fayllar oxuna bilməz", "Video və audio fayllar", "ZIP içindəki şəkillər — şəkli ayrıca yükləyin", "ZIP içində node_modules, .git və build qovluqları — onlar ötürülür"],
     },
+    'trainer-final-exam': {
+      accepts: ["İmtahan adı 3–200 simvol, mövzu 3–500 simvol", "İstəyə bağlı material: yapışdırılmış qeydlər və ya dərs mətni, 120 000 simvola qədər", "1–50 test sualı, vaxt 5–180 dəqiqə"],
+      limits: ["Bir təlim üçün ən çox 10 imtahan", "İmtahan açıq olduqca tələbələr onu öz səhifələrində görür; nəticələr yazdıqları e-poçtla uyğunlaşdırılır", "Yaratmaq təxminən bir dəqiqə çəkir"],
+      wontWork: ["Kiminsə artıq verdiyi imtahanı silmək: əvəzində bağlayın", "Bura fayl yükləmək: mətni yapışdırın", "Yaratdıqdan sonra sualları redaktə etmək: yeni imtahan yaradın"],
+    },
+    'trainer-live-classroom': {
+      accepts: ["Kompüterdə Chrome, Edge və ya Firefox-da ekran paylaşımı", "1000 simvola qədər çat mesajları", "Sessiya yazısı (təlimçi): WebM, 100 MB-a qədər"],
+      limits: ["Paylaşılan ekranlar 3 saniyədən bir yenilənir; bu canlı video deyil", "Davamiyyət yalnız bu səhifə açıq olduqda sayılır", "Zəng linki tələbələr üçün başlamazdan 2 saat əvvəl açılır"],
+      wontWork: ["Əksər telefon və planşetlərdə ekran paylaşımı", "Təxminən 1 saatdan uzun yazılar (100 MB-dan çox)", "Çatda fayl göndərmək: link paylaşın"],
+    },
   },
 };
 
