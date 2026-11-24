@@ -20,7 +20,7 @@ import { BACKEND_URL } from '../../utils/env';
 import { openSecret, sealSecret } from '../../utils/secretBox';
 import { etsyApiKeyHeader } from '../trendIntel/sources/etsy';
 
-export const ETSY_SCOPES = ['listings_r', 'listings_w', 'shops_r'];
+export const ETSY_SCOPES = ['listings_r', 'listings_w', 'shops_r', ...(process.env.ETSY_CMO_ANALYTICS_SCOPE === 'true' ? ['transactions_r'] : [])];
 const AUTHORIZE_URL = 'https://www.etsy.com/oauth/connect';
 const TOKEN_URL = 'https://api.etsy.com/v3/public/oauth/token';
 const API = 'https://api.etsy.com/v3/application';

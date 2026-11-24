@@ -47,6 +47,7 @@ import directOfferRoutes from './routes/directOffers';
 import messageRoutes from './routes/messages';
 import chatRequestRoutes from './routes/chatRequests';
 import cronRoutes from './routes/cron';
+import { registerCmo } from './services/cmo/runtime';
 import billingRoutes from './routes/billing';
 import paymentRoutes from './routes/payments';
 import stripePaymentRoutes from './routes/stripePayments';
@@ -291,6 +292,7 @@ app.use(['/api/designs', '/api/admin/product-templates', '/api/live-classroom'],
 // Personal Mentor: teachers may paste whole transcripts / articles as material.
 app.use('/api/course-mentor/courses', express.json({ limit: '3mb' }));
 app.use(express.json({ verify: (req, _res, buf) => { (req as express.Request).rawBody = buf; } }));
+registerCmo(app);
 app.use('/uploads', express.static(path.join(__dirname, '..', 'public', 'uploads')));
 
 app.use('/api/auth', authRoutes);

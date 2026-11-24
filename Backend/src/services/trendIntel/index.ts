@@ -14,6 +14,7 @@
  */
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
+import { performanceFeedback } from '../cmo/analytics';
 import { RunCost } from '../productAgent/ai';
 import { AgentCategoryKey } from '../productAgent/categories';
 import { DailyBrief, DailyTrend, dailyBriefSchema, RawSignals, writeDailyBrief } from './brief';
@@ -97,6 +98,7 @@ export async function runDailyTrends(
   const calendar = upcomingEvents(now, 8);
 
   const signals: RawSignals = {
+    performanceFeedback: await performanceFeedback().catch(() => []),
     day,
     store,
     etsy: etsy.signals,

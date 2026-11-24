@@ -26,6 +26,7 @@ import { BRIEF_JSON_SCHEMA, DailyBrief, normalizeBrief, TrendSourceKey } from '.
 export * from './briefSchema';
 
 export interface RawSignals {
+  performanceFeedback?: string[];
   day: string;
   store: StoreSignals | null;
   etsy: EtsyKeywordSignal[];
@@ -89,6 +90,7 @@ ${JSON.stringify(EXAMPLE_TREND)}`;
 
 function compactSignals(s: RawSignals): string {
   return JSON.stringify({
+    ...(s.performanceFeedback?.length ? { performanceFeedback: s.performanceFeedback } : {}),
     day: s.day,
     sourceStatus: s.sourceStatus,
     store: s.store,

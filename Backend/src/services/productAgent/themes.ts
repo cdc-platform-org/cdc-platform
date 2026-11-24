@@ -12,6 +12,7 @@ import { prisma } from '../../lib/prisma';
 import { AgentCategoryKey, storeCategoryValues } from './categories';
 import { getThemeOutcomes, TrendTheme } from './trends';
 import { getLatestBrief } from '../trendIntel';
+import { performanceFeedback } from '../cmo/analytics';
 
 export const THEME_POOLS: Record<AgentCategoryKey, string[]> = {
   PRINTS: [
@@ -207,6 +208,7 @@ export async function pickThemeContext(category: AgentCategoryKey, override?: Th
   }
 
   const lessons = [
+    ...await performanceFeedback(storeCategoryValues(category)[0]).catch(() => []),
     ...outcomes.filter((o) => o.outcome === 'SOLD').slice(0, 5).map((o) => `SOLD${o.sales > 1 ? ` x${o.sales}` : ''}: ${o.title ?? o.theme}`),
     ...outcomes.filter((o) => o.outcome === 'APPROVED').slice(0, 3).map((o) => `approved by admin: ${o.title ?? o.theme}`),
     ...outcomes.filter((o) => o.outcome === 'REJECTED' && o.reason).slice(0, 5).map((o) => `REJECTED (${o.reason}): ${o.title ?? o.theme}`),

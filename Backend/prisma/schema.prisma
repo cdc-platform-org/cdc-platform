@@ -6897,3 +6897,104 @@ model EtsyOAuthState {
   @@index([createdAt])
   @@map("etsy_oauth_states")
 }
+
+// Autonomous CMO is additive: no relations or writes to existing pipeline rows.
+model CmoCampaign {
+  id          String   @id @default(uuid())
+  productId   String
+  market      String
+  status      String   @default("PREPARING")
+  destination String
+  assets      Json     @default("{}")
+  error       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  tasks       CmoTask[]
+
+  @@unique([productId, market])
+  @@index([status, updatedAt])
+  @@map("cmo_campaigns")
+}
+
+model CmoTask {
+  id            String      @id @default(uuid())
+  campaignId    String
+  campaign      CmoCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  stage         String
+  channel       String
+  format        String
+  scheduledAt   DateTime
+  status        String      @default("SCHEDULED")
+  payload       Json
+  externalId    String?
+  error         String?
+  startedAt     DateTime?
+  publishedAt   DateTime?
+  updatedAt     DateTime    @updatedAt
+
+  @@unique([campaignId, stage, channel])
+  @@index([status, scheduledAt])
+  @@index([externalId])
+  @@map("cmo_tasks")
+}
+
+model CmoLead {
+  id            String   @id @default(uuid())
+  channel       String
+  accountId     String
+  senderId      String
+  productId     String?
+  market        String   @default("GE")
+  optedOut      Boolean  @default(false)
+  lastInboundAt DateTime
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([channel, accountId, senderId])
+  @@index([lastInboundAt])
+  @@map("cmo_leads")
+}
+
+model CmoWebhookEvent {
+  id          String   @id @default(uuid())
+  eventKey    String   @unique
+  channel     String
+  accountId   String
+  senderId    String
+  kind        String
+  objectId    String
+  mediaId     String?
+  text        String
+  occurredAt  DateTime
+  status      String   @default("QUEUED")
+  error       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status, createdAt])
+  @@index([senderId, createdAt])
+  @@map("cmo_webhook_events")
+}
+
+model CmoMetricSnapshot {
+  id          String   @id @default(uuid())
+  source      String
+  externalId  String
+  productId   String
+  bucket      String
+  metrics     Json
+  collectedAt DateTime @default(now())
+
+  @@unique([source, externalId, bucket])
+  @@index([productId, collectedAt])
+  @@map("cmo_metric_snapshots")
+}
+
+model CmoJob {
+  key       String   @id
+  status    String   @default("RUNNING")
+  error     String?
+  updatedAt DateTime @updatedAt
+
+  @@map("cmo_jobs")
+}
