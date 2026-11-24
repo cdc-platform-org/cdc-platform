@@ -16,6 +16,7 @@
  *   POST /:id/restore
  */
 import { Router, Request, Response, NextFunction } from 'express';
+import { maybeAutoPublishOnApprove } from '../../services/etsy';
 import path from 'path';
 import crypto from 'crypto';
 import { z } from 'zod';
@@ -383,6 +384,10 @@ router.post('/:id/approve', async (req: Request, res: Response) => {
     where: { id: product.id },
     data: { status: 'APPROVED', rejectionReason: null },
   });
+
+  // Studio products: create the Etsy draft too when auto-publish is on
+  // (services/etsy/publisher.ts). Never blocks or fails the approval.
+  maybeAutoPublishOnApprove(product.id).catch((err) => console.error('[etsy] auto-publish check failed:', err instanceof Error ? err.message : err));
 
   if (product.submittedById) {
     await prisma.notification.create({

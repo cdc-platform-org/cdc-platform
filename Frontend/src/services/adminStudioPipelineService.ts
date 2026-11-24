@@ -64,7 +64,7 @@ export interface PipelineItem {
   videoSquareUrl?: string | null;
   videoPortraitUrl?: string | null;
   videoError?: string | null;
-  steps: { design?: StepDetails; store?: StepDetails; qa?: QaVerdict[] };
+  steps: { design?: StepDetails; store?: StepDetails; qa?: QaVerdict[]; etsy?: { listingId?: string | null; editUrl?: string; error?: string; warnings?: string[]; at?: string } };
   costUsd?: number;
 }
 
@@ -198,4 +198,41 @@ export async function getTrendsToday(): Promise<TrendsToday> {
 
 export async function refreshTrendsNow(): Promise<void> {
   await apiClient.post("/admin/studio-pipeline/trends/refresh");
+}
+
+// ---- Etsy shop connection + draft publisher (Backend services/etsy/) ------
+
+export interface EtsyStatus {
+  connected: boolean;
+  shopId?: string;
+  shopName?: string | null;
+  expiresAt?: string;
+  autoPublishOnApprove?: boolean;
+  // Exact URL to register in the Etsy app (Callback URLs).
+  redirectUri: string;
+  apiKeyConfigured: boolean;
+}
+
+export async function getEtsyStatus(): Promise<EtsyStatus> {
+  const res = await apiClient.get<{ data: EtsyStatus }>('/admin/studio-pipeline/etsy/status');
+  return res.data.data;
+}
+
+/** Returns the etsy.com authorize URL; the caller navigates the browser there. */
+export async function startEtsyConnect(): Promise<string> {
+  const res = await apiClient.post<{ data: { url: string } }>('/admin/studio-pipeline/etsy/connect');
+  return res.data.data.url;
+}
+
+export async function disconnectEtsy(): Promise<void> {
+  await apiClient.post('/admin/studio-pipeline/etsy/disconnect');
+}
+
+export async function setEtsyAutoPublish(autoPublishOnApprove: boolean): Promise<EtsyStatus> {
+  const res = await apiClient.put<{ data: EtsyStatus }>('/admin/studio-pipeline/etsy/settings', { autoPublishOnApprove });
+  return res.data.data;
+}
+
+export async function publishToEtsy(productId: string): Promise<void> {
+  await apiClient.post('/admin/studio-pipeline/etsy/publish', { productId });
 }

@@ -1,0 +1,141 @@
+/**
+ * Etsy listing content: English title/description/13 tags (gpt-4o-mini via
+ * the AI gateway, trend-brief tags reused), Etsy's character rules, price in
+ * the shop currency and the taxonomy node per product category.
+ * Exports: sanitizeEtsyTitle, sanitizeEtsyTag, etsyTags, priceForShop,
+ * AI_DISCLOSURE, buildListingText, taxonomyIdFor, __resetTaxonomyCache, ListingText.
+ *
+ * Etsy rules applied in code (the model is never trusted with them):
+ * title ≤ 140 chars, at most one of each % : & ; tags ≤ 13, each ≤ 20 chars,
+ * only letters, numbers, spaces, - ' ™ © ®.
+ */
+import { z } from 'zod';
+import { RunCost, writeJson } from '../productAgent/ai';
+import { AgentCategoryKey } from '../productAgent/categories';
+import { etsyRequest } from './client';
+
+export const AI_DISCLOSURE =
+  'About this design: created by CDC Studio with the help of AI image tools; every design is selected, checked and finished by our team. Digital download only — no physical item is shipped.';
+
+export function sanitizeEtsyTitle(raw: string): string {
+  let t = raw.replace(/[^\p{L}\p{N}\s\-'’,.:&()/|!™©®%]/gu, ' ').replace(/\s+/g, ' ').trim();
+  for (const ch of ['%', ':', '&']) {
+    let seen = false;
+    t = t.replace(new RegExp(`\\${ch}`, 'g'), () => (seen ? ' ' : ((seen = true), ch)));
+  }
+  t = t.replace(/\s+/g, ' ').trim();
+  if (t.length <= 140) return t;
+  const cut = t.slice(0, 140);
+  return cut.slice(0, Math.max(cut.lastIndexOf(' '), 100)).trim();
+}
+
+export function sanitizeEtsyTag(raw: string): string {
+  return raw.replace(/[^\p{L}\p{N}\s\-'™©®]/gu, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+/** ≤ 13 unique tags, each 1–20 chars after sanitizing; earlier lists win. */
+export function etsyTags(...lists: string[][]): string[] {
+  const out: string[] = [];
+  for (const raw of lists.flat()) {
+    const t = sanitizeEtsyTag(raw);
+    if (t.length >= 2 && t.length <= 20 && !out.includes(t)) out.push(t);
+    if (out.length === 13) break;
+  }
+  return out;
+}
+
+// GEL -> shop currency. Etsy has no GEL; rates are deliberately simple and
+// overridable (ETSY_GEL_TO_USD etc.) — the listing stays a draft the admin reviews.
+const DEFAULT_RATES: Record<string, number> = { USD: 0.37, EUR: 0.34, GBP: 0.29, CAD: 0.51, AUD: 0.56 };
+
+export function priceForShop(priceTetri: number, currency: string | null): { amount: number; currency: string } {
+  const cur = (currency || 'USD').toUpperCase();
+  const rate = Number(process.env[`ETSY_GEL_TO_${cur}`]) || DEFAULT_RATES[cur] || DEFAULT_RATES.USD;
+  const amount = Math.max(0.2, Math.round((priceTetri / 100) * rate * 100) / 100);
+  // Etsy prices are always in the shop's own currency; an unknown currency
+  // without an ETSY_GEL_TO_<CUR> rate falls back to the USD rate (admin reviews the draft).
+  return { amount, currency: cur };
+}
+
+const textSchema = z.object({
+  title: z.string().min(10).max(300),
+  description: z.string().min(80).max(6000),
+  tags: z.preprocess((v) => (typeof v === 'string' ? v.split(',') : v), z.array(z.string()).max(30)),
+});
+
+export interface ListingText {
+  title: string;
+  description: string;
+  tags: string[];
+}
+
+export async function buildListingText(
+  p: { titleEn: string | null; title: string; descriptionEn: string | null; description: string; category: string },
+  trendTags: string[],
+  cost: RunCost
+): Promise<ListingText> {
+  const res = await writeJson(
+    cost,
+    `You write Etsy listings for CDC Studio's digital downloads (printables, coloring books, POD design files). English only.
+Title: up to 140 characters, buyer search phrases first, natural (no keyword stuffing), no emojis, no ALL CAPS.
+Description: 4-8 short paragraphs or bullet lines — what it is, what files/sizes are included, how to use/print, that it is a DIGITAL DOWNLOAD (no physical item), personal-use licence. Plain text, no emojis, no markdown headings, no prices, no links.
+Tags: 13 Etsy search tags, each at most 20 characters, no duplicates.
+Return JSON {"title": string, "description": string, "tags": string[]}.`,
+    JSON.stringify({ title: p.titleEn || p.title, description: (p.descriptionEn || p.description).slice(0, 3000), category: p.category, suggestedTags: trendTags.slice(0, 13) }),
+    textSchema,
+    { tier: 'mini', priority: 'pipeline', label: 'etsy:listing-text' }
+  );
+  return {
+    title: sanitizeEtsyTitle(res.title),
+    description: `${res.description.trim()}\n\n${AI_DISCLOSURE}`.slice(0, 6000),
+    tags: etsyTags(trendTags, res.tags as string[]),
+  };
+}
+
+// Etsy seller taxonomy: candidate node names per category, most specific
+// first; resolved against getSellerTaxonomyNodes (cached for the process).
+const TAXONOMY_NAMES: Record<AgentCategoryKey, string[]> = {
+  PRINTS: ['Digital Prints', 'Prints'],
+  KIDS_WORKSHEETS: ['Coloring Books', 'Worksheets', 'Digital Prints'],
+  COLORING_BOOK: ['Coloring Books', 'Digital Prints'],
+  PLANNERS: ['Calendars & Planners', 'Planners', 'Digital Prints'],
+  CV_TEMPLATES: ['Templates', 'Digital Prints'],
+  BUSINESS_TEMPLATES: ['Templates', 'Digital Prints'],
+  VECTOR_LOGOS: ['Templates', 'Clip Art & Image Files', 'Digital Prints'],
+  INVITATIONS: ['Invitations', 'Invitations & Announcements', 'Digital Prints'],
+  EXAM_PREP: ['Templates', 'Digital Prints'],
+  TSHIRT_PNG: ['Clip Art & Image Files', 'Digital Prints'],
+  MUG_WRAP: ['Clip Art & Image Files', 'Digital Prints'],
+  TOTE_PNG: ['Clip Art & Image Files', 'Digital Prints'],
+  STICKER_SHEET: ['Stickers', 'Clip Art & Image Files', 'Digital Prints'],
+};
+
+interface TaxNode {
+  id: number;
+  name: string;
+  children?: TaxNode[];
+}
+let taxonomyIndex: Map<string, number> | null = null;
+
+export function __resetTaxonomyCache(): void {
+  taxonomyIndex = null;
+}
+
+export async function taxonomyIdFor(category: string, fetchImpl?: typeof fetch): Promise<number> {
+  const fixed = Number(process.env[`ETSY_TAXONOMY_${category}`] || '');
+  if (fixed > 0) return fixed;
+  if (!taxonomyIndex) {
+    const res = await etsyRequest<{ results: TaxNode[] }>('GET', '/seller-taxonomy/nodes', { fetchImpl });
+    const idx = new Map<string, number>();
+    const walk = (nodes: TaxNode[]) => nodes.forEach((n) => (idx.has(n.name.toLowerCase()) || idx.set(n.name.toLowerCase(), n.id), walk(n.children ?? [])));
+    walk(res.results ?? []);
+    taxonomyIndex = idx;
+  }
+  for (const name of TAXONOMY_NAMES[category as AgentCategoryKey] ?? ['Digital Prints']) {
+    const id = taxonomyIndex.get(name.toLowerCase());
+    if (id) return id;
+  }
+  const fallback = Number(process.env.ETSY_DEFAULT_TAXONOMY_ID || '');
+  if (fallback > 0) return fallback;
+  throw new Error(`No Etsy taxonomy node found for ${category}; set ETSY_TAXONOMY_${category}.`);
+}

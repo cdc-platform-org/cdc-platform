@@ -2,7 +2,9 @@
 // (Design, CDC store, Etsy, Social), cost, product link, errors, and the
 // final report. Used by pages/admin/studio-pipeline.tsx.
 import Link from 'next/link';
-import { Ban, Download, ExternalLink } from 'lucide-react';
+import { useState } from 'react';
+import { Ban, Download, ExternalLink, Upload } from 'lucide-react';
+import { publishToEtsy } from '../../../services/adminStudioPipelineService';
 import { adminLocale, at, atf } from '../../../i18n/admin';
 import type { PipelineJob } from '../../../services/adminStudioPipelineService';
 import { isJobActive, JobStatusChip, StepChip } from './StatusChip';
@@ -95,6 +97,7 @@ export default function JobDetail({ job, canSeeMoney, onCancel }: Props) {
               {item.videoStatus === 'FAILED' && item.videoError && <p className="text-xs text-amber-700">{atf('Video failed: {0}', item.videoError)}</p>}
               {item.productId && <p className="text-[11px] text-gray-400 break-all">ID: {item.productId}</p>}
               {error && <p className="text-xs text-red-600 break-words">{error}</p>}
+              {item.productId && <EtsyRow productId={item.productId} etsy={item.steps?.etsy} running={item.etsyStatus === 'RUNNING'} />}
               {item.status === 'QA_FAILED' && <JobStatusChip status="QA_FAILED" />}
               {!!item.steps?.qa?.length && (
                 <details className="text-xs text-gray-600">
@@ -130,5 +133,40 @@ export default function JobDetail({ job, canSeeMoney, onCancel }: Props) {
       )}
       {job.error && !report?.failures.length && <p className="text-sm text-red-600">{job.error}</p>}
     </section>
+  );
+}
+
+// Per-product Etsy action: create/update the Etsy DRAFT, then the editor link.
+function EtsyRow({ productId, etsy, running }: { productId: string; etsy?: { editUrl?: string; error?: string; warnings?: string[] }; running: boolean }) {
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const send = async () => {
+    setError(null);
+    try {
+      await publishToEtsy(productId);
+      setSent(true);
+    } catch (err) {
+      setError((err as { response?: { data?: { message?: string } } })?.response?.data?.message || at('Could not start the Etsy upload.'));
+    }
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-3 text-xs">
+      <button type="button" onClick={send} disabled={running || sent} className="inline-flex items-center gap-1 rounded-md border border-orange-200 px-2 py-1 text-orange-700 hover:bg-orange-50 disabled:opacity-50">
+        <Upload className="w-3.5 h-3.5" /> {etsy?.editUrl ? at('Update Etsy draft') : at('Upload to Etsy')}
+      </button>
+      {(sent || running) && <span className="text-gray-500">{at('Uploading to Etsy…')}</span>}
+      {etsy?.editUrl && (
+        <a href={etsy.editUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-orange-700 hover:underline">
+          <ExternalLink className="w-3.5 h-3.5" /> {at('Open Etsy draft')}
+        </a>
+      )}
+      {etsy?.error && <span className="text-red-600 break-words">{etsy.error}</span>}
+      {etsy?.warnings?.map((w) => (
+        <span key={w} className="text-amber-700">
+          {w}
+        </span>
+      ))}
+      {error && <span className="text-red-600">{error}</span>}
+    </div>
   );
 }
