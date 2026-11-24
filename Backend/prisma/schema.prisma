@@ -6385,6 +6385,22 @@ model MarketingPost {
   permalink       String?
   // Google Calendar event mirroring the scheduled post.
   calendarEventId String?
+  // ---- Formats + brand kit (services/brandKit/, social/formatDrafts.ts) ----
+  // mediaType above also takes STORY (and PIN, reserved for Pinterest).
+  // Caption/visual language: ka (CDC store) | en (Etsy markets).
+  locale          String          @default("ka")
+  // First line of the caption, also burnt into the reel's opening card.
+  hookText        String?
+  // Ordered [{ type: image|video, url, width, height, durationSeconds? }].
+  mediaItems      Json?
+  // Brand-kit visuals: null (none needed) | PENDING | READY | FAILED.
+  visualsStatus   String?
+  visualsError    String?
+  // productId:platform:format:market:stage, shared with the CMO queue so the
+  // same product/format is never drafted (or posted) twice. See social/dedupe.ts.
+  dedupeKey       String?         @unique
+  // Set when this post mirrors an Autonomous CMO task (source CMO).
+  cmoTask         CmoTask?
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 
@@ -6924,7 +6940,11 @@ model CmoTask {
   channel       String
   format        String
   scheduledAt   DateTime
-  status        String      @default("SCHEDULED")
+  // PENDING_APPROVAL until an admin approves the mirrored MarketingPost; only
+  // SCHEDULED tasks whose post is APPROVED reach a provider (cmo/campaigns.ts).
+  status        String      @default("PENDING_APPROVAL")
+  marketingPostId String?   @unique
+  marketingPost MarketingPost? @relation(fields: [marketingPostId], references: [id], onDelete: SetNull)
   payload       Json
   externalId    String?
   error         String?

@@ -12,6 +12,7 @@ import { KA_PEOPLE } from './people';
 import { KA_STUDIO } from './studio';
 import { KA_STUDIO_FORMATS } from './studioFormats';
 import { KA_SYSTEM } from './system';
+import { KA_SOCIAL_FORMATS } from './socialFormats';
 
 export const KA: Record<string, string> = {
   ...KA_ENUMS,
@@ -24,4 +25,5 @@ export const KA: Record<string, string> = {
   ...KA_ETSY,
   ...KA_STUDIO_FORMATS,
   ...KA_STUDIO,
+  ...KA_SOCIAL_FORMATS,
 };

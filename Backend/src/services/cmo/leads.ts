@@ -115,7 +115,7 @@ export async function replyToEvent(event: CmoWebhookEvent, fetchImpl: typeof fet
       await graph('POST', `/${event.objectId}/private_replies`, { message: text }, fetchImpl);
     }
     await graph('POST', `/${event.objectId}/${event.channel === 'INSTAGRAM' ? 'replies' : 'comments'}`,
-      { message: market === 'GE' ? 'ბმული გამოგიგზავნეთ პირად შეტყობინებაში ✨' : 'We sent the details in a private message ✨' }, fetchImpl);
+      { message: market === 'GE' ? 'ბმული გამოგიგზავნეთ პირად შეტყობინებაში' : 'We sent the details in a private message.' }, fetchImpl);
   } else {
     await graph('POST', `/${pageId}/messages`, { recipient: { id: event.senderId }, message: { text }, messaging_type: 'RESPONSE' }, fetchImpl);
   }
