@@ -12,6 +12,7 @@ import AdminGuard from '../../src/components/admin/AdminGuard';
 import AdminLayout from '../../src/components/admin/AdminLayout';
 import PlannerSettingsCard from '../../src/components/admin/marketingPlanner/PlannerSettingsCard';
 import PlannerPostCard from '../../src/components/admin/marketingPlanner/PlannerPostCard';
+import SocialConnectionCard from '../../src/components/admin/marketingPlanner/SocialConnectionCard';
 import {
   PlannerOverview,
   PlannerSettings,
@@ -123,6 +124,7 @@ function MarketingPlannerAdmin() {
         {data && (
           <>
             {!data.status.configured && <p className="text-sm text-amber-700">Azure OpenAI არ არის კონფიგურირებული — აგენტი ვერ იმუშავებს.</p>}
+            <SocialConnectionCard />
             <PlannerSettingsCard settings={data.settings} onSave={saveSettings} />
 
             <div className="flex items-center justify-between gap-3 flex-wrap">

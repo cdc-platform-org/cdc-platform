@@ -6,7 +6,7 @@ import type { AgentCategoryKey } from './adminProductAgentService';
 
 // QA_FAILED: item only — its pictures failed the vision QA gate twice, nothing was published.
 export type PipelineJobStatus = 'QUEUED' | 'RUNNING' | 'WAITING_APPROVAL' | 'DONE' | 'FAILED' | 'CANCELLED' | 'QA_FAILED';
-export type PipelineStepStatus = 'PENDING' | 'RUNNING' | 'DONE' | 'FAILED' | 'SKIPPED' | 'NOT_ENABLED';
+export type PipelineStepStatus = 'PENDING' | 'RUNNING' | 'DONE' | 'FAILED' | 'SKIPPED' | 'NOT_ENABLED' | 'PENDING_APPROVAL' | 'SCHEDULED';
 
 export interface PipelinePlan {
   count: number;
@@ -59,6 +59,8 @@ export interface PipelineItem {
   storeStatus: PipelineStepStatus;
   etsyStatus: PipelineStepStatus;
   socialStatus: PipelineStepStatus;
+  // Social step (Backend services/social/): the planner posts made for this product.
+  socialPosts?: Array<{ id: string; platform: 'FACEBOOK' | 'INSTAGRAM'; mediaType: string; status: string; publishStatus: string | null; scheduledAt: string; permalink: string | null; publishError: string | null; caption: string; videoUrl: string | null }>;
   // Preview video (Backend productAgent/video/), rendered after the store step.
   videoStatus?: PipelineStepStatus;
   videoSquareUrl?: string | null;

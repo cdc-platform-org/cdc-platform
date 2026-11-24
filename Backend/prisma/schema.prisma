@@ -6282,11 +6282,29 @@ model MarketingPost {
   approvedById    String?
   publishedAt     DateTime?
   costUsd         Float           @default(0)
+  // ---- Auto-publishing (services/social/) --------------------------------
+  // Who made the draft: PLANNER (weekly plan) | PIPELINE (studio product approval).
+  source          String          @default("PLANNER")
+  pipelineItemId  String?
+  // IMAGE | CAROUSEL | REEL (IG) | VIDEO (FB)
+  mediaType       String          @default("IMAGE")
+  mediaUrls       String[]        @default([])
+  videoUrl        String?
+  // After approval: SCHEDULED -> PUBLISHED | FAILED (null = manual copy flow).
+  publishStatus   String?
+  publishAttempts Int             @default(0)
+  nextAttemptAt   DateTime?
+  publishError    String?
+  externalPostId  String?
+  permalink       String?
+  // Google Calendar event mirroring the scheduled post.
+  calendarEventId String?
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 
   @@index([weekStart])
   @@index([status, scheduledAt])
+  @@index([publishStatus, scheduledAt])
   @@index([productId])
 }
 
@@ -6659,6 +6677,9 @@ enum PipelineStepStatus {
   FAILED
   SKIPPED
   NOT_ENABLED
+  // Social step: drafts wait for the admin; approved posts wait for their time.
+  PENDING_APPROVAL
+  SCHEDULED
 }
 
 model PipelineJob {

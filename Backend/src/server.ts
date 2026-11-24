@@ -507,6 +507,7 @@ import { scheduleJob } from './utils/scheduler';
 import { recoverInterruptedRuns, runDailyBatch } from './services/productAgent';
 import { resumePipelineJobs } from './services/studioPipeline';
 import { runDailyTrendsIfDue } from './services/trendIntel';
+import { runDuePosts } from './services/social';
 import { ffmpegVersion } from './services/productAgent/video/render';
 import { runWeeklyAutoPlan } from './services/marketingPlanner';
 import { sweepScheduledGiftCards } from './services/payments/giftCardService';
@@ -538,6 +539,14 @@ recoverInterruptedRuns()
 ffmpegVersion()
   .then((v) => console.log(`[product-video] ${v}`))
   .catch((err) => console.error('[product-video] ffmpeg self-check failed:', err instanceof Error ? err.message : err));
+
+// Social auto-publisher (services/social/): every 5 minutes publishes the
+// APPROVED posts whose time has come (FB/IG via Graph). Needs the Meta env;
+// otherwise approved posts stay in the manual copy flow.
+scheduleJob('socialPublisher', '*/5 * * * *', async () => {
+  const r = await runDuePosts();
+  if (r.published || r.failed) console.log('[social] publish tick:', r);
+});
 
 // Daily trend & bestseller intelligence (services/trendIntel/): hourly
 // check, writes one brief per UTC day from TREND_INTEL_HOUR_UTC (default 4).
