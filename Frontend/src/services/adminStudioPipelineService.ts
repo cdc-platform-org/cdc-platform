@@ -210,6 +210,7 @@ export interface EtsyStatus {
   shopName?: string | null;
   expiresAt?: string;
   autoPublishOnApprove?: boolean;
+  alwaysUsePortal?: boolean;
   // Exact URL to register in the Etsy app (Callback URLs).
   redirectUri: string;
   apiKeyConfigured: boolean;
@@ -235,6 +236,33 @@ export async function setEtsyAutoPublish(autoPublishOnApprove: boolean): Promise
   return res.data.data;
 }
 
-export async function publishToEtsy(productId: string): Promise<void> {
-  await apiClient.post('/admin/studio-pipeline/etsy/publish', { productId });
+/** rebuildEnAssets: first (re)build the English-only Etsy assets ("Etsy draft-ის განახლება"). */
+export async function publishToEtsy(productId: string, rebuildEnAssets = false): Promise<void> {
+  await apiClient.post('/admin/studio-pipeline/etsy/publish', { productId, rebuildEnAssets });
+}
+
+export interface StudioPortal {
+  pageId: string;
+  url: string | null;
+  requireOrderUnlock: boolean;
+  isActive: boolean;
+}
+
+export async function getStudioPortal(productId: string): Promise<StudioPortal | null> {
+  const res = await apiClient.get<{ data: StudioPortal | null }>(`/admin/studio-pipeline/etsy/portal/${productId}`);
+  return res.data.data;
+}
+
+export async function regenerateStudioPortal(pageId: string): Promise<string> {
+  const res = await apiClient.post<{ data: { url: string } }>(`/admin/studio-pipeline/etsy/portal/${pageId}/regenerate`);
+  return res.data.data.url;
+}
+
+export async function setPortalUnlock(pageId: string, requireOrderUnlock: boolean): Promise<void> {
+  await apiClient.put(`/admin/studio-pipeline/etsy/portal/${pageId}`, { requireOrderUnlock });
+}
+
+export async function setEtsyAlwaysPortal(alwaysUsePortal: boolean): Promise<EtsyStatus> {
+  const res = await apiClient.put<{ data: EtsyStatus }>('/admin/studio-pipeline/etsy/settings', { alwaysUsePortal });
+  return res.data.data;
 }

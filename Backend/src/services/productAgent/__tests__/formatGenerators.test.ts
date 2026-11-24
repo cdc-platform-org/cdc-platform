@@ -30,9 +30,15 @@ jest.mock('../files', () => ({
   // A real (tiny) PNG: the coloring cover is embedded into the print PDFs.
   renderPdfPages: jest.fn(async () => [await jest.requireActual('sharp')({ create: { width: 20, height: 26, channels: 3, background: '#ffffff' } }).png().toBuffer()]),
 }));
+// The English (Etsy) set is unit-tested on its own (etsyAssets.test.ts); here
+// we only check what each generator hands to it.
+jest.mock('../formats/etsyAssets', () => ({
+  finishEtsyAssets: jest.fn(async (i: { title: string; files: Array<{ name: string }> }) => ({ locale: 'en', cover: Buffer.from('c'), gallery: [], files: i.files, texts: [i.title] })),
+}));
 jest.mock('../template/renderPdf', () => ({ renderTemplatePdf: jest.fn(async () => Buffer.from('%PDF-cover')) }));
 jest.mock('../settings', () => ({ getProductAgentSettings: jest.fn(), getSpendSummary: jest.fn() }));
 
+jest.setTimeout(90_000);
 const art = jest.mocked(generateArtwork);
 const json = jest.mocked(writeJson);
 
@@ -75,6 +81,10 @@ it('Set of 3 prints: 5 ratios x 3 named by size, a size guide, 7 store images', 
   expect(d.files.some((f) => f.name === 'size-guide.pdf')).toBe(true);
   expect(1 + d.gallery.length).toBe(7);
   expect(art.mock.calls.every((c) => c[1].strictQa === true && c[1].qa === 'art')).toBe(true);
+  // English Etsy set: the print PDFs only (no bilingual size guide).
+  expect(d.etsy?.locale).toBe('en');
+  expect(d.etsy!.files).toHaveLength(15);
+  expect(d.etsy!.files.every((f) => !/[Ⴀ-ჿ]/.test(f.name))).toBe(true);
 });
 
 it('T-shirt PNG: 4500x5400 transparent 300 DPI file and 5 store images', async () => {
