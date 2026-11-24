@@ -2104,6 +2104,11 @@ model DigitalProduct {
   // Portrait (1080×1350) preview video made from the agent's mockups
   // (productAgent/video/); the square one goes into previewVideoUrl when empty.
   previewVideoPortraitUrl String?
+  // Etsy draft listing made from this product (services/etsy/); re-publishing
+  // updates the same draft instead of creating a new one.
+  etsyListingId      String?
+  etsySyncedAt       DateTime?
+  etsyError          String?
   // Optional admin-authored override for the "How it Works" 3-step panel on
   // /store/[id] — an array of exactly 3 { icon, titleKa, titleEn, bodyKa,
   // bodyEn } objects (validated in adminProducts.ts's zod schema, not here).
@@ -6749,4 +6754,39 @@ model TrendSignal {
 
   @@index([briefId])
   @@map("trend_signals")
+}
+
+// ============================================================
+// Etsy shop connection (services/etsy/): OAuth 2.0 + PKCE tokens, encrypted
+// at rest with utils/secretBox.ts. One connected shop (singleton row).
+// ============================================================
+model EtsyConnection {
+  id                   String   @id @default(uuid())
+  etsyUserId           String
+  shopId               String
+  shopName             String?
+  currencyCode         String?
+  accessTokenEnc       String
+  refreshTokenEnc      String
+  expiresAt            DateTime
+  scopes               String
+  connectedById        String?
+  // Create the Etsy draft automatically when an admin approves a product.
+  autoPublishOnApprove Boolean  @default(false)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@map("etsy_connections")
+}
+
+// PKCE state between "Connect Etsy Shop" and Etsy's redirect back (10 min).
+model EtsyOAuthState {
+  id              String   @id @default(uuid())
+  state           String   @unique
+  codeVerifierEnc String
+  adminUserId     String?
+  createdAt       DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("etsy_oauth_states")
 }

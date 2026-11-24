@@ -13,6 +13,7 @@ import CommandCard from '../../src/components/admin/studioPipeline/CommandCard';
 import JobDetail from '../../src/components/admin/studioPipeline/JobDetail';
 import GatewayPanel from '../../src/components/admin/studioPipeline/GatewayPanel';
 import TrendsPanel from '../../src/components/admin/studioPipeline/TrendsPanel';
+import EtsyConnectCard from '../../src/components/admin/studioPipeline/EtsyConnectCard';
 import { isJobActive, JobStatusChip } from '../../src/components/admin/studioPipeline/StatusChip';
 import { useCanSeeMoney } from '../../src/components/admin/useCanSeeMoney';
 import { adminLocale, at, atf } from '../../src/i18n/admin';
@@ -169,6 +170,8 @@ function StudioPipelineAdmin() {
           <>
             {error && <p className="text-sm text-red-600">{error}</p>}
             {notice && <p className="text-sm text-emerald-700">{notice}</p>}
+
+            <EtsyConnectCard />
 
             <CommandCard categories={categories} onPreview={preview} onRun={run} />
 

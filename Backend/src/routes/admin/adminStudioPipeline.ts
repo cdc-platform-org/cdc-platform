@@ -9,6 +9,11 @@
  *   GET  /gateway/stats    AI gateway queue / budget / 429 numbers per tier
  *   GET  /trends/today     latest daily trend brief + today's run status (services/trendIntel/)
  *   POST /trends/refresh   redo today's brief now, in the background (202)
+ *   GET  /etsy/status      connected Etsy shop, auto-publish setting, callback URL to register
+ *   POST /etsy/connect     -> { url } of etsy.com/oauth/connect (PKCE); the browser goes there
+ *   POST /etsy/disconnect  forget the stored tokens
+ *   PUT  /etsy/settings    { autoPublishOnApprove }
+ *   POST /etsy/publish     { productId } -> create/update the Etsy DRAFT listing in the background (202)
  *
  * Auth: admin session (SUPER_ADMIN / MANAGER) or the owner's CLI token —
  * middleware/studioCliAuth.ts. Logic: services/studioPipeline/.
@@ -24,6 +29,7 @@ import { studioAdminOrCliAuth } from '../../middleware/studioCliAuth';
 import { isAzureImageConfigured } from '../../services/ai/azureImageService';
 import { getGatewayStats } from '../../services/aiGateway';
 import { getDayRow, getLatestBrief, runDailyTrends, utcDay } from '../../services/trendIntel';
+import { disconnectEtsy, enqueueEtsyPublish, getEtsyConnection, startEtsyConnect } from '../../services/etsy';
 import { cancelJob, createJob, isJobActive, parseCommand, pipelinePlanSchema, PipelinePlan } from '../../services/studioPipeline';
 import { estimatePlan } from '../../services/studioPipeline/estimate';
 
@@ -134,6 +140,43 @@ router.post('/trends/refresh', async (_req: Request, res: Response) => {
   // ~1 minute (Etsy searches + one gpt-4o call): runs after the response.
   void runDailyTrends({ trigger: 'MANUAL', force: true }).catch((err) => console.error('[trend-intel] manual refresh failed:', err));
   res.status(202).json({ data: { day: utcDay(), status: 'RUNNING' } });
+});
+
+router.get('/etsy/status', async (_req: Request, res: Response) => {
+  res.json({ data: await getEtsyConnection() });
+});
+
+router.post('/etsy/connect', async (req: Request, res: Response) => {
+  try {
+    res.json({ data: await startEtsyConnect(req.user?.id ?? null) });
+  } catch (err) {
+    res.status(400).json({ message: errorMessage(err, 'Could not start the Etsy connection.') });
+  }
+});
+
+router.post('/etsy/disconnect', async (_req: Request, res: Response) => {
+  await disconnectEtsy();
+  res.json({ data: { connected: false } });
+});
+
+router.put('/etsy/settings', async (req: Request, res: Response) => {
+  const parsed = z.object({ autoPublishOnApprove: z.boolean() }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  const updated = await prisma.etsyConnection.updateMany({ data: { autoPublishOnApprove: parsed.data.autoPublishOnApprove } });
+  if (!updated.count) return res.status(409).json({ message: 'Connect the Etsy shop first.' });
+  res.json({ data: await getEtsyConnection() });
+});
+
+router.post('/etsy/publish', async (req: Request, res: Response) => {
+  const parsed = z.object({ productId: z.string().uuid() }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  const [conn, product] = await Promise.all([prisma.etsyConnection.findFirst({ select: { id: true } }), prisma.digitalProduct.findUnique({ where: { id: parsed.data.productId }, select: { id: true } })]);
+  if (!conn) return res.status(409).json({ message: 'Connect the Etsy shop first.' });
+  if (!product) return res.status(404).json({ message: 'Product not found.' });
+  // Downloads + uploads take a minute or two: runs in the background; the
+  // pipeline item's Etsy step shows RUNNING / DONE (with the editor link) / FAILED.
+  void enqueueEtsyPublish(product.id);
+  res.status(202).json({ data: { productId: product.id, status: 'RUNNING' } });
 });
 
 export default router;

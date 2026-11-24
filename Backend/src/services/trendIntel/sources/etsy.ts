@@ -121,8 +121,10 @@ export function etsyApiKeyHeader(key = process.env.ETSY_API_KEY, secret = proces
   return s && !k.includes(':') ? `${k}:${s}` : k;
 }
 
-// One limiter per process: 5 QPS, a conservative 2,000 calls/day for this agent.
-const limiter = new ApiLimiter('etsy', 5, 2_000);
+// One limiter per process for ALL Etsy calls (trends + the shop publisher in
+// services/etsy/): Etsy allows 5 QPS and 10,000 calls/day per app; we stay
+// at 5,000/day.
+export const etsyApiLimiter = new ApiLimiter('etsy', 5, 5_000);
 
 export async function collectEtsySignals(
   day: string,
@@ -131,7 +133,7 @@ export async function collectEtsySignals(
   const key = deps.apiKey === undefined ? etsyApiKeyHeader() : deps.apiKey;
   if (!key) return { status: 'off', signals: [] };
   const doFetch = deps.fetchImpl ?? fetch;
-  const lim = deps.limiter ?? limiter;
+  const lim = deps.limiter ?? etsyApiLimiter;
   const signals: EtsyKeywordSignal[] = [];
   let lastError: string | undefined;
   for (const keyword of seedKeywordsForDay(day)) {
