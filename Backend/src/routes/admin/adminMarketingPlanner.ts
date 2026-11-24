@@ -12,9 +12,15 @@
  *   POST   /posts/:id/published
  *   POST   /posts/:id/unapprove
  *   DELETE /posts/:id
- * Nothing here posts to Facebook/Instagram (stage 1).
+ *   GET    /social/status       which platforms auto-publish, missing env, calendar share email
+ *   POST   /social/test         Meta "Test connection" (page name, IG username, token expiry)
+ * Approving a post schedules it: with the Meta env set it is published at
+ * its time by services/social/ (scheduler in server.ts) and mirrored in
+ * Google Calendar; without it the old copy-and-mark-published flow stays.
+ * Nothing is published that an admin did not approve.
  */
 import { Router, Request, Response } from 'express';
+import { onPostApproved, onPostUnscheduled, socialStatus, testMetaConnection } from '../../services/social';
 import { z } from 'zod';
 import { prisma } from '../../lib/prisma';
 import { authenticate, requireAdminRole } from '../../middleware/auth';
@@ -114,6 +120,8 @@ router.patch('/posts/:id', async (req: Request, res: Response) => {
         ...(scheduledAt ? { scheduledAt: new Date(scheduledAt) } : {}),
       },
     });
+    // A rescheduled approved post moves its calendar event too.
+    if (scheduledAt && updated.status === 'APPROVED') await onPostApproved(updated.id).catch(() => undefined);
     res.json({ data: view(updated) });
   } catch (err) {
     handle(res, err);
@@ -159,7 +167,11 @@ router.post('/posts/:id/:action(approve|reject|published|unapprove)', async (req
         ...(move.to === 'PUBLISHED' ? { publishedAt: now } : {}),
       },
     });
-    res.json({ data: view(updated) });
+    let calendarWarning: string | null = null;
+    if (move.to === 'APPROVED') calendarWarning = (await onPostApproved(updated.id)).calendarWarning;
+    else if (move.to === 'DRAFT' || move.to === 'REJECTED') await onPostUnscheduled(updated.id);
+    const fresh = await loadPost(updated.id);
+    res.json({ data: view(fresh), ...(calendarWarning ? { warning: calendarWarning } : {}) });
   } catch (err) {
     handle(res, err);
   }
@@ -169,11 +181,20 @@ router.delete('/posts/:id', async (req: Request, res: Response) => {
   try {
     const post = await loadPost(req.params.id);
     if (post.status === 'PUBLISHED') throw new PlannerError('A published post is kept as history.');
+    await onPostUnscheduled(post.id);
     await prisma.marketingPost.delete({ where: { id: post.id } });
     res.status(204).send();
   } catch (err) {
     handle(res, err);
   }
+});
+
+router.get('/social/status', (_req: Request, res: Response) => {
+  res.json({ data: socialStatus() });
+});
+
+router.post('/social/test', async (_req: Request, res: Response) => {
+  res.json({ data: await testMetaConnection() });
 });
 
 export default router;

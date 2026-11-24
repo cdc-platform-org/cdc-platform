@@ -81,6 +81,18 @@ export default function PlannerPostCard({ post, busy, onSave, onRewrite, onMove,
           </a>
           {post.angle && <p className="text-gray-500 mt-1">💡 {post.angle}</p>}
           {post.status === 'REJECTED' && post.rejectionReason && <p className="text-red-600 mt-1">უარის მიზეზი: {post.rejectionReason}</p>}
+          {/* Auto-publishing (services/social/): media, schedule, result. */}
+          {post.mediaType && post.mediaType !== 'IMAGE' && <p className="text-xs text-gray-500 mt-1">ფორმატი: {post.mediaType === 'REEL' ? 'Reel (ვიდეო)' : post.mediaType === 'CAROUSEL' ? `კარუსელი (${post.mediaUrls?.length ?? 0} სურათი)` : 'ვიდეო'}</p>}
+          {post.publishStatus === 'SCHEDULED' && <p className="text-xs text-indigo-700 mt-1">ავტომატურად გამოქვეყნდება: {new Date(post.scheduledAt).toLocaleString('ka-GE')}</p>}
+          {post.publishStatus === 'PUBLISHING' && <p className="text-xs text-indigo-700 mt-1">ქვეყნდება…</p>}
+          {post.publishStatus === 'FAILED' && <p className="text-xs text-red-600 mt-1 break-words">გამოქვეყნება ვერ მოხერხდა: {post.publishError}</p>}
+          {post.publishStatus === 'SCHEDULED' && post.publishError && <p className="text-xs text-amber-700 mt-1 break-words">წინა ცდა ვერ მოხერხდა, თავიდან სცდის: {post.publishError}</p>}
+          {post.permalink && (
+            <a href={post.permalink} target="_blank" rel="noreferrer" className="text-xs inline-flex items-center gap-1 text-indigo-700 hover:underline mt-1">
+              გამოქვეყნებული პოსტი <ExternalLink className="w-3 h-3" />
+            </a>
+          )}
+          {post.warning && <p className="text-xs text-amber-700 mt-1 break-words">{post.warning}</p>}
         </div>
 
         <textarea

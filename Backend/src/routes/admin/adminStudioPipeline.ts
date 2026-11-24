@@ -103,7 +103,14 @@ router.get('/jobs', async (req: Request, res: Response) => {
 router.get('/jobs/:id', async (req: Request, res: Response) => {
   const job = await prisma.pipelineJob.findUnique({ where: { id: req.params.id }, include: { items: { orderBy: { index: 'asc' } } } });
   if (!job) return res.status(404).json({ message: 'Job not found.' });
-  res.json({ data: { ...job, active: isJobActive(job.id) } });
+  // Social step per platform (services/social/): the item's planner posts.
+  const posts = await prisma.marketingPost.findMany({
+    where: { pipelineItemId: { in: job.items.map((i) => i.id) } },
+    select: { id: true, pipelineItemId: true, platform: true, mediaType: true, status: true, publishStatus: true, scheduledAt: true, permalink: true, publishError: true, caption: true, videoUrl: true },
+    orderBy: { scheduledAt: 'asc' },
+  });
+  const items = job.items.map((i) => ({ ...i, socialPosts: posts.filter((p) => p.pipelineItemId === i.id) }));
+  res.json({ data: { ...job, items, active: isJobActive(job.id) } });
 });
 
 router.post('/jobs/:id/cancel', async (req: Request, res: Response) => {

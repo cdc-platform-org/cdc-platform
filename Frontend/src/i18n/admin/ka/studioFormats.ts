@@ -32,4 +32,14 @@ export const KA_STUDIO_FORMATS: Record<string, string> = {
   "Upload to Etsy": "Etsy-ზე ატვირთვა",
   "Uploading to Etsy…": "იტვირთება Etsy-ზე…",
   "Open Etsy draft": "Etsy Draft-ის გახსნა",
+  // Social step (JobDetail)
+  "Scheduled": "დაგეგმილია",
+  "Published": "გამოქვეყნდა",
+  "Approved": "დამტკიცებულია",
+  "Rejected": "უარყოფილია",
+  "carousel": "კარუსელი",
+  "open": "გახსნა",
+  "Approve in the marketing planner": "დამტკიცება მარკეტინგის დამგეგმავში",
+  "Copy caption": "ტექსტის კოპირება",
+  "Download video": "ვიდეოს ჩამოტვირთვა",
 };

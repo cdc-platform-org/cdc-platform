@@ -98,6 +98,7 @@ export default function JobDetail({ job, canSeeMoney, onCancel }: Props) {
               {item.productId && <p className="text-[11px] text-gray-400 break-all">ID: {item.productId}</p>}
               {error && <p className="text-xs text-red-600 break-words">{error}</p>}
               {item.productId && <EtsyRow productId={item.productId} etsy={item.steps?.etsy} running={item.etsyStatus === 'RUNNING'} />}
+              {!!item.socialPosts?.length && <SocialRow posts={item.socialPosts} />}
               {item.status === 'QA_FAILED' && <JobStatusChip status="QA_FAILED" />}
               {!!item.steps?.qa?.length && (
                 <details className="text-xs text-gray-600">
@@ -167,6 +168,57 @@ function EtsyRow({ productId, etsy, running }: { productId: string; etsy?: { edi
         </span>
       ))}
       {error && <span className="text-red-600">{error}</span>}
+    </div>
+  );
+}
+
+// Per-product social posts (FB / IG; approved in the marketing planner) plus
+// a Pinterest / TikTok "pack": caption to copy + the preview video to download.
+function SocialRow({ posts }: { posts: NonNullable<PipelineJob['items']>[number]['socialPosts'] }) {
+  const list = posts ?? [];
+  const [copied, setCopied] = useState(false);
+  const reel = list.find((p) => p.videoUrl);
+  const caption = list.find((p) => p.platform === 'INSTAGRAM')?.caption ?? list[0]?.caption ?? '';
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(caption);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      /* clipboard blocked */
+    }
+  };
+  const label = (p: (typeof list)[number]) =>
+    p.status === 'PUBLISHED' ? at('Published') : p.publishStatus === 'FAILED' ? at('Failed') : p.publishStatus === 'SCHEDULED' ? at('Scheduled') : p.status === 'APPROVED' ? at('Approved') : p.status === 'REJECTED' ? at('Rejected') : at('Waiting for approval');
+  return (
+    <div className="space-y-1 text-xs">
+      <div className="flex flex-wrap gap-x-4 gap-y-1">
+        {list.map((p) => (
+          <span key={p.id} className="text-gray-600">
+            {p.platform === 'FACEBOOK' ? 'Facebook' : 'Instagram'} {p.mediaType === 'REEL' ? 'Reel' : p.mediaType === 'CAROUSEL' ? at('carousel') : ''}: <b>{label(p)}</b>
+            {p.permalink && (
+              <a href={p.permalink} target="_blank" rel="noopener noreferrer" className="ml-1 text-indigo-600 hover:underline">
+                {at('open')}
+              </a>
+            )}
+            {p.publishError && <span className="ml-1 text-red-600">{p.publishError}</span>}
+          </span>
+        ))}
+        <Link href="/admin/marketing-planner" className="text-indigo-600 hover:underline">
+          {at('Approve in the marketing planner')}
+        </Link>
+      </div>
+      <div className="flex flex-wrap items-center gap-3 text-gray-500">
+        <span>Pinterest / TikTok:</span>
+        <button type="button" onClick={copy} className="text-indigo-600 hover:underline">
+          {copied ? at('Copied') : at('Copy caption')}
+        </button>
+        {reel?.videoUrl && (
+          <a href={reel.videoUrl} download className="text-indigo-600 hover:underline">
+            {at('Download video')}
+          </a>
+        )}
+      </div>
     </div>
   );
 }

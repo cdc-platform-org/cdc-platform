@@ -32,6 +32,41 @@ export interface PlannerPost {
   costUsd: number;
   // caption + link (FB) / "link in bio" (IG) + hashtags — what gets pasted into Meta.
   fullText: string;
+  // Auto-publishing (Backend services/social/).
+  source?: 'PLANNER' | 'PIPELINE';
+  mediaType?: 'IMAGE' | 'CAROUSEL' | 'REEL' | 'VIDEO';
+  mediaUrls?: string[];
+  videoUrl?: string | null;
+  publishStatus?: 'SCHEDULED' | 'PUBLISHING' | 'PUBLISHED' | 'FAILED' | null;
+  publishError?: string | null;
+  permalink?: string | null;
+  // Set by approve when the calendar mirror could not be written.
+  warning?: string;
+}
+
+export interface SocialStatus {
+  facebook: boolean;
+  instagram: boolean;
+  missing: string[];
+  calendar: boolean;
+  calendarShareWith: string | null;
+}
+
+export interface MetaConnection {
+  page?: { id: string; name: string };
+  instagram?: { id: string; username: string };
+  tokenExpiresAt?: string | null;
+  errors: string[];
+}
+
+export async function getSocialStatus(): Promise<SocialStatus> {
+  const { data } = await apiClient.get(`${BASE}/social/status`);
+  return data.data;
+}
+
+export async function testSocialConnection(): Promise<MetaConnection> {
+  const { data } = await apiClient.post(`${BASE}/social/test`);
+  return data.data;
 }
 
 export interface PlannerOverview {
@@ -69,7 +104,7 @@ export async function rewritePlannerPost(id: string, feedback?: string): Promise
 
 export async function movePlannerPost(id: string, action: 'approve' | 'reject' | 'published' | 'unapprove', reason?: string): Promise<PlannerPost> {
   const { data } = await apiClient.post(`${BASE}/posts/${id}/${action}`, reason ? { reason } : {});
-  return data.data;
+  return data.warning ? { ...data.data, warning: data.warning } : data.data;
 }
 
 export async function deletePlannerPost(id: string): Promise<void> {

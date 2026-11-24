@@ -14,6 +14,8 @@ const STEP: Record<PipelineStepStatus, Look> = {
   FAILED: { label: () => at('Failed'), cls: 'bg-red-50 text-red-700', Icon: CircleX },
   SKIPPED: { label: () => at('Skipped'), cls: 'bg-gray-100 text-gray-500', Icon: CircleMinus },
   NOT_ENABLED: { label: () => at('Not enabled yet'), cls: 'bg-gray-50 text-gray-400 border border-dashed border-gray-200', Icon: Ban },
+  PENDING_APPROVAL: { label: () => at('Waiting for approval'), cls: 'bg-amber-50 text-amber-700', Icon: Hourglass },
+  SCHEDULED: { label: () => at('Scheduled'), cls: 'bg-sky-50 text-sky-700', Icon: Clock },
 };
 
 const JOB: Record<PipelineJobStatus, Look> = {
