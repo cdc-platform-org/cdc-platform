@@ -20,6 +20,7 @@ import { POD_SPECS, PodFormat } from '../formats/specs';
 import { placeOnCanvas, removePlainBackground, touchesEdge } from '../formats/transparent';
 import { QaFailedError } from '../qa';
 import { listingCover, sizeGuideInfographic, sizeGuidePdf, SizeRow, textureCloseUp } from '../formats/sizeGuide';
+import { finishEtsyAssets } from '../formats/etsyAssets';
 import { Generator, GeneratorContext, slug } from './shared';
 
 const briefSchema = z.object({
@@ -109,6 +110,19 @@ async function build(ctx: GeneratorContext, kind: Kind): Promise<ProductDraft> {
     await sizeGuideInfographic(guide),
   ];
 
+  const etsy = await finishEtsyAssets({
+    title: brief.nameEn,
+    mockups: [gallery[0], gallery[1], gallery[2]],
+    badge: '300 DPI PNG • Printable • Instant Download',
+    sizes: formats.map((f) => `${POD_SPECS[f].noteEn}: ${POD_SPECS[f].widthPx} × ${POD_SPECS[f].heightPx} px (${POD_SPECS[f].inches})${POD_SPECS[f].transparent ? ', transparent' : ''}`),
+    sizeRows: formats.map((f) => ({
+      format: POD_SPECS[f].noteEn,
+      dimensions: `${POD_SPECS[f].widthPx} × ${POD_SPECS[f].heightPx} px · ${POD_SPECS[f].inches} · 300 DPI`,
+      usage: kind === 'MUG' ? 'Sublimation paper + sublimation ink on a white coated mug; print mirrored if your software asks.' : 'DTG, DTF or screen printing; upload the PNG at 100% size.',
+    })),
+    files: files.filter((f) => f.name.endsWith('.png')).map((f, i) => ({ ...f, meta: { format: 'PNG', widthPx: POD_SPECS[formats[i] ?? formats[0]].widthPx, heightPx: POD_SPECS[formats[i] ?? formats[0]].heightPx, dpi: 300 } })),
+  });
+
   const receive = (lang: 'ka' | 'en') => [
     ...formats.map((f) => `${lang === 'ka' ? POD_SPECS[f].noteKa : POD_SPECS[f].noteEn} — PNG ${POD_SPECS[f].widthPx} × ${POD_SPECS[f].heightPx} px, 300 DPI${POD_SPECS[f].transparent ? (lang === 'ka' ? ', გამჭვირვალე ფონი' : ', transparent background') : ''}`),
     lang === 'ka' ? 'ზომების გზამკვლევი (PDF)' : 'Size guide (PDF)',
@@ -125,6 +139,7 @@ async function build(ctx: GeneratorContext, kind: Kind): Promise<ProductDraft> {
     cover,
     gallery,
     files,
+    etsy,
   };
 }
 

@@ -21,6 +21,7 @@ import { placeOnCanvas } from '../formats/transparent';
 import { buildStickerSheetPdf, dieCut } from '../formats/stickerSheet';
 import { buildVectorZip } from '../formats/vectorPack';
 import { listingCover, sizeGuideInfographic, sizeGuidePdf, textureCloseUp } from '../formats/sizeGuide';
+import { finishEtsyAssets } from '../formats/etsyAssets';
 import { Generator, slug } from './shared';
 
 const briefSchema = z.object({
@@ -78,6 +79,20 @@ export const generateStickerSheet: Generator = async (ctx) => {
     await textureCloseUp(flats[0]),
     await sizeGuideInfographic(guide),
   ];
+  const etsy = await finishEtsyAssets({
+    title: brief.nameEn,
+    mockups: [gallery[0], gallery[1], gallery[2]],
+    badge: 'Transparent PNG • Printable Sheets • Instant Download',
+    sizes: [`${singles.length} stickers, 3 × 3 in PNG (300 DPI)`, 'Sticker sheets: US Letter + A4', 'Cut line included (magenta)', 'SVG, EPS and vector PDF'],
+    sizeRows: [
+      { format: 'Sticker PNG', dimensions: `${STICKER.sizePx} × ${STICKER.sizePx} px · 3 × 3 in · 300 DPI`, usage: 'Digital planners, GoodNotes, Cricut Print Then Cut.' },
+      { format: 'Sheet — US Letter', dimensions: '8.5 × 11 in', usage: 'Glossy or matte sticker paper; cut along the magenta line.' },
+      { format: 'Sheet — A4', dimensions: '210 × 297 mm', usage: 'Glossy or matte sticker paper; cut along the magenta line.' },
+    ],
+    files: files.filter((f) => f.name !== 'size-guide.pdf').map((f) => ({ ...f, meta: f.name.endsWith('.png') ? { format: 'PNG', widthPx: STICKER.sizePx, heightPx: STICKER.sizePx, dpi: 300 } : { format: f.name.endsWith('.zip') ? 'ZIP (SVG/EPS/PDF)' : 'PDF' } })),
+    extraTexts: brief.stickers.map((s) => s.nameEn),
+  });
+
   const receive = (lang: 'ka' | 'en') =>
     lang === 'ka'
       ? [`${singles.length} სტიკერი ცალკე PNG-ად (3 × 3 დიუმი, 300 DPI, გამჭვირვალე)`, 'დასაბეჭდი ფურცელი PDF — Letter და A4, ჭრის ხაზით', 'ვექტორული ფაილები: SVG, EPS, ვექტორული PDF (ZIP)', 'ზომების გზამკვლევი (PDF)', 'ციფრული ფაილი — ფიზიკური ნივთი არ იგზავნება']
@@ -93,5 +108,6 @@ export const generateStickerSheet: Generator = async (ctx) => {
     cover,
     gallery,
     files,
+    etsy,
   };
 };

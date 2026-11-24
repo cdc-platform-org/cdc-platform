@@ -19,7 +19,8 @@ import { themeNotes } from '../themes';
 import { Generator, slug } from './shared';
 import { DraftFile } from '../publish';
 import { listingCover, sizeGuideInfographic, sizeGuidePdf, textureCloseUp } from '../formats/sizeGuide';
-import { isoSizeList } from '../formats/specs';
+import { isoSizeList, ISO_A_SIZES } from '../formats/specs';
+import { finishEtsyAssets } from '../formats/etsyAssets';
 
 const briefSchema = z.object({
   collectionNameKa: z.string().min(3).max(80),
@@ -105,6 +106,26 @@ Prefer portrait unless the theme suits square.`,
     await sizeGuideInfographic(guide),
   ];
 
+  const printFiles = files.filter((f) => f.name !== 'size-guide.pdf');
+  const etsy = await finishEtsyAssets({
+    title: brief.collectionNameEn,
+    mockups: gallery.slice(0, 5),
+    badge: '300 DPI • Printable • Instant Download',
+    sizes: square
+      ? [`${specs[0].widthPx} × ${specs[0].heightPx} px (1:1)`, 'Fits 8×8 to 20×20 in frames']
+      : ['2:3 — 4×6 up to 24×36 in', '3:4 — 6×8 up to 18×24 in', '4:5 — 8×10, 16×20 in', `ISO A — ${ISO_A_SIZES.map((a) => a.id).join(', ')}`, '11×14 in'],
+    sizeRows: specs.map((s) => ({
+      format: square ? 'Square 1:1' : `${s.ratioLabel} ratio`,
+      dimensions: `${s.widthPx} × ${s.heightPx} px · up to ${inchLabel(s.widthPx)} × ${inchLabel(s.heightPx)} in (${cmLabel(s.widthPx)} × ${cmLabel(s.heightPx)} cm)`,
+      usage: `Fits ${s.fitsEn}. Matte or lustre photo paper 200 gsm+, or printable canvas.`,
+    })),
+    files: printFiles.map((f) => {
+      const spec = specs.find((s) => f.name.includes(`_${s.ratioId}_`));
+      return { ...f, meta: { format: 'PDF', widthPx: spec?.widthPx, heightPx: spec?.heightPx, dpi: 300 } };
+    }),
+    extraTexts: brief.artworks.map((a) => a.nameEn),
+  });
+
   const big = specs[0];
   const sizeKa = square ? `${cmLabel(big.widthPx)} × ${cmLabel(big.heightPx)} სმ (${inchLabel(big.widthPx)} × ${inchLabel(big.heightPx)} დიუმი)` : '5 პროპორცია, A5-დან 60 × 90 სმ-მდე';
   const sizeEn = square ? `${cmLabel(big.widthPx)} × ${cmLabel(big.heightPx)} cm (${inchLabel(big.widthPx)} × ${inchLabel(big.heightPx)} inches)` : '5 Ratios, A5 up to 60 × 90 cm';
@@ -134,6 +155,7 @@ Prefer portrait unless the theme suits square.`,
   ];
 
   return {
+    etsy,
     category: ctx.category,
     titleKa: `CDC Studio — ${brief.collectionNameKa} | 3 დასაბეჭდი ${square ? 'PDF' : 'ნახატი'} | ${sizeKa}`,
     titleEn: `CDC Studio — ${brief.collectionNameEn} | ${square ? '3 Printable PDFs' : 'Set of 3 Printable Wall Art'} | ${sizeEn}`,

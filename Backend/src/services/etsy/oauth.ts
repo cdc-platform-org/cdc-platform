@@ -126,6 +126,7 @@ export interface EtsyConnectionView {
   currencyCode?: string | null;
   expiresAt?: Date;
   autoPublishOnApprove?: boolean;
+  alwaysUsePortal?: boolean;
   redirectUri: string;
   apiKeyConfigured: boolean;
 }
@@ -134,7 +135,7 @@ export async function getEtsyConnection(): Promise<EtsyConnectionView> {
   const c = await prisma.etsyConnection.findFirst();
   const base = { redirectUri: etsyRedirectUri(), apiKeyConfigured: !!etsyClientId() };
   if (!c) return { connected: false, ...base };
-  return { connected: true, shopId: c.shopId, shopName: c.shopName, currencyCode: c.currencyCode, expiresAt: c.expiresAt, autoPublishOnApprove: c.autoPublishOnApprove, ...base };
+  return { connected: true, shopId: c.shopId, shopName: c.shopName, currencyCode: c.currencyCode, expiresAt: c.expiresAt, autoPublishOnApprove: c.autoPublishOnApprove, alwaysUsePortal: c.alwaysUsePortal, ...base };
 }
 
 export async function disconnectEtsy(): Promise<void> {

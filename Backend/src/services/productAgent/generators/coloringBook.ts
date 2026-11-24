@@ -20,6 +20,7 @@ import { renderTemplatePdf } from '../template/renderPdf';
 import { buildColoringPdf, clampPageCount, cleanLineArt, coloringBookEstimate } from '../formats/coloring';
 import { listingCover, sizeGuideInfographic, sizeGuidePdf } from '../formats/sizeGuide';
 import { PAPER } from '../formats/specs';
+import { finishEtsyAssets } from '../formats/etsyAssets';
 import { buildVectorZip } from '../formats/vectorPack';
 import { Generator, Layout, newTemplate, slug } from './shared';
 
@@ -111,6 +112,26 @@ export const generateColoringBook: Generator = async (ctx) => {
     lang === 'ka'
       ? [`${pages} გასაფერადებელი გვერდი + ფერადი ყდა`, 'PDF ორ ზომაში: Letter და A4 (300 DPI)', 'ვექტორული ფაილები: SVG, EPS და ვექტორული PDF თითო გვერდზე + PNG (ZIP)', 'ზომების გზამკვლევი (PDF)', 'ციფრული ფაილი — ფიზიკური წიგნი არ იგზავნება']
       : [`${pages} coloring pages + colour cover`, 'PDF in two sizes: Letter and A4 (300 DPI)', 'Vector files: SVG, EPS and vector PDF for every page + PNG (ZIP)', 'Size guide (PDF)', 'Digital download — no physical book is shipped'];
+  // English edition for Etsy: English cover title inside the PDFs, text-free cover image.
+  const coverEn = await coverWithTitle(coverArt, brief.titleEn, `${pages} coloring pages`);
+  const letterEn = await buildColoringPdf(lineArt, 'LETTER', brief.titleEn, coverEn);
+  const a4En = await buildColoringPdf(lineArt, 'A4', brief.titleEn, coverEn);
+  const etsy = await finishEtsyAssets({
+    title: brief.titleEn,
+    mockups: [gallery[1], await flatLayMockup(ctx.cost, [coverEn, samples[0], samples[1] ?? samples[0]]), gallery[2]],
+    badge: 'Printable PDF • US Letter + A4 • Instant Download',
+    sizes: [`${pages} coloring pages + cover`, 'US Letter 8.5 × 11 in', 'A4 210 × 297 mm', '300 DPI, bold clean line art', 'SVG, EPS, vector PDF + PNG'],
+    sizeRows: [
+      { format: 'US Letter PDF', dimensions: `8.5 × 11 in · ${pages} pages + cover · 300 DPI`, usage: 'Smooth printer paper 100–160 gsm; markers: one side only.' },
+      { format: 'A4 PDF', dimensions: `210 × 297 mm · ${pages} pages + cover · 300 DPI`, usage: 'Smooth printer paper 100–160 gsm; markers: one side only.' },
+      { format: 'Vector + PNG pack', dimensions: 'SVG, EPS, vector PDF, PNG per page', usage: 'Any size printing, Cricut, digital coloring apps.' },
+    ],
+    files: [
+      { buffer: letterEn, name: `${base}_coloring-book_Letter.pdf`, mimetype: 'application/pdf', meta: { format: 'PDF', dpi: 300 } },
+      { buffer: a4En, name: `${base}_coloring-book_A4.pdf`, mimetype: 'application/pdf', meta: { format: 'PDF', dpi: 300 } },
+      { buffer: vectors, name: `${base}_vector-svg-eps-pdf_png.zip`, mimetype: 'application/zip', meta: { format: 'ZIP (SVG/EPS/PDF/PNG)' } },
+    ],
+  });
   console.log(`[product-agent] coloring book ${pages} pages, estimate $${estimate.usd}, ${estimate.images} images (~${estimate.minutes} min)`);
   return {
     category: ctx.category,
@@ -122,6 +143,7 @@ export const generateColoringBook: Generator = async (ctx) => {
     license: 'PERSONAL_USE',
     cover: coverImage,
     gallery,
+    etsy,
     files: [
       { buffer: letter, name: `${base}_coloring-book_Letter.pdf`, mimetype: 'application/pdf' },
       { buffer: a4, name: `${base}_coloring-book_A4.pdf`, mimetype: 'application/pdf' },

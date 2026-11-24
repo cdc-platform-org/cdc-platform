@@ -2114,6 +2114,9 @@ model DigitalProduct {
   // Etsy draft listing made from this product (services/etsy/); re-publishing
   // updates the same draft instead of creating a new one.
   etsyListingId      String?
+  // English-only (locale en) Etsy asset set: { locale, images[], files[{url,name,bytes,format,widthPx,heightPx,dpi}], texts[], videoUrl }
+  // (productAgent/formats/etsyAssets.ts). Only these may be uploaded to Etsy.
+  etsyAssets         Json?
   etsySyncedAt       DateTime?
   etsyError          String?
   // Optional admin-authored override for the "How it Works" 3-step panel on
@@ -6694,6 +6697,15 @@ model EtsyAccessPage {
   requireImportedOrder Boolean           @default(false)
   // How many different browsers/devices one order number may unlock.
   maxDevicesPerOrder   Int               @default(3)
+  // Studio download portal (/en/studio-download/<token>): pages made by the
+  // Etsy publisher for one product. The token is stored hashed (+ encrypted
+  // so the access PDF can be rebuilt); "regenerate" replaces both.
+  kind                 String            @default("MANUAL")
+  studioTokenHash      String?           @unique
+  studioTokenEnc       String?
+  studioProductId      String?
+  // ON = the buyer enters the Etsy order number + email once (device limit).
+  requireOrderUnlock   Boolean           @default(true)
   createdAt            DateTime          @default(now())
   updatedAt            DateTime          @updatedAt
   claims               EtsyAccessClaim[]
@@ -6880,6 +6892,9 @@ model EtsyConnection {
   connectedById        String?
   // Create the Etsy draft automatically when an admin approves a product.
   autoPublishOnApprove Boolean  @default(false)
+  // Always deliver files through the buyer download portal (access PDF on Etsy),
+  // not only when a bundle is over Etsy's 5 files / 20 MB / 100 MB limits.
+  alwaysUsePortal      Boolean  @default(false)
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
 

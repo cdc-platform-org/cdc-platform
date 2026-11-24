@@ -2,7 +2,7 @@
  * Etsy listing content: English title/description/13 tags (gpt-4o-mini via
  * the AI gateway, trend-brief tags reused), Etsy's character rules, price in
  * the shop currency and the taxonomy node per product category.
- * Exports: sanitizeEtsyTitle, sanitizeEtsyTag, etsyTags, priceForShop,
+ * Exports: sanitizeEtsyTitle, sanitizeEtsyTag, etsyTags, etsyPriceUsd, priceForShop, ETSY_MIN_USD,
  * AI_DISCLOSURE, buildListingText, taxonomyIdFor, __resetTaxonomyCache, ListingText.
  *
  * Etsy rules applied in code (the model is never trusted with them):
@@ -44,17 +44,46 @@ export function etsyTags(...lists: string[][]): string[] {
   return out;
 }
 
-// GEL -> shop currency. Etsy has no GEL; rates are deliberately simple and
-// overridable (ETSY_GEL_TO_USD etc.) — the listing stays a draft the admin reviews.
-const DEFAULT_RATES: Record<string, number> = { USD: 0.37, EUR: 0.34, GBP: 0.29, CAD: 0.51, AUD: 0.56 };
+// ---- Price -------------------------------------------------------------
+// Root cause of the 0.37 / 3.33 USD drafts (2026-11-24): the price was the
+// CDC store price in GEL x 0.37 with a 0.20 floor, so a 1 ₾ store price
+// became $0.37 and 9 ₾ became $3.33. Etsy prices are now set in USD from the
+// trend brief's suggested range (midpoint) or a per-category default, never
+// below $2.99, then converted to the shop currency.
+export const ETSY_MIN_USD = 2.99;
+const CATEGORY_USD: Record<string, number> = {
+  PRINTS: 7.99,
+  COLORING_BOOK: 5.99,
+  KIDS_WORKSHEETS: 3.99,
+  PLANNERS: 5.99,
+  CV_TEMPLATES: 6.99,
+  BUSINESS_TEMPLATES: 6.99,
+  VECTOR_LOGOS: 7.99,
+  INVITATIONS: 4.99,
+  EXAM_PREP: 4.99,
+  TSHIRT_PNG: 3.99,
+  MUG_WRAP: 3.99,
+  TOTE_PNG: 3.99,
+  STICKER_SHEET: 3.99,
+};
+const USD_TO: Record<string, number> = { USD: 1, EUR: 0.92, GBP: 0.79, CAD: 1.38, AUD: 1.53 };
+const GEL_TO_USD = 0.37;
 
-export function priceForShop(priceTetri: number, currency: string | null): { amount: number; currency: string } {
+/** "x.99" pricing, at least the floor. */
+const charm = (v: number, floor: number) => Math.max(floor, Math.ceil(Math.max(v, floor) - 0.001) - 0.01);
+
+export function etsyPriceUsd(input: { category: string; priceTetri: number; trendUsd?: { min: number; max: number } | null }): number {
+  const fromTrend = input.trendUsd && input.trendUsd.max > 0 ? (input.trendUsd.min + input.trendUsd.max) / 2 : 0;
+  const fromStore = (input.priceTetri / 100) * GEL_TO_USD;
+  const base = fromTrend || Math.max(CATEGORY_USD[input.category] ?? 4.99, fromStore);
+  return Math.round(charm(base, ETSY_MIN_USD) * 100) / 100;
+}
+
+export function priceForShop(usd: number, currency: string | null): { amount: number; currency: string } {
   const cur = (currency || 'USD').toUpperCase();
-  const rate = Number(process.env[`ETSY_GEL_TO_${cur}`]) || DEFAULT_RATES[cur] || DEFAULT_RATES.USD;
-  const amount = Math.max(0.2, Math.round((priceTetri / 100) * rate * 100) / 100);
-  // Etsy prices are always in the shop's own currency; an unknown currency
-  // without an ETSY_GEL_TO_<CUR> rate falls back to the USD rate (admin reviews the draft).
-  return { amount, currency: cur };
+  const rate = Number(process.env[`ETSY_USD_TO_${cur}`]) || USD_TO[cur] || 1;
+  const floor = Math.round(ETSY_MIN_USD * rate * 100) / 100;
+  return { amount: Math.round(charm(usd * rate, floor) * 100) / 100, currency: cur };
 }
 
 const textSchema = z.object({
