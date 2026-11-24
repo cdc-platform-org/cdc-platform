@@ -42,4 +42,8 @@ export const KA_STUDIO_FORMATS: Record<string, string> = {
   "Approve in the marketing planner": "დამტკიცება მარკეტინგის დამგეგმავში",
   "Copy caption": "ტექსტის კოპირება",
   "Download video": "ვიდეოს ჩამოტვირთვა",
+  // Trend -> command (TrendsPanel)
+  "Compose task": "დავალების შედგენა",
+  "How many products": "რამდენი პროდუქტი",
+  "Could not compose the task.": "დავალება ვერ შედგა.",
 };

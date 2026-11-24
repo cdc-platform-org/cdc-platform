@@ -238,3 +238,20 @@ export async function setEtsyAutoPublish(autoPublishOnApprove: boolean): Promise
 export async function publishToEtsy(productId: string): Promise<void> {
   await apiClient.post('/admin/studio-pipeline/etsy/publish', { productId });
 }
+
+// ---- Trend -> pipeline command (Backend studioPipeline/compose.ts) --------
+
+export interface ComposedCommand {
+  command: string;
+  notes: string[];
+  estimatedCost?: PlanEstimate;
+  count: number;
+  pageCount: number | null;
+  source: 'ai' | 'template';
+}
+
+/** Composes a Georgian command for one trend of the latest brief. Nothing runs. */
+export async function composeTrendCommand(rank: number, count: number): Promise<ComposedCommand> {
+  const res = await apiClient.post<{ data: ComposedCommand }>('/admin/studio-pipeline/trends/compose-command', { rank, count });
+  return res.data.data;
+}
