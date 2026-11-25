@@ -38,8 +38,14 @@ const router = Router();
 router.use(authenticate, requireApproved);
 
 // Short-window guard on top of the daily caps in usageLimits.ts.
-const chatRateLimit = rateLimit({ windowMs: 60 * 1000, max: 12, message: 'Too many messages. Please slow down a little.' });
-const joinRateLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 10, message: 'Too many attempts. Please wait a few minutes.' });
+// Keyed by user, not IP: a whole class shares one school/NAT IP, and an
+// IP-keyed 12/min budget throttled every student together (and 10 joins per
+// 10 min per IP stopped the 11th student from joining at all).
+const byUser = (req: Request) => `u:${req.user!.id}`;
+const chatRateLimit = rateLimit({ windowMs: 60 * 1000, max: 12, keyGenerator: byUser, message: 'Too many messages. Please slow down a little.' });
+const joinRateLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 10, keyGenerator: byUser, message: 'Too many attempts. Please wait a few minutes.' });
+// Code guessing across many accounts from one IP stays bounded.
+const joinIpRateLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 200, message: 'Too many attempts. Please wait a few minutes.' });
 
 // Accepted by file extension (browsers send unreliable mimetypes for code and
 // Office files); what is actually readable is decided in submissionContent.ts.
@@ -73,7 +79,7 @@ const handle =
 const localeOf = (req: Request, bodyLocale?: unknown) =>
   typeof bodyLocale === 'string' ? bodyLocale : (req.headers['accept-language'] ?? 'ka').toString().slice(0, 2);
 
-router.post('/join', joinRateLimit, handle(async (req, res) => {
+router.post('/join', joinIpRateLimit, joinRateLimit, handle(async (req, res) => {
   const { code } = z.object({ code: z.string().trim().min(4).max(20) }).parse(req.body);
   res.json(await joinCourseByCode(req.user!.id, code));
 }));

@@ -210,5 +210,27 @@
     "fileRulesOcr": "Scanned PDFs are read with OCR and may take longer",
     "fileRulesZip": "ZIP: only the text, code, Office and PDF files inside are read, up to 30 files",
     "fileRulesLocked": "Password-protected or DRM-protected files cannot be read"
+  },
+  "reports": {
+    "title": "Students & reports",
+    "subtitle_one": "{{count}} student · {{due}} / {{total}} lessons planned so far",
+    "subtitle_other": "{{count}} students · {{due}} / {{total}} lessons planned so far",
+    "refresh": "Refresh",
+    "noStudents": "No students yet. Share the class code or link.",
+    "student": "Student",
+    "lessons": "Lessons",
+    "average": "Average",
+    "tasksDone": "Tasks",
+    "lastActivity": "Last activity",
+    "behind_one": "{{count}} behind",
+    "behind_other": "{{count}} behind",
+    "noLessonsYet": "Hasn't started a lesson yet.",
+    "sessionMeta": "{{date}} · {{messages}} messages with the mentor",
+    "evaluation": "Mentor's evaluation",
+    "notFinished": "The lesson isn't finished yet; the evaluation appears when it is.",
+    "tasks": "Tasks and answers",
+    "notSubmitted": "not submitted",
+    "studentAnswer": "Student's answer",
+    "openFile": "Attached file"
   }
 }

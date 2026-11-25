@@ -210,5 +210,27 @@
     "fileRulesOcr": "Gescannte PDFs werden per OCR gelesen und können länger dauern",
     "fileRulesZip": "ZIP: Gelesen werden nur die enthaltenen Text-, Code-, Office- und PDF-Dateien, bis zu 30 Dateien",
     "fileRulesLocked": "Passwort- oder DRM-geschützte Dateien können nicht gelesen werden"
+  },
+  "reports": {
+    "title": "Lernende & Berichte",
+    "subtitle_one": "{{count}} Lernende/r · {{due}} / {{total}} Stunden bisher geplant",
+    "subtitle_other": "{{count}} Lernende · {{due}} / {{total}} Stunden bisher geplant",
+    "refresh": "Aktualisieren",
+    "noStudents": "Noch keine Lernenden. Teilen Sie den Klassencode oder Link.",
+    "student": "Lernende/r",
+    "lessons": "Stunden",
+    "average": "Durchschnitt",
+    "tasksDone": "Aufgaben",
+    "lastActivity": "Letzte Aktivität",
+    "behind_one": "{{count}} im Rückstand",
+    "behind_other": "{{count}} im Rückstand",
+    "noLessonsYet": "Noch keine Stunde begonnen.",
+    "sessionMeta": "{{date}} · {{messages}} Nachrichten mit dem Mentor",
+    "evaluation": "Bewertung des Mentors",
+    "notFinished": "Die Stunde ist noch nicht beendet; die Bewertung erscheint danach.",
+    "tasks": "Aufgaben und Antworten",
+    "notSubmitted": "nicht abgegeben",
+    "studentAnswer": "Antwort",
+    "openFile": "Angehängte Datei"
   }
 }

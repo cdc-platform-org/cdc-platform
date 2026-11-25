@@ -210,5 +210,27 @@
     "fileRulesOcr": "Los PDF escaneados se leen con OCR y pueden tardar más",
     "fileRulesZip": "ZIP: solo se leen los archivos de texto, código, Office y PDF que contiene, hasta 30 archivos",
     "fileRulesLocked": "Los archivos protegidos con contraseña o DRM no se pueden leer"
+  },
+  "reports": {
+    "title": "Estudiantes e informes",
+    "subtitle_one": "{{count}} estudiante · {{due}} / {{total}} clases previstas hasta hoy",
+    "subtitle_other": "{{count}} estudiantes · {{due}} / {{total}} clases previstas hasta hoy",
+    "refresh": "Actualizar",
+    "noStudents": "Aún no hay estudiantes. Comparte el código o el enlace de la clase.",
+    "student": "Estudiante",
+    "lessons": "Clases",
+    "average": "Media",
+    "tasksDone": "Tareas",
+    "lastActivity": "Última actividad",
+    "behind_one": "{{count}} de retraso",
+    "behind_other": "{{count}} de retraso",
+    "noLessonsYet": "Aún no ha empezado ninguna clase.",
+    "sessionMeta": "{{date}} · {{messages}} mensajes con el mentor",
+    "evaluation": "Evaluación del mentor",
+    "notFinished": "La clase no ha terminado; la evaluación aparecerá al terminar.",
+    "tasks": "Tareas y respuestas",
+    "notSubmitted": "sin entregar",
+    "studentAnswer": "Respuesta del estudiante",
+    "openFile": "Archivo adjunto"
   }
 }

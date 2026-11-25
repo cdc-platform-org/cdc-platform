@@ -210,5 +210,27 @@
     "fileRulesOcr": "Les PDF scannés sont lus par OCR et peuvent prendre plus de temps",
     "fileRulesZip": "ZIP : seuls les fichiers texte, code, Office et PDF qu’il contient sont lus, jusqu’à 30 fichiers",
     "fileRulesLocked": "Les fichiers protégés par mot de passe ou DRM ne peuvent pas être lus"
+  },
+  "reports": {
+    "title": "Élèves et rapports",
+    "subtitle_one": "{{count}} élève · {{due}} / {{total}} séances prévues à ce jour",
+    "subtitle_other": "{{count}} élèves · {{due}} / {{total}} séances prévues à ce jour",
+    "refresh": "Actualiser",
+    "noStudents": "Aucun élève pour l'instant. Partagez le code ou le lien de la classe.",
+    "student": "Élève",
+    "lessons": "Séances",
+    "average": "Moyenne",
+    "tasksDone": "Exercices",
+    "lastActivity": "Dernière activité",
+    "behind_one": "{{count}} de retard",
+    "behind_other": "{{count}} de retard",
+    "noLessonsYet": "N'a encore commencé aucune séance.",
+    "sessionMeta": "{{date}} · {{messages}} messages avec le mentor",
+    "evaluation": "Évaluation du mentor",
+    "notFinished": "La séance n'est pas terminée ; l'évaluation apparaîtra ensuite.",
+    "tasks": "Exercices et réponses",
+    "notSubmitted": "non rendu",
+    "studentAnswer": "Réponse de l'élève",
+    "openFile": "Fichier joint"
   }
 }

@@ -210,5 +210,27 @@
     "fileRulesOcr": "Taranmış PDF'ler OCR ile okunur ve daha uzun sürebilir",
     "fileRulesZip": "ZIP: yalnızca içindeki metin, kod, Office ve PDF dosyaları okunur, en fazla 30 dosya",
     "fileRulesLocked": "Parola veya DRM korumalı dosyalar okunamaz"
+  },
+  "reports": {
+    "title": "Öğrenciler ve raporlar",
+    "subtitle_one": "{{count}} öğrenci · bugüne kadar {{due}} / {{total}} ders planlandı",
+    "subtitle_other": "{{count}} öğrenci · bugüne kadar {{due}} / {{total}} ders planlandı",
+    "refresh": "Yenile",
+    "noStudents": "Henüz öğrenci yok. Sınıf kodunu veya bağlantıyı paylaşın.",
+    "student": "Öğrenci",
+    "lessons": "Dersler",
+    "average": "Ortalama",
+    "tasksDone": "Görevler",
+    "lastActivity": "Son etkinlik",
+    "behind_one": "{{count}} geride",
+    "behind_other": "{{count}} geride",
+    "noLessonsYet": "Henüz derse başlamadı.",
+    "sessionMeta": "{{date}} · mentorla {{messages}} mesaj",
+    "evaluation": "Mentorun değerlendirmesi",
+    "notFinished": "Ders henüz bitmedi; değerlendirme bitince görünür.",
+    "tasks": "Görevler ve cevaplar",
+    "notSubmitted": "teslim edilmedi",
+    "studentAnswer": "Öğrencinin cevabı",
+    "openFile": "Ekli dosya"
   }
 }

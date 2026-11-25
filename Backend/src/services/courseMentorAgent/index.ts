@@ -22,6 +22,7 @@
  * HTTP layer: routes/courseMentor.ts (mounted at /api/course-mentor).
  */
 export * from './types';
+export { listCourseStudents, getStudentReport, getTaskAttachmentDownload } from './teacherReports';
 export { listClassDays, allocateLessonsToModules } from './calendar';
 export { ingestDocument, ingestUrl, ingestText, SUPPORTED_UPLOAD_EXTENSIONS, MAX_UPLOAD_BYTES } from './documentIngestion';
 export { startCoursePlanning } from './curriculumPlanner';

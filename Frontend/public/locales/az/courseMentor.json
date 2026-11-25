@@ -210,5 +210,27 @@
     "fileRulesOcr": "Skan edilmiş PDF-lər OCR ilə oxunur və daha çox vaxt apara bilər",
     "fileRulesZip": "ZIP: içindəki yalnız mətn, kod, Office və PDF faylları oxunur, 30 fayla qədər",
     "fileRulesLocked": "Parol və ya DRM ilə qorunan fayllar oxuna bilməz"
+  },
+  "reports": {
+    "title": "Tələbələr və hesabatlar",
+    "subtitle_one": "{{count}} tələbə · bu günə qədər {{due}} / {{total}} dərs planlaşdırılıb",
+    "subtitle_other": "{{count}} tələbə · bu günə qədər {{due}} / {{total}} dərs planlaşdırılıb",
+    "refresh": "Yenilə",
+    "noStudents": "Hələ tələbə yoxdur. Sinif kodunu və ya keçidi paylaşın.",
+    "student": "Tələbə",
+    "lessons": "Dərslər",
+    "average": "Orta",
+    "tasksDone": "Tapşırıqlar",
+    "lastActivity": "Son fəaliyyət",
+    "behind_one": "{{count}} geridə",
+    "behind_other": "{{count}} geridə",
+    "noLessonsYet": "Hələ dərsə başlamayıb.",
+    "sessionMeta": "{{date}} · mentorla {{messages}} mesaj",
+    "evaluation": "Mentorun qiymətləndirməsi",
+    "notFinished": "Dərs hələ bitməyib; qiymətləndirmə bitəndən sonra görünəcək.",
+    "tasks": "Tapşırıqlar və cavablar",
+    "notSubmitted": "təhvil verilməyib",
+    "studentAnswer": "Tələbənin cavabı",
+    "openFile": "Əlavə olunmuş fayl"
   }
 }

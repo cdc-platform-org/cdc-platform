@@ -1,0 +1,199 @@
+/**
+ * Personal Mentor — teacher's class report: every student's progress
+ * (completed lessons, how far behind the calendar, average score, last
+ * activity) and, on click, a full report per student: each lesson's score
+ * and the mentor's evaluation, every task with the student's answer,
+ * score, feedback and uploaded file. Data: teacherReports.ts (Backend).
+ */
+import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'next-i18next';
+import ReactMarkdown from 'react-markdown';
+import { Users, Loader2, RefreshCw, ChevronDown, Paperclip, X, AlertTriangle, Home } from 'lucide-react';
+import {
+  ClassOverview, StudentReport, getClassOverview, getStudentReport, getTaskAttachmentUrl, apiErrorMessage,
+} from '../../../services/courseMentorService';
+
+function scoreTone(score: number | null): string {
+  if (score === null) return 'text-cdc-muted';
+  return score >= 80 ? 'text-emerald-600' : score >= 60 ? 'text-amber-600' : 'text-red-600';
+}
+
+function StudentReportView({ courseId, enrollmentId, onClose }: { courseId: string; enrollmentId: string; onClose: () => void }) {
+  const { t } = useTranslation('courseMentor');
+  const [report, setReport] = useState<StudentReport | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [openSession, setOpenSession] = useState<string | null>(null);
+
+  useEffect(() => {
+    getStudentReport(courseId, enrollmentId).then(setReport).catch((err) => setError(apiErrorMessage(err, t('errors.load'))));
+  }, [courseId, enrollmentId, t]);
+
+  const openFile = async (taskId: string) => {
+    try {
+      window.open(await getTaskAttachmentUrl(courseId, taskId), '_blank', 'noopener');
+    } catch (err) {
+      setError(apiErrorMessage(err, t('errors.generic')));
+    }
+  };
+
+  return (
+    <div className="rounded-2xl border border-cdc-primary/30 bg-cdc-bg p-4 md:p-5 mt-4">
+      <div className="flex items-start gap-3 mb-3">
+        <div className="flex-1 min-w-0">
+          <h3 className="text-base font-extrabold text-cdc-ink">{report?.student.name ?? '...'}</h3>
+          <p className="text-xs text-cdc-muted">{report?.student.email}</p>
+        </div>
+        <button type="button" onClick={onClose} aria-label={t('actions.cancel')} className="p-1.5 rounded-lg text-cdc-muted bg-transparent border-none cursor-pointer">
+          <X className="w-5 h-5" aria-hidden />
+        </button>
+      </div>
+      {error && <p role="alert" className="text-sm font-semibold text-red-600">{error}</p>}
+      {!report && !error && <Loader2 className="w-5 h-5 animate-spin text-cdc-muted" aria-label={t('loading')} />}
+      {report && report.sessions.length === 0 && <p className="text-sm text-cdc-muted">{t('reports.noLessonsYet')}</p>}
+      {report && (
+        <ul className="space-y-2">
+          {report.sessions.map((s) => {
+            const open = openSession === s.id;
+            return (
+              <li key={s.id} className="rounded-xl border border-cdc-border bg-cdc-surface">
+                <button type="button" onClick={() => setOpenSession(open ? null : s.id)} aria-expanded={open}
+                  className="w-full flex items-center gap-3 p-3 text-left bg-transparent border-none cursor-pointer">
+                  <span className="w-8 text-sm font-extrabold text-cdc-muted">{s.lesson.position}</span>
+                  <span className="flex-1 min-w-0 text-sm font-semibold text-cdc-ink truncate">{s.lesson.title}</span>
+                  <span className="text-xs text-cdc-muted">{s.status === 'COMPLETED' ? t('learn.statusDone') : t('learn.statusActive')}</span>
+                  <span className={`w-12 text-right text-sm font-extrabold ${scoreTone(s.score)}`}>{s.score !== null ? Math.round(s.score) : '—'}</span>
+                  <ChevronDown className={`w-4 h-4 text-cdc-muted transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
+                </button>
+                {open && (
+                  <div className="px-4 pb-4 space-y-3 text-sm text-cdc-ink">
+                    <p className="text-xs text-cdc-muted">{t('reports.sessionMeta', { date: s.lesson.date, messages: s.messageCount })}</p>
+                    {s.evaluation ? (
+                      <div className="rounded-lg bg-cdc-bg border border-cdc-border p-3 space-y-1">
+                        <p className="font-bold">{t('reports.evaluation')}</p>
+                        <p>{s.evaluation.summary}</p>
+                        {s.evaluation.strengths?.length > 0 && <p><span className="font-bold">{t('learn.strengths')}:</span> {s.evaluation.strengths.join('; ')}</p>}
+                        {s.evaluation.struggles?.length > 0 && <p><span className="font-bold">{t('learn.struggles')}:</span> {s.evaluation.struggles.join('; ')}</p>}
+                        {s.evaluation.nextSteps?.length > 0 && <p><span className="font-bold">{t('learn.nextSteps')}:</span> {s.evaluation.nextSteps.join('; ')}</p>}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-cdc-muted">{t('reports.notFinished')}</p>
+                    )}
+                    {s.tasks.length > 0 && (
+                      <div className="space-y-2">
+                        <p className="font-bold">{t('reports.tasks')}</p>
+                        {s.tasks.map((task) => (
+                          <div key={task.id} className="rounded-lg border border-cdc-border p-3 space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              {task.isHomework && <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 dark:text-amber-300"><Home className="w-3 h-3" aria-hidden />{t('learn.homework')}</span>}
+                              <span className="text-[11px] font-bold text-cdc-primary-ink">{t(`practiceType.${task.type}`, task.type)}</span>
+                              <span className="flex-1 text-sm font-semibold truncate">{task.content.title}</span>
+                              <span className={`text-sm font-extrabold ${scoreTone(task.score)}`}>{task.score !== null ? `${Math.round(task.score)}/100` : t('reports.notSubmitted')}</span>
+                            </div>
+                            {task.answer && (
+                              <details>
+                                <summary className="cursor-pointer text-xs text-cdc-muted">{t('reports.studentAnswer')}</summary>
+                                <pre className="whitespace-pre-wrap text-xs bg-cdc-bg rounded p-2 mt-1 max-h-60 overflow-auto">{task.type === 'QUIZ' && task.content.options ? task.content.options[Number(task.answer)] ?? task.answer : task.answer}</pre>
+                              </details>
+                            )}
+                            {task.attachment && (
+                              <button type="button" onClick={() => openFile(task.id)} className="inline-flex items-center gap-1 text-xs font-bold text-cdc-primary bg-transparent border-none cursor-pointer p-0">
+                                <Paperclip className="w-3.5 h-3.5" aria-hidden />{t('reports.openFile')}
+                              </button>
+                            )}
+                            {task.feedback && (
+                              <details>
+                                <summary className="cursor-pointer text-xs text-cdc-muted">{t('learn.feedback')}</summary>
+                                <div className="prose prose-sm max-w-none dark:prose-invert text-xs mt-1"><ReactMarkdown>{task.feedback}</ReactMarkdown></div>
+                              </details>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+export default function StudentsPanel({ courseId }: { courseId: string }) {
+  const { t } = useTranslation('courseMentor');
+  const [data, setData] = useState<ClassOverview | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [selected, setSelected] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      setData(await getClassOverview(courseId));
+      setError(null);
+    } catch (err) {
+      setError(apiErrorMessage(err, t('errors.load')));
+    } finally {
+      setLoading(false);
+    }
+  }, [courseId, t]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—');
+
+  return (
+    <section className="rounded-2xl border border-cdc-border bg-cdc-surface p-4 md:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 className="inline-flex items-center gap-2 text-lg font-extrabold text-cdc-ink"><Users className="w-5 h-5 text-cdc-primary" aria-hidden />{t('reports.title')}</h2>
+          {data && <p className="text-sm text-cdc-muted">{t('reports.subtitle', { count: data.students.length, due: data.dueLessons, total: data.totalLessons })}</p>}
+        </div>
+        <button type="button" onClick={load} disabled={loading}
+          className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold text-cdc-ink bg-cdc-bg border border-cdc-border cursor-pointer disabled:opacity-60">
+          {loading ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <RefreshCw className="w-4 h-4" aria-hidden />}{t('reports.refresh')}
+        </button>
+      </div>
+      {error && <p role="alert" className="text-sm font-semibold text-red-600">{error}</p>}
+      {data && data.students.length === 0 && <p className="text-sm text-cdc-muted py-4 text-center">{t('reports.noStudents')}</p>}
+      {data && data.students.length > 0 && (
+        <div className="overflow-x-auto -mx-4 md:mx-0">
+          <table className="w-full min-w-[640px] text-sm">
+            <thead>
+              <tr className="text-left text-xs text-cdc-muted border-b border-cdc-border">
+                <th className="py-2 px-4 md:px-2 font-bold">{t('reports.student')}</th>
+                <th className="py-2 px-2 font-bold">{t('reports.lessons')}</th>
+                <th className="py-2 px-2 font-bold">{t('reports.average')}</th>
+                <th className="py-2 px-2 font-bold">{t('reports.tasksDone')}</th>
+                <th className="py-2 px-2 font-bold">{t('reports.lastActivity')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.students.map((s) => (
+                <tr key={s.enrollmentId} onClick={() => setSelected(selected === s.enrollmentId ? null : s.enrollmentId)}
+                  className={`border-b border-cdc-border cursor-pointer hover:bg-cdc-bg ${selected === s.enrollmentId ? 'bg-cdc-primary-soft' : ''}`}>
+                  <td className="py-2.5 px-4 md:px-2">
+                    <p className="font-semibold text-cdc-ink">{s.name}</p>
+                    <p className="text-xs text-cdc-muted">{s.email}</p>
+                  </td>
+                  <td className="py-2.5 px-2">
+                    {s.lessonsCompleted} / {data.totalLessons}
+                    {s.behindBy > 0 && (
+                      <span className="ml-2 inline-flex items-center gap-1 text-xs font-bold text-amber-600"><AlertTriangle className="w-3.5 h-3.5" aria-hidden />{t('reports.behind', { count: s.behindBy })}</span>
+                    )}
+                  </td>
+                  <td className={`py-2.5 px-2 font-extrabold ${scoreTone(s.averageScore)}`}>{s.averageScore ?? '—'}</td>
+                  <td className="py-2.5 px-2">{s.tasksDone}</td>
+                  <td className="py-2.5 px-2 text-xs text-cdc-muted">{fmt(s.lastActivity)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {selected && <StudentReportView courseId={courseId} enrollmentId={selected} onClose={() => setSelected(null)} />}
+    </section>
+  );
+}
