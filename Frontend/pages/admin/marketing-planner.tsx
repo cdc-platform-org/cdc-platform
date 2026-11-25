@@ -13,6 +13,7 @@ import AdminLayout from '../../src/components/admin/AdminLayout';
 import PlannerSettingsCard from '../../src/components/admin/marketingPlanner/PlannerSettingsCard';
 import PlannerPostCard from '../../src/components/admin/marketingPlanner/PlannerPostCard';
 import SocialConnectionCard from '../../src/components/admin/marketingPlanner/SocialConnectionCard';
+import { at } from '../../src/i18n/admin';
 import {
   PlannerOverview,
   PlannerSettings,
@@ -21,6 +22,8 @@ import {
   getPlannerOverview,
   movePlannerPost,
   approveCmoCampaign,
+  publishPlannerPostNow,
+  requeuePlannerPost,
   regeneratePostVisuals,
   rewritePlannerPost,
   savePlannerSettings,
@@ -68,11 +71,12 @@ function MarketingPlannerAdmin() {
     return () => clearInterval(t);
   }, [busy, rendering, load]);
 
-  const act = async (id: string, fn: () => Promise<unknown>, fail: string) => {
+  const act = async (id: string, fn: () => Promise<unknown>, fail: string, success?: string) => {
     setActingId(id);
     setNotice(null);
     try {
       await fn();
+      if (success) setNotice(success);
       await load();
     } catch (err) {
       setError(errorText(err, fail));
@@ -164,6 +168,8 @@ function MarketingPlannerAdmin() {
                   onMove={(id, action, reason) => act(id, () => movePlannerPost(id, action, reason), 'მოქმედება ვერ შესრულდა.')}
                   onDelete={(id) => act(id, () => deletePlannerPost(id), 'წაშლა ვერ მოხერხდა.')}
                   onRegenerate={(id) => act(id, () => regeneratePostVisuals(id), 'ვიზუალები ვერ განახლდა.')}
+                  onPublishNow={(id) => act(id, () => publishPlannerPostNow(id), 'გამოქვეყნება ვერ დაიწყო.', at('The post goes out within 5 minutes.'))}
+                  onRequeue={(id) => act(id, () => requeuePlannerPost(id), 'რიგში დაბრუნება ვერ მოხერხდა.', at('The post is back in the publishing queue.'))}
                   onApproveCampaign={(campaignId) => act(p.id, () => approveCmoCampaign(campaignId), 'კამპანია ვერ დადასტურდა.')}
                 />
               ))}

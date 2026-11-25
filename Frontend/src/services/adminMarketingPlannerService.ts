@@ -48,7 +48,10 @@ export interface PlannerPost {
   mediaType?: PlannerMediaType;
   mediaUrls?: string[];
   videoUrl?: string | null;
-  publishStatus?: 'SCHEDULED' | 'PUBLISHING' | 'PUBLISHED' | 'FAILED' | null;
+  // META_SCHEDULED = Facebook post scheduled natively in Meta (visible in Business Suite Planner).
+  publishStatus?: 'SCHEDULED' | 'META_SCHEDULED' | 'PUBLISHING' | 'PUBLISHED' | 'FAILED' | null;
+  externalPostId?: string | null;
+  publishAttempts?: number;
   publishError?: string | null;
   permalink?: string | null;
   // Formats + brand kit (Backend services/social/formatDrafts.ts).
@@ -119,6 +122,18 @@ export async function editPlannerPost(id: string, patch: { caption?: string; has
 export async function rewritePlannerPost(id: string, feedback?: string): Promise<PlannerPost> {
   const { data } = await apiClient.post(`${BASE}/posts/${id}/rewrite`, { feedback });
   return data.data;
+}
+
+/** Approved auto-published post: out at the next scheduler tick (within 5 minutes). */
+export async function publishPlannerPostNow(id: string): Promise<PlannerPost> {
+  const { data } = await apiClient.post(`${BASE}/posts/${id}/publish-now`);
+  return data.data;
+}
+
+/** A post marked published by hand that never reached Meta goes back to the approved queue. */
+export async function requeuePlannerPost(id: string): Promise<PlannerPost> {
+  const { data } = await apiClient.post(`${BASE}/posts/${id}/requeue`);
+  return data.warning ? { ...data.data, warning: data.warning } : data.data;
 }
 
 export async function movePlannerPost(id: string, action: 'approve' | 'reject' | 'published' | 'unapprove', reason?: string): Promise<PlannerPost> {

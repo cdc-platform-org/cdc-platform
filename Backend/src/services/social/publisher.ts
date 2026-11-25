@@ -16,6 +16,11 @@
  * Posts with source CMO mirror an Autonomous CMO task (cmo/campaigns.ts):
  * approving one releases that task to the CMO queue, which publishes it;
  * runDuePosts never touches them, so nothing is posted twice.
+ * Facebook photo / multi-photo posts inside Meta's window are scheduled
+ * natively (./fbSchedule.ts, publishStatus META_SCHEDULED): they appear in
+ * Meta Business Suite Planner, Meta publishes them, runDuePosts skips them and
+ * syncMetaScheduled marks them PUBLISHED. Everything else (Instagram, reels,
+ * stories, FB outside the window or after a Graph error) stays on our scheduler.
  */
 import { z } from 'zod';
 import { prisma } from '../../lib/prisma';
@@ -27,6 +32,7 @@ import { normalizeProductCategory } from '../marketplace/productCategories';
 import { CalendarAccessError, calendarServiceAccountEmail, deletePostEvent, isSocialCalendarConfigured, upsertPostEvent } from './calendar';
 import { isMetaConfigured, publishFacebook, publishInstagram, MetaPublishInput } from './meta';
 import { socialDedupeKey } from './dedupe';
+import { canScheduleNatively, deleteFacebookScheduled, fetchFacebookPostState, scheduleFacebookNative } from './fbSchedule';
 import { createFormatDrafts, socialFormatsEnabled } from './formatDrafts';
 
 const SITE_URL = (process.env.FRONTEND_URL || 'https://cdc.org.ge').replace(/\/+$/, '');
@@ -189,21 +195,65 @@ export async function onPostApproved(postId: string, fetchImpl?: typeof fetch): 
   }
   const scheduled = canAutoPublish(post.platform);
   if (scheduled && post.publishStatus !== 'PUBLISHED') {
-    await prisma.marketingPost.update({ where: { id: postId }, data: { publishStatus: 'SCHEDULED', publishError: null, publishAttempts: 0, nextAttemptAt: null } });
+    // A re-approval after an edit replaces the previous native FB schedule.
+    if (post.publishStatus === 'META_SCHEDULED' && post.externalPostId) {
+      try {
+        await deleteFacebookScheduled(post.externalPostId, fetchImpl);
+      } catch (err) {
+        // Keep the old Meta post as the source of truth; never create a second one.
+        const msg = err instanceof Error ? err.message : String(err);
+        await prisma.marketingPost.update({ where: { id: postId }, data: { publishError: `The change was not applied in Meta (the old scheduled post could not be removed): ${msg}`.slice(0, 500) } });
+        return { scheduled, calendarWarning: null };
+      }
+    }
+    const data: Record<string, unknown> = { publishStatus: 'SCHEDULED', publishError: null, publishAttempts: 0, nextAttemptAt: null, externalPostId: null };
+    const ready = !post.visualsStatus || post.visualsStatus === 'READY';
+    if (ready && canScheduleNatively(post).ok) {
+      try {
+        const id = await scheduleFacebookNative(
+          { caption: composeCaption('FACEBOOK', post.caption, post.hashtags, post.productUrl), imageUrls: post.mediaUrls.length ? post.mediaUrls : [post.imageUrl!], scheduledAt: post.scheduledAt },
+          fetchImpl
+        );
+        Object.assign(data, { publishStatus: 'META_SCHEDULED', externalPostId: id });
+      } catch (err) {
+        // Fallback: our scheduler publishes at the same time; the card shows why.
+        const msg = err instanceof Error ? err.message : String(err);
+        data.publishError = `Could not schedule in Meta Planner, our scheduler will publish it on time: ${msg}`.slice(0, 500);
+        console.error(`[social] FB native schedule failed for ${postId}:`, msg);
+      }
+    }
+    await prisma.marketingPost.update({ where: { id: postId }, data });
   }
   const calendarWarning = await calendarSync(postId, fetchImpl);
   await refreshItemSocialStatus(post.pipelineItemId);
   return { scheduled, calendarWarning };
 }
 
-/** Unapprove / reject / delete: stop the schedule and remove the calendar event. */
-export async function onPostUnscheduled(postId: string, fetchImpl?: typeof fetch): Promise<void> {
+/**
+ * Unapprove / reject / delete: stop the schedule, delete a native FB
+ * schedule and remove the calendar event. Returns an error text when the
+ * scheduled Meta post could not be deleted (it would still be published).
+ */
+export async function onPostUnscheduled(postId: string, fetchImpl?: typeof fetch): Promise<{ metaError: string | null }> {
   const post = await prisma.marketingPost.findUnique({ where: { id: postId } });
-  if (!post) return;
+  if (!post) return { metaError: null };
+  if (post.publishStatus === 'META_SCHEDULED' && post.externalPostId) {
+    try {
+      await deleteFacebookScheduled(post.externalPostId, fetchImpl);
+    } catch (err) {
+      const msg = `The scheduled Facebook post could not be deleted in Meta, delete it in Business Suite: ${err instanceof Error ? err.message : String(err)}`.slice(0, 500);
+      await prisma.marketingPost.update({ where: { id: postId }, data: { publishError: msg } });
+      return { metaError: msg };
+    }
+  }
   if (post.calendarEventId && isSocialCalendarConfigured()) {
     await deletePostEvent(post.calendarEventId, fetchImpl).catch((err) => console.error('[social] calendar delete failed:', err instanceof Error ? err.message : err));
   }
-  if (post.publishStatus !== 'PUBLISHED') await prisma.marketingPost.update({ where: { id: postId }, data: { publishStatus: null, calendarEventId: null } }).catch(() => undefined);
+  if (post.publishStatus !== 'PUBLISHED') {
+    await prisma.marketingPost
+      .update({ where: { id: postId }, data: { publishStatus: null, calendarEventId: null, ...(post.publishStatus === 'META_SCHEDULED' ? { externalPostId: null } : {}) } })
+      .catch(() => undefined);
+  }
   if (post.source === 'CMO') {
     // Withdrawn approval stops the CMO task before its next claim.
     await prisma.cmoTask.updateMany({
@@ -212,6 +262,86 @@ export async function onPostUnscheduled(postId: string, fetchImpl?: typeof fetch
     });
   }
   await refreshItemSocialStatus(post.pipelineItemId);
+  return { metaError: null };
+}
+
+export class PublishFlowError extends Error {
+  constructor(message: string, readonly status = 409) {
+    super(message);
+  }
+}
+
+/**
+ * "Publish now": an APPROVED auto-published post goes out at the next
+ * scheduler tick (within 5 minutes). A native FB schedule is deleted first,
+ * so Meta cannot publish it a second time later.
+ */
+export async function publishNow(postId: string, now = new Date(), fetchImpl?: typeof fetch) {
+  const post = await prisma.marketingPost.findUnique({ where: { id: postId } });
+  if (!post) throw new PublishFlowError('Post not found.', 404);
+  if (post.status !== 'APPROVED') throw new PublishFlowError('Only an approved post can be published now.');
+  if (post.source === 'CMO') throw new PublishFlowError('CMO posts are published by the CMO queue.');
+  if (!canAutoPublish(post.platform)) throw new PublishFlowError('Automatic publishing is not configured for this platform.');
+  if (!['SCHEDULED', 'META_SCHEDULED', 'FAILED'].includes(post.publishStatus ?? '')) throw new PublishFlowError('This post is already being published.');
+  if (post.publishStatus === 'META_SCHEDULED' && post.externalPostId) {
+    try {
+      await deleteFacebookScheduled(post.externalPostId, fetchImpl);
+    } catch (err) {
+      throw new PublishFlowError(`The scheduled Facebook post could not be removed from Meta, so it was not published now: ${err instanceof Error ? err.message : String(err)}`, 502);
+    }
+  }
+  return prisma.marketingPost.update({
+    where: { id: postId },
+    data: { scheduledAt: now, publishStatus: 'SCHEDULED', externalPostId: null, publishAttempts: 0, nextAttemptAt: null, publishError: null },
+  });
+}
+
+/**
+ * Stuck posts: marked PUBLISHED by the old manual button while auto-publish
+ * was on, so they never reached Meta (no external id, no permalink). Puts
+ * them back in the approved queue; the caller audit-logs it.
+ */
+export async function requeuePost(postId: string, fetchImpl?: typeof fetch) {
+  const post = await prisma.marketingPost.findUnique({ where: { id: postId } });
+  if (!post) throw new PublishFlowError('Post not found.', 404);
+  if (post.status !== 'PUBLISHED' || post.externalPostId || post.permalink) throw new PublishFlowError('Only a post marked published that never reached Meta can be put back in the queue.');
+  if (post.source === 'CMO') throw new PublishFlowError('CMO posts are reconciled in the CMO module.');
+  await prisma.marketingPost.update({ where: { id: postId }, data: { status: 'APPROVED', publishedAt: null, publishStatus: null, publishError: null, publishAttempts: 0, nextAttemptAt: null } });
+  const r = await onPostApproved(postId, fetchImpl);
+  return { ...r, post: await prisma.marketingPost.findUnique({ where: { id: postId } }) };
+}
+
+/**
+ * Sync tick for native FB schedules: once the time has passed, asks Meta
+ * whether the post is live and mirrors it (PUBLISHED + permalink). A post
+ * deleted in Business Suite becomes FAILED with a reason. Never publishes.
+ */
+export async function syncMetaScheduled(now = new Date(), fetchImpl?: typeof fetch): Promise<{ published: number; missing: number }> {
+  const due = await prisma.marketingPost.findMany({
+    where: { publishStatus: 'META_SCHEDULED', scheduledAt: { lte: now }, externalPostId: { not: null } },
+    orderBy: { scheduledAt: 'asc' },
+    take: 20,
+  });
+  let published = 0;
+  let missing = 0;
+  for (const post of due) {
+    try {
+      const state = await fetchFacebookPostState(post.externalPostId!, fetchImpl);
+      if (!state) {
+        missing += 1;
+        await prisma.marketingPost.update({ where: { id: post.id }, data: { publishStatus: 'FAILED', publishError: 'The scheduled post no longer exists in Meta (deleted in Business Suite?).' } });
+      } else if (state.isPublished) {
+        published += 1;
+        await prisma.marketingPost.update({ where: { id: post.id }, data: { status: 'PUBLISHED', publishStatus: 'PUBLISHED', publishedAt: post.scheduledAt, permalink: state.permalink, publishError: null } });
+      } else if (now.getTime() - post.scheduledAt.getTime() > 60 * 60_000) {
+        await prisma.marketingPost.update({ where: { id: post.id }, data: { publishError: 'Meta has not published this scheduled post yet. Check Meta Business Suite Planner.' } });
+      }
+    } catch (err) {
+      console.error(`[social] meta sync failed for ${post.id}:`, err instanceof Error ? err.message : err);
+    }
+    await refreshItemSocialStatus(post.pipelineItemId);
+  }
+  return { published, missing };
 }
 
 /** Scheduler tick (every 5 min): publishes APPROVED posts whose time has come. */

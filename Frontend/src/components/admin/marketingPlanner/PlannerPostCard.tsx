@@ -4,7 +4,8 @@
 // posts can approve their whole campaign.
 // Used by pages/admin/marketing-planner.tsx; API in adminMarketingPlannerService.ts.
 import { useEffect, useState } from 'react';
-import { Check, CheckCheck, Copy, ExternalLink, ImagePlay, Lightbulb, Pencil, RefreshCw, Send, Trash2, Undo2, X } from 'lucide-react';
+import { CalendarCheck, Check, CheckCheck, Copy, ExternalLink, ImagePlay, Info, Lightbulb, ListRestart, Pencil, RefreshCw, Send, Trash2, Undo2, X, Zap } from 'lucide-react';
+import { formatTbilisi } from '../../../utils/tbilisiTime';
 import { PlannerPost } from '../../../services/adminMarketingPlannerService';
 import { at } from '../../../i18n/admin';
 import FormatPreview, { FormatBadge } from './FormatPreview';
@@ -19,6 +20,8 @@ interface Props {
   onMove: (id: string, action: Action, reason?: string) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
   onRegenerate?: (id: string) => Promise<void>;
+  onPublishNow?: (id: string) => Promise<void>;
+  onRequeue?: (id: string) => Promise<void>;
   onApproveCampaign?: (campaignId: string) => Promise<void>;
 }
 
@@ -38,10 +41,10 @@ const STATUS: Record<PlannerPost['status'], { label: string; cls: string }> = {
 // Tbilisi is UTC+4 all year; datetime-local inputs carry no zone, so convert by hand.
 const toLocalInput = (iso: string) => new Date(new Date(iso).getTime() + 4 * 3_600_000).toISOString().slice(0, 16);
 const fromLocalInput = (v: string) => new Date(`${v}:00+04:00`).toISOString();
-const fmt = (iso: string) =>
-  new Date(iso).toLocaleString('ka-GE', { timeZone: 'Asia/Tbilisi', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+// Always Tbilisi time, labelled, whatever the browser timezone (utils/tbilisiTime.ts).
+const fmt = (iso: string) => formatTbilisi(iso, { weekday: true, year: false });
 
-export default function PlannerPostCard({ post, busy, onSave, onRewrite, onMove, onDelete, onRegenerate, onApproveCampaign }: Props) {
+export default function PlannerPostCard({ post, busy, onSave, onRewrite, onMove, onDelete, onRegenerate, onApproveCampaign, onPublishNow, onRequeue }: Props) {
   const [caption, setCaption] = useState(post.caption);
   const [tags, setTags] = useState(post.hashtags.join(' '));
   const [when, setWhen] = useState(toLocalInput(post.scheduledAt));
@@ -59,6 +62,12 @@ export default function PlannerPostCard({ post, busy, onSave, onRewrite, onMove,
   const dirty = caption !== post.caption || parsedTags.join(' ') !== post.hashtags.join(' ') || when !== toLocalInput(post.scheduledAt);
   const locked = post.status === 'PUBLISHED';
   const isFb = post.platform === 'FACEBOOK';
+  // publishStatus is set on approval only when Meta auto-publishing is configured;
+  // null = the manual copy-and-mark-published flow.
+  const autoPublish = !!post.publishStatus;
+  const canPublishNow = !!onPublishNow && post.status === 'APPROVED' && post.source !== 'CMO' && ['SCHEDULED', 'META_SCHEDULED', 'FAILED'].includes(post.publishStatus ?? '');
+  // Marked published by hand while auto-publishing was on: never reached Meta.
+  const stuck = !!onRequeue && post.status === 'PUBLISHED' && post.source !== 'CMO' && !post.externalPostId && !post.permalink;
   const platform = PLATFORM[post.platform] ?? PLATFORM.INSTAGRAM;
   const visualsReady = !post.visualsStatus || post.visualsStatus === 'READY';
   const canRegenerate = !!onRegenerate && post.source !== 'CMO' && ['CAROUSEL', 'REEL', 'STORY'].includes(post.mediaType ?? '') && (post.status === 'DRAFT' || post.status === 'REJECTED') && post.visualsStatus !== 'PENDING';
@@ -105,10 +114,22 @@ export default function PlannerPostCard({ post, busy, onSave, onRewrite, onMove,
           {post.hookText && post.mediaType === 'REEL' && <p className="text-xs text-gray-500 mt-1">{at('Opening hook card:')} {post.hookText}</p>}
           {post.status === 'REJECTED' && post.rejectionReason && <p className="text-red-600 mt-1">უარის მიზეზი: {post.rejectionReason}</p>}
           {/* Auto-publishing (services/social/): media, schedule, result. */}
-          {post.publishStatus === 'SCHEDULED' && <p className="text-xs text-indigo-700 mt-1">ავტომატურად გამოქვეყნდება: {new Date(post.scheduledAt).toLocaleString('ka-GE')}</p>}
+          {post.publishStatus === 'SCHEDULED' && <p className="text-xs text-indigo-700 mt-1">ავტომატურად გამოქვეყნდება: {formatTbilisi(post.scheduledAt)}</p>}
+          {post.publishStatus === 'META_SCHEDULED' && (
+            <p className="text-xs text-indigo-700 mt-1 inline-flex items-center gap-1">
+              <CalendarCheck className="w-3.5 h-3.5" aria-hidden /> {at('Scheduled in Meta (visible in Business Suite Planner):')} {formatTbilisi(post.scheduledAt)}
+            </p>
+          )}
+          {post.platform === 'INSTAGRAM' && post.status !== 'PUBLISHED' && (
+            <p className="text-xs text-gray-500 mt-1 flex items-start gap-1">
+              <Info className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" aria-hidden /> {at("Instagram posts do not appear in Meta's Planner; our system publishes them on time.")}
+            </p>
+          )}
+          {stuck && <p className="text-xs text-amber-700 mt-1">{at('Marked as published by hand, but it never reached Meta. Put it back in the queue to publish it.')}</p>}
           {post.publishStatus === 'PUBLISHING' && <p className="text-xs text-indigo-700 mt-1">ქვეყნდება…</p>}
           {post.publishStatus === 'FAILED' && <p className="text-xs text-red-600 mt-1 break-words">გამოქვეყნება ვერ მოხერხდა: {post.publishError}</p>}
-          {post.publishStatus === 'SCHEDULED' && post.publishError && <p className="text-xs text-amber-700 mt-1 break-words">წინა ცდა ვერ მოხერხდა, თავიდან სცდის: {post.publishError}</p>}
+          {post.publishStatus === 'SCHEDULED' && post.publishError && (post.publishAttempts ?? 0) > 0 && <p className="text-xs text-amber-700 mt-1 break-words">წინა ცდა ვერ მოხერხდა, თავიდან სცდის: {post.publishError}</p>}
+          {(post.publishStatus === 'META_SCHEDULED' || (post.publishStatus === 'SCHEDULED' && !(post.publishAttempts ?? 0))) && post.publishError && <p className="text-xs text-amber-700 mt-1 break-words">{post.publishError}</p>}
           {post.permalink && (
             <a href={post.permalink} target="_blank" rel="noreferrer" className="text-xs inline-flex items-center gap-1 text-indigo-700 hover:underline mt-1">
               გამოქვეყნებული პოსტი <ExternalLink className="w-3 h-3" />
@@ -213,13 +234,36 @@ export default function PlannerPostCard({ post, busy, onSave, onRewrite, onMove,
               <button type="button" className={`${btn} border-gray-300 text-gray-700`} onClick={copy}>
                 <Copy className="w-4 h-4" /> {copied ? 'დაკოპირდა' : 'ტექსტის კოპირება'}
               </button>
-              <button type="button" disabled={busy} className={`${btn} bg-indigo-600 text-white border-indigo-600`} onClick={() => onMove(post.id, 'published')}>
-                <Send className="w-4 h-4" /> Meta-ში ავტვირთე
-              </button>
+              {canPublishNow && (
+                <button
+                  type="button"
+                  disabled={busy || dirty}
+                  className={`${btn} bg-indigo-600 text-white border-indigo-600`}
+                  onClick={() => window.confirm(at('Publish this post now? It goes out within 5 minutes.')) && onPublishNow!(post.id)}
+                >
+                  <Zap className="w-4 h-4" /> {at('Publish now')}
+                </button>
+              )}
+              {/* Manual flow only: with auto-publishing this would stop the scheduler and the post would never reach Meta. */}
+              {!autoPublish && (
+                <button type="button" disabled={busy} className={`${btn} border-gray-300 text-gray-700`} onClick={() => onMove(post.id, 'published')}>
+                  <Send className="w-4 h-4" /> {at('Already published by hand')}
+                </button>
+              )}
               <button type="button" disabled={busy} className={`${btn} border-gray-300 text-gray-700`} onClick={() => onMove(post.id, 'unapprove')}>
                 <Undo2 className="w-4 h-4" /> დრაფტში დაბრუნება
               </button>
             </>
+          )}
+          {stuck && (
+            <button
+              type="button"
+              disabled={busy}
+              className={`${btn} bg-amber-600 text-white border-amber-600`}
+              onClick={() => window.confirm(at('Put this post back in the publishing queue? If its time has passed it is published within 5 minutes.')) && onRequeue!(post.id)}
+            >
+              <ListRestart className="w-4 h-4" /> {at('Back to the queue')}
+            </button>
           )}
           {!locked && (
             <button
