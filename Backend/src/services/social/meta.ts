@@ -44,11 +44,12 @@ export function isMetaConfigured(): { facebook: boolean; instagram: boolean; mis
 
 type Fetch = typeof fetch;
 
-async function graph<T>(method: 'GET' | 'POST', path: string, params: Record<string, string>, fetchImpl: Fetch): Promise<T> {
+/** Form-encoded Graph call; also used by ./fbSchedule.ts (Facebook native scheduling). */
+export async function graph<T>(method: 'GET' | 'POST' | 'DELETE', path: string, params: Record<string, string>, fetchImpl: Fetch): Promise<T> {
   const { token } = metaConfig();
   const qs = new URLSearchParams({ ...params, access_token: params.access_token ?? token });
-  const url = method === 'GET' ? `${GRAPH()}${path}?${qs}` : `${GRAPH()}${path}`;
-  const res = await fetchImpl(url, method === 'GET' ? {} : { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: qs.toString() });
+  const url = method === 'POST' ? `${GRAPH()}${path}` : `${GRAPH()}${path}?${qs}`;
+  const res = await fetchImpl(url, method === 'GET' ? {} : method === 'DELETE' ? { method: 'DELETE' } : { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: qs.toString() });
   const json = (await res.json().catch(() => ({}))) as T & { error?: { message?: string; code?: number; error_user_msg?: string } };
   if (!res.ok || json.error) throw new MetaError(`Meta ${path.split('?')[0]}: ${json.error?.error_user_msg || json.error?.message || `HTTP ${res.status}`}`, json.error?.code);
   return json;

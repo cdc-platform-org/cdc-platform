@@ -511,7 +511,7 @@ import { scheduleJob } from './utils/scheduler';
 import { recoverInterruptedRuns, runDailyBatch } from './services/productAgent';
 import { resumePipelineJobs } from './services/studioPipeline';
 import { runDailyTrendsIfDue } from './services/trendIntel';
-import { runDuePosts } from './services/social';
+import { runDuePosts, syncMetaScheduled } from './services/social';
 import { ffmpegVersion } from './services/productAgent/video/render';
 import { runWeeklyAutoPlan } from './services/marketingPlanner';
 import { sweepScheduledGiftCards } from './services/payments/giftCardService';
@@ -550,6 +550,9 @@ ffmpegVersion()
 scheduleJob('socialPublisher', '*/5 * * * *', async () => {
   const r = await runDuePosts();
   if (r.published || r.failed) console.log('[social] publish tick:', r);
+  // Facebook posts Meta publishes itself (native schedule): mirror the result.
+  const m = await syncMetaScheduled();
+  if (m.published || m.missing) console.log('[social] meta sync:', m);
 });
 
 // Daily trend & bestseller intelligence (services/trendIntel/): hourly
