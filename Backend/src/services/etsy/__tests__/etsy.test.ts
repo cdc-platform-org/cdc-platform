@@ -34,6 +34,10 @@ jest.mock('../../../lib/prisma', () => ({
       findUnique: jest.fn(async ({ where }: any) => db.products.find((p) => p.id === where.id) ?? null),
       update: jest.fn(async ({ where, data }: any) => Object.assign(db.products.find((p) => p.id === where.id)!, data)),
     },
+    etsyAccessPage: {
+      findFirst: jest.fn(async () => null),
+      create: jest.fn(async ({ data }: any) => ({ id: 'page1', ...data })),
+    },
     pipelineItem: {
       findMany: jest.fn(async ({ where }: any) => db.items.filter((i) => i.productId === where.productId)),
       findFirst: jest.fn(async ({ where }: any) => db.items.find((i) => i.productId === where.productId) ?? null),
@@ -42,6 +46,8 @@ jest.mock('../../../lib/prisma', () => ({
   },
 }));
 jest.mock('../../productAgent/ai', () => ({ ...jest.requireActual('../../productAgent/ai'), writeJson: jest.fn() }));
+// pdf-parse's worker cannot start under jest; test PDFs are fake bytes with no text.
+jest.mock('pdf-parse', () => ({ PDFParse: class { async getText() { return { text: '' }; } async destroy() {} } }));
 jest.mock('../../marketplace/productFileDelivery', () => ({ resolveProductFileDeliveryUrl: jest.fn(async (u: string) => `https://blob.test/${u.replace('cdcblob://', '')}`) }));
 
 const fastLimiter = () => new ApiLimiter('t', 1000, 1000, Date.now, async () => undefined);
@@ -65,7 +71,7 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks());
 
 const connect = (expiresInMs = 3_600_000) => {
-  db.conn = { id: 'c1', etsyUserId: '1', shopId: '555', shopName: 'CDCStudio', currencyCode: 'USD', accessTokenEnc: sealSecret('1.access-old'), refreshTokenEnc: sealSecret('1.refresh-old'), expiresAt: new Date(Date.now() + expiresInMs), scopes: 'x', autoPublishOnApprove: false };
+  db.conn = { id: 'c1', etsyUserId: '1', shopId: '555', shopName: 'CDCStudio', currencyCode: 'USD', accessTokenEnc: sealSecret('1.access-old'), refreshTokenEnc: sealSecret('1.refresh-old'), expiresAt: new Date(Date.now() + expiresInMs), scopes: 'x', autoPublishOnApprove: false, alwaysUsePortal: false };
 };
 
 describe('OAuth PKCE', () => {
@@ -254,6 +260,20 @@ describe('publishProductToEtsy', () => {
     expect(calls.filter((c) => c.method === 'PATCH' && c.path === '/shops/555/listings/900')).toHaveLength(1);
     // Old files are deleted before the new upload; images overwrite by rank.
     expect(calls.some((c) => c.method === 'DELETE' && c.path === '/shops/555/listings/900/files/1')).toBe(true);
+  });
+
+  it('default "always portal": the only digital files are the access PDF + the English size guide', async () => {
+    db.conn!.alwaysUsePortal = true;
+    db.products[0].etsyAssets.files.push({ url: 'cdcblob://product-file-guide', name: 'Printing-and-Size-Guide.pdf', bytes: 3 });
+    const { fetchImpl } = etsyFake();
+    const uploaded: string[] = [];
+    const spy = jest.fn(async (u: string, init?: RequestInit) => {
+      if (String(u).endsWith('/files') && init?.method === 'POST') uploaded.push(String((init.body as FormData).get('name')));
+      return fetchImpl(u, init);
+    });
+    const r = await publishProductToEtsy('p1', { fetchImpl: spy as never, skipVision: true });
+    expect(uploaded).toEqual(['CDC_Studio_Download_Access.pdf', 'Printing-and-Size-Guide.pdf']);
+    expect(r.portalUrl).toMatch(/\/en\/studio-download\/[A-Za-z0-9_-]{43}$/);
   });
 
   it('marks the item FAILED with the reason when Etsy rejects the listing', async () => {

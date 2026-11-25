@@ -10,7 +10,7 @@ ADD COLUMN     "studioTokenEnc" TEXT,
 ADD COLUMN     "studioTokenHash" TEXT;
 
 -- AlterTable
-ALTER TABLE "etsy_connections" ADD COLUMN     "alwaysUsePortal" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "etsy_connections" ADD COLUMN     "alwaysUsePortal" BOOLEAN NOT NULL DEFAULT true;
 
 -- CreateIndex
 CREATE UNIQUE INDEX "etsy_access_pages_studioTokenHash_key" ON "etsy_access_pages"("studioTokenHash");

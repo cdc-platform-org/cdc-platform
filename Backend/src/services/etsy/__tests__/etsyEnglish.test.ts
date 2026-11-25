@@ -124,7 +124,9 @@ describe('oversized bundles -> access PDF', () => {
     expect(r.portal).toBe(true);
     expect(r.direct.length).toBeLessThanOrEqual(4); // + the access PDF = max 5
     expect(planEtsyFiles([{ name: 'big', bytes: 25 * MB }], { alwaysPortal: false })).toEqual({ direct: [], portal: true });
-    expect(planEtsyFiles([{ name: 'a', bytes: MB }], { alwaysPortal: true }).portal).toBe(true);
+    // Default "always portal": access PDF + only the English size guide, whatever the size.
+    expect(planEtsyFiles([{ name: 'a.pdf', bytes: MB }, { name: 'Printing-and-Size-Guide.pdf', bytes: MB / 2 }], { alwaysPortal: true })).toEqual({ direct: [1], portal: true });
+    expect(planEtsyFiles([{ name: 'a.pdf', bytes: MB }], { alwaysPortal: true })).toEqual({ direct: [], portal: true });
   });
 
   it('builds an English access PDF with a clickable download button', async () => {

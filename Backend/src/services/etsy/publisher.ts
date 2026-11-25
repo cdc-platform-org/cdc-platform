@@ -78,6 +78,11 @@ export function planEtsyFiles(files: Array<{ name: string; bytes: number }>, opt
   const L = ETSY_FILE_LIMITS;
   const fits = files.length <= L.maxFiles && files.every((f) => f.bytes <= L.maxFileBytes) && files.reduce((s, f) => s + f.bytes, 0) <= L.maxTotalBytes;
   if (fits && !opts.alwaysPortal) return { direct: files.map((_, i) => i), portal: false };
+  // Always-portal mode: the access PDF + only the English size guide.
+  if (opts.alwaysPortal) {
+    const guide = files.findIndex((f) => /^Printing-and-Size-Guide\.pdf$/i.test(f.name) && f.bytes <= L.maxFileBytes);
+    return { direct: guide >= 0 ? [guide] : [], portal: true };
+  }
   // Portal: the access PDF first, then the small files that still fit.
   const direct: number[] = [];
   let total = opts.accessPdfBytes ?? 600_000;
@@ -133,7 +138,8 @@ export async function publishProductToEtsy(productId: string, deps: { fetchImpl?
     if (!deps.skipVision) await guardImagesVision(images.slice(0, 3));
 
     // Etsy limits: direct files when they fit, else the access PDF (+ small files).
-    const plan = planEtsyFiles(files, { alwaysPortal: !!conn?.alwaysUsePortal });
+    // Default (and for rows without the column yet): always use the portal.
+    const plan = planEtsyFiles(files, { alwaysPortal: conn?.alwaysUsePortal ?? true });
     const upload: Array<{ name: string; buffer: Buffer; type: string }> = [];
     let portalLink: string | null = null;
     if (plan.portal) {

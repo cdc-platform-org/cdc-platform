@@ -31,8 +31,9 @@ export async function buildAccessPdf(input: { title: string; url: string; image?
   page.drawText('Thank you for your purchase!', { x: 48, y: H - 84, size: 24, font: bold, color: rgb(1, 1, 1) });
 
   let y = H - 140;
-  if (input.image) {
-    const jpg = await sharp(input.image).resize(1000, 750, { fit: 'cover' }).jpeg({ quality: 85 }).toBuffer();
+  // The product image is decoration: an unreadable image never blocks the PDF.
+  const jpg = input.image ? await sharp(input.image).resize(1000, 750, { fit: 'cover' }).jpeg({ quality: 85 }).toBuffer().catch(() => null) : null;
+  if (jpg) {
     const img = await doc.embedJpg(jpg);
     const w = W - 96;
     const h = (w * 3) / 4;
