@@ -11,6 +11,8 @@
  *   POST   /posts/:id/reject    { reason? }
  *   POST   /posts/:id/published
  *   POST   /posts/:id/unapprove
+ *   POST   /posts/:id/publish-now          approved auto post -> next scheduler tick (<= 5 min)
+ *   POST   /posts/:id/requeue              stuck PUBLISHED-without-Meta post -> back to the queue (audit-logged)
  *   POST   /posts/:id/regenerate-visuals   new brand-kit visuals (draft/rejected only, 202)
  *   DELETE /posts/:id
  *   GET    /social/status       which platforms auto-publish, missing env, calendar share email
@@ -24,6 +26,8 @@
  */
 import { Router, Request, Response } from 'express';
 import { onPostApproved, onPostUnscheduled, socialStatus, testMetaConnection } from '../../services/social';
+import { publishNow, PublishFlowError, requeuePost } from '../../services/social/publisher';
+import { logAdminAction } from '../../services/account/auditLogService';
 import { regenerateVisuals } from '../../services/social/formatDrafts';
 import { z } from 'zod';
 import { prisma } from '../../lib/prisma';
@@ -53,7 +57,7 @@ const view = (p: PostRow & { product?: { id: string; title: string } | null; cmo
 });
 
 function handle(res: Response, err: unknown) {
-  if (err instanceof PlannerError) return res.status(err.status).json({ message: err.message });
+  if (err instanceof PlannerError || err instanceof PublishFlowError) return res.status(err.status).json({ message: err.message });
   throw err;
 }
 
@@ -126,9 +130,11 @@ router.patch('/posts/:id', async (req: Request, res: Response) => {
         ...(scheduledAt ? { scheduledAt: new Date(scheduledAt) } : {}),
       },
     });
-    // A rescheduled approved post moves its calendar event too.
-    if (scheduledAt && updated.status === 'APPROVED') await onPostApproved(updated.id).catch(() => undefined);
-    res.json({ data: view(updated) });
+    // An edited approved post is re-scheduled: calendar event and, for a native
+    // FB schedule, the Meta post (deleted and recreated with the new text/time).
+    if ((scheduledAt || caption !== undefined || hashtags) && updated.status === 'APPROVED') await onPostApproved(updated.id).catch(() => undefined);
+    const fresh = await loadPost(updated.id);
+    return res.json({ data: view(fresh) });
   } catch (err) {
     handle(res, err);
   }
@@ -162,6 +168,12 @@ router.post('/posts/:id/:action(approve|reject|published|unapprove)', async (req
   try {
     const post = await loadPost(req.params.id);
     if (!move.from.includes(post.status)) throw new PlannerError(`Cannot ${req.params.action} a ${post.status} post.`);
+    // "Mark published" is only for the manual copy flow. With auto-publishing the
+    // post is (or will be) published by us or by Meta; marking it published by hand
+    // would stop our scheduler and the post would never reach Meta.
+    if (move.to === 'PUBLISHED' && ['SCHEDULED', 'PUBLISHING', 'META_SCHEDULED'].includes(post.publishStatus ?? '')) {
+      throw new PlannerError('This post is published automatically; it cannot be marked as published by hand.', 409);
+    }
     // An admin approves what they saw: never a post whose brand-kit visuals are missing or still rendering.
     if (move.to === 'APPROVED' && post.visualsStatus && post.visualsStatus !== 'READY') {
       throw new PlannerError(post.visualsStatus === 'PENDING' ? 'The visuals are still being generated.' : 'The visuals failed; regenerate them first.', 409);
@@ -179,7 +191,7 @@ router.post('/posts/:id/:action(approve|reject|published|unapprove)', async (req
     });
     let calendarWarning: string | null = null;
     if (move.to === 'APPROVED') calendarWarning = (await onPostApproved(updated.id)).calendarWarning;
-    else if (move.to === 'DRAFT' || move.to === 'REJECTED') await onPostUnscheduled(updated.id);
+    else if (move.to === 'DRAFT' || move.to === 'REJECTED') calendarWarning = (await onPostUnscheduled(updated.id)).metaError;
     const fresh = await loadPost(updated.id);
     res.json({ data: view(fresh), ...(calendarWarning ? { warning: calendarWarning } : {}) });
   } catch (err) {
@@ -201,11 +213,40 @@ router.post('/posts/:id/regenerate-visuals', async (req: Request, res: Response)
   }
 });
 
+router.post('/posts/:id/publish-now', async (req: Request, res: Response) => {
+  try {
+    await loadPost(req.params.id);
+    const post = await publishNow(req.params.id);
+    res.json({ data: view(post) });
+  } catch (err) {
+    handle(res, err);
+  }
+});
+
+router.post('/posts/:id/requeue', async (req: Request, res: Response) => {
+  try {
+    const before = await loadPost(req.params.id);
+    const r = await requeuePost(req.params.id);
+    await logAdminAction({
+      action: 'MARKETING_POST_REQUEUED',
+      targetType: 'MARKETING_POST',
+      targetId: before.id,
+      performedById: req.user!.id,
+      metadata: { platform: before.platform, scheduledAt: before.scheduledAt.toISOString(), publishedAt: before.publishedAt?.toISOString() ?? null, newPublishStatus: r.post?.publishStatus ?? null },
+    });
+    res.json({ data: view(r.post!), ...(r.calendarWarning ? { warning: r.calendarWarning } : {}) });
+  } catch (err) {
+    handle(res, err);
+  }
+});
+
 router.delete('/posts/:id', async (req: Request, res: Response) => {
   try {
     const post = await loadPost(req.params.id);
     if (post.status === 'PUBLISHED') throw new PlannerError('A published post is kept as history.');
-    await onPostUnscheduled(post.id);
+    // Never drop our record of a Meta-scheduled post that Meta would still publish.
+    const { metaError } = await onPostUnscheduled(post.id);
+    if (metaError) throw new PlannerError(metaError, 502);
     await prisma.marketingPost.delete({ where: { id: post.id } });
     res.status(204).send();
   } catch (err) {

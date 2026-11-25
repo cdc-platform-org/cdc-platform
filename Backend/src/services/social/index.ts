@@ -4,7 +4,7 @@
  * planner's approve-first drafts. Graph: ./meta.ts · Calendar: ./calendar.ts ·
  * drafts, approval hooks, scheduler: ./publisher.ts.
  */
-export { createPipelineDrafts, onPostApproved, onPostUnscheduled, runDuePosts, socialStatus, utmUrl } from './publisher';
+export { createPipelineDrafts, onPostApproved, onPostUnscheduled, runDuePosts, socialStatus, utmUrl, syncMetaScheduled, publishNow, requeuePost } from './publisher';
 export { testMetaConnection, isMetaConfigured } from './meta';
 export { createFormatDrafts, regenerateVisuals, socialFormatsEnabled } from './formatDrafts';
 export { socialDedupeKey } from './dedupe';
