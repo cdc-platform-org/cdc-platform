@@ -8,9 +8,11 @@
  * for the token-expiry check (debug_token). META_GRAPH_VERSION overrides the
  * API version. Media is passed by public URL (our CDN), as Graph requires.
  *  - Facebook: one image -> /{page}/photos; several -> unpublished photos
- *    + /{page}/feed with attached_media; video -> /{page}/videos (file_url).
+ *    + /{page}/feed with attached_media; REEL -> /{page}/video_reels (start ->
+ *    rupload file_url -> poll -> finish), /{page}/videos when Reels is refused;
+ *    VIDEO -> /{page}/videos; STORY -> unpublished photo + /{page}/photo_stories.
  *  - Instagram: container (/{ig}/media) -> poll status_code until FINISHED
- *    -> /{ig}/media_publish. IMAGE, CAROUSEL (children) and REELS.
+ *    -> /{ig}/media_publish. IMAGE, CAROUSEL (children), REELS, STORIES.
  * Callers (./publisher.ts) only ever publish posts an admin approved.
  */
 export const GRAPH_VERSION = (process.env.META_GRAPH_VERSION || 'v23.0').trim();
@@ -92,7 +94,7 @@ export async function testMetaConnection(fetchImpl: Fetch = fetch): Promise<Meta
 
 export interface MetaPublishInput {
   caption: string;
-  mediaType: 'IMAGE' | 'CAROUSEL' | 'REEL' | 'VIDEO';
+  mediaType: 'IMAGE' | 'CAROUSEL' | 'REEL' | 'VIDEO' | 'STORY';
   imageUrls: string[];
   videoUrl?: string | null;
 }
@@ -102,10 +104,65 @@ export interface MetaPublishResult {
   permalink: string | null;
 }
 
-export async function publishFacebook(input: MetaPublishInput, fetchImpl: Fetch = fetch): Promise<MetaPublishResult> {
+export interface PollOptions {
+  pollMs?: number;
+  timeoutMs?: number;
+  sleep?: (ms: number) => Promise<void>;
+}
+
+const pollDefaults = (opts: PollOptions) => ({
+  pollMs: opts.pollMs ?? 5_000,
+  timeoutMs: opts.timeoutMs ?? 5 * 60_000,
+  sleep: opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms))),
+});
+
+/**
+ * Facebook Page Reel: start -> hosted upload (file_url header) -> wait for
+ * processing -> finish (publish). Returns null when the Page refuses the
+ * Reels start, so the caller can fall back to /videos.
+ */
+async function publishFacebookReel(input: MetaPublishInput, fetchImpl: Fetch, opts: PollOptions): Promise<string | null> {
+  const { pageId, token } = metaConfig();
+  let session: { video_id: string; upload_url?: string };
+  try {
+    session = await graph<{ video_id: string; upload_url?: string }>('POST', `/${pageId}/video_reels`, { upload_phase: 'start' }, fetchImpl);
+  } catch (err) {
+    console.warn('[social] Facebook video_reels start refused, falling back to /videos:', err instanceof Error ? err.message : err);
+    return null;
+  }
+  const upload = new URL(session.upload_url || `https://rupload.facebook.com/video-upload/${GRAPH_VERSION}/${session.video_id}`);
+  if (upload.protocol !== 'https:' || upload.hostname !== 'rupload.facebook.com') throw new MetaError('Unexpected Facebook upload host.');
+  const res = await fetchImpl(upload.toString(), { method: 'POST', headers: { Authorization: `OAuth ${token}`, file_url: input.videoUrl! } });
+  const body = (await res.json().catch(() => ({}))) as { success?: boolean };
+  if (!res.ok || !body.success) throw new MetaError(`Facebook Reel upload failed (HTTP ${res.status}).`);
+  const wait = pollDefaults(opts);
+  const started = Date.now();
+  for (;;) {
+    const s = await graph<{ status?: { video_status?: string; uploading_phase?: { status?: string }; processing_phase?: { status?: string } } }>('GET', `/${session.video_id}`, { fields: 'status' }, fetchImpl);
+    const st = s.status;
+    if (st?.video_status === 'error' || st?.processing_phase?.status === 'error') throw new MetaError('Facebook Reel processing failed.');
+    if (st?.video_status === 'ready' || st?.processing_phase?.status === 'complete') break;
+    if (Date.now() - started > wait.timeoutMs) throw new MetaError('Facebook Reel processing timed out.');
+    await wait.sleep(wait.pollMs);
+  }
+  const done = await graph<{ success?: boolean }>('POST', `/${pageId}/video_reels`, { upload_phase: 'finish', video_id: session.video_id, video_state: 'PUBLISHED', description: input.caption }, fetchImpl);
+  if (!done.success) throw new MetaError('Facebook did not confirm the Reel.');
+  return session.video_id;
+}
+
+export async function publishFacebook(input: MetaPublishInput, fetchImpl: Fetch = fetch, opts: PollOptions = {}): Promise<MetaPublishResult> {
   const { pageId } = metaConfig();
   let id: string;
-  if ((input.mediaType === 'VIDEO' || input.mediaType === 'REEL') && input.videoUrl) {
+  if (input.mediaType === 'STORY') {
+    if (!input.imageUrls[0]) throw new MetaError('Facebook stories are published from an image only.');
+    const photo = await graph<{ id: string }>('POST', `/${pageId}/photos`, { url: input.imageUrls[0], published: 'false' }, fetchImpl);
+    const story = await graph<{ post_id?: string; success?: boolean }>('POST', `/${pageId}/photo_stories`, { photo_id: photo.id }, fetchImpl);
+    if (!story.success && !story.post_id) throw new MetaError('Facebook did not confirm the story.');
+    // Stories expire after 24 h and have no permalink.
+    return { id: story.post_id ?? photo.id, permalink: null };
+  } else if (input.mediaType === 'REEL' && input.videoUrl) {
+    id = (await publishFacebookReel(input, fetchImpl, opts)) ?? (await graph<{ id: string }>('POST', `/${pageId}/videos`, { file_url: input.videoUrl, description: input.caption }, fetchImpl)).id;
+  } else if (input.mediaType === 'VIDEO' && input.videoUrl) {
     id = (await graph<{ id: string }>('POST', `/${pageId}/videos`, { file_url: input.videoUrl, description: input.caption }, fetchImpl)).id;
   } else if (input.imageUrls.length > 1) {
     const media: string[] = [];
@@ -135,12 +192,17 @@ async function waitFinished(containerId: string, fetchImpl: Fetch, opts: { pollM
 export async function publishInstagram(
   input: MetaPublishInput,
   fetchImpl: Fetch = fetch,
-  opts: { pollMs?: number; timeoutMs?: number; sleep?: (ms: number) => Promise<void> } = {}
+  opts: PollOptions = {}
 ): Promise<MetaPublishResult> {
   const { igUserId } = metaConfig();
-  const wait = { pollMs: opts.pollMs ?? 5_000, timeoutMs: opts.timeoutMs ?? 5 * 60_000, sleep: opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms))) };
+  const wait = pollDefaults(opts);
   let container: string;
-  if (input.mediaType === 'REEL' && input.videoUrl) {
+  if (input.mediaType === 'STORY') {
+    // Stories take no caption (and the API has no link sticker): video when the post has one, else the image.
+    const media: Record<string, string> = input.videoUrl ? { media_type: 'STORIES', video_url: input.videoUrl } : { media_type: 'STORIES', image_url: input.imageUrls[0] ?? '' };
+    if (!media.video_url && !media.image_url) throw new MetaError('Instagram story has no media.');
+    container = (await graph<{ id: string }>('POST', `/${igUserId}/media`, media, fetchImpl)).id;
+  } else if (input.mediaType === 'REEL' && input.videoUrl) {
     container = (await graph<{ id: string }>('POST', `/${igUserId}/media`, { media_type: 'REELS', video_url: input.videoUrl, caption: input.caption, share_to_feed: 'true' }, fetchImpl)).id;
   } else if (input.mediaType === 'CAROUSEL' && input.imageUrls.length > 1) {
     const children: string[] = [];

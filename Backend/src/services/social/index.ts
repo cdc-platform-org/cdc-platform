@@ -6,3 +6,5 @@
  */
 export { createPipelineDrafts, onPostApproved, onPostUnscheduled, runDuePosts, socialStatus, utmUrl } from './publisher';
 export { testMetaConnection, isMetaConfigured } from './meta';
+export { createFormatDrafts, regenerateVisuals, socialFormatsEnabled } from './formatDrafts';
+export { socialDedupeKey } from './dedupe';

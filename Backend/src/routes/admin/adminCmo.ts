@@ -8,6 +8,7 @@ import { performanceFeedback } from '../../services/cmo/analytics';
 import { isMetaConfigured } from '../../services/social/meta';
 import { pinterestBoard, PublishPayload } from '../../services/cmo/channels';
 import { Market } from '../../services/cmo/schedule';
+import { approveCampaign } from '../../services/cmo/approval';
 
 const router = Router();
 router.use(authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'));
@@ -42,21 +43,28 @@ router.post('/campaigns/:id/pause', async (req, res) => {
   const result = await prisma.cmoCampaign.updateMany({ where: { id: req.params.id }, data: { status: 'PAUSED' } });
   return res.status(result.count ? 200 : 404).json({ paused: !!result.count });
 });
+// Approves every DRAFT post of the campaign at once (each still a per-post approval record).
+router.post('/campaigns/:id/approve', async (req, res) => {
+  const campaign = await prisma.cmoCampaign.findUnique({ where: { id: req.params.id }, select: { id: true } });
+  if (!campaign) return res.status(404).json({ message: 'Campaign not found.' });
+  return res.json(await approveCampaign(campaign.id, req.user!.id));
+});
 router.post('/campaigns/:id/resume', async (req, res) => {
   const result = await prisma.cmoCampaign.updateMany({ where: { id: req.params.id, status: 'PAUSED' }, data: { status: 'READY' } });
   return res.status(result.count ? 200 : 409).json({ resumed: !!result.count });
 });
 router.post('/tasks/:id/retry', async (req, res) => {
-  const task = await prisma.cmoTask.findUnique({ where: { id: req.params.id }, include: { campaign: true } });
+  const task = await prisma.cmoTask.findUnique({ where: { id: req.params.id }, include: { campaign: true, marketingPost: { select: { status: true } } } });
   if (!task || !['SKIPPED', 'BLOCKED', 'FAILED'].includes(task.status)) return res.status(409).json({ message: 'Only a delivery known not to have published can be retried.' });
   let payload = task.payload;
   if (task.channel === 'PINTEREST') {
     const product = await prisma.digitalProduct.findUnique({ where: { id: task.campaign.productId } });
     payload = { ...(task.payload as unknown as PublishPayload), boardId: product ? pinterestBoard(product.category, task.campaign.market as Market) || null : null } as unknown as Prisma.JsonValue;
   }
-  const result = await prisma.cmoTask.updateMany({ where: { id: task.id, status: task.status }, data: { status: 'SCHEDULED', error: null,
+  // A retry never bypasses the per-post approval: without an APPROVED post the task waits for it.
+  const result = await prisma.cmoTask.updateMany({ where: { id: task.id, status: task.status }, data: { status: task.marketingPost?.status === 'APPROVED' ? 'SCHEDULED' : 'PENDING_APPROVAL', error: null,
     scheduledAt: new Date(), payload: payload as Prisma.InputJsonValue } });
-  return res.status(result.count ? 200 : 409).json({ scheduled: !!result.count });
+  return res.status(result.count ? 200 : 409).json({ scheduled: !!result.count, awaitingApproval: task.marketingPost?.status !== 'APPROVED' });
 });
 router.post('/tasks/:id/reconcile', async (req, res) => {
   const body = z.discriminatedUnion('outcome', [
@@ -67,6 +75,12 @@ router.post('/tasks/:id/reconcile', async (req, res) => {
   const result = await prisma.cmoTask.updateMany({ where: { id: req.params.id, status: 'UNKNOWN' }, data: body.data.outcome === 'published'
     ? { status: 'PUBLISHED', externalId: body.data.externalId, publishedAt: new Date(), error: null }
     : { status: 'FAILED', error: 'Operator verified that no remote post exists. May be retried.' } });
+  if (result.count && body.data.outcome === 'published') {
+    // Keep the mirrored planner post in step with the verified outcome.
+    const task = await prisma.cmoTask.findUnique({ where: { id: req.params.id }, select: { marketingPostId: true } });
+    if (task?.marketingPostId) await prisma.marketingPost.update({ where: { id: task.marketingPostId },
+      data: { status: 'PUBLISHED', publishStatus: 'PUBLISHED', publishedAt: new Date(), externalPostId: body.data.externalId, publishError: null } });
+  }
   return res.status(result.count ? 200 : 409).json({ reconciled: !!result.count });
 });
 router.get('/leads', async (req, res) => {

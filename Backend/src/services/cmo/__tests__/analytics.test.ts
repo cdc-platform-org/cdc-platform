@@ -13,7 +13,7 @@ it('distinguishes missing metrics from zero and shares a bucket for 48 hours', (
   expect(analyticsBucket(new Date(48 * 3600000))).not.toBe(analyticsBucket(new Date(0)));
 });
 it('isolates unsupported Meta metrics and never reports invented link clicks', async () => {
-  const f = jest.fn<typeof fetch>(async url => {
+  const f = jest.fn<ReturnType<typeof fetch>, Parameters<typeof fetch>>(async url => {
     const metric = new URL(String(url)).searchParams.get('metric');
     if (metric === 'saved') return response({ error: { code: 100 } }, 400);
     return response({ data: [{ values: [{ value: metric === 'reach' ? 50 : 8 }] }] });

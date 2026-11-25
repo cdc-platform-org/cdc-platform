@@ -11,16 +11,20 @@
  *   POST   /posts/:id/reject    { reason? }
  *   POST   /posts/:id/published
  *   POST   /posts/:id/unapprove
+ *   POST   /posts/:id/regenerate-visuals   new brand-kit visuals (draft/rejected only, 202)
  *   DELETE /posts/:id
  *   GET    /social/status       which platforms auto-publish, missing env, calendar share email
  *   POST   /social/test         Meta "Test connection" (page name, IG username, token expiry)
  * Approving a post schedules it: with the Meta env set it is published at
  * its time by services/social/ (scheduler in server.ts) and mirrored in
  * Google Calendar; without it the old copy-and-mark-published flow stays.
- * Nothing is published that an admin did not approve.
+ * Nothing is published that an admin did not approve. Posts mirrored from the
+ * Autonomous CMO (source CMO) are approved here too; their CMO campaign can
+ * also be approved as a whole via /api/admin/cmo/campaigns/:id/approve.
  */
 import { Router, Request, Response } from 'express';
 import { onPostApproved, onPostUnscheduled, socialStatus, testMetaConnection } from '../../services/social';
+import { regenerateVisuals } from '../../services/social/formatDrafts';
 import { z } from 'zod';
 import { prisma } from '../../lib/prisma';
 import { authenticate, requireAdminRole } from '../../middleware/auth';
@@ -41,9 +45,11 @@ const router = Router();
 router.use(authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'));
 
 type PostRow = Awaited<ReturnType<typeof prisma.marketingPost.findFirstOrThrow>>;
-const view = (p: PostRow & { product?: { id: string; title: string } | null }) => ({
+const view = (p: PostRow & { product?: { id: string; title: string } | null; cmoTask?: { campaignId: string } | null }) => ({
   ...p,
-  fullText: composeCaption(p.platform as 'FACEBOOK' | 'INSTAGRAM', p.caption, p.hashtags, p.productUrl),
+  campaignId: p.cmoTask?.campaignId ?? null,
+  // CMO captions already carry their link and tags; stories carry no caption at all.
+  fullText: p.source === 'CMO' || p.mediaType === 'STORY' ? p.caption : composeCaption(p.platform as 'FACEBOOK' | 'INSTAGRAM', p.caption, p.hashtags, p.productUrl),
 });
 
 function handle(res: Response, err: unknown) {
@@ -59,7 +65,7 @@ router.get('/overview', async (req: Request, res: Response) => {
   const week = q.data.week ? weekStartTbilisi(new Date(q.data.week)) : nextWeekStart();
   const posts = await prisma.marketingPost.findMany({
     where: { weekStart: week },
-    include: { product: { select: { id: true, title: true } } },
+    include: { product: { select: { id: true, title: true } }, cmoTask: { select: { campaignId: true } } },
     orderBy: { scheduledAt: 'asc' },
   });
   res.json({
@@ -156,6 +162,10 @@ router.post('/posts/:id/:action(approve|reject|published|unapprove)', async (req
   try {
     const post = await loadPost(req.params.id);
     if (!move.from.includes(post.status)) throw new PlannerError(`Cannot ${req.params.action} a ${post.status} post.`);
+    // An admin approves what they saw: never a post whose brand-kit visuals are missing or still rendering.
+    if (move.to === 'APPROVED' && post.visualsStatus && post.visualsStatus !== 'READY') {
+      throw new PlannerError(post.visualsStatus === 'PENDING' ? 'The visuals are still being generated.' : 'The visuals failed; regenerate them first.', 409);
+    }
     const now = new Date();
     const updated = await prisma.marketingPost.update({
       where: { id: post.id },
@@ -172,6 +182,20 @@ router.post('/posts/:id/:action(approve|reject|published|unapprove)', async (req
     else if (move.to === 'DRAFT' || move.to === 'REJECTED') await onPostUnscheduled(updated.id);
     const fresh = await loadPost(updated.id);
     res.json({ data: view(fresh), ...(calendarWarning ? { warning: calendarWarning } : {}) });
+  } catch (err) {
+    handle(res, err);
+  }
+});
+
+router.post('/posts/:id/regenerate-visuals', async (req: Request, res: Response) => {
+  try {
+    const post = await loadPost(req.params.id);
+    if (!['DRAFT', 'REJECTED'].includes(post.status)) throw new PlannerError('Only a draft or rejected post can get new visuals.');
+    if (!['CAROUSEL', 'REEL', 'STORY'].includes(post.mediaType) || post.source === 'CMO') throw new PlannerError('This post has no brand-kit visuals to regenerate.');
+    if (post.visualsStatus === 'PENDING') throw new PlannerError('The visuals are already being generated.', 409);
+    // A reel takes ~30-60 s: render in the background, the page polls the overview.
+    void regenerateVisuals(post.id).catch((err) => console.error('[social] regenerate visuals failed:', err instanceof Error ? err.message : err));
+    res.status(202).json({ data: view({ ...post, visualsStatus: 'PENDING', visualsError: null }) });
   } catch (err) {
     handle(res, err);
   }

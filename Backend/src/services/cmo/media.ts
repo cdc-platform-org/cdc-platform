@@ -4,6 +4,9 @@ import { createHash } from 'crypto';
 import { uploadToBunnyStorage } from '../integrations/bunnyStorage';
 import { renderPreviewVideo } from '../productAgent/video/render';
 import { outlinedText } from './typography';
+// Circular with brandKit/product (it uses storeMedia/downloadImage); only used at call time.
+import { buildCarouselSlides, renderReel, visualInput } from '../brandKit/product';
+import { renderSlide } from '../brandKit/templates';
 
 export const BRAND = { ink: '#17332F', paper: '#F5F2E9', accent: '#B99A66', name: 'CDC Studio' };
 export const xml = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]!));
@@ -43,8 +46,28 @@ export async function storeMedia(buffer: Buffer, extension: 'jpg' | 'mp4'): Prom
     folderName: 'cmo', filename: `${hash}.${extension}` });
 }
 
-export async function buildMarketingAssets(images: Buffer[], withVideo = true, locale: 'ka' | 'en' = 'en'): Promise<MarketingAssets> {
+type BrandProduct = Parameters<typeof visualInput>[0];
+
+/**
+ * With the product (campaigns.ts passes it) the assets come from the brand
+ * kit (services/brandKit/): 5-7 slide carousel incl. size guide and CTA,
+ * story with IG safe zones, pin, and a Reels-safe 1080x1920 MP4 with an AAC
+ * track and hook card. Without it, the original PR 88 slides are kept.
+ */
+export async function buildMarketingAssets(images: Buffer[], withVideo = true, locale: 'ka' | 'en' = 'en', product?: BrandProduct): Promise<MarketingAssets> {
   if (!images.length) throw new Error('At least one product image is required.');
+  if (product) {
+    const input = visualInput(product, locale);
+    const slides = await buildCarouselSlides(images, input, locale);
+    const carousel: string[] = [];
+    for (const slide of slides) carousel.push(await storeMedia(slide.buffer, 'jpg'));
+    const story = await storeMedia((await renderSlide('story', { title: input.title, images: [images[0]], shortUrl: input.shortUrl }, locale)).buffer, 'jpg');
+    const pin = await storeMedia((await renderSlide('pin', { title: input.title, images: [images[0]], shortUrl: input.shortUrl }, locale)).buffer, 'jpg');
+    // Day-4 "education" post = the size guide (or the detail slide), day-7 reminder = the CTA slide.
+    const assets: MarketingAssets = { carousel, story, pin, education: carousel[2], reminder: carousel[carousel.length - 1], locale };
+    if (withVideo) assets.reel = await storeMedia((await renderReel(product, locale, input.title, {}, images)).mp4, 'mp4');
+    return assets;
+  }
   const first = images[0];
   const ka = locale === 'ka';
   const slides = [
@@ -70,18 +93,23 @@ export async function buildMarketingAssets(images: Buffer[], withVideo = true, l
 
 /** Only fetch managed CDN images. Redirects and unbounded downloads are refused. */
 export async function downloadImage(url: string, fetchImpl: typeof fetch = fetch): Promise<Buffer> {
+  return downloadMedia(url, 'image', fetchImpl);
+}
+
+/** Same guard for images and (preview) videos on the configured public media host. */
+export async function downloadMedia(url: string, kind: 'image' | 'video', fetchImpl: typeof fetch = fetch): Promise<Buffer> {
   const parsed = new URL(url);
   const allowed = (process.env.CMO_MEDIA_HOSTS || process.env.BUNNY_CDN_URL || '').split(',')
     .filter(Boolean).map(s => new URL(s.includes('://') ? s.trim() : `https://${s.trim()}`).hostname);
   if (parsed.protocol !== 'https:' || !allowed.includes(parsed.hostname) || parsed.username || parsed.password || (parsed.port && parsed.port !== '443')) {
     throw new Error('Marketing source must be on a configured public media host.');
   }
-  const response = await fetchImpl(parsed, { redirect: 'error', signal: AbortSignal.timeout(30_000) });
-  if (!response.ok || !response.headers.get('content-type')?.startsWith('image/')) throw new Error('Product image download failed.');
-  const limit = 15 * 1024 * 1024;
-  if (Number(response.headers.get('content-length')) > limit) throw new Error('Product image too large.');
+  const response = await fetchImpl(parsed, { redirect: 'error', signal: AbortSignal.timeout(kind === 'video' ? 60_000 : 30_000) });
+  if (!response.ok || !response.headers.get('content-type')?.startsWith(`${kind}/`)) throw new Error(`Product ${kind} download failed.`);
+  const limit = (kind === 'video' ? 60 : 15) * 1024 * 1024;
+  if (Number(response.headers.get('content-length')) > limit) throw new Error(`Product ${kind} too large.`);
   const reader = response.body?.getReader();
-  if (!reader) throw new Error('Missing image body.');
+  if (!reader) throw new Error(`Missing ${kind} body.`);
   const chunks: Buffer[] = [];
   let length = 0;
   try {
@@ -89,7 +117,7 @@ export async function downloadImage(url: string, fetchImpl: typeof fetch = fetch
       const { done, value } = await reader.read();
       if (done) break;
       length += value.byteLength;
-      if (length > limit) throw new Error('Product image too large.');
+      if (length > limit) throw new Error(`Product ${kind} too large.`);
       chunks.push(Buffer.from(value));
     }
   } finally { await reader.cancel(); }

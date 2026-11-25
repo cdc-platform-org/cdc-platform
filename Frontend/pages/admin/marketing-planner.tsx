@@ -20,6 +20,8 @@ import {
   editPlannerPost,
   getPlannerOverview,
   movePlannerPost,
+  approveCmoCampaign,
+  regeneratePostVisuals,
   rewritePlannerPost,
   savePlannerSettings,
   startPlanning,
@@ -57,13 +59,14 @@ function MarketingPlannerAdmin() {
     load();
   }, [load]);
 
-  // Poll while the agent is writing the week so drafts appear by themselves.
+  // Poll while the agent is writing the week, or brand-kit visuals are rendering, so results appear by themselves.
   const busy = !!data?.status.busy;
+  const rendering = !!data?.posts.some((p) => p.visualsStatus === 'PENDING');
   useEffect(() => {
-    if (!busy) return;
+    if (!busy && !rendering) return;
     const t = setInterval(load, 5_000);
     return () => clearInterval(t);
-  }, [busy, load]);
+  }, [busy, rendering, load]);
 
   const act = async (id: string, fn: () => Promise<unknown>, fail: string) => {
     setActingId(id);
@@ -160,6 +163,8 @@ function MarketingPlannerAdmin() {
                   onRewrite={(id, fb) => act(id, () => rewritePlannerPost(id, fb), 'თავიდან დაწერა ვერ მოხერხდა.')}
                   onMove={(id, action, reason) => act(id, () => movePlannerPost(id, action, reason), 'მოქმედება ვერ შესრულდა.')}
                   onDelete={(id) => act(id, () => deletePlannerPost(id), 'წაშლა ვერ მოხერხდა.')}
+                  onRegenerate={(id) => act(id, () => regeneratePostVisuals(id), 'ვიზუალები ვერ განახლდა.')}
+                  onApproveCampaign={(campaignId) => act(p.id, () => approveCmoCampaign(campaignId), 'კამპანია ვერ დადასტურდა.')}
                 />
               ))}
             </div>

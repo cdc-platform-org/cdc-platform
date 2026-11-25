@@ -30,13 +30,13 @@ it('skips Pinterest cleanly without a token or board and makes no request', asyn
 });
 it('publishes a Pin with its board, direct shop link and image source', async () => {
   process.env.PINTEREST_ACCESS_TOKEN = 'pin-token';
-  const f = jest.fn(async () => response({ id: 'pin1' }));
+  const f = jest.fn(async (..._args: Parameters<typeof fetch>) => response({ id: 'pin1' }));
   expect(await publishPin({ ...payload, boardId: '123' }, f)).toEqual({ status: 'PUBLISHED', id: 'pin1' });
   expect(JSON.parse(String(f.mock.calls[0]?.[1]?.body))).toMatchObject({ board_id: '123', link: payload.link,
     media_source: { source_type: 'image_url', url: payload.images[0] } });
 });
 it('uses Instagram STORIES container, polls and publishes it', async () => {
-  const f = jest.fn<typeof fetch>()
+  const f = jest.fn<ReturnType<typeof fetch>, Parameters<typeof fetch>>()
     .mockResolvedValueOnce(response({ id: 'container1' }))
     .mockResolvedValueOnce(response({ status_code: 'FINISHED' }))
     .mockResolvedValueOnce(response({ id: 'story1' }));
@@ -46,7 +46,7 @@ it('uses Instagram STORIES container, polls and publishes it', async () => {
 });
 it('builds five child containers before the Instagram carousel', async () => {
   let index = 0;
-  const f = jest.fn<typeof fetch>(async (url, init) => {
+  const f = jest.fn<ReturnType<typeof fetch>, Parameters<typeof fetch>>(async (url, init) => {
     if (init?.method === 'GET') return response({ status_code: 'FINISHED' });
     if (String(url).endsWith('/media_publish')) return response({ id: 'post1' });
     return response({ id: `container${++index}` });
@@ -57,7 +57,7 @@ it('builds five child containers before the Instagram carousel', async () => {
   expect(bodies.find(b => b.media_type === 'CAROUSEL').children).toBe('container1,container2,container3,container4,container5');
 });
 it('publishes Facebook Reels using start, CDN upload, processing and finish', async () => {
-  const f = jest.fn<typeof fetch>()
+  const f = jest.fn<ReturnType<typeof fetch>, Parameters<typeof fetch>>()
     .mockResolvedValueOnce(response({ video_id: 'video1', upload_url: 'https://rupload.facebook.com/video-upload/video1' }))
     .mockResolvedValueOnce(response({ success: true }))
     .mockResolvedValueOnce(response({ status: { video_status: 'ready' } }))
@@ -69,12 +69,12 @@ it('publishes Facebook Reels using start, CDN upload, processing and finish', as
   expect(f.mock.calls.some(([url]) => String(url).includes('/videos'))).toBe(false);
 });
 it('refuses an untrusted upload host before exposing the Page token', async () => {
-  const f = jest.fn<typeof fetch>().mockResolvedValueOnce(response({ video_id: 'v1', upload_url: 'https://evil.test/upload' }));
+  const f = jest.fn<ReturnType<typeof fetch>, Parameters<typeof fetch>>().mockResolvedValueOnce(response({ video_id: 'v1', upload_url: 'https://evil.test/upload' }));
   await expect(publishContent('FACEBOOK', 'REEL', payload, { fetchImpl: f })).rejects.toThrow('Unexpected Meta upload host');
   expect(f).toHaveBeenCalledTimes(1);
 });
 it('does not publish Instagram media when processing fails', async () => {
-  const f = jest.fn<typeof fetch>().mockResolvedValueOnce(response({ id: 'c1' })).mockResolvedValueOnce(response({ status_code: 'ERROR' }));
+  const f = jest.fn<ReturnType<typeof fetch>, Parameters<typeof fetch>>().mockResolvedValueOnce(response({ id: 'c1' })).mockResolvedValueOnce(response({ status_code: 'ERROR' }));
   await expect(publishContent('INSTAGRAM', 'REEL', payload, { fetchImpl: f })).rejects.toThrow('ERROR');
   expect(f).toHaveBeenCalledTimes(2);
 });
