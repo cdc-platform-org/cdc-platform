@@ -2,7 +2,17 @@
 // Backend: Backend/src/routes/admin/adminMarketingPlanner.ts.
 import apiClient from './apiClient';
 
-export type PlannerPlatform = 'FACEBOOK' | 'INSTAGRAM';
+export type PlannerPlatform = 'FACEBOOK' | 'INSTAGRAM' | 'PINTEREST';
+export type PlannerMediaType = 'IMAGE' | 'CAROUSEL' | 'REEL' | 'VIDEO' | 'STORY' | 'PIN';
+
+// One rendered brand-kit asset (Backend services/brandKit/product.ts MediaItem).
+export interface PlannerMediaItem {
+  type: 'image' | 'video';
+  url: string;
+  width: number;
+  height: number;
+  durationSeconds?: number;
+}
 export type PlannerPostStatus = 'DRAFT' | 'APPROVED' | 'REJECTED' | 'PUBLISHED';
 
 export interface PlannerSettings {
@@ -33,13 +43,22 @@ export interface PlannerPost {
   // caption + link (FB) / "link in bio" (IG) + hashtags — what gets pasted into Meta.
   fullText: string;
   // Auto-publishing (Backend services/social/).
-  source?: 'PLANNER' | 'PIPELINE';
-  mediaType?: 'IMAGE' | 'CAROUSEL' | 'REEL' | 'VIDEO';
+  // CMO = mirrored Autonomous CMO task (Backend services/cmo/campaigns.ts).
+  source?: 'PLANNER' | 'PIPELINE' | 'CMO';
+  mediaType?: PlannerMediaType;
   mediaUrls?: string[];
   videoUrl?: string | null;
   publishStatus?: 'SCHEDULED' | 'PUBLISHING' | 'PUBLISHED' | 'FAILED' | null;
   publishError?: string | null;
   permalink?: string | null;
+  // Formats + brand kit (Backend services/social/formatDrafts.ts).
+  locale?: 'ka' | 'en';
+  hookText?: string | null;
+  mediaItems?: PlannerMediaItem[] | null;
+  visualsStatus?: 'PENDING' | 'READY' | 'FAILED' | null;
+  visualsError?: string | null;
+  // CMO campaign this post belongs to (approve the whole campaign at once).
+  campaignId?: string | null;
   // Set by approve when the calendar mirror could not be written.
   warning?: string;
 }
@@ -105,6 +124,17 @@ export async function rewritePlannerPost(id: string, feedback?: string): Promise
 export async function movePlannerPost(id: string, action: 'approve' | 'reject' | 'published' | 'unapprove', reason?: string): Promise<PlannerPost> {
   const { data } = await apiClient.post(`${BASE}/posts/${id}/${action}`, reason ? { reason } : {});
   return data.warning ? { ...data.data, warning: data.warning } : data.data;
+}
+
+export async function regeneratePostVisuals(id: string): Promise<PlannerPost> {
+  const { data } = await apiClient.post(`${BASE}/posts/${id}/regenerate-visuals`);
+  return data.data;
+}
+
+/** Approves every draft post of an Autonomous CMO campaign (Backend routes/admin/adminCmo.ts). */
+export async function approveCmoCampaign(campaignId: string): Promise<{ approved: number; skipped: string[] }> {
+  const { data } = await apiClient.post(`/admin/cmo/campaigns/${campaignId}/approve`);
+  return data;
 }
 
 export async function deletePlannerPost(id: string): Promise<void> {

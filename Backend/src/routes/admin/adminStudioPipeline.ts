@@ -14,7 +14,11 @@
  *   POST /etsy/connect     -> { url } of etsy.com/oauth/connect (PKCE); the browser goes there
  *   POST /etsy/disconnect  forget the stored tokens
  *   PUT  /etsy/settings    { autoPublishOnApprove }
- *   POST /etsy/publish     { productId } -> create/update the Etsy DRAFT listing in the background (202)
+ *   POST /etsy/publish     { productId, rebuildEnAssets? } -> create/update the Etsy DRAFT listing in the background (202)
+ *   PUT  /etsy/settings    also { alwaysUsePortal }: deliver every bundle through the download portal
+ *   GET  /etsy/portal/:productId              portal page of a product (link, unlock toggle)
+ *   POST /etsy/portal/:pageId/regenerate      new portal link (re-upload the Etsy draft afterwards)
+ *   PUT  /etsy/portal/:pageId                 { requireOrderUnlock }
  *
  * Auth: admin session (SUPER_ADMIN / MANAGER) or the owner's CLI token —
  * middleware/studioCliAuth.ts. Logic: services/studioPipeline/.
@@ -31,6 +35,8 @@ import { isAzureImageConfigured } from '../../services/ai/azureImageService';
 import { getGatewayStats } from '../../services/aiGateway';
 import { getDayRow, getLatestBrief, runDailyTrends, utcDay } from '../../services/trendIntel';
 import { disconnectEtsy, enqueueEtsyPublish, getEtsyConnection, startEtsyConnect } from '../../services/etsy';
+import { portalUrl, regenerateStudioToken } from '../../services/etsy/portal';
+import { openSecret } from '../../utils/secretBox';
 import { cancelJob, createJob, isJobActive, parseCommand, pipelinePlanSchema, PipelinePlan } from '../../services/studioPipeline';
 import { estimatePlan } from '../../services/studioPipeline/estimate';
 import { composeCommandFromTrend } from '../../services/studioPipeline/compose';
@@ -182,23 +188,43 @@ router.post('/etsy/disconnect', async (_req: Request, res: Response) => {
 });
 
 router.put('/etsy/settings', async (req: Request, res: Response) => {
-  const parsed = z.object({ autoPublishOnApprove: z.boolean() }).safeParse(req.body);
+  const parsed = z.object({ autoPublishOnApprove: z.boolean().optional(), alwaysUsePortal: z.boolean().optional() }).safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
-  const updated = await prisma.etsyConnection.updateMany({ data: { autoPublishOnApprove: parsed.data.autoPublishOnApprove } });
+  const updated = await prisma.etsyConnection.updateMany({ data: parsed.data });
   if (!updated.count) return res.status(409).json({ message: 'Connect the Etsy shop first.' });
   res.json({ data: await getEtsyConnection() });
 });
 
 router.post('/etsy/publish', async (req: Request, res: Response) => {
-  const parsed = z.object({ productId: z.string().uuid() }).safeParse(req.body);
+  const parsed = z.object({ productId: z.string().uuid(), rebuildEnAssets: z.boolean().optional() }).safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
   const [conn, product] = await Promise.all([prisma.etsyConnection.findFirst({ select: { id: true } }), prisma.digitalProduct.findUnique({ where: { id: parsed.data.productId }, select: { id: true } })]);
   if (!conn) return res.status(409).json({ message: 'Connect the Etsy shop first.' });
   if (!product) return res.status(404).json({ message: 'Product not found.' });
   // Downloads + uploads take a minute or two: runs in the background; the
   // pipeline item's Etsy step shows RUNNING / DONE (with the editor link) / FAILED.
-  void enqueueEtsyPublish(product.id);
+  void enqueueEtsyPublish(product.id, { rebuildEnAssets: parsed.data.rebuildEnAssets });
   res.status(202).json({ data: { productId: product.id, status: 'RUNNING' } });
+});
+
+router.get('/etsy/portal/:productId', async (req: Request, res: Response) => {
+  const page = await prisma.etsyAccessPage.findFirst({ where: { kind: 'STUDIO', studioProductId: req.params.productId } });
+  if (!page) return res.json({ data: null });
+  res.json({ data: { pageId: page.id, url: page.studioTokenEnc ? portalUrl(openSecret(page.studioTokenEnc)) : null, requireOrderUnlock: page.requireOrderUnlock, isActive: page.isActive } });
+});
+
+router.post('/etsy/portal/:pageId/regenerate', async (req: Request, res: Response) => {
+  const page = await prisma.etsyAccessPage.findFirst({ where: { id: req.params.pageId, kind: 'STUDIO' } });
+  if (!page) return res.status(404).json({ message: 'Portal page not found.' });
+  res.json({ data: await regenerateStudioToken(page.id) });
+});
+
+router.put('/etsy/portal/:pageId', async (req: Request, res: Response) => {
+  const parsed = z.object({ requireOrderUnlock: z.boolean() }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  const r = await prisma.etsyAccessPage.updateMany({ where: { id: req.params.pageId, kind: 'STUDIO' }, data: parsed.data });
+  if (!r.count) return res.status(404).json({ message: 'Portal page not found.' });
+  res.json({ data: { pageId: req.params.pageId, ...parsed.data } });
 });
 
 export default router;

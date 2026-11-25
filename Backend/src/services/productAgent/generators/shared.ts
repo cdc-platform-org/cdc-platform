@@ -14,6 +14,7 @@ import { CdcTemplate, ImageElement, ShapeElement, TemplateElement, TemplateFont,
 import { renderTemplatePdf } from '../template/renderPdf';
 import { renderPdfPages } from '../files';
 import { flatLayMockup } from '../mockups';
+import { finishEtsyAssets, EtsyDraftAssets } from '../formats/etsyAssets';
 import { uploadImage } from '../../integrations/imageStorage';
 import { parseTemplateOrThrow } from '../../designs/designService';
 import type { DesignTemplate } from '../../../schemas/designTemplateSchemas';
@@ -124,7 +125,7 @@ export async function buildDocumentProduct(
   specs: DocumentFileSpec[],
   assets: Map<string, Buffer>,
   opts: { editable: boolean }
-): Promise<{ files: DraftFile[]; cover: Buffer; gallery: Buffer[]; pageCounts: number[]; editorTemplate?: DesignTemplate }> {
+): Promise<{ files: DraftFile[]; cover: Buffer; gallery: Buffer[]; pageCounts: number[]; editorTemplate?: DesignTemplate; etsy?: EtsyDraftAssets }> {
   const resolve = async (src: string) => {
     if (src.startsWith('asset:')) {
       const b = assets.get(src.slice(6));
@@ -154,7 +155,33 @@ export async function buildDocumentProduct(
   const cover = await flatLayMockup(ctx.cost, coverPages);
   const gallery: Buffer[] = [];
   for (const page of renders.flat().slice(0, 4)) gallery.push(await flatLayMockup(ctx.cost, [page]));
-  return { files, cover, gallery, pageCounts: specs.map((s) => s.template.pages.length), editorTemplate };
+  // English edition for Etsy: only the English (locale "en") documents, with
+  // mockups made from their own pages. No English version = no Etsy assets
+  // (the Etsy publisher then refuses with a clear message).
+  let etsy: EtsyDraftAssets | undefined;
+  const enIdx = specs.map((sp, i) => (sp.template.locale === 'en' ? i : -1)).filter((i) => i >= 0);
+  if (enIdx.length) {
+    const enRenders = enIdx.map((i) => renders[i]);
+    const enFirst = enRenders.flatMap((r) => r.slice(0, 1));
+    const mockups = [
+      await flatLayMockup(ctx.cost, (enRenders[0].length >= 3 ? enRenders[0].slice(0, 3) : enFirst.slice(0, 3))),
+      ...(await Promise.all(enRenders.flat().slice(0, 3).map((p) => flatLayMockup(ctx.cost, [p])))),
+    ];
+    const first = specs[enIdx[0]].template;
+    etsy = await finishEtsyAssets({
+      title: first.title.replace(/\s+—.*$/, '').slice(0, 120),
+      mockups,
+      badge: 'Printable PDF • Editable Template • Instant Download',
+      sizes: enIdx.map((i) => `${specs[i].fileBase.replace(/-/g, ' ')}: ${specs[i].template.page.widthMm} × ${specs[i].template.page.heightMm} mm`),
+      sizeRows: enIdx.map((i) => ({
+        format: `${specs[i].fileBase.split('-').slice(-2).join(' ')} PDF`,
+        dimensions: `${specs[i].template.page.widthMm} × ${specs[i].template.page.heightMm} mm · ${specs[i].template.pages.length} page(s) · vector text`,
+        usage: 'Print at 100% on 120–250 gsm paper or card; or edit online in the CDC design editor.',
+      })),
+      files: enIdx.map((i) => ({ ...files[i], meta: { format: 'PDF' } })),
+    });
+  }
+  return { files, cover, gallery, pageCounts: specs.map((s) => s.template.pages.length), editorTemplate, etsy };
 }
 
 export function newTemplate(title: string, locale: 'ka' | 'en', widthMm: number, heightMm: number, fonts: TemplateFont[] = ['FiraGO']): CdcTemplate {

@@ -47,6 +47,7 @@ import directOfferRoutes from './routes/directOffers';
 import messageRoutes from './routes/messages';
 import chatRequestRoutes from './routes/chatRequests';
 import cronRoutes from './routes/cron';
+import { registerCmo } from './services/cmo/runtime';
 import billingRoutes from './routes/billing';
 import paymentRoutes from './routes/payments';
 import stripePaymentRoutes from './routes/stripePayments';
@@ -109,6 +110,7 @@ import designRoutes from './routes/designs';
 import adminProductAgentRoutes from './routes/admin/adminProductAgent';
 import adminStudioPipelineRoutes from './routes/admin/adminStudioPipeline';
 import etsyOAuthCallbackRoutes from './routes/etsyOAuthCallback';
+import studioDownloadRoutes from './routes/studioDownload';
 import adminOpportunitiesRoutes from './routes/admin/adminOpportunities';
 import adminMarketingRoutes from './routes/admin/adminMarketing';
 import adminMarketingPlannerRoutes from './routes/admin/adminMarketingPlanner';
@@ -287,10 +289,11 @@ app.use(
 // default 100 KB JSON limit — a multi-page planner is a few hundred KB. The
 // services cap them at MAX_DESIGN_JSON_BYTES; this parser runs first so the
 // global one below skips already-parsed bodies.
-app.use(['/api/designs', '/api/admin/product-templates'], express.json({ limit: '2mb' }));
+app.use(['/api/designs', '/api/admin/product-templates', '/api/live-classroom'], express.json({ limit: '2mb' }));
 // Personal Mentor: teachers may paste whole transcripts / articles as material.
 app.use('/api/course-mentor/courses', express.json({ limit: '3mb' }));
 app.use(express.json({ verify: (req, _res, buf) => { (req as express.Request).rawBody = buf; } }));
+registerCmo(app);
 app.use('/uploads', express.static(path.join(__dirname, '..', 'public', 'uploads')));
 
 app.use('/api/auth', authRoutes);
@@ -392,6 +395,7 @@ app.use('/api/designs', designRoutes);
 app.use('/api/admin/product-agent', adminProductAgentRoutes);
 app.use('/api/admin/studio-pipeline', adminStudioPipelineRoutes);
 app.use('/api/integrations/etsy', etsyOAuthCallbackRoutes);
+app.use('/api/studio-download', studioDownloadRoutes);
 app.use('/api/admin/opportunities', adminOpportunitiesRoutes);
 app.use('/api/admin/marketing', adminMarketingRoutes);
 app.use('/api/admin/marketing-planner', adminMarketingPlannerRoutes);

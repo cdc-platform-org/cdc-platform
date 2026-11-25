@@ -111,5 +111,6 @@ ${themeNotes(ctx.theme)}`,
     gallery: built.gallery,
     files: built.files,
     editorTemplate: built.editorTemplate,
+    etsy: built.etsy,
   };
 };

@@ -46,4 +46,14 @@ export const KA_STUDIO_FORMATS: Record<string, string> = {
   "Compose task": "დავალების შედგენა",
   "How many products": "რამდენი პროდუქტი",
   "Could not compose the task.": "დავალება ვერ შედგა.",
+  // Etsy English assets + portal (JobDetail, EtsyConnectCard)
+  "Rebuild English Etsy draft": "Etsy draft-ის განახლება",
+  "Rebuilds the English-only Etsy images/files, then re-uploads the draft": "თავიდან აწყობს მხოლოდ ინგლისურ Etsy სურათებს/ფაილებს და ხელახლა ტვირთავს Draft-ს",
+  "Download portal": "ჩამოტვირთვის პორტალი",
+  "Open portal": "პორტალის გახსნა",
+  "Require Etsy order number": "Etsy შეკვეთის ნომრის მოთხოვნა",
+  "Make a new portal link? The old link stops working; re-upload the Etsy draft afterwards.": "შევქმნათ პორტალის ახალი ბმული? ძველი აღარ იმუშავებს; შემდეგ Etsy Draft ხელახლა ატვირთე.",
+  "New link": "ახალი ბმული",
+  "No portal yet": "პორტალი ჯერ არ არის",
+  "Always deliver files through the download portal (access PDF on Etsy)": "ფაილები ყოველთვის ჩამოტვირთვის პორტალით მიეწოდოს (Etsy-ზე წვდომის PDF)",
 };

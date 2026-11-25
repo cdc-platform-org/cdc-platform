@@ -6,7 +6,7 @@ import crypto from 'crypto';
 import { pkcePair, startEtsyConnect, completeEtsyConnect, getEtsyAccessToken } from '../oauth';
 import { etsyRequest } from '../client';
 import { packFilesForEtsy, ETSY_MAX_FILE_BYTES } from '../files';
-import { etsyTags, sanitizeEtsyTitle, sanitizeEtsyTag, priceForShop, __resetTaxonomyCache } from '../listing';
+import { etsyTags, sanitizeEtsyTitle, sanitizeEtsyTag, priceForShop, etsyPriceUsd, __resetTaxonomyCache } from '../listing';
 import { publishProductToEtsy } from '../publisher';
 import { ApiLimiter } from '../../trendIntel/limiter';
 import { sealSecret, __resetSecretBoxKey } from '../../../utils/secretBox';
@@ -34,6 +34,10 @@ jest.mock('../../../lib/prisma', () => ({
       findUnique: jest.fn(async ({ where }: any) => db.products.find((p) => p.id === where.id) ?? null),
       update: jest.fn(async ({ where, data }: any) => Object.assign(db.products.find((p) => p.id === where.id)!, data)),
     },
+    etsyAccessPage: {
+      findFirst: jest.fn(async () => null),
+      create: jest.fn(async ({ data }: any) => ({ id: 'page1', ...data })),
+    },
     pipelineItem: {
       findMany: jest.fn(async ({ where }: any) => db.items.filter((i) => i.productId === where.productId)),
       findFirst: jest.fn(async ({ where }: any) => db.items.find((i) => i.productId === where.productId) ?? null),
@@ -42,6 +46,8 @@ jest.mock('../../../lib/prisma', () => ({
   },
 }));
 jest.mock('../../productAgent/ai', () => ({ ...jest.requireActual('../../productAgent/ai'), writeJson: jest.fn() }));
+// pdf-parse's worker cannot start under jest; test PDFs are fake bytes with no text.
+jest.mock('pdf-parse', () => ({ PDFParse: class { async getText() { return { text: '' }; } async destroy() {} } }));
 jest.mock('../../marketplace/productFileDelivery', () => ({ resolveProductFileDeliveryUrl: jest.fn(async (u: string) => `https://blob.test/${u.replace('cdcblob://', '')}`) }));
 
 const fastLimiter = () => new ApiLimiter('t', 1000, 1000, Date.now, async () => undefined);
@@ -65,7 +71,7 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks());
 
 const connect = (expiresInMs = 3_600_000) => {
-  db.conn = { id: 'c1', etsyUserId: '1', shopId: '555', shopName: 'CDCStudio', currencyCode: 'USD', accessTokenEnc: sealSecret('1.access-old'), refreshTokenEnc: sealSecret('1.refresh-old'), expiresAt: new Date(Date.now() + expiresInMs), scopes: 'x', autoPublishOnApprove: false };
+  db.conn = { id: 'c1', etsyUserId: '1', shopId: '555', shopName: 'CDCStudio', currencyCode: 'USD', accessTokenEnc: sealSecret('1.access-old'), refreshTokenEnc: sealSecret('1.refresh-old'), expiresAt: new Date(Date.now() + expiresInMs), scopes: 'x', autoPublishOnApprove: false, alwaysUsePortal: false };
 };
 
 describe('OAuth PKCE', () => {
@@ -182,10 +188,17 @@ describe('files, tags, title, price', () => {
     expect(t).not.toMatch(/🎨/);
   });
 
-  it('converts GEL to the shop currency', () => {
-    expect(priceForShop(1500, 'USD')).toEqual({ amount: 5.55, currency: 'USD' });
-    expect(priceForShop(1500, 'EUR').currency).toBe('EUR');
-    expect(priceForShop(10, 'USD').amount).toBe(0.2);
+  it('prices in USD from the trend range or a category default, never below $2.99', () => {
+    // The old bug: 1 ₾ -> $0.37, 9 ₾ -> $3.33.
+    expect(etsyPriceUsd({ category: 'STICKER_SHEET', priceTetri: 100 })).toBe(3.99);
+    expect(etsyPriceUsd({ category: 'TOTE_PNG', priceTetri: 100 })).toBe(3.99);
+    expect(etsyPriceUsd({ category: 'TSHIRT_PNG', priceTetri: 900 })).toBe(3.99);
+    expect(etsyPriceUsd({ category: 'PRINTS', priceTetri: 1500 })).toBe(7.99);
+    expect(etsyPriceUsd({ category: 'COLORING_BOOK', priceTetri: 100, trendUsd: { min: 6, max: 12 } })).toBe(8.99);
+    expect(etsyPriceUsd({ category: 'X', priceTetri: 0, trendUsd: { min: 0.5, max: 1 } })).toBe(2.99);
+    expect(priceForShop(7.99, 'USD')).toEqual({ amount: 7.99, currency: 'USD' });
+    expect(priceForShop(3.99, 'EUR')).toEqual({ amount: 3.99, currency: 'EUR' });
+    expect(priceForShop(2.99, 'EUR').amount).toBeGreaterThanOrEqual(2.75);
   });
 });
 
@@ -209,17 +222,27 @@ describe('publishProductToEtsy', () => {
   beforeEach(() => {
     connect();
     jest.mocked(writeJson).mockResolvedValue({ title: 'Cozy Winter Wall Art Set of 3 Printable', description: 'A cozy set of three winter prints for your home. Digital download with five ratios.', tags: ['winter print', 'cozy decor'] });
-    db.products.push({ id: 'p1', title: 'ზამთარი', titleEn: 'Cozy Winter Set', description: 'd', descriptionEn: 'd en', category: 'wall-art', price: 1500, imageUrl: 'https://cdn.test/cover.jpg', previewImages: ['https://cdn.test/1.jpg', 'https://cdn.test/2.jpg'], previewVideoUrl: null, previewVideoPortraitUrl: 'https://cdn.test/v.mp4', fileUrl: 'cdcblob://product-file-1', fileName: 'set.pdf', additionalFiles: [], etsyListingId: null });
+    db.products.push({
+      id: 'p1', title: 'ზამთარი', titleEn: 'Cozy Winter Set', description: 'd', descriptionEn: 'd en', category: 'wall-art', price: 1500,
+      imageUrl: 'https://cdn.test/cover-ka.jpg', previewImages: ['https://cdn.test/1.jpg'], previewVideoUrl: null, previewVideoPortraitUrl: 'https://cdn.test/v-ka.mp4',
+      fileUrl: 'cdcblob://product-file-1', fileName: 'set.pdf', additionalFiles: [], etsyListingId: null,
+      // English-only Etsy set (formats/etsyAssets.ts) — the only thing that may be uploaded.
+      etsyAssets: { locale: 'en', images: ['https://cdn.test/en-cover.jpg', 'https://cdn.test/en-2.jpg', 'https://cdn.test/en-3.jpg'], files: [{ url: 'cdcblob://product-file-en', name: 'cozy-winter_2x3.png', bytes: 3 }], texts: ['Cozy Winter Set'], videoUrl: 'https://cdn.test/v-en.mp4' },
+    });
     db.items.push({ id: 'i1', productId: 'p1', category: 'PRINTS', steps: {}, etsyStatus: 'NOT_ENABLED', job: { plan: { trend: { tags: ['wabi sabi art'] } } } });
   });
 
   it('creates a DRAFT download listing, uploads images (cover first), video and files, and marks the item DONE', async () => {
     const { fetchImpl, calls } = etsyFake();
-    const r = await publishProductToEtsy('p1', { fetchImpl: fetchImpl as never });
+    const r = await publishProductToEtsy('p1', { fetchImpl: fetchImpl as never, skipVision: true });
     expect(r).toMatchObject({ listingId: '900', images: 3, video: 'uploaded', files: 1, editUrl: 'https://www.etsy.com/your/shops/me/listing-editor/edit/900' });
     const create = fetchImpl.mock.calls.find((c) => (c[1] as RequestInit)?.method === 'POST' && String(c[0]).endsWith('/shops/555/listings'))!;
     const body = JSON.parse(String((create[1] as RequestInit).body));
-    expect(body).toMatchObject({ type: 'download', who_made: 'i_did', is_supply: false, taxonomy_id: 2078, price: 5.55 });
+    expect(body).toMatchObject({ type: 'download', who_made: 'i_did', is_supply: false, taxonomy_id: 2078, price: 7.99 });
+    // Only the English assets were downloaded (never the Georgian store cover/video).
+    const downloaded = fetchImpl.mock.calls.map((c) => String(c[0])).filter((u) => u.startsWith('https://cdn.test'));
+    expect(downloaded.some((u) => u.includes('-ka'))).toBe(false);
+    expect(downloaded).toContain('https://cdn.test/v-en.mp4');
     expect(body.tags[0]).toBe('wabi sabi art'); // trend tags first
     expect(body.description).toMatch(/AI image tools/);
     expect(body).not.toHaveProperty('state'); // never activated
@@ -231,12 +254,26 @@ describe('publishProductToEtsy', () => {
 
   it('is idempotent: a second run updates the same draft instead of creating another', async () => {
     const { fetchImpl, calls } = etsyFake();
-    await publishProductToEtsy('p1', { fetchImpl: fetchImpl as never });
-    await publishProductToEtsy('p1', { fetchImpl: fetchImpl as never });
+    await publishProductToEtsy('p1', { fetchImpl: fetchImpl as never, skipVision: true });
+    await publishProductToEtsy('p1', { fetchImpl: fetchImpl as never, skipVision: true });
     expect(calls.filter((c) => c.method === 'POST' && c.path === '/shops/555/listings')).toHaveLength(1);
     expect(calls.filter((c) => c.method === 'PATCH' && c.path === '/shops/555/listings/900')).toHaveLength(1);
     // Old files are deleted before the new upload; images overwrite by rank.
     expect(calls.some((c) => c.method === 'DELETE' && c.path === '/shops/555/listings/900/files/1')).toBe(true);
+  });
+
+  it('default "always portal": the only digital files are the access PDF + the English size guide', async () => {
+    db.conn!.alwaysUsePortal = true;
+    db.products[0].etsyAssets.files.push({ url: 'cdcblob://product-file-guide', name: 'Printing-and-Size-Guide.pdf', bytes: 3 });
+    const { fetchImpl } = etsyFake();
+    const uploaded: string[] = [];
+    const spy = jest.fn(async (u: string, init?: RequestInit) => {
+      if (String(u).endsWith('/files') && init?.method === 'POST') uploaded.push(String((init.body as FormData).get('name')));
+      return fetchImpl(u, init);
+    });
+    const r = await publishProductToEtsy('p1', { fetchImpl: spy as never, skipVision: true });
+    expect(uploaded).toEqual(['CDC_Studio_Download_Access.pdf', 'Printing-and-Size-Guide.pdf']);
+    expect(r.portalUrl).toMatch(/\/en\/studio-download\/[A-Za-z0-9_-]{43}$/);
   });
 
   it('marks the item FAILED with the reason when Etsy rejects the listing', async () => {
@@ -245,7 +282,7 @@ describe('publishProductToEtsy', () => {
       if ((init?.method ?? 'GET') === 'POST') return res(400, { error: 'Invalid taxonomy' });
       return res(200, {});
     });
-    await expect(publishProductToEtsy('p1', { fetchImpl: fetchImpl as never })).rejects.toThrow(/Invalid taxonomy/);
+    await expect(publishProductToEtsy('p1', { fetchImpl: fetchImpl as never, skipVision: true })).rejects.toThrow(/Invalid taxonomy/);
     expect(db.items[0].etsyStatus).toBe('FAILED');
     expect(db.products[0].etsyError).toMatch(/Invalid taxonomy/);
   });

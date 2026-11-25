@@ -13,6 +13,7 @@ const db: { posts: Row[]; products: Row[]; items: Row[] } = { posts: [], product
 const match = (row: Row, where: Row = {}): boolean =>
   Object.entries(where).every(([k, c]) => {
     if (k === 'OR') return (c as Row[]).some((w) => match(row, w));
+    if (k === 'AND') return (c as Row[]).every((w) => match(row, w));
     if (c && typeof c === 'object' && !(c instanceof Date)) {
       if ('in' in c) return c.in.includes(row[k]);
       if ('not' in c) return row[k] !== c.not;
@@ -175,7 +176,7 @@ describe('Google Calendar', () => {
 });
 
 describe('approval gate + scheduler', () => {
-  const base = (over: Row) => ({ platform: 'FACEBOOK', status: 'DRAFT', publishStatus: null, scheduledAt: new Date('2026-12-01T15:00:00Z'), caption: 'c', hashtags: [], productUrl: 'https://cdc/store/p1', imageUrl: 'https://cdn/c.jpg', mediaType: 'IMAGE', mediaUrls: ['https://cdn/c.jpg'], videoUrl: null, pipelineItemId: null, publishAttempts: 0, nextAttemptAt: null, ...over });
+  const base = (over: Row) => ({ platform: 'FACEBOOK', status: 'DRAFT', publishStatus: null, scheduledAt: new Date('2026-12-01T15:00:00Z'), caption: 'c', hashtags: [], productUrl: 'https://cdc/store/p1', imageUrl: 'https://cdn/c.jpg', mediaType: 'IMAGE', mediaUrls: ['https://cdn/c.jpg'], videoUrl: null, pipelineItemId: null, publishAttempts: 0, nextAttemptAt: null, source: 'PLANNER', visualsStatus: null, ...over });
   const fb = jest.fn(async (u: string) => (u.endsWith('/photos') ? ok({ id: 'ph', post_id: 'page1_1' }) : ok({ permalink_url: 'https://fb/1' })));
 
   it('never publishes a DRAFT; publishes an APPROVED scheduled post at its time', async () => {
@@ -220,6 +221,9 @@ describe('approval gate + scheduler', () => {
 });
 
 describe('pipeline drafts', () => {
+  // The legacy raw-mockup drafts (kill switch off); format drafts: formatDrafts.test.ts.
+  beforeAll(() => (process.env.SOCIAL_FORMATS_ENABLED = 'false'));
+  afterAll(() => delete process.env.SOCIAL_FORMATS_ENABLED);
   beforeEach(() => {
     db.products.push({ id: 'p1', status: 'APPROVED', createdByAgent: true, title: 'ზამთარი', titleEn: 'Winter Set', description: 'd', descriptionEn: 'd', category: 'wall-art', price: 1500, imageUrl: 'https://cdn/c.jpg', previewImages: ['https://cdn/1.jpg'], previewVideoPortraitUrl: 'https://cdn/v.mp4' });
     db.items.push({ id: 'i1', productId: 'p1', socialStatus: 'NOT_ENABLED' });

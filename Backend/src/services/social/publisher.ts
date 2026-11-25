@@ -11,6 +11,11 @@
  * flow (publishStatus null) — the admin page says what is missing.
  * Captions: marketingPlanner/agent.ts writePost (KA) + a short EN line
  * (gpt-4o-mini via the AI gateway). Graph: ./meta.ts · Calendar: ./calendar.ts.
+ * With SOCIAL_FORMATS_ENABLED (default) the drafts are the brand-kit format
+ * set from ./formatDrafts.ts (carousel, reel, story per platform) instead.
+ * Posts with source CMO mirror an Autonomous CMO task (cmo/campaigns.ts):
+ * approving one releases that task to the CMO queue, which publishes it;
+ * runDuePosts never touches them, so nothing is posted twice.
  */
 import { z } from 'zod';
 import { prisma } from '../../lib/prisma';
@@ -21,6 +26,8 @@ import { getPlannerSettings, slotTime, weekStartTbilisi } from '../marketingPlan
 import { normalizeProductCategory } from '../marketplace/productCategories';
 import { CalendarAccessError, calendarServiceAccountEmail, deletePostEvent, isSocialCalendarConfigured, upsertPostEvent } from './calendar';
 import { isMetaConfigured, publishFacebook, publishInstagram, MetaPublishInput } from './meta';
+import { socialDedupeKey } from './dedupe';
+import { createFormatDrafts, socialFormatsEnabled } from './formatDrafts';
 
 const SITE_URL = (process.env.FRONTEND_URL || 'https://cdc.org.ge').replace(/\/+$/, '');
 const MAX_ATTEMPTS = 4;
@@ -78,6 +85,12 @@ const enSchema = z.object({ en: z.string().min(10).max(400) });
 export async function createPipelineDrafts(productId: string, now = new Date()): Promise<number> {
   const product = await prisma.digitalProduct.findUnique({ where: { id: productId } });
   if (!product || product.status !== 'APPROVED' || !product.createdByAgent) return 0;
+  if (socialFormatsEnabled()) {
+    const pipelineItem = await prisma.pipelineItem.findFirst({ where: { productId }, select: { id: true } });
+    const made = await createFormatDrafts(productId, { now }, 'ka', pipelineItem?.id ?? null);
+    await refreshItemSocialStatus(pipelineItem?.id ?? null);
+    return made;
+  }
   if (await prisma.marketingPost.count({ where: { productId, source: 'PIPELINE' } })) return 0;
   const item = await prisma.pipelineItem.findFirst({ where: { productId }, select: { id: true } });
   const settings = await getPlannerSettings();
@@ -130,6 +143,7 @@ export async function createPipelineDrafts(productId: string, now = new Date()):
         mediaType: p.mediaType,
         mediaUrls: p.mediaType === 'REEL' ? [] : images,
         videoUrl: p.mediaType === 'REEL' ? video : null,
+        dedupeKey: socialDedupeKey(productId, p.platform, p.mediaType),
         costUsd: cost.usd,
       },
     });
@@ -167,6 +181,12 @@ async function calendarSync(postId: string, fetchImpl?: typeof fetch): Promise<s
 export async function onPostApproved(postId: string, fetchImpl?: typeof fetch): Promise<{ scheduled: boolean; calendarWarning: string | null }> {
   const post = await prisma.marketingPost.findUnique({ where: { id: postId } });
   if (!post || post.status !== 'APPROVED') return { scheduled: false, calendarWarning: null };
+  if (post.source === 'CMO') {
+    // Release the mirrored CMO task; the CMO queue re-checks this approval before every provider call.
+    await prisma.cmoTask.updateMany({ where: { marketingPostId: postId, status: 'PENDING_APPROVAL' }, data: { status: 'SCHEDULED', scheduledAt: post.scheduledAt, error: null } });
+    if (post.publishStatus !== 'PUBLISHED') await prisma.marketingPost.update({ where: { id: postId }, data: { publishStatus: 'SCHEDULED', publishError: null } });
+    return { scheduled: true, calendarWarning: await calendarSync(postId, fetchImpl) };
+  }
   const scheduled = canAutoPublish(post.platform);
   if (scheduled && post.publishStatus !== 'PUBLISHED') {
     await prisma.marketingPost.update({ where: { id: postId }, data: { publishStatus: 'SCHEDULED', publishError: null, publishAttempts: 0, nextAttemptAt: null } });
@@ -184,13 +204,27 @@ export async function onPostUnscheduled(postId: string, fetchImpl?: typeof fetch
     await deletePostEvent(post.calendarEventId, fetchImpl).catch((err) => console.error('[social] calendar delete failed:', err instanceof Error ? err.message : err));
   }
   if (post.publishStatus !== 'PUBLISHED') await prisma.marketingPost.update({ where: { id: postId }, data: { publishStatus: null, calendarEventId: null } }).catch(() => undefined);
+  if (post.source === 'CMO') {
+    // Withdrawn approval stops the CMO task before its next claim.
+    await prisma.cmoTask.updateMany({
+      where: { marketingPostId: postId, status: { in: ['SCHEDULED', 'PENDING_APPROVAL'] } },
+      data: post.status === 'REJECTED' ? { status: 'SKIPPED', error: 'Rejected by an admin.' } : { status: 'PENDING_APPROVAL' },
+    });
+  }
   await refreshItemSocialStatus(post.pipelineItemId);
 }
 
 /** Scheduler tick (every 5 min): publishes APPROVED posts whose time has come. */
 export async function runDuePosts(now = new Date(), deps: { fetchImpl?: typeof fetch; igOpts?: Parameters<typeof publishInstagram>[2] } = {}): Promise<{ published: number; failed: number }> {
   const due = await prisma.marketingPost.findMany({
-    where: { status: 'APPROVED', publishStatus: 'SCHEDULED', scheduledAt: { lte: now }, OR: [{ nextAttemptAt: null }, { nextAttemptAt: { lte: now } }] },
+    where: {
+      status: 'APPROVED',
+      publishStatus: 'SCHEDULED',
+      scheduledAt: { lte: now },
+      // CMO posts are published by the CMO queue; posts still rendering visuals wait.
+      source: { not: 'CMO' },
+      AND: [{ OR: [{ nextAttemptAt: null }, { nextAttemptAt: { lte: now } }] }, { OR: [{ visualsStatus: null }, { visualsStatus: 'READY' }] }],
+    },
     orderBy: { scheduledAt: 'asc' },
     take: 5,
   });
@@ -208,7 +242,7 @@ export async function runDuePosts(now = new Date(), deps: { fetchImpl?: typeof f
       videoUrl: post.videoUrl,
     };
     try {
-      const r = post.platform === 'FACEBOOK' ? await publishFacebook(input, deps.fetchImpl) : await publishInstagram(input, deps.fetchImpl, deps.igOpts);
+      const r = post.platform === 'FACEBOOK' ? await publishFacebook(input, deps.fetchImpl, deps.igOpts) : await publishInstagram(input, deps.fetchImpl, deps.igOpts);
       await prisma.marketingPost.update({ where: { id: post.id }, data: { status: 'PUBLISHED', publishStatus: 'PUBLISHED', publishedAt: new Date(), externalPostId: r.id, permalink: r.permalink, publishError: null } });
       published += 1;
     } catch (err) {

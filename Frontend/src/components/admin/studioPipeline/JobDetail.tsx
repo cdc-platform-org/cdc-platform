@@ -4,7 +4,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { Ban, Download, ExternalLink, Upload } from 'lucide-react';
-import { publishToEtsy } from '../../../services/adminStudioPipelineService';
+import { getStudioPortal, publishToEtsy, regenerateStudioPortal, setPortalUnlock, StudioPortal } from '../../../services/adminStudioPipelineService';
 import { adminLocale, at, atf } from '../../../i18n/admin';
 import type { PipelineJob } from '../../../services/adminStudioPipelineService';
 import { isJobActive, JobStatusChip, StepChip } from './StatusChip';
@@ -138,13 +138,14 @@ export default function JobDetail({ job, canSeeMoney, onCancel }: Props) {
 }
 
 // Per-product Etsy action: create/update the Etsy DRAFT, then the editor link.
-function EtsyRow({ productId, etsy, running }: { productId: string; etsy?: { editUrl?: string; error?: string; warnings?: string[] }; running: boolean }) {
+function EtsyRow({ productId, etsy, running }: { productId: string; etsy?: { editUrl?: string; error?: string; warnings?: string[]; portal?: boolean; priceUsd?: number }; running: boolean }) {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const send = async () => {
+  const [portal, setPortal] = useState<StudioPortal | null | undefined>(undefined);
+  const send = async (rebuild = false) => {
     setError(null);
     try {
-      await publishToEtsy(productId);
+      await publishToEtsy(productId, rebuild);
       setSent(true);
     } catch (err) {
       setError((err as { response?: { data?: { message?: string } } })?.response?.data?.message || at('Could not start the Etsy upload.'));
@@ -152,9 +153,49 @@ function EtsyRow({ productId, etsy, running }: { productId: string; etsy?: { edi
   };
   return (
     <div className="flex flex-wrap items-center gap-3 text-xs">
-      <button type="button" onClick={send} disabled={running || sent} className="inline-flex items-center gap-1 rounded-md border border-orange-200 px-2 py-1 text-orange-700 hover:bg-orange-50 disabled:opacity-50">
+      <button type="button" onClick={() => send(false)} disabled={running || sent} className="inline-flex items-center gap-1 rounded-md border border-orange-200 px-2 py-1 text-orange-700 hover:bg-orange-50 disabled:opacity-50">
         <Upload className="w-3.5 h-3.5" /> {etsy?.editUrl ? at('Update Etsy draft') : at('Upload to Etsy')}
       </button>
+      <button type="button" onClick={() => send(true)} disabled={running || sent} title={at('Rebuilds the English-only Etsy images/files, then re-uploads the draft')} className="inline-flex items-center gap-1 rounded-md border border-orange-200 px-2 py-1 text-orange-700 hover:bg-orange-50 disabled:opacity-50">
+        <Upload className="w-3.5 h-3.5" /> {at('Rebuild English Etsy draft')}
+      </button>
+      {typeof etsy?.priceUsd === 'number' && <span className="text-gray-500">${etsy.priceUsd.toFixed(2)}</span>}
+      {portal === undefined ? (
+        <button type="button" onClick={async () => setPortal(await getStudioPortal(productId).catch(() => null))} className="text-indigo-600 hover:underline">
+          {at('Download portal')}
+        </button>
+      ) : portal ? (
+        <span className="inline-flex flex-wrap items-center gap-2">
+          {portal.url && (
+            <a href={portal.url} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline break-all">
+              {at('Open portal')}
+            </a>
+          )}
+          <label className="inline-flex items-center gap-1">
+            <input
+              type="checkbox"
+              checked={portal.requireOrderUnlock}
+              onChange={async (e) => {
+                await setPortalUnlock(portal.pageId, e.target.checked);
+                setPortal({ ...portal, requireOrderUnlock: e.target.checked });
+              }}
+            />
+            {at('Require Etsy order number')}
+          </label>
+          <button
+            type="button"
+            className="text-gray-600 hover:underline"
+            onClick={async () => {
+              if (!window.confirm(at('Make a new portal link? The old link stops working; re-upload the Etsy draft afterwards.'))) return;
+              setPortal({ ...portal, url: await regenerateStudioPortal(portal.pageId) });
+            }}
+          >
+            {at('New link')}
+          </button>
+        </span>
+      ) : (
+        <span className="text-gray-400">{at('No portal yet')}</span>
+      )}
       {(sent || running) && <span className="text-gray-500">{at('Uploading to Etsy…')}</span>}
       {etsy?.editUrl && (
         <a href={etsy.editUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-orange-700 hover:underline">

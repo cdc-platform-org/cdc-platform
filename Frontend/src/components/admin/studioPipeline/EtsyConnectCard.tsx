@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import { Link2, LoaderCircle, Store, Unlink } from 'lucide-react';
 import { at, atf } from '../../../i18n/admin';
-import { disconnectEtsy, EtsyStatus, getEtsyStatus, setEtsyAutoPublish, startEtsyConnect } from '../../../services/adminStudioPipelineService';
+import { disconnectEtsy, EtsyStatus, getEtsyStatus, setEtsyAlwaysPortal, setEtsyAutoPublish, startEtsyConnect } from '../../../services/adminStudioPipelineService';
 
 export default function EtsyConnectCard() {
   const router = useRouter();
@@ -91,6 +91,24 @@ export default function EtsyConnectCard() {
         <label className="flex items-center gap-2 text-sm text-gray-700">
           <input type="checkbox" checked={!!status.autoPublishOnApprove} disabled={busy} onChange={(e) => toggleAuto(e.target.checked)} />
           {at('Create the Etsy draft automatically when a studio product is approved')}
+        </label>
+      )}
+      {status?.connected && (
+        <label className="flex items-center gap-2 text-sm text-gray-700">
+          <input
+            type="checkbox"
+            checked={!!status.alwaysUsePortal}
+            disabled={busy}
+            onChange={async (e) => {
+              setBusy(true);
+              try {
+                setStatus(await setEtsyAlwaysPortal(e.target.checked));
+              } finally {
+                setBusy(false);
+              }
+            }}
+          />
+          {at('Always deliver files through the download portal (access PDF on Etsy)')}
         </label>
       )}
       {status && !status.apiKeyConfigured && <p className="text-xs text-red-600">{at('ETSY_API_KEY is not set on the server.')}</p>}

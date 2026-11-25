@@ -83,6 +83,16 @@ const tr: ToolRulesLocale = {
       limits: ["Cevap başına bir dosya, en fazla 20 MB", "Taranmış PDF'ler OCR ile okunur ve daha uzun sürebilir", "ZIP: yalnızca içindeki metin, kod, Office ve PDF dosyaları okunur, en fazla 30 dosya", "Mentor ekli bir dosyadan yaklaşık 16.000 karaktere kadar okur"],
       wontWork: ["Parola veya DRM korumalı dosyalar okunamaz", "Video ve ses dosyaları", "ZIP içindeki görseller — görseli ayrı yükleyin", "ZIP içindeki node_modules, .git ve build klasörleri — atlanır"],
     },
+    'trainer-final-exam': {
+      accepts: ["Sınav başlığı 3–200 karakter, konu 3–500 karakter", "İsteğe bağlı materyal: yapıştırılmış notlar veya ders metni, 120.000 karaktere kadar", "1–50 çoktan seçmeli soru, süre 5–180 dakika"],
+      limits: ["Eğitim başına en fazla 10 sınav", "Sınav açıkken öğrenciler onu kendi sayfalarında görür; sonuçlar yazdıkları e-postayla eşleştirilir", "Oluşturma yaklaşık bir dakika sürer"],
+      wontWork: ["Birinin girdiği sınavı silmek: onun yerine kapat", "Buraya dosya yüklemek: metni yapıştır", "Oluşturduktan sonra soruları düzenlemek: yeni sınav oluştur"],
+    },
+    'trainer-live-classroom': {
+      accepts: ["Masaüstü Chrome, Edge veya Firefox'ta ekran paylaşımı", "1.000 karaktere kadar sohbet mesajları", "Oturum kaydı (eğitmen): WebM, 100 MB'a kadar"],
+      limits: ["Paylaşılan ekranlar 3 saniyede bir yenilenir; bu canlı video değildir", "Yoklama yalnızca bu sayfa açıkken sayılır", "Görüşme bağlantısı öğrenciler için başlangıçtan 2 saat önce açılır"],
+      wontWork: ["Çoğu telefon ve tablette ekran paylaşımı", "Yaklaşık 1 saatten uzun kayıtlar (100 MB üzeri)", "Sohbette dosya göndermek: bağlantı paylaş"],
+    },
   },
 };
 

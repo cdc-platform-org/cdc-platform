@@ -1,9 +1,13 @@
-// One planned Facebook/Instagram post: picture, product link, editable text,
-// hashtags and time, and the approve → copy → mark-published flow.
+// One planned Facebook/Instagram post: media preview by format (./FormatPreview.tsx),
+// product link, editable text, hashtags and time, and the approve → copy →
+// mark-published flow; brand-kit posts can regenerate their visuals and CMO
+// posts can approve their whole campaign.
 // Used by pages/admin/marketing-planner.tsx; API in adminMarketingPlannerService.ts.
 import { useEffect, useState } from 'react';
-import { Check, Copy, ExternalLink, RefreshCw, Send, Trash2, Undo2, X } from 'lucide-react';
+import { Check, CheckCheck, Copy, ExternalLink, ImagePlay, Lightbulb, Pencil, RefreshCw, Send, Trash2, Undo2, X } from 'lucide-react';
 import { PlannerPost } from '../../../services/adminMarketingPlannerService';
+import { at } from '../../../i18n/admin';
+import FormatPreview, { FormatBadge } from './FormatPreview';
 
 type Action = 'approve' | 'reject' | 'published' | 'unapprove';
 
@@ -14,7 +18,15 @@ interface Props {
   onRewrite: (id: string, feedback?: string) => Promise<void>;
   onMove: (id: string, action: Action, reason?: string) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
+  onRegenerate?: (id: string) => Promise<void>;
+  onApproveCampaign?: (campaignId: string) => Promise<void>;
 }
+
+const PLATFORM: Record<PlannerPost['platform'], { label: string; cls: string }> = {
+  FACEBOOK: { label: 'Facebook', cls: 'bg-blue-100 text-blue-800' },
+  INSTAGRAM: { label: 'Instagram', cls: 'bg-pink-100 text-pink-800' },
+  PINTEREST: { label: 'Pinterest', cls: 'bg-red-100 text-red-800' },
+};
 
 const STATUS: Record<PlannerPost['status'], { label: string; cls: string }> = {
   DRAFT: { label: 'დრაფტი', cls: 'bg-gray-100 text-gray-700' },
@@ -29,7 +41,7 @@ const fromLocalInput = (v: string) => new Date(`${v}:00+04:00`).toISOString();
 const fmt = (iso: string) =>
   new Date(iso).toLocaleString('ka-GE', { timeZone: 'Asia/Tbilisi', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 
-export default function PlannerPostCard({ post, busy, onSave, onRewrite, onMove, onDelete }: Props) {
+export default function PlannerPostCard({ post, busy, onSave, onRewrite, onMove, onDelete, onRegenerate, onApproveCampaign }: Props) {
   const [caption, setCaption] = useState(post.caption);
   const [tags, setTags] = useState(post.hashtags.join(' '));
   const [when, setWhen] = useState(toLocalInput(post.scheduledAt));
@@ -47,6 +59,9 @@ export default function PlannerPostCard({ post, busy, onSave, onRewrite, onMove,
   const dirty = caption !== post.caption || parsedTags.join(' ') !== post.hashtags.join(' ') || when !== toLocalInput(post.scheduledAt);
   const locked = post.status === 'PUBLISHED';
   const isFb = post.platform === 'FACEBOOK';
+  const platform = PLATFORM[post.platform] ?? PLATFORM.INSTAGRAM;
+  const visualsReady = !post.visualsStatus || post.visualsStatus === 'READY';
+  const canRegenerate = !!onRegenerate && post.source !== 'CMO' && ['CAROUSEL', 'REEL', 'STORY'].includes(post.mediaType ?? '') && (post.status === 'DRAFT' || post.status === 'REJECTED') && post.visualsStatus !== 'PENDING';
 
   const copy = async () => {
     try {
@@ -62,27 +77,34 @@ export default function PlannerPostCard({ post, busy, onSave, onRewrite, onMove,
 
   return (
     <div className="bg-white border border-gray-200 rounded-xl overflow-hidden flex flex-col md:flex-row">
-      {post.imageUrl && (
-        <img src={post.imageUrl} alt={post.product?.title ?? ''} className="w-full md:w-56 h-56 object-cover bg-gray-50 flex-shrink-0" />
-      )}
+      <FormatPreview post={post} />
       <div className="p-4 flex-1 space-y-3 min-w-0">
         <div className="flex items-center gap-2 flex-wrap text-sm">
-          <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${isFb ? 'bg-blue-100 text-blue-800' : 'bg-pink-100 text-pink-800'}`}>
-            {isFb ? 'Facebook' : 'Instagram'}
-          </span>
+          <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${platform.cls}`}>{platform.label}</span>
+          <FormatBadge type={post.mediaType} />
           <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${STATUS[post.status].cls}`}>{STATUS[post.status].label}</span>
+          {post.source === 'CMO' && <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">{at('CMO campaign')}</span>}
+          {post.locale === 'en' && <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">EN</span>}
           <span className="text-gray-600">{fmt(post.scheduledAt)}</span>
-          {post.originalCaption && <span className="text-xs text-amber-700">✎ შენ ჩაასწორე</span>}
+          {post.originalCaption && (
+            <span className="inline-flex items-center gap-1 text-xs text-amber-700">
+              <Pencil className="w-3 h-3" aria-hidden /> შენ ჩაასწორე
+            </span>
+          )}
         </div>
 
         <div className="text-sm">
           <a href={post.productUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-indigo-700 hover:underline break-all">
             {post.product?.title ?? 'პროდუქტი წაშლილია'} <ExternalLink className="w-3.5 h-3.5 flex-shrink-0" />
           </a>
-          {post.angle && <p className="text-gray-500 mt-1">💡 {post.angle}</p>}
+          {post.angle && (
+            <p className="text-gray-500 mt-1 flex items-start gap-1.5">
+              <Lightbulb className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" aria-hidden /> {post.angle}
+            </p>
+          )}
+          {post.hookText && post.mediaType === 'REEL' && <p className="text-xs text-gray-500 mt-1">{at('Opening hook card:')} {post.hookText}</p>}
           {post.status === 'REJECTED' && post.rejectionReason && <p className="text-red-600 mt-1">უარის მიზეზი: {post.rejectionReason}</p>}
           {/* Auto-publishing (services/social/): media, schedule, result. */}
-          {post.mediaType && post.mediaType !== 'IMAGE' && <p className="text-xs text-gray-500 mt-1">ფორმატი: {post.mediaType === 'REEL' ? 'Reel (ვიდეო)' : post.mediaType === 'CAROUSEL' ? `კარუსელი (${post.mediaUrls?.length ?? 0} სურათი)` : 'ვიდეო'}</p>}
           {post.publishStatus === 'SCHEDULED' && <p className="text-xs text-indigo-700 mt-1">ავტომატურად გამოქვეყნდება: {new Date(post.scheduledAt).toLocaleString('ka-GE')}</p>}
           {post.publishStatus === 'PUBLISHING' && <p className="text-xs text-indigo-700 mt-1">ქვეყნდება…</p>}
           {post.publishStatus === 'FAILED' && <p className="text-xs text-red-600 mt-1 break-words">გამოქვეყნება ვერ მოხერხდა: {post.publishError}</p>}
@@ -135,8 +157,29 @@ export default function PlannerPostCard({ post, busy, onSave, onRewrite, onMove,
             </button>
           )}
           {(post.status === 'DRAFT' || post.status === 'REJECTED') && (
-            <button type="button" disabled={busy || dirty} className={`${btn} bg-emerald-600 text-white border-emerald-600`} onClick={() => onMove(post.id, 'approve')}>
+            <button
+              type="button"
+              disabled={busy || dirty || !visualsReady}
+              title={visualsReady ? undefined : at('Visuals must be ready before approval.')}
+              className={`${btn} bg-emerald-600 text-white border-emerald-600`}
+              onClick={() => onMove(post.id, 'approve')}
+            >
               <Check className="w-4 h-4" /> დადასტურება
+            </button>
+          )}
+          {post.source === 'CMO' && post.campaignId && post.status === 'DRAFT' && onApproveCampaign && (
+            <button
+              type="button"
+              disabled={busy || dirty}
+              className={`${btn} border-emerald-300 text-emerald-800`}
+              onClick={() => window.confirm(at('Approve every draft post of this campaign? Each will be published at its own time.')) && onApproveCampaign(post.campaignId!)}
+            >
+              <CheckCheck className="w-4 h-4" /> {at('Approve whole campaign')}
+            </button>
+          )}
+          {canRegenerate && (
+            <button type="button" disabled={busy} className={`${btn} border-gray-300 text-gray-700`} onClick={() => onRegenerate!(post.id)}>
+              <ImagePlay className="w-4 h-4" /> {at('Regenerate visuals')}
             </button>
           )}
           {post.status === 'DRAFT' && (
