@@ -15,6 +15,8 @@ import { uploadProductFile } from '../marketplace/productFileDelivery';
 import { AGENT_CATEGORIES, AgentCategoryKey } from './categories';
 import { upsertProductTemplate } from '../designs/designService';
 import type { DesignTemplate } from '../../schemas/designTemplateSchemas';
+import type { EtsyDraftAssets } from './formats/etsyAssets';
+import { Prisma } from '@prisma/client';
 
 export interface DraftFile {
   buffer: Buffer;
@@ -36,6 +38,9 @@ export interface ProductDraft {
   // Editable layout for the CDC design editor (ProductTemplate), already
   // validated by designService.parseTemplateOrThrow.
   editorTemplate?: DesignTemplate;
+  // English-only (locale en) images/files for Etsy (formats/etsyAssets.ts).
+  // The Georgian store fields above stay as they are.
+  etsy?: EtsyDraftAssets;
 }
 
 async function uploadPreview(buffer: Buffer): Promise<string> {
@@ -77,5 +82,37 @@ export async function publishDraft(draft: ProductDraft): Promise<string> {
     select: { id: true },
   });
   if (draft.editorTemplate) await upsertProductTemplate(product.id, draft.editorTemplate);
+  if (draft.etsy) {
+    const manifest = await uploadEtsyAssets(draft.etsy);
+    await prisma.digitalProduct.update({ where: { id: product.id }, data: { etsyAssets: manifest as unknown as Prisma.InputJsonValue } });
+  }
   return product.id;
+}
+
+export interface EtsyAssetManifest {
+  locale: 'en';
+  images: string[]; // public URLs, cover first
+  files: Array<{ url: string; name: string; bytes: number; format?: string; widthPx?: number; heightPx?: number; dpi?: number }>;
+  texts: string[];
+  videoUrl?: string | null;
+}
+
+// Etsy images are clean mockups (no store watermark); files go to private
+// storage like every product file.
+export async function uploadEtsyAssets(a: EtsyDraftAssets): Promise<EtsyAssetManifest> {
+  const images: string[] = [];
+  for (const img of [a.cover, ...a.gallery].slice(0, 10)) {
+    const jpg = await sharpJpeg(img);
+    images.push(await uploadImage({ buffer: jpg, mimetype: 'image/jpeg', folderName: 'etsy-images', filename: `etsy-${Date.now()}-${crypto.randomUUID()}.jpg` }));
+  }
+  const files: EtsyAssetManifest['files'] = [];
+  for (const f of a.files) {
+    files.push({ url: await uploadProductFile(f.buffer, f.mimetype, f.name), name: f.name, bytes: f.buffer.length, ...(f.meta ?? {}) });
+  }
+  return { locale: 'en', images, files, texts: a.texts.slice(0, 400) };
+}
+
+async function sharpJpeg(b: Buffer): Promise<Buffer> {
+  const { default: sharp } = await import('sharp');
+  return sharp(b).flatten({ background: '#ffffff' }).jpeg({ quality: 90 }).toBuffer();
 }

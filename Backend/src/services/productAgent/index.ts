@@ -64,7 +64,7 @@ async function executeRun(runId: string): Promise<void> {
     const productId = await publishDraft(draft);
     // $0 preview video from the finished mockups, in its own background
     // queue: never blocks the next product and never fails this one.
-    if (isVideoEnabled()) void enqueueProductVideo(productId, [draft.cover, ...draft.gallery], opts.onVideo);
+    if (isVideoEnabled()) void enqueueProductVideo(productId, [draft.cover, ...draft.gallery], opts.onVideo, draft.etsy ? [draft.etsy.cover, ...draft.etsy.gallery] : undefined);
     await prisma.productAgentRun.update({
       where: { id: runId },
       data: { status: 'SUCCEEDED', productId, imageCount: cost.images, estimatedCostUsd: cost.usd, finishedAt: new Date() },

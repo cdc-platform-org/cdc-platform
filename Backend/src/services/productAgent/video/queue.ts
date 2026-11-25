@@ -35,7 +35,7 @@ export function videoQueueLength(): number {
   return queued;
 }
 
-async function processVideo(productId: string, images: Buffer[], onUpdate?: (u: VideoUpdate) => void | Promise<void>): Promise<void> {
+async function processVideo(productId: string, images: Buffer[], onUpdate?: (u: VideoUpdate) => void | Promise<void>, etsyImages?: Buffer[]): Promise<void> {
   const started = Date.now();
   await onUpdate?.({ status: 'RUNNING' });
   try {
@@ -49,6 +49,16 @@ async function processVideo(productId: string, images: Buffer[], onUpdate?: (u: 
     await prisma.digitalProduct.update({ where: { id: productId }, data: { previewVideoPortraitUrl: urls.portrait } });
     // Never overwrite a demo video an admin set by hand.
     await prisma.digitalProduct.updateMany({ where: { id: productId, previewVideoUrl: null }, data: { previewVideoUrl: urls.square } });
+    // English-only portrait video for Etsy, from the en image set (no Georgian on screen).
+    if (etsyImages?.length && TIMEBOX_MS - (Date.now() - started) > 30_000) {
+      const portrait = VIDEO_SIZES.find((s) => s.id === 'portrait')!;
+      const { mp4 } = await renderPreviewVideo(etsyImages, portrait, { timeoutMs: Math.min(240_000, TIMEBOX_MS - (Date.now() - started)) });
+      const url = await uploadImage({ buffer: mp4, mimetype: 'video/mp4', folderName: 'product-videos', filename: `product-${productId}-etsy-en-${crypto.randomUUID()}.mp4` });
+      const p = await prisma.digitalProduct.findUnique({ where: { id: productId }, select: { etsyAssets: true } });
+      if (p?.etsyAssets && typeof p.etsyAssets === 'object') {
+        await prisma.digitalProduct.update({ where: { id: productId }, data: { etsyAssets: { ...(p.etsyAssets as Record<string, unknown>), videoUrl: url } } });
+      }
+    }
     console.log(`[product-video] ${productId} ready in ${Math.round((Date.now() - started) / 1000)} s`);
     await onUpdate?.({ status: 'DONE', squareUrl: urls.square, portraitUrl: urls.portrait });
   } catch (err) {
@@ -59,9 +69,9 @@ async function processVideo(productId: string, images: Buffer[], onUpdate?: (u: 
 }
 
 /** Queues the preview video for a saved product; returns at once. */
-export function enqueueProductVideo(productId: string, images: Buffer[], onUpdate?: (u: VideoUpdate) => void | Promise<void>): Promise<void> {
+export function enqueueProductVideo(productId: string, images: Buffer[], onUpdate?: (u: VideoUpdate) => void | Promise<void>, etsyImages?: Buffer[]): Promise<void> {
   queued += 1;
-  const p = chain.then(() => processVideo(productId, images.slice(0, 7), onUpdate)).finally(() => {
+  const p = chain.then(() => processVideo(productId, images.slice(0, 7), onUpdate, etsyImages?.slice(0, 7))).finally(() => {
     queued -= 1;
   });
   chain = p.catch(() => undefined);
