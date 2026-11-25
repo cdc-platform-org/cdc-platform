@@ -266,3 +266,20 @@ export async function setEtsyAlwaysPortal(alwaysUsePortal: boolean): Promise<Ets
   const res = await apiClient.put<{ data: EtsyStatus }>('/admin/studio-pipeline/etsy/settings', { alwaysUsePortal });
   return res.data.data;
 }
+
+// ---- Trend -> pipeline command (Backend studioPipeline/compose.ts) --------
+
+export interface ComposedCommand {
+  command: string;
+  notes: string[];
+  estimatedCost?: PlanEstimate;
+  count: number;
+  pageCount: number | null;
+  source: 'ai' | 'template';
+}
+
+/** Composes a Georgian command for one trend of the latest brief. Nothing runs. */
+export async function composeTrendCommand(rank: number, count: number): Promise<ComposedCommand> {
+  const res = await apiClient.post<{ data: ComposedCommand }>('/admin/studio-pipeline/trends/compose-command', { rank, count });
+  return res.data.data;
+}

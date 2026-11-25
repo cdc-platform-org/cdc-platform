@@ -4,11 +4,13 @@
 // last refresh and "Refresh now". Prices are hidden by the API for
 // non-SUPER_ADMIN tiers, so every price field is optional here.
 import { useCallback, useEffect, useState } from "react";
-import { Check, Copy, LoaderCircle, RefreshCw, TrendingUp } from "lucide-react";
+import { Check, Copy, LoaderCircle, RefreshCw, TrendingUp, Wand2 } from "lucide-react";
 import { adminLocale, at, atf } from "../../../i18n/admin";
 import {
+  ComposedCommand,
   DailyTrend,
   TrendsToday,
+  composeTrendCommand,
   getTrendsToday,
   refreshTrendsNow,
 } from "../../../services/adminStudioPipelineService";
@@ -107,7 +109,59 @@ function TagSet({ tags }: { tags: string[] }) {
   );
 }
 
-export default function TrendsPanel() {
+// "Compose task": asks the backend for a ready command for this trend and
+// hands it to the page (which switches to the pipeline tab). Nothing runs.
+function ComposeButton({ rank, onComposed, onError }: { rank: number; onComposed: (c: ComposedCommand) => void; onError: (m: string) => void }) {
+  const [count, setCount] = useState(3);
+  const [busy, setBusy] = useState(false);
+  const go = async () => {
+    setBusy(true);
+    try {
+      onComposed(await composeTrendCommand(rank, count));
+    } catch (err) {
+      onError((err as { response?: { data?: { message?: string } } })?.response?.data?.message || at("Could not compose the task."));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="flex items-center gap-2 pt-1">
+      <button
+        type="button"
+        onClick={go}
+        disabled={busy}
+        className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
+      >
+        {busy ? <LoaderCircle className="w-3.5 h-3.5 animate-spin" /> : <Wand2 className="w-3.5 h-3.5" />}
+        {at("Compose task")}
+      </button>
+      <label className="sr-only" htmlFor={`compose-count-${rank}`}>
+        {at("How many products")}
+      </label>
+      <select
+        id={`compose-count-${rank}`}
+        value={count}
+        onChange={(e) => setCount(Number(e.target.value))}
+        disabled={busy}
+        className="rounded-md border border-gray-300 px-1.5 py-1 text-xs text-gray-700"
+      >
+        {[3, 5, 10].map((n) => (
+          <option key={n} value={n}>
+            {atf("{0} products", n)}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+export default function TrendsPanel({ onComposed }: { onComposed?: (c: ComposedCommand) => void }) {
+  const [toast, setToast] = useState<string | null>(null);
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 5000);
+    return () => clearTimeout(t);
+  }, [toast]);
   const [data, setData] = useState<TrendsToday | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -268,6 +322,7 @@ export default function TrendsPanel() {
                   </div>
                 </dl>
                 <TagSet tags={t.tags} />
+                {onComposed && <ComposeButton rank={t.rank} onComposed={onComposed} onError={setToast} />}
                 <div className="text-[11px] text-gray-400">
                   {atf(
                     "Sources: {0}",
@@ -314,6 +369,11 @@ export default function TrendsPanel() {
             )}
           </div>
         </>
+      )}
+          {toast && (
+        <div role="alert" className="fixed bottom-4 right-4 z-50 max-w-sm rounded-lg bg-red-600 px-4 py-3 text-sm text-white shadow-lg">
+          {toast}
+        </div>
       )}
     </section>
   );

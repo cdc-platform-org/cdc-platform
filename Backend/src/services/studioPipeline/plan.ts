@@ -14,6 +14,7 @@ import { clampPageCount } from '../productAgent/formats/coloring';
 import { RunCost } from '../productAgent/ai';
 import { AGENT_CATEGORIES, AGENT_CATEGORY_KEYS, AgentCategoryKey, isAgentCategoryKey } from '../productAgent/categories';
 import { pickTrend } from '../trendIntel';
+import { commandHints } from './commandHints';
 
 export const MAX_ITEMS = 20;
 export const DEFAULT_CATEGORY: AgentCategoryKey = 'PRINTS';
@@ -108,7 +109,18 @@ export async function parseCommand(command: string, priority: GatewayPriority = 
       parsed = undefined;
     }
     const check = aiPlanSchema.safeParse(parsed);
-    if (check.success) return { plan: await applyTrend(check.data), costUsd: cost.usd };
+    if (check.success) {
+      // Words that must not be guessed (count, product type, pages) are read
+      // deterministically and win over the model when present.
+      const h = commandHints(text);
+      const raw = {
+        ...check.data,
+        ...(h.count ? { count: h.count } : {}),
+        ...(h.category ? { category: h.category, categoryGiven: true } : {}),
+        ...(h.pageCount ? { pageCount: h.pageCount } : {}),
+      };
+      return { plan: await applyTrend(raw), costUsd: cost.usd };
+    }
     if (attempt === 2) throw new Error('Could not understand the command. Try naming the number of products and the theme.');
     messages.push({ role: 'assistant', content: res.content });
     messages.push({ role: 'user', content: `That JSON is invalid (${check.error.issues.slice(0, 3).map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}). Return the full corrected JSON only.` });

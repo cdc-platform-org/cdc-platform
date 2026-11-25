@@ -1,6 +1,6 @@
 // Studio Pipeline: command box -> "Preview" shows the parsed plan (one
 // cheap AI call) -> "Run" creates the job with exactly that plan.
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Eye, LoaderCircle, Play } from 'lucide-react';
 import { at, atf } from '../../../i18n/admin';
 import type { PipelinePlan, PlanEstimate } from '../../../services/adminStudioPipelineService';
@@ -10,10 +10,25 @@ interface Props {
   categories: AgentCategory[];
   onPreview: (command: string) => Promise<{ plan: PipelinePlan; estimate?: PlanEstimate }>;
   onRun: (command: string, plan: PipelinePlan) => Promise<void>;
+  // A command composed from a trend (TrendsPanel): fills the box, shows its
+  // notes, scrolls to and focuses it. `nonce` changes on every new seed.
+  seed?: { command: string; notes: string[]; nonce: number } | null;
 }
 
-export default function CommandCard({ categories, onPreview, onRun }: Props) {
+export default function CommandCard({ categories, onPreview, onRun, seed }: Props) {
   const [command, setCommand] = useState('');
+  const [notes, setNotes] = useState<string[]>([]);
+  const box = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (!seed) return;
+    setCommand(seed.command);
+    setNotes(seed.notes);
+    setPlan(null);
+    setEstimate(null);
+    box.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    box.current?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seed?.nonce]);
   const [plan, setPlan] = useState<PipelinePlan | null>(null);
   const [estimate, setEstimate] = useState<PlanEstimate | null>(null);
   const [busy, setBusy] = useState<'preview' | 'run' | null>(null);
@@ -49,17 +64,25 @@ export default function CommandCard({ categories, onPreview, onRun }: Props) {
           {at('Command')}
         </label>
         <textarea
+          ref={box}
           id="studio-command"
           value={command}
           onChange={(e) => {
             setCommand(e.target.value);
             setPlan(null);
           }}
-          rows={3}
+          rows={notes.length || command.length > 200 ? 8 : 3}
           maxLength={2000}
           placeholder="შექმენი 5 ახალი ზამთრის თემატიკის პრინტი და გაუშვი სრულ ციკლზე"
           className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
         />
+        {notes.length > 0 && (
+          <ul className="mt-2 space-y-1 text-xs text-amber-800">
+            {notes.map((n) => (
+              <li key={n}>{n}</li>
+            ))}
+          </ul>
+        )}
       </div>
       <div className="flex flex-wrap gap-2">
         <button

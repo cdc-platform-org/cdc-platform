@@ -9,6 +9,7 @@
  *   GET  /gateway/stats    AI gateway queue / budget / 429 numbers per tier
  *   GET  /trends/today     latest daily trend brief + today's run status (services/trendIntel/)
  *   POST /trends/refresh   redo today's brief now, in the background (202)
+ *   POST /trends/compose-command { rank, count?, format? } -> { command, notes, estimatedCost } for the command box (nothing runs)
  *   GET  /etsy/status      connected Etsy shop, auto-publish setting, callback URL to register
  *   POST /etsy/connect     -> { url } of etsy.com/oauth/connect (PKCE); the browser goes there
  *   POST /etsy/disconnect  forget the stored tokens
@@ -38,6 +39,7 @@ import { portalUrl, regenerateStudioToken } from '../../services/etsy/portal';
 import { openSecret } from '../../utils/secretBox';
 import { cancelJob, createJob, isJobActive, parseCommand, pipelinePlanSchema, PipelinePlan } from '../../services/studioPipeline';
 import { estimatePlan } from '../../services/studioPipeline/estimate';
+import { composeCommandFromTrend } from '../../services/studioPipeline/compose';
 
 const router = Router();
 router.use(
@@ -153,6 +155,19 @@ router.post('/trends/refresh', async (_req: Request, res: Response) => {
   // ~1 minute (Etsy searches + one gpt-4o call): runs after the response.
   void runDailyTrends({ trigger: 'MANUAL', force: true }).catch((err) => console.error('[trend-intel] manual refresh failed:', err));
   res.status(202).json({ data: { day: utcDay(), status: 'RUNNING' } });
+});
+
+router.post('/trends/compose-command', async (req: Request, res: Response) => {
+  const parsed = z
+    .object({ rank: z.number().int().min(1).max(20), count: z.number().int().min(1).max(10).optional(), format: z.string().max(40).optional() })
+    .safeParse(req.body ?? {});
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  const latest = await getLatestBrief();
+  const trend = latest?.brief.trends.find((t) => t.rank === parsed.data.rank);
+  if (!trend) return res.status(404).json({ message: 'Trend not found in the latest brief.' });
+  // Composes text only; the admin previews and runs it from the command box.
+  const r = await composeCommandFromTrend(trend, { count: parsed.data.count ?? 3, format: parsed.data.format });
+  res.json({ data: { command: r.command, notes: r.notes, estimatedCost: r.estimate, category: r.category, count: r.count, pageCount: r.pageCount ?? null, source: r.source } });
 });
 
 router.get('/etsy/status', async (_req: Request, res: Response) => {

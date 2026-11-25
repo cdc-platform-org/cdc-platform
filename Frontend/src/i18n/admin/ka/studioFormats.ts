@@ -42,6 +42,10 @@ export const KA_STUDIO_FORMATS: Record<string, string> = {
   "Approve in the marketing planner": "დამტკიცება მარკეტინგის დამგეგმავში",
   "Copy caption": "ტექსტის კოპირება",
   "Download video": "ვიდეოს ჩამოტვირთვა",
+  // Trend -> command (TrendsPanel)
+  "Compose task": "დავალების შედგენა",
+  "How many products": "რამდენი პროდუქტი",
+  "Could not compose the task.": "დავალება ვერ შედგა.",
   // Etsy English assets + portal (JobDetail, EtsyConnectCard)
   "Rebuild English Etsy draft": "Etsy draft-ის განახლება",
   "Rebuilds the English-only Etsy images/files, then re-uploads the draft": "თავიდან აწყობს მხოლოდ ინგლისურ Etsy სურათებს/ფაილებს და ხელახლა ტვირთავს Draft-ს",

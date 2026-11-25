@@ -49,6 +49,7 @@ function StudioPipelineAdmin() {
   const [notice, setNotice] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [tab, setTab] = useState<'pipeline' | 'trends'>('pipeline');
+  const [seed, setSeed] = useState<{ command: string; notes: string[]; nonce: number } | null>(null);
 
   const loadList = useCallback(async () => {
     try {
@@ -165,7 +166,15 @@ function StudioPipelineAdmin() {
           ))}
         </div>
 
-        {tab === 'trends' && <TrendsPanel />}
+        {tab === 'trends' && (
+          <TrendsPanel
+            onComposed={(c) => {
+              // Fill the command box on the pipeline tab; the admin previews and runs it.
+              setSeed({ command: c.command, notes: c.notes, nonce: Date.now() });
+              setTab('pipeline');
+            }}
+          />
+        )}
         {tab === 'pipeline' && (
           <>
             {error && <p className="text-sm text-red-600">{error}</p>}
@@ -173,7 +182,7 @@ function StudioPipelineAdmin() {
 
             <EtsyConnectCard />
 
-            <CommandCard categories={categories} onPreview={preview} onRun={run} />
+            <CommandCard categories={categories} onPreview={preview} onRun={run} seed={seed} />
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
               <section className="space-y-2 lg:col-span-1">
