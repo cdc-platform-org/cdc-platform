@@ -7,7 +7,7 @@
  * educatorHubShared.tsx.
  */
 import ToolUsageRules from '../../../src/components/tools/ToolUsageRules';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { GetServerSideProps } from 'next';
 import { useRouter } from 'next/router';
 import { useTranslation } from 'next-i18next';
@@ -88,10 +88,18 @@ function EducatorHubContent() {
     const q = router.query.tab;
     if (typeof q === 'string' && (q === 'home' || REAL_TABS.some(r => r.id === q))) setTabState(q as TabId);
   }, [router.query.tab]);
+  const panelRef = useRef<HTMLDivElement>(null);
   const setTab = (next: TabId) => {
     setTabState(next);
     router.replace({ pathname: router.pathname, query: next === 'home' ? {} : { tab: next } }, undefined, { shallow: true, scroll: false });
-    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+    // Never jump to the page top: only bring the work panel into view when
+    // it starts above the viewport (e.g. a lower sidebar item was clicked).
+    if (typeof window !== 'undefined') {
+      requestAnimationFrame(() => {
+        const el = panelRef.current;
+        if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start', behavior: 'auto' });
+      });
+    }
   };
 
   const refreshState = () =>
@@ -434,7 +442,7 @@ function EducatorHubContent() {
         <EducatorHubChips t={t} active={tab} onChange={setTab} />
         <div className="lg:grid lg:grid-cols-[250px_minmax(0,1fr)] lg:gap-6 lg:items-start">
         <EducatorHubSidebar t={t} active={tab} onChange={setTab} />
-        <div className="min-w-0">
+        <div ref={panelRef} className="min-w-0 scroll-mt-24">
         {tab === 'home' && <HubHome t={t} onOpen={setTab} recent={<RecentMaterials t={t} onOpen={id => { setMaterialToOpen(id ?? null); setTab('materials'); }} />} />}
 
         {/* Newer tools own their state (src/components/tools/educatorHub/tools/). */}

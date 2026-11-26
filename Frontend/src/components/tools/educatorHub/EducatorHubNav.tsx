@@ -24,7 +24,7 @@ function itemClass(active: boolean) {
 export function EducatorHubSidebar({ t, active, onChange }: { t: T; active: TabId; onChange: (id: TabId) => void }) {
   return (
     <nav aria-label={t('pageTitle')} className="hidden lg:block no-print" data-testid="hub-sidebar">
-      <div className="sticky top-24 space-y-5 rounded-2xl border border-cdc-border bg-cdc-surface p-3">
+      <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto overscroll-contain space-y-5 rounded-2xl border border-cdc-border bg-cdc-surface p-3">
         <button type="button" onClick={() => onChange('home')} className={itemClass(active === 'home')} aria-current={active === 'home' ? 'page' : undefined}>
           <Home className="w-4 h-4 shrink-0" aria-hidden />{t('hubHome')}
         </button>
