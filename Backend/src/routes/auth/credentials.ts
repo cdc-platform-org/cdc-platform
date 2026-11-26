@@ -19,6 +19,7 @@ import { sendVerificationEmail, sendPasswordResetEmail } from '../../services/in
 import { forgetCachedRevocation, revocationUpdate } from '../../services/account/sessionRevocation';
 import {
   loginRateLimit,
+  loginIpRateLimit,
   authRateLimit,
   hashResetToken,
   EMAIL_VERIFICATION_TOKEN_TTL_MS,
@@ -103,7 +104,7 @@ router.post('/register', authRateLimit, async (req, res) => {
 // alone even though both branches return the identical error message.
 const DUMMY_PASSWORD_HASH = bcrypt.hashSync(crypto.randomUUID(), 10);
 
-router.post('/login', loginRateLimit, async (req, res) => {
+router.post('/login', loginIpRateLimit, loginRateLimit, async (req, res) => {
   const result = loginSchema.safeParse(req.body);
   if (!result.success) {
     return res.status(400).json({ errors: result.error.errors });

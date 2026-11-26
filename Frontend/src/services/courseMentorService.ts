@@ -275,3 +275,59 @@ export async function submitMentorTask(taskId: string, answer: string, file?: Fi
 export async function finishLesson(sessionId: string): Promise<LessonSession> {
   return (await apiClient.post<{ session: LessonSession }>(`${LEARN}/sessions/${sessionId}/finish`, {}, { timeout: 180_000 })).data.session;
 }
+
+// ============================================================
+// Teacher reports — Backend services/courseMentorAgent/teacherReports.ts.
+// ============================================================
+
+export interface ClassStudentRow {
+  enrollmentId: string;
+  studentId: string;
+  name: string;
+  email: string;
+  active: boolean;
+  joinedAt: string;
+  lessonsCompleted: number;
+  lessonsStarted: number;
+  behindBy: number;
+  averageScore: number | null;
+  tasksDone: number;
+  lastActivity: string | null;
+}
+
+export interface ClassOverview {
+  totalLessons: number;
+  dueLessons: number;
+  students: ClassStudentRow[];
+}
+
+export interface StudentReportSession {
+  id: string;
+  status: 'IN_PROGRESS' | 'COMPLETED';
+  score: number | null;
+  evaluation: (LessonEvaluation & { engagement?: string }) | null;
+  startedAt: string;
+  completedAt: string | null;
+  messageCount: number;
+  lesson: { position: number; title: string; date: string; kind: MentorLessonKind };
+  tasks: (Omit<MentorTask, 'gradedAt'> & { attachment: boolean | null })[];
+}
+
+export interface StudentReport {
+  id: string;
+  joinedAt: string;
+  student: { name: string; email: string };
+  sessions: StudentReportSession[];
+}
+
+export async function getClassOverview(courseId: string): Promise<ClassOverview> {
+  return (await apiClient.get<ClassOverview>(`${BASE}/${courseId}/students`)).data;
+}
+
+export async function getStudentReport(courseId: string, enrollmentId: string): Promise<StudentReport> {
+  return (await apiClient.get<{ report: StudentReport }>(`${BASE}/${courseId}/students/${enrollmentId}`)).data.report;
+}
+
+export async function getTaskAttachmentUrl(courseId: string, taskId: string): Promise<string> {
+  return (await apiClient.get<{ url: string }>(`${BASE}/${courseId}/tasks/${taskId}/attachment`)).data.url;
+}

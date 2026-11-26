@@ -14,6 +14,9 @@
  *   POST   /courses/:courseId/plan               (start / re-run the planner)
  *   POST   /courses/:courseId/approve
  *   PATCH  /courses/:courseId/lessons/:lessonId
+ *   GET    /courses/:courseId/students                  (teacher report: class overview)
+ *   GET    /courses/:courseId/students/:enrollmentId    (one student: lessons, answers, scores)
+ *   GET    /courses/:courseId/tasks/:taskId/attachment  (signed link to a student's file)
  * Access: its own Digital Tool key 'course-mentor' (admin, AccessGrant, later paid seats).
  */
 import { Router, Request, Response, NextFunction } from 'express';
@@ -42,6 +45,9 @@ import {
   startCoursePlanning,
   SUPPORTED_UPLOAD_EXTENSIONS,
   MAX_UPLOAD_BYTES,
+  listCourseStudents,
+  getStudentReport,
+  getTaskAttachmentDownload,
 } from '../services/courseMentorAgent';
 
 const router = Router();
@@ -163,6 +169,18 @@ router.post('/courses/:courseId/approve', handle(async (req, res) => {
 router.patch('/courses/:courseId/lessons/:lessonId', handle(async (req, res) => {
   const edit = lessonEditSchema.parse(req.body);
   res.json({ lesson: await updateLesson(req.user!.id, req.params.courseId, req.params.lessonId, edit) });
+}));
+
+router.get('/courses/:courseId/students', handle(async (req, res) => {
+  res.json(await listCourseStudents(req.user!.id, req.params.courseId));
+}));
+
+router.get('/courses/:courseId/students/:enrollmentId', handle(async (req, res) => {
+  res.json({ report: await getStudentReport(req.user!.id, req.params.courseId, req.params.enrollmentId) });
+}));
+
+router.get('/courses/:courseId/tasks/:taskId/attachment', handle(async (req, res) => {
+  res.json({ url: await getTaskAttachmentDownload(req.user!.id, req.params.courseId, req.params.taskId) });
 }));
 
 export default router;

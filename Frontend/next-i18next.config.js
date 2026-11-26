@@ -42,6 +42,7 @@ module.exports = {
     'childrensBook',
     'classroom',
     'common',
+    'courseMentor',
     'courses',
     'educatorHub',
     'forum',

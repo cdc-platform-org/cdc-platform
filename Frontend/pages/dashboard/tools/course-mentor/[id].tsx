@@ -18,6 +18,7 @@ import ToolShell, { ToolPageHeader } from '../../../../src/components/tools/Tool
 import CourseForm from '../../../../src/components/tools/courseMentor/CourseForm';
 import DocumentsPanel from '../../../../src/components/tools/courseMentor/DocumentsPanel';
 import PlanView from '../../../../src/components/tools/courseMentor/PlanView';
+import StudentsPanel from '../../../../src/components/tools/courseMentor/StudentsPanel';
 import StatusChip from '../../../../src/components/tools/courseMentor/StatusChip';
 import {
   getCourse, updateCourse, startPlanning, approvePlan, archiveCourse,
@@ -227,6 +228,7 @@ function CourseMentorDetail({ id }: { id: string }) {
           )}
         </section>
 
+        {course.status === 'ACTIVE' && <StudentsPanel courseId={course.id} />}
         {hasPlan && !planning && <PlanView course={course} locale={router.locale ?? 'ka'} onLessonSaved={onLessonSaved} />}
       </div>
     </ToolShell>

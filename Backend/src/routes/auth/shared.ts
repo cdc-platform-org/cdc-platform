@@ -28,9 +28,23 @@ export const FRONTEND_URL = process.env.FRONTEND_URL || 'https://cdc.org.ge';
 // actual credential-stuffing/brute-force script would hit directly, as
 // opposed to authRateLimit below which just needs to stop casual abuse of
 // the other unauthenticated endpoints.
+//
+// Keyed by IP + email, not IP alone: a whole class (or office) logs in from
+// one shared NAT IP, and an IP-only budget of 10 locked the 11th student out
+// for 15 minutes. Guessing one account's password is still capped at 10 per
+// window; loginIpRateLimit below stops one IP from spraying many accounts.
 export const loginRateLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 10,
+  keyGenerator: (req) => `login:${req.ip}:${String(req.body?.email ?? '').trim().toLowerCase().slice(0, 254)}`,
+  message: 'Too many login attempts. Please wait before trying again.',
+});
+
+// Per-IP ceiling across all accounts — sized for a classroom of ~40 people
+// who mistype a few times, far below what credential stuffing needs.
+export const loginIpRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 150,
   message: 'Too many login attempts. Please wait before trying again.',
 });
 
@@ -39,9 +53,11 @@ export const loginRateLimit = rateLimit({
 // exchange) — same in-memory/IP-keyed limiter as everywhere else in this
 // app (see middleware/rateLimit.ts), just a looser cap than loginRateLimit
 // since none of these is a single guessable secret to brute-force.
+// 120 per IP: a class registering together (register + verify + Google
+// sign-in per student) behind one NAT IP needs ~3 calls each.
 export const authRateLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 20,
+  max: 120,
   message: 'Too many attempts. Please try again shortly.',
 });
 // GitHub/Facebook redirect_uri construction lives in utils/env.ts
