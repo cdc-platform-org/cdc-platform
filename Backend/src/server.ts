@@ -64,6 +64,9 @@ import adminPayoutsRoutes from './routes/admin/adminPayouts';
 import adminDisputesRoutes from './routes/admin/adminDisputes';
 import adminExamProctoringRoutes from './routes/admin/adminExamProctoring';
 import adminMentorshipRoutes from './routes/admin/adminMentorship';
+import adminCourseAgentRoutes from './routes/admin/adminCourseAgent';
+import courseAgentRoutes from './routes/courseAgent';
+import { runDueRefreshes } from './services/courseKnowledge';
 import mentorApplicationRoutes from './routes/mentorApplications';
 import adminMentorApplicationRoutes from './routes/admin/adminMentorApplications';
 import instructorCourseRoutes from './routes/instructorCourses';
@@ -349,6 +352,8 @@ app.use('/api/commissions', commissionsRoutes);
 app.use('/api/admin/disputes', adminDisputesRoutes);
 app.use('/api/admin/exam-proctoring', adminExamProctoringRoutes);
 app.use('/api/admin/mentorship', adminMentorshipRoutes);
+app.use('/api/admin/course-agent', adminCourseAgentRoutes);
+app.use('/api/course-agent', courseAgentRoutes);
 app.use('/api/hr-support', hrSupportRoutes);
 app.use('/api/admin/hr-support', adminHRSupportRoutes);
 app.use('/api/admin/messages', adminMessagesRoutes);
@@ -574,6 +579,15 @@ scheduleJob('productAgentDailyBatch', '7 * * * *', async () => {
 // only — nothing is posted to Meta.
 scheduleJob('marketingPlannerWeekly', '23 * * * *', async () => {
   await runWeeklyAutoPlan();
+});
+
+// AI-led courses: refresh each course's market knowledge when its 7-day
+// window is due (draft until an admin publishes, unless autoPublish is on).
+// In-process fallback — production should prefer an external scheduler
+// hitting POST /api/cron/refresh-course-knowledge. The RUNNING-row lock in
+// refreshCourseKnowledge keeps two instances from refreshing the same course.
+scheduleJob('courseKnowledgeRefresh', '41 * * * *', async () => {
+  await runDueRefreshes();
 });
 
 scheduleJob('autoApproveOverdueGigs', '0 * * * *', async () => {

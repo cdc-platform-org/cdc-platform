@@ -108,6 +108,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: '/admin/tutor', labelKey: 'tutor', icon: BrainCircuit, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
   { href: '/admin/iako/profiles', labelKey: 'iakoProfiles', icon: Bot, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
   { href: '/admin/iako/usage', labelKey: 'iakoUsage', icon: Gauge, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
+  { href: '/admin/course-agent', labelKey: 'courseAgent', icon: Bot, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
 
   // Digital Market incl. AI tools (site: ციფრული მარკეტი)
   { href: '/admin/products', labelKey: 'products', icon: ShoppingBag, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'tools', badgeKey: 'pendingProducts' },

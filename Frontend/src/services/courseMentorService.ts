@@ -199,6 +199,8 @@ export interface StudentCourse {
   id: string;
   title: string;
   minutesPerLesson: number;
+  // Set for AI-led courses: the language students practise in (explanations follow the chosen language).
+  aiLed?: { targetLanguage: string } | null;
   modules: { id: string; position: number; title: string }[];
   lessons: StudentLesson[];
   currentLessonId: string | null;
@@ -229,6 +231,7 @@ export interface LessonEvaluation {
 
 export interface LessonSession {
   id: string;
+  locale?: string;
   status: 'IN_PROGRESS' | 'COMPLETED';
   score: number | null;
   evaluation: LessonEvaluation | null;

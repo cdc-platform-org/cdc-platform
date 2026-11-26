@@ -23,6 +23,8 @@ export const emptyForm = {
   introVideoUrl: '',
   mentorAvatarUrl: '',
   language: 'GEORGIAN' as CourseLanguage,
+  teachingLanguages: ['ka'] as string[],
+  learnTools: ['auto'] as string[],
   skillsTaught: [] as string[],
   // Course.aiToolKeys — AI tools included free for enrolled students.
   aiToolKeys: [] as string[],

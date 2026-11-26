@@ -98,6 +98,32 @@ router.get('/:id', async (req, res) => {
   res.json({ data: (await withCourseRatings([withCurrentPrice(withCapacityInfo(course))]))[0] });
 });
 
+// Public status of an AI-led course's weekly-refreshed knowledge (shown in
+// the course hero). Returns { data: null } for courses without an agent.
+router.get('/:id/agent-status', async (req, res) => {
+  const config = await prisma.courseAgentConfig.findUnique({ where: { courseId: req.params.id } });
+  if (!config) return res.json({ data: null });
+  const active = config.activeKnowledgeVersionId
+    ? await prisma.courseKnowledgeVersion.findUnique({
+        where: { id: config.activeKnowledgeVersionId },
+        select: { version: true, publishedAt: true, _count: { select: { items: true } } },
+      })
+    : null;
+  res.json({
+    data: {
+      updateIntervalDays: config.updateIntervalDays,
+      targetLanguage: config.targetLanguage,
+      supportedLocales: config.supportedLocales,
+      descriptionByLocale: config.descriptionByLocale ?? null,
+      mentorCourseId: config.mentorCourseId,
+      knowledgeVersion: active?.version ?? null,
+      knowledgeItems: active?._count.items ?? 0,
+      lastUpdatedAt: active?.publishedAt ?? null,
+      nextUpdateAt: config.autoUpdateEnabled ? config.nextKnowledgeUpdateAt : null,
+    },
+  });
+});
+
 // Public curriculum outline (section/lesson titles + durations only — no
 // video embed URLs) for the course details page's syllabus preview, so a
 // visitor can see what they'd be buying before enrolling. Deliberately

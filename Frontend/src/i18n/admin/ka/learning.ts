@@ -360,4 +360,11 @@ export const KA_LEARNING: Record<string, string> = {
   "Could not save the review.": "შეფასების შენახვა ვერ მოხერხდა.",
   "Proposed by a trainer": "შექმნილია ტრენერის მიერ",
   "Edit details": "დეტალების რედაქტირება",
+  // course form: teaching languages and player studios
+  "Select at least one language": "აირჩიე მინიმუმ ერთი ენა",
+  "Learning studios in the course player": "სასწავლო სტუდიები კურსის პლეერში",
+  "Automatic (by course category and skills)": "ავტომატურად (კურსის კატეგორიისა და უნარების მიხედვით)",
+  "Design Studio (Ps / Ai)": "დიზაინის სტუდია (Ps / Ai)",
+  "Code / SQL Studio": "კოდის / SQL სტუდია",
+  "No studio tabs for this course": "ამ კურსისთვის სტუდიის ტაბები არ გამოჩნდება",
 };

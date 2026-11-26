@@ -17,6 +17,8 @@ import ToolShell, { ToolPageHeader, ToolChip } from '../../../../../src/componen
 import ToolUsageRules from '../../../../../src/components/tools/ToolUsageRules';
 import LessonSessionView from '../../../../../src/components/tools/courseMentor/learn/LessonSessionView';
 import { KIND_TONE } from '../../../../../src/components/tools/courseMentor/LessonCard';
+import ExplanationLanguageSwitch from '../../../../../src/components/courseAgent/ExplanationLanguageSwitch';
+import { AgentLocale, LOCALE_NATIVE_NAMES, getPreferredExplanationLocale, setPreferredExplanationLocale, setSessionLocale } from '../../../../../src/services/courseAgentService';
 import { getStudentCourse, startLesson, StudentCourse, LessonSession, apiErrorMessage } from '../../../../../src/services/courseMentorService';
 
 function StudentCourseView({ courseId }: { courseId: string }) {
@@ -42,7 +44,7 @@ function StudentCourseView({ courseId }: { courseId: string }) {
     setSession(null);
     try {
       // start is idempotent: returns the existing session when there is one.
-      setSession(await startLesson(courseId, lessonId, locale ?? 'ka'));
+      setSession(await startLesson(courseId, lessonId, getPreferredExplanationLocale(locale ?? 'ka')));
       load();
     } catch (err) {
       setError(apiErrorMessage(err, t('errors.generic')));
@@ -116,6 +118,23 @@ function StudentCourseView({ courseId }: { courseId: string }) {
               )}
             </div>
           )}
+          {session && course.aiLed && (
+            <div className="mb-4">
+              <ExplanationLanguageSwitch
+                value={session.locale ?? getPreferredExplanationLocale(locale ?? 'ka')}
+                targetLanguageName={LOCALE_NATIVE_NAMES[course.aiLed.targetLanguage as AgentLocale] ?? course.aiLed.targetLanguage}
+                onChange={async (next: AgentLocale) => {
+                  setPreferredExplanationLocale(next);
+                  try {
+                    await setSessionLocale(session.id, next);
+                    setSession({ ...session, locale: next });
+                  } catch (err) {
+                    setError(apiErrorMessage(err, t('errors.generic')));
+                  }
+                }}
+              />
+            </div>
+          )}
           {session && <LessonSessionView initial={session} />}
           {!lesson && <p className="text-sm text-cdc-muted">{t('learn.allDone')}</p>}
         </div>
@@ -139,5 +158,5 @@ export default function StudentCoursePage() {
 }
 
 export const getServerSideProps: GetServerSideProps = async ({ locale }) => ({
-  props: { ...(await serverSideTranslations(locale ?? 'ka', ['common', 'courseMentor'])) },
+  props: { ...(await serverSideTranslations(locale ?? 'ka', ['common', 'courseMentor', 'courseAgent'])) },
 });

@@ -83,6 +83,8 @@ export async function getMyCourse(studentId: string, courseId: string) {
     where: { enrollmentId: enrollment.id },
     select: { lessonId: true, status: true, score: true },
   });
+  // Set only for AI-led courses (services/courseAgent): the language students practise in.
+  const agentConfig = await prisma.courseAgentConfig.findFirst({ where: { mentorCourseId: courseId }, select: { targetLanguage: true } });
   const byLesson = new Map(sessions.map((s) => [s.lessonId, s]));
   const today = isoDate(new Date());
   const lessons = course.lessons.map((l) => {
@@ -98,6 +100,7 @@ export async function getMyCourse(studentId: string, courseId: string) {
     id: course.id,
     title: course.title,
     minutesPerLesson: course.minutesPerLesson,
+    aiLed: agentConfig ? { targetLanguage: agentConfig.targetLanguage } : null,
     modules: course.modules,
     lessons,
     currentLessonId: current?.id ?? null,

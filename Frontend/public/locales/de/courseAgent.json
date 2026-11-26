@@ -1,0 +1,106 @@
+{
+  "status": {
+    "title": "Geleitet von einer KI-Lehrkraft",
+    "body": "Dieser Kurs wird von Anfang bis Ende von einer KI-Lehrkraft geleitet. Ihr Wissen, der Marktkontext und die realen Beispiele werden automatisch alle {{days}} Tage aktualisiert, und du kannst in jeder Sprache dieser Website lernen.",
+    "version": "Wissensversion {{version}}",
+    "lastUpdated": "Zuletzt aktualisiert: {{date}}",
+    "nextUpdate": "Nächste Aktualisierung: {{date}}",
+    "pending": "Das erste Wissensupdate wird vorbereitet",
+    "anyLanguage": "Lernen in jeder Sprache",
+    "open": "KI-Lehrkraft öffnen",
+    "enrollToUse": "Melde dich an, um mit der KI-Lehrkraft zu starten"
+  },
+  "page": {
+    "title": "KI-Lehrkraft",
+    "subtitle": "Lektionen, Pitch-Training und Investoren-Q&A mit deiner KI-Lehrkraft.",
+    "tabLessons": "Lektionen",
+    "tabPitch": "Pitch Studio",
+    "tabQa": "Investoren-Q&A",
+    "joining": "Deine KI-Lehrkraft wird vorbereitet...",
+    "openLessons": "Lektionen öffnen",
+    "lessonsHint": "Die KI-Lehrkraft erklärt jede Lektion, gibt Übungen, bewertet deine Antworten und speichert deinen Fortschritt.",
+    "back": "Zurück zum Kurs",
+    "notEnrolled": "Melde dich für diesen Kurs an, um die KI-Lehrkraft zu nutzen.",
+    "loadError": "Die KI-Lehrkraft konnte nicht geladen werden. Bitte versuche es erneut."
+  },
+  "language": {
+    "label": "Erklärsprache",
+    "hint": "Die Lehrkraft erklärt in dieser Sprache. Deinen Pitch übst du immer auf {{target}}.",
+    "practice": "Übungssprache: {{target}}"
+  },
+  "studio": {
+    "intro": "Beschreibe dein Startup einmal und schreibe dann jeden Teil deines Pitches auf Englisch. Die KI-Lehrkraft bewertet ihn, erklärt das Feedback in deiner Sprache und zeigt eine stärkere Version.",
+    "startupName": "Name des Startups",
+    "oneLiner": "Beschreibung in einem Satz",
+    "idea": "Idee",
+    "problem": "Problem",
+    "solution": "Lösung",
+    "market": "Markt",
+    "traction": "Bisherige Traction",
+    "businessModel": "Geschäftsmodell",
+    "ask": "Der Ask",
+    "saveProfile": "Startup-Profil speichern",
+    "saved": "Gespeichert",
+    "needProfile": "Speichere zuerst dein Startup-Profil.",
+    "sectionLabel": "Pitch-Teil",
+    "section": {
+      "HOOK": "Hook",
+      "PROBLEM_SOLUTION": "Problem / Lösung",
+      "MARKET": "TAM / SAM / SOM",
+      "TRACTION_MODEL": "Traction & Geschäftsmodell",
+      "ASK": "The Ask",
+      "FULL": "Kompletter Pitch"
+    },
+    "draftPlaceholder": "Schreibe diesen Teil deines Pitches auf Englisch...",
+    "evaluate": "Feedback erhalten",
+    "evaluating": "Die KI-Lehrkraft liest deinen Pitch...",
+    "overall": "Gesamtpunktzahl",
+    "score": {
+      "hook": "Hook",
+      "clarity": "Klarheit",
+      "evidence": "Belege",
+      "specificity": "Konkretheit",
+      "language": "Sprache"
+    },
+    "strengths": "Was gut funktioniert",
+    "issues": "Was du verbessern kannst",
+    "improved": "Stärkere Version",
+    "languageNotes": "Sprachhinweise",
+    "history": "Deine Versionen",
+    "version": "Version {{n}}",
+    "error": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
+    "tooShort": "Schreibe etwas mehr, bevor du Feedback anforderst."
+  },
+  "qa": {
+    "intro": "Übe, echte Investorenfragen auf Englisch zu beantworten. Nach jeder Antwort erhältst du eine Punktzahl, Feedback in deiner Sprache und eine stärkere Antwort.",
+    "personaLabel": "Wähle deinen Investor",
+    "personas": {
+      "FRIENDLY": "Freundlicher Angel-Investor",
+      "SKEPTIC": "Skeptischer Seed-Investor",
+      "VC_PARTNER": "VC-Partner unter Zeitdruck"
+    },
+    "personaHints": {
+      "FRIENDLY": "Neugierig und ermutigend",
+      "SKEPTIC": "Hinterfragt deine Annahmen",
+      "VC_PARTNER": "Kurz, direkt, zahlenorientiert"
+    },
+    "start": "Simulation starten",
+    "starting": "Der Investor bereitet die erste Frage vor...",
+    "question": "Frage {{n}} von {{max}}",
+    "yourAnswer": "Deine Antwort (auf Englisch)",
+    "send": "Antwort senden",
+    "thinking": "Der Investor denkt nach...",
+    "feedback": "Feedback",
+    "strengths": "Was gut war",
+    "weaknesses": "Was du verbessern kannst",
+    "betterAnswer": "Stärkere Antwort",
+    "languageNotes": "Sprachhinweise",
+    "score": "Punktzahl: {{score}}",
+    "report": "Sitzungsbericht",
+    "phrases": "Nützliche Formulierungen",
+    "nextSteps": "Nächste Schritte",
+    "again": "Neue Simulation starten",
+    "needProfile": "Speichere zuerst dein Startup-Profil im Pitch Studio.",
+    "error": "Etwas ist schiefgelaufen. Bitte versuche es erneut."
+  }
+}

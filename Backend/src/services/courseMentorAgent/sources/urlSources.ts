@@ -193,7 +193,7 @@ function decoded(res: RawResponse): Readable {
   return res.body;
 }
 
-async function safeFetch(rawUrl: string): Promise<{ buffer: Buffer; contentType: string; finalUrl: URL; filename: string }> {
+export async function safeFetch(rawUrl: string): Promise<{ buffer: Buffer; contentType: string; finalUrl: URL; filename: string }> {
   let url = new URL(rawUrl);
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     checkUrlShape(url);

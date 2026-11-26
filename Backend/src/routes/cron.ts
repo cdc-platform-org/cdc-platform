@@ -16,6 +16,7 @@
  *   POST /expire-overdue-vacancies
  *   POST /reconcile-pending-payments
  *   POST /sweep-expired-tutor-subscriptions
+ *   POST /refresh-course-knowledge
  */
 import { Router, Request, Response } from 'express';
 import crypto from 'crypto';
@@ -33,6 +34,7 @@ import { generateAndSaveBlogDraft, BlogAgentError } from '../services/content/bl
 import { AiAgentError } from '../services/ai/aiAgentService';
 import { scanAllActiveSources } from '../services/ai/grantScoutService';
 import { sweepExpiredTutorSubscriptions } from '../services/educator/englishTutorSubscriptionService';
+import { runDueRefreshes } from '../services/courseKnowledge';
 
 const router = Router();
 const expectedSecretBuffer = Buffer.from(CRON_SECRET);
@@ -194,6 +196,14 @@ router.post('/reconcile-pending-payments', requireCronSecret, async (_req: Reque
 router.post('/sweep-expired-tutor-subscriptions', requireCronSecret, async (_req: Request, res: Response) => {
   const count = await sweepExpiredTutorSubscriptions();
   res.json({ message: `${count} subscription(s) reverted to FREE.`, count });
+});
+
+// Weekly knowledge refresh for AI-led courses (every course whose
+// nextKnowledgeUpdateAt has passed) — see courseKnowledge/refreshService.
+// Safe to call as often as daily; courses are only refreshed when due.
+router.post('/refresh-course-knowledge', requireCronSecret, async (_req: Request, res: Response) => {
+  const results = await runDueRefreshes();
+  res.json({ message: `${results.length} course(s) processed.`, results });
 });
 
 export default router;
