@@ -1,0 +1,28 @@
+{
+  "avatarName": "Aia",
+  "pageTitle": "Aia — avatar de vídeo en directo",
+  "pageSubtitle": "Página de prueba: Aia dice tu texto en georgiano o inglés en tiempo real.",
+  "adminOnly": "Esta página de prueba solo está disponible para administradores.",
+  "placeholder": "Aia aparece al enviar el primer mensaje.",
+  "modeLabel": "Modo",
+  "modeVideo": "Avatar de vídeo en directo",
+  "modeLight": "Modo ligero",
+  "languageLabel": "Idioma",
+  "langKa": "Georgiano",
+  "langEn": "Inglés",
+  "textLabel": "Texto",
+  "textPlaceholder": "Escribe el texto que debe decir Aia...",
+  "defaultText": "¡Hola! Soy Aia, tu profesora de IA. Hoy vamos a aprender algo nuevo juntos.",
+  "speak": "Hablar",
+  "stop": "Detener",
+  "errorVideo": "No se pudo iniciar el vídeo de Aia. Cambiamos al modo ligero: solo voz, sin vídeo.",
+  "errorSpeech": "No se pudo generar la voz. Inténtalo de nuevo.",
+  "status": {
+    "idle": "Listo",
+    "connecting": "Conectando...",
+    "live": "En directo",
+    "speaking": "Hablando",
+    "sleeping": "En pausa por inactividad",
+    "light": "Modo ligero"
+  }
+}

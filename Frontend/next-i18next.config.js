@@ -48,6 +48,7 @@ module.exports = {
     'educatorHub',
     'forum',
     'home',
+    'liveAvatar',
     'marketplace',
     'mediaStudio',
     'mentorship',

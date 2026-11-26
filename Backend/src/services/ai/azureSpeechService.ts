@@ -121,7 +121,9 @@ export async function listVoices(): Promise<TtsVoice[]> {
 // narration at typical speaking pace).
 export const MAX_TTS_TEXT_LENGTH = 8000;
 
-export async function synthesizeSpeech(params: { text: string; voiceShortName: string; voiceLocale: string; speed: number; narration?: boolean }): Promise<Buffer> {
+// `outputFormat` is optional: the live avatar needs raw 16 kHz PCM
+// ('raw-16khz-16bit-mono-pcm') instead of the default narration MP3.
+export async function synthesizeSpeech(params: { text: string; voiceShortName: string; voiceLocale: string; speed: number; narration?: boolean; outputFormat?: string }): Promise<Buffer> {
   if (!isTtsConfigured()) {
     throw new AzureSpeechError('Azure Speech is not configured (AZURE_SPEECH_KEY/AZURE_SPEECH_REGION missing).', 501);
   }
@@ -151,7 +153,7 @@ export async function synthesizeSpeech(params: { text: string; voiceShortName: s
       headers: {
         'Ocp-Apim-Subscription-Key': AZURE_SPEECH_KEY,
         'Content-Type': 'application/ssml+xml',
-        'X-Microsoft-OutputFormat': AZURE_TTS_OUTPUT_FORMAT,
+        'X-Microsoft-OutputFormat': params.outputFormat ?? AZURE_TTS_OUTPUT_FORMAT,
         'User-Agent': 'cdc-platform-media-studio',
       },
       body: ssml,

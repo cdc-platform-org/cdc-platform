@@ -288,6 +288,11 @@ export const AZURE_SPEECH_REGION = cleanEnv(process.env.AZURE_SPEECH_REGION);
 // from the name's first two segments.
 export const AZURE_SPEECH_VOICE = cleanEnv(process.env.AZURE_SPEECH_VOICE) || 'ka-GE-EkaNeural';
 export const AZURE_SPEECH_VOICE_EN = cleanEnv(process.env.AZURE_SPEECH_VOICE_EN) || 'en-US-JennyNeural';
+// Simli live video avatar (services/liveAvatar). Server-only: the API key
+// never reaches the browser — it mints a short-lived session token instead.
+// Both optional; /api/live-avatar answers 501 until they are set.
+export const SIMLI_API_KEY = cleanEnv(process.env.SIMLI_API_KEY);
+export const SIMLI_FACE_ID = cleanEnv(process.env.SIMLI_FACE_ID);
 // Children's Book product (Phase 5+/Batch A+) — controls whether AI calls
 // (story plan/character preview/final generation) are mocked locally
 // instead of hitting real Azure. Mocking is HARD-forced in production
