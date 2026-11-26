@@ -1,0 +1,27 @@
+{
+  "pageTitle": "Live-Video-Avatar",
+  "pageSubtitle": "Testseite: Der Avatar spricht deinen Text in Echtzeit auf Georgisch oder Englisch.",
+  "adminOnly": "Diese Testseite ist nur für Administratoren verfügbar.",
+  "placeholder": "Der Avatar erscheint, sobald du die erste Nachricht sendest.",
+  "modeLabel": "Modus",
+  "modeVideo": "Live-Video-Avatar",
+  "modeLight": "Leichter Modus",
+  "languageLabel": "Sprache",
+  "langKa": "Georgisch",
+  "langEn": "Englisch",
+  "textLabel": "Text",
+  "textPlaceholder": "Gib den Text ein, den der Avatar sprechen soll...",
+  "defaultText": "Hallo! Ich bin dein KI-Lehrer. Heute lernen wir gemeinsam etwas Neues.",
+  "speak": "Sprechen",
+  "stop": "Stopp",
+  "errorVideo": "Der Video-Avatar konnte nicht gestartet werden. Wechsel in den leichten Modus: nur Stimme, kein Video.",
+  "errorSpeech": "Die Stimme konnte nicht erzeugt werden. Bitte versuche es erneut.",
+  "status": {
+    "idle": "Bereit",
+    "connecting": "Verbindung wird aufgebaut...",
+    "live": "Live",
+    "speaking": "Spricht",
+    "sleeping": "Wegen Inaktivität pausiert",
+    "light": "Leichter Modus"
+  }
+}

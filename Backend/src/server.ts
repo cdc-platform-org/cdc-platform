@@ -81,6 +81,7 @@ import adminVerificationsRoutes from './routes/admin/adminVerifications';
 import aiRoutes from './routes/ai';
 import agentsRoutes from './routes/agents';
 import ttsRoutes from './routes/tts';
+import liveAvatarRoutes from './routes/liveAvatar';
 import mediaStudioRoutes from './routes/mediaStudio';
 import { requireToolVisible } from './middleware/toolVisibility';
 import chatApiRoutes from './routes/chatApi';
@@ -362,6 +363,8 @@ app.use('/api/admin/companies', adminCompaniesRoutes);
 app.use('/api/admin/individual-verifications', adminVerificationsRoutes);
 app.use('/api/ai', aiRoutes);
 app.use('/api/tts', ttsRoutes);
+// Simli live video avatar (closed test, admin tier) — see routes/liveAvatar.ts.
+app.use('/api/live-avatar', liveAvatarRoutes);
 app.use('/api/media-studio', requireToolVisible('media-studio'), mediaStudioRoutes);
 // CDC Business AI — /api/agents is the authenticated dashboard-facing CRUD
 // (config, knowledge base, analytics); /api/v1/chat is the public,

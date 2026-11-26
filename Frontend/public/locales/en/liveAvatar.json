@@ -1,0 +1,27 @@
+{
+  "pageTitle": "Live video avatar",
+  "pageSubtitle": "Test page: the avatar speaks your text in Georgian or English in real time.",
+  "adminOnly": "This test page is only available to administrators.",
+  "placeholder": "The avatar appears when you send the first message.",
+  "modeLabel": "Mode",
+  "modeVideo": "Live video avatar",
+  "modeLight": "Light mode",
+  "languageLabel": "Language",
+  "langKa": "Georgian",
+  "langEn": "English",
+  "textLabel": "Text",
+  "textPlaceholder": "Type the text the avatar should say...",
+  "defaultText": "Hello! I am your AI teacher. Today we are going to learn something new together.",
+  "speak": "Speak",
+  "stop": "Stop",
+  "errorVideo": "The video avatar could not start. Switched to light mode: voice only, no video.",
+  "errorSpeech": "Could not generate the voice. Please try again.",
+  "status": {
+    "idle": "Ready",
+    "connecting": "Connecting...",
+    "live": "Live",
+    "speaking": "Speaking",
+    "sleeping": "Paused after inactivity",
+    "light": "Light mode"
+  }
+}

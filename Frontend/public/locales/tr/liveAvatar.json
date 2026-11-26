@@ -1,0 +1,27 @@
+{
+  "pageTitle": "Canlı video avatar",
+  "pageSubtitle": "Test sayfası: avatar metninizi gerçek zamanlı olarak Gürcüce veya İngilizce söyler.",
+  "adminOnly": "Bu test sayfası yalnızca yöneticiler içindir.",
+  "placeholder": "Avatar, ilk mesajı gönderdiğinizde görünür.",
+  "modeLabel": "Mod",
+  "modeVideo": "Canlı video avatar",
+  "modeLight": "Hafif mod",
+  "languageLabel": "Dil",
+  "langKa": "Gürcüce",
+  "langEn": "İngilizce",
+  "textLabel": "Metin",
+  "textPlaceholder": "Avatarın söyleyeceği metni yazın...",
+  "defaultText": "Merhaba! Ben senin yapay zekâ öğretmeninim. Bugün birlikte yeni bir şey öğreneceğiz.",
+  "speak": "Konuş",
+  "stop": "Durdur",
+  "errorVideo": "Video avatar başlatılamadı. Hafif moda geçildi: yalnızca ses, video yok.",
+  "errorSpeech": "Ses oluşturulamadı. Lütfen tekrar deneyin.",
+  "status": {
+    "idle": "Hazır",
+    "connecting": "Bağlanıyor...",
+    "live": "Canlı",
+    "speaking": "Konuşuyor",
+    "sleeping": "Hareketsizlik nedeniyle duraklatıldı",
+    "light": "Hafif mod"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "pageTitle": "Avatar vidéo en direct",
+  "pageSubtitle": "Page de test : l’avatar prononce votre texte en géorgien ou en anglais, en temps réel.",
+  "adminOnly": "Cette page de test est réservée aux administrateurs.",
+  "placeholder": "L’avatar apparaît dès l’envoi du premier message.",
+  "modeLabel": "Mode",
+  "modeVideo": "Avatar vidéo en direct",
+  "modeLight": "Mode léger",
+  "languageLabel": "Langue",
+  "langKa": "Géorgien",
+  "langEn": "Anglais",
+  "textLabel": "Texte",
+  "textPlaceholder": "Saisissez le texte que l’avatar doit dire...",
+  "defaultText": "Bonjour ! Je suis votre enseignant IA. Aujourd’hui, nous allons apprendre quelque chose de nouveau ensemble.",
+  "speak": "Parler",
+  "stop": "Arrêter",
+  "errorVideo": "L’avatar vidéo n’a pas pu démarrer. Passage en mode léger : voix seule, sans vidéo.",
+  "errorSpeech": "Impossible de générer la voix. Veuillez réessayer.",
+  "status": {
+    "idle": "Prêt",
+    "connecting": "Connexion...",
+    "live": "En direct",
+    "speaking": "Parle",
+    "sleeping": "En pause après inactivité",
+    "light": "Mode léger"
+  }
+}
