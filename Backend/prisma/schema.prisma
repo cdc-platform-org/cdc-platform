@@ -1431,7 +1431,7 @@ model Course {
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
 
-  orders                 Order[]                 @relation("OrderCourses")
+  orders                 Order[]                    @relation("OrderCourses")
   enrollments            CourseEnrollment[]
   ratings                CourseRating[]
   sections               CourseSection[]
@@ -1448,6 +1448,10 @@ model Course {
   launchKits             LaunchKit[]
   reviewHistory          CourseReviewHistory[]
   courseReadinessRecords CourseReadinessRecord[]
+  agentConfig            CourseAgentConfig?
+  knowledgeVersions      CourseKnowledgeVersion[]
+  knowledgeSources       CourseKnowledgeSource[]
+  knowledgeRuns          CourseKnowledgeUpdateRun[]
 
   @@index([status])
   @@index([instructorId])
@@ -2054,18 +2058,18 @@ model VerifiedSkill {
 // Course.originalPrice/BogPayment.amount elsewhere — not Float, to avoid
 // floating-point rounding on money.
 model DigitalProduct {
-  id                 String             @id @default(uuid())
-  title              String
+  id                      String             @id @default(uuid())
+  title                   String
   // Auto-translated by Gemini at create/update time whenever left blank
   // (see aiTranslateService.ts's translateTitleAndDescription, wired into
   // routes/products.ts and routes/adminProducts.ts) — unlike Course/blog/
   // mentor's *En fields, which are deliberately never auto-fired and stay
   // opt-in via a manual "Auto-Translate" button.
-  titleEn            String?
-  description        String
-  descriptionEn      String?
+  titleEn                 String?
+  description             String
+  descriptionEn           String?
   // Minor units (tetri), matching every other money field in this schema.
-  price              Int
+  price                   Int
   // Absolute sale price, also minor units — NOT a percent, unlike
   // Course.discountPercent. Null (the common case) means no sale. Validated
   // against MIN_SALE_PRICE_MINOR/MAX_DISCOUNT_PERCENT (services/
@@ -2078,28 +2082,28 @@ model DigitalProduct {
   // percent-based one, since a seller here sets an absolute floor price,
   // not "X% off," and the two models' commission/ownership semantics
   // already differ (Course has no per-item creator split).
-  discountedPrice    Int?
+  discountedPrice         Int?
   // Null = sale never expires until discountedPrice is unset. Past this
   // moment, getCurrentProductPrice() reverts to `price` automatically — no
   // cron needed, same as Course.discountEndDate.
-  saleEndsAt         DateTime?
+  saleEndsAt              DateTime?
   // Null = the sale is live as soon as discountedPrice is set. Lets an admin
   // schedule a discount ahead of time (e.g. a weekend sale); before this
   // moment getCurrentProductPrice() still charges `price`.
-  saleStartsAt       DateTime?
+  saleStartsAt            DateTime?
   // One of the fixed keys in services/marketplace/productCategories.ts
   // (coloring, wall-art, ...). Older rows may still hold a free-text value;
   // reads normalize them with normalizeProductCategory().
-  category           String
+  category                String
   // Admin-only store flag: BESTSELLER | POPULAR | RECOMMENDED | NEW, or null.
   // Flagged products are listed first and get a badge on their card.
-  highlight          String?
-  imageUrl           String
+  highlight               String?
+  imageUrl                String
   // Up to 4 additional showcase screenshots shown alongside imageUrl (the
   // main cover) in the /store/[id] gallery/carousel — same array-of-URLs
   // pattern as StudioCaseStudy.galleryImages. Capped at 4 in the Zod schemas
   // (products.ts/adminProducts.ts), not here.
-  previewImages      String[]           @default([])
+  previewImages           String[]           @default([])
   // Optional demo/preview clip shown on /store/[id] alongside the gallery —
   // either an uploaded MP4/MOV (plain public Bunny CDN URL, same convention
   // as imageUrl/previewImages, capped at 50MB by videoUpload in
@@ -2107,18 +2111,18 @@ model DigitalProduct {
   // as a URL only, same posture as StudioCaseStudy.videoUrl). Rendering
   // (VideoEmbed.tsx) tells the two apart by parsing the URL shape, not by a
   // separate flag here.
-  previewVideoUrl    String?
+  previewVideoUrl         String?
   // Portrait (1080×1350) preview video made from the agent's mockups
   // (productAgent/video/); the square one goes into previewVideoUrl when empty.
   previewVideoPortraitUrl String?
   // Etsy draft listing made from this product (services/etsy/); re-publishing
   // updates the same draft instead of creating a new one.
-  etsyListingId      String?
+  etsyListingId           String?
   // English-only (locale en) Etsy asset set: { locale, images[], files[{url,name,bytes,format,widthPx,heightPx,dpi}], texts[], videoUrl }
   // (productAgent/formats/etsyAssets.ts). Only these may be uploaded to Etsy.
-  etsyAssets         Json?
-  etsySyncedAt       DateTime?
-  etsyError          String?
+  etsyAssets              Json?
+  etsySyncedAt            DateTime?
+  etsyError               String?
   // Optional admin-authored override for the "How it Works" 3-step panel on
   // /store/[id] — an array of exactly 3 { icon, titleKa, titleEn, bodyKa,
   // bodyEn } objects (validated in adminProducts.ts's zod schema, not here).
@@ -2126,7 +2130,7 @@ model DigitalProduct {
   // using its generic hardcoded copy — this only exists so an admin can
   // customize the panel for a specific listing (originally: the seeded AI
   // Business Assistant trial product) without a code change/deploy.
-  howItWorksSteps    Json?
+  howItWorksSteps         Json?
   // Marks this listing as a web tool/SaaS product rather than a downloadable
   // file — when set, /store/[id] renders a "Launch Tool" action (linking
   // straight to this in-app dashboard route) instead of the normal buy-then-
@@ -2134,7 +2138,7 @@ model DigitalProduct {
   // same "curated override, not seller-settable" posture as howItWorksSteps
   // above. Safe to expose to the public GET response unlike fileUrl — it's
   // just an internal route path, not a protected asset.
-  toolRoute          String?
+  toolRoute               String?
   // Never exposed directly to the client until a completed purchase is
   // verified server-side — see routes/products.ts's /:id/download. Uploads
   // made through /upload-file store a `cdcblob://<blobName>` marker here
@@ -2143,39 +2147,39 @@ model DigitalProduct {
   // Pre-migration rows (or an admin who pasted an external URL directly)
   // keep a plain URL, returned as-is — same protection level those had
   // before this existed, not a regression.
-  fileUrl            String
+  fileUrl                 String
   // Original filename of fileUrl as the uploader picked it (e.g.
   // "wall-art-prints.zip") — only for display in the admin editor and the
   // buyer's download list; the stored blob itself keeps its random name.
   // Null on rows uploaded before this existed.
-  fileName           String?
+  fileName                String?
   // Extra downloadable files beyond fileUrl (the main one) — an array of
   // { url, name } using the exact same url conventions as fileUrl
   // (cdcblob:// marker or a plain external URL). Same "never exposed until a
   // verified purchase" rule as fileUrl: only routes/products.ts's
   // GET /:id/download resolves these, all together. Validated (max count,
   // shape) in adminProducts.ts's zod schemas, not here.
-  additionalFiles    Json               @default("[]")
-  downloadsCount     Int                @default(0)
+  additionalFiles         Json               @default("[]")
+  downloadsCount          Int                @default(0)
   // Denormalized rollup of ProductPurchase rows that reached COMPLETED —
   // same "avoid an aggregate query on every list read" posture as
   // User.averageRating/reviewCount elsewhere in this schema. Incremented
   // exactly once per genuine new completion (productSaleService.ts's
   // completeProductPurchase and products.ts's free /:id/claim), never on a
   // retry of an already-COMPLETED purchase.
-  salesCount         Int                @default(0)
-  createdAt          DateTime           @default(now())
-  purchases          ProductPurchase[]
+  salesCount              Int                @default(0)
+  createdAt               DateTime           @default(now())
+  purchases               ProductPurchase[]
   // Editable "cdc-template/1" layout buyers open in the in-platform design
   // editor (routes/designs.ts). Kept in its own table so the public product
   // queries never select it by accident — it IS the paid product.
-  editableTemplate   ProductTemplate?
-  userDesigns        UserDesign[]
+  editableTemplate        ProductTemplate?
+  userDesigns             UserDesign[]
   // Usage terms attached to this listing — snapshotted onto ProductPurchase
   // at fulfillment time (see productSaleService.ts). Defaults to the most
   // restrictive option so an admin/submitter has to deliberately opt into a
   // broader license rather than one being granted by omission.
-  licenseType        ProductLicenseType @default(PERSONAL_USE)
+  licenseType             ProductLicenseType @default(PERSONAL_USE)
   // "PENDING" | "APPROVED" | "REJECTED" | "NEEDS_REVISION" | "ARCHIVED".
   // ARCHIVED = soft-deleted by an admin (adminProducts.ts /:id/archive): gone
   // from the public catalog and checkout, but every purchase, download and
@@ -2186,8 +2190,8 @@ model DigitalProduct {
   // productModerationService's AI review is confident enough — see
   // aiReview* fields below) and only show up in the public catalog once
   // APPROVED.
-  status             String             @default("PENDING")
-  rejectionReason    String?
+  status                  String             @default("PENDING")
+  rejectionReason         String?
   // AI moderation (services/productModerationService.ts), run once at
   // submission/resubmission time — never re-run automatically afterward, so
   // these reflect the review that actually decided (or informed) the
@@ -2196,24 +2200,24 @@ model DigitalProduct {
   // any submission made while GEMINI_API_KEY isn't configured or the
   // moderation call itself failed — both fall back to plain PENDING for a
   // human to review, exactly as if this feature didn't exist.
-  aiReviewScore      Int?
-  aiReviewConfidence Int?
-  aiReviewReasoning  String?
-  aiReviewedAt       DateTime?
-  submittedById      String?
-  submittedBy        User?              @relation("SubmittedProducts", fields: [submittedById], references: [id], onDelete: SetNull)
-  launchKits         LaunchKit[]
-  marketingPosts     MarketingPost[]
+  aiReviewScore           Int?
+  aiReviewConfidence      Int?
+  aiReviewReasoning       String?
+  aiReviewedAt            DateTime?
+  submittedById           String?
+  submittedBy             User?              @relation("SubmittedProducts", fields: [submittedById], references: [id], onDelete: SetNull)
+  launchKits              LaunchKit[]
+  marketingPosts          MarketingPost[]
   // True when the product agent (services/productAgent/) generated this
   // listing. Such rows are created PENDING so an admin reviews them first;
   // the admin products page shows an "AI agent" badge from this flag.
-  createdByAgent     Boolean            @default(false)
-  agentRuns          ProductAgentRun[]
+  createdByAgent          Boolean            @default(false)
+  agentRuns               ProductAgentRun[]
   // Denormalized rollup of `reviews` (ProductReview), same pattern as
   // User.averageRating/reviewCount — recomputed on every review create/delete.
-  averageRating      Float?
-  reviewCount        Int                @default(0)
-  reviews            ProductReview[]
+  averageRating           Float?
+  reviewCount             Int                @default(0)
+  reviews                 ProductReview[]
 
   // The public storefront (GET /products) filters status+category together,
   // and the admin dashboard's pending-review badge counts status alone on
@@ -6933,15 +6937,15 @@ model EtsyOAuthState {
 
 // Autonomous CMO is additive: no relations or writes to existing pipeline rows.
 model CmoCampaign {
-  id          String   @id @default(uuid())
+  id          String    @id @default(uuid())
   productId   String
   market      String
-  status      String   @default("PREPARING")
+  status      String    @default("PREPARING")
   destination String
-  assets      Json     @default("{}")
+  assets      Json      @default("{}")
   error       String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
   tasks       CmoTask[]
 
   @@unique([productId, market])
@@ -6950,24 +6954,24 @@ model CmoCampaign {
 }
 
 model CmoTask {
-  id            String      @id @default(uuid())
-  campaignId    String
-  campaign      CmoCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  stage         String
-  channel       String
-  format        String
-  scheduledAt   DateTime
+  id              String         @id @default(uuid())
+  campaignId      String
+  campaign        CmoCampaign    @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  stage           String
+  channel         String
+  format          String
+  scheduledAt     DateTime
   // PENDING_APPROVAL until an admin approves the mirrored MarketingPost; only
   // SCHEDULED tasks whose post is APPROVED reach a provider (cmo/campaigns.ts).
-  status        String      @default("PENDING_APPROVAL")
-  marketingPostId String?   @unique
-  marketingPost MarketingPost? @relation(fields: [marketingPostId], references: [id], onDelete: SetNull)
-  payload       Json
-  externalId    String?
-  error         String?
-  startedAt     DateTime?
-  publishedAt   DateTime?
-  updatedAt     DateTime    @updatedAt
+  status          String         @default("PENDING_APPROVAL")
+  marketingPostId String?        @unique
+  marketingPost   MarketingPost? @relation(fields: [marketingPostId], references: [id], onDelete: SetNull)
+  payload         Json
+  externalId      String?
+  error           String?
+  startedAt       DateTime?
+  publishedAt     DateTime?
+  updatedAt       DateTime       @updatedAt
 
   @@unique([campaignId, stage, channel])
   @@index([status, scheduledAt])
@@ -6993,20 +6997,20 @@ model CmoLead {
 }
 
 model CmoWebhookEvent {
-  id          String   @id @default(uuid())
-  eventKey    String   @unique
-  channel     String
-  accountId   String
-  senderId    String
-  kind        String
-  objectId    String
-  mediaId     String?
-  text        String
-  occurredAt  DateTime
-  status      String   @default("QUEUED")
-  error       String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id         String   @id @default(uuid())
+  eventKey   String   @unique
+  channel    String
+  accountId  String
+  senderId   String
+  kind       String
+  objectId   String
+  mediaId    String?
+  text       String
+  occurredAt DateTime
+  status     String   @default("QUEUED")
+  error      String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   @@index([status, createdAt])
   @@index([senderId, createdAt])
@@ -7034,4 +7038,136 @@ model CmoJob {
   updatedAt DateTime @updatedAt
 
   @@map("cmo_jobs")
+}
+
+// ---- AI-led course: weekly knowledge refresh (Startup English etc.) ----
+// A course can be led by an AI teacher agent whose "market knowledge"
+// (tools, methods, real cases, phrase bank) is refreshed every
+// updateIntervalDays. Versions are append-only; the course structure and
+// student progress (MentorLesson / MentorLessonSession / MentorTask) are
+// never touched by a refresh.
+
+enum CourseKnowledgeStatus {
+  DRAFT
+  PUBLISHED
+  REJECTED
+  SUPERSEDED
+  ROLLED_BACK
+}
+
+model CourseAgentConfig {
+  id                       String    @id @default(uuid())
+  courseId                 String    @unique
+  course                   Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  // MentorCourse that holds the structure/lessons/sessions (stage 2).
+  mentorCourseId           String?
+  // Language students PRACTISE in (pitch / Q&A) vs the language the agent
+  // EXPLAINS in. Explanation language defaults to the student's UI locale
+  // and is switchable at any time (MentorLessonSession.locale).
+  targetLanguage           String    @default("en")
+  supportedLocales         String[]  @default(["ka", "en", "ru", "az", "hy", "de", "fr", "es", "tr"])
+  // Subject brief the collector/structurer works from.
+  topic                    String    @db.Text
+  persona                  Json?
+  systemPromptExtra        String?   @db.Text
+  autoUpdateEnabled        Boolean   @default(true)
+  // false = every refresh stays DRAFT until an admin publishes it.
+  autoPublish              Boolean   @default(false)
+  updateIntervalDays       Int       @default(7)
+  lastKnowledgeUpdateAt    DateTime?
+  nextKnowledgeUpdateAt    DateTime?
+  activeKnowledgeVersionId String?
+  // Hard cap for one refresh run and minimum share of items that must pass validation.
+  maxCostUsdPerRun         Float     @default(1.5)
+  minValidRatio            Float     @default(0.7)
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
+
+  @@index([autoUpdateEnabled, nextKnowledgeUpdateAt])
+  @@map("course_agent_configs")
+}
+
+// Curated links (RSS / pages) the collector reads. Admin-managed.
+model CourseKnowledgeSource {
+  id            String    @id @default(uuid())
+  courseId      String
+  course        Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  url           String
+  label         String
+  // "RSS" | "PAGE"
+  kind          String    @default("PAGE")
+  active        Boolean   @default(true)
+  lastFetchedAt DateTime?
+  lastError     String?
+  createdAt     DateTime  @default(now())
+
+  @@unique([courseId, url])
+  @@map("course_knowledge_sources")
+}
+
+model CourseKnowledgeVersion {
+  id               String                @id @default(uuid())
+  courseId         String
+  course           Course                @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  version          Int
+  status           CourseKnowledgeStatus @default(DRAFT)
+  // "CRON" | "ADMIN_MANUAL" | "SEED"
+  generatedBy      String
+  summary          String?               @db.Text
+  // Diff against the previously published version: { added, updated, expired, unchanged }.
+  diff             Json?
+  validationReport Json?
+  costUsd          Float                 @default(0)
+  publishedAt      DateTime?
+  publishedById    String?
+  rejectedReason   String?
+  createdAt        DateTime              @default(now())
+
+  items CourseKnowledgeItem[]
+  runs  CourseKnowledgeUpdateRun[]
+
+  @@unique([courseId, version])
+  @@index([courseId, status])
+  @@map("course_knowledge_versions")
+}
+
+model CourseKnowledgeItem {
+  id         String                 @id @default(uuid())
+  versionId  String
+  version    CourseKnowledgeVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  // "CASE" | "TOOL" | "METHOD" | "PHRASE" | "MARKET"
+  kind       String
+  // Stable across versions (e.g. "tool:pitch-com") so refreshes can diff and
+  // exercises can reference an item without being invalidated.
+  stableKey  String
+  payload    Json
+  asOfDate   DateTime?
+  expiresAt  DateTime?
+  sourceUrl  String?
+  confidence Float                  @default(0)
+  verified   Boolean                @default(false)
+
+  @@unique([versionId, stableKey])
+  @@index([stableKey])
+  @@map("course_knowledge_items")
+}
+
+model CourseKnowledgeUpdateRun {
+  id         String                  @id @default(uuid())
+  courseId   String
+  course     Course                  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  versionId  String?
+  version    CourseKnowledgeVersion? @relation(fields: [versionId], references: [id], onDelete: SetNull)
+  // "CRON" | "ADMIN_MANUAL"
+  trigger    String
+  // "RUNNING" | "SUCCEEDED" | "FAILED" | "SKIPPED"
+  status     String                  @default("RUNNING")
+  error      String?                 @db.Text
+  costUsd    Float                   @default(0)
+  startedAt  DateTime                @default(now())
+  finishedAt DateTime?
+
+  @@index([courseId, startedAt])
+  @@index([status, startedAt])
+  @@map("course_knowledge_update_runs")
 }
