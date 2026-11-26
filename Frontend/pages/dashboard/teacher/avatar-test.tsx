@@ -61,6 +61,7 @@ function AvatarTestContent() {
           posterUrl={avatar.posterUrl}
           statusLabel={t(`status.${avatar.status}`)}
           placeholderLabel={t('placeholder')}
+          name={t('avatarName')}
         />
 
         <div className="flex flex-col gap-4">

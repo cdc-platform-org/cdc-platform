@@ -13,9 +13,11 @@ interface LiveAvatarProps {
   posterUrl: string | null;
   statusLabel: string;
   placeholderLabel: string;
+  /** The teacher's brand name (Aia / აია), shown on the status chip. */
+  name: string;
 }
 
-export default function LiveAvatar({ videoRef, audioRef, status, posterUrl, statusLabel, placeholderLabel }: LiveAvatarProps) {
+export default function LiveAvatar({ videoRef, audioRef, status, posterUrl, statusLabel, placeholderLabel, name }: LiveAvatarProps) {
   const showVideo = status === 'live' || status === 'speaking' || status === 'connecting';
   const showPoster = !showVideo && posterUrl;
 
@@ -35,7 +37,7 @@ export default function LiveAvatar({ videoRef, audioRef, status, posterUrl, stat
       )}
 
       <div className="absolute bottom-3 left-3 rounded-full bg-black/60 px-3 py-1 text-xs font-semibold text-white" role="status" aria-live="polite">
-        {statusLabel}
+        {name} · {statusLabel}
       </div>
     </div>
   );
