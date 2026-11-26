@@ -49,6 +49,7 @@ import {
   Workflow,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import AdminCopilotPanel from './AdminCopilotPanel';
 import { AdminLangProvider, useAdminLang } from '../../context/AdminLangContext';
 import { adminDict } from '../../data/adminDict';
 import { getSidebarBadgeCounts, markSidebarSectionSeen, AdminSidebarBadgeCounts, AdminSeenSection } from '../../services/adminPanelService';
@@ -414,6 +415,8 @@ function AdminLayoutInner({ children, responsive = false }: AdminLayoutProps) {
         </header>
 
         <main className={`flex-1 min-w-0 ${responsive ? 'px-3 py-4 sm:px-8 sm:py-8' : 'px-8 py-8'}`}>{children}</main>
+        {/* Admin assistant "Iako": SUPER_ADMIN only (it reads money data and prepares price changes). */}
+        {user?.adminRole === 'SUPER_ADMIN' && <AdminCopilotPanel />}
       </div>
     </div>
   );
