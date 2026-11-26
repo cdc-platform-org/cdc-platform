@@ -16,7 +16,13 @@
   },
   "newCourse": {
     "title": "Yeni kurs",
-    "subtitle": "Ajana kursun kimin için olduğunu ve hangi sonucu istediğinizi anlatın. Materyalleri bir sonraki adımda yükleyeceksiniz."
+    "subtitle": "Ajana kursun kimin için olduğunu ve hangi sonucu istediğinizi anlatın. Materyalleri bir sonraki adımda yükleyeceksiniz.",
+    "needTitle": "Mentorun neye ihtiyacı var",
+    "needMaterial": "Ders materyali (zorunlu): kitap, bölümler, makaleler. Bunlardan öğretir ve görev hazırlar.",
+    "needBrief": "Kursun kimin için olduğu ve istediğiniz sonuç: aşağıdaki formda.",
+    "needCalendar": "Takvim: başlangıç, bitiş, ders günleri ve süre.",
+    "needPlanOptional": "Müfredat / modüller isteğe bağlı: yoksa mentor planı kendisi kurar, varsa ona uyar.",
+    "needWhereNow": "Kurs başladı mı? \"Ek talimatlar\"a nerede olduğunuzu yazın (örn. \"HTML etiketlerindeyiz, oradan başla\")."
   },
   "list": {
     "documents_one": "{{count}} belge",
@@ -30,7 +36,7 @@
     "goals": "Kurs sonunda neyi yapabilmeliler",
     "goalsPlaceholder": "örn. junior full-stack geliştirici olarak çalışmak",
     "instructions": "Ajan için ek talimatlar (isteğe bağlı)",
-    "instructionsPlaceholder": "örn. profesyonel bir geliştirici gibi, gerçek projelerle öğret",
+    "instructionsPlaceholder": "örn. HTML etiketlerindeyiz, oradan başla. Gerçek örneklerle öğret.",
     "calendar": "Takvim",
     "startDate": "Başlangıç",
     "endDate": "Bitiş",
@@ -80,7 +86,10 @@
     "rulesLinks": "Bağlantılar: herhangi bir herkese açık web sayfası, Google Docs / Slides / Sheets / Drive (\"bağlantıya sahip olan herkes\" ile paylaşılmış), YouTube (YouTube dökümü engellerse metin olarak yapıştırın).",
     "rulesScans": "Taranmış PDF'ler ve fotoğraflar otomatik olarak metne dönüştürülür (belge başına en fazla 300 sayfa).",
     "rulesLimits": "Sınırlar: dosya başına 40 MB, kurs başına 20 materyal.",
-    "rulesNot": "Desteklenmez: şifreli / özel bağlantılar, DRM korumalı e-kitaplar, dökümü olmayan ses ve video dosyaları."
+    "rulesNot": "Desteklenmez: şifreli / özel bağlantılar, DRM korumalı e-kitaplar, dökümü olmayan ses ve video dosyaları.",
+    "whatTitle": "Ne yüklenmeli",
+    "whatMaterial": "1. Ders materyali (zorunlu): mentorun öğrettiği kaynak.",
+    "whatPlan": "2. Müfredat / modüller (isteğe bağlı): sıranızın aynen izlenmesini istiyorsanız. Yoksa planı mentor kurar."
   },
   "errors": {
     "upload": "Yükleme başarısız.",

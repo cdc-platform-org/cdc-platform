@@ -16,7 +16,13 @@
   },
   "newCourse": {
     "title": "Yeni kurs",
-    "subtitle": "Agentə kursun kimin üçün olduğunu və hansı nəticə lazım olduğunu izah edin. Materialları növbəti addımda yükləyəcəksiniz."
+    "subtitle": "Agentə kursun kimin üçün olduğunu və hansı nəticə lazım olduğunu izah edin. Materialları növbəti addımda yükləyəcəksiniz.",
+    "needTitle": "Mentora nə lazımdır",
+    "needMaterial": "Tədris materialı (məcburi): dərslik, fəsillər, məqalələr. Ondan öyrədir və tapşırıq hazırlayır.",
+    "needBrief": "Kurs kimin üçündür və hansı nəticə istəyirsiniz: aşağıdakı formada.",
+    "needCalendar": "Təqvim: başlanğıc, bitmə, dərs günləri və müddət.",
+    "needPlanOptional": "Tədris planı / modullar məcburi deyil: olmasa, mentor planı özü qurur; olsa, ona əməl edir.",
+    "needWhereNow": "Kurs artıq başlayıb? \"Əlavə göstərişlər\"də harada olduğunuzu yazın (məs. \"HTML teqlərindəyik, oradan başla\")."
   },
   "list": {
     "documents_one": "{{count}} sənəd",
@@ -30,7 +36,7 @@
     "goals": "Kursun sonunda nə bacarmalıdırlar",
     "goalsPlaceholder": "məs. junior full-stack developer kimi işləmək",
     "instructions": "Agent üçün əlavə göstərişlər (istəyə bağlı)",
-    "instructionsPlaceholder": "məs. peşəkar developer kimi, real layihələrlə öyrət",
+    "instructionsPlaceholder": "məs. HTML teqlərindəyik, oradan başla. Real nümunələrlə öyrət.",
     "calendar": "Təqvim",
     "startDate": "Başlanğıc",
     "endDate": "Bitmə",
@@ -80,7 +86,10 @@
     "rulesLinks": "Keçidlər: istənilən açıq veb səhifə, Google Docs / Slides / Sheets / Drive (\"keçidi olan hər kəs\" üçün paylaşılmış), YouTube (YouTube transkripti bloklasa, mətn kimi yapışdırın).",
     "rulesScans": "Skan edilmiş PDF və şəkillər avtomatik mətnə çevrilir (sənəd başına maksimum 300 səhifə).",
     "rulesLimits": "Limitlər: fayl başına 40 MB, kurs başına 20 material.",
-    "rulesNot": "Dəstəklənmir: parollu / şəxsi keçidlər, DRM ilə qorunan elektron kitablar, transkriptsiz audio və video fayllar."
+    "rulesNot": "Dəstəklənmir: parollu / şəxsi keçidlər, DRM ilə qorunan elektron kitablar, transkriptsiz audio və video fayllar.",
+    "whatTitle": "Nə yükləməli",
+    "whatMaterial": "1. Tədris materialı (məcburi): mentorun öyrətdiyi mənbə.",
+    "whatPlan": "2. Tədris planı / modullar (məcburi deyil): sıranızın dəqiq izlənməsini istəyirsinizsə. Olmasa, planı mentor qurur."
   },
   "errors": {
     "upload": "Yükləmə alınmadı.",

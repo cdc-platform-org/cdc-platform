@@ -16,7 +16,13 @@
   },
   "newCourse": {
     "title": "Nouveau cours",
-    "subtitle": "Dites à l'agent à qui s'adresse le cours et quel résultat vous attendez. Vous téléverserez les supports à l'étape suivante."
+    "subtitle": "Dites à l'agent à qui s'adresse le cours et quel résultat vous attendez. Vous téléverserez les supports à l'étape suivante.",
+    "needTitle": "Ce dont le mentor a besoin",
+    "needMaterial": "Support de cours (obligatoire) : manuel, chapitres, articles. Il enseigne et crée les exercices à partir de lui.",
+    "needBrief": "Pour qui est le cours et le résultat voulu : dans le formulaire ci-dessous.",
+    "needCalendar": "Calendrier : début, fin, jours de cours et durée.",
+    "needPlanOptional": "Le programme / les modules sont facultatifs : sans eux, le mentor construit le plan ; avec, il le suit.",
+    "needWhereNow": "Cours déjà commencé ? Indiquez où vous en êtes dans « Consignes supplémentaires » (ex. « nous sommes aux balises HTML, commence là »)."
   },
   "list": {
     "documents_one": "{{count}} document",
@@ -30,7 +36,7 @@
     "goals": "Ce que les apprenants doivent savoir faire à la fin",
     "goalsPlaceholder": "ex. travailler comme développeurs full-stack juniors",
     "instructions": "Consignes supplémentaires pour l'agent (facultatif)",
-    "instructionsPlaceholder": "ex. enseigne comme un développeur professionnel, avec de vrais projets",
+    "instructionsPlaceholder": "ex. nous sommes aux balises HTML, commence là. Enseigne avec des exemples réels.",
     "calendar": "Calendrier",
     "startDate": "Début",
     "endDate": "Fin",
@@ -80,7 +86,10 @@
     "rulesLinks": "Liens : toute page web publique, Google Docs / Slides / Sheets / Drive (partagé avec « tous les utilisateurs disposant du lien »), YouTube (si YouTube bloque la transcription, collez-la en texte).",
     "rulesScans": "Les PDF scannés et les photos sont convertis en texte automatiquement (300 pages max. par document).",
     "rulesLimits": "Limites : 40 Mo par fichier, 20 supports par cours.",
-    "rulesNot": "Non pris en charge : liens privés ou protégés par mot de passe, livres numériques avec DRM, fichiers audio et vidéo sans transcription."
+    "rulesNot": "Non pris en charge : liens privés ou protégés par mot de passe, livres numériques avec DRM, fichiers audio et vidéo sans transcription.",
+    "whatTitle": "Quoi téléverser",
+    "whatMaterial": "1. Support de cours (obligatoire) : ce à partir de quoi le mentor enseigne.",
+    "whatPlan": "2. Programme / modules (facultatif) : pour suivre exactement votre ordre. Sans eux, le mentor construit le plan."
   },
   "errors": {
     "upload": "Échec du téléversement.",

@@ -16,7 +16,13 @@
   },
   "newCourse": {
     "title": "Nuevo curso",
-    "subtitle": "Indica al agente para quién es el curso y qué resultado necesitas. Subirás los materiales en el siguiente paso."
+    "subtitle": "Indica al agente para quién es el curso y qué resultado necesitas. Subirás los materiales en el siguiente paso.",
+    "needTitle": "Qué necesita el mentor",
+    "needMaterial": "Material de estudio (obligatorio): libro, capítulos, artículos. Enseña y crea tareas a partir de él.",
+    "needBrief": "Para quién es el curso y qué resultado quieres: en el formulario de abajo.",
+    "needCalendar": "Calendario: inicio, fin, días de clase y duración.",
+    "needPlanOptional": "El plan de estudios / módulos es opcional: sin él, el mentor crea el plan; con él, lo sigue.",
+    "needWhereNow": "¿El curso ya empezó? Escribe dónde estáis en «Instrucciones adicionales» (p. ej. «estamos en etiquetas HTML, empieza ahí»)."
   },
   "list": {
     "documents_one": "{{count}} documento",
@@ -30,7 +36,7 @@
     "goals": "Qué deben saber hacer al final",
     "goalsPlaceholder": "p. ej. trabajar como desarrolladores full-stack junior",
     "instructions": "Instrucciones adicionales para el agente (opcional)",
-    "instructionsPlaceholder": "p. ej. enseña como un desarrollador profesional, con proyectos reales",
+    "instructionsPlaceholder": "p. ej. estamos en etiquetas HTML, empieza ahí. Enseña con ejemplos reales.",
     "calendar": "Calendario",
     "startDate": "Inicio",
     "endDate": "Fin",
@@ -80,7 +86,10 @@
     "rulesLinks": "Enlaces: cualquier página web pública, Google Docs / Slides / Sheets / Drive (compartido con «cualquiera con el enlace»), YouTube (si YouTube bloquea la transcripción, pégala como texto).",
     "rulesScans": "Los PDF escaneados y las fotos se convierten en texto automáticamente (máx. 300 páginas por documento).",
     "rulesLimits": "Límites: 40 MB por archivo, 20 materiales por curso.",
-    "rulesNot": "No compatible: enlaces privados o con contraseña, libros electrónicos con DRM, audio y vídeo sin transcripción."
+    "rulesNot": "No compatible: enlaces privados o con contraseña, libros electrónicos con DRM, audio y vídeo sin transcripción.",
+    "whatTitle": "Qué subir",
+    "whatMaterial": "1. Material de estudio (obligatorio): de donde enseña el mentor.",
+    "whatPlan": "2. Plan de estudios / módulos (opcional): si quieres que siga tu orden exacto. Sin él, el mentor crea el plan."
   },
   "errors": {
     "upload": "No se pudo subir.",

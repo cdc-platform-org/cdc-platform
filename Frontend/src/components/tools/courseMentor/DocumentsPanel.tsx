@@ -123,6 +123,13 @@ export default function DocumentsPanel({ courseId, documents, locked, onChanged 
         </div>
       </div>
 
+      {/* What to upload (material required, curriculum optional). */}
+      <div className="rounded-xl border border-cdc-primary/30 bg-cdc-primary-soft p-3 mb-3 text-sm text-cdc-ink space-y-1">
+        <p className="font-bold">{t('documents.whatTitle')}</p>
+        <p>{t('documents.whatMaterial')}</p>
+        <p>{t('documents.whatPlan')}</p>
+      </div>
+
       {/* The rules, visible before uploading. */}
       <div className="rounded-xl bg-cdc-bg border border-cdc-border p-3 mb-4 text-xs text-cdc-muted space-y-1">
         <p className="inline-flex items-center gap-1.5 font-bold text-cdc-ink"><Info className="w-4 h-4" aria-hidden />{t('documents.rulesTitle')}</p>

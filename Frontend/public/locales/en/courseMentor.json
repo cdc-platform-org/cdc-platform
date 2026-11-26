@@ -16,7 +16,13 @@
   },
   "newCourse": {
     "title": "New course",
-    "subtitle": "Tell the agent who the course is for and what result you need. You will upload materials in the next step."
+    "subtitle": "Tell the agent who the course is for and what result you need. You will upload materials in the next step.",
+    "needTitle": "What the mentor needs",
+    "needMaterial": "Learning material (required): textbook, chapters, articles. It teaches and builds tasks from it.",
+    "needBrief": "Who the course is for and the result you want: in the form below.",
+    "needCalendar": "Calendar: start, end, class days and lesson length.",
+    "needPlanOptional": "A curriculum / modules are optional: without one, the mentor builds the plan itself; with one, it follows it.",
+    "needWhereNow": "Course already running? Write where you are in \"Extra instructions\" (e.g. \"we are on HTML tags, start there\")."
   },
   "list": {
     "documents_one": "{{count}} document",
@@ -30,7 +36,7 @@
     "goals": "What learners must be able to do at the end",
     "goalsPlaceholder": "e.g. work as junior full-stack developers",
     "instructions": "Extra instructions for the agent (optional)",
-    "instructionsPlaceholder": "e.g. teach like a professional developer, with real projects",
+    "instructionsPlaceholder": "e.g. we are on HTML tags, start there. Teach with real examples.",
     "calendar": "Calendar",
     "startDate": "Start",
     "endDate": "End",
@@ -80,7 +86,10 @@
     "rulesLinks": "Links: any public web page, Google Docs / Slides / Sheets / Drive (shared with \"anyone with the link\"), YouTube (if YouTube blocks the transcript download, paste it as text).",
     "rulesScans": "Scanned PDFs and photos are turned into text automatically (max 300 pages per document).",
     "rulesLimits": "Limits: 40 MB per file, 20 materials per course.",
-    "rulesNot": "Not supported: password-protected / private links, DRM-protected e-books, audio and video files without a transcript."
+    "rulesNot": "Not supported: password-protected / private links, DRM-protected e-books, audio and video files without a transcript.",
+    "whatTitle": "What to upload",
+    "whatMaterial": "1. Learning material (required): what the mentor teaches from.",
+    "whatPlan": "2. Curriculum / modules (optional): if you want your exact order followed. Without it the mentor builds the plan itself."
   },
   "errors": {
     "upload": "Upload failed.",
