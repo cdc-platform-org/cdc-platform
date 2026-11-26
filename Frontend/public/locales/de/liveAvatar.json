@@ -24,5 +24,8 @@
     "speaking": "Spricht",
     "sleeping": "Wegen Inaktivität pausiert",
     "light": "Leichter Modus"
-  }
+  },
+  "tutorEnable": "Live-Avatar einschalten (Aia)",
+  "tutorDisable": "Live-Avatar ausschalten",
+  "replay": "Wiederholen"
 }

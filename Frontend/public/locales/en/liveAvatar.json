@@ -24,5 +24,8 @@
     "speaking": "Speaking",
     "sleeping": "Paused after inactivity",
     "light": "Light mode"
-  }
+  },
+  "tutorEnable": "Turn on live avatar (Aia)",
+  "tutorDisable": "Turn off live avatar",
+  "replay": "Replay"
 }

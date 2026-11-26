@@ -24,5 +24,8 @@
     "speaking": "Konuşuyor",
     "sleeping": "Hareketsizlik nedeniyle duraklatıldı",
     "light": "Hafif mod"
-  }
+  },
+  "tutorEnable": "Canlı avatarı aç (Aia)",
+  "tutorDisable": "Canlı avatarı kapat",
+  "replay": "Tekrar oynat"
 }

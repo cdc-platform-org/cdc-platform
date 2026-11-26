@@ -24,5 +24,8 @@
     "speaking": "Danışır",
     "sleeping": "Hərəkətsizliyə görə dayandırıldı",
     "light": "Yüngül rejim"
-  }
+  },
+  "tutorEnable": "Canlı avatarı aç (Aia)",
+  "tutorDisable": "Canlı avatarı bağla",
+  "replay": "Təkrar et"
 }
