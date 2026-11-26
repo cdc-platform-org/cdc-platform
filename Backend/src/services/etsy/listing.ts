@@ -31,7 +31,9 @@ export function sanitizeEtsyTitle(raw: string): string {
 }
 
 export function sanitizeEtsyTag(raw: string): string {
-  return pairedPrintCopy(raw, Infinity, 'en').replace(/(\d)\s*×\s*(?=\d)/g, '$1 x ').replace(/[^\p{L}\p{N}\s\-'™©®]/gu, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+  // Tags are search phrases (≤ 20 chars): no cm pairing here, it would push
+  // a size tag over the limit and drop it.
+  return raw.replace(/(\d)\s*×\s*(?=\d)/g, '$1 x ').replace(/[^\p{L}\p{N}\s\-'™©®]/gu, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
 }
 
 /** ≤ 13 unique tags, each 1–20 chars after sanitizing; earlier lists win. */

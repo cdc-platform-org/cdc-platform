@@ -35,6 +35,10 @@ describe('size specs at 300 DPI', () => {
     expect(printMeasurement('en', 2.2)).toBe('2.2 in (5.59 cm)');
     expect(PORTRAIT_PRINT_SPECS.find(s => s.ratioId === '11x14')?.fitsEn)
       .toBe('28×35.5 cm; 11 × 14 in (27.94 × 35.56 cm)');
+    // 4800×7200 px = 16 × 24 in at 300 DPI; bigger frames carry their real DPI.
+    expect(PORTRAIT_PRINT_SPECS.find(s => s.ratioId === '2x3')?.fitsEn)
+      .toBe('20×30, 40×60 cm; 4 × 6 in (10.16 × 15.24 cm); 8 × 12 in (20.32 × 30.48 cm); 16 × 24 in (40.64 × 60.96 cm); 60×90 cm (~203 DPI)');
+    expect(PORTRAIT_PRINT_SPECS.find(s => s.ratioId === '2x3')?.fitsKa).not.toMatch(/24 × 36|24×36/);
   });
 
   it('matches the published POD templates', () => {

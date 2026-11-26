@@ -183,6 +183,9 @@ describe('files, tags, title, price', () => {
 
   it('keeps titles within 140 chars with at most one % : &', () => {
     expect(sanitizeEtsyTitle('Tote Print 12 × 12 in (30.48 × 30.48 cm)')).toBe('Tote Print 12 x 12 in (30.48 x 30.48 cm)');
+    // Tags stay short search phrases (no cm pairing that would push them past 20 chars).
+    expect(sanitizeEtsyTag('8x10 in print')).toBe('8x10 in print');
+    expect(sanitizeEtsyTag('12 × 12 in')).toBe('12 x 12 in');
     const t = sanitizeEtsyTitle('Boho Wall Art: Set of 3 & More: 50% & 20% Off — Printable 🎨 ' + 'word '.repeat(40));
     expect(t.length).toBeLessThanOrEqual(140);
     for (const ch of ['%', ':', '&']) expect(t.split(ch).length - 1).toBeLessThanOrEqual(1);

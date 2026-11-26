@@ -25,7 +25,7 @@ export interface PrintSpec {
 // The standard set wall-art shops ship so one purchase fits almost every
 // ready-made frame. All crop from one portrait 2:3 artwork.
 export const PORTRAIT_PRINT_SPECS: PrintSpec[] = [
-  { ratioId: '2x3', ratioLabel: '2:3', widthPx: 4800, heightPx: 7200, ...frameSizes('20×30, 40×60, 60×90', [[4, 6], [8, 12], [16, 24]]) },
+  { ratioId: '2x3', ratioLabel: '2:3', widthPx: 4800, heightPx: 7200, ...frameSizes('20×30, 40×60', [[4, 6], [8, 12], [16, 24]], { ka: '60×90 სმ (~203 DPI)', en: '60×90 cm (~203 DPI)' }) },
   { ratioId: '3x4', ratioLabel: '3:4', widthPx: 5400, heightPx: 7200, ...frameSizes('30×40, 45×60', [[6, 8], [9, 12], [18, 24]]) },
   { ratioId: '4x5', ratioLabel: '4:5', widthPx: 4800, heightPx: 6000, ...frameSizes('40×50', [[8, 10], [16, 20]]) },
   // ISO master = A2 at 300 DPI; A1 prints from it at ~212 DPI (sharp at viewing distance).
