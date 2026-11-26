@@ -16,6 +16,7 @@ import { buildEvaluationPrompt, buildTutorSystemPrompt, LessonContext, OPENING_I
 import { consumeUsage, tryConsumeUsage } from './usageLimits';
 import { CourseMentorError, LessonBlueprint } from './types';
 import { z } from 'zod';
+import { loadKnowledgeForPrompt, renderKnowledgeBlock, languageRuleBlock } from '../courseAgent/knowledgeBlock';
 
 export const SAFE_LOCALES = ['ka', 'en', 'de', 'es', 'fr', 'tr', 'uk', 'az', 'hy'];
 const HISTORY_TURNS = 16;
@@ -45,6 +46,18 @@ export async function loadLessonContext(enrollmentId: string, lessonId: string, 
     .flatMap((r) => ((r.evaluation as { struggles?: string[] } | null)?.struggles ?? []))
     .slice(0, 6);
 
+  // AI-led course: weekly knowledge + practice-language rule (null for ordinary mentor courses).
+  const agentConfig = await prisma.courseAgentConfig.findFirst({ where: { mentorCourseId: lesson.courseId } });
+  const safeLocale = SAFE_LOCALES.includes(locale) ? locale : 'ka';
+  const agent = agentConfig
+    ? {
+        targetLanguage: agentConfig.targetLanguage,
+        knowledgeBlock: renderKnowledgeBlock(await loadKnowledgeForPrompt(agentConfig.courseId), 24),
+        languageRule: languageRuleBlock(agentConfig.targetLanguage, safeLocale),
+        extra: agentConfig.systemPromptExtra,
+      }
+    : undefined;
+
   return {
     courseTitle: lesson.course.title,
     audience: lesson.course.audience,
@@ -64,7 +77,8 @@ export async function loadLessonContext(enrollmentId: string, lessonId: string, 
     sources: chunks.map((c) => ({ heading: c.heading, text: c.content.slice(0, SOURCE_CHARS) })),
     studentStruggles,
     taskTypes: lesson.course.taskTypes,
-    locale: SAFE_LOCALES.includes(locale) ? locale : 'ka',
+    locale: safeLocale,
+    agent,
   };
 }
 

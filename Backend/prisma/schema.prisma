@@ -802,6 +802,8 @@ model User {
   educatorGenerations           EducatorGeneration[]
   teacherMaterials              TeacherMaterial[]
   mentorCourses                 MentorCourse[]
+  pitchProjects                 PitchProject[]
+  investorQaSessions            InvestorQASession[]
   mentorEnrollments             MentorEnrollment[]
   teacherQuizzes                TeacherQuiz[]
   blogComments                  BlogComment[]
@@ -1449,6 +1451,7 @@ model Course {
   reviewHistory          CourseReviewHistory[]
   courseReadinessRecords CourseReadinessRecord[]
   agentConfig            CourseAgentConfig?
+  pitchProjects          PitchProject[]
   knowledgeVersions      CourseKnowledgeVersion[]
   knowledgeSources       CourseKnowledgeSource[]
   knowledgeRuns          CourseKnowledgeUpdateRun[]
@@ -7065,7 +7068,7 @@ model CourseAgentConfig {
   // EXPLAINS in. Explanation language defaults to the student's UI locale
   // and is switchable at any time (MentorLessonSession.locale).
   targetLanguage           String    @default("en")
-  supportedLocales         String[]  @default(["ka", "en", "ru", "az", "hy", "de", "fr", "es", "tr"])
+  supportedLocales         String[]  @default(["ka", "en", "uk", "az", "hy", "de", "fr", "es", "tr"])
   // Subject brief the collector/structurer works from.
   topic                    String    @db.Text
   persona                  Json?
@@ -7170,4 +7173,94 @@ model CourseKnowledgeUpdateRun {
   @@index([courseId, startedAt])
   @@index([status, startedAt])
   @@map("course_knowledge_update_runs")
+}
+
+// ---- AI-led course: Pitch Studio and Investor Q&A (text-only, stage 2) ----
+
+// One startup per student per course; the profile feeds every evaluation and Q&A.
+model PitchProject {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId    String
+  course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  startupName String
+  oneLiner    String?
+  // { idea, problem, solution, market, traction, businessModel, ask } free text
+  profile     Json
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  drafts   PitchDraftVersion[]
+  sessions InvestorQASession[]
+
+  @@unique([userId, courseId])
+  @@map("pitch_projects")
+}
+
+// Append-only history of the student's pitch text per section, each with its AI evaluation.
+model PitchDraftVersion {
+  id                 String       @id @default(uuid())
+  projectId          String
+  project            PitchProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  // HOOK | PROBLEM_SOLUTION | MARKET | TRACTION_MODEL | ASK | FULL
+  section            String
+  version            Int
+  text               String       @db.Text
+  // { scores: {...}, overall, strengths[], issues[], improvedText, languageNotes[] }
+  evaluation         Json?
+  overallScore       Float?
+  // Language the feedback was explained in (the pitch itself is always in the target language).
+  explanationLocale  String       @default("ka")
+  knowledgeVersionId String?
+  createdAt          DateTime     @default(now())
+
+  @@unique([projectId, section, version])
+  @@index([projectId, createdAt])
+  @@map("pitch_draft_versions")
+}
+
+model InvestorQASession {
+  id                 String       @id @default(uuid())
+  projectId          String
+  project            PitchProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId             String
+  user               User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // FRIENDLY | SKEPTIC | VC_PARTNER
+  persona            String
+  maxTurns           Int          @default(6)
+  explanationLocale  String       @default("ka")
+  knowledgeVersionId String?
+  // "IN_PROGRESS" | "COMPLETED"
+  status             String       @default("IN_PROGRESS")
+  score              Float?
+  // { summary, strengths[], weaknesses[], phrasesToUse[], nextSteps[] }
+  report             Json?
+  // Optional link to the mentor lesson session this simulation belongs to (teacher reports).
+  lessonSessionId    String?
+  createdAt          DateTime     @default(now())
+  completedAt        DateTime?
+
+  turns InvestorQATurn[]
+
+  @@index([projectId, createdAt])
+  @@index([userId])
+  @@map("investor_qa_sessions")
+}
+
+model InvestorQATurn {
+  id         String            @id @default(uuid())
+  sessionId  String
+  session    InvestorQASession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  position   Int
+  question   String            @db.Text
+  answer     String?           @db.Text
+  // { strengths[], weaknesses[], betterAnswer, languageNotes[] }
+  feedback   Json?
+  score      Float?
+  askedAt    DateTime          @default(now())
+  answeredAt DateTime?
+
+  @@unique([sessionId, position])
+  @@map("investor_qa_turns")
 }

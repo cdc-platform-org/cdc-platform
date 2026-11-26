@@ -21,7 +21,7 @@ import { refreshCourseKnowledge, publishVersion, rejectVersion, rollbackToVersio
 const router = Router();
 router.use(authenticate, requireNotBannedOrDeleted, requireAdminRole('SUPER_ADMIN', 'MANAGER'));
 
-const SUPPORTED = ['ka', 'en', 'ru', 'az', 'hy', 'de', 'fr', 'es', 'tr'] as const;
+const SUPPORTED = ['ka', 'en', 'de', 'es', 'fr', 'uk', 'tr', 'hy', 'az'] as const;
 
 const configSchema = z.object({
   topic: z.string().min(10).max(4000),
