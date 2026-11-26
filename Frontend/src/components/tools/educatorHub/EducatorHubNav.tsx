@@ -61,9 +61,18 @@ export function EducatorHubChips({ t, active, onChange }: { t: T; active: TabId;
     window.addEventListener('resize', update);
     return () => window.removeEventListener('resize', update);
   }, []);
-  // Keep the active chip in view after a change.
+  // Keep the active chip in view after a change. Scrolls ONLY the chip row
+  // horizontally: Element.scrollIntoView also scrolls every ancestor (the
+  // window), which yanked the page up to this row (at the top of the page)
+  // whenever a module was opened from a card/button lower down.
   useEffect(() => {
-    scroller.current?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+    const row = scroller.current;
+    const chip = row?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!row || !chip) return;
+    const rowBox = row.getBoundingClientRect();
+    const chipBox = chip.getBoundingClientRect();
+    const target = row.scrollLeft + (chipBox.left - rowBox.left) - (rowBox.width - chipBox.width) / 2;
+    row.scrollTo({ left: Math.max(0, target), behavior: 'smooth' });
   }, [active]);
   const ids: TabId[] = ['home', ...HUB_GROUPS.flatMap(g => g.items)];
   const scrollBy = (dx: number) => scroller.current?.scrollBy({ left: dx, behavior: 'smooth' });
