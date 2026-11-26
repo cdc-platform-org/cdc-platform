@@ -43,6 +43,7 @@ module.exports = {
     'childrensBook',
     'classroom',
     'common',
+    'courseAgent',
     'courseMentor',
     'courses',
     'educatorHub',

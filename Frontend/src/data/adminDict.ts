@@ -59,6 +59,7 @@ export const adminDict = {
       accessGrants: 'დროებითი წვდომები',
       iakoProfiles: 'IAKO ასისტენტები',
       iakoUsage: 'IAKO გამოყენება',
+      courseAgent: 'AI კურსის აგენტი',
       i18n: 'თარგმანების სტატუსი',
     },
     navSections: {
@@ -159,6 +160,7 @@ export const adminDict = {
       accessGrants: 'Access Grants',
       iakoProfiles: 'IAKO Assistants',
       iakoUsage: 'IAKO Usage',
+      courseAgent: 'AI Course Agent',
       i18n: 'Translation Status',
     },
     navSections: {

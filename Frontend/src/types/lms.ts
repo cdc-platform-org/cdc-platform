@@ -51,6 +51,10 @@ export interface Course {
   descriptionEn: string | null;
   category: string;
   language: CourseLanguage;
+  // Every language the course is taught in (site locale codes); empty/missing = derive from `language`.
+  teachingLanguages?: string[];
+  // Player studio tabs: ["auto"] (default, inferred), or explicit "design" / "code" list (empty = none).
+  learnTools?: string[];
   // originalPrice is the sticker price; currentPrice/saleActive are computed
   // server-side (see Backend's services/coursePricing.ts) — always use
   // currentPrice for anything charge-related, originalPrice only for the
@@ -120,6 +124,8 @@ export interface CoursePayload {
   introVideoUrl?: string;
   mentorAvatarUrl?: string;
   language?: CourseLanguage;
+  teachingLanguages?: string[];
+  learnTools?: string[];
   skillsTaught?: string[];
   aiToolKeys?: string[];
   // Omit/null = unlimited seats.

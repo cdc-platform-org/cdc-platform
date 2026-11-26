@@ -16,6 +16,7 @@ import { z } from 'zod';
 import { prisma } from '../../lib/prisma';
 import { authenticate, requireNotBannedOrDeleted, requireAdminRole } from '../../middleware/auth';
 import { logAdminAction } from '../../services/account/auditLogService';
+import { findForbiddenCopy } from '../../config/courseCopyStandards';
 import { refreshCourseKnowledge, publishVersion, rejectVersion, rollbackToVersion, KnowledgeError } from '../../services/courseKnowledge';
 
 const router = Router();
@@ -29,6 +30,7 @@ const configSchema = z.object({
   targetLanguage: z.enum(SUPPORTED).optional(),
   supportedLocales: z.array(z.enum(SUPPORTED)).min(1).optional(),
   persona: z.record(z.unknown()).nullable().optional(),
+  descriptionByLocale: z.record(z.enum(SUPPORTED), z.string().max(6000)).nullable().optional(),
   systemPromptExtra: z.string().max(4000).nullable().optional(),
   autoUpdateEnabled: z.boolean().optional(),
   autoPublish: z.boolean().optional(),
@@ -109,7 +111,17 @@ router.put('/:courseId/config', async (req: Request, res: Response) => {
     const body = configSchema.parse(req.body);
     const course = await prisma.course.findUnique({ where: { id: courseId }, select: { id: true } });
     if (!course) return res.status(404).json({ message: 'Course not found.' });
-    const data = { ...body, persona: body.persona === null ? undefined : (body.persona as object | undefined) };
+    const { persona, descriptionByLocale, ...rest } = body;
+    // Copy standard: "free lessons for N days", never a "free N-day trial".
+    for (const [locale, text] of Object.entries(descriptionByLocale ?? {})) {
+      const bad = findForbiddenCopy(text, locale);
+      if (bad.length > 0) return res.status(400).json({ message: `Description (${locale}) uses a forbidden phrase: "${bad[0]}". Use "free lessons for N days".` });
+    }
+    const data = {
+      ...rest,
+      persona: persona === null ? undefined : (persona as object | undefined),
+      descriptionByLocale: descriptionByLocale === null ? undefined : (descriptionByLocale as object | undefined),
+    };
     const saved = await prisma.courseAgentConfig.upsert({
       where: { courseId },
       create: { courseId, ...data, nextKnowledgeUpdateAt: new Date() },

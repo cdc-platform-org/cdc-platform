@@ -1419,6 +1419,12 @@ model Course {
   // Instruction language, shown as a badge on course cards. Defaults to
   // GEORGIAN since every pre-existing course is Georgian-taught.
   language          CourseLanguage @default(GEORGIAN)
+  // Every language the course is taught in (site locale codes: ka, en, de, es, fr, uk, tr, hy, az).
+  // Empty = derive from `language` above (older courses). `language` stays for filters/compat.
+  teachingLanguages String[]       @default([])
+  // Studio tabs shown in the course player: ["auto"] = infer from category/skills (default),
+  // otherwise an explicit list of "design" / "code" (empty = none).
+  learnTools        String[]       @default(["auto"])
   // Null (the default/common case) = unlimited seats, same "absence means
   // no limit" posture as PromoCode.maxUses. Set for capacity-capped cohorts
   // (e.g. a live masterclass) — checked at checkout-initiation time in
@@ -7072,6 +7078,9 @@ model CourseAgentConfig {
   // Subject brief the collector/structurer works from.
   topic                    String    @db.Text
   persona                  Json?
+  // Course description per site locale { ka: "...", en: "...", ... } - the 9-language text that
+  // states the course is led by an AI teacher, refreshed weekly and learnable in any language.
+  descriptionByLocale      Json?
   systemPromptExtra        String?   @db.Text
   autoUpdateEnabled        Boolean   @default(true)
   // false = every refresh stays DRAFT until an admin publishes it.

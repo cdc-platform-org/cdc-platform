@@ -114,6 +114,8 @@ router.get('/:id/agent-status', async (req, res) => {
       updateIntervalDays: config.updateIntervalDays,
       targetLanguage: config.targetLanguage,
       supportedLocales: config.supportedLocales,
+      descriptionByLocale: config.descriptionByLocale ?? null,
+      mentorCourseId: config.mentorCourseId,
       knowledgeVersion: active?.version ?? null,
       knowledgeItems: active?._count.items ?? 0,
       lastUpdatedAt: active?.publishedAt ?? null,

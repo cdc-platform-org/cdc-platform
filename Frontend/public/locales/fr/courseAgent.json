@@ -1,0 +1,106 @@
+{
+  "status": {
+    "title": "Dirigé par un professeur IA",
+    "body": "Ce cours est dirigé du début à la fin par un agent professeur IA. Ses connaissances, le contexte de marché et les exemples réels sont mis à jour automatiquement tous les {{days}} jours, et vous pouvez apprendre dans n'importe quelle langue de ce site.",
+    "version": "Version des connaissances {{version}}",
+    "lastUpdated": "Dernière mise à jour : {{date}}",
+    "nextUpdate": "Prochaine mise à jour : {{date}}",
+    "pending": "La première mise à jour des connaissances est en préparation",
+    "anyLanguage": "Apprenez dans la langue de votre choix",
+    "open": "Ouvrir le professeur IA",
+    "enrollToUse": "Inscrivez-vous pour commencer avec le professeur IA"
+  },
+  "page": {
+    "title": "Professeur IA",
+    "subtitle": "Leçons, entraînement au pitch et questions d'investisseurs, guidés par votre professeur IA.",
+    "tabLessons": "Leçons",
+    "tabPitch": "Pitch Studio",
+    "tabQa": "Q&R investisseur",
+    "joining": "Préparation de votre professeur IA...",
+    "openLessons": "Ouvrir les leçons",
+    "lessonsHint": "Le professeur IA explique chaque leçon, propose des exercices, note vos réponses et conserve votre progression.",
+    "back": "Retour au cours",
+    "notEnrolled": "Inscrivez-vous à ce cours pour utiliser le professeur IA.",
+    "loadError": "Impossible de charger le professeur IA. Veuillez réessayer."
+  },
+  "language": {
+    "label": "Langue des explications",
+    "hint": "Le professeur explique dans cette langue. Vous vous entraînez toujours à pitcher en {{target}}.",
+    "practice": "Langue de pratique : {{target}}"
+  },
+  "studio": {
+    "intro": "Décrivez votre startup une fois, puis rédigez chaque partie de votre pitch en anglais. Le professeur IA la note, explique les retours dans votre langue et propose une version plus solide.",
+    "startupName": "Nom de la startup",
+    "oneLiner": "Description en une phrase",
+    "idea": "Idée",
+    "problem": "Problème",
+    "solution": "Solution",
+    "market": "Marché",
+    "traction": "Traction actuelle",
+    "businessModel": "Modèle économique",
+    "ask": "La demande (Ask)",
+    "saveProfile": "Enregistrer le profil de la startup",
+    "saved": "Enregistré",
+    "needProfile": "Enregistrez d'abord le profil de votre startup.",
+    "sectionLabel": "Partie du pitch",
+    "section": {
+      "HOOK": "Hook",
+      "PROBLEM_SOLUTION": "Problème / Solution",
+      "MARKET": "TAM / SAM / SOM",
+      "TRACTION_MODEL": "Traction et modèle économique",
+      "ASK": "The Ask",
+      "FULL": "Pitch complet"
+    },
+    "draftPlaceholder": "Rédigez cette partie de votre pitch en anglais...",
+    "evaluate": "Obtenir un retour",
+    "evaluating": "Le professeur IA lit votre pitch...",
+    "overall": "Note globale",
+    "score": {
+      "hook": "Hook",
+      "clarity": "Clarté",
+      "evidence": "Preuves",
+      "specificity": "Précision",
+      "language": "Langue"
+    },
+    "strengths": "Ce qui fonctionne",
+    "issues": "À améliorer",
+    "improved": "Version plus solide",
+    "languageNotes": "Remarques de langue",
+    "history": "Vos versions",
+    "version": "Version {{n}}",
+    "error": "Une erreur s'est produite. Veuillez réessayer.",
+    "tooShort": "Écrivez un peu plus avant de demander un retour."
+  },
+  "qa": {
+    "intro": "Entraînez-vous à répondre en anglais à de vraies questions d'investisseurs. Après chaque réponse, vous recevez une note, un retour dans votre langue et une réponse plus solide.",
+    "personaLabel": "Choisissez votre investisseur",
+    "personas": {
+      "FRIENDLY": "Business angel bienveillant",
+      "SKEPTIC": "Investisseur seed sceptique",
+      "VC_PARTNER": "Partenaire VC pressé"
+    },
+    "personaHints": {
+      "FRIENDLY": "Curieux et encourageant",
+      "SKEPTIC": "Remet vos hypothèses en question",
+      "VC_PARTNER": "Bref, direct, centré sur les chiffres"
+    },
+    "start": "Démarrer la simulation",
+    "starting": "L'investisseur prépare la première question...",
+    "question": "Question {{n}} sur {{max}}",
+    "yourAnswer": "Votre réponse (en anglais)",
+    "send": "Envoyer la réponse",
+    "thinking": "L'investisseur réfléchit...",
+    "feedback": "Retour",
+    "strengths": "Ce qui a fonctionné",
+    "weaknesses": "À améliorer",
+    "betterAnswer": "Réponse plus solide",
+    "languageNotes": "Remarques de langue",
+    "score": "Note : {{score}}",
+    "report": "Bilan de la session",
+    "phrases": "Expressions à utiliser",
+    "nextSteps": "Prochaines étapes",
+    "again": "Démarrer une nouvelle simulation",
+    "needProfile": "Enregistrez d'abord le profil de votre startup dans Pitch Studio.",
+    "error": "Une erreur s'est produite. Veuillez réessayer."
+  }
+}

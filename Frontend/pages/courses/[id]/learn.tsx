@@ -17,6 +17,9 @@ import CourseDiscussionPanel from '../../../src/components/shared/CourseDiscussi
 import MarkdownContent from '../../../src/components/shared/MarkdownContent';
 import VIPAudioNarrator from '../../../src/components/ui/VIPAudioNarrator';
 import { useAuth } from '../../../src/context/AuthContext';
+import { useAgentStatus } from '../../../src/components/courseAgent/AgentStatusBanner';
+import AgentLauncher from '../../../src/components/courseAgent/AgentLauncher';
+import { resolveLearnTools } from '../../../src/utils/courseLearnTools';
 import { useEscapeToClose } from '../../../src/hooks/useEscapeToClose';
 import { LmsSection, LmsLesson, CourseProgressSummary, Course, ExamStatus, AssignmentSubmission } from '../../../src/types/lms';
 import api from '../../../src/services/apiClient';
@@ -181,6 +184,7 @@ function LearnContent() {
   const { t } = useTranslation('courses');
   const courseId = typeof router.query.id === 'string' ? router.query.id : null;
   const { user } = useAuth();
+  const agentStatus = useAgentStatus(courseId);
 
   const [course, setCourse] = useState<Course | null>(null);
   const [sections, setSections] = useState<LmsSection[]>([]);
@@ -375,6 +379,8 @@ function LearnContent() {
     );
   }
 
+  // Only the studios that fit this course (see utils/courseLearnTools.ts).
+  const learnTools = resolveLearnTools(course);
 
   return (
     <div className="learning-surface -mx-4 sm:-mx-6 px-4 sm:px-6 min-h-screen bg-cdc-bg text-cdc-ink">
@@ -394,7 +400,7 @@ function LearnContent() {
           <h1 className="blog-heading-safe text-xl font-bold mt-6">{activeLesson?.title ?? course.title}</h1>
 
           <div className="flex gap-2 overflow-x-auto mt-6 border-b border-cdc-border">
-            {(['overview', 'studio', 'code', 'conspectus', 'resources', 'assignment', 'discussion'] as const).map((tab) => (
+            {(['overview', 'studio', 'code', 'conspectus', 'resources', 'assignment', 'discussion'] as const).filter((tab) => tab === 'studio' ? learnTools.includes('design') : tab === 'code' ? learnTools.includes('code') : true).map((tab) => (
               <button
                 key={tab}
                 type="button"
@@ -502,7 +508,7 @@ function LearnContent() {
               <ul className="space-y-1 text-slate-300">
                 {missingAssignmentLessons.map((ml) => (
                   <li key={ml.id}>
-                    <button type="button" onClick={() => { setActiveLessonId(ml.id); setActiveTab('studio'); }} className="text-left text-cyan-300 hover:underline bg-transparent border-none cursor-pointer p-0">
+                    <button type="button" onClick={() => { setActiveLessonId(ml.id); setActiveTab(learnTools.includes('design') ? 'studio' : 'overview'); }} className="text-left text-cyan-300 hover:underline bg-transparent border-none cursor-pointer p-0">
                       → {ml.title}
                     </button>
                   </li>
@@ -728,12 +734,14 @@ function LearnContent() {
         </div>
       )}
 
-      {courseId && activeLesson && (
+      {/* AI-led courses show the AI teacher launcher at all times; the generic lesson tutor serves other courses. */}
+      {courseId && agentStatus && <AgentLauncher courseId={courseId} />}
+      {courseId && !agentStatus && (activeLesson ?? allLessons[0]) && (
         <CourseTutorPanel
           courseId={courseId}
-          lessonId={activeLesson.id}
+          lessonId={(activeLesson ?? allLessons[0]).id}
           courseTitle={course.title}
-          lessonTitle={activeLesson.title}
+          lessonTitle={(activeLesson ?? allLessons[0]).title}
           lang={lang}
         />
       )}
@@ -753,5 +761,5 @@ export default function LearnPage() {
 }
 
 export const getServerSideProps: GetServerSideProps = async ({ locale }) => ({
-  props: { ...(await serverSideTranslations(locale ?? 'ka', ['courses'])) },
+  props: { ...(await serverSideTranslations(locale ?? 'ka', ['courses', 'courseAgent'])) },
 });

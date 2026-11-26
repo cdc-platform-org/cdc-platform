@@ -53,6 +53,8 @@ export const courseCreateSchema = z
     introVideoUrl: z.string().trim().max(2000).optional(),
     mentorAvatarUrl: z.string().trim().max(2000).optional(),
     language: z.enum(['GEORGIAN', 'ENGLISH', 'BOTH']).optional(),
+    teachingLanguages: z.array(z.enum(['ka', 'en', 'de', 'es', 'fr', 'uk', 'tr', 'hy', 'az'])).max(9).optional(),
+    learnTools: z.array(z.enum(['auto', 'design', 'code'])).max(3).optional(),
     // Freelancer skills this course teaches (src/data/freelancerSkills.ts
     // values or free text) — auto-verifies each on a student's profile the
     // moment they earn this course's certificate, see routes/courses's
@@ -84,6 +86,8 @@ export const courseUpdateSchema = z
     introVideoUrl: z.string().trim().max(2000).optional(),
     mentorAvatarUrl: z.string().trim().max(2000).optional(),
     language: z.enum(['GEORGIAN', 'ENGLISH', 'BOTH']).optional(),
+    teachingLanguages: z.array(z.enum(['ka', 'en', 'de', 'es', 'fr', 'uk', 'tr', 'hy', 'az'])).max(9).optional(),
+    learnTools: z.array(z.enum(['auto', 'design', 'code'])).max(3).optional(),
     skillsTaught: z.array(z.string().trim().min(1).max(80)).max(20).optional(),
     aiToolKeys: aiToolKeysField,
     maxCapacity: z.number().int().min(1).optional().nullable(),
