@@ -16,7 +16,13 @@
   },
   "newCourse": {
     "title": "Neuer Kurs",
-    "subtitle": "Sagen Sie dem Agenten, für wen der Kurs ist und welches Ergebnis Sie brauchen. Die Materialien laden Sie im nächsten Schritt hoch."
+    "subtitle": "Sagen Sie dem Agenten, für wen der Kurs ist und welches Ergebnis Sie brauchen. Die Materialien laden Sie im nächsten Schritt hoch.",
+    "needTitle": "Was der Mentor braucht",
+    "needMaterial": "Lernmaterial (Pflicht): Lehrbuch, Kapitel, Artikel. Daraus unterrichtet er und erstellt Aufgaben.",
+    "needBrief": "Für wen der Kurs ist und welches Ergebnis Sie wollen: im Formular unten.",
+    "needCalendar": "Kalender: Beginn, Ende, Unterrichtstage und Stundenlänge.",
+    "needPlanOptional": "Lehrplan / Module sind optional: ohne erstellt der Mentor den Plan selbst, mit folgt er ihm.",
+    "needWhereNow": "Kurs läuft schon? Schreiben Sie in „Zusätzliche Hinweise“, wo Sie stehen (z. B. „wir sind bei HTML-Tags, beginne dort“)."
   },
   "list": {
     "documents_one": "{{count}} Dokument",
@@ -30,7 +36,7 @@
     "goals": "Was die Lernenden am Ende können müssen",
     "goalsPlaceholder": "z. B. als Junior-Full-Stack-Entwickler arbeiten",
     "instructions": "Zusätzliche Hinweise für den Agenten (optional)",
-    "instructionsPlaceholder": "z. B. wie ein professioneller Entwickler unterrichten, mit echten Projekten",
+    "instructionsPlaceholder": "z. B. wir sind bei HTML-Tags, beginne dort. Unterrichte mit echten Beispielen.",
     "calendar": "Kalender",
     "startDate": "Beginn",
     "endDate": "Ende",
@@ -80,7 +86,10 @@
     "rulesLinks": "Links: jede öffentliche Webseite, Google Docs / Slides / Sheets / Drive (für „Jeder mit dem Link“ freigegeben), YouTube (blockiert YouTube das Transkript, als Text einfügen).",
     "rulesScans": "Gescannte PDFs und Fotos werden automatisch in Text umgewandelt (max. 300 Seiten pro Dokument).",
     "rulesLimits": "Limits: 40 MB pro Datei, 20 Materialien pro Kurs.",
-    "rulesNot": "Nicht unterstützt: passwortgeschützte / private Links, DRM-geschützte E-Books, Audio- und Videodateien ohne Transkript."
+    "rulesNot": "Nicht unterstützt: passwortgeschützte / private Links, DRM-geschützte E-Books, Audio- und Videodateien ohne Transkript.",
+    "whatTitle": "Was hochladen",
+    "whatMaterial": "1. Lernmaterial (Pflicht): daraus unterrichtet der Mentor.",
+    "whatPlan": "2. Lehrplan / Module (optional): wenn Ihre Reihenfolge genau eingehalten werden soll. Ohne erstellt der Mentor den Plan selbst."
   },
   "errors": {
     "upload": "Hochladen fehlgeschlagen.",

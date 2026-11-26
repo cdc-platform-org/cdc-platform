@@ -9,7 +9,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useTranslation } from 'next-i18next';
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
-import { GraduationCap, Plus, Loader2, ChevronRight, BookOpen } from 'lucide-react';
+import { GraduationCap, Plus, Loader2, ChevronRight, BookOpen, ListChecks } from 'lucide-react';
 import ProtectedRoute from '../../../../src/components/auth/ProtectedRoute';
 import AdminOnlyToolGate from '../../../../src/components/tools/AdminOnlyToolGate';
 import ToolErrorBoundary from '../../../../src/components/common/ToolErrorBoundary';
@@ -77,7 +77,18 @@ function CourseMentorHome() {
       {showForm && (
         <section className="rounded-2xl border border-cdc-border bg-cdc-surface p-4 md:p-6 mb-8">
           <h2 className="text-lg font-extrabold text-cdc-ink mb-1">{t('newCourse.title')}</h2>
-          <p className="text-sm text-cdc-muted mb-5">{t('newCourse.subtitle')}</p>
+          <p className="text-sm text-cdc-muted mb-4">{t('newCourse.subtitle')}</p>
+          {/* What the mentor needs — shown before the form so teachers prepare the right inputs. */}
+          <div className="rounded-xl border border-cdc-primary/30 bg-cdc-primary-soft p-3 md:p-4 mb-5 text-sm text-cdc-ink space-y-1.5">
+            <p className="inline-flex items-center gap-1.5 font-bold"><ListChecks className="w-4 h-4 text-cdc-primary" aria-hidden />{t('newCourse.needTitle')}</p>
+            <ul className="list-disc pl-5 space-y-1">
+              <li>{t('newCourse.needMaterial')}</li>
+              <li>{t('newCourse.needBrief')}</li>
+              <li>{t('newCourse.needCalendar')}</li>
+              <li>{t('newCourse.needPlanOptional')}</li>
+              <li>{t('newCourse.needWhereNow')}</li>
+            </ul>
+          </div>
           <CourseForm initial={emptyCourseInput(router.locale ?? 'ka')} submitLabel={t('actions.createCourse')} busy={busy} error={formError} onSubmit={onCreate} />
         </section>
       )}
