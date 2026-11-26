@@ -19,7 +19,7 @@ import { getProductAgentSettings, getSpendSummary } from '../settings';
 import { renderTemplatePdf } from '../template/renderPdf';
 import { buildColoringPdf, clampPageCount, cleanLineArt, coloringBookEstimate } from '../formats/coloring';
 import { listingCover, sizeGuideInfographic, sizeGuidePdf } from '../formats/sizeGuide';
-import { PAPER } from '../formats/specs';
+import { PAPER, paperSize } from '../formats/specs';
 import { finishEtsyAssets } from '../formats/etsyAssets';
 import { buildVectorZip } from '../formats/vectorPack';
 import { Generator, Layout, newTemplate, slug } from './shared';
@@ -91,10 +91,12 @@ export const generateColoringBook: Generator = async (ctx) => {
   const base = slug(brief.titleEn);
   const letter = await buildColoringPdf(lineArt, 'LETTER', brief.titleEn, cover);
   const a4 = await buildColoringPdf(lineArt, 'A4', brief.titleEn, cover);
-  const guide = await sizeGuidePdf(brief.titleEn, [
-    { label: 'Letter', pixels: '8.5 × 11 in', sizesKa: `აშშ ფორმატი · ${pages} გვერდი + ყდა`, sizesEn: `US format · ${pages} pages + cover` },
-    { label: 'A4', pixels: '210 × 297 mm', sizesKa: `ევროპული ფორმატი · ${pages} გვერდი + ყდა`, sizesEn: `European format · ${pages} pages + cover` },
-  ], HOW_TO);
+  const guide = await sizeGuidePdf(brief.titleEn, (['LETTER', 'A4'] as const).map(key => ({
+    label: PAPER[key].id,
+    pixels: '—',
+    sizesKa: `${paperSize(key, 'ka')} · ${pages} გვერდი + ყდა`,
+    sizesEn: `${paperSize(key, 'en')} · ${pages} pages + cover`,
+  })), HOW_TO);
 
   // Every page traced to SVG / EPS / vector PDF (+ the 300 DPI PNGs).
   const vectors = await buildVectorZip(lineArt.map((png, i) => ({ name: `page-${String(i + 1).padStart(2, '0')}`, png })), 'lineart', { includePng: true });
@@ -110,8 +112,8 @@ export const generateColoringBook: Generator = async (ctx) => {
   ];
   const receive = (lang: 'ka' | 'en') =>
     lang === 'ka'
-      ? [`${pages} გასაფერადებელი გვერდი + ფერადი ყდა`, 'PDF ორ ზომაში: Letter და A4 (300 DPI)', 'ვექტორული ფაილები: SVG, EPS და ვექტორული PDF თითო გვერდზე + PNG (ZIP)', 'ზომების გზამკვლევი (PDF)', 'ციფრული ფაილი — ფიზიკური წიგნი არ იგზავნება']
-      : [`${pages} coloring pages + colour cover`, 'PDF in two sizes: Letter and A4 (300 DPI)', 'Vector files: SVG, EPS and vector PDF for every page + PNG (ZIP)', 'Size guide (PDF)', 'Digital download — no physical book is shipped'];
+      ? [`${pages} გასაფერადებელი გვერდი + ფერადი ყდა`, `PDF ორ ზომაში: Letter ${paperSize('LETTER', 'ka')} და A4 ${paperSize('A4', 'ka')} (300 DPI)`, 'ვექტორული ფაილები: SVG, EPS და ვექტორული PDF თითო გვერდზე + PNG (ZIP)', 'ზომების გზამკვლევი (PDF)', 'ციფრული ფაილი — ფიზიკური წიგნი არ იგზავნება']
+      : [`${pages} coloring pages + colour cover`, `PDF in two sizes: Letter ${paperSize('LETTER', 'en')} and A4 ${paperSize('A4', 'en')} (300 DPI)`, 'Vector files: SVG, EPS and vector PDF for every page + PNG (ZIP)', 'Size guide (PDF)', 'Digital download — no physical book is shipped'];
   // English edition for Etsy: English cover title inside the PDFs, text-free cover image.
   const coverEn = await coverWithTitle(coverArt, brief.titleEn, `${pages} coloring pages`);
   const letterEn = await buildColoringPdf(lineArt, 'LETTER', brief.titleEn, coverEn);
@@ -120,10 +122,10 @@ export const generateColoringBook: Generator = async (ctx) => {
     title: brief.titleEn,
     mockups: [gallery[1], await flatLayMockup(ctx.cost, [coverEn, samples[0], samples[1] ?? samples[0]]), gallery[2]],
     badge: 'Printable PDF • US Letter + A4 • Instant Download',
-    sizes: [`${pages} coloring pages + cover`, 'US Letter 8.5 × 11 in', 'A4 210 × 297 mm', '300 DPI, bold clean line art', 'SVG, EPS, vector PDF + PNG'],
+    sizes: [`${pages} coloring pages + cover`, `US Letter ${paperSize('LETTER', 'en')}`, `A4 ${paperSize('A4', 'en')}`, '300 DPI, bold clean line art', 'SVG, EPS, vector PDF + PNG'],
     sizeRows: [
-      { format: 'US Letter PDF', dimensions: `8.5 × 11 in · ${pages} pages + cover · 300 DPI`, usage: 'Smooth printer paper 100–160 gsm; markers: one side only.' },
-      { format: 'A4 PDF', dimensions: `210 × 297 mm · ${pages} pages + cover · 300 DPI`, usage: 'Smooth printer paper 100–160 gsm; markers: one side only.' },
+      { format: 'US Letter PDF', dimensions: `${paperSize('LETTER', 'en')} · ${pages} pages + cover · 300 DPI`, usage: 'Smooth printer paper 100–160 gsm; markers: one side only.' },
+      { format: 'A4 PDF', dimensions: `${paperSize('A4', 'en')} · ${pages} pages + cover · 300 DPI`, usage: 'Smooth printer paper 100–160 gsm; markers: one side only.' },
       { format: 'Vector + PNG pack', dimensions: 'SVG, EPS, vector PDF, PNG per page', usage: 'Any size printing, Cricut, digital coloring apps.' },
     ],
     files: [

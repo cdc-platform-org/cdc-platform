@@ -13,12 +13,13 @@ import { z } from 'zod';
 import { RunCost, writeJson } from '../productAgent/ai';
 import { AgentCategoryKey } from '../productAgent/categories';
 import { etsyRequest } from './client';
+import { pairedPrintCopy } from '../productAgent/formats/printCopy';
 
 export const AI_DISCLOSURE =
   'About this design: created by CDC Studio with the help of AI image tools; every design is selected, checked and finished by our team. Digital download only — no physical item is shipped.';
 
 export function sanitizeEtsyTitle(raw: string): string {
-  let t = raw.replace(/[^\p{L}\p{N}\s\-'’,.:&()/|!™©®%]/gu, ' ').replace(/\s+/g, ' ').trim();
+  let t = pairedPrintCopy(raw, Infinity, 'en').replace(/(\d)\s*×\s*(?=\d)/g, '$1 x ').replace(/[^\p{L}\p{N}\s\-'’,.:&()/|!™©®%]/gu, ' ').replace(/\s+/g, ' ').trim();
   for (const ch of ['%', ':', '&']) {
     let seen = false;
     t = t.replace(new RegExp(`\\${ch}`, 'g'), () => (seen ? ' ' : ((seen = true), ch)));
@@ -26,11 +27,11 @@ export function sanitizeEtsyTitle(raw: string): string {
   t = t.replace(/\s+/g, ' ').trim();
   if (t.length <= 140) return t;
   const cut = t.slice(0, 140);
-  return cut.slice(0, Math.max(cut.lastIndexOf(' '), 100)).trim();
+  return pairedPrintCopy(t, Math.max(cut.lastIndexOf(' '), 100), 'en').trim();
 }
 
 export function sanitizeEtsyTag(raw: string): string {
-  return raw.replace(/[^\p{L}\p{N}\s\-'™©®]/gu, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+  return pairedPrintCopy(raw, Infinity, 'en').replace(/(\d)\s*×\s*(?=\d)/g, '$1 x ').replace(/[^\p{L}\p{N}\s\-'™©®]/gu, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
 }
 
 /** ≤ 13 unique tags, each 1–20 chars after sanitizing; earlier lists win. */
@@ -109,6 +110,7 @@ export async function buildListingText(
 Title: up to 140 characters, buyer search phrases first, natural (no keyword stuffing), no emojis, no ALL CAPS.
 Description: 4-8 short paragraphs or bullet lines — what it is, what files/sizes are included, how to use/print, that it is a DIGITAL DOWNLOAD (no physical item), personal-use licence. Plain text, no emojis, no markdown headings, no prices, no links.
 Tags: 13 Etsy search tags, each at most 20 characters, no duplicates.
+Keep physical measurements in the description. For each inch size in the product facts, give the inch and centimetre values together, preserving both axes and converting with 1 in = 2.54 cm when needed. Do not infer print sizes from pixels, ratios or search tags. Omit dimensions from short fields if the full pair will not fit.
 Return JSON {"title": string, "description": string, "tags": string[]}.`,
     JSON.stringify({ title: p.titleEn || p.title, description: (p.descriptionEn || p.description).slice(0, 3000), category: p.category, suggestedTags: trendTags.slice(0, 13) }),
     textSchema,
@@ -116,7 +118,7 @@ Return JSON {"title": string, "description": string, "tags": string[]}.`,
   );
   return {
     title: sanitizeEtsyTitle(res.title),
-    description: `${res.description.trim()}\n\n${AI_DISCLOSURE}`.slice(0, 6000),
+    description: `${pairedPrintCopy(res.description.trim(), 6000 - AI_DISCLOSURE.length - 2, 'en')}\n\n${AI_DISCLOSURE}`,
     tags: etsyTags(trendTags, res.tags as string[]),
   };
 }
