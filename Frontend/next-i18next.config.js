@@ -36,6 +36,7 @@ module.exports = {
   // set of namespaces by name instead of trusting whatever a directory
   // listing happens to contain at runtime.
   ns: [
+    'about',
     'auth',
     'billing',
     'bookAnimation',

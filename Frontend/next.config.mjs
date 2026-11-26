@@ -10,6 +10,11 @@ const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 const nextConfig = {
   i18n,
   reactStrictMode: true,
+  // Remote hosts next/image may load. Cloudinary hosts the About page's
+  // sample CDC certificates (src/components/about/ecosystem).
+  images: {
+    remotePatterns: [{ protocol: 'https', hostname: 'res.cloudinary.com' }],
+  },
   distDir: process.env.NEXT_DIST_DIR || '.next',
   async rewrites() {
     const target = process.env.NEXT_LOCAL_API_PROXY_TARGET;
