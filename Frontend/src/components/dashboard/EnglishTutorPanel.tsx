@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { BookOpen, PenLine, SpellCheck, Layers, ListChecks, Headphones, MessagesSquare, Lock, Loader2, Send, Sparkles, Flag, Crown, Clock } from 'lucide-react';
 import VIPAudioNarrator from '../ui/VIPAudioNarrator';
+import TutorLiveAvatar from '../liveAvatar/TutorLiveAvatar';
 import TutorOnboardingFlow from './TutorOnboardingFlow';
 import TutorPaywallModal from './TutorPaywallModal';
 import VocabWaitingGame from './VocabWaitingGame';
@@ -942,6 +943,11 @@ function DialogueTaskView({ lesson, lang, t, grading, onGraded, isPro, onLockedA
         <p className="text-sm text-slate-500 dark:text-slate-400">{content.scenario}</p>
         <FlagButton lessonId={lesson.id} t={t} />
       </div>
+
+      <TutorLiveAvatar
+        latestTutorText={[...turns].reverse().find((x) => x.role === 'tutor')?.text ?? content.openingLine}
+        replyCount={turns.filter((x) => x.role === 'tutor').length}
+      />
 
       <div className="flex flex-col gap-3 max-h-96 overflow-y-auto">
         {turns.map((turn, i) => (

@@ -24,5 +24,8 @@
     "speaking": "Parle",
     "sleeping": "En pause après inactivité",
     "light": "Mode léger"
-  }
+  },
+  "tutorEnable": "Activer l'avatar en direct (Aia)",
+  "tutorDisable": "Désactiver l'avatar en direct",
+  "replay": "Rejouer"
 }
