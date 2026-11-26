@@ -6720,6 +6720,10 @@ model EtsyAccessPage {
   studioTokenHash      String?           @unique
   studioTokenEnc       String?
   studioProductId      String?
+  // Etsy listing an admin linked to this product by hand ("attach access
+  // PDF" backfill, services/etsy/listingsAudit.ts). Pipeline listings are
+  // linked through DigitalProduct.etsyListingId instead.
+  studioEtsyListingId  String?
   // ON = the buyer enters the Etsy order number + email once (device limit).
   requireOrderUnlock   Boolean           @default(true)
   createdAt            DateTime          @default(now())
