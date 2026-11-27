@@ -78,6 +78,14 @@ describe('cdcIntro copy (home + About block)', () => {
     expect(strings(copy).join(' ')).not.toMatch(/Anna|IMIAKO/);
   });
 
+  // /about shows this block next to the older "ecosystem" cards: both must say the same thing about the
+  // refresh of AI-led courses (every 7 days, already running), never "coming soon".
+  it.each(LOCALES)('%s: About ecosystem card states the 7-day refresh, consistent with this block', (locale) => {
+    const about = JSON.parse(fs.readFileSync(path.join(localesDir, locale, 'about.json'), 'utf8'));
+    expect(about.ecosystem.weeklyText).toMatch(/\b7\b/);
+    expect(findForbiddenCopy(about.ecosystem.weeklyText, locale)).toEqual([]);
+  });
+
   it('has the placeholder and player strings the video component renders', () => {
     for (const locale of LOCALES) {
       expect(Object.keys(load(locale).video).sort()).toEqual(['error', 'placeholderText', 'placeholderTitle', 'play', 'retry', 'title']);
