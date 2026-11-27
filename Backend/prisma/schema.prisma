@@ -7273,3 +7273,26 @@ model InvestorQATurn {
   @@unique([sessionId, position])
   @@map("investor_qa_turns")
 }
+
+// ---- Admin copilot "Iako": every write is prepared as a preview, applied only after the admin confirms ----
+
+model AdminCopilotAction {
+  id        String    @id @default(uuid())
+  adminId   String
+  tool      String
+  // Arguments exactly as previewed (including any generated text); the confirm step applies these, never client-sent data.
+  args      Json
+  // { summary, target: { type, id, label }, changes: [{ field, from, to }] }
+  preview   Json
+  // "PENDING" | "APPLYING" | "APPLIED" | "CANCELLED" | "EXPIRED" | "FAILED"
+  status    String    @default("PENDING")
+  result    Json?
+  error     String?   @db.Text
+  expiresAt DateTime
+  createdAt DateTime  @default(now())
+  appliedAt DateTime?
+
+  @@index([adminId, createdAt])
+  @@index([status, expiresAt])
+  @@map("admin_copilot_actions")
+}
