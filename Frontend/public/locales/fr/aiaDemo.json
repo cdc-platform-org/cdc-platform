@@ -1,0 +1,100 @@
+{
+  "pageTitle": "Aia — l'architecte Lego",
+  "pageSubtitle": "Une conversation vocale et un parcours personnel construit en direct",
+  "adminOnly": "Cette page est réservée aux administrateurs.",
+  "state": {
+    "ready": "Prête",
+    "listening": "À l'écoute",
+    "thinking": "Analyse",
+    "speaking": "Parle"
+  },
+  "voice": {
+    "speak": "Parler",
+    "stop": "Arrêter",
+    "placeholder": "Écrivez une question ou un objectif…",
+    "send": "Envoyer",
+    "interrupt": "Interrompre",
+    "reset": "Nouvelle démo"
+  },
+  "scenes": {
+    "label": "Scènes rapides",
+    "who": "Qui est Aia ? (architecture de CDC)",
+    "design": "Démo : design graphique (je connais Photoshop)",
+    "free": "Dialogue libre / question du jury"
+  },
+  "subtitles": {
+    "empty": "Choisissez une scène ou commencez à parler.",
+    "you": "Vous",
+    "aia": "Aia"
+  },
+  "notices": {
+    "micDenied": "Pas d'accès au micro. Utilisez le champ de texte.",
+    "noSpeech": "Je n'ai pas entendu. Veuillez réessayer.",
+    "limit": "La limite quotidienne est atteinte. Vous pouvez continuer par écrit.",
+    "voiceOff": "La voix n'est pas disponible pour le moment. La conversation continue par écrit.",
+    "error": "Cela n'a pas fonctionné. Veuillez réessayer."
+  },
+  "usage": {
+    "button": "Informations d'utilisation",
+    "title": "Utilisation du jour",
+    "rounds": "Réponses",
+    "voice": "Voix (caractères)",
+    "recognition": "Reconnaissance (secondes)",
+    "cost": "Coût estimé",
+    "fallback": "Le modèle était indisponible ; le scénario préparé a été utilisé."
+  },
+  "canvas": {
+    "title": "Constructeur de parcours Lego",
+    "diagnostic": {
+      "title": "Diagnostic d'entrée",
+      "empty": "Pendant que vous parlez, Aia note ici ce que vous savez déjà et ce qu'il reste à vérifier.",
+      "confirmed": "Confirmé",
+      "partial": "En partie",
+      "gap": "À vérifier",
+      "saved": "Temps gagné"
+    },
+    "profile": {
+      "title": "Profil et planning",
+      "empty": "Votre objectif, vos jours libres et la durée calculée apparaîtront ici.",
+      "goal": "Objectif",
+      "adjacent": "Outil d'IA voisin",
+      "days": "Jours par semaine",
+      "minutes": "Minutes par séance",
+      "duration": "Durée (jours)",
+      "total": "Temps total",
+      "sessions": "Séances",
+      "package": "Formule recommandée"
+    },
+    "packages": {
+      "payg7": "Pay-as-you-go · 7 jours",
+      "payg14": "Pay-as-you-go · 14 jours",
+      "monthly": "Abonnement mensuel"
+    },
+    "modules": {
+      "title": "Modules Lego",
+      "empty": "Les modules s'assemblent comme des Lego dès qu'Aia comprend votre objectif.",
+      "day": "Jour {{n}}",
+      "days": "Jours {{from}}–{{to}}",
+      "video": "Vidéo",
+      "text": "Texte",
+      "install": "Page d'installation officielle",
+      "practice": "Exercice pratique",
+      "ask": "Demander à Aia",
+      "askPlaceholder": "Une question sur ce module…",
+      "askSend": "Envoyer",
+      "askError": "Je n'ai pas pu obtenir de réponse. Veuillez réessayer.",
+      "thinking": "Aia réfléchit…"
+    },
+    "finale": {
+      "title": "Finale",
+      "exam": "Examen surveillé",
+      "certificate": "Certificat avec QR",
+      "passport": "Passeport numérique",
+      "empty": "À la fin : un examen, un certificat et un passeport."
+    }
+  },
+  "units": {
+    "h": "h",
+    "min": "min"
+  }
+}

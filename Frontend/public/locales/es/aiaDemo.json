@@ -1,0 +1,100 @@
+{
+  "pageTitle": "Aia — la arquitecta Lego",
+  "pageSubtitle": "Una conversación por voz y un curso personal que se construye en directo",
+  "adminOnly": "Esta página es solo para administradores.",
+  "state": {
+    "ready": "Lista",
+    "listening": "Escuchando",
+    "thinking": "Analizando",
+    "speaking": "Hablando"
+  },
+  "voice": {
+    "speak": "Hablar",
+    "stop": "Detener",
+    "placeholder": "Escriba una pregunta o un objetivo…",
+    "send": "Enviar",
+    "interrupt": "Interrumpir",
+    "reset": "Nueva demo"
+  },
+  "scenes": {
+    "label": "Escenas rápidas",
+    "who": "¿Quién es Aia? (arquitectura de CDC)",
+    "design": "Demo: diseño gráfico (sé Photoshop)",
+    "free": "Diálogo libre / pregunta del jurado"
+  },
+  "subtitles": {
+    "empty": "Elija una escena o empiece a hablar.",
+    "you": "Usted",
+    "aia": "Aia"
+  },
+  "notices": {
+    "micDenied": "No hay acceso al micrófono. Use el cuadro de texto.",
+    "noSpeech": "No la he oído. Inténtelo de nuevo.",
+    "limit": "Se alcanzó el límite diario. Puede seguir por texto.",
+    "voiceOff": "La voz no está disponible ahora. La conversación sigue por texto.",
+    "error": "No ha funcionado. Inténtelo de nuevo."
+  },
+  "usage": {
+    "button": "Información de uso",
+    "title": "Uso de hoy",
+    "rounds": "Respuestas",
+    "voice": "Voz (caracteres)",
+    "recognition": "Reconocimiento (segundos)",
+    "cost": "Coste estimado",
+    "fallback": "El modelo no estaba disponible; se usó el escenario preparado."
+  },
+  "canvas": {
+    "title": "Constructor de cursos Lego",
+    "diagnostic": {
+      "title": "Diagnóstico de entrada",
+      "empty": "Mientras habla, Aia anota aquí lo que ya sabe y lo que falta por comprobar.",
+      "confirmed": "Confirmado",
+      "partial": "Parcial",
+      "gap": "Por comprobar",
+      "saved": "Tiempo ahorrado"
+    },
+    "profile": {
+      "title": "Perfil y calendario",
+      "empty": "Aquí aparecerán su objetivo, sus días libres y la duración calculada.",
+      "goal": "Objetivo",
+      "adjacent": "Herramienta de IA cercana",
+      "days": "Días por semana",
+      "minutes": "Minutos por sesión",
+      "duration": "Duración (días)",
+      "total": "Tiempo total",
+      "sessions": "Sesiones",
+      "package": "Paquete recomendado"
+    },
+    "packages": {
+      "payg7": "Pay-as-you-go · 7 días",
+      "payg14": "Pay-as-you-go · 14 días",
+      "monthly": "Suscripción mensual"
+    },
+    "modules": {
+      "title": "Módulos Lego",
+      "empty": "Los módulos encajan como piezas de Lego cuando Aia entiende su objetivo.",
+      "day": "Día {{n}}",
+      "days": "Días {{from}}–{{to}}",
+      "video": "Vídeo",
+      "text": "Texto",
+      "install": "Página oficial de instalación",
+      "practice": "Tarea práctica",
+      "ask": "Preguntar a Aia",
+      "askPlaceholder": "Una pregunta sobre este módulo…",
+      "askSend": "Enviar",
+      "askError": "No pude obtener una respuesta. Inténtelo de nuevo.",
+      "thinking": "Aia está pensando…"
+    },
+    "finale": {
+      "title": "Final",
+      "exam": "Examen con supervisión",
+      "certificate": "Certificado con QR",
+      "passport": "Pasaporte digital",
+      "empty": "Al final: un examen, un certificado y un pasaporte."
+    }
+  },
+  "units": {
+    "h": "h",
+    "min": "min"
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "pageTitle": "Aia — Lego memarı",
+  "pageSubtitle": "Səsli söhbət və canlı qurulan fərdi kurs",
+  "adminOnly": "Bu səhifə yalnız administratorlar üçündür.",
+  "state": {
+    "ready": "Hazırdır",
+    "listening": "Dinləyir",
+    "thinking": "Təhlil edir",
+    "speaking": "Danışır"
+  },
+  "voice": {
+    "speak": "Danışın",
+    "stop": "Dayandır",
+    "placeholder": "Sual və ya məqsəd yazın…",
+    "send": "Göndər",
+    "interrupt": "Kəs",
+    "reset": "Yeni demo"
+  },
+  "scenes": {
+    "label": "Sürətli səhnələr",
+    "who": "Aia kimdir? (CDC arxitekturası)",
+    "design": "Demo: qrafik dizayn (Photoshop bilirəm)",
+    "free": "Sərbəst dialoq / münsif sualı"
+  },
+  "subtitles": {
+    "empty": "Səhnə seçin və ya danışmağa başlayın.",
+    "you": "Siz",
+    "aia": "Aia"
+  },
+  "notices": {
+    "micDenied": "Mikrofona giriş yoxdur. Mətn xanasından istifadə edin.",
+    "noSpeech": "Eşitmədim. Zəhmət olmasa, yenidən cəhd edin.",
+    "limit": "Gündəlik limit bitdi. Mətnlə davam edə bilərsiniz.",
+    "voiceOff": "Səs hazırda əlçatan deyil. Söhbət mətnlə davam edir.",
+    "error": "Alınmadı. Zəhmət olmasa, yenidən cəhd edin."
+  },
+  "usage": {
+    "button": "İstifadə məlumatı",
+    "title": "Bugünkü istifadə",
+    "rounds": "Cavablar",
+    "voice": "Səs (simvol)",
+    "recognition": "Tanıma (saniyə)",
+    "cost": "Təxmini xərc",
+    "fallback": "Model əlçatan deyildi; hazırlanmış ssenari istifadə olundu."
+  },
+  "canvas": {
+    "title": "Lego kurs qurucusu",
+    "diagnostic": {
+      "title": "Giriş diaqnostikası",
+      "empty": "Siz danışarkən Aia burada nəyi artıq bildiyinizi və nəyin yoxlanmalı olduğunu qeyd edir.",
+      "confirmed": "Təsdiqlənib",
+      "partial": "Qismən",
+      "gap": "Yoxlanmalıdır",
+      "saved": "Vaxt qənaət olundu"
+    },
+    "profile": {
+      "title": "Profil və cədvəl",
+      "empty": "Məqsədiniz, boş günləriniz və hesablanmış müddət burada görünəcək.",
+      "goal": "Məqsəd",
+      "adjacent": "Yaxın süni intellekt aləti",
+      "days": "Həftədə gün",
+      "minutes": "Dərs başına dəqiqə",
+      "duration": "Müddət (gün)",
+      "total": "Ümumi vaxt",
+      "sessions": "Dərs",
+      "package": "Tövsiyə olunan paket"
+    },
+    "packages": {
+      "payg7": "Pay-as-you-go · 7 gün",
+      "payg14": "Pay-as-you-go · 14 gün",
+      "monthly": "Aylıq abunə"
+    },
+    "modules": {
+      "title": "Lego modulları",
+      "empty": "Aia məqsədinizi anlayan kimi modullar Lego kimi bir-birinə birləşir.",
+      "day": "{{n}}-ci gün",
+      "days": "{{from}}–{{to}}-ci günlər",
+      "video": "Video",
+      "text": "Mətn",
+      "install": "Rəsmi quraşdırma səhifəsi",
+      "practice": "Praktik tapşırıq",
+      "ask": "Aia-dan soruş",
+      "askPlaceholder": "Bu modul haqqında sual…",
+      "askSend": "Göndər",
+      "askError": "Cavab ala bilmədim. Zəhmət olmasa, yenidən cəhd edin.",
+      "thinking": "Aia düşünür…"
+    },
+    "finale": {
+      "title": "Final",
+      "exam": "Proktorinqli imtahan",
+      "certificate": "QR sertifikat",
+      "passport": "Rəqəmsal pasport",
+      "empty": "Sonda: imtahan, sertifikat və pasport."
+    }
+  },
+  "units": {
+    "h": "saat",
+    "min": "dəq"
+  }
+}
