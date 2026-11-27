@@ -1,0 +1,51 @@
+{
+  "eyebrow": "Sobre CDC",
+  "whatTitle": "¿Qué es CDC?",
+  "whatText": "CDC es un único ecosistema de aprendizaje donde puedes estudiar, practicar y empezar a trabajar en el mismo lugar: cursos en línea, formaciones en directo, mentoría, exámenes, herramientas de IA, un foro de la comunidad y gigs freelance, en nueve idiomas.",
+  "whatTextShort": "Un solo ecosistema de aprendizaje: cursos, formaciones en directo, mentoría, exámenes, herramientas de IA, foro y gigs, en nueve idiomas.",
+  "itemsLabel": "Qué ofrece CDC",
+  "items": {
+    "courses": { "title": "Cursos", "text": "Cursos en línea con tareas prácticas y certificados." },
+    "live": { "title": "Formaciones en directo", "text": "Sesiones en tiempo real con formadores, donde puedes preguntar y trabajar juntos en las tareas." },
+    "mentor": { "title": "Mentoría", "text": "Acompañamiento personal de un mentor que sigue tu progreso y te ayuda con tu material." },
+    "exams": { "title": "Exámenes", "text": "Exámenes con control de integridad. El certificado se emite solo tras aprobar el examen." },
+    "tools": { "title": "Herramientas de IA", "text": "Un catálogo de herramientas de IA para aprender y trabajar, incluida nuestra docente de idiomas con IA, Aia." },
+    "forum": { "title": "Foro y comunidad", "text": "Pregunta, responde a otros y comparte experiencia con otros estudiantes." },
+    "gigs": { "title": "Gigs", "text": "Gigs freelance y vacantes donde puedes usar lo aprendido en trabajos reales." }
+  },
+  "whyTitle": "¿Por qué aprender con nosotros?",
+  "whyIntro": "Cuatro cosas que distinguen el aprendizaje en CDC.",
+  "advantages": {
+    "aiTeacher": {
+      "title": "Un docente de IA que nunca se cansa",
+      "short": "Cursos dirigidos por IA: guiados por un docente de IA, conocimiento actualizado cada 7 días, en cualquiera de los nueve idiomas.",
+      "text": "Los cursos dirigidos por IA los guía un docente de IA que explica, te hace preguntas y revisa tu práctica. Su conocimiento se actualiza cada 7 días y cada curso se puede aprender en cualquiera de los nueve idiomas del sitio."
+    },
+    "aia": {
+      "title": "Aia: las cuatro destrezas del idioma",
+      "short": "Hablar, escuchar, leer y escribir, explicados en tu propio idioma.",
+      "text": "Aia, nuestra docente de idiomas con IA, entrena las cuatro destrezas (hablar, escuchar, leer y escribir) en inglés, alemán, chino, turco y francés, y te lo explica en tu propio idioma cuando algo no queda claro."
+    },
+    "proof": {
+      "title": "Conocimiento que puedes demostrar",
+      "short": "Formaciones en directo, exámenes justos y certificado solo con examen aprobado.",
+      "text": "Las formaciones en directo te dan práctica con personas reales. Los exámenes se hacen con control de integridad y el certificado CDC se emite solo cuando terminas el curso y apruebas el examen final."
+    },
+    "work": {
+      "title": "Del aprendizaje al trabajo real",
+      "short": "Cursos, herramientas de IA, comunidad y gigs en una sola cuenta.",
+      "text": "Cursos, herramientas de IA, un foro de la comunidad y gigs freelance están en una sola cuenta, para que pases del aprendizaje a tus primeros proyectos reales sin cambiar de plataforma."
+    }
+  },
+  "learnMore": "Más sobre CDC",
+  "ctaCourses": "Explorar cursos",
+  "ctaTools": "Ver herramientas de IA",
+  "video": {
+    "title": "Vídeo de presentación de CDC",
+    "play": "Ver la presentación",
+    "placeholderTitle": "La presentación en vídeo llegará pronto",
+    "placeholderText": "Estamos preparando un vídeo corto sobre CDC. Mientras tanto, el resumen de esta página te cuenta lo esencial.",
+    "error": "No se pudo cargar el vídeo. Inténtalo de nuevo más tarde.",
+    "retry": "Intentar de nuevo"
+  }
+}

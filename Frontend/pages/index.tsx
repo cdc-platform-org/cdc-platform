@@ -34,6 +34,7 @@ import HomeOverlays from '../src/components/home/HomeOverlays';
 import SaleCountdownBar from '../src/components/courses/SaleCountdownBar';
 import CareerPathSection from '../src/components/home/CareerPathSection';
 import HeroSection from '../src/components/home/HeroSection';
+import CdcIntroSection from '../src/components/cdcIntro/CdcIntroSection';
 import AboutBentoSection from '../src/components/home/AboutBentoSection';
 import GalleryPreviewSection from '../src/components/home/GalleryPreviewSection';
 import CareerQuizPromo from '../src/components/home/CareerQuizPromo';
@@ -480,6 +481,9 @@ export default function Home() {
 
       <HeroSection courses={courses} coursesLoading={coursesLoading} t={t} cms={cms} translate={translate} promoVideo={promoVideo} setShowPromoVideo={setShowPromoVideo} />
 
+      {/* What CDC is + why learn here, with the recorded presentation video (no live AI session). */}
+      <CdcIntroSection variant="compact" />
+
       <CareerPathSection />
 
       <AboutBentoSection t={t} darkMode={darkMode} cms={cms} translate={translate} />
@@ -521,5 +525,5 @@ export default function Home() {
 }
 
 export const getStaticProps: GetStaticProps = async ({ locale }) => ({
-  props: { ...(await serverSideTranslations(locale ?? 'ka', ['home', 'courses'])) },
+  props: { ...(await serverSideTranslations(locale ?? 'ka', ['home', 'courses', 'cdcIntro'])) },
 });

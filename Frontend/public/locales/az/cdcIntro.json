@@ -1,0 +1,51 @@
+{
+  "eyebrow": "CDC haqqında",
+  "whatTitle": "CDC nədir?",
+  "whatText": "CDC eyni yerdə öyrənə, məşq edə və işləməyə başlaya biləcəyiniz vahid təhsil ekosistemidir: onlayn kurslar, canlı təlimlər, mentorluq, imtahanlar, süni intellekt alətləri, icma forumu və frilans işlər — doqquz dildə.",
+  "whatTextShort": "Vahid təhsil ekosistemi: kurslar, canlı təlimlər, mentorluq, imtahanlar, süni intellekt alətləri, forum və işlər — doqquz dildə.",
+  "itemsLabel": "CDC nə təklif edir",
+  "items": {
+    "courses": { "title": "Kurslar", "text": "Praktiki tapşırıqlar və sertifikatlarla onlayn kurslar." },
+    "live": { "title": "Canlı təlimlər", "text": "Təlimçilərlə real vaxt rejimində məşğələlər: sual verir və tapşırıqlar üzərində birgə işləyirsiniz." },
+    "mentor": { "title": "Mentorluq", "text": "İrəliləyişinizi izləyən və tədris materialınızda sizə kömək edən mentordan fərdi dəstək." },
+    "exams": { "title": "İmtahanlar", "text": "Dürüstlük nəzarəti ilə imtahanlar. Sertifikat yalnız imtahandan keçdikdən sonra verilir." },
+    "tools": { "title": "Süni intellekt alətləri", "text": "Öyrənmə və iş üçün süni intellekt alətləri kataloqu, o cümlədən süni intellektli dil müəllimimiz Aia." },
+    "forum": { "title": "Forum və icma", "text": "Sual verin, başqalarına cavab yazın və digər öyrənənlərlə təcrübə paylaşın." },
+    "gigs": { "title": "İşlər", "text": "Öyrəndiklərinizi real işdə tətbiq edə biləcəyiniz frilans işlər və vakansiyalar." }
+  },
+  "whyTitle": "Niyə bizimlə öyrənməlisiniz?",
+  "whyIntro": "CDC-də öyrənməni fərqləndirən dörd şey.",
+  "advantages": {
+    "aiTeacher": {
+      "title": "Heç vaxt yorulmayan süni intellekt müəllimi",
+      "short": "Süni intellektin apardığı kurslar: süni intellekt müəllimi, bilik hər 7 gündən bir yenilənir, doqquz dilin istənilənində.",
+      "text": "Süni intellektin apardığı kursları izah edən, sizə suallar verən və təcrübənizi yoxlayan süni intellekt müəllimi aparır. Onun biliyi hər 7 gündən bir yenilənir və hər kursu saytın doqquz dilindən istənilənində öyrənmək olar."
+    },
+    "aia": {
+      "title": "Aia: dilin dörd bacarığının hamısı",
+      "short": "Danışıq, dinləmə, oxu və yazı — öz dilinizdə izahatla.",
+      "text": "Süni intellektli dil müəllimimiz Aia dörd bacarığın hamısını (danışıq, dinləmə, oxu və yazı) ingilis, alman, çin, türk və fransız dillərində məşq etdirir, nəsə aydın olmadıqda isə öz dilinizdə izah edir."
+    },
+    "proof": {
+      "title": "İsbat edə biləcəyiniz bilik",
+      "short": "Canlı təlimlər, ədalətli imtahanlar və sertifikat yalnız imtahandan keçdikdə.",
+      "text": "Canlı təlimlərdə real insanlarla məşq edirsiniz. İmtahanlar dürüstlük nəzarəti ilə keçirilir və CDC sertifikatı yalnız kursu bitirib yekun imtahandan keçdikdən sonra verilir."
+    },
+    "work": {
+      "title": "Öyrənmədən real işə",
+      "short": "Kurslar, süni intellekt alətləri, icma və işlər bir hesabda.",
+      "text": "Kurslar, süni intellekt alətləri, icma forumu və frilans işlər bir hesabdadır, buna görə platformanı dəyişmədən öyrənmədən ilk real layihələrə keçə bilərsiniz."
+    }
+  },
+  "learnMore": "CDC haqqında daha çox",
+  "ctaCourses": "Kurslara baxın",
+  "ctaTools": "Süni intellekt alətlərinə baxın",
+  "video": {
+    "title": "CDC təqdimat videosu",
+    "play": "Təqdimata baxın",
+    "placeholderTitle": "Video təqdimat tezliklə əlavə olunacaq",
+    "placeholderText": "CDC haqqında qısa video hazırlayırıq. O vaxta qədər bu səhifədəki icmal əsas məlumatı verir.",
+    "error": "Video yüklənmədi. Zəhmət olmasa, sonra yenidən cəhd edin.",
+    "retry": "Yenidən cəhd edin"
+  }
+}

@@ -13,6 +13,7 @@ import { ABOUT_CATEGORIES, ABOUT_COPY, ABOUT_PATHS } from '../../data/aboutHubCo
 import { ABOUT_SEED, aboutAssetUrl, isAboutHubContent } from '../../utils/aboutHubContent';
 import type { AboutCopy, AboutEntry, AboutHubContent, AboutSection } from '../../types/aboutHub';
 import AboutVideo from './AboutVideo';
+import CdcIntroSection from '../cdcIntro/CdcIntroSection';
 import { AboutEcosystemHero, CertificateSection, EcosystemSection, MentorSection, ProctoringSection } from './ecosystem';
 import styles from './AboutHubPage.module.css';
 
@@ -89,6 +90,7 @@ export default function AboutHubPage({ section = 'overview' }: { section?: About
         <section aria-label={t.impact} className="mb-16 grid gap-5 border-y border-cdc-border py-7 sm:grid-cols-3">
           {content.overview.stats.map((stat, index) => <div key={index} className="flex flex-col gap-2 sm:border-r sm:border-cdc-border sm:pr-5 last:border-0"><strong className="text-4xl font-black tabular-nums sm:text-5xl">{stat.value}</strong><span className="text-sm text-cdc-muted">{text(stat.label)}</span>{stat.isDemo && <span className="text-[10px] font-bold uppercase tracking-wide text-cdc-primary-ink">{t.demo}</span>}</div>)}
         </section>
+        <CdcIntroSection variant="full" />
         <EcosystemSection />
         <MentorSection />
         <ProctoringSection />
