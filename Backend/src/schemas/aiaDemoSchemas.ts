@@ -3,17 +3,21 @@
  * the short conversation and the canvas; both come back on every call and are
  * re-validated here (the canvas through the same schema the model's answer
  * uses, which also strips any extra keys the browser echoes back).
+ * `language` is the teaching language: one of the nine site locale codes
+ * (the registry in config/languageTeacher/languages.ts), Georgian by default.
  */
 import { z } from 'zod';
 import { canvasSchema } from '../services/aiaDemo/canvas';
+import { sourceLanguageSchema } from './languageTeacherSchemas';
 
 export const demoTurnSchema = z
   .object({
     message: z.string().trim().max(600).default(''),
     history: z.array(z.object({ role: z.enum(['aia', 'guest']), text: z.string().trim().min(1).max(900) })).max(8).default([]),
     canvas: canvasSchema.nullable().default(null),
-    // Stage buttons: 'who' and 'free' are fixed copy, 'design' is the prepared Photoshop scenario.
+    // Stage buttons: 'who' and 'free' are fixed copy in Georgian (model-written in other languages), 'design' is the Photoshop scenario.
     scene: z.enum(['who', 'design', 'free']).optional(),
+    language: sourceLanguageSchema.default('ka'),
   })
   .refine((v) => v.scene !== undefined || v.message.length > 0, { message: 'message is required', path: ['message'] });
 
@@ -23,4 +27,5 @@ export const moduleAskSchema = z.object({
   practice: z.string().trim().max(200).default(''),
   goal: z.string().trim().max(160).nullable().default(null),
   question: z.string().trim().min(1).max(400),
+  language: sourceLanguageSchema.default('ka'),
 });

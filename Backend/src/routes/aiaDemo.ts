@@ -19,7 +19,7 @@ import { byUser, liveAvatarGuard as guard } from '../middleware/liveAvatarAccess
 import { isTtsConfigured } from '../services/ai/azureSpeechService';
 import { respondWithKnownError } from '../services/liveAvatar/httpErrors';
 import { getUsageSnapshot } from '../services/liveAvatar/usageLedger';
-import { isLanguageTeacherAiConfigured } from '../services/languageTeacher/exerciseService';
+import { isAzureOpenAiConfigured } from '../services/ai/azureOpenAiService';
 import { askModule, runTurn } from '../services/aiaDemo/aiaDemoService';
 import { demoTurnSchema, moduleAskSchema } from '../schemas/aiaDemoSchemas';
 
@@ -30,7 +30,8 @@ const demoRateLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 60, message: 'T
 router.get('/config', ...guard, async (req: Request, res: Response) => {
   res.json({
     data: {
-      aiAvailable: isLanguageTeacherAiConfigured(),
+      // Azure OpenAI only: a Gemini key alone does not make this demo available (its model calls are azureOnly).
+      aiAvailable: isAzureOpenAiConfigured(),
       speechAvailable: isTtsConfigured(),
       usage: await getUsageSnapshot(req.user!.id),
     },
@@ -40,8 +41,10 @@ router.get('/config', ...guard, async (req: Request, res: Response) => {
 router.post('/turn', ...guard, demoRateLimit, async (req: Request, res: Response) => {
   const parsed = demoTurnSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
-  const { scene } = parsed.data;
-  if ((scene === undefined || scene === 'design') && !isLanguageTeacherAiConfigured()) return res.status(501).json({ message: 'The AI is not configured yet.' });
+  const { scene, language } = parsed.data;
+  // Fixed Georgian scenes need no model. The design scene never answers 501: it falls back to the prepared scenario.
+  const needsModel = scene === undefined || (scene !== 'design' && language !== 'ka');
+  if (needsModel && !isAzureOpenAiConfigured()) return res.status(501).json({ message: 'The AI is not configured yet.' });
   const userId = req.user!.id;
   try {
     const result = await runTurn(userId, parsed.data);
@@ -55,7 +58,7 @@ router.post('/turn', ...guard, demoRateLimit, async (req: Request, res: Response
 router.post('/module-ask', ...guard, demoRateLimit, async (req: Request, res: Response) => {
   const parsed = moduleAskSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
-  if (!isLanguageTeacherAiConfigured()) return res.status(501).json({ message: 'The AI is not configured yet.' });
+  if (!isAzureOpenAiConfigured()) return res.status(501).json({ message: 'The AI is not configured yet.' });
   const userId = req.user!.id;
   try {
     const result = await askModule(userId, parsed.data);

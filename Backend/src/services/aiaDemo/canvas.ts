@@ -65,7 +65,8 @@ export const canvasSchema = z.object({
         title: text(90),
         minutes: z.number().int().min(10).max(180),
         resource: z.object({ kind: z.enum(['video', 'text']).catch('text'), title: text(120) }),
-        toolKey: z.enum(TOOL_KEYS).nullable().catch(null),
+        // "Figma", "VS Code" or "vscode" all mean the whitelist key; anything else is "no tool".
+        toolKey: z.preprocess((v) => (typeof v === 'string' ? v.toLowerCase().replace(/[^a-z]/g, '') : v), z.enum(TOOL_KEYS)).nullable().catch(null),
         practice: z.string().transform((s) => s.replace(/\s+/g, ' ').trim().slice(0, 200)).catch(''),
       })
     )
@@ -101,9 +102,11 @@ export type PublicCanvas = Omit<Canvas, 'modules'> & {
 };
 
 /**
- * Packs the modules into study sessions of `minutesPerSession` (a module that is
- * longer takes several sessions) and spreads the sessions evenly over the week:
- * session k (1-based) lands on day floor((k-1) * 7 / daysPerWeek) + 1.
+ * Lays the modules end to end on a timeline of study minutes and cuts it into sessions of
+ * `minutesPerSession`: short modules share a session, a long module spans several. The
+ * sessions are spread evenly over the week: session k (1-based) lands on day
+ * floor((k-1) * 7 / daysPerWeek) + 1. A module's span runs from the session it starts in to
+ * the one it ends in.
  */
 export function computePlan(canvas: Canvas): { plan: Plan; spans: Array<{ startDay: number; endDay: number }> } | null {
   const { profile, modules } = canvas;
@@ -111,17 +114,16 @@ export function computePlan(canvas: Canvas): { plan: Plan; spans: Array<{ startD
   const { daysPerWeek, minutesPerSession } = profile;
   const dayOfSession = (k: number) => Math.floor(((k - 1) * 7) / daysPerWeek) + 1;
 
-  let session = 0;
+  let cursor = 0; // minutes studied before the current module
   const spans = modules.map((m) => {
-    const needed = Math.max(1, Math.ceil(m.minutes / minutesPerSession));
-    const startDay = dayOfSession(session + 1);
-    session += needed;
-    return { startDay, endDay: dayOfSession(session) };
+    const firstSession = Math.floor(cursor / minutesPerSession) + 1;
+    cursor += m.minutes;
+    return { startDay: dayOfSession(firstSession), endDay: dayOfSession(Math.ceil(cursor / minutesPerSession)) };
   });
-  const calendarDays = dayOfSession(session);
-  const totalMinutes = modules.reduce((sum, m) => sum + m.minutes, 0);
+  const sessions = Math.max(1, Math.ceil(cursor / minutesPerSession));
+  const calendarDays = dayOfSession(sessions);
   const pkg: PackageKey = calendarDays <= 7 ? 'payg7' : calendarDays <= 14 ? 'payg14' : 'monthly';
-  return { plan: { totalMinutes, sessions: session, calendarDays, package: pkg }, spans };
+  return { plan: { totalMinutes: cursor, sessions, calendarDays, package: pkg }, spans };
 }
 
 export function toPublicCanvas(canvas: Canvas): PublicCanvas {
