@@ -341,6 +341,17 @@ describe('teaching language', () => {
     expect(fb.data).toMatchObject({ fallback: true, language: 'ka', say: DESIGN_FALLBACK.say });
   });
 
+  it('"free dialogue" and "who is Aia" never replace the course on stage, whatever the model returns', async () => {
+    mockModel(() => reply({ say: 'Ask me anything.', canvas: EMPTY_CANVAS_BODY })); // the model "forgets" the course
+    const user = await admin();
+    for (const scene of ['free', 'who'] as const) {
+      const res = (await (await turn(user, { scene, language: 'en', canvas: GOOD_CANVAS })).json()) as TurnBody;
+      expect(res.data.canvas.modules).toHaveLength(1);
+      expect(res.data.canvas.modules[0]).toMatchObject({ title: MODULE.title, installUrl: TOOL_LINKS.figma });
+      expect(res.data.canvas.plan).not.toBeNull();
+    }
+  });
+
   it('the module chat answers in the chosen language', async () => {
     mockModel(() => ({ answer: 'Beginnen Sie mit der Bannergroesse.' }));
     const user = await admin();
@@ -433,18 +444,21 @@ describe('wording rules', () => {
       '20% ფასდაკლება', 'a 20% discount', '15 % Rabatt', 'discount of 15%',
       'პირველი თვე უფასოა', 'the first month is free', 'seven days free', 'sieben Tage kostenlos', 'un mes gratis', 'sept jours gratuits', 'ücretsiz bir hafta',
       '39​₾', '３９ ₾', // zero-width character / full-width digits
+      'Kurs 500 TL', 'Курс коштує 500 грн', 'Դասընթացը 5000 դրամ է', 'only 50 AZN', 'ეს 50-ლარიანი კურსია', 'Bu kursta %20 indirim var',
+      'It is free for two weeks', 'free of charge', 'the trial is free',
     ];
     for (const text of bad) expect({ text, found: hasForbiddenClaims(text) }).not.toEqual({ text, found: [] });
     const fine = [
       'ფასებს CDC-ის გუნდი გამოაცხადებს, კურსი 14 დღე გრძელდება.', 'free dialogue with Aia', 'Try the Figma gel brush tool', 'readiness of 90%',
       'Die Preise gibt das CDC-Team bekannt.', 'სცადეთ ეს ხელსაწყო, სწავლა მხოლოდ ორმოცი წუთია', 'Nur ein Tag Pause zwischen den Modulen.', 'freedom of choice during the days of study',
+      'How many days a week are you free to study?', 'Feel free to tell me how many days a week you have', "Blender is free; we'll use it two days a week", 'We cover ASP.NET Core and Socket.io in two days', 'free dialogue for the jury',
     ];
     for (const text of fine) expect({ text, found: hasForbiddenClaims(text) }).toEqual({ text, found: [] });
   });
 
   it('flags web addresses but lets Aia say the platform\'s own cdc.org.ge', () => {
-    for (const bad of ['https://evil.example/x', 'see www.evil.example', 'open evil-site.com now', 'visit example.io today']) expect(hasWebAddress(bad)).toBe(true);
-    for (const ok of ['CDC (cdc.org.ge) is a platform', 'Photoshop and Figma', 'a.b is not a domain']) expect(hasWebAddress(ok)).toBe(false);
+    for (const bad of ['https://evil.example/x', 'see www.evil.example', 'open evil-site.com now', 'visit example.io today', 'cdc.org.ge.evil.com', 'cdc.org.ge-evil.com']) expect(hasWebAddress(bad)).toBe(true);
+    for (const ok of ['CDC (cdc.org.ge) is a platform', 'Photoshop and Figma', 'a.b is not a domain', 'ASP.NET Core Web API', 'Draw.io and Leonardo.Ai', 'Make.com automations']) expect(hasWebAddress(ok)).toBe(false);
   });
 
   it('a spelled-out price and a web address are rejected by the API and retried once', async () => {

@@ -64,6 +64,10 @@ interface Opts {
   /** Milliseconds /turn takes, so the "thinking" state is observable. */
   turnDelayMs?: number;
   speechLimit?: boolean;
+  /** /turn answers 429 with this limit code (e.g. ROUNDS_LIMIT). */
+  turnLimitCode?: string;
+  /** The speech endpoint answers 500 this many times, then works. */
+  speechFailures?: number;
   /** The config says Azure Speech is not set up: the demo must run in text. */
   speechUnavailable?: boolean;
   fallback?: boolean;
@@ -97,6 +101,7 @@ async function mockApi(page: Page, opts: Opts = {}): Promise<Calls> {
       const body = request.postDataJSON() as Record<string, unknown>;
       calls.turns.push(body);
       if (opts.turnDelayMs) await new Promise((r) => setTimeout(r, opts.turnDelayMs));
+      if (opts.turnLimitCode) return json(429, { message: 'limit', code: opts.turnLimitCode, suggest: 'text' });
       const language = String(body.language ?? 'ka');
       const base = { guestLine: null, scripted: false, fallback: false, language };
       // Georgian keeps the fixed scripts; another language is written by the model (the mock marks it with the language code).
@@ -116,6 +121,7 @@ async function mockApi(page: Page, opts: Opts = {}): Promise<Calls> {
     }
     if (path === '/live-avatar/speech') {
       calls.speech.push(request.postDataJSON() as Record<string, unknown>);
+      if (opts.speechFailures && calls.speech.length <= opts.speechFailures) return json(500, { message: 'speech failed' });
       if (opts.speechLimit) return json(429, { message: 'Daily voice limit reached.', code: 'TTS_LIMIT', suggest: 'text' });
       return route.fulfill({ status: 200, contentType: 'application/octet-stream', body: pcm() });
     }
@@ -284,6 +290,47 @@ test.describe('Aia stage demo', () => {
     await expect(page.getByTestId('subtitle-aia')).toHaveText('პასუხი: გაგრძელება');
     await expect(orb(page)).toHaveAttribute('data-state', 'ready');
     expect(calls.speech).toHaveLength(0);
+  });
+
+  test('an answers limit (not the voice limit) shows its own notice and leaves the page usable', async ({ page }) => {
+    await mockApi(page, { turnLimitCode: 'ROUNDS_LIMIT' });
+    await page.goto('/dashboard/aia-demo');
+    await page.getByTestId('scene-design').click();
+    await expect(page.getByTestId('notice')).toHaveAttribute('data-notice', 'turnLimit');
+    await expect(orb(page)).toHaveAttribute('data-state', 'ready');
+    await expect(page.getByTestId('scene-design')).toBeEnabled();
+  });
+
+  test('a one-off voice failure skips that clip; the next answer asks for the voice again', async ({ page }) => {
+    const calls = await mockApi(page, { speechFailures: 1 });
+    await page.goto('/dashboard/aia-demo');
+    await page.getByTestId('scene-who').click();
+    await expect(page.getByTestId('notice')).toHaveAttribute('data-notice', 'voiceOff'); // the first clip failed ...
+    await expect(orb(page)).toHaveAttribute('data-state', 'ready');
+    await page.getByTestId('scene-free').click();
+    await expect(orb(page)).toHaveAttribute('data-state', 'ready', { timeout: 10_000 });
+    expect(calls.speech.length).toBeGreaterThanOrEqual(2); // ... and the next answer asked for the voice again
+  });
+
+  test('another teaching language with the prepared Georgian fallback speaks it with the Georgian voice; a change of language during a turn drops the late answer', async ({ page }) => {
+    const calls = await mockApi(page, { fallback: true, turnDelayMs: 900 });
+    await page.goto('/dashboard/aia-demo');
+    await page.getByTestId('lang-trigger').click();
+    await page.getByTestId('lang-option-de').click();
+    await page.getByTestId('scene-design').click();
+    await expect(page.getByTestId('subtitle-aia')).toHaveText(DESIGN_SAY, { timeout: 8_000 });
+    await expect(page.getByTestId('subtitles').locator('[lang="ka"]')).toHaveCount(1); // the fallback text is marked Georgian
+    await expect.poll(() => calls.speech.length).toBeGreaterThan(0);
+    expect(calls.speech[0]).toMatchObject({ lang: 'ka' });
+
+    await expect(page.getByTestId('voice-orb')).toHaveAttribute('data-state', 'ready', { timeout: 10_000 });
+    await page.getByTestId('scene-who').click(); // a slow turn in German ...
+    await expect(page.getByTestId('voice-orb')).toHaveAttribute('data-state', 'thinking');
+    await page.getByTestId('lang-trigger').click();
+    await page.getByTestId('lang-option-en').click(); // ... then the language changes: a new demo
+    await page.waitForTimeout(1500);
+    await expect(page.getByTestId('subtitles')).toContainText('აირჩიეთ სცენა'); // the late German answer never shows
+    await expect(page.getByTestId('voice-orb')).toHaveAttribute('data-state', 'ready');
   });
 
   test('the voice switch in the top bar mutes Aia without stopping the conversation', async ({ page }) => {

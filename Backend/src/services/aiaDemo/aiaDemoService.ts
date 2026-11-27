@@ -25,7 +25,7 @@ import { callTextModel } from '../ai/aiAgentService';
 import { LanguageTeacherError } from '../languageTeacher/exerciseSchemas';
 import { meteredLlm } from '../languageTeacher/meteredLlm';
 import { Canvas, PublicCanvas, canvasSchema, emptyCanvas, toPublicCanvas } from './canvas';
-import { hasForbiddenClaims, hasWebAddress } from './claims';
+import { findWebAddress, hasForbiddenClaims } from './claims';
 import { DemoTurn, SceneBrief, architectPrompt, moduleAskPrompt, parseModelJson } from './prompts';
 import { DESIGN_FALLBACK, DESIGN_GUEST_MESSAGE, FREE_SCRIPT, WHO_SCRIPT } from './scripts';
 
@@ -76,7 +76,8 @@ function learnerText(say: string, guestLine: string | null, canvas: Canvas | nul
 
 function wordingProblem(text: string): string | null {
   if (hasForbiddenClaims(text).length > 0) return 'it stated a price, a discount or a free period, which you must never do';
-  if (hasWebAddress(text)) return 'it contained a web address, which you must never write';
+  const address = findWebAddress(text);
+  if (address) return `it contained the web address "${address}"; never write web addresses - write a product name without its domain ending`;
   return null;
 }
 
@@ -153,7 +154,9 @@ export async function runTurn(userId: string, input: TurnInput): Promise<TurnRes
     const reply = await askMetered(userId, (correction) => architectPrompt({ history, message, canvas, language, scene: brief, correction }), checkTurn, 2600);
     // `guestLine` is only meaningful when a stage button asked for it.
     const guestLine = fixedGuestLine ?? (design ? reply.guestLine : null);
-    return publicTurn(reply.say, reply.canvas, language, { guestLine });
+    // "Who is Aia" and "free dialogue" never change the course on stage, whatever the model returns for it.
+    const keepCanvas = scene === 'who' || scene === 'free';
+    return publicTurn(reply.say, keepCanvas ? (input.canvas ?? emptyCanvas()) : reply.canvas, language, { guestLine });
   } catch (err) {
     // Only a model failure on the design scene is covered; a daily limit (LimitError) still reaches the browser.
     if (design && err instanceof LanguageTeacherError) {

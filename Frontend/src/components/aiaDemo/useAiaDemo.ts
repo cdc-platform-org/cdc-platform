@@ -129,10 +129,12 @@ export function useAiaDemo() {
       }, LEVEL_WINDOW_MS);
       await getPlayer().play(pcm);
     } catch (err) {
-      // The voice failed or hit its daily limit: keep going in text, never end the demo.
+      // The voice failed: keep going in text, never end the demo. Only a daily voice limit latches text-only mode;
+      // a one-off failure (5xx, timeout, rate limit) skips just this clip and the next answer tries the voice again.
       if (epoch === epochRef.current) {
-        setVoiceBroken(true);
-        setNotice(limitInfoFrom(err) ? 'limit' : 'voiceOff');
+        const limit = limitInfoFrom(err);
+        if (limit) setVoiceBroken(true);
+        setNotice(limit ? 'limit' : 'voiceOff');
       }
     } finally {
       if (epoch === epochRef.current) {
@@ -214,6 +216,8 @@ export function useAiaDemo() {
   const startListening = async () => {
     if (phaseRef.current === 'speaking') interrupt();
     if (!idle() || startingMicRef.current || recordingRef.current) return;
+    // Without Azure Speech there is no speech-to-text either: say so instead of failing on every try.
+    if (speechUnavailableRef.current) return setNotice('voiceOff');
     setNotice(null);
     startingMicRef.current = true;
     const epoch = epochRef.current;
@@ -267,6 +271,7 @@ export function useAiaDemo() {
   const toggleSound = () => {
     soundOnRef.current = !soundOnRef.current;
     setSoundOnState(soundOnRef.current);
+    if (soundOnRef.current) setVoiceBroken(false); // switching the voice on is a fresh start for it
     if (!soundOnRef.current && phaseRef.current === 'speaking') interrupt();
   };
 
