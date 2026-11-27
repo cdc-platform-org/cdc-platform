@@ -40,6 +40,7 @@ module.exports = {
     'auth',
     'billing',
     'bookAnimation',
+    'cdcIntro',
     'childrensBook',
     'classroom',
     'common',

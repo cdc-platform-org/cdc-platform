@@ -1,0 +1,51 @@
+{
+  "eyebrow": "Über CDC",
+  "whatTitle": "Was ist CDC?",
+  "whatText": "CDC ist ein einziges Lern-Ökosystem, in dem Sie an einem Ort lernen, üben und auch ins Berufsleben starten können: Online-Kurse, Live-Trainings, Mentoring, Prüfungen, KI-Tools, ein Community-Forum und Freelance-Gigs – in neun Sprachen.",
+  "whatTextShort": "Ein Lern-Ökosystem: Kurse, Live-Trainings, Mentoring, Prüfungen, KI-Tools, Forum und Gigs – in neun Sprachen.",
+  "itemsLabel": "Das bietet CDC",
+  "items": {
+    "courses": { "title": "Kurse", "text": "Online-Kurse mit praktischen Aufgaben und Zertifikaten." },
+    "live": { "title": "Live-Trainings", "text": "Sitzungen in Echtzeit mit Trainern: Sie stellen Fragen und arbeiten gemeinsam an Aufgaben." },
+    "mentor": { "title": "Mentoring", "text": "Persönliche Begleitung durch Mentoren, die Ihren Fortschritt verfolgen und Sie beim Lernstoff unterstützen." },
+    "exams": { "title": "Prüfungen", "text": "Prüfungen mit Integritätsüberwachung. Ein Zertifikat gibt es erst nach einer bestandenen Prüfung." },
+    "tools": { "title": "KI-Tools", "text": "Ein Katalog von KI-Tools für Lernen und Arbeit, darunter unsere KI-Sprachlehrerin Aia." },
+    "forum": { "title": "Forum und Community", "text": "Stellen Sie Fragen, antworten Sie anderen und tauschen Sie Erfahrungen mit anderen Lernenden aus." },
+    "gigs": { "title": "Gigs", "text": "Freelance-Gigs und Stellenangebote, bei denen Sie Gelerntes in echter Arbeit anwenden." }
+  },
+  "whyTitle": "Warum bei uns lernen?",
+  "whyIntro": "Vier Dinge, die das Lernen bei CDC auszeichnen.",
+  "advantages": {
+    "aiTeacher": {
+      "title": "Eine KI-Lehrkraft, die nie müde wird",
+      "short": "KI-geführte Kurse: geleitet von einer KI-Lehrkraft, Wissen alle 7 Tage aktualisiert, in jeder der neun Sprachen.",
+      "text": "KI-geführte Kurse werden von einer KI-Lehrkraft geleitet, die erklärt, Ihnen Fragen stellt und Ihre Übungen prüft. Ihr Wissen wird alle 7 Tage aktualisiert, und jeder Kurs lässt sich in jeder der neun Sprachen der Website lernen."
+    },
+    "aia": {
+      "title": "Aia: alle vier Sprachfertigkeiten",
+      "short": "Sprechen, Hören, Lesen und Schreiben – erklärt in Ihrer eigenen Sprache.",
+      "text": "Aia, unsere KI-Sprachlehrerin, trainiert alle vier Fertigkeiten (Sprechen, Hören, Lesen und Schreiben) in Englisch, Deutsch, Chinesisch, Türkisch und Französisch und erklärt in Ihrer eigenen Sprache, sobald etwas unklar ist."
+    },
+    "proof": {
+      "title": "Wissen, das Sie belegen können",
+      "short": "Live-Trainings, faire Prüfungen und ein Zertifikat nur für bestandene Prüfungen.",
+      "text": "In Live-Trainings üben Sie mit echten Menschen. Prüfungen laufen mit Integritätsüberwachung, und ein CDC-Zertifikat wird erst ausgestellt, wenn Sie den Kurs abgeschlossen und die Abschlussprüfung bestanden haben."
+    },
+    "work": {
+      "title": "Vom Lernen zur echten Arbeit",
+      "short": "Kurse, KI-Tools, Community und Gigs in einem Konto.",
+      "text": "Kurse, KI-Tools, ein Community-Forum und Freelance-Gigs liegen in einem Konto, sodass Sie ohne Plattformwechsel vom Lernen zu Ihren ersten echten Projekten kommen."
+    }
+  },
+  "learnMore": "Mehr über CDC",
+  "ctaCourses": "Kurse entdecken",
+  "ctaTools": "KI-Tools ansehen",
+  "video": {
+    "title": "CDC-Präsentationsvideo",
+    "play": "Präsentation ansehen",
+    "placeholderTitle": "Videopräsentation folgt in Kürze",
+    "placeholderText": "Wir bereiten ein kurzes Video über CDC vor. Bis dahin finden Sie das Wichtigste in der Übersicht auf dieser Seite.",
+    "error": "Das Video konnte nicht geladen werden. Bitte versuchen Sie es später erneut.",
+    "retry": "Erneut versuchen"
+  }
+}

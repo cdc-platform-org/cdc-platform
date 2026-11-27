@@ -1,0 +1,51 @@
+{
+  "eyebrow": "About CDC",
+  "whatTitle": "What is CDC?",
+  "whatText": "CDC is one learning ecosystem where you can study, practise and start working in the same place: online courses, live trainings, mentorship, exams, AI tools, a community forum and freelance gigs, in nine languages.",
+  "whatTextShort": "One learning ecosystem: courses, live trainings, mentorship, exams, AI tools, a forum and gigs, in nine languages.",
+  "itemsLabel": "What CDC offers",
+  "items": {
+    "courses": { "title": "Courses", "text": "Online courses with practical tasks and certificates." },
+    "live": { "title": "Live trainings", "text": "Real-time sessions with trainers, where you can ask questions and work on tasks together." },
+    "mentor": { "title": "Mentorship", "text": "Personal guidance from a mentor who follows your progress and helps you with your material." },
+    "exams": { "title": "Exams", "text": "Exams with integrity monitoring. A certificate is issued only after a passed exam." },
+    "tools": { "title": "AI tools", "text": "A catalog of AI tools for learning and work, including our AI language teacher Aia." },
+    "forum": { "title": "Forum and community", "text": "Ask questions, answer others and share experience with fellow learners." },
+    "gigs": { "title": "Gigs", "text": "Freelance gigs and vacancies where you can use what you have learned on real work." }
+  },
+  "whyTitle": "Why learn with us?",
+  "whyIntro": "Four things that set learning at CDC apart.",
+  "advantages": {
+    "aiTeacher": {
+      "title": "An AI teacher that never gets tired",
+      "short": "AI-led courses: led by an AI teacher, knowledge refreshed every 7 days, in any of nine languages.",
+      "text": "AI-led courses are led by an AI teacher who explains, asks you questions and checks your practice. Its knowledge is refreshed every 7 days, and each course can be learned in any of the nine site languages."
+    },
+    "aia": {
+      "title": "Aia: all four language skills",
+      "short": "Speaking, listening, reading and writing, explained in your own language.",
+      "text": "Aia, our AI language teacher, trains all four skills (speaking, listening, reading and writing) in English, German, Chinese, Turkish and French, and explains in your own language whenever something is unclear."
+    },
+    "proof": {
+      "title": "Knowledge you can prove",
+      "short": "Live trainings, fair exams, and a certificate only for passed exams.",
+      "text": "Live trainings give you practice with real people. Exams run with integrity monitoring, and a CDC certificate is issued only after you finish the course and pass the final exam."
+    },
+    "work": {
+      "title": "From learning to real work",
+      "short": "Courses, AI tools, community and gigs in one account.",
+      "text": "Courses, AI tools, a community forum and freelance gigs live in one account, so you can move from learning to your first real projects without switching platforms."
+    }
+  },
+  "learnMore": "More about CDC",
+  "ctaCourses": "Explore courses",
+  "ctaTools": "See AI tools",
+  "video": {
+    "title": "CDC presentation video",
+    "play": "Watch the presentation",
+    "placeholderTitle": "Video presentation coming soon",
+    "placeholderText": "We are preparing a short video about CDC. Until then, the overview on this page tells you the essentials.",
+    "error": "The video could not be loaded. Please try again later.",
+    "retry": "Try again"
+  }
+}
