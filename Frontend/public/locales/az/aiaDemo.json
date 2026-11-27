@@ -14,7 +14,9 @@
     "placeholder": "Sual və ya məqsəd yazın…",
     "send": "Göndər",
     "interrupt": "Kəs",
-    "reset": "Yeni demo"
+    "reset": "Yeni demo",
+    "orbHint": "Mikrofon üçün klikləyin",
+    "micOn": "Mikrofon açıqdır: danışın, kürə səsinizə reaksiya verir"
   },
   "scenes": {
     "label": "Sürətli səhnələr",
@@ -32,7 +34,8 @@
     "noSpeech": "Eşitmədim. Zəhmət olmasa, yenidən cəhd edin.",
     "limit": "Gündəlik limit bitdi. Mətnlə davam edə bilərsiniz.",
     "voiceOff": "Səs hazırda əlçatan deyil. Söhbət mətnlə davam edir.",
-    "error": "Alınmadı. Zəhmət olmasa, yenidən cəhd edin."
+    "error": "Alınmadı. Zəhmət olmasa, yenidən cəhd edin.",
+    "turnLimit": "Cavabların gündəlik limiti bitdi."
   },
   "usage": {
     "button": "İstifadə məlumatı",
@@ -96,5 +99,53 @@
   "units": {
     "h": "saat",
     "min": "dəq"
+  },
+  "header": {
+    "language": "Tədris dili",
+    "back": "İdarə panelinə qayıt",
+    "soundOff": "Səsi söndür",
+    "soundOn": "Səsi aç"
+  },
+  "preview": {
+    "badge": "Növbəti mərhələ · önbaxış",
+    "note": "Bu plana görə hesablanmış nümunə dəyərlər. Heç nə saxlanmır və heç nə göndərilmir.",
+    "progress": {
+      "title": "Tərəqqi nəzarəti",
+      "modules": "Tamamlanmış modullar",
+      "of": "{{done}} / {{total}}",
+      "adherence": "Cədvələ əməl",
+      "onTrack": "Cədvəl üzrə",
+      "readiness": "İmtahana hazırlıq",
+      "week": "Dərs günləri, ilk həftə"
+    },
+    "mail": {
+      "title": "Avtomatik məktublar",
+      "items": {
+        "plan": {
+          "name": "Dərs planınız",
+          "when": "Planı təsdiqləyən kimi"
+        },
+        "reminder": {
+          "name": "Dərs xatırlatmaları",
+          "when": "Hər dərs gününün əvvəlki axşamı, birincisi {{day}}-ci gün"
+        },
+        "progress": {
+          "name": "Tərəqqi xülasəsi",
+          "when": "Kursun hər həftəsi"
+        },
+        "exam": {
+          "name": "İmtahan nəticəsi",
+          "when": "Proktorinqli imtahandan dərhal sonra"
+        },
+        "certificate": {
+          "name": "QR sertifikat",
+          "when": "Keçdikdə: yoxlanıla bilən sertifikatınız"
+        },
+        "expiry": {
+          "name": "Giriş tezliklə bitir",
+          "when": "Girişin bitməsindən üç gün əvvəl, {{day}}-ci gün"
+        }
+      }
+    }
   }
 }

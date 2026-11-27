@@ -14,7 +14,9 @@
     "placeholder": "Écrivez une question ou un objectif…",
     "send": "Envoyer",
     "interrupt": "Interrompre",
-    "reset": "Nouvelle démo"
+    "reset": "Nouvelle démo",
+    "orbHint": "Cliquez pour le micro",
+    "micOn": "Le micro est actif : parlez, la sphère réagit à votre voix"
   },
   "scenes": {
     "label": "Scènes rapides",
@@ -32,7 +34,8 @@
     "noSpeech": "Je n'ai pas entendu. Veuillez réessayer.",
     "limit": "La limite quotidienne est atteinte. Vous pouvez continuer par écrit.",
     "voiceOff": "La voix n'est pas disponible pour le moment. La conversation continue par écrit.",
-    "error": "Cela n'a pas fonctionné. Veuillez réessayer."
+    "error": "Cela n'a pas fonctionné. Veuillez réessayer.",
+    "turnLimit": "La limite quotidienne de réponses est atteinte."
   },
   "usage": {
     "button": "Informations d'utilisation",
@@ -96,5 +99,53 @@
   "units": {
     "h": "h",
     "min": "min"
+  },
+  "header": {
+    "language": "Langue d'enseignement",
+    "back": "Retour au tableau de bord",
+    "soundOff": "Désactiver la voix",
+    "soundOn": "Activer la voix"
+  },
+  "preview": {
+    "badge": "Étape suivante · aperçu",
+    "note": "Valeurs illustratives calculées à partir de ce plan. Rien n'est enregistré ni envoyé.",
+    "progress": {
+      "title": "Suivi de la progression",
+      "modules": "Modules terminés",
+      "of": "{{done}} sur {{total}}",
+      "adherence": "Respect du planning",
+      "onTrack": "Dans les temps",
+      "readiness": "Préparation à l'examen",
+      "week": "Jours d'étude, première semaine"
+    },
+    "mail": {
+      "title": "E-mails automatiques",
+      "items": {
+        "plan": {
+          "name": "Votre plan d'étude",
+          "when": "Juste après la confirmation du plan"
+        },
+        "reminder": {
+          "name": "Rappels d'étude",
+          "when": "La veille de chaque jour d'étude, le premier au jour {{day}}"
+        },
+        "progress": {
+          "name": "Récapitulatif de progression",
+          "when": "Chaque semaine du cours"
+        },
+        "exam": {
+          "name": "Résultat de l'examen",
+          "when": "Juste après l'examen surveillé"
+        },
+        "certificate": {
+          "name": "Certificat avec QR",
+          "when": "En cas de réussite : votre certificat vérifiable"
+        },
+        "expiry": {
+          "name": "L'accès se termine bientôt",
+          "when": "Trois jours avant la fin de l'accès, au jour {{day}}"
+        }
+      }
+    }
   }
 }

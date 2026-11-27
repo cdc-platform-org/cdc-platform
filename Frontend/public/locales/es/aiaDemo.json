@@ -14,7 +14,9 @@
     "placeholder": "Escriba una pregunta o un objetivo…",
     "send": "Enviar",
     "interrupt": "Interrumpir",
-    "reset": "Nueva demo"
+    "reset": "Nueva demo",
+    "orbHint": "Clic para el micrófono",
+    "micOn": "El micrófono está activo: hable y la esfera reacciona a su voz"
   },
   "scenes": {
     "label": "Escenas rápidas",
@@ -32,7 +34,8 @@
     "noSpeech": "No la he oído. Inténtelo de nuevo.",
     "limit": "Se alcanzó el límite diario. Puede seguir por texto.",
     "voiceOff": "La voz no está disponible ahora. La conversación sigue por texto.",
-    "error": "No ha funcionado. Inténtelo de nuevo."
+    "error": "No ha funcionado. Inténtelo de nuevo.",
+    "turnLimit": "Se alcanzó el límite diario de respuestas."
   },
   "usage": {
     "button": "Información de uso",
@@ -96,5 +99,53 @@
   "units": {
     "h": "h",
     "min": "min"
+  },
+  "header": {
+    "language": "Idioma de enseñanza",
+    "back": "Volver al panel",
+    "soundOff": "Desactivar la voz",
+    "soundOn": "Activar la voz"
+  },
+  "preview": {
+    "badge": "Siguiente etapa · vista previa",
+    "note": "Valores ilustrativos calculados a partir de este plan. No se guarda ni se envía nada.",
+    "progress": {
+      "title": "Seguimiento del progreso",
+      "modules": "Módulos completados",
+      "of": "{{done}} de {{total}}",
+      "adherence": "Cumplimiento del calendario",
+      "onTrack": "Al día",
+      "readiness": "Preparación para el examen",
+      "week": "Días de estudio, primera semana"
+    },
+    "mail": {
+      "title": "Correos automáticos",
+      "items": {
+        "plan": {
+          "name": "Su plan de estudio",
+          "when": "Justo después de confirmar el plan"
+        },
+        "reminder": {
+          "name": "Recordatorios de estudio",
+          "when": "La tarde anterior a cada día de estudio, el primero el día {{day}}"
+        },
+        "progress": {
+          "name": "Resumen del progreso",
+          "when": "Cada semana del curso"
+        },
+        "exam": {
+          "name": "Resultado del examen",
+          "when": "Justo después del examen supervisado"
+        },
+        "certificate": {
+          "name": "Certificado con QR",
+          "when": "Al aprobar: su certificado verificable"
+        },
+        "expiry": {
+          "name": "El acceso termina pronto",
+          "when": "Tres días antes de que termine el acceso, el día {{day}}"
+        }
+      }
+    }
   }
 }

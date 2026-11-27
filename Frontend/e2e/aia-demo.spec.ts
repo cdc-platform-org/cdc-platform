@@ -64,6 +64,8 @@ interface Opts {
   /** Milliseconds /turn takes, so the "thinking" state is observable. */
   turnDelayMs?: number;
   speechLimit?: boolean;
+  /** The config says Azure Speech is not set up: the demo must run in text. */
+  speechUnavailable?: boolean;
   fallback?: boolean;
 }
 
@@ -90,15 +92,17 @@ async function mockApi(page: Page, opts: Opts = {}): Promise<Calls> {
     const json = (status: number, body: unknown) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 
     if (path === '/auth/me') return json(200, { user });
-    if (path === '/aia-demo/config') return json(200, { data: { aiAvailable: true, speechAvailable: true, usage: USAGE } });
+    if (path === '/aia-demo/config') return json(200, { data: { aiAvailable: true, speechAvailable: !opts.speechUnavailable, usage: USAGE } });
     if (path === '/aia-demo/turn') {
       const body = request.postDataJSON() as Record<string, unknown>;
       calls.turns.push(body);
       if (opts.turnDelayMs) await new Promise((r) => setTimeout(r, opts.turnDelayMs));
-      const base = { guestLine: null, scripted: false, fallback: false };
-      if (body.scene === 'who') return json(200, { data: { ...base, say: WHO_SAY, canvas: body.canvas ?? EMPTY, scripted: true }, usage: USAGE });
-      if (body.scene === 'free') return json(200, { data: { ...base, say: 'კარგი, გისმენთ.', canvas: body.canvas ?? EMPTY, scripted: true }, usage: USAGE });
-      if (body.scene === 'design') return json(200, { data: { ...base, say: DESIGN_SAY, guestLine: DESIGN_GUEST, canvas: DESIGN_CANVAS, fallback: Boolean(opts.fallback) }, usage: USAGE });
+      const language = String(body.language ?? 'ka');
+      const base = { guestLine: null, scripted: false, fallback: false, language };
+      // Georgian keeps the fixed scripts; another language is written by the model (the mock marks it with the language code).
+      if (body.scene === 'who') return json(200, { data: { ...base, say: language === 'ka' ? WHO_SAY : `[${language}] ${WHO_SAY}`, canvas: body.canvas ?? EMPTY, scripted: language === 'ka' }, usage: USAGE });
+      if (body.scene === 'free') return json(200, { data: { ...base, say: 'კარგი, გისმენთ.', canvas: body.canvas ?? EMPTY, scripted: language === 'ka' }, usage: USAGE });
+      if (body.scene === 'design') return json(200, { data: { ...base, say: DESIGN_SAY, guestLine: DESIGN_GUEST, canvas: DESIGN_CANVAS, fallback: Boolean(opts.fallback), language: opts.fallback ? 'ka' : language }, usage: USAGE });
       return json(200, { data: { ...base, say: `პასუხი: ${String(body.message)}`, canvas: DESIGN_CANVAS }, usage: USAGE });
     }
     if (path === '/aia-demo/module-ask') {
@@ -140,9 +144,9 @@ test.describe('Aia stage demo', () => {
 
     await expect(orb(page)).toHaveAttribute('data-state', 'ready');
     await expect(page.getByTestId('orb-status')).toHaveText('მზადაა');
-    await expect(page.getByTestId('scene-who')).toHaveText('ვინ არის აია? (CDC არქიტექტურა)');
-    await expect(page.getByTestId('scene-design')).toHaveText('დემო: გრაფიკული დიზაინი (Photoshop ვიცი)');
-    await expect(page.getByTestId('scene-free')).toHaveText('თავისუფალი დიალოგი / ჟიურის კითხვა');
+    await expect(page.getByTestId('scene-who')).toContainText('ვინ არის აია? (CDC არქიტექტურა)');
+    await expect(page.getByTestId('scene-design')).toContainText('დემო: გრაფიკული დიზაინი (Photoshop ვიცი)');
+    await expect(page.getByTestId('scene-free')).toContainText('თავისუფალი დიალოგი / ჟიურის კითხვა');
     for (const id of ['canvas-diagnostic', 'canvas-profile', 'canvas-modules', 'canvas-finale']) await expect(page.getByTestId(id)).toHaveAttribute('data-filled', 'false');
 
     // No admin bar, no daily-cost counters on the stage; usage opens only from the small icon.
@@ -217,6 +221,9 @@ test.describe('Aia stage demo', () => {
     await page.goto('/dashboard/aia-demo');
     await page.getByTestId('scene-design').click();
     const card = page.getByTestId('module-card').nth(1);
+    await expect(page.getByTestId('module-card').nth(0).getByTestId('module-ask-toggle')).toBeVisible(); // the first card starts open
+    await expect(card.getByTestId('module-ask-toggle')).toBeHidden(); // the others are collapsed
+    await card.getByTestId('module-toggle').click();
     await card.getByTestId('module-ask-toggle').click();
     await card.getByLabel('კითხვა ამ მოდულზე…').fill('საიდან დავიწყო?');
     await card.getByRole('button', { name: 'გაგზავნა' }).click();
@@ -259,6 +266,39 @@ test.describe('Aia stage demo', () => {
     await page.getByTestId('send-button').click();
     await expect(page.getByTestId('subtitle-aia')).toHaveText('პასუხი: გამარჯობა');
     expect(calls.speech.length).toBe(speechCalls);
+    // The text-only turn must not leave the orb stuck in "thinking" with every control disabled.
+    await expect(orb(page)).toHaveAttribute('data-state', 'ready');
+    await expect(page.getByTestId('chat-input')).toBeEnabled();
+    await expect(page.getByTestId('scene-free')).toBeEnabled();
+  });
+
+  test('without Azure Speech the very first scene runs in text and the demo stays usable', async ({ page }) => {
+    const calls = await mockApi(page, { speechUnavailable: true });
+    await page.goto('/dashboard/aia-demo');
+    await expect(page.getByTestId('notice')).toHaveAttribute('data-notice', 'voiceOff');
+    await page.getByTestId('scene-design').click();
+    await expect(page.getByTestId('module-card')).toHaveCount(5);
+    await expect(orb(page)).toHaveAttribute('data-state', 'ready');
+    await page.getByTestId('chat-input').fill('გაგრძელება');
+    await page.getByTestId('send-button').click();
+    await expect(page.getByTestId('subtitle-aia')).toHaveText('პასუხი: გაგრძელება');
+    await expect(orb(page)).toHaveAttribute('data-state', 'ready');
+    expect(calls.speech).toHaveLength(0);
+  });
+
+  test('the voice switch in the top bar mutes Aia without stopping the conversation', async ({ page }) => {
+    const calls = await mockApi(page);
+    await page.goto('/dashboard/aia-demo');
+    await page.getByTestId('sound-toggle').click();
+    await expect(page.getByTestId('sound-toggle')).toHaveAttribute('aria-pressed', 'false');
+    await page.getByTestId('scene-who').click();
+    await expect(page.getByTestId('subtitle-aia')).toHaveText(WHO_SAY);
+    await expect(orb(page)).toHaveAttribute('data-state', 'ready');
+    expect(calls.speech).toHaveLength(0);
+    await page.getByTestId('sound-toggle').click();
+    await page.getByTestId('scene-free').click();
+    await expect(orb(page)).toHaveAttribute('data-state', 'ready', { timeout: 10_000 });
+    expect(calls.speech).toHaveLength(1);
   });
 
   test('a denied microphone shows a calm notice and keeps the text field usable', async ({ page }) => {
@@ -297,9 +337,62 @@ test.describe('Aia stage demo', () => {
   test('English labels on /en, and a non-admin only sees the admin-only note', async ({ page }) => {
     await mockApi(page);
     await page.goto('/en/dashboard/aia-demo');
-    await expect(page.getByTestId('scene-design')).toHaveText('Demo: graphic design (I know Photoshop)');
+    await expect(page.getByTestId('scene-design')).toContainText('Demo: graphic design (I know Photoshop)');
     await expect(page.getByTestId('orb-status')).toHaveText('Ready');
     await expect(page.getByTestId('canvas-modules')).toContainText('Modules snap together like Lego');
+  });
+
+  test('the teaching language: nine choices, sent with every request and used for the voice; changing it starts a new demo', async ({ page }) => {
+    const calls = await mockApi(page);
+    await page.goto('/dashboard/aia-demo');
+    await expect(page.getByTestId('aia-demo-stage')).toHaveAttribute('data-language', 'ka');
+    await page.getByTestId('lang-trigger').click();
+    await expect(page.getByTestId('lang-list').getByRole('option')).toHaveCount(9);
+    for (const [code, native] of [['ka', 'ქართული'], ['hy', 'Հայերեն'], ['uk', 'Українська'], ['az', 'Azərbaycanca']]) await expect(page.getByTestId(`lang-option-${code}`)).toContainText(native);
+
+    await page.getByTestId('scene-design').click();
+    await expect(page.getByTestId('module-card')).toHaveCount(5);
+    await page.getByTestId('lang-trigger').click(); // (the click on the scene button closed the list)
+    await page.getByTestId('lang-option-de').click();
+    await expect(page.getByTestId('aia-demo-stage')).toHaveAttribute('data-language', 'de');
+    await expect(page.getByTestId('module-card')).toHaveCount(0); // a new language starts a new demo
+    await expect(page.getByTestId('subtitles')).toContainText('აირჩიეთ სცენა');
+
+    await page.getByTestId('scene-who').click();
+    await expect(page.getByTestId('subtitle-aia')).toContainText('[de]');
+    await expect(orb(page)).toHaveAttribute('data-state', 'ready', { timeout: 10_000 });
+    expect(calls.turns[calls.turns.length - 1]).toMatchObject({ scene: 'who', language: 'de' });
+    expect(calls.speech[calls.speech.length - 1]).toMatchObject({ lang: 'de' });
+    expect(calls.turns[0]).toMatchObject({ language: 'ka' });
+  });
+
+  test('two clearly labelled next-stage previews (progress, automatic e-mails) appear with the plan and show only illustrative values', async ({ page }) => {
+    await mockApi(page);
+    await page.goto('/dashboard/aia-demo');
+    await expect(page.getByTestId('previews')).toHaveCount(0); // nothing before there is a plan
+    await page.getByTestId('scene-design').click();
+
+    for (const id of ['preview-progress', 'preview-mail']) {
+      await expect(page.getByTestId(`${id}-badge`)).toContainText('შემდეგი ეტაპი');
+      await expect(page.getByTestId(id)).toContainText('არაფერი ინახება და არაფერი იგზავნება');
+    }
+    await expect(page.getByTestId('preview-modules')).toHaveText('1 / 5');
+    await expect(page.getByTestId('preview-readiness')).toHaveText('20%');
+    await expect(page.getByTestId('preview-adherence')).toContainText('100%');
+    const mail = page.getByTestId('preview-mail');
+    await expect(mail.locator('li[data-mail]')).toHaveCount(6);
+    await expect(mail.locator('li[data-mail="reminder"]')).toContainText('დღე 1'); // the first study day of the plan
+    await expect(mail.locator('li[data-mail="expiry"]')).toContainText('დღე 9'); // three days before day 12
+    await expect(page.getByTestId('previews').locator('[data-study="true"]')).toHaveCount(3); // 3 study days in week one
+    const text = (await page.getByTestId('previews').textContent()) ?? '';
+    expect(text).not.toMatch(/@|https?:\/\//); // no addresses
+    // The preview is not a real feature: no button in it does anything.
+    await expect(page.getByTestId('previews').getByRole('button')).toHaveCount(0);
+
+    await page.goto('/en/dashboard/aia-demo');
+    await page.getByTestId('scene-design').click();
+    await expect(page.getByTestId('preview-mail-badge')).toHaveText('Next stage · preview');
+    await expect(page.getByTestId('preview-modules')).toHaveText('1 of 5');
   });
 
   test('a non-admin does not get the stage', async ({ page }) => {

@@ -14,7 +14,9 @@
     "placeholder": "Bir soru veya hedef yazın…",
     "send": "Gönder",
     "interrupt": "Kes",
-    "reset": "Yeni demo"
+    "reset": "Yeni demo",
+    "orbHint": "Mikrofon için tıklayın",
+    "micOn": "Mikrofon açık: konuşun, küre sesinize tepki verir"
   },
   "scenes": {
     "label": "Hızlı sahneler",
@@ -32,7 +34,8 @@
     "noSpeech": "Sizi duyamadım. Lütfen tekrar deneyin.",
     "limit": "Günlük sınıra ulaşıldı. Metinle devam edebilirsiniz.",
     "voiceOff": "Ses şu anda kullanılamıyor. Sohbet metinle devam ediyor.",
-    "error": "Olmadı. Lütfen tekrar deneyin."
+    "error": "Olmadı. Lütfen tekrar deneyin.",
+    "turnLimit": "Günlük yanıt sınırına ulaşıldı."
   },
   "usage": {
     "button": "Kullanım bilgisi",
@@ -96,5 +99,53 @@
   "units": {
     "h": "sa",
     "min": "dk"
+  },
+  "header": {
+    "language": "Öğretim dili",
+    "back": "Panele dön",
+    "soundOff": "Sesi kapat",
+    "soundOn": "Sesi aç"
+  },
+  "preview": {
+    "badge": "Sonraki aşama · önizleme",
+    "note": "Bu plandan hesaplanan örnek değerler. Hiçbir şey kaydedilmez veya gönderilmez.",
+    "progress": {
+      "title": "İlerleme takibi",
+      "modules": "Tamamlanan modüller",
+      "of": "{{done}} / {{total}}",
+      "adherence": "Takvime uyum",
+      "onTrack": "Planda",
+      "readiness": "Sınava hazırlık",
+      "week": "Çalışma günleri, ilk hafta"
+    },
+    "mail": {
+      "title": "Otomatik e-postalar",
+      "items": {
+        "plan": {
+          "name": "Çalışma planınız",
+          "when": "Planı onayladıktan hemen sonra"
+        },
+        "reminder": {
+          "name": "Çalışma hatırlatmaları",
+          "when": "Her çalışma gününün bir önceki akşamı, ilki {{day}}. gün"
+        },
+        "progress": {
+          "name": "İlerleme özeti",
+          "when": "Kursun her haftası"
+        },
+        "exam": {
+          "name": "Sınav sonucu",
+          "when": "Gözetimli sınavdan hemen sonra"
+        },
+        "certificate": {
+          "name": "QR sertifika",
+          "when": "Geçtiğinizde: doğrulanabilir sertifikanız"
+        },
+        "expiry": {
+          "name": "Erişim yakında bitiyor",
+          "when": "Erişimin bitmesinden üç gün önce, {{day}}. gün"
+        }
+      }
+    }
   }
 }

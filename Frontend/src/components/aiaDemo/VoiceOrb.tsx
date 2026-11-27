@@ -1,37 +1,56 @@
-// The animated voice orb of the Aia stage demo (Canvas 2D, no libraries): a soft
-// glowing sphere whose colour and motion follow the conversation state
-//   ready (slow breathing) -> listening (ripples) -> thinking (orbiting dots) -> speaking (pulses with the voice).
-// While Aia speaks the pulse follows the real loudness of the audio being played
-// (levelRef, see useAiaDemo.ts). With "reduce motion" on, it draws a still frame
-// per state instead of animating. The state is also exposed as data-state.
+// The animated voice orb of the Aia stage demo (Canvas 2D, no libraries): an organic
+// "plasma" sphere - a soft bloom, four layered contours that deform with a few slow harmonics,
+// a luminous core and a glass rim - whose colour and motion follow the conversation state
+//   ready (slow breathing) -> listening (teal, ripples) -> thinking (indigo, faster flow) -> speaking (violet, ripples, pulses with the voice).
+// While Aia speaks the pulse follows the real loudness of the audio being played (levelRef, see
+// useAiaDemo.ts). The orb itself is a button (a click toggles the microphone). With "reduce motion"
+// on it draws a still frame per state. The state is also exposed as data-state.
 import { MutableRefObject, useEffect, useRef } from 'react';
 import { OrbState } from './useAiaDemo';
 
 type Rgb = [number, number, number];
 interface Palette {
-  core: Rgb;
-  edge: Rgb;
-  glow: Rgb;
+  primary: Rgb;
+  secondary: Rgb;
+  tertiary: Rgb;
 }
 
+const TEAL: Rgb = [20, 184, 166];
+const INDIGO: Rgb = [99, 102, 241];
+const SKY: Rgb = [56, 189, 248];
+const VIOLET: Rgb = [139, 92, 246];
+
 const PALETTE: Record<OrbState, Palette> = {
-  ready: { core: [129, 140, 248], edge: [67, 56, 202], glow: [34, 211, 238] },
-  listening: { core: [52, 211, 153], edge: [13, 148, 136], glow: [45, 212, 191] },
-  thinking: { core: [192, 132, 252], edge: [126, 34, 206], glow: [232, 121, 249] },
-  speaking: { core: [103, 232, 249], edge: [37, 99, 235], glow: [56, 189, 248] },
+  ready: { primary: TEAL, secondary: INDIGO, tertiary: SKY },
+  listening: { primary: TEAL, secondary: SKY, tertiary: SKY },
+  thinking: { primary: INDIGO, secondary: INDIGO, tertiary: SKY },
+  speaking: { primary: TEAL, secondary: VIOLET, tertiary: SKY },
 };
+const SPEED: Record<OrbState, number> = { ready: 0.016, listening: 0.032, thinking: 0.044, speaking: 0.036 };
 
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 const mix = (from: Rgb, to: Rgb, k: number): Rgb => [lerp(from[0], to[0], k), lerp(from[1], to[1], k), lerp(from[2], to[2], k)];
-const rgba = (c: Rgb, a: number) => `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${a})`;
+const rgba = (c: Rgb, a: number) => `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${Math.max(0, Math.min(1, a))})`;
+
+const LAYERS = [
+  { useSecondary: false, freqA: 3, freqB: 5, speed: 1.0, scale: 1.02, alpha: 0.22, stroke: 0.45 },
+  { useSecondary: false, freqA: 4, freqB: 6, speed: -1.3, scale: 0.98, alpha: 0.18, stroke: 0.42 },
+  { useSecondary: true, freqA: 2, freqB: 5, speed: 1.5, scale: 0.94, alpha: 0.2, stroke: 0.48 },
+  { useSecondary: false, freqA: 5, freqB: 3, speed: -0.9, scale: 0.9, alpha: 0.14, stroke: 0.35 },
+];
 
 interface Props {
   state: OrbState;
   levelRef: MutableRefObject<number>;
+  /** Accessible name of the orb button. */
   label: string;
+  /** Small hint shown on hover/focus ("click for the microphone"). */
+  hint: string;
+  onClick: () => void;
+  disabled?: boolean;
 }
 
-export default function VoiceOrb({ state, levelRef, label }: Props) {
+export default function VoiceOrb({ state, levelRef, label, hint, onClick, disabled }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stateRef = useRef<OrbState>(state);
   stateRef.current = state;
@@ -45,6 +64,8 @@ export default function VoiceOrb({ state, levelRef, label }: Props) {
     const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let raf = 0;
     let size = 0;
+    let clock = 0;
+    let energy = 0;
 
     const fit = () => {
       const rect = canvas.getBoundingClientRect();
@@ -55,89 +76,108 @@ export default function VoiceOrb({ state, levelRef, label }: Props) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
 
-    const draw = (time: number) => {
+    const draw = () => {
       const s = stateRef.current;
       const target = PALETTE[s];
-      const k = reduced ? 1 : 0.06; // colours glide from state to state
+      const k = reduced ? 1 : 0.05; // colours glide from state to state
       const c = colorsRef.current;
-      colorsRef.current = { core: mix(c.core, target.core, k), edge: mix(c.edge, target.edge, k), glow: mix(c.glow, target.glow, k) };
-      const { core, edge, glow } = colorsRef.current;
+      colorsRef.current = { primary: mix(c.primary, target.primary, k), secondary: mix(c.secondary, target.secondary, k), tertiary: mix(c.tertiary, target.tertiary, k) };
+      const { primary, secondary, tertiary } = colorsRef.current;
 
-      const t = reduced ? 0 : time / 1000;
-      const level = reduced ? 0 : levelRef.current;
+      if (!reduced) clock += SPEED[s];
+      energy += ((reduced ? 0 : levelRef.current) - energy) * 0.14;
       const cx = size / 2;
       const cy = size / 2;
-      const base = size * 0.25;
-      const breathe = 0.5 + 0.5 * Math.sin(t * (s === 'ready' ? 1.1 : 2.2));
-      const amp = s === 'speaking' ? 0.05 + level * 0.3 : s === 'listening' ? 0.07 : s === 'thinking' ? 0.06 : 0.03;
-      const radius = base * (1 + (s === 'speaking' ? level * 0.12 : breathe * 0.04));
+      const baseR = size * 0.3;
+      const radius = baseR + energy * size * 0.07 + Math.sin(clock * 1.2) * size * 0.01;
 
       ctx.clearRect(0, 0, size, size);
 
-      // soft glow behind everything
-      const glowGradient = ctx.createRadialGradient(cx, cy, radius * 0.3, cx, cy, size * 0.5);
-      glowGradient.addColorStop(0, rgba(glow, 0.32 + 0.22 * (s === 'speaking' ? level : breathe)));
-      glowGradient.addColorStop(1, rgba(glow, 0));
-      ctx.fillStyle = glowGradient;
-      ctx.fillRect(0, 0, size, size);
+      // 1. atmospheric bloom
+      const bloomR = radius * (1.72 + energy * 0.35);
+      const bloom = ctx.createRadialGradient(cx, cy, radius * 0.2, cx, cy, bloomR);
+      bloom.addColorStop(0, rgba(tertiary, 0.26 + energy * 0.18));
+      bloom.addColorStop(0.48, rgba(primary, 0.12 + energy * 0.12));
+      bloom.addColorStop(0.75, rgba(secondary, 0.06 + energy * 0.06));
+      bloom.addColorStop(1, 'rgba(9,12,18,0)');
+      ctx.fillStyle = bloom;
+      ctx.beginPath();
+      ctx.arc(cx, cy, bloomR, 0, Math.PI * 2);
+      ctx.fill();
 
-      // ripples while listening
-      if (s === 'listening') {
-        for (let i = 0; i < 3; i++) {
-          const phase = reduced ? i / 3 : (t * 0.5 + i / 3) % 1;
+      // 2. ripples while listening or speaking
+      if (s === 'listening' || s === 'speaking') {
+        for (let r = 0; r < 2; r++) {
+          const phase = reduced ? r * 0.5 : (clock * 0.38 + r * 0.5) % 1;
+          ctx.strokeStyle = rgba(r === 0 ? primary : secondary, (1 - phase) * (0.28 + energy * 0.35));
+          ctx.lineWidth = 1.25;
           ctx.beginPath();
-          ctx.arc(cx, cy, radius * (1.15 + phase * 0.6), 0, Math.PI * 2);
-          ctx.strokeStyle = rgba(glow, 0.5 * (1 - phase));
-          ctx.lineWidth = 2;
+          ctx.arc(cx, cy, radius + 4 + phase * (size * 0.13 + energy * size * 0.09), 0, Math.PI * 2);
           ctx.stroke();
         }
       }
 
-      // the orb: a closed curve whose radius wobbles with a few slow sine waves
-      const points = 80;
-      ctx.beginPath();
-      for (let i = 0; i <= points; i++) {
-        const a = (i / points) * Math.PI * 2;
-        const wobble = Math.sin(a * 3 + t * 1.6) * 0.5 + Math.sin(a * 5 - t * 1.1) * 0.3 + Math.sin(a * 2 + t * 0.7) * 0.2;
-        const r = radius * (1 + amp * wobble);
-        const x = cx + Math.cos(a) * r;
-        const y = cy + Math.sin(a) * r;
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.closePath();
-      const body = ctx.createRadialGradient(cx - radius * 0.3, cy - radius * 0.35, radius * 0.1, cx, cy, radius * 1.15);
-      body.addColorStop(0, 'rgba(255,255,255,0.95)');
-      body.addColorStop(0.25, rgba(core, 1));
-      body.addColorStop(1, rgba(edge, 1));
-      ctx.fillStyle = body;
-      ctx.shadowColor = rgba(glow, 0.7);
-      ctx.shadowBlur = size * 0.08;
-      ctx.fill();
-      ctx.shadowBlur = 0;
-      ctx.strokeStyle = 'rgba(255,255,255,0.3)';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      // thinking: three dots orbiting the orb
-      if (s === 'thinking') {
-        for (let i = 0; i < 3; i++) {
-          const a = t * 1.8 + (i * Math.PI * 2) / 3;
-          ctx.beginPath();
-          ctx.arc(cx + Math.cos(a) * radius * 1.5, cy + Math.sin(a) * radius * 1.5, size * 0.016, 0, Math.PI * 2);
-          ctx.fillStyle = rgba(core, 0.95);
-          ctx.fill();
+      // 3. four layered plasma contours
+      LAYERS.forEach((layer, idx) => {
+        const rgb = layer.useSecondary ? secondary : idx === 1 ? tertiary : primary;
+        const deform = size * (0.009 + energy * (0.05 + idx * 0.007)) + (s === 'thinking' ? size * 0.017 : 0);
+        ctx.beginPath();
+        for (let i = 0; i <= 96; i++) {
+          const theta = (i / 96) * Math.PI * 2;
+          const w1 = Math.sin(theta * layer.freqA + clock * layer.speed + idx) * deform;
+          const w2 = Math.cos(theta * layer.freqB - clock * layer.speed * 0.75) * deform * 0.55;
+          const rad = radius * layer.scale + w1 + w2;
+          const x = cx + Math.cos(theta) * rad;
+          const y = cy + Math.sin(theta) * rad;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
         }
-      }
+        ctx.closePath();
+        const grad = ctx.createLinearGradient(cx - radius, cy - radius, cx + radius, cy + radius);
+        grad.addColorStop(0, rgba(rgb, layer.alpha + energy * 0.12));
+        grad.addColorStop(1, rgba(secondary, layer.alpha * 0.45));
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.strokeStyle = rgba(rgb, layer.stroke + energy * 0.25);
+        ctx.lineWidth = 1.15;
+        ctx.stroke();
+      });
+
+      // 4. luminous core
+      const ox = Math.cos(clock * 0.9) * (size * 0.023 + energy * size * 0.03);
+      const oy = Math.sin(clock * 1.1) * (size * 0.023 + energy * size * 0.03);
+      const core = ctx.createRadialGradient(cx - radius * 0.22 + ox, cy - radius * 0.24 + oy, 4, cx, cy, radius * 0.92);
+      core.addColorStop(0, `rgba(255,255,255,${0.42 + energy * 0.22})`);
+      core.addColorStop(0.28, rgba(tertiary, 0.46));
+      core.addColorStop(0.62, rgba(primary, 0.34));
+      core.addColorStop(0.88, rgba(secondary, 0.24));
+      core.addColorStop(1, 'rgba(9,12,18,0.4)');
+      ctx.fillStyle = core;
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius * 0.84, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 5. glass rim
+      ctx.strokeStyle = `rgba(255,255,255,${0.14 + energy * 0.16})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius * 0.84, 0, Math.PI * 2);
+      ctx.stroke();
 
       if (!reduced) raf = requestAnimationFrame(draw);
     };
 
-    redrawRef.current = () => draw(0);
+    redrawRef.current = draw;
     fit();
-    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { fit(); if (reduced) draw(0); }) : null;
+    const observer =
+      typeof ResizeObserver === 'function'
+        ? new ResizeObserver(() => {
+            fit();
+            if (reduced) draw();
+          })
+        : null;
     observer?.observe(canvas);
-    if (reduced) draw(0);
+    if (reduced) draw();
     else raf = requestAnimationFrame(draw);
     return () => {
       cancelAnimationFrame(raf);
@@ -151,8 +191,19 @@ export default function VoiceOrb({ state, levelRef, label }: Props) {
   }, [state]);
 
   return (
-    <div data-testid="voice-orb" data-state={state} role="img" aria-label={label} className="relative mx-auto aspect-square w-full max-w-[340px]">
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      data-testid="voice-orb"
+      data-state={state}
+      aria-label={label}
+      className="group relative mx-auto block aspect-square w-full max-w-[280px] rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-400/60 disabled:cursor-wait"
+    >
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" aria-hidden="true" />
-    </div>
+      <span className="pointer-events-none absolute inset-x-0 bottom-2 text-center text-[11px] font-medium text-slate-400/80 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
+        {hint}
+      </span>
+    </button>
   );
 }

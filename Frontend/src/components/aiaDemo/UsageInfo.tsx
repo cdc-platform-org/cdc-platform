@@ -1,9 +1,9 @@
-// The only trace of cost on the stage page: a small info icon. Today's usage (how many
-// answers, voice characters, recognised seconds, estimated spend) opens in a popover
-// on request, so a presentation screen stays free of admin bars and counters.
+// The only trace of cost on the stage page: a small quiet shield icon in the top bar. Today's usage
+// (answers, voice characters, recognised seconds, estimated spend) opens in a popover on request,
+// so a presentation screen stays free of admin bars and counters.
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'next-i18next';
-import { Info } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import type { UsageSnapshot } from '../../services/liveAvatarService';
 
 interface Props {
@@ -20,9 +20,7 @@ export default function UsageInfo({ usage, fallbackUsed, onOpen }: Props) {
 
   useEffect(() => {
     if (!open) return;
-    const onPointer = (event: MouseEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-    };
+    const onPointer = (event: MouseEvent) => !rootRef.current?.contains(event.target as Node) && setOpen(false);
     const onKey = (event: KeyboardEvent) => event.key === 'Escape' && setOpen(false);
     document.addEventListener('mousedown', onPointer);
     document.addEventListener('keydown', onKey);
@@ -52,16 +50,19 @@ export default function UsageInfo({ usage, fallbackUsed, onOpen }: Props) {
         aria-label={t('usage.button')}
         aria-expanded={open}
         data-testid="usage-info-button"
-        className="rounded-full p-2 text-slate-400 transition-colors hover:bg-white/10 hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+        className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.06] bg-white/[0.02] text-slate-500 transition hover:bg-white/[0.07] hover:text-teal-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-400/60"
       >
-        <Info className="h-4 w-4" aria-hidden="true" />
+        <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
       </button>
       {open && (
-        <div role="dialog" aria-label={t('usage.title')} data-testid="usage-popover" className="absolute right-0 top-full z-20 mt-2 w-72 max-w-[85vw] rounded-xl border border-white/15 bg-slate-900 p-4 text-sm shadow-2xl">
-          <p className="text-xs font-bold uppercase tracking-wide text-cyan-300">{t('usage.title')}</p>
+        <div role="dialog" aria-label={t('usage.title')} data-testid="usage-popover" className="absolute right-0 top-full z-50 mt-2 w-72 max-w-[85vw] rounded-2xl border border-white/[0.1] bg-[#0E131D]/95 px-4 py-3 text-sm shadow-2xl backdrop-blur-xl">
+          <p className="flex items-center gap-2 text-[11px] font-medium text-teal-300">
+            <span className="h-1.5 w-1.5 rounded-full bg-teal-400" />
+            {t('usage.title')}
+          </p>
           <dl className="mt-2 space-y-1.5">
             {rows.map(([label, value]) => (
-              <div key={label} className="flex justify-between gap-3">
+              <div key={label} className="flex justify-between gap-3 text-xs">
                 <dt className="text-slate-400">{label}</dt>
                 <dd className="font-mono text-slate-100">{value}</dd>
               </div>

@@ -71,9 +71,25 @@ export interface DemoTurnResult {
   guestLine: string | null;
   /** Fixed copy: no model call, no cost. */
   scripted: boolean;
-  /** The prepared design scenario was used because the model was unavailable. */
+  /** The prepared design scenario (always Georgian) was used because the model was unavailable. */
   fallback: boolean;
+  /** The language the text above is really in: the chosen teaching language, or 'ka' for the prepared fallback. */
+  language: string;
 }
+
+/** The nine site languages Aia can teach in (Backend config/languageTeacher/languages.ts), with their own names. */
+export const DEMO_LANGUAGES = [
+  { code: 'ka', native: 'ქართული' },
+  { code: 'en', native: 'English' },
+  { code: 'de', native: 'Deutsch' },
+  { code: 'es', native: 'Español' },
+  { code: 'fr', native: 'Français' },
+  { code: 'uk', native: 'Українська' },
+  { code: 'tr', native: 'Türkçe' },
+  { code: 'hy', native: 'Հայերեն' },
+  { code: 'az', native: 'Azərbaycanca' },
+] as const;
+export type DemoLanguage = (typeof DEMO_LANGUAGES)[number]['code'];
 
 export interface DemoConfig {
   aiAvailable: boolean;
@@ -86,7 +102,7 @@ export async function getDemoConfig(): Promise<DemoConfig> {
   return res.data.data;
 }
 
-export async function demoTurn(body: { message?: string; history: DemoLine[]; canvas: DemoCanvas | null; scene?: DemoScene }): Promise<{ data: DemoTurnResult; usage: UsageSnapshot }> {
+export async function demoTurn(body: { message?: string; history: DemoLine[]; canvas: DemoCanvas | null; scene?: DemoScene; language: DemoLanguage }): Promise<{ data: DemoTurnResult; usage: UsageSnapshot }> {
   try {
     const res = await apiClient.post<{ data: DemoTurnResult; usage: UsageSnapshot }>('/aia-demo/turn', body);
     return res.data;
@@ -101,6 +117,7 @@ export interface ModuleQuestion {
   practice: string;
   goal: string | null;
   question: string;
+  language: DemoLanguage;
 }
 
 export async function askAboutModule(body: ModuleQuestion): Promise<{ answer: string; usage: UsageSnapshot }> {
