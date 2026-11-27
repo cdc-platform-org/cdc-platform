@@ -112,7 +112,14 @@
     "suggestCost": "Xərcləri necə nəzarətdə saxlayırsınız?",
     "example": "{{language}} dilində nümunə",
     "placeholder": "Aia-ya sual verin...",
-    "ask": "Soruş"
+    "ask": "Soruş",
+    "answerIn": "Cavab dili",
+    "oneShotHint": "Yalnız növbəti cavab üçün keçərlidir, sonra Aia {{language}} dilinə qayıdır.",
+    "humor": "Yüngül yumor",
+    "suggestJoke": "Dil öyrənmə haqqında yüngül bir zarafat danışın"
+  },
+  "presentation": {
+    "button": "Təqdimat rejimi"
   },
   "progress": {
     "title": "Sizin irəliləyişiniz",

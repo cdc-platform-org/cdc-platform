@@ -112,7 +112,14 @@
     "suggestCost": "Comment maîtrisez-vous les coûts ?",
     "example": "Exemple en {{language}}",
     "placeholder": "Posez une question à Aia...",
-    "ask": "Demander"
+    "ask": "Demander",
+    "answerIn": "Répondre en",
+    "oneShotHint": "Valable pour la prochaine réponse seulement, puis Aia revient à {{language}}.",
+    "humor": "Humour léger",
+    "suggestJoke": "Racontez-moi une blague légère sur l'apprentissage des langues"
+  },
+  "presentation": {
+    "button": "Mode présentation"
   },
   "progress": {
     "title": "Votre progression",

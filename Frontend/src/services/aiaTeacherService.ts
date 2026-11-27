@@ -114,6 +114,10 @@ export interface Progress {
 
 export interface DemoReply {
   answer: string;
+  /** Language (voice) of `answer`: the explanation language unless the guest asked for another one. */
+  answerLanguage?: string | null;
+  /** Short line in the explanation language that comes back after an answer in another language. */
+  returnLine?: string | null;
   example?: { text: string; romanization?: string | null; explanation: string } | null;
   wantsToClose?: boolean | null;
 }
@@ -147,5 +151,5 @@ export const sendDialogue = (attemptId: string, body: { message?: string; needsH
   request(() => apiClient.post<WithUsage<DialogueTurn>>(`/aia-teacher/attempts/${attemptId}/dialogue`, body));
 export const submitAttempt = (attemptId: string, body: { answers?: Record<string, string>; text?: string }) =>
   request(() => apiClient.post<WithUsage<SubmitResult>>(`/aia-teacher/attempts/${attemptId}/submit`, body));
-export const askAiaDemo = (body: { question: string; history: { role: 'aia' | 'guest'; text: string }[]; sourceLanguage: string; targetLanguage: string }) =>
+export const askAiaDemo = (body: { question: string; history: { role: 'aia' | 'guest'; text: string }[]; sourceLanguage: string; targetLanguage: string; replyLanguage?: string; humor?: boolean }) =>
   request(() => apiClient.post<WithUsage<DemoReply>>('/aia-teacher/demo/ask', body));

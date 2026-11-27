@@ -94,8 +94,12 @@ export const dialogueTurnSchema = z.object({
 export type DialogueTurnResult = z.infer<typeof dialogueTurnSchema>;
 
 export const demoReplySchema = z.object({
-  /** Aia's answer in the learner's SOURCE language (Georgian by default). */
+  /** Aia's answer — in the explanation language (Georgian by default) unless the guest asked for another language. */
   answer: text(900),
+  /** Language code of `answer`: the voice that speaks it. Checked against the registry by demoService (never trusted blindly). */
+  answerLanguage: z.string().trim().max(8).nullish(),
+  /** One short sentence in the explanation language that brings the conversation back after an answer in another language. */
+  returnLine: z.string().trim().max(200).nullish(),
   /** Only when the guest asked for a language demo/example: a short TARGET-language sample with its explanation. */
   example: z.object({ text: text(300), romanization: z.string().trim().max(400).nullish(), explanation: text(400) }).nullish(),
   /** The guest is clearly wrapping up or thanking Aia: the UI then plays the closing thanks. */

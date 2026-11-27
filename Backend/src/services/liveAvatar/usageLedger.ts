@@ -18,11 +18,13 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { LANGUAGE_TEACHER_LIMITS } from '../../config/languageTeacher';
 import { UsageDelta, costOfDelta, microToUsd, usageDayKey, usdToMicro } from './usageCost';
+import { reservedVideoCostMicro } from './videoReservations';
 
-export type LimitCode = 'VIDEO_LIMIT' | 'TTS_LIMIT' | 'ROUNDS_LIMIT' | 'COST_CAP';
+export type LimitCode = 'VIDEO_LIMIT' | 'VIDEO_BUSY' | 'TTS_LIMIT' | 'ROUNDS_LIMIT' | 'COST_CAP';
 
 const LIMIT_MESSAGES: Record<LimitCode, string> = {
   VIDEO_LIMIT: 'Daily live-video minutes are used up.',
+  VIDEO_BUSY: 'The previous video session is still closing. Try again in a moment.',
   TTS_LIMIT: 'Daily voice characters are used up.',
   ROUNDS_LIMIT: 'Daily practice rounds are used up.',
   COST_CAP: 'The daily usage budget is reached.',
@@ -41,7 +43,8 @@ export class LimitError extends Error {
     super(LIMIT_MESSAGES[code]);
     this.name = 'LimitError';
     this.code = code;
-    this.suggest = code === 'VIDEO_LIMIT' ? 'light' : code === 'ROUNDS_LIMIT' ? null : 'text';
+    // VIDEO_BUSY is temporary (a reservation of an earlier token is still running out): voice now, video again shortly.
+    this.suggest = code === 'VIDEO_LIMIT' || code === 'VIDEO_BUSY' ? 'light' : code === 'ROUNDS_LIMIT' ? null : 'text';
   }
 }
 
@@ -130,10 +133,13 @@ export async function getUsageSnapshot(userId: string, now: Date = new Date()): 
   };
 }
 
-/** Throws COST_CAP when today's combined cost already reached maxDailyCostUsdPerUser. */
+/**
+ * Throws COST_CAP when today's combined cost - counting video seconds that are
+ * promised but not booked yet (videoReservations.ts) - reached maxDailyCostUsdPerUser.
+ */
 export async function assertUnderCostCap(userId: string, now: Date = new Date()): Promise<void> {
   const row = await prisma.avatarUsageDaily.findUnique({ where: { userId_day: { userId, day: usageDayKey(now) } }, select: { totalCostMicroUsd: true } });
-  if ((row?.totalCostMicroUsd ?? 0) >= costCapMicro()) throw new LimitError('COST_CAP');
+  if ((row?.totalCostMicroUsd ?? 0) + (await reservedVideoCostMicro(userId, now)) >= costCapMicro()) throw new LimitError('COST_CAP');
 }
 
 type Release = () => Promise<void>;
@@ -144,13 +150,15 @@ type Release = () => Promise<void>;
 async function reserve(userId: string, delta: UsageDelta, guard: Prisma.AvatarUsageDailyWhereInput, limitCode: LimitCode): Promise<Release> {
   const day = usageDayKey();
   await ensureRow(userId, day);
+  // Money already promised to a video token the user holds counts against the cap too.
+  const headroom = costCapMicro() - (await reservedVideoCostMicro(userId));
   const result = await prisma.avatarUsageDaily.updateMany({
-    where: { userId, day, totalCostMicroUsd: { lt: costCapMicro() }, ...guard },
+    where: { userId, day, totalCostMicroUsd: { lt: headroom }, ...guard },
     data: incrementData(delta),
   });
   if (result.count === 0) {
     const row = await prisma.avatarUsageDaily.findUnique({ where: { userId_day: { userId, day } }, select: { totalCostMicroUsd: true } });
-    throw new LimitError((row?.totalCostMicroUsd ?? 0) >= costCapMicro() ? 'COST_CAP' : limitCode);
+    throw new LimitError((row?.totalCostMicroUsd ?? 0) >= headroom ? 'COST_CAP' : limitCode);
   }
   return async () => {
     await prisma.avatarUsageDaily.updateMany({ where: { userId, day }, data: incrementData(delta, -1) });

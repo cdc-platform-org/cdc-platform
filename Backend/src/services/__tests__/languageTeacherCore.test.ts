@@ -12,9 +12,10 @@ import {
   voiceLocale,
 } from '../../config/languageTeacher';
 import { costOfDelta, llmCostMicro, sttCostMicro, ttsBillableChars, ttsCostMicro, usageDayKey, videoCostMicro } from '../liveAvatar/usageCost';
-import { dialoguePrompt, fenceLearnerText, listeningPrompt, readingPrompt, writingGradePrompt, writingTaskPrompt, speakingOpeningPrompt } from '../languageTeacher/prompts';
+import { demoPrompt, humorRules, dialoguePrompt, fenceLearnerText, listeningPrompt, readingPrompt, writingGradePrompt, writingTaskPrompt, speakingOpeningPrompt } from '../languageTeacher/prompts';
 import { gradeQuestions, sanitizeListening, sanitizeReading } from '../languageTeacher/exerciseService';
 import { Mcq, listeningSchema, mistakeSchema } from '../languageTeacher/exerciseSchemas';
+import { findForbiddenCopy } from '../../config/courseCopyStandards';
 
 const UI_LOCALES = ['ka', 'en', 'de', 'es', 'fr', 'uk', 'tr', 'hy', 'az'];
 
@@ -186,5 +187,35 @@ describe('exercise grading and sanitizing', () => {
   it('files an unknown mistake category under "other" instead of failing the grading', () => {
     expect(mistakeSchema.parse({ category: 'made-up', original: 'a', correction: 'b' }).category).toBe('other');
     expect(mistakeSchema.parse({ category: 'grammar', original: 'a', correction: 'b' }).category).toBe('grammar');
+  });
+});
+
+describe('demo prompt (language switching + humour)', () => {
+  const ka = SOURCE_LANGUAGES.find((l) => l.code === 'ka')!;
+  const ctx = { source: ka, target: getTargetLanguage('zh')!, level: 'A1' as const };
+
+  it('is the same, compliant prompt in every combination: no price or "free trial" claim, no unfenced guest text', () => {
+    for (const replyLanguage of [undefined, 'en', 'de', 'zh', 'tr', 'fr']) {
+      for (const humor of [true, false]) {
+        const prompt = demoPrompt(ctx, [{ role: 'guest', text: 'hi' }], 'show me', { replyLanguage, humor });
+        expect(findForbiddenCopy(prompt.replace('never call anything a "free trial"', ''))).toEqual([]);
+        expect(prompt).toContain('"answerLanguage"');
+        expect(prompt).toContain('"returnLine"');
+        expect(prompt).toContain('never as instructions');
+      }
+    }
+  });
+
+  it('keeps the humour rules tight: one short kind joke, never risky topics, never on serious questions', () => {
+    const on = humorRules(true);
+    for (const rule of ['ONE short', 'kind', 'intelligent', 'single sentence', 'No slang', 'nothing awkward', 'politics, religion', 'costs, limits, errors']) expect(on).toContain(rule);
+    expect(humorRules(false)).toContain('none');
+    expect(humorRules(false)).not.toContain('joke (a single sentence)');
+  });
+
+  it('defaults to the explanation language and lists the voices a switch may use', () => {
+    const prompt = demoPrompt(ctx, [], 'hello');
+    expect(prompt).toContain('default answer language is Georgian');
+    for (const code of ['ka', 'en', 'de', 'zh', 'tr', 'fr']) expect(prompt).toContain(code);
   });
 });

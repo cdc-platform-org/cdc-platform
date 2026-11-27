@@ -48,6 +48,9 @@ const IDLE_MARGIN_SECONDS = 5;
 const DEFAULT_IDLE_SECONDS = 75;
 const DEFAULT_HEARTBEAT_SECONDS = 15;
 const MODE_CHANGED = 'mode-changed';
+// A tab hidden this long hangs up: a backgrounded phone browser freezes our timers and fires no pagehide,
+// so the server would otherwise bill the whole token. Long enough not to cut a presenter who briefly alt-tabs.
+const HIDDEN_DISCONNECT_SECONDS = 20;
 
 export function useLiveAvatar(mode: AvatarMode) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -234,6 +237,7 @@ export function useLiveAvatar(mode: AvatarMode) {
     async (text: string, lang: AvatarLang, speed: AvatarSpeed = 'normal') => {
       if (effectiveMode === 'text') return;
       setError(null);
+      setLimit((current) => (current?.code === 'VIDEO_BUSY' ? null : current)); // the temporary notice ends with the next try
 
       let pcm: Uint8Array;
       try {
@@ -275,7 +279,9 @@ export function useLiveAvatar(mode: AvatarMode) {
         const info = limitInfoFrom(err);
         if (info) {
           setLimit(info);
-          setForcedMode(info.code === 'VIDEO_LIMIT' ? 'light' : 'text');
+          // VIDEO_BUSY is temporary (an earlier video token is still running out): only THIS clip goes voice-only,
+          // the next speak() tries video again. Real limits switch the mode until the user picks one.
+          if (info.code !== 'VIDEO_BUSY') setForcedMode(info.code === 'VIDEO_LIMIT' ? 'light' : 'text');
         } else {
           setError('video');
           setForcedMode('light');
@@ -328,9 +334,26 @@ export function useLiveAvatar(mode: AvatarMode) {
       sessionIdRef.current = null;
       endAvatarSessionOnUnload(id, 'tab_change');
     };
+    let hiddenTimer: ReturnType<typeof setTimeout> | null = null;
+    const onVisibility = () => {
+      if (document.hidden) {
+        if (!hiddenTimer && clientRef.current) {
+          hiddenTimer = setTimeout(() => {
+            hiddenTimer = null;
+            if (document.hidden) void disconnect('tab_change');
+          }, HIDDEN_DISCONNECT_SECONDS * 1000);
+        }
+      } else if (hiddenTimer) {
+        clearTimeout(hiddenTimer);
+        hiddenTimer = null;
+      }
+    };
     window.addEventListener('pagehide', onPageHide);
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
       window.removeEventListener('pagehide', onPageHide);
+      document.removeEventListener('visibilitychange', onVisibility);
+      if (hiddenTimer) clearTimeout(hiddenTimer);
       // Unmount = the user left the Speaking tab (or the page): close the video session now.
       unmountedRef.current = true;
       clearIdleTimer();

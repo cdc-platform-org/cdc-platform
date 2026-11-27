@@ -8,7 +8,7 @@
 // text-only (notices come from AvatarNotices).
 // Two sections share the avatar: language practice, and the presentation demo.
 // ============================================================
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'next-i18next';
 import { Mic, Square, Type, Video } from 'lucide-react';
 import LiveAvatar from '../liveAvatar/LiveAvatar';
@@ -21,12 +21,20 @@ import { SkillProps } from './types';
 
 type Section = 'practice' | 'demo';
 
-export default function SpeakingTab(props: SkillProps & { videoAvailable: boolean; onDemoOpen: () => void }) {
+export default function SpeakingTab(props: SkillProps & { videoAvailable: boolean; onDemoOpen: () => void; replyLanguages: string[]; presentationSignal: number }) {
   const { t } = useTranslation(['languageTeacher', 'liveAvatar']);
-  const { videoAvailable, onDemoOpen, ...skillProps } = props;
+  const { videoAvailable, onDemoOpen, replyLanguages, presentationSignal, ...skillProps } = props;
   // Voice only until the learner asks for video: no Simli minute is spent by default.
   const [mode, setMode] = useState<AvatarMode>('light');
-  const [section, setSection] = useState<Section>('practice');
+  // The panel's "Presentation mode" button (or ?mode=presentation) opens the demo, also when Speaking was not the open tab.
+  const [section, setSection] = useState<Section>(presentationSignal > 0 ? 'demo' : 'practice');
+  useEffect(() => {
+    if (presentationSignal > 0) {
+      setSection('demo');
+      onDemoOpen();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [presentationSignal]);
   const avatar = useLiveAvatar(mode);
 
   const modes: { id: AvatarMode; icon: typeof Video; label: string }[] = [
@@ -78,7 +86,7 @@ export default function SpeakingTab(props: SkillProps & { videoAvailable: boolea
             </button>
           ))}
         </div>
-        {section === 'practice' ? <SpeakingPractice avatar={avatar} {...skillProps} /> : <DemoPanel avatar={avatar} {...skillProps} />}
+        {section === 'practice' ? <SpeakingPractice avatar={avatar} {...skillProps} /> : <DemoPanel avatar={avatar} replyLanguages={replyLanguages} {...skillProps} />}
       </div>
     </div>
   );

@@ -59,6 +59,10 @@ export const demoAskSchema = z.object({
   history: z.array(z.object({ role: z.enum(['aia', 'guest']), text: z.string().trim().min(1).max(900) })).max(8).default([]),
   sourceLanguage: sourceLanguageSchema.default('ka'),
   targetLanguage: targetLanguageSchema.default('en'),
+  // One-shot quick switch: answer THIS question in that language, the next one is back in the explanation language.
+  replyLanguage: speechLanguageSchema.optional(),
+  // Light, kind humour in the answers (on by default; a presenter can switch it off).
+  humor: z.boolean().default(true),
 });
 
 export const speechSchema = z.object({

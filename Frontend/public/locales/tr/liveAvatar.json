@@ -33,7 +33,8 @@
     "VIDEO_LIMIT": "Bugünkü video dakikaları bitti. Aia yalnızca sesle devam eder.",
     "TTS_LIMIT": "Bugünkü ses sınırına ulaşıldı. Aia metin modunda devam eder.",
     "ROUNDS_LIMIT": "Bugünkü alıştırma turları bitti. Yarın tekrar gelin.",
-    "COST_CAP": "Bugünkü kullanım bütçesine ulaşıldı. Aia mümkün olduğunda metin modunda devam eder."
+    "COST_CAP": "Bugünkü kullanım bütçesine ulaşıldı. Aia mümkün olduğunda metin modunda devam eder.",
+    "VIDEO_BUSY": "Önceki video oturumu hâlâ kapanıyor. Aia bu kez sesle yanıt veriyor; videoyu bir dakika sonra yeniden deneyin."
   },
   "sleepIdle": "Kaynak tasarrufu için video hareketsizlik nedeniyle duraklatıldı. Aia'yı uyandırmak için bir mesaj gönderin."
 }

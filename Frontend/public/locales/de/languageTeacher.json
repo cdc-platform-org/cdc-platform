@@ -112,7 +112,14 @@
     "suggestCost": "Wie halten Sie die Kosten unter Kontrolle?",
     "example": "Beispiel auf {{language}}",
     "placeholder": "Stellen Sie Aia eine Frage...",
-    "ask": "Fragen"
+    "ask": "Fragen",
+    "answerIn": "Antwort auf",
+    "oneShotHint": "Gilt nur für die nächste Antwort, danach kehrt Aia zu {{language}} zurück.",
+    "humor": "Leichter Humor",
+    "suggestJoke": "Erzählen Sie mir einen leichten Witz über das Sprachenlernen"
+  },
+  "presentation": {
+    "button": "Präsentationsmodus"
   },
   "progress": {
     "title": "Ihr Fortschritt",

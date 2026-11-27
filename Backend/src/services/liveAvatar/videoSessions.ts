@@ -19,9 +19,7 @@ import { prisma } from '../../lib/prisma';
 import { LANGUAGE_TEACHER_LIMITS as L } from '../../config/languageTeacher';
 import { LimitCode, LimitError, costCapMicro, ensureRow, getDailyRow, incrementData, videoLimitSeconds } from './usageLedger';
 import { usageDayKey, videoMicroPerSecond } from './usageCost';
-
-// A Simli token's maxSessionLength starts counting when the browser connects, a little after we mint it.
-const PROVIDER_START_GRACE_SECONDS = 60;
+import { recentSessions, reservedSeconds } from './videoReservations';
 
 /** Below this a session is not worth opening (token + WebRTC set-up alone take longer). */
 export const MIN_VIDEO_SESSION_SECONDS = 20;
@@ -39,18 +37,6 @@ export class VideoSessionNotFoundError extends Error {
     super('Video session not found.');
     this.name = 'VideoSessionNotFoundError';
   }
-}
-
-/**
- * Video seconds a session may still stream that are not counted yet. An open
- * session holds all of its unused token; one the browser ended early holds only
- * what is left of the token's lifetime (after that the provider cuts it off).
- */
-export function reservedSeconds(s: { startedAt: Date; maxSeconds: number; countedSeconds: number; endedAt: Date | null }, now: Date): number {
-  const unused = Math.max(0, s.maxSeconds - s.countedSeconds);
-  if (!s.endedAt) return unused;
-  const lifetimeLeft = Math.ceil((s.startedAt.getTime() + (s.maxSeconds + PROVIDER_START_GRACE_SECONDS) * 1000 - now.getTime()) / 1000);
-  return Math.max(0, Math.min(unused, lifetimeLeft));
 }
 
 export interface StartedVideoSession {
@@ -74,23 +60,25 @@ export async function startVideoSession(userId: string, now: Date = new Date()):
     async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`avatar-video:${userId}`}))`;
 
+      // Sessions first, ledger second: a booking that commits in between then errs toward counting a second twice
+      // (a slightly shorter token), never toward handing out time that was already used.
+      // Every token still inside its provider-side lifetime keeps capacity reserved (videoReservations.ts).
+      const reserved = (await recentSessions(tx, userId, now)).reduce((sum, s) => sum + reservedSeconds(s, now), 0);
       const row = await tx.avatarUsageDaily.findUnique({ where: { userId_day: { userId, day: usageDayKey(now) } } });
-      // Every token still inside its provider-side lifetime (start + maxSeconds) keeps capacity reserved, open or
-      // "ended": an end the browser claims is not proof that Simli stopped streaming a token the browser still holds.
-      const recent = await tx.avatarVideoSession.findMany({
-        where: { userId, startedAt: { gt: new Date(now.getTime() - (L.videoMaxSessionSeconds + PROVIDER_START_GRACE_SECONDS) * 1000) } },
-        select: { startedAt: true, maxSeconds: true, countedSeconds: true, endedAt: true },
-      });
-      const reserved = recent.reduce((sum, s) => sum + reservedSeconds(s, now), 0);
 
-      const byLimit = videoLimitSeconds() - (row?.videoSeconds ?? 0) - reserved;
+      const usedLeft = videoLimitSeconds() - (row?.videoSeconds ?? 0);
       const costLeftNow = costCapMicro() - (row?.totalCostMicroUsd ?? 0);
       if (costLeftNow <= 0) throw new LimitError('COST_CAP');
-      // Reserved seconds are money that may still be spent: subtract them too, or several tabs overshoot the cap.
-      const byCost = Math.floor(costLeftNow / videoMicroPerSecond()) - reserved;
+      const costLeftSeconds = Math.floor(costLeftNow / videoMicroPerSecond());
 
-      const maxSeconds = Math.min(L.videoMaxSessionSeconds, byLimit, byCost);
-      if (maxSeconds < MIN_VIDEO_SESSION_SECONDS) throw new LimitError(byLimit < MIN_VIDEO_SESSION_SECONDS ? 'VIDEO_LIMIT' : 'COST_CAP');
+      // Reserved seconds are time AND money that may still be spent: subtract them from both budgets.
+      const maxSeconds = Math.min(L.videoMaxSessionSeconds, usedLeft - reserved, costLeftSeconds - reserved);
+      if (maxSeconds < MIN_VIDEO_SESSION_SECONDS) {
+        if (usedLeft < MIN_VIDEO_SESSION_SECONDS) throw new LimitError('VIDEO_LIMIT');
+        if (costLeftSeconds < MIN_VIDEO_SESSION_SECONDS) throw new LimitError('COST_CAP');
+        // Minutes remain; only an earlier token's reservation is in the way - temporary, not "used up".
+        throw new LimitError('VIDEO_BUSY');
+      }
 
       const session = await tx.avatarVideoSession.create({ data: { userId, startedAt: now, lastHeartbeatAt: now, maxSeconds } });
       return { sessionId: session.id, maxSeconds };
@@ -132,7 +120,8 @@ async function accrue(session: SessionRow, now: Date, opts: { touch?: boolean; e
   // leave seconds counted on the session but missing from the daily limit. They are booked on the day they were
   // used (a tab that died at 23:59 and is settled tomorrow must not eat tomorrow's budget).
   const delta = target - session.countedSeconds;
-  const usedAt = new Date(Math.min(upToMs, now.getTime()));
+  // A silent session is billed its whole token, but the day it belongs to is the day it was last alive.
+  const usedAt = stale ? session.lastHeartbeatAt : new Date(Math.min(upToMs, now.getTime()));
   const day = usageDayKey(usedAt);
   if (delta > 0) await ensureRow(session.userId, day);
   const swapped = await prisma.$transaction(async (tx) => {

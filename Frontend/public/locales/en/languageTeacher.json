@@ -112,7 +112,14 @@
     "suggestCost": "How do you keep costs under control?",
     "example": "Example in {{language}}",
     "placeholder": "Ask Aia a question...",
-    "ask": "Ask"
+    "ask": "Ask",
+    "answerIn": "Answer in",
+    "oneShotHint": "Applies to the next answer only, then Aia returns to {{language}}.",
+    "humor": "Light humor",
+    "suggestJoke": "Tell me a light joke about learning languages"
+  },
+  "presentation": {
+    "button": "Presentation mode"
   },
   "progress": {
     "title": "Your progress",

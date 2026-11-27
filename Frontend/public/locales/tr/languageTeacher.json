@@ -112,7 +112,14 @@
     "suggestCost": "Maliyetleri nasıl kontrol altında tutuyorsunuz?",
     "example": "{{language}} dilinde örnek",
     "placeholder": "Aia'ya bir soru sorun...",
-    "ask": "Sor"
+    "ask": "Sor",
+    "answerIn": "Yanıt dili",
+    "oneShotHint": "Yalnızca bir sonraki yanıt için geçerlidir; sonra Aia {{language}} diline döner.",
+    "humor": "Hafif mizah",
+    "suggestJoke": "Bana dil öğrenmeyle ilgili hafif bir fıkra anlatın"
+  },
+  "presentation": {
+    "button": "Sunum modu"
   },
   "progress": {
     "title": "İlerlemeniz",

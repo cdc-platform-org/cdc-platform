@@ -38,7 +38,7 @@ export const LANGUAGE_TEACHER_LIMITS: LanguageTeacherLimits = {
   dailyPracticeRounds: 40,
   maxDailyCostUsdPerUser: 1.5,
   videoIdleSeconds: 75,
-  videoMaxSessionSeconds: 300,
+  videoMaxSessionSeconds: 180,
   videoHeartbeatSeconds: 15,
   sttMaxClipSeconds: 30,
   maxSpeechCharsPerRequest: 1500,

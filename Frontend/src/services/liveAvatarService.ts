@@ -15,7 +15,7 @@ import { getAuthToken } from '../utils/authStorage';
 export type AvatarLang = string;
 export type AvatarSpeed = 'normal' | 'slow';
 
-export type LimitCode = 'VIDEO_LIMIT' | 'TTS_LIMIT' | 'ROUNDS_LIMIT' | 'COST_CAP';
+export type LimitCode = 'VIDEO_LIMIT' | 'VIDEO_BUSY' | 'TTS_LIMIT' | 'ROUNDS_LIMIT' | 'COST_CAP';
 export type VideoEndReason = 'idle' | 'tab_change' | 'user' | 'limit' | 'error' | 'stale';
 
 export interface UsageSnapshot {

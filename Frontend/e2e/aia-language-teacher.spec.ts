@@ -85,8 +85,16 @@ async function mockApi(page: Page, opts: { limitOnSpeech?: boolean } = {}): Prom
     if (path === '/aia-teacher/demo/ask') {
       const body = request.postDataJSON() as Record<string, unknown>;
       calls.demoAsk.push(body);
+      // Like the real API: an explicit reply language wins for this answer and brings a short line back in Georgian.
+      const replyLanguage = body.replyLanguage as string | undefined;
       return json(200, {
-        data: { answer: 'ჩინურად „გამარჯობა“ ასე ითქმის.', example: { text: '你好', romanization: 'nǐ hǎo', explanation: 'ესალმებიან ერთმანეთს.' }, wantsToClose: String(body.question).includes('thanks') },
+        data: {
+          answer: replyLanguage ? `ANSWER-${replyLanguage}: Guten Tag!` : 'ჩინურად „გამარჯობა“ ასე ითქმის.',
+          answerLanguage: replyLanguage ?? 'ka',
+          returnLine: replyLanguage ? 'RETURN-ka: ახლა ისევ ქართულად.' : null,
+          example: { text: '你好', romanization: 'nǐ hǎo', explanation: 'ესალმებიან ერთმანეთს.' },
+          wantsToClose: String(body.question).includes('thanks'),
+        },
         usage: USAGE,
       });
     }
@@ -221,6 +229,66 @@ test.describe('Aia language teacher', () => {
     await expect(page.getByText('INTRO-ka: გამარჯობა! მე ვარ აია.')).toBeVisible();
     await expect(page.getByText('CLOSING-ka: ძვირფასო ჟიურის წევრებო, მადლობა.')).toBeVisible();
     expect(calls.demoAsk).toHaveLength(1);
+  });
+
+  test('quick language switch: one answer in the chosen language and voice, a line back in Georgian, then Georgian again', async ({ page }) => {
+    const calls = await mockApi(page);
+    await open(page, 'ka');
+    await page.getByRole('button', { name: 'პრეზენტაციის დემო' }).click();
+    await page.getByRole('button', { name: 'აიას გაცნობა' }).click();
+    await expect.poll(() => calls.speech.length).toBe(1); // the Georgian introduction
+
+    const switcher = page.getByRole('group', { name: 'პასუხი ენაზე' });
+    await switcher.getByRole('button').nth(1).click(); // en de zh tr fr -> German
+    await expect(switcher.getByRole('button').nth(1)).toHaveAttribute('aria-pressed', 'true');
+    await page.getByPlaceholder('დაუსვით აიას კითხვა...').fill('რა ოთხ უნარს ასწავლი?');
+    await page.getByRole('button', { name: 'კითხვა' }).click();
+
+    await expect(page.getByText('ANSWER-de: Guten Tag!')).toBeVisible();
+    await expect(page.getByText('RETURN-ka: ახლა ისევ ქართულად.')).toBeVisible();
+    expect(calls.demoAsk[0]).toMatchObject({ replyLanguage: 'de' });
+    // intro (ka), answer (de), example (target en), its explanation (ka), the line back (ka)
+    await expect.poll(() => calls.speech.map((s) => s.lang)).toEqual(['ka', 'de', 'en', 'ka', 'ka']);
+
+    // The switch is spent: the next question carries no reply language and the chip is off again.
+    await expect(switcher.getByRole('button').nth(1)).toHaveAttribute('aria-pressed', 'false');
+    await page.getByPlaceholder('დაუსვით აიას კითხვა...').fill('და ხარჯები?');
+    await page.getByRole('button', { name: 'კითხვა' }).click();
+    await expect.poll(() => calls.demoAsk.length).toBe(2);
+    expect(calls.demoAsk[1].replyLanguage).toBeUndefined();
+  });
+
+  test('light humour is on by default, can be switched off, and a joke is one tap away', async ({ page }) => {
+    const calls = await mockApi(page);
+    await open(page, 'ka');
+    await page.getByRole('button', { name: 'პრეზენტაციის დემო' }).click();
+    const humor = page.getByRole('checkbox', { name: 'მსუბუქი იუმორი' });
+    await expect(humor).toBeChecked();
+
+    await page.getByRole('button', { name: 'მითხარით მსუბუქი ხუმრობა ენების სწავლაზე' }).click();
+    await expect.poll(() => calls.demoAsk.length).toBe(1);
+    expect(calls.demoAsk[0]).toMatchObject({ humor: true, question: 'მითხარით მსუბუქი ხუმრობა ენების სწავლაზე' });
+
+    await humor.uncheck();
+    await page.getByPlaceholder('დაუსვით აიას კითხვა...').fill('როგორ აკონტროლებთ ხარჯებს?');
+    await page.getByRole('button', { name: 'კითხვა' }).click();
+    await expect.poll(() => calls.demoAsk.length).toBe(2);
+    expect(calls.demoAsk[1]).toMatchObject({ humor: false });
+  });
+
+  test('Presentation mode opens the Georgian demo from any tab, and the deep link does the same', async ({ page }) => {
+    await mockApi(page);
+    await open(page, 'en');
+    await page.getByRole('tab', { name: 'Listening' }).click();
+    await page.getByRole('button', { name: 'Presentation mode' }).click();
+    await expect(page.getByRole('tab', { name: 'Speaking' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('button', { name: 'Presentation demo' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'Aia introduces herself' })).toBeVisible();
+    // The presentation language is Georgian unless the presenter picked one themselves.
+    await expect(page.getByLabel('Aia explains in')).toHaveValue('ka');
+
+    await page.goto('/en/dashboard/language-teacher?mode=presentation');
+    await expect(page.getByRole('button', { name: 'Aia introduces herself' })).toBeVisible({ timeout: 20000 });
   });
 
   test('video is off by default; when the daily video minutes are gone Aia continues with voice only and says so', async ({ page }) => {

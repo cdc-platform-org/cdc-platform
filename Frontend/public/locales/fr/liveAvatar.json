@@ -33,7 +33,8 @@
     "VIDEO_LIMIT": "Les minutes de vidéo du jour sont épuisées. Aia continue avec la voix seule.",
     "TTS_LIMIT": "La limite de voix du jour est atteinte. Aia continue en mode texte.",
     "ROUNDS_LIMIT": "Les tours d'entraînement du jour sont épuisés. Revenez demain.",
-    "COST_CAP": "Le budget d'utilisation du jour est atteint. Aia continue en mode texte lorsque c'est possible."
+    "COST_CAP": "Le budget d'utilisation du jour est atteint. Aia continue en mode texte lorsque c'est possible.",
+    "VIDEO_BUSY": "La session vidéo précédente se ferme encore. Aia répond cette fois avec la voix seule ; réessayez la vidéo dans une minute."
   },
   "sleepIdle": "La vidéo a été mise en pause après une période d'inactivité pour économiser des ressources. Envoyez un message pour réveiller Aia."
 }

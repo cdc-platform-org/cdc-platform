@@ -16,7 +16,7 @@ import { LANGUAGE_TEACHER_LIMITS } from '../../config/languageTeacher';
 import { AzureSpeechError, synthesizeSpeech } from '../../services/ai/azureSpeechService';
 import { recognizeShortAudio } from '../../services/ai/azureSttService';
 import { createAvatarSession } from '../../services/liveAvatar/simliSession';
-import { getDailyRow, getUsageSnapshot } from '../../services/liveAvatar/usageLedger';
+import { getDailyRow, getUsageSnapshot, recordUsage } from '../../services/liveAvatar/usageLedger';
 import { usageDayKey } from '../../services/liveAvatar/usageCost';
 import { endVideoSession, heartbeatVideoSession, settleStaleSessions, startVideoSession } from '../../services/liveAvatar/videoSessions';
 
@@ -305,7 +305,8 @@ describe('video metering (server clock)', () => {
     LANGUAGE_TEACHER_LIMITS.dailyVideoMinutes = 1;
     const user = await admin();
     await startVideoSession(user.id, at(0));
-    await expect(startVideoSession(user.id, at(5))).rejects.toMatchObject({ code: 'VIDEO_LIMIT' });
+    // Minutes remain, but the first token still holds them: temporary (BUSY), not "used up".
+    await expect(startVideoSession(user.id, at(5))).rejects.toMatchObject({ code: 'VIDEO_BUSY', suggest: 'light' });
     // Simultaneous starts: exactly one wins.
     const other = await admin();
     const results = await Promise.allSettled([startVideoSession(other.id, at(0)), startVideoSession(other.id, at(0))]);
@@ -317,7 +318,7 @@ describe('video metering (server clock)', () => {
     const user = await admin();
     const { sessionId } = await startVideoSession(user.id, at(0)); // token: 120 s
     await endVideoSession(user.id, sessionId, 'user', at(5)); // "I am done" after 5 s - the browser may still hold the token
-    await expect(startVideoSession(user.id, at(6))).rejects.toMatchObject({ code: 'VIDEO_LIMIT', suggest: 'light' });
+    await expect(startVideoSession(user.id, at(6))).rejects.toMatchObject({ code: 'VIDEO_BUSY', suggest: 'light' });
     // After the token's lifetime the provider cannot stream any more: what was really used (5 s) is all that counted.
     const later = await startVideoSession(user.id, at(200));
     expect(later.maxSeconds).toBe(115);
@@ -359,7 +360,7 @@ describe('video metering: races and reservations', () => {
     const user = await admin();
     const first = await startVideoSession(user.id, at(0));
     expect(first.maxSeconds).toBe(120);
-    await expect(startVideoSession(user.id, at(5))).rejects.toMatchObject({ code: 'COST_CAP' });
+    await expect(startVideoSession(user.id, at(5))).rejects.toMatchObject({ code: 'VIDEO_BUSY' }); // the promised 120 s already use up the cap
   });
 
   it('books seconds on the day they were used, even if the dead session is only settled the next day', async () => {
@@ -371,10 +372,31 @@ describe('video metering: races and reservations', () => {
     expect((await getDailyRow(user.id, at(1)))?.videoSeconds ?? 0).toBe(0);
   });
 
+  it('books a dead session on the day it was last alive, also across the Tbilisi midnight', async () => {
+    const user = await admin();
+    const beforeMidnight = new Date(NOON.getTime() + (11 * 60 + 58) * 60 * 1000); // 23:58 Tbilisi (19:58Z)
+    const { maxSeconds } = await startVideoSession(user.id, beforeMidnight);
+    await heartbeatVideoSession(user.id, (await prisma.avatarVideoSession.findFirstOrThrow({ where: { userId: user.id } })).id, new Date(beforeMidnight.getTime() + 15_000));
+    await settleStaleSessions(user.id, new Date(NOON.getTime() + 24 * 3600 * 1000 + 3600_000)); // next day, 13:00
+    expect((await getDailyRow(user.id, beforeMidnight))?.videoSeconds).toBe(maxSeconds);
+    expect((await getDailyRow(user.id, new Date(NOON.getTime() + 24 * 3600 * 1000)))?.videoSeconds ?? 0).toBe(0);
+  });
+
+  it('a video token the user holds counts against the cost cap of the OTHER paid calls too', async () => {
+    LANGUAGE_TEACHER_LIMITS.maxDailyCostUsdPerUser = 0.2;
+    const user = await admin();
+    await startVideoSession(user.id); // promises 180 s = $0.15 of the $0.20
+    await recordUsage(user.id, { llmPromptTokens: 400_000 }); // $0.06 booked: fine alone, over the cap together with the promise
+    const res = await call(user, 'POST', '/api/live-avatar/speech', { text: 'Hello', lang: 'en' });
+    expect(res.status).toBe(429);
+    expect(await res.json()).toMatchObject({ code: 'COST_CAP' });
+    expect(tts).not.toHaveBeenCalled();
+  });
+
   it('a burst of simultaneous starts never starves the connection pool (each start holds one connection)', async () => {
-    const users = await Promise.all(Array.from({ length: 12 }, () => admin()));
+    const users = await Promise.all(Array.from({ length: 48 }, () => admin()));
     const results = await Promise.allSettled(users.map((u) => startVideoSession(u.id, at(0))));
-    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(12);
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(48);
   });
 });
 

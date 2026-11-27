@@ -443,6 +443,62 @@ ${planted}
 </learner_input>`);
   });
 
+  it('quick language switch: an explicit reply language is used for THIS answer only, then the default returns', async () => {
+    const prompts: string[] = [];
+    mockModel((p) => {
+      prompts.push(p);
+      return { answer: 'Guten Tag! Ich erkläre es Ihnen gern.', answerLanguage: 'ka', returnLine: 'ახლა ისევ ქართულად გაგრძელებთ.', example: null, wantsToClose: false };
+    });
+    const user = await admin();
+    const first = (await (await ask(user, { question: 'tell me about the four skills', replyLanguage: 'de' })).json()) as { data: { answerLanguage: string; returnLine: string | null } };
+    // The server decides the voice: the explicit request wins over whatever the model declared.
+    expect(first.data).toMatchObject({ answerLanguage: 'de', returnLine: 'ახლა ისევ ქართულად გაგრძელებთ.' });
+    expect(prompts[0]).toContain('chose the answer language for THIS turn: German');
+    expect(prompts[0]).toContain('"answerLanguage" to "de"');
+
+    // The next question carries no replyLanguage: back in Georgian, no return line needed.
+    mockModel((p) => {
+      prompts.push(p);
+      return { answer: 'კითხვას ქართულად ვპასუხობ.', answerLanguage: 'ka', returnLine: 'should be dropped', example: null, wantsToClose: false };
+    });
+    const second = (await (await ask(user, { question: 'and the costs?' })).json()) as { data: { answerLanguage: string; returnLine: string | null } };
+    expect(second.data).toMatchObject({ answerLanguage: 'ka', returnLine: null });
+    expect(prompts[1]).toContain('default answer language is Georgian');
+    expect(prompts[1]).not.toContain('chose the answer language');
+  });
+
+  it('a language asked for in words is honoured; a code outside the registry cannot pick a voice', async () => {
+    const user = await admin();
+    mockModel(() => ({ answer: 'Of course - in English.', answerLanguage: 'EN', returnLine: 'ახლა ისევ ქართულად.', example: null, wantsToClose: false }));
+    const spoken = (await (await ask(user, { question: 'please answer in English' })).json()) as { data: { answerLanguage: string; returnLine: string | null } };
+    expect(spoken.data).toMatchObject({ answerLanguage: 'en', returnLine: 'ახლა ისევ ქართულად.' });
+
+    mockModel(() => ({ answer: 'x', answerLanguage: 'klingon', returnLine: 'whatever', example: null, wantsToClose: false }));
+    const bogus = (await (await ask(user, { question: 'speak klingon' })).json()) as { data: { answerLanguage: string; returnLine: string | null } };
+    expect(bogus.data).toMatchObject({ answerLanguage: 'ka', returnLine: null });
+
+    expect((await ask(user, { question: 'hi', replyLanguage: 'klingon' })).status).toBe(400);
+    expect((await ask(user, { question: 'hi', humor: 'yes' })).status).toBe(400);
+  });
+
+  it('light humour is on by default with strict limits, and can be switched off', async () => {
+    const prompts: string[] = [];
+    mockModel((p) => {
+      prompts.push(p);
+      return DEMO_REPLY;
+    });
+    const user = await admin();
+    await ask(user, { question: 'why are German articles so hard?' });
+    await ask(user, { question: 'and now seriously, the costs?', humor: false });
+    expect(prompts[0]).toContain('ONE short, kind, intelligent joke');
+    expect(prompts[0]).toMatch(/articles, tones, pronunciation/);
+    expect(prompts[0]).toMatch(/AI that never gets tired/);
+    expect(prompts[0]).toMatch(/No slang, nothing awkward, nothing about people, groups, politics, religion or appearance/);
+    expect(prompts[0]).toMatch(/no joke when the question is about costs, limits, errors/);
+    expect(prompts[1]).toContain('Humour: none');
+    expect(prompts[1]).not.toContain('intelligent joke');
+  });
+
   it('passes wantsToClose through so the UI can play the closing thanks', async () => {
     mockModel(() => ({ answer: 'მადლობა თქვენც!', example: null, wantsToClose: true }));
     const user = await admin();

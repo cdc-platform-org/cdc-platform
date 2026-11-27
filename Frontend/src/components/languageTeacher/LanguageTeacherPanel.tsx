@@ -8,8 +8,9 @@
 // answer from any tab lands here as a notice.
 // ============================================================
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/router';
 import { useTranslation } from 'next-i18next';
-import { BookOpen, Headphones, Mic, PenLine, X } from 'lucide-react';
+import { BookOpen, Headphones, Mic, PenLine, Sparkles, X } from 'lucide-react';
 import { SkillId, TeacherConfig, getTeacherConfig, getTeacherUsage } from '../../services/aiaTeacherService';
 import { LimitInfo, UsageSnapshot } from '../../services/liveAvatarService';
 import ListeningTab from './ListeningTab';
@@ -18,6 +19,7 @@ import ReadingTab from './ReadingTab';
 import SpeakingTab from './SpeakingTab';
 import UsageBar from './UsageBar';
 import WritingTab from './WritingTab';
+import { toolPrimaryButton } from '../tools/ToolShell';
 import { SkillProps, languageName } from './types';
 
 const SKILL_ICONS: Record<SkillId, typeof Mic> = { speaking: Mic, listening: Headphones, reading: BookOpen, writing: PenLine };
@@ -25,6 +27,7 @@ const selectClass = 'rounded-xl border border-cdc-border bg-cdc-surface px-3 py-
 
 export default function LanguageTeacherPanel() {
   const { t, i18n } = useTranslation(['languageTeacher', 'liveAvatar']);
+  const router = useRouter();
   const [config, setConfig] = useState<TeacherConfig | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [usage, setUsage] = useState<UsageSnapshot | null>(null);
@@ -34,6 +37,8 @@ export default function LanguageTeacherPanel() {
   const [skill, setSkill] = useState<SkillId>('speaking');
   const [limitNotice, setLimitNotice] = useState<LimitInfo | null>(null);
   const [progressKey, setProgressKey] = useState(0);
+  // Bumped by "Presentation mode" (button or ?mode=presentation): opens Speaking -> demo, ready for the intro button.
+  const [presentationSignal, setPresentationSignal] = useState(0);
   // The demo starts in Georgian unless the learner already picked an explanation language themselves.
   const sourceChosen = useRef(false);
 
@@ -51,6 +56,20 @@ export default function LanguageTeacherPanel() {
     // Runs once: the language lists are static for the session.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const openPresentation = useCallback(() => {
+    setSkill('speaking');
+    setLimitNotice(null);
+    setPresentationSignal((n) => n + 1);
+  }, []);
+  // Deep link for a presentation: /dashboard/language-teacher?mode=presentation
+  const deepLinked = useRef(false);
+  useEffect(() => {
+    if (config && router.isReady && router.query.mode === 'presentation' && !deepLinked.current) {
+      deepLinked.current = true;
+      openPresentation();
+    }
+  }, [config, router.isReady, router.query.mode, openPresentation]);
 
   const refreshUsage = useCallback(() => {
     getTeacherUsage().then(setUsage).catch(() => undefined);
@@ -82,6 +101,13 @@ export default function LanguageTeacherPanel() {
   return (
     <div className="flex flex-col gap-5">
       {!config.aiAvailable && <p className="text-sm text-amber-700" role="alert">{t('errors.notConfigured')}</p>}
+
+      <div className="flex justify-end">
+        <button type="button" onClick={openPresentation} className={toolPrimaryButton}>
+          <Sparkles className="h-4 w-4" aria-hidden="true" />
+          {t('presentation.button')}
+        </button>
+      </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="flex flex-col gap-1.5 text-sm font-semibold text-cdc-ink">
@@ -160,6 +186,8 @@ export default function LanguageTeacherPanel() {
             key={`speaking-${target}`}
             {...skillProps}
             videoAvailable={config.videoAvailable}
+            replyLanguages={config.targetLanguages.map((l) => l.code)}
+            presentationSignal={presentationSignal}
             onDemoOpen={() => {
               if (!sourceChosen.current && source !== 'ka') setSource('ka');
             }}
