@@ -8,6 +8,7 @@ import ToolErrorBoundary from '../../../src/components/common/ToolErrorBoundary'
 import SEOHead from '../../../src/components/seo/SEOHead';
 import ToolShell, { ToolPageHeader, toolPrimaryButton, toolSecondaryButton } from '../../../src/components/tools/ToolShell';
 import LiveAvatar from '../../../src/components/liveAvatar/LiveAvatar';
+import AvatarNotices from '../../../src/components/liveAvatar/AvatarNotices';
 import { AvatarMode, useLiveAvatar } from '../../../src/components/liveAvatar/useLiveAvatar';
 import { useAuth } from '../../../src/context/AuthContext';
 import { AvatarLang } from '../../../src/services/liveAvatarService';
@@ -79,8 +80,7 @@ function AvatarTestContent() {
             ))}
           </fieldset>
 
-          {avatar.error === 'video' && <p className="text-sm text-amber-600" role="alert">{t('errorVideo')}</p>}
-          {avatar.error === 'speech' && <p className="text-sm text-red-600" role="alert">{t('errorSpeech')}</p>}
+          <AvatarNotices error={avatar.error} limit={avatar.limit} sleepReason={avatar.status === 'sleeping' ? avatar.sleepReason : null} />
 
           <label className="flex flex-col gap-1.5 text-sm font-semibold text-cdc-ink">
             {t('languageLabel')}

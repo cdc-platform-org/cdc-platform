@@ -1,0 +1,132 @@
+{
+  "pageTitle": "Aia — professeure de langues",
+  "pageSubtitle": "Apprenez une langue en quatre compétences : Aia explique dans votre langue et enseigne la nouvelle avec ses particularités.",
+  "adminOnly": "Cette page est réservée aux administrateurs pendant le test fermé.",
+  "sourceLabel": "Aia explique en",
+  "targetLabel": "Je veux apprendre",
+  "levelLabel": "Niveau",
+  "skillsLabel": "Compétences",
+  "close": "Fermer",
+  "preparing": "Aia prépare...",
+  "checking": "Vérification...",
+  "check": "Vérifier les réponses",
+  "correct": "Correct",
+  "incorrect": "Incorrect",
+  "score": "Résultat : {{score}} %",
+  "skills": {
+    "speaking": "Expression orale",
+    "listening": "Compréhension orale",
+    "reading": "Lecture",
+    "writing": "Écriture"
+  },
+  "usage": {
+    "title": "Utilisation du jour",
+    "video": "Vidéo en direct",
+    "voice": "Voix",
+    "rounds": "Tours d'entraînement",
+    "cost": "Coût du jour",
+    "minutes": "{{used}} / {{limit}} min",
+    "chars": "{{used}} / {{limit}} caractères",
+    "breakdown": "Texte IA {{llm}} · Voix {{speech}} · Vidéo {{video}}"
+  },
+  "errors": {
+    "generic": "Une erreur est survenue. Veuillez réessayer.",
+    "incomplete": "Veuillez d'abord répondre à toutes les questions.",
+    "notConfigured": "La professeure IA n'est pas encore configurée."
+  },
+  "listening": {
+    "intro": "Écoutez un court dialogue puis répondez aux questions. Vous pouvez le lire lentement.",
+    "start": "Commencer l'exercice d'écoute",
+    "play": "Lire",
+    "playSlow": "Lire lentement",
+    "showText": "Afficher le texte",
+    "audioFailed": "La voix n'a pas pu être générée. Lisez le texte.",
+    "another": "Autre exercice"
+  },
+  "reading": {
+    "intro": "Lisez un court texte adapté, apprenez les mots clés et répondez aux questions.",
+    "start": "Commencer l'exercice de lecture",
+    "vocabulary": "Vocabulaire",
+    "context": "Contexte",
+    "another": "Autre texte"
+  },
+  "writing": {
+    "intro": "Écrivez un court texte dans la langue apprise et recevez un retour structuré.",
+    "start": "Recevoir une consigne d'écriture",
+    "hints": "Indices",
+    "yourAnswer": "Votre réponse en {{language}}",
+    "words": "{{count}} mots (au moins {{min}})",
+    "submit": "Recevoir le retour",
+    "feedback": "Retour",
+    "corrected": "Texte corrigé",
+    "grammar": "Grammaire",
+    "style": "Style plus naturel",
+    "strengths": "Points forts",
+    "mistakes": "Erreurs",
+    "another": "Autre consigne"
+  },
+  "speaking": {
+    "intro": "Discutez en direct avec Aia. Elle corrige vos phrases et explique dans votre langue quand vous ne comprenez pas.",
+    "start": "Commencer la conversation",
+    "better": "Mieux",
+    "pronunciationTip": "Conseil de prononciation",
+    "placeholder": "Écrivez votre réponse...",
+    "send": "Envoyer",
+    "didntUnderstand": "Je n'ai pas compris",
+    "replay": "Répéter",
+    "replaySlow": "Répéter lentement",
+    "finish": "Terminer et voir le résultat",
+    "result": "Résultat de la conversation",
+    "noMistakes": "Aucune correction nécessaire. Bravo !",
+    "another": "Nouvelle conversation",
+    "avatarPlaceholder": "Aia apparaît ici quand vous activez la vidéo.",
+    "sections": "Mode conversation",
+    "section": {
+      "practice": "Entraînement",
+      "demo": "Démo de présentation"
+    }
+  },
+  "mode": {
+    "label": "Mode d'Aia",
+    "video": "Vidéo en direct",
+    "light": "Voix seule",
+    "text": "Texte seul",
+    "videoHint": "La vidéo ne fonctionne que dans Expression orale et s'arrête d'elle-même en cas d'inactivité ou quand vous quittez cet onglet."
+  },
+  "mic": {
+    "speak": "Parler",
+    "stop": "Arrêter",
+    "recognising": "Reconnaissance...",
+    "denied": "Le microphone n'est pas disponible. Autorisez l'accès dans le navigateur.",
+    "noSpeech": "Rien n'a été reconnu. Veuillez réessayer.",
+    "failed": "La reconnaissance a échoué. Veuillez réessayer."
+  },
+  "demo": {
+    "intro": "Aia se présente, répond aux questions dans votre langue, montre de courts exemples dans la langue apprise et remercie les invités à la fin.",
+    "introduce": "Aia se présente",
+    "thank": "Remercier le jury",
+    "newDemo": "Nouvelle démo",
+    "suggestions": "Questions suggérées",
+    "suggestWho": "Qui êtes-vous et que faites-vous ?",
+    "suggestExample": "Montrez-moi un court exemple en {{language}}",
+    "suggestCost": "Comment maîtrisez-vous les coûts ?",
+    "example": "Exemple en {{language}}",
+    "placeholder": "Posez une question à Aia...",
+    "ask": "Demander",
+    "answerIn": "Répondre en",
+    "oneShotHint": "Valable pour la prochaine réponse seulement, puis Aia revient à {{language}}.",
+    "humor": "Humour léger",
+    "suggestJoke": "Racontez-moi une blague légère sur l'apprentissage des langues"
+  },
+  "presentation": {
+    "button": "Mode présentation"
+  },
+  "progress": {
+    "title": "Votre progression",
+    "empty": "Aucun exercice terminé pour cette paire de langues.",
+    "attempts": "{{count}} essais",
+    "average": "moyenne {{score}} %",
+    "best": "meilleur {{score}} %",
+    "recentMistakes": "Dernières erreurs"
+  }
+}

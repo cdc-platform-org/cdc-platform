@@ -86,6 +86,7 @@ import aiRoutes from './routes/ai';
 import agentsRoutes from './routes/agents';
 import ttsRoutes from './routes/tts';
 import liveAvatarRoutes from './routes/liveAvatar';
+import aiaTeacherRoutes from './routes/aiaTeacher';
 import mediaStudioRoutes from './routes/mediaStudio';
 import { requireToolVisible } from './middleware/toolVisibility';
 import chatApiRoutes from './routes/chatApi';
@@ -372,6 +373,9 @@ app.use('/api/ai', aiRoutes);
 app.use('/api/tts', ttsRoutes);
 // Simli live video avatar (closed test, admin tier) — see routes/liveAvatar.ts.
 app.use('/api/live-avatar', liveAvatarRoutes);
+// Aia 4-skill language teacher (same closed-test gate as /api/live-avatar) — see routes/aiaTeacher.ts.
+// (/api/language-teacher below is the older public Smart Reader — a different feature.)
+app.use('/api/aia-teacher', aiaTeacherRoutes);
 app.use('/api/media-studio', requireToolVisible('media-studio'), mediaStudioRoutes);
 // CDC Business AI — /api/agents is the authenticated dashboard-facing CRUD
 // (config, knowledge base, analytics); /api/v1/chat is the public,

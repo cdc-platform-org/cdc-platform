@@ -23,9 +23,18 @@
     "live": "Canlı",
     "speaking": "Danışır",
     "sleeping": "Hərəkətsizliyə görə dayandırıldı",
-    "light": "Yüngül rejim"
+    "light": "Yüngül rejim",
+    "text": "Yalnız mətn"
   },
   "tutorEnable": "Canlı avatarı aç (Aia)",
   "tutorDisable": "Canlı avatarı bağla",
-  "replay": "Təkrar et"
+  "replay": "Təkrar et",
+  "limit": {
+    "VIDEO_LIMIT": "Bugünkü video dəqiqələri bitdi. Aia yalnız səslə davam edəcək.",
+    "TTS_LIMIT": "Bugünkü səs limitinə çatıldı. Aia mətn rejimində davam edəcək.",
+    "ROUNDS_LIMIT": "Bugünkü məşq raundları bitdi. Sabah qayıdın.",
+    "COST_CAP": "Bugünkü istifadə büdcəsinə çatıldı. Aia mümkün olduqda mətn rejimində davam edəcək.",
+    "VIDEO_BUSY": "Əvvəlki video sessiyası hələ bağlanır. Aia bu dəfə səslə cavab verir; videonu bir dəqiqə sonra yenidən yoxlayın."
+  },
+  "sleepIdle": "Resurslara qənaət üçün video hərəkətsizlik səbəbindən dayandırıldı. Aia-nı oyatmaq üçün mesaj göndərin."
 }

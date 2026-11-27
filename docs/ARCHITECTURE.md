@@ -134,6 +134,7 @@ Money is always stored as `Int` minor units (tetri / cents), never `Float`.
 | AI Course Mentor | `courseMentor.ts` | `courseMentorAgent/` (ingestion, retrieval, curriculumPlanner) | `dashboard/tools/course-mentor/**` |
 | Iako assistant | `iako.ts`, `adminIako.ts` | `iakoAssistantService`, `iakoKnowledgeService` | `src/components/iako/` |
 | English tutor | `englishTutor.ts`, `adminEnglishTutor.ts` | `englishTutorService`, `englishTutor*Service` | `dashboard/english-tutor/` |
+| Aia language teacher (4 skills, live avatar, per-user daily cost/limits) | `aiaTeacher.ts` (`/api/aia-teacher`), `liveAvatar.ts` (`/api/live-avatar`: session, speech, stt) | `services/languageTeacher/` (attempts, exercises, demo), `services/liveAvatar/` (usage ledger, video metering), config in `config/languageTeacher/` (languages, limits, pricing, demo scripts) | `dashboard/language-teacher`, `src/components/languageTeacher/`, `src/components/liveAvatar/` |
 | Messages & chat moderation | `messages.ts`, `chatRequests.ts`, `adminChatModeration.ts` | `chatConsentService`, `contentModerationService` | `pages/messages/` |
 | Blog, CMS, site content | `blog.ts`, `adminBlog.ts`, `adminCms.ts`, `siteContent.ts` | `blogAgentService`, `blogSlugService` | `pages/blog/**`, `pages/admin/blog.tsx` |
 | Forum / community | `forum.ts`, `adminForum.ts` | — | `pages/forum/**`, `community.tsx` |

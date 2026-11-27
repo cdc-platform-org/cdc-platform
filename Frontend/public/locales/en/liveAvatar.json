@@ -23,9 +23,18 @@
     "live": "Live",
     "speaking": "Speaking",
     "sleeping": "Paused after inactivity",
-    "light": "Light mode"
+    "light": "Light mode",
+    "text": "Text only"
   },
   "tutorEnable": "Turn on live avatar (Aia)",
   "tutorDisable": "Turn off live avatar",
-  "replay": "Replay"
+  "replay": "Replay",
+  "limit": {
+    "VIDEO_LIMIT": "Today's live-video minutes are used up. Aia continues with voice only.",
+    "TTS_LIMIT": "Today's voice limit is reached. Aia continues in text mode.",
+    "ROUNDS_LIMIT": "Today's practice rounds are used up. Come back tomorrow.",
+    "COST_CAP": "Today's usage budget is reached. Aia continues in text mode where possible.",
+    "VIDEO_BUSY": "The previous video session is still closing. Aia answers with voice this time; try video again in a minute."
+  },
+  "sleepIdle": "The video paused after a period of inactivity to save resources. Send a message to wake Aia up."
 }

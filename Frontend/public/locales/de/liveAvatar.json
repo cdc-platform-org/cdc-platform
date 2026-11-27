@@ -23,9 +23,18 @@
     "live": "Live",
     "speaking": "Spricht",
     "sleeping": "Wegen Inaktivität pausiert",
-    "light": "Leichter Modus"
+    "light": "Leichter Modus",
+    "text": "Nur Text"
   },
   "tutorEnable": "Live-Avatar einschalten (Aia)",
   "tutorDisable": "Live-Avatar ausschalten",
-  "replay": "Wiederholen"
+  "replay": "Wiederholen",
+  "limit": {
+    "VIDEO_LIMIT": "Die heutigen Video-Minuten sind aufgebraucht. Aia macht nur mit Stimme weiter.",
+    "TTS_LIMIT": "Das heutige Stimmlimit ist erreicht. Aia macht im Textmodus weiter.",
+    "ROUNDS_LIMIT": "Die heutigen Übungsrunden sind aufgebraucht. Kommen Sie morgen wieder.",
+    "COST_CAP": "Das heutige Nutzungsbudget ist erreicht. Aia macht, wo möglich, im Textmodus weiter.",
+    "VIDEO_BUSY": "Die vorherige Video-Sitzung wird noch beendet. Aia antwortet diesmal mit Stimme; versuchen Sie das Video in einer Minute erneut."
+  },
+  "sleepIdle": "Das Video wurde wegen Inaktivität pausiert, um Ressourcen zu sparen. Senden Sie eine Nachricht, um Aia aufzuwecken."
 }

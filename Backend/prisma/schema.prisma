@@ -846,6 +846,9 @@ model User {
   tutorLessons                  TutorLesson[]
   tutorProgress                 UserTutorProgress[]
   tutorLessonGenerations        TutorLessonGeneration[]
+  avatarUsageDaily              AvatarUsageDaily[]
+  avatarVideoSessions           AvatarVideoSession[]
+  languageSkillAttempts         LanguageSkillAttempt[]
   tutorResumeState              UserTutorResumeState?
   tutorContentFlagsRaised       TutorContentFlag[]             @relation("TutorContentFlagsRaised")
   tutorContentFlagsReviewed     TutorContentFlag[]             @relation("TutorContentFlagsReviewed")
@@ -7295,4 +7298,113 @@ model AdminCopilotAction {
   @@index([adminId, createdAt])
   @@index([status, expiresAt])
   @@map("admin_copilot_actions")
+}
+
+// ============================================================
+// Aia language teacher + live-avatar cost accounting (services/liveAvatar/,
+// services/languageTeacher/). Money is stored as Int MICRO-USD (1e-6 USD):
+// the provider prices are fractions of a cent per token/char/second, so
+// whole cents would round every call to zero. Convert with
+// config/languageTeacher/pricing.ts only.
+// ============================================================
+
+// One row per user per calendar day (Asia/Tbilisi, see usageCost.usageDayKey)
+// holding the three cost components SEPARATELY (LLM tokens, Azure Speech
+// TTS/STT, Simli video seconds) plus their sum. Every counter is bumped with
+// an atomic increment, so concurrent requests cannot lose updates; the daily
+// limits (config/languageTeacher/limits.ts) are enforced against this row.
+model AvatarUsageDaily {
+  id     String   @id @default(uuid())
+  userId String
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  day    DateTime @db.Date
+
+  llmPromptTokens     Int @default(0)
+  llmCompletionTokens Int @default(0)
+  llmCostMicroUsd     Int @default(0)
+
+  ttsChars           Int @default(0)
+  sttSeconds         Int @default(0)
+  speechCostMicroUsd Int @default(0)
+
+  videoSeconds      Int @default(0)
+  videoCostMicroUsd Int @default(0)
+
+  // One practice step = an exercise generated, a dialogue turn, or a writing
+  // grading (the LLM-backed teaching calls) — see languageTeacher/attemptsService.
+  practiceRounds    Int @default(0)
+  totalCostMicroUsd Int @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, day])
+  @@map("avatar_usage_daily")
+}
+
+// One Simli WebRTC session. The browser sends heartbeats while the stream is
+// open; the server turns server-clock time between heartbeats into
+// `countedSeconds` (what was already added to AvatarUsageDaily.videoSeconds),
+// so billed video time never depends on a number the client reports.
+// `maxSeconds` is the maxSessionLength the Simli token was minted with — it
+// is also the capacity reserved against the daily video limit until the
+// session ends.
+model AvatarVideoSession {
+  id              String    @id @default(uuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  startedAt       DateTime  @default(now())
+  lastHeartbeatAt DateTime  @default(now())
+  endedAt         DateTime?
+  maxSeconds      Int
+  countedSeconds  Int       @default(0)
+  // "idle" | "tab_change" | "user" | "limit" | "error" | "stale" (no heartbeat)
+  endReason       String?
+
+  @@index([userId, endedAt])
+  @@index([userId, startedAt])
+  @@map("avatar_video_sessions")
+}
+
+enum LanguageSkill {
+  SPEAKING
+  LISTENING
+  READING
+  WRITING
+}
+
+enum LanguageAttemptStatus {
+  IN_PROGRESS
+  COMPLETED
+}
+
+// One practice attempt of one skill for one (sourceLanguage -> targetLanguage)
+// pair. `content` is the generated exercise INCLUDING the answer key and never
+// leaves the server; the client only receives the sanitized copy and sends its
+// answers back to /submit, so the stored score cannot be forged. Language
+// codes are free-text (not enums) so a new target language is a config entry
+// in config/languageTeacher/languages.ts, not a migration.
+model LanguageSkillAttempt {
+  id             String                @id @default(uuid())
+  userId         String
+  user           User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sourceLanguage String
+  targetLanguage String
+  skill          LanguageSkill
+  level          String?
+  topic          String?
+  status         LanguageAttemptStatus @default(IN_PROGRESS)
+  content        Json
+  response       Json?
+  feedback       Json?
+  // 0-100, null until completed.
+  score          Int?
+  // [{ category, original, correction }] — what the learner got wrong.
+  mistakes       Json?
+  createdAt      DateTime              @default(now())
+  completedAt    DateTime?
+
+  @@index([userId, createdAt])
+  @@index([userId, targetLanguage, skill])
+  @@map("language_skill_attempts")
 }
