@@ -10,16 +10,18 @@
 // services/ai/azureSpeechService.ts (see routes/liveAvatar.ts).
 // ============================================================
 import { SIMLI_API_KEY, SIMLI_FACE_ID } from '../../utils/env';
+import { LANGUAGE_TEACHER_LIMITS } from '../../config/languageTeacher/limits';
 
 const SIMLI_TOKEN_URL = 'https://api.simli.ai/compose/token';
 const TOKEN_REQUEST_TIMEOUT_MS = 15_000;
 
 // A session hangs up on its own after this much silence, so an open tab
 // that nobody talks to stops burning paid minutes. The client reconnects
-// transparently on the next message.
-export const AVATAR_MAX_IDLE_SECONDS = 60;
+// transparently on the next message. Both numbers live in
+// config/languageTeacher/limits.ts (one place for every Aia limit).
+export const AVATAR_MAX_IDLE_SECONDS = LANGUAGE_TEACHER_LIMITS.videoIdleSeconds;
 // Hard ceiling for one session, regardless of activity.
-export const AVATAR_MAX_SESSION_SECONDS = 600;
+export const AVATAR_MAX_SESSION_SECONDS = LANGUAGE_TEACHER_LIMITS.videoMaxSessionSeconds;
 
 export class SimliError extends Error {
   status: number;
@@ -40,7 +42,12 @@ export interface AvatarSession {
   maxSessionSeconds: number;
 }
 
-export async function createAvatarSession(): Promise<AvatarSession> {
+/**
+ * `maxSessionSeconds` is what the user's remaining daily video budget allows
+ * (see videoSessions.startVideoSession): Simli itself ends the stream at that
+ * length, so the daily limit holds even if the browser never hangs up.
+ */
+export async function createAvatarSession(maxSessionSeconds: number = AVATAR_MAX_SESSION_SECONDS): Promise<AvatarSession> {
   if (!isSimliConfigured()) {
     throw new SimliError('Live avatar is not configured (SIMLI_API_KEY/SIMLI_FACE_ID missing).', 501);
   }
@@ -52,7 +59,7 @@ export async function createAvatarSession(): Promise<AvatarSession> {
       headers: { 'Content-Type': 'application/json', 'x-simli-api-key': SIMLI_API_KEY },
       body: JSON.stringify({
         faceId: SIMLI_FACE_ID,
-        maxSessionLength: AVATAR_MAX_SESSION_SECONDS,
+        maxSessionLength: maxSessionSeconds,
         maxIdleTime: AVATAR_MAX_IDLE_SECONDS,
         audioInputFormat: 'pcm16',
       }),
@@ -76,5 +83,5 @@ export async function createAvatarSession(): Promise<AvatarSession> {
   if (!data || typeof data.session_token !== 'string' || !data.session_token) {
     throw new SimliError('Simli returned no session token.', 502);
   }
-  return { sessionToken: data.session_token, maxIdleSeconds: AVATAR_MAX_IDLE_SECONDS, maxSessionSeconds: AVATAR_MAX_SESSION_SECONDS };
+  return { sessionToken: data.session_token, maxIdleSeconds: AVATAR_MAX_IDLE_SECONDS, maxSessionSeconds };
 }

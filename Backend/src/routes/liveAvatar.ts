@@ -1,75 +1,104 @@
 /**
  * Express router mounted at `/api/live-avatar` (see server.ts).
  * Endpoints:
- *   GET  /config   — is the avatar configured, idle/session limits
- *   POST /session  — mints a short-lived Simli session token (key stays server-side)
- *   POST /speech   — Azure Speech -> raw 16 kHz 16-bit mono PCM for the avatar
+ *   GET  /config                 — availability, session timing, today's usage + limits
+ *   POST /session                — checks the daily video limit, then mints a short-lived Simli token
+ *   POST /session/:id/heartbeat  — keeps the metered video session alive; tells the browser when to hang up
+ *   POST /session/:id/end        — closes the session (idempotent)
+ *   POST /speech                 — Azure Speech TTS -> raw 16 kHz 16-bit mono PCM (any Aia language, normal/slow)
+ *   POST /stt                    — one short WAV voice clip -> recognised text (Azure Speech)
  *
- * Closed test: every route needs a login AND an internal admin tier. Simli
- * and Azure Speech both bill per use, so this must not be reachable by
- * ordinary accounts until pricing/entitlements are decided.
+ * Closed test: every route needs a login AND an internal admin tier
+ * (middleware/liveAvatarAccess.ts). Simli, Azure Speech and the LLM all bill
+ * per use. Every paid call is metered per user per day and the daily limits
+ * (config/languageTeacher/limits.ts) are enforced HERE — a hit answers 429 with
+ * `code` + `suggest` (see services/liveAvatar/httpErrors.ts); the UI only reacts.
  */
-import { Router, Request, Response } from 'express';
-import { z } from 'zod';
-import { authenticate, requireAdminRole } from '../middleware/auth';
+import express, { Router, Request, Response } from 'express';
 import { rateLimit } from '../middleware/rateLimit';
+import { byUser, liveAvatarGuard as guard } from '../middleware/liveAvatarAccess';
 import { AzureSpeechError, isTtsConfigured, synthesizeSpeech } from '../services/ai/azureSpeechService';
-import { AVATAR_MAX_IDLE_SECONDS, AVATAR_MAX_SESSION_SECONDS, SimliError, createAvatarSession, isSimliConfigured } from '../services/liveAvatar/simliSession';
-import { AZURE_SPEECH_VOICE, AZURE_SPEECH_VOICE_EN } from '../utils/env';
+import { parseWav, recognizeShortAudio, toCanonicalWav } from '../services/ai/azureSttService';
+import { AVATAR_MAX_IDLE_SECONDS, AVATAR_MAX_SESSION_SECONDS, createAvatarSession, isSimliConfigured } from '../services/liveAvatar/simliSession';
+import { respondWithKnownError } from '../services/liveAvatar/httpErrors';
+import { assertUnderCostCap, getUsageSnapshot, recordUsage, reserveTtsChars } from '../services/liveAvatar/usageLedger';
+import { ttsBillableChars } from '../services/liveAvatar/usageCost';
+import { discardVideoSession, endVideoSession, heartbeatVideoSession, settleStaleSessions, startVideoSession } from '../services/liveAvatar/videoSessions';
+import { LANGUAGE_TEACHER_LIMITS as LIMITS, getSpeechVoice, getTargetLanguage, voiceLocale } from '../config/languageTeacher';
+import { attemptIdSchema, endSessionSchema, speechSchema, sttQuerySchema } from '../schemas/languageTeacherSchemas';
 
 const router = Router();
 
 // Simli's only supported input: 16 kHz, 16-bit, mono PCM, no header.
 const AVATAR_PCM_FORMAT = 'raw-16khz-16bit-mono-pcm';
-// One lesson utterance, not a whole narration — keeps a single call cheap.
-const MAX_AVATAR_SPEECH_CHARS = 1500;
+// 16 kHz * 2 bytes * the clip ceiling, plus the WAV header and a little slack.
+const STT_MAX_BYTES = LIMITS.sttMaxClipSeconds * 32_000 + 4096;
+// Fallback tempo for the "slow" setting on a language that is not a practice target.
+const DEFAULT_SLOW_SPEED = 0.8;
 
-const guard = [authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER')];
-const byUser = (req: Request) => req.user?.id ?? req.ip ?? 'unknown';
+const sessionRateLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 20, message: 'Too many avatar sessions. Please wait a few minutes.', keyGenerator: byUser });
+const speechRateLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 120, message: 'Too many avatar speech requests. Please wait a few minutes.', keyGenerator: byUser });
+const heartbeatRateLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 120, message: 'Too many heartbeats.', keyGenerator: byUser });
+const sttRateLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 60, message: 'Too many recordings. Please wait a few minutes.', keyGenerator: byUser });
 
-const sessionRateLimit = rateLimit({
-  windowMs: 10 * 60 * 1000,
-  max: 20,
-  message: 'Too many avatar sessions. Please wait a few minutes.',
-  keyGenerator: byUser,
-});
-const speechRateLimit = rateLimit({
-  windowMs: 10 * 60 * 1000,
-  max: 120,
-  message: 'Too many avatar speech requests. Please wait a few minutes.',
-  keyGenerator: byUser,
-});
-
-router.get('/config', ...guard, (_req: Request, res: Response) => {
+router.get('/config', ...guard, async (req: Request, res: Response) => {
+  const userId = req.user!.id;
+  await settleStaleSessions(userId);
   res.json({
     data: {
       videoAvailable: isSimliConfigured(),
       speechAvailable: isTtsConfigured(),
       maxIdleSeconds: AVATAR_MAX_IDLE_SECONDS,
       maxSessionSeconds: AVATAR_MAX_SESSION_SECONDS,
+      heartbeatSeconds: LIMITS.videoHeartbeatSeconds,
+      usage: await getUsageSnapshot(userId),
     },
   });
 });
 
-router.post('/session', ...guard, sessionRateLimit, async (_req: Request, res: Response) => {
+router.post('/session', ...guard, sessionRateLimit, async (req: Request, res: Response) => {
+  if (!isSimliConfigured()) return res.status(501).json({ message: 'Live avatar is not configured (SIMLI_API_KEY/SIMLI_FACE_ID missing).' });
+  const userId = req.user!.id;
   try {
-    const session = await createAvatarSession();
-    res.json({ data: session });
+    // Limits first: no Simli token is minted for a user who has no video minutes left.
+    const started = await startVideoSession(userId);
+    try {
+      const session = await createAvatarSession(started.maxSeconds);
+      return res.json({ data: { ...session, sessionId: started.sessionId, heartbeatSeconds: LIMITS.videoHeartbeatSeconds } });
+    } catch (err) {
+      // No token was minted, so nothing can be streaming: give the reservation back in full.
+      await discardVideoSession(userId, started.sessionId).catch(() => undefined);
+      throw err;
+    }
   } catch (err) {
-    if (err instanceof SimliError) return res.status(err.status).json({ message: err.message });
+    if (respondWithKnownError(res, err)) return;
     throw err;
   }
 });
 
-const speechSchema = z.object({
-  text: z.string().trim().min(1).max(MAX_AVATAR_SPEECH_CHARS),
-  lang: z.enum(['ka', 'en']).default('ka'),
+router.post('/session/:id/heartbeat', ...guard, heartbeatRateLimit, async (req: Request, res: Response) => {
+  const id = attemptIdSchema.safeParse(req.params.id);
+  if (!id.success) return res.status(400).json({ message: 'Invalid session id.' });
+  try {
+    res.json({ data: await heartbeatVideoSession(req.user!.id, id.data) });
+  } catch (err) {
+    if (respondWithKnownError(res, err)) return;
+    throw err;
+  }
 });
 
-// "ka-GE-EkaNeural" -> locale "ka-GE" (same derivation the book narration uses).
-function localeOf(voiceShortName: string): string {
-  return voiceShortName.split('-').slice(0, 2).join('-');
-}
+router.post('/session/:id/end', ...guard, heartbeatRateLimit, async (req: Request, res: Response) => {
+  const id = attemptIdSchema.safeParse(req.params.id);
+  const body = endSessionSchema.safeParse(req.body ?? {});
+  if (!id.success || !body.success) return res.status(400).json({ message: 'Invalid request.' });
+  try {
+    await endVideoSession(req.user!.id, id.data, body.data.reason);
+    res.json({ data: { usage: await getUsageSnapshot(req.user!.id) } });
+  } catch (err) {
+    if (respondWithKnownError(res, err)) return;
+    throw err;
+  }
+});
 
 router.post('/speech', ...guard, speechRateLimit, async (req: Request, res: Response) => {
   if (!isTtsConfigured()) {
@@ -78,22 +107,56 @@ router.post('/speech', ...guard, speechRateLimit, async (req: Request, res: Resp
   const parsed = speechSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
 
-  const voiceShortName = parsed.data.lang === 'en' ? AZURE_SPEECH_VOICE_EN : AZURE_SPEECH_VOICE;
+  const { text, lang, speed } = parsed.data;
+  const voiceShortName = getSpeechVoice(lang) as string; // lang was validated against the registry
+  const tempo = speed === 'slow' ? getTargetLanguage(lang)?.slowSpeed ?? DEFAULT_SLOW_SPEED : 1;
   try {
-    const pcm = await synthesizeSpeech({
-      text: parsed.data.text,
-      voiceShortName,
-      voiceLocale: localeOf(voiceShortName),
-      speed: 1,
-      outputFormat: AVATAR_PCM_FORMAT,
-    });
+    // Reserve the characters (and refuse past the daily TTS limit / cost cap) BEFORE paying Azure.
+    const release = await reserveTtsChars(req.user!.id, ttsBillableChars(text));
+    let pcm: Buffer;
+    try {
+      pcm = await synthesizeSpeech({ text, voiceShortName, voiceLocale: voiceLocale(voiceShortName), speed: tempo, outputFormat: AVATAR_PCM_FORMAT });
+    } catch (err) {
+      await release().catch(() => undefined);
+      throw err;
+    }
     res.setHeader('Content-Type', 'application/octet-stream');
     res.setHeader('Cache-Control', 'no-store');
     res.send(pcm);
   } catch (err) {
-    if (err instanceof AzureSpeechError) return res.status(err.status).json({ message: err.message });
+    if (respondWithKnownError(res, err)) return;
     throw err;
   }
 });
+
+router.post(
+  '/stt',
+  ...guard,
+  sttRateLimit,
+  express.raw({ type: ['audio/wav', 'audio/x-wav', 'audio/wave', 'application/octet-stream'], limit: STT_MAX_BYTES }),
+  async (req: Request, res: Response) => {
+    if (!isTtsConfigured()) return res.status(501).json({ message: 'Speech recognition is not configured yet (AZURE_SPEECH_KEY/AZURE_SPEECH_REGION).' });
+    const query = sttQuerySchema.safeParse(req.query);
+    if (!query.success) return res.status(400).json({ errors: query.error.errors });
+    const wav = req.body as unknown;
+    if (!Buffer.isBuffer(wav) || wav.length === 0) return res.status(415).json({ message: 'Send the recording as audio/wav.' });
+
+    const userId = req.user!.id;
+    try {
+      const { seconds, pcm } = parseWav(wav);
+      if (seconds > LIMITS.sttMaxClipSeconds + 0.5) throw new AzureSpeechError(`Recording is too long (max ${LIMITS.sttMaxClipSeconds} seconds).`, 400);
+      await assertUnderCostCap(userId);
+      const voice = getSpeechVoice(query.data.lang) as string;
+      // Only the validated PCM goes to Azure (rebuilt header), so what is billed is what was measured.
+      const { text } = await recognizeShortAudio({ wav: toCanonicalWav(pcm), locale: voiceLocale(voice) });
+      // Azure bills the audio it processed, recognised or not.
+      await recordUsage(userId, { sttSeconds: Math.max(1, Math.ceil(seconds)) });
+      res.json({ data: { text } });
+    } catch (err) {
+      if (respondWithKnownError(res, err)) return;
+      throw err;
+    }
+  }
+);
 
 export default router;

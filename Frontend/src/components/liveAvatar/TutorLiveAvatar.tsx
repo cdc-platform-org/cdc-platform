@@ -1,21 +1,25 @@
 // ============================================================
-// Aia live avatar beside the English tutor dialogue. Closed test: renders only
-// for SUPER_ADMIN / MANAGER (Simli + Azure Speech bill per use; the backend is
-// the real gate). The avatar is opt-in per visit; once on, every new tutor
-// reply is spoken in English, and the user can replay the last line.
+// Aia live avatar beside a tutor dialogue. Closed test: renders only for
+// SUPER_ADMIN / MANAGER (Simli + Azure Speech bill per use; the backend is the
+// real gate, incl. the per-user daily limits). The avatar is opt-in per visit;
+// once on, every new tutor reply is spoken in `lang` (the language being
+// practised — 'en' for the English tutor), and the user can replay the last
+// line. The limit/idle hints come from useLiveAvatar.
 // ============================================================
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'next-i18next';
 import { Play, Square, Video } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import LiveAvatar from './LiveAvatar';
+import { AvatarLang } from '../../services/liveAvatarService';
+import AvatarNotices from './AvatarNotices';
 import { AvatarMode, useLiveAvatar } from './useLiveAvatar';
 
 export function canUseLiveAvatar(adminRole?: string | null): boolean {
   return adminRole === 'SUPER_ADMIN' || adminRole === 'MANAGER';
 }
 
-function TutorLiveAvatarInner({ latestTutorText, autoSpeakKey }: { latestTutorText: string; autoSpeakKey: number }) {
+function TutorLiveAvatarInner({ latestTutorText, autoSpeakKey, lang }: { latestTutorText: string; autoSpeakKey: number; lang: AvatarLang }) {
   const { t } = useTranslation('liveAvatar');
   const [mode, setMode] = useState<AvatarMode>('video');
   const avatar = useLiveAvatar(mode);
@@ -27,8 +31,8 @@ function TutorLiveAvatarInner({ latestTutorText, autoSpeakKey }: { latestTutorTe
   useEffect(() => {
     if (autoSpeakKey === 0 || autoSpeakKey === lastSpokenKey.current) return;
     lastSpokenKey.current = autoSpeakKey;
-    void speak(latestTutorText, 'en');
-  }, [autoSpeakKey, latestTutorText, speak]);
+    void speak(latestTutorText, lang);
+  }, [autoSpeakKey, latestTutorText, lang, speak]);
 
   return (
     <div className="flex flex-col gap-2">
@@ -43,10 +47,9 @@ function TutorLiveAvatarInner({ latestTutorText, autoSpeakKey }: { latestTutorTe
           name={t('avatarName')}
         />
       </div>
-      {avatar.error === 'video' && <p className="text-xs text-amber-600 text-center" role="alert">{t('errorVideo')}</p>}
-      {avatar.error === 'speech' && <p className="text-xs text-red-600 text-center" role="alert">{t('errorSpeech')}</p>}
+      <AvatarNotices error={avatar.error} limit={avatar.limit} sleepReason={avatar.status === 'sleeping' ? avatar.sleepReason : null} compact />
       <div className="flex flex-wrap justify-center gap-2">
-        <button type="button" onClick={() => void speak(latestTutorText, 'en')} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-bold">
+        <button type="button" onClick={() => void speak(latestTutorText, lang)} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-bold">
           <Play className="w-3.5 h-3.5" aria-hidden="true" />{t('replay')}
         </button>
         <button type="button" onClick={stopSpeaking} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-bold">
@@ -61,7 +64,7 @@ function TutorLiveAvatarInner({ latestTutorText, autoSpeakKey }: { latestTutorTe
 }
 
 /** Shows an "Aia" toggle for admins; mounts the avatar (and Simli session logic) only when switched on. */
-export default function TutorLiveAvatar({ latestTutorText, replyCount }: { latestTutorText: string; replyCount: number }) {
+export default function TutorLiveAvatar({ latestTutorText, replyCount, lang = 'en' }: { latestTutorText: string; replyCount: number; lang?: AvatarLang }) {
   const { t } = useTranslation('liveAvatar');
   const { user } = useAuth();
   const [enabled, setEnabled] = useState(false);
@@ -80,7 +83,7 @@ export default function TutorLiveAvatar({ latestTutorText, replyCount }: { lates
         <Video className="w-3.5 h-3.5" aria-hidden="true" />{t(enabled ? 'tutorDisable' : 'tutorEnable')}
       </button>
       {enabled && (
-        <TutorLiveAvatarInner latestTutorText={latestTutorText} autoSpeakKey={replyCount > baseline ? replyCount : 0} />
+        <TutorLiveAvatarInner latestTutorText={latestTutorText} autoSpeakKey={replyCount > baseline ? replyCount : 0} lang={lang} />
       )}
     </div>
   );

@@ -32,9 +32,9 @@ describe('createAvatarSession', () => {
     expect(url).toBe('https://api.simli.ai/compose/token');
     expect(init.headers['x-simli-api-key']).toBe('secret-key');
     const body = JSON.parse(init.body);
-    expect(body).toMatchObject({ faceId: 'face-1', maxIdleTime: 60, audioInputFormat: 'pcm16' });
+    expect(body).toMatchObject({ faceId: 'face-1', maxIdleTime: 75, maxSessionLength: 300, audioInputFormat: 'pcm16' });
     expect(body).not.toHaveProperty('apiKey');
-    expect(session).toEqual({ sessionToken: 'tok-123', maxIdleSeconds: 60, maxSessionSeconds: 600 });
+    expect(session).toEqual({ sessionToken: 'tok-123', maxIdleSeconds: 75, maxSessionSeconds: 300 });
     expect(JSON.stringify(session)).not.toContain('secret-key');
   });
 

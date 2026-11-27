@@ -167,9 +167,11 @@ export async function synthesizeSpeech(params: { text: string; voiceShortName: s
   }
 
   if (!response.ok) {
+    // The upstream body can name the resource/region: server log only, never the HTTP response.
     const detail = await response.text().catch(() => '');
+    if (detail) console.error('[azureSpeechService] synthesis error body:', detail.slice(0, 300));
     throw new AzureSpeechError(
-      `Azure Speech synthesis failed (HTTP ${response.status}).${detail ? ` ${detail.slice(0, 300)}` : ''}`,
+      `Azure Speech synthesis failed (HTTP ${response.status}).`,
       response.status === 401 || response.status === 403 ? 502 : response.status === 429 ? 429 : 503
     );
   }

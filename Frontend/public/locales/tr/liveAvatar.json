@@ -23,9 +23,17 @@
     "live": "Canlı",
     "speaking": "Konuşuyor",
     "sleeping": "Hareketsizlik nedeniyle duraklatıldı",
-    "light": "Hafif mod"
+    "light": "Hafif mod",
+    "text": "Yalnızca metin"
   },
   "tutorEnable": "Canlı avatarı aç (Aia)",
   "tutorDisable": "Canlı avatarı kapat",
-  "replay": "Tekrar oynat"
+  "replay": "Tekrar oynat",
+  "limit": {
+    "VIDEO_LIMIT": "Bugünkü video dakikaları bitti. Aia yalnızca sesle devam eder.",
+    "TTS_LIMIT": "Bugünkü ses sınırına ulaşıldı. Aia metin modunda devam eder.",
+    "ROUNDS_LIMIT": "Bugünkü alıştırma turları bitti. Yarın tekrar gelin.",
+    "COST_CAP": "Bugünkü kullanım bütçesine ulaşıldı. Aia mümkün olduğunda metin modunda devam eder."
+  },
+  "sleepIdle": "Kaynak tasarrufu için video hareketsizlik nedeniyle duraklatıldı. Aia'yı uyandırmak için bir mesaj gönderin."
 }

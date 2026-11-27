@@ -1,0 +1,125 @@
+{
+  "pageTitle": "Aia — language teacher",
+  "pageSubtitle": "Learn a language in four skills: Aia explains in your language and teaches the new one with its own specifics.",
+  "adminOnly": "This page is only available to administrators during the closed test.",
+  "sourceLabel": "Aia explains in",
+  "targetLabel": "I want to learn",
+  "levelLabel": "Level",
+  "skillsLabel": "Skills",
+  "close": "Close",
+  "preparing": "Aia is preparing...",
+  "checking": "Checking...",
+  "check": "Check answers",
+  "correct": "Correct",
+  "incorrect": "Incorrect",
+  "score": "Score: {{score}}%",
+  "skills": {
+    "speaking": "Speaking",
+    "listening": "Listening",
+    "reading": "Reading",
+    "writing": "Writing"
+  },
+  "usage": {
+    "title": "Today's usage",
+    "video": "Live video",
+    "voice": "Voice",
+    "rounds": "Practice rounds",
+    "cost": "Cost today",
+    "minutes": "{{used}} / {{limit}} min",
+    "chars": "{{used}} / {{limit}} characters",
+    "breakdown": "AI text {{llm}} · Voice {{speech}} · Video {{video}}"
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "incomplete": "Please answer every question first.",
+    "notConfigured": "The AI teacher is not configured yet."
+  },
+  "listening": {
+    "intro": "Listen to a short dialogue, then answer the questions. You can play it slowly.",
+    "start": "Start listening exercise",
+    "play": "Play",
+    "playSlow": "Play slowly",
+    "showText": "Show the text",
+    "audioFailed": "The voice could not be generated. Read the text instead.",
+    "another": "Another exercise"
+  },
+  "reading": {
+    "intro": "Read a short adapted text, learn the key words and answer the questions.",
+    "start": "Start reading exercise",
+    "vocabulary": "Vocabulary",
+    "context": "Context",
+    "another": "Another text"
+  },
+  "writing": {
+    "intro": "Write a short text in the language you are learning and get structured feedback.",
+    "start": "Get a writing task",
+    "hints": "Hints",
+    "yourAnswer": "Your answer in {{language}}",
+    "words": "{{count}} words (at least {{min}})",
+    "submit": "Get feedback",
+    "feedback": "Feedback",
+    "corrected": "Corrected text",
+    "grammar": "Grammar",
+    "style": "More natural style",
+    "strengths": "Strengths",
+    "mistakes": "Mistakes",
+    "another": "Another task"
+  },
+  "speaking": {
+    "intro": "Have a live conversation with Aia. She corrects your phrases and explains in your language when you do not understand.",
+    "start": "Start conversation",
+    "better": "Better",
+    "pronunciationTip": "Pronunciation tip",
+    "placeholder": "Type your answer...",
+    "send": "Send",
+    "didntUnderstand": "I didn't understand",
+    "replay": "Replay",
+    "replaySlow": "Replay slowly",
+    "finish": "Finish and see result",
+    "result": "Conversation result",
+    "noMistakes": "No corrections were needed. Well done!",
+    "another": "New conversation",
+    "avatarPlaceholder": "Aia appears here when you turn on the video.",
+    "sections": "Speaking mode",
+    "section": {
+      "practice": "Practice",
+      "demo": "Presentation demo"
+    }
+  },
+  "mode": {
+    "label": "Aia's mode",
+    "video": "Live video",
+    "light": "Voice only",
+    "text": "Text only",
+    "videoHint": "Video runs only in Speaking and stops by itself when idle or when you leave this tab."
+  },
+  "mic": {
+    "speak": "Speak",
+    "stop": "Stop",
+    "recognising": "Recognising...",
+    "denied": "The microphone is not available. Allow access in your browser.",
+    "noSpeech": "Nothing was recognised. Please try again.",
+    "failed": "Recognition failed. Please try again."
+  },
+  "demo": {
+    "intro": "Aia introduces herself, answers questions in your language, shows short examples in the language being learned and thanks the guests at the end.",
+    "introduce": "Aia introduces herself",
+    "thank": "Thank the jury",
+    "newDemo": "New demo",
+    "suggestions": "Suggested questions",
+    "suggestWho": "Who are you and what do you do?",
+    "suggestExample": "Show me a short example in {{language}}",
+    "suggestCost": "How do you keep costs under control?",
+    "example": "Example in {{language}}",
+    "placeholder": "Ask Aia a question...",
+    "ask": "Ask"
+  },
+  "progress": {
+    "title": "Your progress",
+    "empty": "No finished exercises for this language pair yet.",
+    "attempts": "{{count}} attempts",
+    "average": "average {{score}}%",
+    "best": "best {{score}}%",
+    "recentMistakes": "Recent mistakes"
+  }
+}

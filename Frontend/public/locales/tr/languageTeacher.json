@@ -1,0 +1,125 @@
+{
+  "pageTitle": "Aia — dil öğretmeni",
+  "pageSubtitle": "Bir dili dört beceride öğrenin: Aia kendi dilinizde açıklar ve yeni dili kendine özgü özellikleriyle öğretir.",
+  "adminOnly": "Bu sayfa, kapalı test süresince yalnızca yöneticilere açıktır.",
+  "sourceLabel": "Aia şu dilde açıklasın",
+  "targetLabel": "Öğrenmek istediğim dil",
+  "levelLabel": "Düzey",
+  "skillsLabel": "Beceriler",
+  "close": "Kapat",
+  "preparing": "Aia hazırlanıyor...",
+  "checking": "Kontrol ediliyor...",
+  "check": "Cevapları kontrol et",
+  "correct": "Doğru",
+  "incorrect": "Yanlış",
+  "score": "Sonuç: %{{score}}",
+  "skills": {
+    "speaking": "Konuşma",
+    "listening": "Dinleme",
+    "reading": "Okuma",
+    "writing": "Yazma"
+  },
+  "usage": {
+    "title": "Bugünkü kullanım",
+    "video": "Canlı video",
+    "voice": "Ses",
+    "rounds": "Alıştırma turları",
+    "cost": "Bugünkü maliyet",
+    "minutes": "{{used}} / {{limit}} dk",
+    "chars": "{{used}} / {{limit}} karakter",
+    "breakdown": "Yapay zekâ metni {{llm}} · Ses {{speech}} · Video {{video}}"
+  },
+  "errors": {
+    "generic": "Bir şeyler ters gitti. Lütfen tekrar deneyin.",
+    "incomplete": "Lütfen önce tüm soruları yanıtlayın.",
+    "notConfigured": "Yapay zekâ öğretmen henüz yapılandırılmadı."
+  },
+  "listening": {
+    "intro": "Kısa bir diyalog dinleyin ve soruları yanıtlayın. Yavaş çalabilirsiniz.",
+    "start": "Dinleme alıştırmasını başlat",
+    "play": "Çal",
+    "playSlow": "Yavaş çal",
+    "showText": "Metni göster",
+    "audioFailed": "Ses oluşturulamadı. Bunun yerine metni okuyun.",
+    "another": "Başka alıştırma"
+  },
+  "reading": {
+    "intro": "Kısa, uyarlanmış bir metni okuyun, anahtar sözcükleri öğrenin ve soruları yanıtlayın.",
+    "start": "Okuma alıştırmasını başlat",
+    "vocabulary": "Sözcük bilgisi",
+    "context": "Bağlam",
+    "another": "Başka metin"
+  },
+  "writing": {
+    "intro": "Öğrendiğiniz dilde kısa bir metin yazın ve yapılandırılmış geri bildirim alın.",
+    "start": "Yazma görevi al",
+    "hints": "İpuçları",
+    "yourAnswer": "{{language}} dilinde cevabınız",
+    "words": "{{count}} sözcük (en az {{min}})",
+    "submit": "Geri bildirim al",
+    "feedback": "Geri bildirim",
+    "corrected": "Düzeltilmiş metin",
+    "grammar": "Dil bilgisi",
+    "style": "Daha doğal üslup",
+    "strengths": "Güçlü yönler",
+    "mistakes": "Hatalar",
+    "another": "Başka görev"
+  },
+  "speaking": {
+    "intro": "Aia ile canlı konuşun. Cümlelerinizi düzeltir, anlamadığınızda kendi dilinizde açıklar.",
+    "start": "Konuşmayı başlat",
+    "better": "Daha iyisi",
+    "pronunciationTip": "Telaffuz ipucu",
+    "placeholder": "Cevabınızı yazın...",
+    "send": "Gönder",
+    "didntUnderstand": "Anlamadım",
+    "replay": "Tekrarla",
+    "replaySlow": "Yavaş tekrarla",
+    "finish": "Bitir ve sonucu gör",
+    "result": "Konuşma sonucu",
+    "noMistakes": "Düzeltme gerekmedi. Tebrikler!",
+    "another": "Yeni konuşma",
+    "avatarPlaceholder": "Videoyu açtığınızda Aia burada görünür.",
+    "sections": "Konuşma modu",
+    "section": {
+      "practice": "Alıştırma",
+      "demo": "Sunum demosu"
+    }
+  },
+  "mode": {
+    "label": "Aia modu",
+    "video": "Canlı video",
+    "light": "Yalnızca ses",
+    "text": "Yalnızca metin",
+    "videoHint": "Video yalnızca Konuşma bölümünde çalışır; hareketsizlikte veya bu sekmeden ayrıldığınızda kendiliğinden kapanır."
+  },
+  "mic": {
+    "speak": "Konuş",
+    "stop": "Durdur",
+    "recognising": "Tanınıyor...",
+    "denied": "Mikrofon kullanılamıyor. Tarayıcıda erişime izin verin.",
+    "noSpeech": "Hiçbir şey tanınmadı. Lütfen tekrar deneyin.",
+    "failed": "Tanıma başarısız oldu. Lütfen tekrar deneyin."
+  },
+  "demo": {
+    "intro": "Aia kendini tanıtır, soruları kendi dilinizde yanıtlar, öğrenilen dilde kısa örnekler gösterir ve sonunda konuklara teşekkür eder.",
+    "introduce": "Aia kendini tanıtsın",
+    "thank": "Jüriye teşekkür et",
+    "newDemo": "Yeni demo",
+    "suggestions": "Önerilen sorular",
+    "suggestWho": "Siz kimsiniz ve ne yapıyorsunuz?",
+    "suggestExample": "Bana {{language}} dilinde kısa bir örnek gösterin",
+    "suggestCost": "Maliyetleri nasıl kontrol altında tutuyorsunuz?",
+    "example": "{{language}} dilinde örnek",
+    "placeholder": "Aia'ya bir soru sorun...",
+    "ask": "Sor"
+  },
+  "progress": {
+    "title": "İlerlemeniz",
+    "empty": "Bu dil çifti için henüz tamamlanmış alıştırma yok.",
+    "attempts": "{{count}} deneme",
+    "average": "ortalama %{{score}}",
+    "best": "en iyi %{{score}}",
+    "recentMistakes": "Son hatalar"
+  }
+}

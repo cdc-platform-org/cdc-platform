@@ -1,0 +1,125 @@
+{
+  "pageTitle": "Aia — dil müəllimi",
+  "pageSubtitle": "Dili dörd bacarıqda öyrənin: Aia ana dilinizdə izah edir və yeni dili özünəməxsus xüsusiyyətləri ilə öyrədir.",
+  "adminOnly": "Bu səhifə qapalı test zamanı yalnız administratorlar üçün əlçatandır.",
+  "sourceLabel": "Aia bu dildə izah edir",
+  "targetLabel": "Öyrənmək istədiyim dil",
+  "levelLabel": "Səviyyə",
+  "skillsLabel": "Bacarıqlar",
+  "close": "Bağla",
+  "preparing": "Aia hazırlaşır...",
+  "checking": "Yoxlanılır...",
+  "check": "Cavabları yoxla",
+  "correct": "Düzdür",
+  "incorrect": "Səhvdir",
+  "score": "Nəticə: {{score}}%",
+  "skills": {
+    "speaking": "Danışıq",
+    "listening": "Dinləmə",
+    "reading": "Oxu",
+    "writing": "Yazı"
+  },
+  "usage": {
+    "title": "Bugünkü istifadə",
+    "video": "Canlı video",
+    "voice": "Səs",
+    "rounds": "Məşq raundları",
+    "cost": "Bugünkü xərc",
+    "minutes": "{{used}} / {{limit}} dəq",
+    "chars": "{{used}} / {{limit}} simvol",
+    "breakdown": "Süni intellekt mətni {{llm}} · Səs {{speech}} · Video {{video}}"
+  },
+  "errors": {
+    "generic": "Xəta baş verdi. Yenidən cəhd edin.",
+    "incomplete": "Əvvəlcə bütün suallara cavab verin.",
+    "notConfigured": "Süni intellekt müəllimi hələ konfiqurasiya edilməyib."
+  },
+  "listening": {
+    "intro": "Qısa dialoqu dinləyin və suallara cavab verin. Onu yavaş da oxuda bilərsiniz.",
+    "start": "Dinləmə tapşırığına başla",
+    "play": "Oxut",
+    "playSlow": "Yavaş oxut",
+    "showText": "Mətni göstər",
+    "audioFailed": "Səs yaradıla bilmədi. Mətni oxuyun.",
+    "another": "Başqa tapşırıq"
+  },
+  "reading": {
+    "intro": "Qısa uyğunlaşdırılmış mətni oxuyun, əsas sözləri öyrənin və suallara cavab verin.",
+    "start": "Oxu tapşırığına başla",
+    "vocabulary": "Söz ehtiyatı",
+    "context": "Kontekst",
+    "another": "Başqa mətn"
+  },
+  "writing": {
+    "intro": "Öyrəndiyiniz dildə qısa mətn yazın və strukturlaşdırılmış rəy alın.",
+    "start": "Yazı tapşırığı al",
+    "hints": "İpucuları",
+    "yourAnswer": "{{language}} dilində cavabınız",
+    "words": "{{count}} söz (ən azı {{min}})",
+    "submit": "Rəy al",
+    "feedback": "Rəy",
+    "corrected": "Düzəldilmiş mətn",
+    "grammar": "Qrammatika",
+    "style": "Daha təbii üslub",
+    "strengths": "Güclü tərəflər",
+    "mistakes": "Səhvlər",
+    "another": "Başqa tapşırıq"
+  },
+  "speaking": {
+    "intro": "Aia ilə canlı danışın. O, cümlələrinizi düzəldir və başa düşmədikdə ana dilinizdə izah edir.",
+    "start": "Söhbətə başla",
+    "better": "Daha yaxşısı",
+    "pronunciationTip": "Tələffüz məsləhəti",
+    "placeholder": "Cavabınızı yazın...",
+    "send": "Göndər",
+    "didntUnderstand": "Başa düşmədim",
+    "replay": "Təkrarla",
+    "replaySlow": "Yavaş təkrarla",
+    "finish": "Bitir və nəticəni gör",
+    "result": "Söhbətin nəticəsi",
+    "noMistakes": "Düzəliş tələb olunmadı. Əla!",
+    "another": "Yeni söhbət",
+    "avatarPlaceholder": "Videonu işə saldıqda Aia burada görünəcək.",
+    "sections": "Danışıq rejimi",
+    "section": {
+      "practice": "Məşq",
+      "demo": "Təqdimat demosu"
+    }
+  },
+  "mode": {
+    "label": "Aia rejimi",
+    "video": "Canlı video",
+    "light": "Yalnız səs",
+    "text": "Yalnız mətn",
+    "videoHint": "Video yalnız Danışıq bölməsində işləyir, hərəkətsizlikdə və ya bu tabdan çıxdıqda özü dayanır."
+  },
+  "mic": {
+    "speak": "Danış",
+    "stop": "Dayan",
+    "recognising": "Tanınır...",
+    "denied": "Mikrofon əlçatan deyil. Brauzerdə icazə verin.",
+    "noSpeech": "Heç nə tanınmadı. Yenidən cəhd edin.",
+    "failed": "Tanıma alınmadı. Yenidən cəhd edin."
+  },
+  "demo": {
+    "intro": "Aia özünü təqdim edir, suallara ana dilinizdə cavab verir, öyrənilən dildə qısa nümunələr göstərir və sonda qonaqlara təşəkkür edir.",
+    "introduce": "Aia özünü təqdim edir",
+    "thank": "Münsiflərə təşəkkür",
+    "newDemo": "Yeni demo",
+    "suggestions": "Təklif olunan suallar",
+    "suggestWho": "Siz kimsiniz və nə edirsiniz?",
+    "suggestExample": "{{language}} dilində qısa nümunə göstərin",
+    "suggestCost": "Xərcləri necə nəzarətdə saxlayırsınız?",
+    "example": "{{language}} dilində nümunə",
+    "placeholder": "Aia-ya sual verin...",
+    "ask": "Soruş"
+  },
+  "progress": {
+    "title": "Sizin irəliləyişiniz",
+    "empty": "Bu dil cütü üçün hələ tamamlanmış tapşırıq yoxdur.",
+    "attempts": "{{count}} cəhd",
+    "average": "orta {{score}}%",
+    "best": "ən yaxşı {{score}}%",
+    "recentMistakes": "Son səhvlər"
+  }
+}

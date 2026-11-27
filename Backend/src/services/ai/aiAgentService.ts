@@ -14,7 +14,7 @@ import { GEMINI_API_KEY } from '../../utils/env';
 import { GEMINI_REQUEST_OPTIONS } from '../../utils/geminiRequestOptions';
 import { uploadImage } from '../integrations/imageStorage';
 import { isAzureOpenAiConfigured, isAzureOpenAiDalleConfigured, generateImageViaDallE3 } from './azureOpenAiService';
-import { callAzureChatCompletion } from './azureChatCompletionService';
+import { callAzureChatCompletion, callAzureChatCompletionFull } from './azureChatCompletionService';
 
 // ============================================================
 // CDC AUTONOMOUS OPERATIONS AGENT — central AI service wrapper.
@@ -93,7 +93,12 @@ export interface InlineImagePart {
   data: string; // base64
 }
 
-export interface TextModelOptions { maxOutputTokens?: number; timeoutMs?: number; signal?: AbortSignal }
+export interface TextModelUsage { promptTokens: number; completionTokens: number }
+// `onUsage` fires once per provider response that reached us (a response the
+// JSON check later rejects is still billed), so a metering caller (the Aia
+// usage ledger) can add up real token counts. Optional: callers that do not
+// pass it behave exactly as before.
+export interface TextModelOptions { maxOutputTokens?: number; timeoutMs?: number; signal?: AbortSignal; onUsage?: (usage: TextModelUsage) => void }
 
 function safeProviderError(err: unknown) {
   const status = (err as { status?: unknown })?.status;
@@ -234,6 +239,12 @@ async function callGeminiFallback(
           GEMINI_REQUEST_OPTIONS
         );
         const result = await model.generateContent({ contents: [{ role: 'user', parts: parts as any }] }, { ...GEMINI_REQUEST_OPTIONS, signal: options.signal });
+        const usageMetadata = result.response.usageMetadata;
+        if (usageMetadata) {
+          // Thinking models report their reasoning tokens separately, and Google bills them as output.
+          const thoughts = (usageMetadata as { thoughtsTokenCount?: number }).thoughtsTokenCount ?? 0;
+          options.onUsage?.({ promptTokens: usageMetadata.promptTokenCount ?? 0, completionTokens: (usageMetadata.candidatesTokenCount ?? 0) + thoughts });
+        }
         const raw = result.response.text();
         if (!raw) throw new Error('Gemini returned an empty response.');
         if (responseMimeType !== 'application/json') return raw;
@@ -291,12 +302,20 @@ async function runGeminiFallbackSequence(
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
       options.signal?.throwIfAborted();
       try {
-        const raw = await callAzureChatCompletion({
-          messages: [{ role: 'user', content: azureContent }],
+        const azureRequest = {
+          messages: [{ role: 'user' as const, content: azureContent }],
           temperature,
           jsonMode: responseMimeType === 'application/json',
           maxOutputTokens: options.maxOutputTokens, signal: options.signal,
-        });
+        };
+        let raw: string;
+        if (options.onUsage) {
+          const full = await callAzureChatCompletionFull(azureRequest);
+          if (full.usage) options.onUsage(full.usage);
+          raw = full.content;
+        } else {
+          raw = await callAzureChatCompletion(azureRequest);
+        }
 
         if (responseMimeType !== 'application/json') return { raw, lastError: null };
 
