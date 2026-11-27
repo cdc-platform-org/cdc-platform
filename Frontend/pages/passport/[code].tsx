@@ -1,16 +1,25 @@
 import { useEffect, useState } from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
-import { ShieldCheck, UserCheck, Calendar } from 'lucide-react';
+import { ShieldCheck, Calendar } from 'lucide-react';
 import SiteHeader from '../../src/components/layout/SiteHeader';
 import SiteFooter from '../../src/components/layout/SiteFooter';
 import api from '../../src/services/apiClient';
+
+// Mirrors GET /passport/public/:code — the deliberately small public view (no per-pillar
+// scores, grader names, e-mails or internal ids). Anything richer lives on /dashboard/passport.
+interface PublicPassport {
+  passportCode: string;
+  student: { name: string; isVerifiedGraduate: boolean };
+  certificates: { code: string; courseTitle: string; issuedAt: string }[];
+  courseHistory: { courseId: string; courseTitle: string; evaluatedAt: string; totalScore: number }[];
+}
 
 export default function PublicPassportVerificationPage() {
   const router = useRouter();
   const code = typeof router.query.code === 'string' ? router.query.code : '';
   const isKa = router.locale === 'ka';
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<PublicPassport | null>(null);
   const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
@@ -29,12 +38,16 @@ export default function PublicPassportVerificationPage() {
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
       <Head>
         <title>{`CDC Digital Passport ${code}`}</title>
+        {/* Shared by link/QR only — keep personal records out of search engines. */}
+        <meta name="robots" content="noindex, nofollow" />
       </Head>
       <SiteHeader />
       <main className="max-w-4xl mx-auto w-full px-4 py-12 flex-1 space-y-6">
         {notFound ? (
           <div className="rounded-2xl border border-rose-500/40 bg-rose-500/10 p-6 text-center text-sm text-rose-300">
-            {isKa ? 'ციფრული პასპორტი ვერ მოიძებნა.' : 'Digital Passport not found.'}
+            {isKa
+              ? 'ციფრული პასპორტი ვერ მოიძებნა. ბმული შეიძლება ძველია — სთხოვე მფლობელს ახალი ბმულის გაზიარება მისი პასპორტის გვერდიდან.'
+              : 'Digital Passport not found. The link may be outdated — ask the holder to share the current link from their passport page.'}
           </div>
         ) : !data ? (
           <p className="text-center text-sm text-slate-400">{isKa ? 'იტვირთება ვერიფიცირებული პასპორტი...' : 'Verifying passport...'}</p>
@@ -54,15 +67,14 @@ export default function PublicPassportVerificationPage() {
             </div>
             {data.certificates?.length > 0 && <div className="space-y-3">
               <h2 className="font-bold">{isKa ? 'სერტიფიკატები' : 'Certificates'}</h2>
-              {data.certificates.map((certificate: { id: string; code: string; courseTitle: string }) => <a key={certificate.id} href={`/verify/${encodeURIComponent(certificate.code)}`} className="block rounded-xl border border-cyan-500/30 p-4 text-cyan-300 hover:underline">{certificate.courseTitle} · {certificate.code}</a>)}
+              {data.certificates.map((certificate) => <a key={certificate.code} href={`/verify/${encodeURIComponent(certificate.code)}`} className="block rounded-xl border border-cyan-500/30 p-4 text-cyan-300 hover:underline">{certificate.courseTitle} · {certificate.code}</a>)}
             </div>}
             <div className="space-y-3">
-              {data.courseHistory?.map((item: any) => (
-                <div key={item.id} className="rounded-2xl border border-white/10 bg-white/5 p-4 flex flex-wrap items-center justify-between gap-3">
+              {data.courseHistory?.map((item) => (
+                <div key={item.courseId} className="rounded-2xl border border-white/10 bg-white/5 p-4 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h2 className="font-bold text-white text-sm">{item.courseTitle}</h2>
                     <p className="text-xs text-slate-400 mt-1 flex items-center gap-3">
-                      <span className="inline-flex items-center gap-1"><UserCheck className="w-3.5 h-3.5 text-cyan-400" /> {item.mentorOrLecturer}</span>
                       <span className="inline-flex items-center gap-1"><Calendar className="w-3.5 h-3.5 text-cyan-400" /> {new Date(item.evaluatedAt).toLocaleDateString()}</span>
                     </p>
                   </div>

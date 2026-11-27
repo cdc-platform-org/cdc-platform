@@ -66,7 +66,7 @@ export default function CourseLeaderboard({ courseId, lang }: { courseId: string
       ) : (
         <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/60 backdrop-blur-md shadow-md shadow-slate-200/40 dark:shadow-none overflow-hidden divide-y divide-slate-100 dark:divide-slate-800">
           {data.topStudents.map((s) => (
-            <div key={s.userId} className="flex items-center gap-3 px-4 py-3">
+            <div key={s.rank} className="flex items-center gap-3 px-4 py-3">
               <span className="w-7 text-center text-sm font-black text-slate-400 dark:text-slate-500 shrink-0">
                 {RANK_MEDAL_CLASS[s.rank] ? <Trophy className={`mx-auto h-4 w-4 ${RANK_MEDAL_CLASS[s.rank]}`} aria-label={String(s.rank)} /> : s.rank}
               </span>

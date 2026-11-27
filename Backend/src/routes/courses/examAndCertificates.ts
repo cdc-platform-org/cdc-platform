@@ -20,7 +20,7 @@ import {
 import { createExamSessionToken, verifyExamSessionToken, ExamSessionError } from '../../services/exams/examSessionService';
 import { logAdminAction } from '../../services/account/auditLogService';
 import { requireCourseAccess } from './shared';
-import { getOrSyncCourseReadiness } from '../../services/readinessScoringService';
+import { getOrSyncCourseReadiness, toStudentReadinessView } from '../../services/readinessScoringService';
 
 const router = Router();
 
@@ -196,7 +196,7 @@ router.post('/:id/exam/start', authenticate, requireCourseAccess, async (req: Re
 
   const readiness = await getOrSyncCourseReadiness(req.user!.id, courseId);
   if (!readiness?.eligibleForExam) {
-    return res.status(403).json({ message: 'At least 90% pre-exam readiness is required.', readiness });
+    return res.status(403).json({ message: 'At least 90% pre-exam readiness is required.', readiness: toStudentReadinessView(readiness) });
   }
 
   const [passedAttempt, lastAttempt] = await Promise.all([

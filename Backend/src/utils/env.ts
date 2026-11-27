@@ -16,6 +16,16 @@ function requireEnv(key: string): string {
 // აპლიკაციის ძირითადი კონფიგურაცია
 export const DATABASE_URL = requireEnv('DATABASE_URL');
 export const JWT_SECRET = requireEnv('JWT_SECRET');
+// Key material for the public Digital Passport codes (services/passportCode.ts).
+// Optional: falls back to JWT_SECRET so nothing has to be configured to deploy,
+// but a dedicated value lets the owner rotate JWT_SECRET without silently
+// breaking every printed passport QR (and vice versa: changing this value
+// deliberately invalidates every shared passport link at once).
+// A student holds one known (id, code) pair, so a short secret could be brute-forced offline: refuse it.
+if (process.env.PASSPORT_CODE_SECRET && process.env.PASSPORT_CODE_SECRET.length < 32) {
+  throw new Error('PASSPORT_CODE_SECRET must be at least 32 characters (or leave it unset).');
+}
+export const PASSPORT_CODE_SECRET = process.env.PASSPORT_CODE_SECRET || JWT_SECRET;
 export const PORT = Number(requireEnv('PORT'));
 // e.g. "https://<account>.blob.core.windows.net" — no key or connection string;
 // auth is via Managed Identity / Azure AD (see routes/upload.ts).
