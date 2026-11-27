@@ -3,7 +3,7 @@
 // per language (CLAUDE.md), exist for every explanation language and contain
 // no numbers that could drift from the real limits.
 import { findForbiddenCopy, COURSE_COPY_RULES_TEXT } from '../courseCopyStandards';
-import { DEMO_SCRIPTS, SOURCE_LANGUAGES, getDemoScript } from '../languageTeacher';
+import { DEMO_SCRIPTS, PLATFORM_FACTS, SOURCE_LANGUAGES, getDemoScript } from '../languageTeacher';
 import { aboutAiaFacts } from '../../services/languageTeacher/prompts';
 
 // avatarName in Frontend/public/locales/*/liveAvatar.json: ka = აია, Latin scripts = Aia, hy = Այա, uk = Айя.
@@ -58,5 +58,30 @@ describe('Aia demo facts', () => {
     expect(findForbiddenCopy(facts)).toEqual([]);
     expect(facts).not.toMatch(/trial|price|\$|GEL|USD/i);
     expect(COURSE_COPY_RULES_TEXT).toContain('free lessons for N days'); // the standard these tests protect still exists
+  });
+});
+
+describe('Platform facts (what Aia knows about the CDC platform)', () => {
+  const all = PLATFORM_FACTS.join(' ');
+
+  it('cover the areas of the platform she must know, in one maintained list', () => {
+    for (const area of ['nine languages', 'online courses', 'live trainings', 'exams', 'mentorship', 'AI-led courses', 'refreshed every 7 days', 'catalog of AI tools', 'Aia', 'Iako', 'digital-product store', 'freelance gigs', 'forum']) {
+      expect(all).toContain(area);
+    }
+    expect(all).toContain('not sure');
+  });
+
+  it('names Iako in Georgian too, so the playful nod can be made in Georgian', () => {
+    expect(all).toContain('იაკო');
+  });
+
+  it('follow the course copy standards and promise nothing about money', () => {
+    for (const fact of PLATFORM_FACTS) expect(findForbiddenCopy(fact)).toEqual([]);
+    expect(all).not.toMatch(/trial|price|discount|\$|GEL|USD/i);
+  });
+
+  it('are what the demo prompt is built from', () => {
+    const facts = aboutAiaFacts();
+    for (const fact of PLATFORM_FACTS) expect(facts).toContain(fact);
   });
 });

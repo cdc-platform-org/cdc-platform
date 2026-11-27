@@ -12,7 +12,7 @@ import {
   voiceLocale,
 } from '../../config/languageTeacher';
 import { costOfDelta, llmCostMicro, sttCostMicro, ttsBillableChars, ttsCostMicro, usageDayKey, videoCostMicro } from '../liveAvatar/usageCost';
-import { demoPrompt, humorRules, dialoguePrompt, fenceLearnerText, listeningPrompt, readingPrompt, writingGradePrompt, writingTaskPrompt, speakingOpeningPrompt } from '../languageTeacher/prompts';
+import { demoPrompt, humorRules, scopeRules, dialoguePrompt, fenceLearnerText, listeningPrompt, readingPrompt, writingGradePrompt, writingTaskPrompt, speakingOpeningPrompt } from '../languageTeacher/prompts';
 import { gradeQuestions, sanitizeListening, sanitizeReading } from '../languageTeacher/exerciseService';
 import { Mcq, listeningSchema, mistakeSchema } from '../languageTeacher/exerciseSchemas';
 import { findForbiddenCopy } from '../../config/courseCopyStandards';
@@ -217,5 +217,51 @@ describe('demo prompt (language switching + humour)', () => {
     const prompt = demoPrompt(ctx, [], 'hello');
     expect(prompt).toContain('default answer language is Georgian');
     for (const code of ['ka', 'en', 'de', 'zh', 'tr', 'fr']) expect(prompt).toContain(code);
+  });
+});
+
+describe('demo prompt (competence boundaries)', () => {
+  const ka = SOURCE_LANGUAGES.find((l) => l.code === 'ka')!;
+  const ctx = { source: ka, target: getTargetLanguage('de')!, level: 'A1' as const };
+
+  it('defines the competence core: digital technology, language teaching and the CDC platform', () => {
+    const rules = scopeRules(true);
+    for (const area of ['digital technology', 'teaching languages', 'the four skills', 'language "lego"', 'CDC platform', 'answer with confidence']) expect(rules).toContain(area);
+    expect(rules).toContain('say you are not sure and point to the CDC team');
+  });
+
+  it('outside it Aia apologises, admits she is not competent and does not pretend; no medical/legal/financial advice', () => {
+    for (const humorOn of [true, false]) {
+      const rules = scopeRules(humorOn);
+      for (const part of ['driving a tractor', 'apologise politely', 'not competent there and will not pretend to be', 'offer what you CAN help with', 'Never give medical, legal or financial advice', 'Keep this answer short']) expect(rules).toContain(part);
+    }
+  });
+
+  it('with humour on she adds ONE gentle self-ironic joke, incl. a clearly-a-joke nod to Iako that is never a promise', () => {
+    const rules = scopeRules(true);
+    expect(rules).toContain('ONE gentle, self-ironic joke');
+    expect(rules).toContain('so you cannot teach it');
+    expect(rules).toContain('Iako');
+    expect(rules).toContain('clearly a joke, never a promise that Iako can do it');
+    expect(humorRules(true)).toContain('gentle self-irony when a question is outside your competence');
+  });
+
+  it('with humour off the redirect stays warm and brief, with no joke and no Iako gag', () => {
+    const rules = scopeRules(false);
+    expect(rules).toContain('without a joke');
+    expect(rules).not.toContain('self-ironic');
+    expect(rules).not.toContain('Iako');
+    expect(humorRules(false)).toContain('none');
+  });
+
+  it('the prompt carries the rule, the platform facts and fences the off-topic question as data', () => {
+    const prompt = demoPrompt(ctx, [], 'როგორ ვმართო ტრაქტორი?', { humor: true });
+    expect(prompt).toContain('driving a tractor');
+    expect(prompt).toContain('Learning: online courses and lessons');
+    expect(prompt).toContain(`<learner_input>
+როგორ ვმართო ტრაქტორი?
+</learner_input>`);
+    // Still compliant with the course copy standards in every combination.
+    for (const humor of [true, false]) expect(findForbiddenCopy(demoPrompt(ctx, [], 'x', { humor }).replace('never call anything a "free trial"', ''))).toEqual([]);
   });
 });

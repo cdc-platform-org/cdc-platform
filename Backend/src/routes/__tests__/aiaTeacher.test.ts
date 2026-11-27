@@ -499,6 +499,29 @@ ${planted}
     expect(prompts[1]).not.toContain('intelligent joke');
   });
 
+  it('a question outside her competence (a tractor) gets the polite, self-ironic redirect rules; with humour off, no joke', async () => {
+    const prompts: string[] = [];
+    mockModel((p) => {
+      prompts.push(p);
+      return { answer: 'ბოდიში, ტრაქტორის მართვაში კომპეტენტური არ ვარ. თავადაც არ ვიცი, ამიტომ ვერც ვასწავლი — იაკოს ჰკითხეთ, ის ალბათ ეგეც იცის.', example: null, wantsToClose: false };
+    });
+    const user = await admin();
+    const res = await ask(user, { question: 'როგორ ვმართო ტრაქტორი?' });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { data: { answer: string }; usage: Awaited<ReturnType<typeof getUsageSnapshot>> };
+    expect(body.data.answer).toContain('კომპეტენტური არ ვარ');
+    expect(body.usage.usage.practiceRounds).toBe(1); // a redirect is still a metered round
+    expect(prompts[0]).toContain('apologise politely');
+    expect(prompts[0]).toContain('ONE gentle, self-ironic joke');
+    expect(prompts[0]).toContain('clearly a joke, never a promise that Iako can do it');
+    expect(prompts[0]).toContain('Never give medical, legal or financial advice');
+
+    await ask(user, { question: 'როგორ ვმართო ტრაქტორი?', humor: false });
+    expect(prompts[1]).toContain('without a joke');
+    expect(prompts[1]).not.toContain('self-ironic');
+    expect(prompts[1]).not.toContain('nod to Iako');
+  });
+
   it('passes wantsToClose through so the UI can play the closing thanks', async () => {
     mockModel(() => ({ answer: 'მადლობა თქვენც!', example: null, wantsToClose: true }));
     const user = await admin();

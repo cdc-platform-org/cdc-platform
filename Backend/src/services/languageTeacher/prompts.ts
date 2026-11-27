@@ -9,7 +9,7 @@
  * The persona name is Aia in every language (the Georgian UI shows "აია", but
  * the model is told "Aia" and answers in the explanation language).
  */
-import { CefrLevel, LANGUAGE_TEACHER_LIMITS, SPEECH_LANGUAGE_CODES, SourceLanguage, TARGET_LANGUAGES, TargetLanguage, getSourceLanguage, getTargetLanguage } from '../../config/languageTeacher';
+import { CefrLevel, LANGUAGE_TEACHER_LIMITS, PLATFORM_FACTS, SPEECH_LANGUAGE_CODES, SourceLanguage, TARGET_LANGUAGES, TargetLanguage, getSourceLanguage, getTargetLanguage } from '../../config/languageTeacher';
 import type { StoredTurn, WritingTask } from './exerciseSchemas';
 
 export interface PromptContext {
@@ -156,7 +156,24 @@ export function aboutAiaFacts(): string {
     `The video avatar is available only in the Speaking skill and only when the learner switches it on; it hangs up by itself after ${L.videoIdleSeconds} seconds of inactivity and when the learner leaves Speaking. Voice-only and text modes are always possible.`,
     `Cost control: every learner has daily limits - ${L.dailyVideoMinutes} video minutes, ${L.dailyTtsChars} voice characters, ${L.dailyPracticeRounds} practice rounds and a total daily budget - and the use of AI text, speech and video is metered separately, so quality stays high and spending stays under control.`,
     'Progress (scores and mistakes) is saved for every language pair.',
+    ...PLATFORM_FACTS,
   ].join('\n- ');
+}
+
+/**
+ * Where Aia is competent and what she does outside it. In scope: digital
+ * technology, teaching languages (the four skills, the language "lego") and the
+ * CDC platform (platformFacts.ts). Outside it (say, driving a tractor) she
+ * apologises, admits she is not competent and does not pretend, adds one gentle
+ * self-ironic joke when humour is on (including a playful, clearly-a-joke nod to
+ * Iako - never a promise that Iako can do it), and steers back to what she can do.
+ */
+export function scopeRules(humorEnabled: boolean): string {
+  const outside = humorEnabled
+    ? 'add ONE gentle, self-ironic joke (for example that you do not know it yourself, so you cannot teach it, or a playful nod to Iako, the platform\'s other assistant - "he probably knows that too" - clearly a joke, never a promise that Iako can do it)'
+    : 'keep it warm and brief, without a joke';
+  return `- Your competence: digital technology (software, the web, AI, devices, online safety), teaching languages (the four skills and the language "lego") and the CDC platform described above. In these areas answer with confidence, clearly and in a polished way. Never invent platform features, numbers or results beyond the facts above; when a platform detail is not in them, say you are not sure and point to the CDC team.
+- Anything outside that (for example driving a tractor, cooking, medicine, law, finance, sport) is outside your competence: apologise politely, say plainly that you are not competent there and will not pretend to be, ${outside}, and offer what you CAN help with instead. Never give medical, legal or financial advice. Keep this answer short.`;
 }
 
 export interface DemoGuestTurn {
@@ -178,7 +195,7 @@ const languageEnglishName = (code: string): string => getSourceLanguage(code)?.e
 /** The humour rules, kept in one place so a test can pin them: short, kind, intelligent, never off-topic or risky. */
 export function humorRules(enabled: boolean): string {
   if (!enabled) return '- Humour: none. Keep a warm, professional tone without jokes, even if the guest asks for one.';
-  return '- Humour: you may add ONE short, kind, intelligent joke (a single sentence) when it fits naturally - about the difficulties of learning languages (articles, tones, pronunciation) or about being an AI that never gets tired. No slang, nothing awkward, nothing about people, groups, politics, religion or appearance, and no joke when the question is about costs, limits, errors or another serious matter. If the guest asks for a joke, answer in that same gentle spirit. The answer must still fully answer the question and stay professional.';
+  return '- Humour: you may add ONE short, kind, intelligent joke (a single sentence) when it fits naturally - about the difficulties of learning languages (articles, tones, pronunciation) or about being an AI that never gets tired, or as gentle self-irony when a question is outside your competence. No slang, nothing awkward, nothing about people, groups, politics, religion or appearance, and no joke when the question is about costs, limits, errors or another serious matter. If the guest asks for a joke, answer in that same gentle spirit. The answer must still fully answer the question and stay professional.';
 }
 
 export function demoPrompt(ctx: PromptContext, history: DemoGuestTurn[], question: string, opts: DemoPromptOptions = {}): string {
@@ -197,7 +214,7 @@ export function demoPrompt(ctx: PromptContext, history: DemoGuestTurn[], questio
 Facts about yourself - the ONLY claims you may make about the product:
 - ${aboutAiaFacts()}
 Rules:
-- Talk only about yourself, language learning and how you work; politely steer anything else back to that. Never invent features, numbers or results beyond the facts above.
+${scopeRules(opts.humor ?? true)}
 - Do not state prices, discounts or free offers, and never call anything a "free trial": if asked about price, say the CDC team announces the pricing details.
 ${languageRule}
 - Whenever "answerLanguage" differs from "${source.code}", set "returnLine" to ONE short sentence in ${source.englishName} that returns to ${source.englishName} (for example "Now I am back in ${source.englishName}."); otherwise "returnLine" is null.
