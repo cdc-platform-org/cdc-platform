@@ -33,6 +33,8 @@ export interface DemoModule {
   endDay: number | null;
   /** An official https page, only when the module needs a program installed. */
   installUrl: string | null;
+  /** Only on modules of a saved plan (aiaPlanService.ts): the progress of this module. */
+  status?: 'LOCKED' | 'IN_PROGRESS' | 'COMPLETED';
 }
 
 export interface DemoProfile {
@@ -120,6 +122,8 @@ export interface ModuleQuestion {
   goal: string | null;
   question: string;
   language: DemoLanguage;
+  /** A module of the saved plan: the server keeps the question and the answer in that module's mini chat. */
+  moduleId?: string;
 }
 
 export async function askAboutModule(body: ModuleQuestion): Promise<{ answer: string; usage: UsageSnapshot }> {

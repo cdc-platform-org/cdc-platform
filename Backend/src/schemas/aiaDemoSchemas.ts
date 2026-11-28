@@ -28,4 +28,6 @@ export const moduleAskSchema = z.object({
   goal: z.string().trim().max(160).nullable().default(null),
   question: z.string().trim().min(1).max(400),
   language: sourceLanguageSchema.default('ka'),
+  // A module of the caller's saved plan (routes/aiaPlans.ts): the question and the answer are kept in its mini chat.
+  moduleId: z.string().uuid().optional(),
 });

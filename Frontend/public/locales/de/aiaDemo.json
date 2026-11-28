@@ -35,7 +35,8 @@
     "limit": "Das Tageslimit ist erreicht. Sie können per Text weitermachen.",
     "voiceOff": "Die Stimme ist gerade nicht verfügbar. Das Gespräch läuft als Text weiter.",
     "error": "Das hat nicht geklappt. Bitte versuchen Sie es erneut.",
-    "turnLimit": "Das Tageslimit für Antworten ist erreicht."
+    "turnLimit": "Das Tageslimit für Antworten ist erreicht.",
+    "saveFailed": "Ihr Plan konnte gerade nicht gespeichert werden. Das Gespräch geht weiter, die nächste Antwort versucht es erneut."
   },
   "usage": {
     "button": "Nutzungsinformationen",
@@ -90,7 +91,9 @@
       "askPlaceholder": "Frage zu diesem Modul…",
       "askSend": "Senden",
       "askError": "Ich konnte keine Antwort holen. Bitte versuchen Sie es erneut.",
-      "thinking": "Aia denkt nach…"
+      "thinking": "Aia denkt nach…",
+      "markDone": "„{{title}}“ als abgeschlossen markieren",
+      "markUndone": "„{{title}}“ als nicht abgeschlossen markieren"
     },
     "finale": {
       "title": "Finale",
@@ -112,16 +115,7 @@
   },
   "preview": {
     "badge": "Nächste Stufe · Vorschau",
-    "note": "Beispielwerte, aus diesem Plan berechnet. Nichts wird gespeichert oder gesendet.",
-    "progress": {
-      "title": "Fortschrittskontrolle",
-      "modules": "Erledigte Module",
-      "of": "{{done}} von {{total}}",
-      "adherence": "Einhaltung des Zeitplans",
-      "onTrack": "Im Plan",
-      "readiness": "Prüfungsreife",
-      "week": "Lerntage, erste Woche"
-    },
+    "note": "Beispielhaft. Es werden noch keine E-Mails gesendet.",
     "mail": {
       "title": "Automatische E-Mails",
       "items": {
@@ -151,5 +145,31 @@
         }
       }
     }
+  },
+  "progress": {
+    "title": "Ihr Fortschritt",
+    "modules": "Abgeschlossene Module",
+    "of": "{{done}} von {{total}}",
+    "percent": "Fortschritt",
+    "week": "Lerntage, erste Woche",
+    "status": {
+      "active": "Aktiv",
+      "paused": "Pausiert",
+      "completed": "Abgeschlossen"
+    },
+    "pause": "Plan pausieren",
+    "resume": "Plan fortsetzen",
+    "pausedText": "Der Plan ist pausiert. Ihr Fortschritt ist gespeichert; setzen Sie ihn fort, wann immer Sie bereit sind.",
+    "completedText": "Alle Module sind abgeschlossen. Starten Sie eine neue Diagnostik für Ihr nächstes Ziel.",
+    "newDiagnostic": "Neue Diagnostik"
+  },
+  "confirm": {
+    "title": "Gespeicherten Plan ersetzen?",
+    "language": "Ein Wechsel der Lehrsprache startet einen neuen Plan. Ihr aktueller Plan wandert ins Archiv.",
+    "reset": "Eine neue Demo leert diesen Bildschirm. Ihr aktueller Plan wandert ins Archiv.",
+    "diagnostic": "Eine neue Diagnostik erstellt einen neuen Plan. Ihr aktueller Plan wandert ins Archiv.",
+    "design": "Die Design-Demo baut einen anderen Kurs. Ihr aktueller Plan wandert ins Archiv.",
+    "yes": "Ja, neu beginnen",
+    "no": "Plan behalten"
   }
 }

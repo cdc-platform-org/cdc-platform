@@ -35,7 +35,8 @@
     "limit": "Gündəlik limit bitdi. Mətnlə davam edə bilərsiniz.",
     "voiceOff": "Səs hazırda əlçatan deyil. Söhbət mətnlə davam edir.",
     "error": "Alınmadı. Zəhmət olmasa, yenidən cəhd edin.",
-    "turnLimit": "Cavabların gündəlik limiti bitdi."
+    "turnLimit": "Cavabların gündəlik limiti bitdi.",
+    "saveFailed": "Planınızı indi saxlamaq mümkün olmadı. Söhbət davam edir, növbəti cavab yenidən cəhd edəcək."
   },
   "usage": {
     "button": "İstifadə məlumatı",
@@ -90,7 +91,9 @@
       "askPlaceholder": "Bu modul haqqında sual…",
       "askSend": "Göndər",
       "askError": "Cavab ala bilmədim. Zəhmət olmasa, yenidən cəhd edin.",
-      "thinking": "Aia düşünür…"
+      "thinking": "Aia düşünür…",
+      "markDone": "“{{title}}” modulunu tamamlanmış kimi qeyd et",
+      "markUndone": "“{{title}}” modulunun tamamlanma işarəsini sil"
     },
     "finale": {
       "title": "Final",
@@ -112,16 +115,7 @@
   },
   "preview": {
     "badge": "Növbəti mərhələ · önbaxış",
-    "note": "Bu plana görə hesablanmış nümunə dəyərlər. Heç nə saxlanmır və heç nə göndərilmir.",
-    "progress": {
-      "title": "Tərəqqi nəzarəti",
-      "modules": "Tamamlanmış modullar",
-      "of": "{{done}} / {{total}}",
-      "adherence": "Cədvələ əməl",
-      "onTrack": "Cədvəl üzrə",
-      "readiness": "İmtahana hazırlıq",
-      "week": "Dərs günləri, ilk həftə"
-    },
+    "note": "Nümunəvidir. E-poçtlar hələ göndərilmir.",
     "mail": {
       "title": "Avtomatik məktublar",
       "items": {
@@ -151,5 +145,31 @@
         }
       }
     }
+  },
+  "progress": {
+    "title": "İrəliləyişiniz",
+    "modules": "Tamamlanmış modullar",
+    "of": "{{done}} / {{total}}",
+    "percent": "İrəliləyiş",
+    "week": "Dərs günləri, ilk həftə",
+    "status": {
+      "active": "Aktiv",
+      "paused": "Dayandırılıb",
+      "completed": "Tamamlanıb"
+    },
+    "pause": "Planı dayandır",
+    "resume": "Planı davam etdir",
+    "pausedText": "Plan dayandırılıb. İrəliləyişiniz saxlanılıb; hazır olduqda davam etdirin.",
+    "completedText": "Bütün modullar tamamlanıb. Növbəti məqsəd üçün yeni diaqnostika başladın.",
+    "newDiagnostic": "Yeni diaqnostika"
+  },
+  "confirm": {
+    "title": "Saxlanılmış plan əvəz olunsun?",
+    "language": "Tədris dilinin dəyişdirilməsi yeni plan başladır. Cari planınız arxivə köçürülür.",
+    "reset": "Yeni demo bu ekranı təmizləyir. Cari planınız arxivə köçürülür.",
+    "diagnostic": "Yeni diaqnostika yeni plan qurur. Cari planınız arxivə köçürülür.",
+    "design": "Dizayn demosu başqa kurs qurur. Cari planınız arxivə köçürülür.",
+    "yes": "Bəli, yenidən başla",
+    "no": "Planımı saxla"
   }
 }

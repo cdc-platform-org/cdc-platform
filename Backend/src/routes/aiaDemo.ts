@@ -6,7 +6,8 @@
  *   GET  /config       - is the model / speech available, today's usage (shown behind a small icon)
  *   POST /turn         - one conversation turn -> Aia's spoken line + the updated canvas (1 practice round;
  *                        the stage buttons "who" and "free" are fixed copy and cost nothing)
- *   POST /module-ask   - a short answer about one module card (1 practice round)
+ *   POST /module-ask   - a short answer about one module card (1 practice round); with `moduleId` of a saved
+ *                        plan (routes/aiaPlans.ts) the exchange is kept in that module's mini chat
  *
  * Speech goes through the existing /api/live-avatar/speech (TTS) and /stt, which
  * is the only other thing this page calls: Azure OpenAI + Azure Speech, no Simli.
@@ -21,6 +22,7 @@ import { respondWithKnownError } from '../services/liveAvatar/httpErrors';
 import { getUsageSnapshot } from '../services/liveAvatar/usageLedger';
 import { isAzureOpenAiConfigured } from '../services/ai/azureOpenAiService';
 import { askModule, runTurn } from '../services/aiaDemo/aiaDemoService';
+import { PlanError, assertModuleOwned, saveModuleExchange } from '../services/aiaPlan/planService';
 import { demoTurnSchema, moduleAskSchema } from '../schemas/aiaDemoSchemas';
 
 const router = Router();
@@ -60,10 +62,24 @@ router.post('/module-ask', ...guard, demoRateLimit, async (req: Request, res: Re
   if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
   if (!isAzureOpenAiConfigured()) return res.status(501).json({ message: 'The AI is not configured yet.' });
   const userId = req.user!.id;
+  const { moduleId, ...question } = parsed.data;
   try {
-    const result = await askModule(userId, parsed.data);
-    res.json({ data: result, usage: await getUsageSnapshot(userId) });
+    // Ownership first: a module id of someone else (or an archived plan) is a 404 before any model call is spent.
+    if (moduleId) await assertModuleOwned(userId, moduleId);
+    const result = await askModule(userId, question);
+    // The answer is already paid for: a full or vanished mini chat must not turn it into an error.
+    let saved = false;
+    if (moduleId) {
+      try {
+        await saveModuleExchange(userId, moduleId, question.question, result.answer);
+        saved = true;
+      } catch (err) {
+        if (!(err instanceof PlanError)) throw err;
+      }
+    }
+    res.json({ data: result, usage: await getUsageSnapshot(userId), ...(moduleId ? { saved } : {}) });
   } catch (err) {
+    if (err instanceof PlanError) return res.status(err.status).json({ message: err.message, code: err.code });
     if (respondWithKnownError(res, err)) return;
     throw err;
   }
