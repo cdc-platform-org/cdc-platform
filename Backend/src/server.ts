@@ -88,6 +88,8 @@ import ttsRoutes from './routes/tts';
 import liveAvatarRoutes from './routes/liveAvatar';
 import aiaTeacherRoutes from './routes/aiaTeacher';
 import aiaDemoRoutes from './routes/aiaDemo';
+import aiaPlanRoutes from './routes/aiaPlans';
+import { purgeOldChatMessages } from './services/aiaPlan/retention';
 import mediaStudioRoutes from './routes/mediaStudio';
 import { requireToolVisible } from './middleware/toolVisibility';
 import chatApiRoutes from './routes/chatApi';
@@ -379,6 +381,8 @@ app.use('/api/live-avatar', liveAvatarRoutes);
 app.use('/api/aia-teacher', aiaTeacherRoutes);
 // Aia "Lego architect" stage demo (voice orb + live course canvas; same gate, no Simli) — see routes/aiaDemo.ts.
 app.use('/api/aia-demo', aiaDemoRoutes);
+// Saved personal learning plans of that page (progress, pause/resume, conversation) - see routes/aiaPlans.ts.
+app.use('/api/aia-plan', aiaPlanRoutes);
 app.use('/api/media-studio', requireToolVisible('media-studio'), mediaStudioRoutes);
 // CDC Business AI — /api/agents is the authenticated dashboard-facing CRUD
 // (config, knowledge base, analytics); /api/v1/chat is the public,
@@ -607,6 +611,17 @@ scheduleJob('autoApproveOverdueGigs', '0 * * * *', async () => {
     }
   } catch (err) {
     console.error('[auto-approve] run failed:', err);
+  }
+});
+
+// Aia plan conversations are kept for 12 months at most (privacy policy); deleting by age is idempotent, so a
+// redundant run on a second instance is harmless.
+scheduleJob('aiaChatRetention', '17 3 * * *', async () => {
+  try {
+    const removed = await purgeOldChatMessages();
+    if (removed > 0) console.log(`[aia-plan] retention removed=${removed}`);
+  } catch (err) {
+    console.error('[aia-plan] retention run failed:', err);
   }
 });
 

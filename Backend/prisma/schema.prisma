@@ -847,6 +847,7 @@ model User {
   tutorProgress                 UserTutorProgress[]
   tutorLessonGenerations        TutorLessonGeneration[]
   avatarUsageDaily              AvatarUsageDaily[]
+  aiaLearningPlans              AiaLearningPlan[]
   avatarVideoSessions           AvatarVideoSession[]
   languageSkillAttempts         LanguageSkillAttempt[]
   tutorResumeState              UserTutorResumeState?
@@ -7407,4 +7408,117 @@ model LanguageSkillAttempt {
   @@index([userId, createdAt])
   @@index([userId, targetLanguage, skill])
   @@map("language_skill_attempts")
+}
+
+// ============================================================
+// AIA PERSONAL LEARNING PLANS (routes/aiaPlans.ts, services/aiaPlan/) - the plan Aia builds with a
+// student in /dashboard/aia-demo, saved so it survives a reload: goal, entry-diagnostic path and
+// result, schedule, the Lego modules with their own progress, and the conversation history.
+// One OPEN plan (ACTIVE or PAUSED) per user: the migration adds a PARTIAL unique index on
+// "aia_learning_plans"("userId") WHERE status IN ('ACTIVE','PAUSED'), which Prisma cannot express
+// (do not let `migrate dev` drop it). A finished plan (COMPLETED) stays visible until a new
+// diagnostic archives it. progressPercent = completed modules / modules - NOT the exam-readiness
+// score of readinessScoringService (that one belongs to Courses).
+// ============================================================
+enum AiaPlanStatus {
+  ACTIVE
+  PAUSED
+  COMPLETED
+  ARCHIVED
+}
+
+enum AiaDiagnosticMode {
+  THOROUGH
+  LIGHT
+}
+
+enum AiaPackage {
+  PAYG7
+  PAYG14
+  MONTHLY
+}
+
+enum AiaModuleStatus {
+  LOCKED
+  IN_PROGRESS
+  COMPLETED
+}
+
+model AiaLearningPlan {
+  id                 String            @id @default(uuid())
+  userId             String
+  user               User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // One of the nine site locale codes (config/languageTeacher/languages.ts SOURCE_LANGUAGES).
+  teachingLanguage   String
+  goal               String?           @db.Text
+  adjacentTool       String?
+  diagnosticMode     AiaDiagnosticMode?
+  // [{ topic, status: confirmed|partial|gap, note }] - what the diagnostic found.
+  diagnosticSummary  Json              @default("[]")
+  weeklyDays         Int?
+  sessionMinutes     Int?
+  estimatedDays      Int?
+  recommendedPackage AiaPackage?
+  showFinale         Boolean           @default(false)
+  status             AiaPlanStatus     @default(ACTIVE)
+  // Completed modules / modules, recomputed on the server whenever a module is marked.
+  progressPercent    Int               @default(0)
+  pausedAt           DateTime?
+  completedAt        DateTime?
+  lastActivityAt     DateTime          @default(now())
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  modules  AiaPlanModule[]
+  messages AiaChatMessage[]
+
+  @@index([userId, status])
+  @@index([userId, createdAt])
+  @@map("aia_learning_plans")
+}
+
+model AiaPlanModule {
+  id            String          @id @default(uuid())
+  planId        String
+  plan          AiaLearningPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  orderIndex    Int
+  title         String
+  minutes       Int
+  // Study days (1-based) the schedule gives this module; computed by the server (aiaDemo/canvas.ts computePlan).
+  startDay      Int?
+  endDay        Int?
+  // { kind: 'video'|'text', title, toolKey: string|null } - descriptive titles; the install URL is derived
+  // from the fixed whitelist (aiaDemo/canvas.ts TOOL_LINKS) when the plan is read, never stored or taken from a client.
+  resources     Json            @default("{}")
+  practicalTask String          @default("") @db.Text
+  status        AiaModuleStatus @default(LOCKED)
+  completedAt   DateTime?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  messages AiaChatMessage[]
+
+  @@unique([planId, orderIndex])
+  @@index([planId])
+  @@map("aia_plan_modules")
+}
+
+// The conversation with Aia (moduleId null) and the mini chats about single modules. Personal data:
+// removed with the plan, purged for anonymised accounts (accountCleanupService.ts) and deleted after
+// 12 months by the retention job (services/aiaPlan/retention.ts).
+model AiaChatMessage {
+  id        String          @id @default(uuid())
+  planId    String
+  plan      AiaLearningPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  moduleId  String?
+  module    AiaPlanModule?  @relation(fields: [moduleId], references: [id], onDelete: SetNull)
+  role      String // 'USER' | 'AIA'
+  content   String          @db.Text
+  language  String
+  createdAt DateTime        @default(now())
+
+  @@index([planId, createdAt])
+  @@index([moduleId, createdAt])
+  @@index([createdAt])
+  @@map("aia_chat_messages")
 }
