@@ -36,7 +36,8 @@
     "voiceOff": "La voz no está disponible ahora. La conversación sigue por texto.",
     "error": "No ha funcionado. Inténtelo de nuevo.",
     "turnLimit": "Se alcanzó el límite diario de respuestas.",
-    "saveFailed": "No se pudo guardar su plan en este momento. La conversación continúa y la próxima respuesta lo intentará de nuevo."
+    "saveFailed": "No se pudo guardar su plan en este momento. La conversación continúa y la próxima respuesta lo intentará de nuevo.",
+    "planChanged": "Este plan se cambió en otra ventana, así que se ha vuelto a cargar aquí."
   },
   "usage": {
     "button": "Información de uso",
@@ -170,6 +171,7 @@
     "diagnostic": "Un nuevo diagnóstico crea un plan nuevo. Su plan actual pasa al archivo.",
     "design": "La demo de diseño crea otro curso. Su plan actual pasa al archivo.",
     "yes": "Sí, empezar de nuevo",
-    "no": "Conservar mi plan"
+    "no": "Conservar mi plan",
+    "replace": "Ya hay un plan guardado en su cuenta. ¿Reemplazarlo por este nuevo? El plan guardado pasa al archivo."
   }
 }

@@ -14,12 +14,12 @@ import { PcmPlayer, createPcmPlayer } from '../liveAvatar/pcmPlayer';
 import { WavRecording, startWavRecording } from '../languageTeacher/wavRecorder';
 import { UsageSnapshot, limitInfoFrom, recognizeSpeech, synthesizeAvatarSpeech } from '../../services/liveAvatarService';
 import { DemoCanvas, DemoLanguage, DemoLine, DemoModule, DemoScene, DemoTurnResult, EMPTY_CANVAS, askAboutModule, demoTurn, getDemoConfig } from '../../services/aiaDemoService';
-import { getCurrentPlan } from '../../services/aiaPlanService';
+import { SavedPlanView, getCurrentPlan } from '../../services/aiaPlanService';
 import { loudnessEnvelope } from './speechLevel';
 import { useAiaPlan } from './useAiaPlan';
 
 export type OrbState = 'ready' | 'listening' | 'thinking' | 'speaking';
-export type DemoNotice = 'micDenied' | 'noSpeech' | 'limit' | 'turnLimit' | 'voiceOff' | 'error' | 'saveFailed';
+export type DemoNotice = 'micDenied' | 'noSpeech' | 'limit' | 'turnLimit' | 'voiceOff' | 'error' | 'saveFailed' | 'planChanged';
 
 const MAX_CLIP_SECONDS = 20;
 const HISTORY_LINES = 8;
@@ -74,12 +74,27 @@ export function useAiaDemo() {
   const getPlayer = (): PcmPlayer => (playerRef.current ??= createPcmPlayer());
   const voiceOff = () => !soundOnRef.current || speechUnavailableRef.current || voiceBrokenRef.current;
 
+  // Shows a plan loaded from the server (a reload, or another window changed it): its canvas with the real module ids
+  // and progress, the conversation and the teaching language. Whatever Aia was saying or thinking belonged to the old screen.
+  const showSaved = (view: SavedPlanView) => {
+    interrupt();
+    const saved = view.plan.teachingLanguage as DemoLanguage;
+    languageRef.current = saved;
+    setLanguageState(saved);
+    setLineLanguage(saved);
+    linesRef.current = view.messages;
+    setLines(view.messages);
+    setCanvas(view.canvas);
+  };
+
   const plan = useAiaPlan({
     getCanvas: () => canvasRef.current,
     setCanvas,
     getLines: () => linesRef.current,
     getLanguage: () => languageRef.current,
+    showSaved,
     notifyFailure: () => setNotice('saveFailed'),
+    notifyChanged: () => setNotice('planChanged'),
   });
 
   const stopMeter = () => {
@@ -118,14 +133,8 @@ export function useAiaDemo() {
     let alive = true;
     getCurrentPlan()
       .then((view) => {
-        if (!alive || !view || linesRef.current.length > 0 || canvasRef.current.modules.length > 0) return;
-        const saved = view.plan.teachingLanguage as DemoLanguage;
-        languageRef.current = saved;
-        setLanguageState(saved);
-        setLineLanguage(saved);
-        linesRef.current = view.messages;
-        setLines(view.messages);
-        setCanvas(view.canvas);
+        if (!alive || !view || phaseRef.current !== 'ready' || linesRef.current.length > 0 || canvasRef.current.modules.length > 0) return;
+        showSaved(view);
         plan.restore(view);
       })
       .catch(() => undefined);
@@ -320,6 +329,11 @@ export function useAiaDemo() {
   const confirmPending = async () => {
     const action = plan.pending;
     if (!action || !(await plan.archiveForNew())) return;
+    if (action.kind === 'replace') {
+      // The saved plan this page did not know about is archived: the course on screen is saved as the new plan.
+      plan.persistTurn();
+      return;
+    }
     if (action.kind === 'language') setLanguage(action.language);
     else reset();
     if (action.kind === 'design') void runScene('design');

@@ -5,12 +5,12 @@
  * plan or module answers 404 exactly like a missing one):
  *   GET   /current              - the plan to show (ACTIVE, PAUSED, or COMPLETED until a new diagnostic) or null
  *   GET   /history              - the user's plans, newest first (summary only)
- *   POST  /                     - save a plan from the canvas Aia built (archives the previous one)
- *   PUT   /current              - the course changed in the conversation: update the saved plan, keep progress
+ *   POST  /                     - save a plan from the canvas Aia built (409 PLAN_EXISTS while another one is open)
+ *   PUT   /current              - { planId, canvas } the course changed in the conversation: update THAT plan, keep progress
  *   PATCH /modules/:id          - { completed } mark a module done / not done (idempotent)
- *   POST  /pause | /resume      - idempotent
- *   POST  /archive              - "new diagnostic": the current plan moves to the archive
- *   POST  /messages             - append the newest conversation lines to the current plan
+ *   POST  /pause | /resume      - { planId } idempotent
+ *   POST  /archive              - { planId? } "new diagnostic": the plan moves to the archive
+ *   POST  /messages             - { planId, lines } append the newest conversation lines to that plan
  *   GET   /modules/:id/messages - the mini chat of one module
  * Thin: validation here, rules in services/aiaPlan/planService.ts.
  */
@@ -18,7 +18,7 @@ import { Router, Request, Response, NextFunction } from 'express';
 import { rateLimit } from '../middleware/rateLimit';
 import { byUser, liveAvatarGuard as guard } from '../middleware/liveAvatarAccess';
 import { PlanError, appendLines, archiveCurrentPlan, createPlan, getCurrentPlan, listPlanHistory, moduleMessages, pausePlan, resumePlan, setModuleCompleted, syncPlan } from '../services/aiaPlan/planService';
-import { linesSchema, moduleMarkSchema, planCreateSchema, planSyncSchema, uuidSchema } from '../schemas/aiaPlanSchemas';
+import { archiveSchema, linesSchema, moduleMarkSchema, planCreateSchema, planSyncSchema, planTargetSchema, uuidSchema } from '../schemas/aiaPlanSchemas';
 
 const router = Router();
 
@@ -74,21 +74,27 @@ router.patch('/modules/:id', ...guard, planRateLimit, handle(async (req, res) =>
 }));
 
 router.post('/pause', ...guard, planRateLimit, handle(async (req, res) => {
-  res.json({ data: await pausePlan(req.user!.id) });
+  const parsed = planTargetSchema.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ errors: parsed.error.errors }); return; }
+  res.json({ data: await pausePlan(req.user!.id, parsed.data.planId) });
 }));
 
 router.post('/resume', ...guard, planRateLimit, handle(async (req, res) => {
-  res.json({ data: await resumePlan(req.user!.id) });
+  const parsed = planTargetSchema.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ errors: parsed.error.errors }); return; }
+  res.json({ data: await resumePlan(req.user!.id, parsed.data.planId) });
 }));
 
 router.post('/archive', ...guard, planRateLimit, handle(async (req, res) => {
-  res.json({ data: await archiveCurrentPlan(req.user!.id) });
+  const parsed = archiveSchema.safeParse(req.body ?? {});
+  if (!parsed.success) { res.status(400).json({ errors: parsed.error.errors }); return; }
+  res.json({ data: await archiveCurrentPlan(req.user!.id, parsed.data.planId) });
 }));
 
 router.post('/messages', ...guard, planRateLimit, handle(async (req, res) => {
   const parsed = linesSchema.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ errors: parsed.error.errors }); return; }
-  res.json({ data: await appendLines(req.user!.id, parsed.data.lines) });
+  res.json({ data: await appendLines(req.user!.id, parsed.data.planId, parsed.data.lines) });
 }));
 
 router.get('/modules/:id/messages', ...guard, planRateLimit, handle(async (req, res) => {

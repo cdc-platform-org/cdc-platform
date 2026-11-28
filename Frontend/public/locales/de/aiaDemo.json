@@ -36,7 +36,8 @@
     "voiceOff": "Die Stimme ist gerade nicht verfügbar. Das Gespräch läuft als Text weiter.",
     "error": "Das hat nicht geklappt. Bitte versuchen Sie es erneut.",
     "turnLimit": "Das Tageslimit für Antworten ist erreicht.",
-    "saveFailed": "Ihr Plan konnte gerade nicht gespeichert werden. Das Gespräch geht weiter, die nächste Antwort versucht es erneut."
+    "saveFailed": "Ihr Plan konnte gerade nicht gespeichert werden. Das Gespräch geht weiter, die nächste Antwort versucht es erneut.",
+    "planChanged": "Dieser Plan wurde in einem anderen Fenster geändert und deshalb hier neu geladen."
   },
   "usage": {
     "button": "Nutzungsinformationen",
@@ -170,6 +171,7 @@
     "diagnostic": "Eine neue Diagnostik erstellt einen neuen Plan. Ihr aktueller Plan wandert ins Archiv.",
     "design": "Die Design-Demo baut einen anderen Kurs. Ihr aktueller Plan wandert ins Archiv.",
     "yes": "Ja, neu beginnen",
-    "no": "Plan behalten"
+    "no": "Plan behalten",
+    "replace": "Auf Ihrem Konto gibt es bereits einen gespeicherten Plan. Durch diesen neuen ersetzen? Der gespeicherte Plan wandert ins Archiv."
   }
 }

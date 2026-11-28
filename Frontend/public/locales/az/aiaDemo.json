@@ -36,7 +36,8 @@
     "voiceOff": "Səs hazırda əlçatan deyil. Söhbət mətnlə davam edir.",
     "error": "Alınmadı. Zəhmət olmasa, yenidən cəhd edin.",
     "turnLimit": "Cavabların gündəlik limiti bitdi.",
-    "saveFailed": "Planınızı indi saxlamaq mümkün olmadı. Söhbət davam edir, növbəti cavab yenidən cəhd edəcək."
+    "saveFailed": "Planınızı indi saxlamaq mümkün olmadı. Söhbət davam edir, növbəti cavab yenidən cəhd edəcək.",
+    "planChanged": "Bu plan başqa pəncərədə dəyişdirilib, ona görə burada yenidən yükləndi."
   },
   "usage": {
     "button": "İstifadə məlumatı",
@@ -170,6 +171,7 @@
     "diagnostic": "Yeni diaqnostika yeni plan qurur. Cari planınız arxivə köçürülür.",
     "design": "Dizayn demosu başqa kurs qurur. Cari planınız arxivə köçürülür.",
     "yes": "Bəli, yenidən başla",
-    "no": "Planımı saxla"
+    "no": "Planımı saxla",
+    "replace": "Hesabınızda artıq saxlanılmış plan var. Bu yenisi ilə əvəz edilsin? Saxlanılmış plan arxivə köçürülür."
   }
 }

@@ -94,6 +94,10 @@ interface Calls {
   plan: PlanCall[];
   /** The plan the (mock) server holds right now. */
   saved: () => SavedPlan | null;
+  /** Another window replaced the open plan with a new one (`done` modules ticked). */
+  swap: (done?: number) => void;
+  /** GET /aia-plan/current works again. */
+  heal: () => void;
   /** Each speech-to-text upload: its content type and the first bytes of the body. */
   stt: { contentType: string; head: string; bytes: number; lang: string | null }[];
 }
@@ -114,6 +118,10 @@ interface Opts {
   savedPlan?: { language?: string; done?: number };
   /** Every write to /aia-plan answers 500 (reads still work). */
   planFailure?: boolean;
+  /** GET /aia-plan/current answers 500 (the page cannot restore) until calls.heal() is called. */
+  restoreFails?: boolean;
+  /** POST /aia-plan takes this long, so the first save is still in flight when the student clicks something. */
+  planCreateDelayMs?: number;
 }
 
 /** ~1.5 s of a quiet tone as raw 16 kHz / 16-bit PCM, like /live-avatar/speech returns. */
@@ -130,7 +138,22 @@ async function mockApi(page: Page, opts: Opts = {}): Promise<Calls> {
     store = newSaved(DESIGN_CANVAS as unknown as SavedPlan['canvas'], opts.savedPlan.language ?? 'ka', [...SAVED_LINES], opts.savedPlan.done ?? 0);
     store.moduleLines[store.modules[1].id] = [{ role: 'guest', text: 'ძველი კითხვა' }, { role: 'aia', text: 'ძველი პასუხი' }];
   }
-  const calls: Calls = { turns: [], speech: [], moduleAsks: [], plan: [], saved: () => store, stt: [] };
+  let restoreBroken = Boolean(opts.restoreFails);
+  const calls: Calls = {
+    turns: [],
+    speech: [],
+    moduleAsks: [],
+    plan: [],
+    saved: () => store,
+    // Another window archives the open plan and starts a new one (the design course with `done` modules ticked).
+    swap: (done = 0) => {
+      store = newSaved(DESIGN_CANVAS as unknown as SavedPlan['canvas'], store?.language ?? 'ka', [...SAVED_LINES], done);
+    },
+    heal: () => {
+      restoreBroken = false;
+    },
+    stt: [],
+  };
   const user = opts.user ?? ADMIN;
   await page.addInitScript(([tokenKey, userKey, u]) => {
     window.localStorage.setItem(tokenKey as string, 'e2e-token');
@@ -170,12 +193,28 @@ async function mockApi(page: Page, opts: Opts = {}): Promise<Calls> {
       const body = request.postData() ? (request.postDataJSON() as Record<string, any>) : undefined;
       calls.plan.push({ method, path, body });
       if (opts.planFailure && method !== 'GET') return json(500, { message: 'plan failed' });
-      if (method === 'GET' && path === '/aia-plan/current') return json(200, { data: store ? planView(store) : null });
+      if (method === 'GET' && path === '/aia-plan/current') {
+        if (restoreBroken) return json(500, { message: 'restore failed' });
+        return json(200, { data: store ? planView(store) : null });
+      }
       if (method === 'POST' && path === '/aia-plan') {
+        if (opts.planCreateDelayMs) await new Promise((r) => setTimeout(r, opts.planCreateDelayMs));
+        // like the server: saving never replaces an open plan on its own
+        if (store) return json(409, { message: 'A saved plan already exists; archive it first.', code: 'PLAN_EXISTS' });
         store = newSaved(body!.canvas, body!.language, body!.lines ?? []);
         return json(201, { data: planView(store) });
       }
+      if (path === '/aia-plan/archive') {
+        // with an id only that plan is archived; without one, whatever is open
+        if (store && (!body?.planId || body.planId === store.id)) {
+          store = null;
+          return json(200, { data: { archived: 1 } });
+        }
+        return json(200, { data: { archived: 0 } });
+      }
       if (!store) return json(404, { message: 'No such plan or module.', code: 'NOT_FOUND' });
+      // every other write names the plan the page shows; a plan that is not the open one is a 404
+      if (body && 'planId' in body && body.planId !== store.id) return json(404, { message: 'No such plan or module.', code: 'NOT_FOUND' });
       if (method === 'PUT' && path === '/aia-plan/current') {
         const kept = new Map(store.modules.map((m) => [m.title.toLowerCase(), m]));
         store.canvas = body!.canvas;
@@ -193,10 +232,6 @@ async function mockApi(page: Page, opts: Opts = {}): Promise<Calls> {
       if (path === '/aia-plan/pause' || path === '/aia-plan/resume') {
         store.status = path.endsWith('pause') ? 'PAUSED' : 'ACTIVE';
         return json(200, { data: planView(store) });
-      }
-      if (path === '/aia-plan/archive') {
-        store = null;
-        return json(200, { data: { archived: 1 } });
       }
       if (path === '/aia-plan/messages') {
         store.lines.push(...body!.lines);
@@ -740,6 +775,75 @@ test.describe('Aia stage demo', () => {
       await expect(again.getByTestId('module-chat')).toContainText('ძველი კითხვა');
       await expect(again.getByTestId('module-chat')).toContainText('საიდან დავიწყო?');
       await expect(again.getByTestId('module-chat')).toContainText('დაიწყეთ ბანერის ზომიდან.');
+    });
+
+    test('a plan changed in another window is reloaded here, never overwritten by this window\'s older course', async ({ page }) => {
+      const calls = await mockApi(page, { savedPlan: { done: 1 } });
+      await page.goto('/dashboard/aia-demo');
+      await expect(page.getByTestId('progress-percent')).toHaveText('20%');
+      calls.swap(3); // another window: "new diagnostic", then a new plan with three modules done
+
+      await page.getByTestId('chat-input').fill('გაგრძელება');
+      await page.getByTestId('send-button').click();
+      await expect(page.getByTestId('notice')).toHaveAttribute('data-notice', 'planChanged'); // the page noticed and reloaded the real plan
+      await expect(page.getByTestId('progress-percent')).toHaveText('60%'); // the real plan is shown now
+      expect(calls.saved()!.modules.filter((m) => m.done)).toHaveLength(3); // and it was not touched
+      expect(calls.plan.some((c) => c.method === 'PUT' && c.path === '/aia-plan/current')).toBe(true);
+      expect(calls.plan.some((c) => c.method === 'POST' && c.path === '/aia-plan')).toBe(false); // no second plan was created
+      expect(calls.plan.some((c) => c.path === '/aia-plan/archive')).toBe(false);
+    });
+
+    test('a saved plan this page did not know about is never replaced silently: the student is asked, "keep" shows it, "yes" replaces it', async ({ page }) => {
+      const calls = await mockApi(page, { savedPlan: { done: 2 }, restoreFails: true });
+      await page.goto('/dashboard/aia-demo');
+      await expect(page.getByTestId('module-card')).toHaveCount(0); // the restore failed: the page starts empty
+      await page.getByTestId('scene-design').click(); // no plan known here, so no confirmation yet ...
+
+      const dialog = page.getByRole('alertdialog'); // ... but the server holds one: it asks before replacing it
+      await expect(dialog).toContainText('თქვენს ანგარიშზე უკვე არის შენახული გეგმა');
+      expect(calls.plan.some((c) => c.path === '/aia-plan/archive')).toBe(false);
+      calls.heal(); // the server can be read again
+      await page.getByTestId('confirm-cancel').click(); // keep it: it is shown instead of the unsaved course
+      await expect(page.getByTestId('progress-percent')).toHaveText('40%');
+      await expect(page.getByTestId('notice')).toHaveAttribute('data-notice', 'planChanged');
+      expect(calls.saved()!.modules.filter((m) => m.done)).toHaveLength(2);
+
+      // the same situation, answered "yes": the old plan is archived and the course on screen becomes the plan
+      await page.getByTestId('plan-new-diagnostic').click();
+      await page.getByTestId('confirm-yes').click();
+      await expect(page.getByTestId('module-card')).toHaveCount(0);
+      expect(calls.saved()).toBeNull();
+    });
+
+    test('"yes, replace" archives the unknown plan and saves the new course as the plan', async ({ page }) => {
+      const calls = await mockApi(page, { savedPlan: { done: 2 }, restoreFails: true });
+      await page.goto('/dashboard/aia-demo');
+      await page.getByTestId('scene-design').click();
+      await page.getByTestId('confirm-yes').click();
+
+      await expect(page.getByTestId('progress-percent')).toHaveText('0%'); // a new plan, no progress
+      await expect(page.getByTestId('module-check')).toHaveCount(5);
+      const archive = calls.plan.find((c) => c.path === '/aia-plan/archive');
+      expect(archive?.body).toEqual({}); // no id: the page never saw that plan
+      expect(calls.plan.filter((c) => c.method === 'POST' && c.path === '/aia-plan')).toHaveLength(2); // refused once, then saved
+    });
+
+    test('while the first save is still in flight the plan already counts: starting over asks first and archives after it', async ({ page }) => {
+      const calls = await mockApi(page, { planCreateDelayMs: 1500 });
+      await page.goto('/dashboard/aia-demo');
+      await page.getByTestId('sound-toggle').click(); // no voice: the next click comes right after the turn
+      await page.getByTestId('scene-design').click();
+      await expect(page.getByTestId('module-card')).toHaveCount(5); // the turn is done, the plan is still being saved
+      await expect(page.getByTestId('plan-progress')).toHaveCount(0);
+
+      await page.getByTestId('reset-demo').click();
+      await expect(page.getByRole('alertdialog')).toBeVisible(); // asked, although the save has not answered yet
+      await page.getByTestId('confirm-yes').click();
+      await expect(page.getByTestId('module-card')).toHaveCount(0);
+      await expect(page.getByTestId('plan-progress')).toHaveCount(0);
+      expect(calls.saved()).toBeNull(); // saved first, archived right after: nothing is left behind on the server
+      const order = calls.plan.filter((c) => (c.method === 'POST' && c.path === '/aia-plan') || c.path === '/aia-plan/archive').map((c) => c.path);
+      expect(order).toEqual(['/aia-plan', '/aia-plan/archive']);
     });
 
     test('a failing save only shows a quiet notice: the demo and the canvas keep working', async ({ page }) => {

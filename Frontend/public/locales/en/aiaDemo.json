@@ -36,7 +36,8 @@
     "voiceOff": "The voice is unavailable right now. The conversation continues in text.",
     "error": "That did not work. Please try again.",
     "turnLimit": "Today's limit of answers is reached.",
-    "saveFailed": "Your plan could not be saved just now. The conversation continues and the next answer will try again."
+    "saveFailed": "Your plan could not be saved just now. The conversation continues and the next answer will try again.",
+    "planChanged": "This plan was changed in another window, so it has been reloaded here."
   },
   "usage": {
     "button": "Usage information",
@@ -170,6 +171,7 @@
     "diagnostic": "A new diagnostic builds a new plan. Your current plan moves to the archive.",
     "design": "The design demo builds a different course. Your current plan moves to the archive.",
     "yes": "Yes, start new",
-    "no": "Keep my plan"
+    "no": "Keep my plan",
+    "replace": "A saved plan already exists on your account. Replace it with this new one? The saved plan moves to the archive."
   }
 }

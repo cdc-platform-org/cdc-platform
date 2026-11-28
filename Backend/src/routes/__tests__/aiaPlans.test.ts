@@ -92,6 +92,13 @@ const save = (user: User | null, titles?: string[], extra: Record<string, unknow
 const current = async (user: User) => (await json<{ data: ViewJson | null }>(await call(user, 'GET', '/api/aia-plan/current'))).data;
 const mark = (user: User | null, id: string, completed: boolean) => call(user, 'PATCH', `/api/aia-plan/modules/${id}`, { completed });
 const openPlans = (userId: string) => prisma.aiaLearningPlan.count({ where: { userId, status: { in: ['ACTIVE', 'PAUSED'] } } });
+// Writes target the plan the page shows by id; these helpers use the user's current plan (a random uuid when there is none).
+const NO_PLAN = '7b1c1c8e-3f0a-4c53-9c1e-0d1f2a3b4c5d';
+const planIdOf = async (user: User) => (await current(user))?.plan.id ?? NO_PLAN;
+const pause = async (user: User) => call(user, 'POST', '/api/aia-plan/pause', { planId: await planIdOf(user) });
+const resume = async (user: User) => call(user, 'POST', '/api/aia-plan/resume', { planId: await planIdOf(user) });
+const archive = (user: User, planId?: string) => call(user, 'POST', '/api/aia-plan/archive', planId ? { planId } : {});
+const syncTo = (user: User, planId: string, titles: string[], language = 'ka') => call(user, 'PUT', '/api/aia-plan/current', { planId, canvas: canvas(titles), language });
 
 describe('access', () => {
   it('needs login and the admin tier on every endpoint', async () => {
@@ -102,12 +109,12 @@ describe('access', () => {
       ['GET', '/api/aia-plan/current', undefined],
       ['GET', '/api/aia-plan/history', undefined],
       ['POST', '/api/aia-plan', { canvas: canvas(), language: 'ka' }],
-      ['PUT', '/api/aia-plan/current', { canvas: canvas(), language: 'ka' }],
+      ['PUT', '/api/aia-plan/current', { planId: id, canvas: canvas(), language: 'ka' }],
       ['PATCH', `/api/aia-plan/modules/${id}`, { completed: true }],
-      ['POST', '/api/aia-plan/pause', {}],
-      ['POST', '/api/aia-plan/resume', {}],
+      ['POST', '/api/aia-plan/pause', { planId: id }],
+      ['POST', '/api/aia-plan/resume', { planId: id }],
       ['POST', '/api/aia-plan/archive', {}],
-      ['POST', '/api/aia-plan/messages', { lines: [{ role: 'guest', text: 'x' }] }],
+      ['POST', '/api/aia-plan/messages', { planId: id, lines: [{ role: 'guest', text: 'x' }] }],
       ['GET', `/api/aia-plan/modules/${id}/messages`, undefined],
     ] as const) {
       expect((await call(null, method, path, body)).status).toBe(401);
@@ -155,6 +162,7 @@ describe('saving and restoring a plan', () => {
     expect(saved.canvas.modules[0].installUrl).toBeNull();
     expect(saved.canvas.modules[0].startDay).toBe(1);
 
+    await archive(user); // saving never replaces an open plan on its own
     const withTool = await view(await save(user, ['Alpha']));
     expect(withTool.canvas.modules[0].installUrl).toBe(TOOL_LINKS.figma);
     const row = await prisma.aiaLearningPlan.findUniqueOrThrow({ where: { id: withTool.plan.id } });
@@ -176,9 +184,17 @@ describe('saving and restoring a plan', () => {
     expect(await current(user)).toBeNull();
   });
 
-  it('a new plan archives the previous one: exactly one open plan, the old one stays in the history', async () => {
+  it('saving never replaces an open plan on its own (409 PLAN_EXISTS); after an archive the new plan opens and the old one stays in the history', async () => {
     const user = await admin();
     const first = await view(await save(user, ['Alpha']));
+    const [a] = first.canvas.modules;
+    await mark(user, a.id, true);
+    const refused = await save(user, ['Gamma']);
+    expect(refused.status).toBe(409);
+    expect((await json<{ code: string }>(refused)).code).toBe('PLAN_EXISTS');
+    expect((await current(user))!.plan).toMatchObject({ id: first.plan.id, progressPercent: 100 }); // nothing was lost
+
+    expect((await archive(user, first.plan.id)).status).toBe(200);
     const second = await view(await save(user, ['Gamma']));
     expect(second.plan.id).not.toBe(first.plan.id);
     expect(await openPlans(user.id)).toBe(1);
@@ -187,11 +203,11 @@ describe('saving and restoring a plan', () => {
     expect(history.data.map((p) => [p.id, p.status])).toEqual([[second.plan.id, 'ACTIVE'], [first.plan.id, 'ARCHIVED']]);
   });
 
-  it('two saves at the same instant still leave exactly one open plan', async () => {
+  it('two saves at the same instant: exactly one wins (201), the other is a 409, one open plan remains', async () => {
     const user = await admin();
     const results = await Promise.all([save(user, ['Alpha']), save(user, ['Beta'])]);
-    for (const r of results) expect([201, 409]).toContain(r.status);
-    expect(results.some((r) => r.status === 201)).toBe(true);
+    expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
+    expect(['PLAN_EXISTS', 'CONCURRENT_SAVE']).toContain((await json<{ code: string }>(results.find((r) => r.status === 409)!)).code);
     expect(await openPlans(user.id)).toBe(1);
   });
 
@@ -206,10 +222,10 @@ describe('saving and restoring a plan', () => {
   it('"new diagnostic" archives the current plan and is idempotent', async () => {
     const user = await admin();
     await save(user, ['Alpha']);
-    const first = await json<{ data: { archived: number } }>(await call(user, 'POST', '/api/aia-plan/archive', {}));
+    const first = await json<{ data: { archived: number } }>(await archive(user));
     expect(first.data.archived).toBe(1);
     expect(await current(user)).toBeNull();
-    expect((await json<{ data: { archived: number } }>(await call(user, 'POST', '/api/aia-plan/archive', {}))).data.archived).toBe(0);
+    expect((await json<{ data: { archived: number } }>(await archive(user))).data.archived).toBe(0);
   });
 });
 
@@ -260,7 +276,7 @@ describe('pause and resume', () => {
     const [a, b] = (await view(await save(user, ['Alpha', 'Beta']))).canvas.modules;
     await mark(user, a.id, true);
 
-    const paused = await view(await call(user, 'POST', '/api/aia-plan/pause', {}));
+    const paused = await view(await pause(user));
     expect(paused.plan.status).toBe('PAUSED');
     expect(paused.plan.pausedAt).not.toBeNull();
     expect(paused.plan.progressPercent).toBe(50);
@@ -269,7 +285,7 @@ describe('pause and resume', () => {
     expect((await json<{ code: string }>(blocked)).code).toBe('PLAN_PAUSED');
     expect(await openPlans(user.id)).toBe(1); // a paused plan still counts as the open plan
 
-    const resumed = await view(await call(user, 'POST', '/api/aia-plan/resume', {}));
+    const resumed = await view(await resume(user));
     expect(resumed.plan).toMatchObject({ status: 'ACTIVE', pausedAt: null, progressPercent: 50 });
     expect(resumed.canvas.modules.map((m) => m.status)).toEqual(['COMPLETED', 'IN_PROGRESS']);
     expect((await mark(user, b.id, true)).status).toBe(200);
@@ -277,21 +293,21 @@ describe('pause and resume', () => {
 
   it('pause and resume are idempotent, and need a plan', async () => {
     const user = await admin();
-    expect((await call(user, 'POST', '/api/aia-plan/pause', {})).status).toBe(404);
-    expect((await call(user, 'POST', '/api/aia-plan/resume', {})).status).toBe(404);
+    expect((await pause(user)).status).toBe(404);
+    expect((await resume(user)).status).toBe(404);
     await save(user, ['Alpha']);
-    const first = await view(await call(user, 'POST', '/api/aia-plan/pause', {}));
-    const again = await view(await call(user, 'POST', '/api/aia-plan/pause', {}));
+    const first = await view(await pause(user));
+    const again = await view(await pause(user));
     expect(again.plan.pausedAt).toBe(first.plan.pausedAt); // the original pause time is kept
-    await call(user, 'POST', '/api/aia-plan/resume', {});
-    expect((await view(await call(user, 'POST', '/api/aia-plan/resume', {}))).plan.status).toBe('ACTIVE');
+    await resume(user);
+    expect((await view(await resume(user))).plan.status).toBe('ACTIVE');
   });
 
   it('a finished plan cannot be paused', async () => {
     const user = await admin();
     const [a] = (await view(await save(user, ['Alpha']))).canvas.modules;
     await mark(user, a.id, true);
-    const res = await call(user, 'POST', '/api/aia-plan/pause', {});
+    const res = await pause(user);
     expect(res.status).toBe(409);
     expect((await json<{ code: string }>(res)).code).toBe('PLAN_COMPLETED');
   });
@@ -315,8 +331,8 @@ describe('IDOR: someone else\'s plan is a 404, exactly like a missing one', () =
 
     // other users' own actions never touch the owner's plan either
     await save(other, ['Gamma']);
-    await call(other, 'POST', '/api/aia-plan/pause', {});
-    await call(other, 'POST', '/api/aia-plan/archive', {});
+    await pause(other);
+    await archive(other);
     expect((await current(owner))!.plan.status).toBe('ACTIVE');
   });
 
@@ -333,7 +349,7 @@ describe('IDOR: someone else\'s plan is a 404, exactly like a missing one', () =
   it('an archived plan\'s module can no longer be marked', async () => {
     const user = await admin();
     const [a] = (await view(await save(user, ['Alpha']))).canvas.modules;
-    await call(user, 'POST', '/api/aia-plan/archive', {});
+    await archive(user);
     expect((await mark(user, a.id, true)).status).toBe(404);
   });
 });
@@ -363,7 +379,7 @@ describe('limits and races', () => {
     const user = await admin();
     const saved = await view(await save(user, ['Alpha']));
     await prisma.aiaChatMessage.createMany({ data: Array.from({ length: 496 }, () => ({ planId: saved.plan.id, role: 'USER', content: 'fill', language: 'ka' })) });
-    const four = { lines: Array(4).fill({ role: 'guest', text: 'x' }) };
+    const four = { planId: saved.plan.id, lines: Array(4).fill({ role: 'guest', text: 'x' }) };
     const results = await Promise.all([1, 2, 3, 4].map(() => call(user, 'POST', '/api/aia-plan/messages', four)));
     expect(results.filter((r) => r.status === 200)).toHaveLength(1);
     expect(results.filter((r) => r.status === 409)).toHaveLength(3);
@@ -372,12 +388,9 @@ describe('limits and races', () => {
 
   it('two syncs at the same instant never leave a plan with more modules than the limit', async () => {
     const user = await admin();
-    await save(user, ['Alpha']);
+    const planId = (await view(await save(user, ['Alpha']))).plan.id;
     const titles = (prefix: string) => ['Alpha', ...Array.from({ length: 7 }, (_, i) => `${prefix}${i}`)];
-    const results = await Promise.all([
-      call(user, 'PUT', '/api/aia-plan/current', { canvas: canvas(titles('X')), language: 'ka' }),
-      call(user, 'PUT', '/api/aia-plan/current', { canvas: canvas(titles('Y')), language: 'ka' }),
-    ]);
+    const results = await Promise.all([syncTo(user, planId, titles('X')), syncTo(user, planId, titles('Y'))]);
     for (const r of results) expect(r.status).toBe(200);
     const plan = (await current(user))!;
     expect(plan.canvas.modules).toHaveLength(8);
@@ -387,11 +400,46 @@ describe('limits and races', () => {
     expect(names.every((n) => n === 'Alpha' || n.startsWith('X')) || names.every((n) => n === 'Alpha' || n.startsWith('Y'))).toBe(true); // one whole canvas won, not a mix
   });
 
+  it('a second window that still shows an archived plan cannot overwrite the newer plan (every write targets its own plan id)', async () => {
+    const user = await admin();
+    const p1 = await view(await save(user, ['Alpha', 'Beta']));
+    await archive(user, p1.plan.id); // another window: "new diagnostic" ...
+    const p2 = await view(await save(user, ['Gamma', 'Delta']));
+    await mark(user, p2.canvas.modules[0].id, true); // ... a new plan with some progress
+
+    // The first window still shows p1 and keeps talking: nothing it sends may touch p2.
+    const stale = await syncTo(user, p1.plan.id, ['Alpha', 'Beta', 'Zeta']);
+    expect(stale.status).toBe(404);
+    expect((await call(user, 'POST', '/api/aia-plan/messages', { planId: p1.plan.id, lines: [{ role: 'guest', text: 'late line' }] })).status).toBe(404);
+    expect((await call(user, 'POST', '/api/aia-plan/pause', { planId: p1.plan.id })).status).toBe(404);
+    expect((await call(user, 'POST', '/api/aia-plan/resume', { planId: p1.plan.id })).status).toBe(404);
+    expect((await archive(user, p1.plan.id)).status).toBe(200); // archiving the old one again is a harmless no-op ...
+    const after = (await current(user))!;
+    expect(after.plan).toMatchObject({ id: p2.plan.id, status: 'ACTIVE', progressPercent: 50 }); // ... p2 is untouched
+    expect(after.canvas.modules.map((m) => [m.title, m.status])).toEqual([['Gamma', 'COMPLETED'], ['Delta', 'IN_PROGRESS']]);
+    expect(after.messages).toEqual([]);
+    expect(await prisma.aiaChatMessage.count({ where: { planId: p2.plan.id } })).toBe(0);
+  });
+
+  it('resuming derives the status again: a plan whose last open module was dropped while paused is finished, not "active at 100%"', async () => {
+    const user = await admin();
+    const saved = await view(await save(user, ['Alpha', 'Beta']));
+    await mark(user, saved.canvas.modules[0].id, true);
+    await pause(user);
+    const dropped = await view(await syncTo(user, saved.plan.id, ['Alpha'])); // Aia drops "Beta" while the plan is paused
+    expect(dropped.plan).toMatchObject({ status: 'PAUSED', progressPercent: 100, completedAt: null });
+
+    const resumed = await view(await resume(user));
+    expect(resumed.plan).toMatchObject({ status: 'COMPLETED', progressPercent: 100 });
+    expect(resumed.plan.completedAt).not.toBeNull();
+    expect((await pause(user)).status).toBe(409); // a finished plan cannot be paused
+  });
+
   it('a module tick racing an archive cannot bring the archived plan back', async () => {
     const user = await admin();
     const [a] = (await view(await save(user, ['Alpha', 'Beta']))).canvas.modules;
     const planId = (await current(user))!.plan.id;
-    await Promise.all([mark(user, a.id, true), call(user, 'POST', '/api/aia-plan/archive', {})]);
+    await Promise.all([mark(user, a.id, true), archive(user)]);
     expect((await prisma.aiaLearningPlan.findUniqueOrThrow({ where: { id: planId } })).status).toBe('ARCHIVED');
     expect(await openPlans(user.id)).toBe(0);
   });
@@ -403,7 +451,7 @@ describe('syncing a changed course', () => {
     const [a, b] = (await view(await save(user, ['Alpha', 'Beta']))).canvas.modules;
     await mark(user, a.id, true);
 
-    const res = await call(user, 'PUT', '/api/aia-plan/current', { canvas: canvas(['Beta', 'Gamma', 'alpha ']), language: 'ka' });
+    const res = await call(user, 'PUT', '/api/aia-plan/current', { planId: await planIdOf(user), canvas: canvas(['Beta', 'Gamma', 'alpha ']), language: 'ka' });
     expect(res.status).toBe(200);
     const synced = await view(res);
     expect(synced.canvas.modules.map((m) => [m.title.trim(), m.status])).toEqual([['Beta', 'IN_PROGRESS'], ['Gamma', 'LOCKED'], ['alpha', 'COMPLETED']]);
@@ -418,7 +466,7 @@ describe('syncing a changed course', () => {
     const saved = await view(await save(user, ['Alpha', 'Beta']));
     const [, b] = saved.canvas.modules;
     await prisma.aiaChatMessage.createMany({ data: [{ planId: saved.plan.id, moduleId: b.id, role: 'USER', content: 'q', language: 'ka' }, { planId: saved.plan.id, role: 'USER', content: 'main line', language: 'ka' }] });
-    const synced = await view(await call(user, 'PUT', '/api/aia-plan/current', { canvas: canvas(['Alpha']), language: 'ka' }));
+    const synced = await view(await call(user, 'PUT', '/api/aia-plan/current', { planId: await planIdOf(user), canvas: canvas(['Alpha']), language: 'ka' }));
     expect(synced.canvas.modules).toHaveLength(1);
     expect(synced.messages.map((m) => m.text)).toEqual(['main line']); // the dropped module's lines did not drift into the main chat
     expect(await prisma.aiaChatMessage.count({ where: { planId: saved.plan.id } })).toBe(1);
@@ -426,12 +474,12 @@ describe('syncing a changed course', () => {
 
   it('refuses a different teaching language (that is a new plan), a missing plan, and an empty course', async () => {
     const user = await admin();
-    expect((await call(user, 'PUT', '/api/aia-plan/current', { canvas: canvas(), language: 'ka' })).status).toBe(404);
+    expect((await call(user, 'PUT', '/api/aia-plan/current', { planId: await planIdOf(user), canvas: canvas(), language: 'ka' })).status).toBe(404);
     await save(user, ['Alpha']);
-    const lang = await call(user, 'PUT', '/api/aia-plan/current', { canvas: canvas(), language: 'en' });
+    const lang = await call(user, 'PUT', '/api/aia-plan/current', { planId: await planIdOf(user), canvas: canvas(), language: 'en' });
     expect(lang.status).toBe(409);
     expect((await json<{ code: string }>(lang)).code).toBe('LANGUAGE_CHANGED');
-    expect((await call(user, 'PUT', '/api/aia-plan/current', { canvas: canvas([]), language: 'ka' })).status).toBe(400);
+    expect((await call(user, 'PUT', '/api/aia-plan/current', { planId: await planIdOf(user), canvas: canvas([]), language: 'ka' })).status).toBe(400);
     expect((await current(user))!.canvas.modules).toHaveLength(1);
   });
 });
@@ -440,25 +488,25 @@ describe('the saved conversation and module mini chats', () => {
   it('appends lines in order, and caps a call, a line and the whole plan', async () => {
     const user = await admin();
     const saved = await view(await save(user, ['Alpha']));
-    const ok = await call(user, 'POST', '/api/aia-plan/messages', { lines: [{ role: 'guest', text: 'one' }, { role: 'aia', text: 'two' }] });
+    const ok = await call(user, 'POST', '/api/aia-plan/messages', { planId: await planIdOf(user), lines: [{ role: 'guest', text: 'one' }, { role: 'aia', text: 'two' }] });
     expect(ok.status).toBe(200);
-    await call(user, 'POST', '/api/aia-plan/messages', { lines: [{ role: 'guest', text: 'three' }] });
+    await call(user, 'POST', '/api/aia-plan/messages', { planId: await planIdOf(user), lines: [{ role: 'guest', text: 'three' }] });
     expect((await current(user))!.messages.map((m) => m.text)).toEqual(['one', 'two', 'three']);
 
-    expect((await call(user, 'POST', '/api/aia-plan/messages', { lines: Array(5).fill({ role: 'guest', text: 'x' }) })).status).toBe(400);
-    expect((await call(user, 'POST', '/api/aia-plan/messages', { lines: [{ role: 'guest', text: 'x'.repeat(901) }] })).status).toBe(400);
-    expect((await call(user, 'POST', '/api/aia-plan/messages', { lines: [] })).status).toBe(400);
-    expect((await call(user, 'POST', '/api/aia-plan/messages', { lines: [{ role: 'admin', text: 'x' }] })).status).toBe(400);
+    expect((await call(user, 'POST', '/api/aia-plan/messages', { planId: await planIdOf(user), lines: Array(5).fill({ role: 'guest', text: 'x' }) })).status).toBe(400);
+    expect((await call(user, 'POST', '/api/aia-plan/messages', { planId: await planIdOf(user), lines: [{ role: 'guest', text: 'x'.repeat(901) }] })).status).toBe(400);
+    expect((await call(user, 'POST', '/api/aia-plan/messages', { planId: await planIdOf(user), lines: [] })).status).toBe(400);
+    expect((await call(user, 'POST', '/api/aia-plan/messages', { planId: await planIdOf(user), lines: [{ role: 'admin', text: 'x' }] })).status).toBe(400);
 
     await prisma.aiaChatMessage.createMany({ data: Array.from({ length: 497 }, () => ({ planId: saved.plan.id, role: 'USER', content: 'fill', language: 'ka' })) });
-    const full = await call(user, 'POST', '/api/aia-plan/messages', { lines: [{ role: 'guest', text: 'late' }] });
+    const full = await call(user, 'POST', '/api/aia-plan/messages', { planId: await planIdOf(user), lines: [{ role: 'guest', text: 'late' }] });
     expect(full.status).toBe(409);
     expect((await json<{ code: string }>(full)).code).toBe('CHAT_FULL');
   });
 
   it('refuses lines when there is no plan', async () => {
     const user = await admin();
-    expect((await call(user, 'POST', '/api/aia-plan/messages', { lines: [{ role: 'guest', text: 'x' }] })).status).toBe(404);
+    expect((await call(user, 'POST', '/api/aia-plan/messages', { planId: await planIdOf(user), lines: [{ role: 'guest', text: 'x' }] })).status).toBe(404);
   });
 
   it('module-ask with a moduleId keeps the question and the answer in that module\'s mini chat only', async () => {

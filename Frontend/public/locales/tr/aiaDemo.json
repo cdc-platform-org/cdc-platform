@@ -36,7 +36,8 @@
     "voiceOff": "Ses şu anda kullanılamıyor. Sohbet metinle devam ediyor.",
     "error": "Olmadı. Lütfen tekrar deneyin.",
     "turnLimit": "Günlük yanıt sınırına ulaşıldı.",
-    "saveFailed": "Planınız şu anda kaydedilemedi. Sohbet devam ediyor, bir sonraki yanıt yeniden deneyecek."
+    "saveFailed": "Planınız şu anda kaydedilemedi. Sohbet devam ediyor, bir sonraki yanıt yeniden deneyecek.",
+    "planChanged": "Bu plan başka bir pencerede değiştirildi, bu yüzden burada yeniden yüklendi."
   },
   "usage": {
     "button": "Kullanım bilgisi",
@@ -170,6 +171,7 @@
     "diagnostic": "Yeni bir tanılama yeni bir plan oluşturur. Mevcut planınız arşive taşınır.",
     "design": "Tasarım demosu farklı bir kurs kurar. Mevcut planınız arşive taşınır.",
     "yes": "Evet, yeniden başla",
-    "no": "Planımı koru"
+    "no": "Planımı koru",
+    "replace": "Hesabınızda zaten kayıtlı bir plan var. Bu yenisiyle değiştirilsin mi? Kayıtlı plan arşive taşınır."
   }
 }
