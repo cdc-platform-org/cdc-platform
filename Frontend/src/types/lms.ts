@@ -2,7 +2,6 @@ export type CourseLanguage = 'GEORGIAN' | 'ENGLISH' | 'BOTH';
 
 export interface CourseLeaderboardEntry {
   rank: number;
-  userId: string;
   name: string;
   avatarUrl: string | null;
   completedLessons: number;

@@ -5,14 +5,14 @@ import { AddressInfo } from 'net';
 import jwt from 'jsonwebtoken';
 
 jest.mock('../../lib/prisma', () => ({ prisma: {
-  user: { findUnique: jest.fn(), findMany: jest.fn() },
+  user: { findUnique: jest.fn(), findMany: jest.fn(), findFirst: jest.fn() },
   course: { findUnique: jest.fn() },
   lesson: { findMany: jest.fn(), count: jest.fn() },
   lessonProgress: { findMany: jest.fn(), count: jest.fn() },
   assignmentSubmission: { findMany: jest.fn() },
   courseReadinessRecord: { findUnique: jest.fn(), upsert: jest.fn(), update: jest.fn(), findMany: jest.fn() },
   courseEnrollment: { findMany: jest.fn(), findUnique: jest.fn() },
-  liveTrainingEnrollment: { findMany: jest.fn(), findFirst: jest.fn() },
+  liveTrainingEnrollment: { findMany: jest.fn(), findFirst: jest.fn(), count: jest.fn() },
   liveTrainingTrainerAssignment: { findFirst: jest.fn() },
   liveTraining: { findUnique: jest.fn() },
   liveClassroomRecording: { create: jest.fn(), update: jest.fn(), findMany: jest.fn() },
@@ -84,6 +84,8 @@ beforeEach(() => {
   db.liveTrainingTrainerAssignment.findFirst.mockResolvedValue(null);
   db.accessGrant.findMany.mockResolvedValue([]);
   db.user.findMany.mockResolvedValue([{ id: userId }]);
+  db.user.findFirst.mockImplementation(async ({ where }: any) => (where.id === userId ? { name: 'Student', isVerifiedGraduate: false } : null));
+  db.liveTrainingEnrollment.count.mockResolvedValue(0);
   db.courseCertificate.findMany.mockResolvedValue([]);
   db.exam.findUnique.mockResolvedValue({ id: 'exam', courseId: 'course', cooldownHours: 0 });
   db.examAttempt.findFirst.mockResolvedValue(null);
@@ -195,16 +197,27 @@ test('admin roles and current unfinished paid enrollments unlock workspaces', as
   db.courseEnrollment.findMany.mockResolvedValue([{ grantedAt: new Date(), course: { ...unfinished, certificates: [{ id: 'c' }] } }]);
   expect((await resolveStudentWorkspaceAccess(userId)).hasCodeStudioAccess).toBe(false);
 });
-test('full and legacy passport links resolve hyphenated UUIDs', async () => {
-  expect(await getPublicDigitalPassportByCode(buildPassportCode(userId))).toBeTruthy();
-  expect(db.user.findMany.mock.calls[0][0].where.id.startsWith).toBe(userId);
-  await getPublicDigitalPassportByCode('CDC-PASS-123456789A');
-  expect(db.user.findMany.mock.calls[1][0].where.id.startsWith).toBe('12345678-9a');
+test('public passport resolves the opaque code, not a user-id-derived or legacy one', async () => {
+  const passport = await getPublicDigitalPassportByCode(buildPassportCode(userId));
+  expect(passport?.student).toEqual({ name: 'Student', isVerifiedGraduate: false });
+  expect(db.user.findFirst.mock.calls[0][0].where).toMatchObject({ id: userId, isBanned: false, deletionRequestedAt: null });
+  // The old scheme (`CDC-PASS-` + user id) must no longer reach the user.
+  expect(await getPublicDigitalPassportByCode(`CDC-PASS-${userId.replace(/-/g, '').toUpperCase()}`)).toBeNull();
 });
-test('malformed and ambiguous legacy passport codes never pick a user', async () => {
+test('public passport is read-only and exposes no grader, scores breakdown or internal ids', async () => {
+  record = { userId, courseId: 'course', aiMentorScore: 100, attendanceScore: 100, assignmentsScore: 100, lecturerScore: 100, totalScore: 100, lecturerName: 'faculty@example.com', lecturerEvaluatedById: 'faculty', updatedAt: new Date(0) };
+  db.courseReadinessRecord.findMany.mockResolvedValue([{ courseId: 'course', totalScore: 100, evaluatedAt: new Date(0), course: { title: 'Design', titleEn: null, category: 'Design' } }]);
+  const passport = await getPublicDigitalPassportByCode(buildPassportCode(userId));
+  // Stored 100 is stale (no completed lessons / approved work): the public view shows the live score, unsaved.
+  expect(passport?.courseHistory).toEqual([expect.objectContaining({ courseTitle: 'Design', totalScore: 25, passedThreshold: false })]);
+  expect(JSON.stringify(passport)).not.toMatch(/faculty|breakdown|lecturer|@/);
+  expect(db.courseReadinessRecord.upsert).not.toHaveBeenCalled();
+  expect(db.courseReadinessRecord.update).not.toHaveBeenCalled();
+});
+test('malformed passport codes never reach the database', async () => {
   expect(await getPublicDigitalPassportByCode('12345678')).toBeNull();
-  db.user.findMany.mockResolvedValue([{ id: userId }, { id: 'other' }]);
   expect(await getPublicDigitalPassportByCode('CDC-PASS-123456789A')).toBeNull();
+  expect(db.user.findFirst).not.toHaveBeenCalled();
 });
 test('passports use certificate verificationCode and only certified skills', async () => {
   db.courseCertificate.findMany.mockResolvedValue([{ id: 'certificate', verificationCode: 'CERT-123', issuedAt: new Date(), course: { title: 'Design', skillsTaught: ['Design'] } }]);

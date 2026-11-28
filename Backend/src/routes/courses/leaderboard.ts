@@ -14,6 +14,14 @@ const router = Router();
 // who've actually made progress are included, not every enrolled student,
 // so simply enrolling-and-never-starting is never shown publicly.
 //
+// No user id field in the payload: ids used to be the input of the public
+// passport code, and a public list of them is a handle for joining against any
+// other id-keyed endpoint. The UI keys rows by `rank`, which is unique within one
+// response. Known residual: photos uploaded before 2026-11-28 have a file name
+// containing the uploader's id (new uploads use a random token), so `avatarUrl`
+// can still reveal it; that id no longer opens anything by itself (passport codes
+// are keyed), and the same ids are already visible in blog/review payloads.
+//
 // XP has no stored column — computed fresh from LessonProgress/
 // AssignmentSubmission on every request, the same "derive at read time"
 // posture as coursePricing.ts's getCurrentPrice(). AssignmentSubmission has
@@ -81,7 +89,6 @@ router.get('/:id/leaderboard', async (req: Request, res: Response) => {
 
   const topStudents = ranked.map((r, i) => ({
     rank: i + 1,
-    userId: r.userId,
     name: userMap.get(r.userId)?.name ?? 'Student',
     avatarUrl: userMap.get(r.userId)?.avatarUrl ?? null,
     completedLessons: r.completedLessons,

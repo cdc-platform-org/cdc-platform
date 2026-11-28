@@ -4,6 +4,7 @@
 import { Router, Request, Response } from 'express';
 import multer from 'multer';
 import path from 'path';
+import { randomBytes } from 'crypto';
 import { prisma } from '../../lib/prisma';
 import { authenticate } from '../../middleware/auth';
 import { BunnyStorageUploadError } from '../../services/integrations/bunnyStorage';
@@ -71,7 +72,8 @@ router.post(
     }
     const previous = await prisma.user.findUnique({ where: { id: req.user!.id }, select: { avatarUrl: true } });
 
-    const filename = `avatar-${req.user!.id}-${Date.now()}${path.extname(req.file.originalname)}`;
+    // Random token, not the user id: the avatar URL is public (leaderboard, reviews, blog) and must not reveal ids.
+    const filename = `avatar-${randomBytes(12).toString('hex')}-${Date.now()}${path.extname(req.file.originalname)}`;
     try {
       const url = await uploadImage({
         buffer: req.file.buffer,
