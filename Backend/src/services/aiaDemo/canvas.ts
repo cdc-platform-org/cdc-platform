@@ -129,7 +129,12 @@ export function computePlan(canvas: Canvas): { plan: Plan; spans: Array<{ startD
   return { plan: { totalMinutes: cursor, sessions, calendarDays, package: pkg }, spans };
 }
 
-export function toPublicCanvas(canvas: Canvas): PublicCanvas {
+/**
+ * `installOverride` (optional) maps a tool key to a VERIFIED official install page from the knowledge base
+ * (services/knowledgeBase officialInstallUrlFor: https, allow-listed host, checked and not broken); without one,
+ * or when it knows nothing for the key, the built-in official page of TOOL_LINKS is used. The model never writes a link.
+ */
+export function toPublicCanvas(canvas: Canvas, installOverride?: (toolKey: string) => string | null): PublicCanvas {
   const computed = computePlan(canvas);
   return {
     ...canvas,
@@ -138,7 +143,7 @@ export function toPublicCanvas(canvas: Canvas): PublicCanvas {
       id: `m${i + 1}`,
       startDay: computed?.spans[i].startDay ?? null,
       endDay: computed?.spans[i].endDay ?? null,
-      installUrl: m.toolKey ? TOOL_LINKS[m.toolKey] : null,
+      installUrl: m.toolKey ? (installOverride?.(m.toolKey) ?? TOOL_LINKS[m.toolKey]) : null,
     })),
     plan: computed?.plan ?? null,
   };
