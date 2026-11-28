@@ -19,9 +19,16 @@
  * model, with a prepared Georgian scenario ONLY if the model is unavailable, so the
  * presentation never ends on an error screen (the response then says `fallback: true`
  * and `language: 'ka'`, which is the language of that text).
+ *
+ * KNOWLEDGE CHECK: when a course appears on the canvas, services/aiaKnowledge looks its goal
+ * up in the platform knowledge base. No material -> the topic is recorded for the admin panel, and
+ * with AIA_REQUIRE_KNOWLEDGE=true the guest gets "the base is still being filled" instead of a
+ * course (`knowledgeGap: true`, no modules). A course the student already has saved is a follow-up
+ * and stays. Off by default; fails open (see knowledgeGate.ts).
  */
 import { z } from 'zod';
 import { callTextModel } from '../ai/aiAgentService';
+import { applyKnowledgeGate } from '../aiaKnowledge';
 import { LanguageTeacherError } from '../languageTeacher/exerciseSchemas';
 import { meteredLlm } from '../languageTeacher/meteredLlm';
 import { Canvas, PublicCanvas, canvasSchema, emptyCanvas, toPublicCanvas } from './canvas';
@@ -53,6 +60,8 @@ export interface TurnResult {
   scripted: boolean;
   /** The prepared design scenario (Georgian) was used because the model was unavailable. */
   fallback: boolean;
+  /** The knowledge base has no material on the topic and blocking is on: `say` explains it, the canvas has no modules. */
+  knowledgeGap: boolean;
 }
 
 const clip = (max: number) => z.string().transform((s) => s.replace(/\s+/g, ' ').trim().slice(0, max));
@@ -130,8 +139,17 @@ const publicTurn = (say: string, canvas: Canvas, language: string, extra: Partia
   language,
   scripted: false,
   fallback: false,
+  knowledgeGap: false,
   ...extra,
 });
+
+// A turn that may have produced a NEW course: the knowledge check decides whether the guest sees it.
+// Whether it is a new request or a follow-up is decided from the student's SAVED plan on the server, not from the browser's canvas.
+async function gated(userId: string, say: string, canvas: Canvas, language: string, extra: Partial<TurnResult> = {}): Promise<TurnResult> {
+  const gate = await applyKnowledgeGate({ canvas, userId, language });
+  if (gate.blocked && gate.say) return publicTurn(gate.say, gate.canvas, language, { ...extra, knowledgeGap: true });
+  return publicTurn(say, canvas, language, extra);
+}
 
 export async function runTurn(userId: string, input: TurnInput): Promise<TurnResult> {
   const { language, scene } = input;
@@ -156,11 +174,12 @@ export async function runTurn(userId: string, input: TurnInput): Promise<TurnRes
     const guestLine = fixedGuestLine ?? (design ? reply.guestLine : null);
     // "Who is Aia" and "free dialogue" never change the course on stage, whatever the model returns for it.
     const keepCanvas = scene === 'who' || scene === 'free';
-    return publicTurn(reply.say, keepCanvas ? (input.canvas ?? emptyCanvas()) : reply.canvas, language, { guestLine });
+    if (keepCanvas) return publicTurn(reply.say, input.canvas ?? emptyCanvas(), language, { guestLine });
+    return await gated(userId, reply.say, reply.canvas, language, { guestLine });
   } catch (err) {
     // Only a model failure on the design scene is covered; a daily limit (LimitError) still reaches the browser.
     if (design && err instanceof LanguageTeacherError) {
-      return publicTurn(DESIGN_FALLBACK.say, DESIGN_FALLBACK.canvas, 'ka', { guestLine: DESIGN_GUEST_MESSAGE, fallback: true });
+      return gated(userId, DESIGN_FALLBACK.say, DESIGN_FALLBACK.canvas, 'ka', { guestLine: DESIGN_GUEST_MESSAGE, fallback: true });
     }
     throw err;
   }

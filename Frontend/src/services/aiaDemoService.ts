@@ -79,6 +79,8 @@ export interface DemoTurnResult {
   fallback: boolean;
   /** The language the text above is really in: the chosen teaching language, or 'ka' for the prepared fallback. */
   language: string;
+  /** The platform knowledge base has no material on the topic and blocking is on: `say` explains it and the canvas has no modules. */
+  knowledgeGap?: boolean;
 }
 
 /** The nine site languages Aia can teach in (Backend config/languageTeacher/languages.ts), with their own names. */
