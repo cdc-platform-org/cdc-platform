@@ -50,11 +50,15 @@
     "title": "Lego-Kursbaukasten",
     "diagnostic": {
       "title": "Eingangsdiagnostik",
-      "empty": "Während Sie sprechen, hält Aia hier fest, was Sie schon können und was noch zu prüfen ist.",
+      "empty": "Aia bietet zwei Wege: einen gründlichen Diagnosetest oder einen leichten, einfachen Test mit Nennung Ihres Ziels. Danach baut sie Ihren Lego-Kurs.",
       "confirmed": "Bestätigt",
       "partial": "Teilweise",
       "gap": "Zu prüfen",
-      "saved": "Zeit gespart"
+      "saved": "Zeit gespart",
+      "mode": {
+        "thorough": "Gründlicher Diagnosetest",
+        "light": "Leichter Test + Ziel"
+      }
     },
     "profile": {
       "title": "Profil und Zeitplan",

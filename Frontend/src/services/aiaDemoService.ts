@@ -50,6 +50,8 @@ export interface DemoPlan {
 }
 
 export interface DemoCanvas {
+  /** The entry path the student chose: a thorough diagnostic test, or a light simple test plus naming a goal. */
+  diagnosticMode: 'thorough' | 'light' | null;
   diagnostic: DiagnosticItem[];
   profile: DemoProfile | null;
   modules: DemoModule[];
@@ -57,7 +59,7 @@ export interface DemoCanvas {
   plan: DemoPlan | null;
 }
 
-export const EMPTY_CANVAS: DemoCanvas = { diagnostic: [], profile: null, modules: [], showFinale: false, plan: null };
+export const EMPTY_CANVAS: DemoCanvas = { diagnosticMode: null, diagnostic: [], profile: null, modules: [], showFinale: false, plan: null };
 
 export interface DemoLine {
   role: 'aia' | 'guest';

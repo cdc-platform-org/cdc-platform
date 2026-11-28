@@ -46,6 +46,9 @@ const optionalText = (max: number) => z.string().transform((s) => s.replace(/\s+
 const whole = (min: number, max: number) => z.number().int().min(min).max(max).nullable().catch(null);
 
 export const canvasSchema = z.object({
+  // Which entry path the student chose: a thorough diagnostic test, or a light simple test plus naming a goal.
+  // null until they have chosen (also for any other value the model might invent).
+  diagnosticMode: z.enum(['thorough', 'light']).nullable().catch(null),
   // What the guest already knows / still lacks - only what they said or answered.
   diagnostic: z
     .array(z.object({ topic: text(80), status: z.enum(['confirmed', 'partial', 'gap']), note: z.string().transform((s) => s.replace(/\s+/g, ' ').trim().slice(0, 160)).catch('') }))
@@ -75,7 +78,7 @@ export const canvasSchema = z.object({
 });
 export type Canvas = z.infer<typeof canvasSchema>;
 
-export const emptyCanvas = (): Canvas => ({ diagnostic: [], profile: null, modules: [], showFinale: false });
+export const emptyCanvas = (): Canvas => ({ diagnosticMode: null, diagnostic: [], profile: null, modules: [], showFinale: false });
 
 export type PackageKey = 'payg7' | 'payg14' | 'monthly';
 

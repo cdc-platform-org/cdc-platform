@@ -50,11 +50,15 @@
     "title": "Lego course builder",
     "diagnostic": {
       "title": "Entry diagnostic",
-      "empty": "While you talk, Aia records here what you already know and what still needs checking.",
+      "empty": "Aia offers two paths: a thorough diagnostic test, or a light, simple test plus naming your goal. Your Lego course is built from the one you choose.",
       "confirmed": "Confirmed",
       "partial": "Partly",
       "gap": "To be checked",
-      "saved": "Time saved"
+      "saved": "Time saved",
+      "mode": {
+        "thorough": "Thorough diagnostic test",
+        "light": "Light test + goal"
+      }
     },
     "profile": {
       "title": "Profile and schedule",
