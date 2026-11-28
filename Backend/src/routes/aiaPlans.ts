@@ -23,6 +23,8 @@ import { linesSchema, moduleMarkSchema, planCreateSchema, planSyncSchema, uuidSc
 const router = Router();
 
 const planRateLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 240, message: 'Too many requests. Please wait a few minutes.', keyGenerator: byUser });
+// Saving a whole new plan is the heaviest write (a canvas plus the conversation); a student starts a few plans a day, not hundreds.
+const createRateLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 30, message: 'Too many new plans. Please wait a few minutes.', keyGenerator: byUser });
 
 // Async route wrapper: typed PlanErrors become their HTTP answer, everything else goes to the global error handler.
 const handle = (fn: (req: Request, res: Response) => Promise<void>) => async (req: Request, res: Response, next: NextFunction) => {
@@ -52,7 +54,7 @@ router.get('/history', ...guard, planRateLimit, handle(async (req, res) => {
   res.json({ data: await listPlanHistory(req.user!.id) });
 }));
 
-router.post('/', ...guard, planRateLimit, handle(async (req, res) => {
+router.post('/', ...guard, planRateLimit, createRateLimit, handle(async (req, res) => {
   const parsed = planCreateSchema.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ errors: parsed.error.errors }); return; }
   res.status(201).json({ data: await createPlan(req.user!.id, parsed.data) });

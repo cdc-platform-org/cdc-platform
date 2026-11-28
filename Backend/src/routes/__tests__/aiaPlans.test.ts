@@ -338,6 +338,65 @@ describe('IDOR: someone else\'s plan is a 404, exactly like a missing one', () =
   });
 });
 
+describe('limits and races', () => {
+  it('keeps only the newest 20 archived plans, so saving again and again cannot grow the history without end', async () => {
+    const user = await admin();
+    await prisma.aiaLearningPlan.createMany({ data: Array.from({ length: 25 }, (_, i) => ({ userId: user.id, teachingLanguage: 'ka', status: 'ARCHIVED' as const, goal: `old-${i}`, createdAt: new Date(Date.now() - (100 - i) * 60_000) })) });
+    const saved = await view(await save(user, ['Alpha']));
+    expect(await prisma.aiaLearningPlan.count({ where: { userId: user.id, status: 'ARCHIVED' } })).toBe(20);
+    expect(await openPlans(user.id)).toBe(1);
+    expect((await current(user))!.plan.id).toBe(saved.plan.id);
+    // the oldest ones went, the newest archived ones stayed
+    const goals = (await prisma.aiaLearningPlan.findMany({ where: { userId: user.id, status: 'ARCHIVED' }, select: { goal: true } })).map((p) => p.goal);
+    expect(goals).not.toContain('old-0');
+    expect(goals).toContain('old-24');
+  });
+
+  it('creating plans has its own, lower rate limit', async () => {
+    const user = await admin();
+    let last = 0;
+    for (let i = 0; i < 31; i++) last = (await save(user, ['Alpha'])).status;
+    expect(last).toBe(429);
+  });
+
+  it('parallel saves of the chat never push a plan past its 500-line cap', async () => {
+    const user = await admin();
+    const saved = await view(await save(user, ['Alpha']));
+    await prisma.aiaChatMessage.createMany({ data: Array.from({ length: 496 }, () => ({ planId: saved.plan.id, role: 'USER', content: 'fill', language: 'ka' })) });
+    const four = { lines: Array(4).fill({ role: 'guest', text: 'x' }) };
+    const results = await Promise.all([1, 2, 3, 4].map(() => call(user, 'POST', '/api/aia-plan/messages', four)));
+    expect(results.filter((r) => r.status === 200)).toHaveLength(1);
+    expect(results.filter((r) => r.status === 409)).toHaveLength(3);
+    expect(await prisma.aiaChatMessage.count({ where: { planId: saved.plan.id } })).toBe(500);
+  });
+
+  it('two syncs at the same instant never leave a plan with more modules than the limit', async () => {
+    const user = await admin();
+    await save(user, ['Alpha']);
+    const titles = (prefix: string) => ['Alpha', ...Array.from({ length: 7 }, (_, i) => `${prefix}${i}`)];
+    const results = await Promise.all([
+      call(user, 'PUT', '/api/aia-plan/current', { canvas: canvas(titles('X')), language: 'ka' }),
+      call(user, 'PUT', '/api/aia-plan/current', { canvas: canvas(titles('Y')), language: 'ka' }),
+    ]);
+    for (const r of results) expect(r.status).toBe(200);
+    const plan = (await current(user))!;
+    expect(plan.canvas.modules).toHaveLength(8);
+    const rows = await prisma.aiaPlanModule.findMany({ where: { planId: plan.plan.id }, orderBy: { orderIndex: 'asc' } });
+    expect(rows.map((m) => m.orderIndex)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    const names = rows.map((m) => m.title);
+    expect(names.every((n) => n === 'Alpha' || n.startsWith('X')) || names.every((n) => n === 'Alpha' || n.startsWith('Y'))).toBe(true); // one whole canvas won, not a mix
+  });
+
+  it('a module tick racing an archive cannot bring the archived plan back', async () => {
+    const user = await admin();
+    const [a] = (await view(await save(user, ['Alpha', 'Beta']))).canvas.modules;
+    const planId = (await current(user))!.plan.id;
+    await Promise.all([mark(user, a.id, true), call(user, 'POST', '/api/aia-plan/archive', {})]);
+    expect((await prisma.aiaLearningPlan.findUniqueOrThrow({ where: { id: planId } })).status).toBe('ARCHIVED');
+    expect(await openPlans(user.id)).toBe(0);
+  });
+});
+
 describe('syncing a changed course', () => {
   it('keeps the progress of modules that stay (matched by title), adds new ones, reorders', async () => {
     const user = await admin();
