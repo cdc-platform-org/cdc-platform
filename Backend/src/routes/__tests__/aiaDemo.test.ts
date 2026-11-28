@@ -377,13 +377,19 @@ describe('entry diagnostic: two paths the student chooses from', () => {
     await turn(user, { message: 'I want to learn graphic design' });
     const prompt = ai.mock.calls[0][0] as string;
     expect(prompt).toContain('the student chooses ONE of two paths');
-    expect(prompt).toContain('THOROUGH diagnostic test');
+    expect(prompt).toContain('RECOMMEND the detailed test');
+    expect(prompt).toContain('DETAILED test (RECOMMENDED)');
+    for (const reason of ['illusion of knowledge', 'exact micro-gaps', 'keeps the package as short as it can be', 'adjacent skills and modern AI tools', 'before/after measurement']) expect(prompt).toContain(reason);
     expect(prompt).toContain('at least five topics');
     expect(prompt).toContain('LIGHT test + goal');
     expect(prompt).toContain('"diagnosticMode": "thorough"|"light"|null');
+    // the diagnostic instructions themselves state no price, discount or free period (the rules section quotes them on purpose)
+    const section = prompt.slice(prompt.indexOf('Entry diagnostic'), prompt.indexOf('How to talk'));
+    expect(section.length).toBeGreaterThan(500);
+    expect(hasForbiddenClaims(section)).toEqual([]);
     // other languages: the stage opening and the design scene carry it too
     await turn(user, { scene: 'who', language: 'de' });
-    expect(ai.mock.calls[1][0]).toContain('thorough diagnostic test and a light, simple test plus naming a goal');
+    expect(ai.mock.calls[1][0]).toContain('a detailed test, which you recommend because it finds the exact gaps');
     await turn(user, { scene: 'design', language: 'de' });
     expect(ai.mock.calls[2][0]).toContain('set "diagnosticMode" to "light"');
   });
@@ -398,8 +404,8 @@ describe('entry diagnostic: two paths the student chooses from', () => {
   });
 
   it('the fixed Georgian opening and the prepared scenario name the choice', () => {
-    expect(WHO_SCRIPT).toContain('საფუძვლიანი დიაგნოსტიკური ტესტი');
     expect(WHO_SCRIPT).toContain('მსუბუქი, მარტივი ტესტი და მიზნის დასახელება');
+    expect(WHO_SCRIPT).toContain('დეტალური ტესტირება, რომელსაც გირჩევთ'); // the detailed test is the recommended one
     expect((DESIGN_FALLBACK.canvas as { diagnosticMode: string | null }).diagnosticMode).toBe('light');
   });
 });
@@ -479,13 +485,13 @@ describe('wording rules', () => {
       'პირველი თვე უფასოა', 'the first month is free', 'seven days free', 'sieben Tage kostenlos', 'un mes gratis', 'sept jours gratuits', 'ücretsiz bir hafta',
       '39​₾', '３９ ₾', // zero-width character / full-width digits
       'Kurs 500 TL', 'Курс коштує 500 грн', 'Դասընթացը 5000 դրամ է', 'only 50 AZN', 'ეს 50-ლარიანი კურსია', 'Bu kursta %20 indirim var',
-      'It is free for two weeks', 'free of charge', 'the trial is free',
+      'It is free for two weeks', 'free of charge', 'the trial is free', 'you get seven free days', 'a 14 free days offer',
     ];
     for (const text of bad) expect({ text, found: hasForbiddenClaims(text) }).not.toEqual({ text, found: [] });
     const fine = [
       'ფასებს CDC-ის გუნდი გამოაცხადებს, კურსი 14 დღე გრძელდება.', 'free dialogue with Aia', 'Try the Figma gel brush tool', 'readiness of 90%',
       'Die Preise gibt das CDC-Team bekannt.', 'სცადეთ ეს ხელსაწყო, სწავლა მხოლოდ ორმოცი წუთია', 'Nur ein Tag Pause zwischen den Modulen.', 'freedom of choice during the days of study',
-      'How many days a week are you free to study?', 'Feel free to tell me how many days a week you have', "Blender is free; we'll use it two days a week", 'We cover ASP.NET Core and Socket.io in two days', 'free dialogue for the jury',
+      'How many days a week are you free to study?', 'Feel free to tell me how many days a week you have', "Blender is free; we'll use it two days a week", 'How many free days a week do you have?', 'We cover ASP.NET Core and Socket.io in two days', 'free dialogue for the jury',
     ];
     for (const text of fine) expect({ text, found: hasForbiddenClaims(text) }).toEqual({ text, found: [] });
   });
