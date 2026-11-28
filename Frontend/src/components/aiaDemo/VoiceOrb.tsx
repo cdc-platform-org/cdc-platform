@@ -1,7 +1,8 @@
 // The animated voice orb of the Aia stage demo (Canvas 2D, no libraries): an organic
 // "plasma" sphere - a soft bloom, four layered contours that deform with a few slow harmonics,
-// a luminous core and a glass rim - whose colour and motion follow the conversation state
-//   ready (slow breathing) -> listening (teal, ripples) -> thinking (indigo, faster flow) -> speaking (violet, ripples, pulses with the voice).
+// a luminous core and a glass rim, ringed by a thin orbit with three tiny satellites - whose colour and
+// motion follow the conversation state, in the CDC logo's colours
+//   ready (slow breathing, cyan + violet) -> listening (cyan, ripples) -> thinking (indigo + magenta, faster flow) -> speaking (violet + magenta + cyan, ripples, pulses with the voice).
 // While Aia speaks the pulse follows the real loudness of the audio being played (levelRef, see
 // useAiaDemo.ts). The orb itself is a button (a click toggles the microphone). With "reduce motion"
 // on it draws a still frame per state. The state is also exposed as data-state.
@@ -15,16 +16,17 @@ interface Palette {
   tertiary: Rgb;
 }
 
-const TEAL: Rgb = [20, 184, 166];
+const CYAN: Rgb = [34, 211, 238];
 const INDIGO: Rgb = [99, 102, 241];
-const SKY: Rgb = [56, 189, 248];
+const SKY: Rgb = [103, 232, 249];
 const VIOLET: Rgb = [139, 92, 246];
+const MAGENTA: Rgb = [217, 70, 239];
 
 const PALETTE: Record<OrbState, Palette> = {
-  ready: { primary: TEAL, secondary: INDIGO, tertiary: SKY },
-  listening: { primary: TEAL, secondary: SKY, tertiary: SKY },
-  thinking: { primary: INDIGO, secondary: INDIGO, tertiary: SKY },
-  speaking: { primary: TEAL, secondary: VIOLET, tertiary: SKY },
+  ready: { primary: CYAN, secondary: VIOLET, tertiary: SKY },
+  listening: { primary: CYAN, secondary: SKY, tertiary: SKY },
+  thinking: { primary: INDIGO, secondary: MAGENTA, tertiary: SKY },
+  speaking: { primary: VIOLET, secondary: MAGENTA, tertiary: CYAN },
 };
 const SPEED: Record<OrbState, number> = { ready: 0.016, listening: 0.032, thinking: 0.044, speaking: 0.036 };
 
@@ -99,7 +101,7 @@ export default function VoiceOrb({ state, levelRef, label, hint, onClick, disabl
       bloom.addColorStop(0, rgba(tertiary, 0.26 + energy * 0.18));
       bloom.addColorStop(0.48, rgba(primary, 0.12 + energy * 0.12));
       bloom.addColorStop(0.75, rgba(secondary, 0.06 + energy * 0.06));
-      bloom.addColorStop(1, 'rgba(9,12,18,0)');
+      bloom.addColorStop(1, 'rgba(6,5,26,0)');
       ctx.fillStyle = bloom;
       ctx.beginPath();
       ctx.arc(cx, cy, bloomR, 0, Math.PI * 2);
@@ -116,6 +118,27 @@ export default function VoiceOrb({ state, levelRef, label, hint, onClick, disabl
           ctx.stroke();
         }
       }
+
+      // 2b. the orbit: one hairline ring with three satellites in the logo colours (still when motion is reduced)
+      const orbitR = radius * 1.34;
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(cx, cy, orbitR, 0, Math.PI * 2);
+      ctx.stroke();
+      [primary, secondary, tertiary].forEach((rgb, k) => {
+        const angle = (reduced ? 0 : clock * 0.5) + (k * Math.PI * 2) / 3 - 0.9;
+        const px = cx + Math.cos(angle) * orbitR;
+        const py = cy + Math.sin(angle) * orbitR;
+        ctx.fillStyle = rgba(rgb, 0.22 + energy * 0.2);
+        ctx.beginPath();
+        ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = rgba(rgb, 0.95);
+        ctx.beginPath();
+        ctx.arc(px, py, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+      });
 
       // 3. four layered plasma contours
       LAYERS.forEach((layer, idx) => {
@@ -151,7 +174,7 @@ export default function VoiceOrb({ state, levelRef, label, hint, onClick, disabl
       core.addColorStop(0.28, rgba(tertiary, 0.46));
       core.addColorStop(0.62, rgba(primary, 0.34));
       core.addColorStop(0.88, rgba(secondary, 0.24));
-      core.addColorStop(1, 'rgba(9,12,18,0.4)');
+      core.addColorStop(1, 'rgba(6,5,26,0.45)');
       ctx.fillStyle = core;
       ctx.beginPath();
       ctx.arc(cx, cy, radius * 0.84, 0, Math.PI * 2);
@@ -198,10 +221,11 @@ export default function VoiceOrb({ state, levelRef, label, hint, onClick, disabl
       data-testid="voice-orb"
       data-state={state}
       aria-label={label}
-      className="group relative mx-auto block aspect-square w-full max-w-[280px] rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-400/60 disabled:cursor-wait"
+      // The size follows the window height as well (a 768px laptop must still see the whole card).
+      className="group relative mx-auto my-1 block aspect-square w-[clamp(170px,28vh,290px)] rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-aia-cyan/70 disabled:cursor-wait"
     >
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" aria-hidden="true" />
-      <span className="pointer-events-none absolute inset-x-0 bottom-2 text-center text-[11px] font-medium text-slate-400/80 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
+      <span className="pointer-events-none absolute inset-x-0 bottom-2 text-center text-[11px] font-medium text-aia-mute opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
         {hint}
       </span>
     </button>

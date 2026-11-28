@@ -64,6 +64,26 @@ module.exports = {
           'accent-soft': token('accent-soft'),
           night: token('night'),        // deep aurora band background
         },
+        // Stage palette of the Aia demo page (/dashboard/aia-demo), taken from the CDC logo: neon cyan and
+        // violet/magenta glow over a deep navy-indigo, silver metal. Fixed hex (the stage is always dark),
+        // so `bg-aia-panel/70`, `from-aia-cyan/30` etc. work. Used only by src/components/aiaDemo.
+        aia: {
+          night: '#06051A',   // deepest: text on bright fills, bloom edge
+          base: '#0A0820',    // page background
+          panel: '#110E2B',   // cards
+          raised: '#181438',  // hovered / raised surfaces
+          line: '#2A2552',    // hairlines
+          cyan: '#22D3EE',
+          'cyan-soft': '#67E8F9',
+          violet: '#8B5CF6',
+          'violet-soft': '#C4B5FD',
+          indigo: '#4F46E5',
+          magenta: '#D946EF', // the glow under the "D" of the logo
+          silver: '#CBD5E1',  // the metal of the letters
+          ink: '#F4F3FF',     // primary text
+          mute: '#A29FC4',    // secondary text (>= 7:1 on panel)
+          faint: '#8582AE',   // tertiary text (>= 4.5:1 on panel)
+        },
       },
       borderRadius: {
         card: '1.25rem',

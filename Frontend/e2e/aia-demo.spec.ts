@@ -750,7 +750,9 @@ test.describe('Aia stage demo', () => {
       await page.getByTestId('scene-design').click();
       await page.getByTestId('confirm-yes').click();
       await expect(page.getByTestId('subtitle-aia')).toHaveText(DESIGN_SAY);
-      expect(calls.turns[0]).toMatchObject({ scene: 'design' });
+      // The restored subtitle already shows DESIGN_SAY, so the line above can pass before the (archive, then) turn request is
+      // sent: wait for the request itself instead of reading it at once.
+      await expect.poll(() => calls.turns[0]).toMatchObject({ scene: 'design' });
     });
 
     test('the mini chat of a module is saved and comes back after a reload', async ({ page }) => {
