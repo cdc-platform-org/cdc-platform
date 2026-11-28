@@ -5,6 +5,10 @@
  *   GET /sources
  *   POST /upload
  *   DELETE /sources/:filename
+ *   GET /gaps?status=OPEN|ADDED|DISMISSED|ALL   - "resources to add": topics Aia found no material for (+ whether the base covers them now)
+ *   PATCH /gaps/:id                             - mark a topic added / dismissed / open again
+ * The gaps come from services/aiaKnowledge (the check Aia runs before showing a new course);
+ * uploading or deleting a document resets that check's passage cache at once.
  */
 import { Router, Request, Response } from 'express';
 import multer from 'multer';
@@ -12,6 +16,8 @@ import { prisma } from '../../lib/prisma';
 import { authenticate, requireAdminRole } from '../../middleware/auth';
 import { parseDocumentToMarkdown, chunkMarkdown, DocumentParseError } from '../../services/ai/documentParserService';
 import { logAdminAction } from '../../services/account/auditLogService';
+import { clearKnowledgeIndex, listKnowledgeGaps, setKnowledgeGapStatus } from '../../services/aiaKnowledge';
+import { gapListQuerySchema, gapUpdateSchema } from '../../schemas/aiaKnowledgeGapSchemas';
 
 const router = Router();
 
@@ -101,6 +107,7 @@ router.post(
       );
       return rows;
     });
+    clearKnowledgeIndex(); // Aia's next check sees the new passages at once
 
     await logAdminAction({
       action: 'cdc-knowledge.upload',
@@ -117,6 +124,7 @@ router.delete('/sources/:filename', async (req: Request, res: Response) => {
   const sourceFilename = decodeURIComponent(req.params.filename);
   const { count } = await prisma.cdcKnowledgeDocument.deleteMany({ where: { sourceFilename } });
   if (count === 0) return res.status(404).json({ message: 'No document found with that filename.' });
+  clearKnowledgeIndex();
 
   await logAdminAction({
     action: 'cdc-knowledge.delete',
@@ -126,6 +134,31 @@ router.delete('/sources/:filename', async (req: Request, res: Response) => {
   });
 
   res.status(204).send();
+});
+
+// The "resources to add" list: topics Aia was asked to build a course on while the base held no material.
+// `blocking` says whether Aia currently refuses such topics (AIA_REQUIRE_KNOWLEDGE) or only records them.
+router.get('/gaps', async (req: Request, res: Response) => {
+  const parsed = gapListQuerySchema.safeParse(req.query);
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  res.json({ data: await listKnowledgeGaps(parsed.data.status) });
+});
+
+router.patch('/gaps/:id', async (req: Request, res: Response) => {
+  const parsed = gapUpdateSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  const updated = await setKnowledgeGapStatus(req.params.id, parsed.data.status, req.user!.id, parsed.data.note);
+  if (!updated) return res.status(404).json({ message: 'No such topic.' });
+
+  await logAdminAction({
+    action: 'aia-knowledge-gap.update',
+    targetType: 'AiaKnowledgeGap',
+    targetId: updated.id,
+    performedById: req.user!.id,
+    metadata: { status: updated.status },
+  });
+
+  res.json({ data: updated });
 });
 
 export default router;

@@ -7522,3 +7522,44 @@ model AiaChatMessage {
   @@index([createdAt])
   @@map("aia_chat_messages")
 }
+
+// ============================================================
+// Aia knowledge gaps (services/aiaKnowledge): topics Aia was asked to build a course on while the platform
+// knowledge base (cdc_knowledge_documents, admin -> bot knowledge) held no matching material. ONE row per topic;
+// the admin panel lists the OPEN ones as "resources to add". No user is stored on purpose: the list is about
+// content, not about people.
+// ============================================================
+enum KnowledgeGapStatus {
+  OPEN
+  ADDED
+  DISMISSED
+}
+
+model AiaKnowledgeGap {
+  id              String             @id @default(uuid())
+  // Order-independent key built from the word stems of the topic, so "graphic design" asked in two spellings is one row.
+  topicKey        String             @unique
+  // The topic as it was first asked (the goal Aia understood), clipped.
+  topic           String
+  // Teaching language of the latest request (one of the nine site locale codes).
+  language        String
+  // Module titles Aia planned for the latest request (up to 8): a hint of what material to look for.
+  moduleHints     Json               @default("[]")
+  requestCount    Int                @default(1)
+  // How many of the requests were really refused (blocking is switched on by AIA_REQUIRE_KNOWLEDGE).
+  blockedCount    Int                @default(0)
+  // Matching passages found at the latest check (0 = nothing).
+  matchedPassages Int                @default(0)
+  status          KnowledgeGapStatus @default(OPEN)
+  firstSeenAt     DateTime           @default(now())
+  lastSeenAt      DateTime           @default(now())
+  resolvedAt      DateTime?
+  // The admin who closed it (a plain id, no relation: the row must outlive an account).
+  resolvedById    String?
+  note            String?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  @@index([status, lastSeenAt])
+  @@map("aia_knowledge_gaps")
+}

@@ -3,6 +3,7 @@ import Head from 'next/head';
 import { FileText, UploadCloud, Trash2, RefreshCw, Bot, Star } from 'lucide-react';
 import AdminGuard from '../../src/components/admin/AdminGuard';
 import AdminLayout from '../../src/components/admin/AdminLayout';
+import KnowledgeGapsPanel from '../../src/components/admin/knowledgeGaps/KnowledgeGapsPanel';
 import { useAuth } from '../../src/context/AuthContext';
 import { getKnowledgeSources, uploadKnowledgeSource, deleteKnowledgeSource, KnowledgeSource } from '../../src/services/adminKnowledgeService';
 import {
@@ -98,6 +99,9 @@ function AdminBotKnowledgeDashboard() {
             მთავარი AI ასისტენტის (მთავარ გვერდზე) პასუხებში.
           </p>
         </div>
+
+        {/* Topics Aia found no material for: the to-do list for the upload form just below. */}
+        <KnowledgeGapsPanel />
 
         <div
           onDragOver={(e) => {
