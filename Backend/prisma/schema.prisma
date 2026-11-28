@@ -862,6 +862,10 @@ model User {
   accessGrantsReceived          AccessGrant[]                  @relation("AccessGrantsReceived")
   accessGrantsCreated           AccessGrant[]                  @relation("AccessGrantsCreated")
   aiToolTrials                  AiToolTrial[]
+  // Funnel: the one 7-day learning trial of this account, paid learning passes, and the mentor AI cost ledger.
+  learningTrial                 LearningTrial?
+  learningPasses                LearningPass[]
+  mentorAiUsage                 MentorAiUsage[]
   liveTrainingInvitesCreated    LiveTrainingInvite[]
   liveTrainingInviteRedemptions LiveTrainingInviteRedemption[]
   // A separate, opt-in capability layered on top of this account — see
@@ -7562,4 +7566,73 @@ model AiaKnowledgeGap {
 
   @@index([status, lastSeenAt])
   @@map("aia_knowledge_gaps")
+}
+
+// ============================================================
+// FUNNEL: 7-day learning trial (one per account), paid learning passes, mentor AI cost ledger.
+// Course access for these is NOT a CourseEnrollment: services/learning/learningAccessService.ts answers
+// "may this user learn this course right now?" from enrollment OR an active trial OR an active pass, so a
+// purchase never collides with a trial row and progress (LessonProgress, mentor sessions) stays when access ends.
+// ============================================================
+
+enum LearningPassKind {
+  PAYG_7_DAY
+  MONTHLY_30_DAY
+}
+
+// userId is UNIQUE: the database itself guarantees that an account can start the free trial exactly once, whatever
+// the user clicks and whichever course they switch to afterwards.
+model LearningTrial {
+  id          String    @id @default(uuid())
+  userId      String    @unique
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // The one course the trial opens (null = only the AI mentor was started).
+  courseId    String?
+  startedAt   DateTime  @default(now())
+  endsAt      DateTime
+  // Where the trial was started from, e.g. "diagnostic".
+  source      String?
+  // Set when the learner bought a pass or enrolled after the trial.
+  convertedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([endsAt])
+  @@map("learning_trials")
+}
+
+// PAYG_7_DAY: full access to ONE chosen course + the AI mentor for 7 days. MONTHLY_30_DAY: every course + mentor + certification.
+model LearningPass {
+  id        String           @id @default(uuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      LearningPassKind
+  // PAYG: the chosen course. MONTHLY: null (all courses).
+  courseId  String?
+  startsAt  DateTime         @default(now())
+  endsAt    DateTime
+  // The BogPayment / Stripe order that paid for it: one payment can create one pass only.
+  paymentRef String?         @unique
+  createdAt DateTime         @default(now())
+
+  @@index([userId, endsAt])
+  @@map("learning_passes")
+}
+
+// One row per AI call of the personal mentor / AI teacher: real provider token counts and the cost at list prices,
+// summed per user and month against the monthly budget cap (config/aiCostBudget.ts).
+model MentorAiUsage {
+  id               String   @id @default(uuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // CHAT_MINI | CHAT_MAIN | TASK_MINI | TASK_MAIN
+  kind             String
+  model            String
+  promptTokens     Int      @default(0)
+  completionTokens Int      @default(0)
+  // Micro-USD (1 USD = 1 000 000): integer money, no floats.
+  costMicroUsd     Int      @default(0)
+  createdAt        DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@map("mentor_ai_usage")
 }

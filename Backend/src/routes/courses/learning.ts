@@ -5,7 +5,7 @@ import { Router, Request, Response } from 'express';
 import { prisma } from '../../lib/prisma';
 import { authenticate, requireNotBannedOrDeleted } from '../../middleware/auth';
 import { lessonProgressUpdateSchema } from '../../schemas/courseSchemas';
-import { requireCourseAccess, lessonWithPlayback } from './shared';
+import { requireCourseAccess, checkCourseAccess, lessonWithPlayback } from './shared';
 
 const router = Router();
 
@@ -65,11 +65,8 @@ router.post('/lessons/:lessonId/progress', authenticate, requireNotBannedOrDelet
   });
   if (!lesson) return res.status(404).json({ message: 'Lesson not found.' });
 
-  const enrollment = await prisma.courseEnrollment.findUnique({
-    where: { userId_courseId: { userId: req.user!.id, courseId: lesson.section.courseId } },
-  });
-  const admin = await prisma.user.findUnique({ where: { id: req.user!.id }, select: { adminRole: true } });
-  if (!enrollment && !admin?.adminRole) {
+  const { allowed } = await checkCourseAccess(req.user!.id, lesson.section.courseId);
+  if (!allowed) {
     return res.status(403).json({ message: 'You are not enrolled in this course.' });
   }
 

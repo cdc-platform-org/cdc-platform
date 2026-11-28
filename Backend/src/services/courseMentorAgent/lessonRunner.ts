@@ -125,10 +125,14 @@ export async function startLessonSession(studentId: string, courseId: string, le
   await consumeUsage(studentId, 'messages');
   const safeLocale = SAFE_LOCALES.includes(locale) ? locale : 'ka';
   const ctx = await loadLessonContext(enrollment.id, lessonId, safeLocale);
-  const opening = await chatWithMini([
-    { role: 'system', content: buildTutorSystemPrompt(ctx) },
-    { role: 'user', content: OPENING_INSTRUCTION },
-  ]);
+  const opening = await chatWithMini(
+    [
+      { role: 'system', content: buildTutorSystemPrompt(ctx) },
+      { role: 'user', content: OPENING_INSTRUCTION },
+    ],
+    900,
+    { userId: studentId, kind: 'CHAT' }
+  );
   const session = await prisma.mentorLessonSession.create({
     data: { enrollmentId: enrollment.id, lessonId, locale: safeLocale, messages: { create: { role: 'mentor', content: opening } } },
   });
@@ -159,7 +163,8 @@ export async function sendStudentMessage(studentId: string, sessionId: string, t
     ...toChatHistory(escalate ? turns.slice(-ESCALATED_HISTORY_TURNS) : turns),
     { role: 'user', content: message },
   ];
-  const reply = escalate ? await chatWithMain(messages) : await chatWithMini(messages);
+  const meter = { userId: studentId, kind: 'CHAT' as const };
+  const reply = escalate ? await chatWithMain(messages, 900, meter) : await chatWithMini(messages, 900, meter);
 
   await prisma.mentorAgentMessage.createMany({
     data: [
@@ -208,7 +213,8 @@ export async function finishLessonSession(studentId: string, sessionId: string) 
     'main',
     buildEvaluationPrompt({ locale: full.locale, lessonTitle: full.lesson.title, objectives: full.lesson.objectives, chatExcerpt, taskResults }),
     evaluationSchema,
-    1500
+    1500,
+    { userId: studentId, kind: 'TASK' }
   );
   const graded = full.tasks.filter((t) => t.score !== null);
   const score = graded.length ? graded.reduce((a, t) => a + (t.score ?? 0), 0) / graded.length : null;

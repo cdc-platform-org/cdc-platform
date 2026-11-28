@@ -15,9 +15,10 @@
 import { AzureOpenAI } from 'openai';
 import { z } from 'zod';
 import { AZURE_OPENAI_API_KEY, AZURE_OPENAI_ENDPOINT, AZURE_OPENAI_API_VERSION } from '../../utils/env';
-import { callAzureChatCompletion, AzureChatMessage } from '../ai/azureChatCompletionService';
+import { callAzureChatCompletionFull, AzureChatMessage } from '../ai/azureChatCompletionService';
 import { callTextModel } from '../ai/aiAgentService';
 import { parseModelJson } from './curriculumPlanner';
+import { MentorMeter, TokenUsage, estimateTokens, recordMentorAiUsage } from './aiCostLedger';
 
 export type ModelTier = 'mini' | 'main';
 
@@ -39,7 +40,21 @@ function getMiniClient(): AzureOpenAI | null {
   return miniClient;
 }
 
-async function callMini(messages: AzureChatMessage[], opts: { json: boolean; maxTokens: number; temperature: number }): Promise<string> {
+interface ModelAnswer {
+  content: string;
+  usage?: TokenUsage;
+}
+
+// Meters one finished call (real provider token counts, or an estimate from the text length when the provider reports none).
+async function meterCall(meter: MentorMeter | undefined, tier: ModelTier, model: string, promptText: string, answer: ModelAnswer): Promise<void> {
+  if (!meter) return;
+  const usage = answer.usage ?? { promptTokens: estimateTokens(promptText), completionTokens: estimateTokens(answer.content) };
+  await recordMentorAiUsage(meter, tier, model, usage);
+}
+
+const promptTextOf = (messages: AzureChatMessage[]): string => messages.map((m) => String(m.content)).join('\n');
+
+async function callMini(messages: AzureChatMessage[], opts: { json: boolean; maxTokens: number; temperature: number }): Promise<ModelAnswer> {
   const client = getMiniClient();
   if (!client) throw new Error('Mini model not configured.');
   const res = await client.chat.completions.create({
@@ -51,23 +66,29 @@ async function callMini(messages: AzureChatMessage[], opts: { json: boolean; max
   });
   const content = res.choices[0]?.message?.content ?? '';
   if (!content) throw new Error('Empty response from mini model.');
-  return content;
+  return { content, usage: res.usage ? { promptTokens: res.usage.prompt_tokens ?? 0, completionTokens: res.usage.completion_tokens ?? 0 } : undefined };
 }
 
 // Conversational turn for the tutor chat (plain text / Markdown).
-export async function chatWithMini(messages: AzureChatMessage[], maxTokens = 900): Promise<string> {
+export async function chatWithMini(messages: AzureChatMessage[], maxTokens = 900, meter?: MentorMeter): Promise<string> {
   try {
-    return await callMini(messages, { json: false, maxTokens, temperature: 0.6 });
+    const answer = await callMini(messages, { json: false, maxTokens, temperature: 0.6 });
+    await meterCall(meter, 'mini', MINI_DEPLOYMENT, promptTextOf(messages), answer);
+    return answer.content;
   } catch (err) {
     console.warn('[courseMentor/models] mini chat failed, using main model:', (err as Error).message);
-    return callAzureChatCompletion({ messages, temperature: 0.6, maxOutputTokens: maxTokens });
+    const answer = await callAzureChatCompletionFull({ messages, temperature: 0.6, maxOutputTokens: maxTokens });
+    await meterCall(meter, 'main', 'main', promptTextOf(messages), answer);
+    return answer.content;
   }
 }
 
 // Escalated tutor turn on the main model (gpt-4o). Callers trim the context
 // first (fewer history turns / excerpts) since this is ~15x the mini price.
-export async function chatWithMain(messages: AzureChatMessage[], maxTokens = 900): Promise<string> {
-  return callAzureChatCompletion({ messages, temperature: 0.5, maxOutputTokens: maxTokens });
+export async function chatWithMain(messages: AzureChatMessage[], maxTokens = 900, meter?: MentorMeter): Promise<string> {
+  const answer = await callAzureChatCompletionFull({ messages, temperature: 0.5, maxOutputTokens: maxTokens });
+  await meterCall(meter, 'main', 'main', promptTextOf(messages), answer);
+  return answer.content;
 }
 
 const CONFUSION = /(ვერ\s*გავიგე|არ\s*მესმის|ვერ\s*ვხვდები|გაუგებარ|don'?t\s+(get|understand)|confus|lost|stuck|не\s+понима|не\s+розумі|anlamad|verstehe\s+nicht|no\s+entiendo|je\s+ne\s+comprends)/i;
@@ -93,21 +114,31 @@ export async function jsonWithModel<T>(
   tier: ModelTier,
   prompt: string,
   schema: z.ZodType<T, z.ZodTypeDef, unknown>,
-  maxTokens = 3000
+  maxTokens = 3000,
+  meter?: MentorMeter
 ): Promise<T> {
   let lastErr: unknown;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       let raw: string;
+      // callTextModel reports the provider's token counts through onUsage (once per response that reached us).
+      const callMain = async (): Promise<string> => {
+        let usage: TokenUsage | undefined;
+        const content = await callTextModel(prompt, 0.3, undefined, { maxOutputTokens: maxTokens, timeoutMs: 120_000, onUsage: (u) => { usage = u; } });
+        await meterCall(meter, 'main', 'main', prompt, { content, usage });
+        return content;
+      };
       if (tier === 'mini') {
         try {
-          raw = await callMini([{ role: 'user', content: prompt }], { json: true, maxTokens, temperature: 0.4 });
+          const answer = await callMini([{ role: 'user', content: prompt }], { json: true, maxTokens, temperature: 0.4 });
+          await meterCall(meter, 'mini', MINI_DEPLOYMENT, prompt, answer);
+          raw = answer.content;
         } catch (err) {
           console.warn('[courseMentor/models] mini json failed, using main model:', (err as Error).message);
-          raw = await callTextModel(prompt, 0.3, undefined, { maxOutputTokens: maxTokens, timeoutMs: 120_000 });
+          raw = await callMain();
         }
       } else {
-        raw = await callTextModel(prompt, 0.3, undefined, { maxOutputTokens: maxTokens, timeoutMs: 120_000 });
+        raw = await callMain();
       }
       return parseModelJson(raw, schema);
     } catch (err) {

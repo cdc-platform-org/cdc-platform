@@ -15,6 +15,7 @@ import { callTextModel } from '../ai/aiAgentService';
 import { uploadToSpace } from '../storage';
 import { loadLessonContext } from './lessonRunner';
 import { jsonWithModel } from './mentorModels';
+import { estimateTokens, recordMentorAiUsage } from './aiCostLedger';
 import { parseModelJson } from './curriculumPlanner';
 import { buildGradingPrompt, buildTaskGenerationPrompt } from './prompts/tutorPrompts';
 import { consumeUsage } from './usageLimits';
@@ -111,7 +112,8 @@ export async function generateTasks(studentId: string, sessionId: string, opts: 
     opts.homework ? 'main' : 'mini',
     buildTaskGenerationPrompt(ctx, { count: opts.homework ? 2 : TASKS_PER_REQUEST, homework: opts.homework, difficulty, recentMistakes }),
     generatedSchema,
-    4000
+    4000,
+    { userId: studentId, kind: 'TASK' }
   );
 
   const created = [];
@@ -195,9 +197,13 @@ export async function submitTask(
       answer: [answer.trim(), fileContent?.text].filter(Boolean).join('\n\n') || '(see attached image)',
     });
     const image = fileContent?.image ? [fileContent.image] : undefined;
+    const meter = { userId: studentId, kind: 'TASK' as const };
+    let visionUsage: { promptTokens: number; completionTokens: number } | undefined;
     const graded = image
-      ? parseModelJson(await callTextModel(prompt, 0.2, image, { maxOutputTokens: 1500, timeoutMs: 120_000 }), gradeSchema)
-      : await jsonWithModel('main', prompt, gradeSchema, 1500);
+      ? parseModelJson(await callTextModel(prompt, 0.2, image, { maxOutputTokens: 1500, timeoutMs: 120_000, onUsage: (u) => { visionUsage = u; } }), gradeSchema)
+      : await jsonWithModel('main', prompt, gradeSchema, 1500, meter);
+    // The vision path bypasses jsonWithModel, so its tokens are booked here (an image costs far more than its text: count the typical ~1 500).
+    if (image) await recordMentorAiUsage(meter, 'main', 'main-vision', visionUsage ?? { promptTokens: estimateTokens(prompt) + 1500, completionTokens: 400 });
     score = graded.score;
     feedback = graded.feedback;
     mistakes = graded.mistakes;
