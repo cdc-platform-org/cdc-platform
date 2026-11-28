@@ -118,6 +118,7 @@ Money is always stored as `Int` minor units (tetri / cents), never `Float`.
 |---|---|---|---|
 | Auth, registration, OAuth, 2FA/step-up | `routes/auth/` | `utils/stepUpAuth`, `emailService` | `pages/auth/*`, `src/context/AuthContext.tsx` |
 | Courses & lessons | `courses/`, `instructorCourses.ts`, `adminCourseModeration.ts` | `coursePricing`, `courseSaleService`, `certificateService` | `pages/courses/**`, `pages/admin/courses.tsx`, `dashboard/instructor-studio` |
+| Aia stage demo ("Lego architect": voice orb + live course canvas, admin-only, Azure OpenAI + Speech only) | `aiaDemo.ts` (`/api/aia-demo`; speech via `liveAvatar.ts`) | `aiaDemo/` (canvas schema + plan math, prompts, scripted scenes), `languageTeacher/meteredLlm` | `pages/dashboard/aia-demo.tsx`, `src/components/aiaDemo/**` |
 | Live trainings | `liveTrainings.ts`, `adminLiveTrainings*.ts`, `liveTrainingInvites.ts`, `trainingGuides.ts` | `liveTrainingSaleService`, `liveTrainingPricing`, `trainingGuideService` | `pages/live-trainings/**`, `pages/admin/live-trainings/**` |
 | Checkout & payments (BOG) | `payments/` (one file per checkout type; webhook in `bogCallback.ts`) | `bogPaymentService`, `paymentGatewayService`, `learningCheckoutService`, `learningPaymentFulfillment`, `paymentReconciliationService` | `pages/payments/bog/result.tsx` |
 | Payments (Stripe) | `stripePayments.ts` | `stripePaymentService`, `subscriptionStateService` | `pages/payments/stripe/result.tsx` |

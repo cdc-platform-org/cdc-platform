@@ -1,0 +1,151 @@
+{
+  "pageTitle": "Aia — die Lego-Architektin",
+  "pageSubtitle": "Sprachdialog und ein persönlicher Kurs, der live entsteht",
+  "adminOnly": "Diese Seite ist nur für Administratoren.",
+  "state": {
+    "ready": "Bereit",
+    "listening": "Hört zu",
+    "thinking": "Analysiert",
+    "speaking": "Spricht"
+  },
+  "voice": {
+    "speak": "Sprechen",
+    "stop": "Stopp",
+    "placeholder": "Frage oder Ziel eingeben…",
+    "send": "Senden",
+    "interrupt": "Unterbrechen",
+    "reset": "Neue Demo",
+    "orbHint": "Klicken für das Mikrofon",
+    "micOn": "Mikrofon ist an: sprechen Sie, die Kugel reagiert auf Ihre Stimme"
+  },
+  "scenes": {
+    "label": "Schnelle Szenen",
+    "who": "Wer ist Aia? (CDC-Architektur)",
+    "design": "Demo: Grafikdesign (ich kenne Photoshop)",
+    "free": "Freier Dialog / Frage der Jury"
+  },
+  "subtitles": {
+    "empty": "Wählen Sie eine Szene oder beginnen Sie zu sprechen.",
+    "you": "Sie",
+    "aia": "Aia"
+  },
+  "notices": {
+    "micDenied": "Kein Zugriff auf das Mikrofon. Nutzen Sie das Textfeld.",
+    "noSpeech": "Ich habe nichts verstanden. Bitte versuchen Sie es erneut.",
+    "limit": "Das Tageslimit ist erreicht. Sie können per Text weitermachen.",
+    "voiceOff": "Die Stimme ist gerade nicht verfügbar. Das Gespräch läuft als Text weiter.",
+    "error": "Das hat nicht geklappt. Bitte versuchen Sie es erneut.",
+    "turnLimit": "Das Tageslimit für Antworten ist erreicht."
+  },
+  "usage": {
+    "button": "Nutzungsinformationen",
+    "title": "Heutige Nutzung",
+    "rounds": "Antworten",
+    "voice": "Stimme (Zeichen)",
+    "recognition": "Erkennung (Sekunden)",
+    "cost": "Geschätzte Kosten",
+    "fallback": "Das Modell war nicht erreichbar; das vorbereitete Szenario wurde verwendet."
+  },
+  "canvas": {
+    "title": "Lego-Kursbaukasten",
+    "diagnostic": {
+      "title": "Eingangsdiagnostik",
+      "empty": "Während Sie sprechen, hält Aia hier fest, was Sie schon können und was noch zu prüfen ist.",
+      "confirmed": "Bestätigt",
+      "partial": "Teilweise",
+      "gap": "Zu prüfen",
+      "saved": "Zeit gespart"
+    },
+    "profile": {
+      "title": "Profil und Zeitplan",
+      "empty": "Ihr Ziel, freie Tage und die berechnete Dauer erscheinen hier.",
+      "goal": "Ziel",
+      "adjacent": "Angrenzendes KI-Werkzeug",
+      "days": "Tage pro Woche",
+      "minutes": "Minuten pro Einheit",
+      "duration": "Dauer (Tage)",
+      "total": "Gesamtzeit",
+      "sessions": "Einheiten",
+      "package": "Empfohlenes Paket"
+    },
+    "packages": {
+      "payg7": "Pay-as-you-go · 7 Tage",
+      "payg14": "Pay-as-you-go · 14 Tage",
+      "monthly": "Monatsabo"
+    },
+    "modules": {
+      "title": "Lego-Module",
+      "empty": "Die Module fügen sich wie Lego zusammen, sobald Aia Ihr Ziel kennt.",
+      "day": "Tag {{n}}",
+      "days": "Tag {{from}}–{{to}}",
+      "video": "Video",
+      "text": "Text",
+      "install": "Offizielle Installationsseite",
+      "practice": "Praktische Aufgabe",
+      "ask": "Aia fragen",
+      "askPlaceholder": "Frage zu diesem Modul…",
+      "askSend": "Senden",
+      "askError": "Ich konnte keine Antwort holen. Bitte versuchen Sie es erneut.",
+      "thinking": "Aia denkt nach…"
+    },
+    "finale": {
+      "title": "Finale",
+      "exam": "Prüfung mit Proctoring",
+      "certificate": "QR-Zertifikat",
+      "passport": "Digitaler Pass",
+      "empty": "Am Ende: eine Prüfung, ein Zertifikat und ein Pass."
+    }
+  },
+  "units": {
+    "h": "Std.",
+    "min": "Min."
+  },
+  "header": {
+    "language": "Unterrichtssprache",
+    "back": "Zurück zum Dashboard",
+    "soundOff": "Stimme ausschalten",
+    "soundOn": "Stimme einschalten"
+  },
+  "preview": {
+    "badge": "Nächste Stufe · Vorschau",
+    "note": "Beispielwerte, aus diesem Plan berechnet. Nichts wird gespeichert oder gesendet.",
+    "progress": {
+      "title": "Fortschrittskontrolle",
+      "modules": "Erledigte Module",
+      "of": "{{done}} von {{total}}",
+      "adherence": "Einhaltung des Zeitplans",
+      "onTrack": "Im Plan",
+      "readiness": "Prüfungsreife",
+      "week": "Lerntage, erste Woche"
+    },
+    "mail": {
+      "title": "Automatische E-Mails",
+      "items": {
+        "plan": {
+          "name": "Ihr Lernplan",
+          "when": "Direkt nach der Bestätigung des Plans"
+        },
+        "reminder": {
+          "name": "Lern-Erinnerungen",
+          "when": "Am Abend vor jedem Lerntag, die erste an Tag {{day}}"
+        },
+        "progress": {
+          "name": "Fortschrittsübersicht",
+          "when": "Jede Woche des Kurses"
+        },
+        "exam": {
+          "name": "Prüfungsergebnis",
+          "when": "Direkt nach der Prüfung mit Proctoring"
+        },
+        "certificate": {
+          "name": "QR-Zertifikat",
+          "when": "Bei Bestehen: Ihr überprüfbares Zertifikat"
+        },
+        "expiry": {
+          "name": "Zugang endet bald",
+          "when": "Drei Tage vor Ende des Zugangs, an Tag {{day}}"
+        }
+      }
+    }
+  }
+}

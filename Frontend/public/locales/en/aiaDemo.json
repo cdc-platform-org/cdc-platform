@@ -1,0 +1,151 @@
+{
+  "pageTitle": "Aia — the Lego architect",
+  "pageSubtitle": "A voice conversation and a personal course built live",
+  "adminOnly": "This page is for administrators only.",
+  "state": {
+    "ready": "Ready",
+    "listening": "Listening",
+    "thinking": "Analysing",
+    "speaking": "Speaking"
+  },
+  "voice": {
+    "speak": "Speak",
+    "stop": "Stop",
+    "placeholder": "Type a question or a goal…",
+    "send": "Send",
+    "interrupt": "Interrupt",
+    "reset": "New demo",
+    "orbHint": "Click for the microphone",
+    "micOn": "Live microphone is on: speak and the orb reacts to your voice"
+  },
+  "scenes": {
+    "label": "Quick scenes",
+    "who": "Who is Aia? (CDC architecture)",
+    "design": "Demo: graphic design (I know Photoshop)",
+    "free": "Free dialogue / jury question"
+  },
+  "subtitles": {
+    "empty": "Pick a scene or start talking.",
+    "you": "You",
+    "aia": "Aia"
+  },
+  "notices": {
+    "micDenied": "No microphone access. Use the text box instead.",
+    "noSpeech": "I could not hear you. Please try again.",
+    "limit": "The daily limit is reached. You can continue in text.",
+    "voiceOff": "The voice is unavailable right now. The conversation continues in text.",
+    "error": "That did not work. Please try again.",
+    "turnLimit": "Today's limit of answers is reached."
+  },
+  "usage": {
+    "button": "Usage information",
+    "title": "Today's usage",
+    "rounds": "Answers",
+    "voice": "Voice (characters)",
+    "recognition": "Recognition (seconds)",
+    "cost": "Estimated cost",
+    "fallback": "The model was unavailable; the prepared scenario was used."
+  },
+  "canvas": {
+    "title": "Lego course builder",
+    "diagnostic": {
+      "title": "Entry diagnostic",
+      "empty": "While you talk, Aia records here what you already know and what still needs checking.",
+      "confirmed": "Confirmed",
+      "partial": "Partly",
+      "gap": "To be checked",
+      "saved": "Time saved"
+    },
+    "profile": {
+      "title": "Profile and schedule",
+      "empty": "Your goal, free days and the calculated duration will appear here.",
+      "goal": "Goal",
+      "adjacent": "Adjacent AI tool",
+      "days": "Days per week",
+      "minutes": "Minutes per session",
+      "duration": "Duration (days)",
+      "total": "Total time",
+      "sessions": "Sessions",
+      "package": "Recommended package"
+    },
+    "packages": {
+      "payg7": "Pay-as-you-go · 7 days",
+      "payg14": "Pay-as-you-go · 14 days",
+      "monthly": "Monthly subscription"
+    },
+    "modules": {
+      "title": "Lego modules",
+      "empty": "Modules snap together like Lego once Aia understands your goal.",
+      "day": "Day {{n}}",
+      "days": "Days {{from}}–{{to}}",
+      "video": "Video",
+      "text": "Text",
+      "install": "Official install page",
+      "practice": "Practical task",
+      "ask": "Ask Aia",
+      "askPlaceholder": "A question about this module…",
+      "askSend": "Send",
+      "askError": "I could not get an answer. Please try again.",
+      "thinking": "Aia is thinking…"
+    },
+    "finale": {
+      "title": "Finale",
+      "exam": "Proctored exam",
+      "certificate": "QR certificate",
+      "passport": "Digital passport",
+      "empty": "At the end: an exam, a certificate and a passport."
+    }
+  },
+  "units": {
+    "h": "h",
+    "min": "min"
+  },
+  "header": {
+    "language": "Teaching language",
+    "back": "Back to dashboard",
+    "soundOff": "Turn the voice off",
+    "soundOn": "Turn the voice on"
+  },
+  "preview": {
+    "badge": "Next stage · preview",
+    "note": "Illustrative values computed from this plan. Nothing is saved and nothing is sent.",
+    "progress": {
+      "title": "Progress tracking",
+      "modules": "Modules done",
+      "of": "{{done}} of {{total}}",
+      "adherence": "Schedule adherence",
+      "onTrack": "On track",
+      "readiness": "Exam readiness",
+      "week": "Study days, first week"
+    },
+    "mail": {
+      "title": "Automatic e-mails",
+      "items": {
+        "plan": {
+          "name": "Your study plan",
+          "when": "Right after you confirm the plan"
+        },
+        "reminder": {
+          "name": "Study reminders",
+          "when": "The evening before each study day, the first on day {{day}}"
+        },
+        "progress": {
+          "name": "Progress summary",
+          "when": "Every week of the course"
+        },
+        "exam": {
+          "name": "Exam result",
+          "when": "Right after the proctored exam"
+        },
+        "certificate": {
+          "name": "QR certificate",
+          "when": "When you pass: your verifiable certificate"
+        },
+        "expiry": {
+          "name": "Access ending soon",
+          "when": "Three days before the access ends, on day {{day}}"
+        }
+      }
+    }
+  }
+}

@@ -37,6 +37,7 @@ module.exports = {
   // listing happens to contain at runtime.
   ns: [
     'about',
+    'aiaDemo',
     'auth',
     'billing',
     'bookAnimation',

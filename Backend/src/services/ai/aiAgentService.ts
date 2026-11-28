@@ -98,7 +98,9 @@ export interface TextModelUsage { promptTokens: number; completionTokens: number
 // JSON check later rejects is still billed), so a metering caller (the Aia
 // usage ledger) can add up real token counts. Optional: callers that do not
 // pass it behave exactly as before.
-export interface TextModelOptions { maxOutputTokens?: number; timeoutMs?: number; signal?: AbortSignal; onUsage?: (usage: TextModelUsage) => void }
+// `azureOnly`: never fall back to Gemini - a failing Azure call then fails the request. For features that
+// promise "Azure OpenAI only" (billed to the Azure credit, no second processor for the text), see routes/aiaDemo.ts.
+export interface TextModelOptions { maxOutputTokens?: number; timeoutMs?: number; signal?: AbortSignal; onUsage?: (usage: TextModelUsage) => void; azureOnly?: boolean }
 
 function safeProviderError(err: unknown) {
   const status = (err as { status?: unknown })?.status;
@@ -356,6 +358,7 @@ async function runGeminiFallbackSequence(
   // whenever it's up at all; Gemini only needs to be here for the case Azure
   // itself (not just one region) is down, or for a fileData request Azure
   // can never satisfy in the first place.
+  if (options.azureOnly) return { raw: null, lastError: new AiAgentError('Azure OpenAI is unavailable (this call is Azure-only).') };
   try {
     const raw = await callGeminiFallback(parts, temperature, responseMimeType, options);
     return { raw, lastError: null };

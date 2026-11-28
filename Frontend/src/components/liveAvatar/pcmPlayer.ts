@@ -23,6 +23,8 @@ export interface PcmPlayer {
 export function createPcmPlayer(): PcmPlayer {
   let ctx: AudioContext | null = null;
   let current: { source: AudioBufferSourceNode; finish: () => void } | null = null;
+  // Bumped by every stop(): a play() that was still waiting for the audio context to resume then knows it was cancelled.
+  let generation = 0;
 
   const getContext = (): AudioContext => {
     if (!ctx) {
@@ -33,6 +35,7 @@ export function createPcmPlayer(): PcmPlayer {
   };
 
   const stop = () => {
+    generation += 1;
     if (!current) return;
     const { source, finish } = current;
     current = null;
@@ -50,10 +53,12 @@ export function createPcmPlayer(): PcmPlayer {
     const samples = Math.floor(pcm.byteLength / 2);
     if (samples === 0) return;
 
+    const mine = generation; // stop() above counted already; any later stop() changes it
     const audioContext = getContext();
     // Browsers keep a fresh context suspended until a user gesture; play() is
     // always reached from a click, so resuming here is allowed.
     if (audioContext.state === 'suspended') await audioContext.resume();
+    if (mine !== generation) return; // stopped while the context was resuming: stay silent
 
     // Int16 little-endian -> Float32 [-1, 1]. Read through a DataView so the
     // result does not depend on the Uint8Array's byteOffset alignment.
