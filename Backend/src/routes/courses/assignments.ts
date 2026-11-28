@@ -11,6 +11,7 @@ import {
   resolveAssignmentSubmissionDeliveryUrl,
 } from '../../services/learning/assignmentSubmissionDelivery';
 import { submitAssignmentSchema, gradeAssignmentSchema } from '../../schemas/courseSchemas';
+import { checkCourseAccess } from './shared';
 
 const router = Router();
 
@@ -64,10 +65,8 @@ router.post('/lessons/:lessonId/submissions', authenticate, requireApproved, asy
   const lesson = await prisma.lesson.findUnique({ where: { id: req.params.lessonId }, include: { section: true } });
   if (!lesson) return res.status(404).json({ message: 'Lesson not found.' });
 
-  const enrollment = await prisma.courseEnrollment.findUnique({
-    where: { userId_courseId: { userId: req.user!.id, courseId: lesson.section.courseId } },
-  });
-  if (!enrollment) return res.status(403).json({ message: 'You are not enrolled in this course.' });
+  const { allowed } = await checkCourseAccess(req.user!.id, lesson.section.courseId);
+  if (!allowed) return res.status(403).json({ message: 'You are not enrolled in this course.' });
 
   const submission = await prisma.assignmentSubmission.upsert({
     where: { lessonId_userId: { lessonId: lesson.id, userId: req.user!.id } },

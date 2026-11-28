@@ -19,7 +19,7 @@ import {
 } from '../../services/exams/aiExamService';
 import { createExamSessionToken, verifyExamSessionToken, ExamSessionError } from '../../services/exams/examSessionService';
 import { logAdminAction } from '../../services/account/auditLogService';
-import { requireCourseAccess } from './shared';
+import { requireCourseAccess, requireCertificationAccess } from './shared';
 import { getOrSyncCourseReadiness, toStudentReadinessView } from '../../services/readinessScoringService';
 
 const router = Router();
@@ -135,7 +135,7 @@ router.put('/:id/exam', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER')
 
 // Student: whether an exam exists for this course, whether they can (re)take
 // it right now, and their best result so far.
-router.get('/:id/exam/status', authenticate, requireCourseAccess, async (req: Request, res: Response) => {
+router.get('/:id/exam/status', authenticate, requireCourseAccess, requireCertificationAccess, async (req: Request, res: Response) => {
   const courseId = req.params.id;
   const exam = await prisma.exam.findUnique({ where: { courseId } });
   if (!exam) return res.json({ data: { configured: false } });
@@ -177,7 +177,7 @@ router.get('/:id/exam/status', authenticate, requireCourseAccess, async (req: Re
   });
 });
 
-router.post('/:id/exam/start', authenticate, requireCourseAccess, async (req: Request, res: Response) => {
+router.post('/:id/exam/start', authenticate, requireCourseAccess, requireCertificationAccess, async (req: Request, res: Response) => {
   const courseId = req.params.id;
   if (!isAiExamConfigured()) {
     return res.status(501).json({ message: 'AI exam generation is not configured yet (GEMINI_API_KEY).' });
@@ -245,7 +245,7 @@ router.post('/:id/exam/start', authenticate, requireCourseAccess, async (req: Re
   });
 });
 
-router.post('/:id/exam/submit', authenticate, requireCourseAccess, async (req: Request, res: Response) => {
+router.post('/:id/exam/submit', authenticate, requireCourseAccess, requireCertificationAccess, async (req: Request, res: Response) => {
   const courseId = req.params.id;
   const result = examSubmitSchema.safeParse(req.body);
   if (!result.success) return res.status(400).json({ errors: result.error.errors });
@@ -340,7 +340,7 @@ router.post('/:id/exam/submit', authenticate, requireCourseAccess, async (req: R
 
 // ---- Certificate ----
 
-router.get('/:id/certificate', authenticate, requireCourseAccess, async (req: Request, res: Response) => {
+router.get('/:id/certificate', authenticate, requireCourseAccess, requireCertificationAccess, async (req: Request, res: Response) => {
   const courseId = req.params.id;
   const isSuperAdmin = req.user!.role === 'SuperAdmin';
   const exam = await prisma.exam.findUnique({ where: { courseId } });

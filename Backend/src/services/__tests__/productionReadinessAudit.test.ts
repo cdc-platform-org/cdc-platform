@@ -12,6 +12,9 @@ jest.mock('../../lib/prisma', () => ({ prisma: {
   assignmentSubmission: { findMany: jest.fn() },
   courseReadinessRecord: { findUnique: jest.fn(), upsert: jest.fn(), update: jest.fn(), findMany: jest.fn() },
   courseEnrollment: { findMany: jest.fn(), findUnique: jest.fn() },
+  // learning passes and the free trial are part of the course-access decision (services/learning/learningAccessService.ts)
+  learningPass: { findFirst: jest.fn(async () => null) },
+  learningTrial: { findUnique: jest.fn(async () => null) },
   liveTrainingEnrollment: { findMany: jest.fn(), findFirst: jest.fn(), count: jest.fn() },
   liveTrainingTrainerAssignment: { findFirst: jest.fn() },
   liveTraining: { findUnique: jest.fn() },
