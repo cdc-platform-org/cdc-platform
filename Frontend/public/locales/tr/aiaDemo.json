@@ -50,11 +50,15 @@
     "title": "Lego kurs oluşturucu",
     "diagnostic": {
       "title": "Giriş tanılaması",
-      "empty": "Siz konuşurken Aia burada neyi zaten bildiğinizi ve nelerin kontrol edilmesi gerektiğini not eder.",
+      "empty": "Aia iki yol sunar: kapsamlı bir tanılama testi ya da hafif ve basit bir test ile hedefinizi söylemek. Lego kursunuzu buna göre kurar.",
       "confirmed": "Doğrulandı",
       "partial": "Kısmen",
       "gap": "Kontrol edilecek",
-      "saved": "Zaman kazanıldı"
+      "saved": "Zaman kazanıldı",
+      "mode": {
+        "thorough": "Kapsamlı tanılama testi",
+        "light": "Hafif test + hedef"
+      }
     },
     "profile": {
       "title": "Profil ve takvim",

@@ -28,11 +28,12 @@ const WHO_SAY = 'გამარჯობათ, მე ვარ აია, CDC
 const DESIGN_GUEST = 'მე უკვე ვიცი Adobe Photoshop და მინდა ვისწავლო გრაფიკული დიზაინი AI-ით.';
 const DESIGN_SAY = 'მშვენიერია, Photoshop-ის ცოდნას ვცნობ და ამ მოდულებს გამოვტოვებ.';
 
-const EMPTY = { diagnostic: [], profile: null, modules: [], showFinale: false, plan: null };
+const EMPTY = { diagnosticMode: null, diagnostic: [], profile: null, modules: [], showFinale: false, plan: null };
 const mod = (i: number, title: string, minutes: number, startDay: number, endDay: number, extra: Record<string, unknown> = {}) => ({
   id: `m${i}`, title, minutes, resource: { kind: i % 2 ? 'video' : 'text', title: `რესურსი ${i}` }, toolKey: null, practice: `დავალება ${i}`, startDay, endDay, installUrl: null, ...extra,
 });
 const DESIGN_CANVAS = {
+  diagnosticMode: 'light',
   diagnostic: [
     { topic: 'Adobe Photoshop', status: 'confirmed', note: 'ცოდნა დადასტურებულია' },
     { topic: 'ფენები და ნიღბები', status: 'confirmed', note: '' },
@@ -154,6 +155,8 @@ test.describe('Aia stage demo', () => {
     await expect(page.getByTestId('scene-design')).toContainText('დემო: გრაფიკული დიზაინი (Photoshop ვიცი)');
     await expect(page.getByTestId('scene-free')).toContainText('თავისუფალი დიალოგი / ჟიურის კითხვა');
     for (const id of ['canvas-diagnostic', 'canvas-profile', 'canvas-modules', 'canvas-finale']) await expect(page.getByTestId(id)).toHaveAttribute('data-filled', 'false');
+    // The empty diagnostic explains the two entry paths the student can choose from.
+    await expect(page.getByTestId('canvas-diagnostic')).toContainText('საფუძვლიან დიაგნოსტიკურ ტესტს ან მსუბუქ, მარტივ ტესტს და მიზნის დასახელებას');
 
     // No admin bar, no daily-cost counters on the stage; usage opens only from the small icon.
     await expect(page.getByText('ადმინისტრატორის რეჟიმი')).toHaveCount(0);
@@ -192,6 +195,8 @@ test.describe('Aia stage demo', () => {
     await expect(page.getByTestId('subtitle-aia')).toHaveText(DESIGN_SAY);
 
     const diagnostic = page.getByTestId('canvas-diagnostic');
+    await expect(diagnostic.getByTestId('diagnostic-mode')).toHaveAttribute('data-mode', 'light'); // the chosen path is labelled
+    await expect(diagnostic.getByTestId('diagnostic-mode')).toHaveText('მსუბუქი ტესტი + მიზანი');
     await expect(diagnostic.locator('li')).toHaveCount(4);
     const photoshop = diagnostic.locator('li[data-status="confirmed"]').first();
     await expect(photoshop).toContainText('Adobe Photoshop');

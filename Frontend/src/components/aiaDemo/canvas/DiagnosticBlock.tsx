@@ -12,10 +12,15 @@ const STYLE: Record<DiagnosticItem['status'], { icon: typeof CheckCircle2; tone:
   gap: { icon: CircleDashed, tone: 'text-slate-400', chip: 'border-white/15 bg-white/[0.04] text-slate-300' },
 };
 
-export default function DiagnosticBlock({ items }: { items: DiagnosticItem[] }) {
+export default function DiagnosticBlock({ items, mode }: { items: DiagnosticItem[]; mode: 'thorough' | 'light' | null }) {
   const { t } = useTranslation('aiaDemo');
   return (
-    <CanvasBlock testId="canvas-diagnostic" icon={ClipboardCheck} title={t('canvas.diagnostic.title')} emptyText={t('canvas.diagnostic.empty')} filled={items.length > 0}>
+    <CanvasBlock testId="canvas-diagnostic" icon={ClipboardCheck} title={t('canvas.diagnostic.title')} emptyText={t('canvas.diagnostic.empty')} filled={items.length > 0 || mode !== null}>
+      {mode && (
+        <p data-testid="diagnostic-mode" data-mode={mode} className="aia-in mb-3 inline-flex items-center gap-1.5 rounded-full border border-indigo-400/30 bg-indigo-500/[0.12] px-3 py-1 text-[11px] font-semibold text-indigo-200">
+          {t(`canvas.diagnostic.mode.${mode}`)}
+        </p>
+      )}
       <ul className="grid gap-2 sm:grid-cols-2">
         {items.map((item, i) => {
           const { icon: Icon, tone, chip } = STYLE[item.status];

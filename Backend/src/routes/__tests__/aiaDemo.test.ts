@@ -370,6 +370,40 @@ describe('teaching language', () => {
   });
 });
 
+describe('entry diagnostic: two paths the student chooses from', () => {
+  it('the prompt makes Aia offer both paths and follow the chosen one', async () => {
+    mockModel(() => reply());
+    const user = await admin();
+    await turn(user, { message: 'I want to learn graphic design' });
+    const prompt = ai.mock.calls[0][0] as string;
+    expect(prompt).toContain('the student chooses ONE of two paths');
+    expect(prompt).toContain('THOROUGH diagnostic test');
+    expect(prompt).toContain('at least five topics');
+    expect(prompt).toContain('LIGHT test + goal');
+    expect(prompt).toContain('"diagnosticMode": "thorough"|"light"|null');
+    // other languages: the stage opening and the design scene carry it too
+    await turn(user, { scene: 'who', language: 'de' });
+    expect(ai.mock.calls[1][0]).toContain('thorough diagnostic test and a light, simple test plus naming a goal');
+    await turn(user, { scene: 'design', language: 'de' });
+    expect(ai.mock.calls[2][0]).toContain('set "diagnosticMode" to "light"');
+  });
+
+  it('returns the chosen path with the canvas, and only the two known values', async () => {
+    mockModel((_p, call) => reply({ canvas: { ...GOOD_CANVAS, diagnosticMode: call === 1 ? 'thorough' : 'whatever' } }));
+    const user = await admin();
+    const first = (await (await turn(user, { message: 'a' })).json()) as TurnBody;
+    expect((first.data.canvas as { diagnosticMode: string | null }).diagnosticMode).toBe('thorough');
+    const second = (await (await turn(user, { message: 'b' })).json()) as TurnBody;
+    expect((second.data.canvas as { diagnosticMode: string | null }).diagnosticMode).toBeNull();
+  });
+
+  it('the fixed Georgian opening and the prepared scenario name the choice', () => {
+    expect(WHO_SCRIPT).toContain('საფუძვლიანი დიაგნოსტიკური ტესტი');
+    expect(WHO_SCRIPT).toContain('მსუბუქი, მარტივი ტესტი და მიზნის დასახელება');
+    expect((DESIGN_FALLBACK.canvas as { diagnosticMode: string | null }).diagnosticMode).toBe('light');
+  });
+});
+
 describe('Azure-only availability', () => {
   it('a Gemini key alone is not enough: a normal turn answers 501, the design scene still falls back, fixed Georgian scenes still work', async () => {
     azureConfigured.mockReturnValue(false);

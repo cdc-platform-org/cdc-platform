@@ -50,11 +50,15 @@
     "title": "Constructeur de parcours Lego",
     "diagnostic": {
       "title": "Diagnostic d'entrée",
-      "empty": "Pendant que vous parlez, Aia note ici ce que vous savez déjà et ce qu'il reste à vérifier.",
+      "empty": "Aia propose deux voies : un test diagnostique approfondi, ou un test léger et simple avec l'énoncé de votre objectif. Elle construit ensuite votre parcours Lego.",
       "confirmed": "Confirmé",
       "partial": "En partie",
       "gap": "À vérifier",
-      "saved": "Temps gagné"
+      "saved": "Temps gagné",
+      "mode": {
+        "thorough": "Test diagnostique approfondi",
+        "light": "Test léger + objectif"
+      }
     },
     "profile": {
       "title": "Profil et planning",

@@ -51,7 +51,13 @@ function past(history: DemoTurn[]): string {
     .join('\n');
 }
 
-const CANVAS_SHAPE = `{"say": string, "guestLine": string|null, "canvas": {"diagnostic": [{"topic": string, "status": "confirmed"|"partial"|"gap", "note": string}], "profile": {"goal": string|null, "adjacentTool": string|null, "daysPerWeek": number|null, "minutesPerSession": number|null}|null, "modules": [{"title": string, "minutes": number, "resource": {"kind": "video"|"text", "title": string}, "toolKey": string|null, "practice": string}], "showFinale": boolean}}`;
+// The entry diagnostic is the student's CHOICE between two paths; the prompt makes Aia offer both and follow the one picked.
+const DIAGNOSTIC_PATHS = `Entry diagnostic - the student chooses ONE of two paths. In your first answer of a new course offer both, in one or two short sentences, and then follow the one they pick (if they name a goal straight away without choosing, take the light path):
+1. THOROUGH diagnostic test: a detailed check of what they know. Ask the questions one or two at a time across all the topics the goal needs (at least five topics in all), check the answers precisely, mark every topic "confirmed", "partial" or "gap", and build the course only after the topics are covered. Set "diagnosticMode" to "thorough".
+2. LIGHT test + goal: a quick, simple check - two or three easy questions about their level - plus asking them to name their goal; build the course from that goal as soon as you have it, with the topics you did not check marked "gap". Set "diagnosticMode" to "light".
+Either way you also need their free days per week and minutes per session. Keep "diagnosticMode" null until the student has chosen.`;
+
+const CANVAS_SHAPE = `{"say": string, "guestLine": string|null, "canvas": {"diagnosticMode": "thorough"|"light"|null, "diagnostic": [{"topic": string, "status": "confirmed"|"partial"|"gap", "note": string}], "profile": {"goal": string|null, "adjacentTool": string|null, "daysPerWeek": number|null, "minutesPerSession": number|null}|null, "modules": [{"title": string, "minutes": number, "resource": {"kind": "video"|"text", "title": string}, "toolKey": string|null, "practice": string}], "showFinale": boolean}}`;
 
 /**
  * The three stage buttons for a teaching language other than Georgian (the Georgian ones are fixed,
@@ -60,10 +66,10 @@ const CANVAS_SHAPE = `{"say": string, "guestLine": string|null, "canvas": {"diag
  */
 export type SceneBrief = 'who' | 'design' | 'free';
 const SCENE_BRIEFS: Record<SceneBrief, string> = {
-  who: 'STAGE BUTTON "Who is Aia?": give a short stage opening in the teaching language - who you are and how CDC is built (use ONLY the facts above) - in 3 or 4 short sentences. Return the current canvas unchanged and "guestLine": null.',
+  who: 'STAGE BUTTON "Who is Aia?": give a short stage opening in the teaching language - who you are, how CDC is built (use ONLY the facts above) and that the student chooses between a thorough diagnostic test and a light, simple test plus naming a goal - in 3 or 4 short sentences. Return the current canvas unchanged and "guestLine": null.',
   free: 'STAGE BUTTON "Free dialogue": open a free conversation - in one or two short sentences invite the guest to ask anything or to say what they want to learn, so that you can build their course. Return the current canvas unchanged and "guestLine": null.',
   design:
-    'STAGE BUTTON "Demo: graphic design". Pretend the guest has just said, in the first person: they already know Adobe Photoshop and want to learn graphic design with AI; they can study three days a week, forty minutes a session. Write exactly that statement, naturally, in the teaching language as "guestLine". Then answer it as in a real conversation: mark Adobe Photoshop (and layers and masks) "confirmed" and the AI image and prompting topics "gap", fill the profile (goal, one adjacent AI tool, daysPerWeek 3, minutesPerSession 40), build 4 to 5 modules that skip the Photoshop basics (a Figma module with toolKey "figma" and a Photoshop-with-AI module with toolKey "photoshop" are good), and set "showFinale" true. In "say", ask ONE diagnostic question.',
+    'STAGE BUTTON "Demo: graphic design". Pretend the guest has just said, in the first person: they already know Adobe Photoshop and want to learn graphic design with AI; they can study three days a week, forty minutes a session. Write exactly that statement, naturally, in the teaching language as "guestLine". Then answer it as in a real conversation: mark Adobe Photoshop (and layers and masks) "confirmed" and the AI image and prompting topics "gap", set "diagnosticMode" to "light" (the guest named a goal and their level), fill the profile (goal, one adjacent AI tool, daysPerWeek 3, minutesPerSession 40), build 4 to 5 modules that skip the Photoshop basics (a Figma module with toolKey "figma" and a Photoshop-with-AI module with toolKey "photoshop" are good), and set "showFinale" true. In "say", ask ONE diagnostic question.',
 };
 
 export interface ArchitectOptions {
@@ -85,6 +91,8 @@ Facts about CDC - the ONLY product claims you may make:
 ${facts()}
 
 ${languageRule(name)}
+
+${DIAGNOSTIC_PATHS}
 
 How to talk ("say" is spoken aloud by a voice):
 - Natural, concise ${name}, 2 to 4 short sentences, first person, warm and confident. No lists, no markdown, no emoji, no web addresses, no long numbers.

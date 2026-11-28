@@ -39,7 +39,7 @@ export default function LegoCanvas({ canvas, onAskModule }: Props) {
         </p>
       </div>
 
-      <DiagnosticBlock items={canvas.diagnostic} />
+      <DiagnosticBlock items={canvas.diagnostic} mode={canvas.diagnosticMode} />
       <ProfileBlock profile={canvas.profile} plan={canvas.plan} />
 
       <CanvasBlock testId="canvas-modules" icon={Blocks} title={t('canvas.modules.title')} emptyText={t('canvas.modules.empty')} filled={canvas.modules.length > 0}>
