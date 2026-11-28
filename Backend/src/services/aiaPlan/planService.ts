@@ -10,8 +10,11 @@
  *    (404, never 403), so ids reveal nothing;
  *  - the canvas is validated by the same schema the model's answer uses (aiaDemo/canvas.ts) and the schedule,
  *    duration and package are recomputed here by computePlan - nothing a client sends is trusted as a result;
- *  - one OPEN plan (ACTIVE or PAUSED) per user: creating a plan archives the previous one in the same
- *    transaction (the database also enforces it with a partial unique index);
+ *  - one OPEN plan (ACTIVE or PAUSED) per user, enforced by a partial unique index; saving a plan while one is
+ *    open is a 409 PLAN_EXISTS (it is archived first, on purpose, after the student confirmed);
+ *  - every write targets the plan by id (the one the page shows), never "whatever is current": a second window
+ *    that archived or replaced it gets a 404 instead of overwriting the newer plan;
+ *  - writes that depend on the plan's state take a row lock on it and re-read under it (lockPlan);
  *  - progress is computed on the server: progressPercent = completed modules / modules.
  */
 import { Prisma, AiaModuleStatus, AiaPlanStatus, AiaDiagnosticMode, AiaPackage } from '@prisma/client';
@@ -174,7 +177,10 @@ export async function createPlan(userId: string, input: { canvas: Canvas; langua
   const { spans, ...fields } = planFields(input.canvas, input.language);
   try {
     const id = await prisma.$transaction(async (tx) => {
-      await tx.aiaLearningPlan.updateMany({ where: { userId, status: { not: 'ARCHIVED' } }, data: { status: 'ARCHIVED' } });
+      // Saving never replaces a plan on its own: an open plan the page did not know about (another window, a failed restore)
+      // must be archived on purpose first (POST /archive after the student confirmed), otherwise its progress would vanish.
+      const open = await tx.aiaLearningPlan.findFirst({ where: { userId, status: { not: 'ARCHIVED' } }, select: { id: true } });
+      if (open) throw new PlanError('A saved plan already exists; archive it first.', 409, 'PLAN_EXISTS');
       // The archive is a history, not a store: only the newest plans (and their lines) are kept, so repeated saves cannot grow it without end.
       const stale = await tx.aiaLearningPlan.findMany({ where: { userId, status: 'ARCHIVED' }, orderBy: { createdAt: 'desc' }, skip: MAX_ARCHIVED_PLANS, select: { id: true } });
       if (stale.length > 0) await tx.aiaLearningPlan.deleteMany({ where: { id: { in: stale.map((p) => p.id) } } });
@@ -195,10 +201,25 @@ export async function createPlan(userId: string, input: { canvas: Canvas; langua
   }
 }
 
-/** Aia changed the course during the conversation: update the open plan in place, keeping the progress of modules that stay (matched by title). */
-export async function syncPlan(userId: string, input: { canvas: Canvas; language: string }): Promise<PlanView> {
-  const probe = await currentRow(userId);
-  if (!probe) throw notFound();
+/** One of the caller's plans that is not archived, by id: another window may have archived or replaced it, which is simply a 404. */
+async function openPlanById(userId: string, planId: string) {
+  const plan = await prisma.aiaLearningPlan.findFirst({ where: { id: planId, userId, status: { not: 'ARCHIVED' } }, select: { id: true } });
+  if (!plan) throw notFound();
+  return plan;
+}
+
+async function viewById(userId: string, planId: string): Promise<PlanView> {
+  const row = await prisma.aiaLearningPlan.findFirst({ where: { id: planId, userId }, ...withModules });
+  if (!row) throw notFound();
+  return viewOf(row);
+}
+
+/**
+ * Aia changed the course during the conversation: update THAT plan in place (the one the page shows - not "whatever is
+ * current", which another window may have replaced), keeping the progress of modules that stay (matched by title).
+ */
+export async function syncPlan(userId: string, input: { planId: string; canvas: Canvas; language: string }): Promise<PlanView> {
+  const probe = await openPlanById(userId, input.planId);
   const { spans, ...fields } = planFields(input.canvas, input.language);
   const key = (t: string) => t.trim().toLowerCase();
 
@@ -231,7 +252,7 @@ export async function syncPlan(userId: string, input: { canvas: Canvas; language
     }
     await recompute(tx, plan.id);
   });
-  return (await getCurrentPlan(userId))!;
+  return viewById(userId, probe.id);
 }
 
 export async function setModuleCompleted(userId: string, moduleId: string, completed: boolean): Promise<PlanView> {
@@ -249,30 +270,38 @@ export async function setModuleCompleted(userId: string, moduleId: string, compl
     }
     await recompute(tx, module.planId);
   });
-  return (await getCurrentPlan(userId))!;
+  return viewById(userId, probe.planId);
 }
 
-async function setPaused(userId: string, pause: boolean): Promise<PlanView> {
-  const plan = await currentRow(userId);
-  if (!plan) throw notFound();
-  if (plan.status === 'COMPLETED') throw new PlanError('A finished plan cannot be paused.', 409, 'PLAN_COMPLETED');
-  // The status is part of the WHERE: if the plan changed meanwhile (archived, already paused) this changes nothing.
-  if (pause) {
-    await prisma.aiaLearningPlan.updateMany({ where: { id: plan.id, userId, status: 'ACTIVE' }, data: { status: 'PAUSED', pausedAt: new Date() } });
-  } else {
-    // Resuming keeps every module exactly as it was; the last activity moves to now.
-    await prisma.aiaLearningPlan.updateMany({ where: { id: plan.id, userId, status: 'PAUSED' }, data: { status: 'ACTIVE', pausedAt: null, lastActivityAt: new Date() } });
-  }
-  const view = await getCurrentPlan(userId);
-  if (!view) throw notFound();
-  return view;
+async function setPaused(userId: string, planId: string, pause: boolean): Promise<PlanView> {
+  const probe = await openPlanById(userId, planId);
+  await prisma.$transaction(async (tx) => {
+    await lockPlan(tx, probe.id);
+    const plan = await tx.aiaLearningPlan.findFirst({ where: { id: probe.id, userId, status: { not: 'ARCHIVED' } } });
+    if (!plan) throw notFound();
+    if (plan.status === 'COMPLETED') throw new PlanError('A finished plan cannot be paused.', 409, 'PLAN_COMPLETED');
+    if (pause && plan.status === 'ACTIVE') {
+      await tx.aiaLearningPlan.update({ where: { id: plan.id }, data: { status: 'PAUSED', pausedAt: new Date() } });
+    } else if (!pause && plan.status === 'PAUSED') {
+      // Resuming keeps every module exactly as it was. The status is derived again: while it was paused the course
+      // may have changed (Aia dropped the last open module), so "resume" can mean "this plan is finished".
+      await tx.aiaLearningPlan.update({ where: { id: plan.id }, data: { status: 'ACTIVE', pausedAt: null } });
+      await recompute(tx, plan.id);
+    }
+    // Pausing a paused plan / resuming an active one changes nothing: both are idempotent.
+  });
+  return viewById(userId, probe.id);
 }
-export const pausePlan = (userId: string) => setPaused(userId, true);
-export const resumePlan = (userId: string) => setPaused(userId, false);
+export const pausePlan = (userId: string, planId: string) => setPaused(userId, planId, true);
+export const resumePlan = (userId: string, planId: string) => setPaused(userId, planId, false);
 
-/** "New diagnostic": the current plan moves to the archive (the conversation and progress stay readable in the history). */
-export async function archiveCurrentPlan(userId: string): Promise<{ archived: number }> {
-  const result = await prisma.aiaLearningPlan.updateMany({ where: { userId, status: { not: 'ARCHIVED' } }, data: { status: 'ARCHIVED' } });
+/**
+ * "New diagnostic": the plan moves to the archive (the conversation and progress stay readable in the history).
+ * With `planId` only that plan is archived (a window archives the plan it shows, never one a newer window built);
+ * without it, whatever is open - used after the student confirmed replacing a plan this page did not know about.
+ */
+export async function archiveCurrentPlan(userId: string, planId?: string): Promise<{ archived: number }> {
+  const result = await prisma.aiaLearningPlan.updateMany({ where: { userId, status: { not: 'ARCHIVED' }, ...(planId ? { id: planId } : {}) }, data: { status: 'ARCHIVED' } });
   return { archived: result.count };
 }
 
@@ -284,9 +313,8 @@ async function assertRoom(tx: Tx, planId: string, adding: number) {
   if (count + adding > MAX_MESSAGES_PER_PLAN) throw new PlanError('The saved conversation of this plan is full.', 409, 'CHAT_FULL');
 }
 
-export async function appendLines(userId: string, lines: PlanLine[]): Promise<{ saved: number }> {
-  const probe = await prisma.aiaLearningPlan.findFirst({ where: { userId, status: { not: 'ARCHIVED' } }, orderBy: { createdAt: 'desc' }, select: { id: true } });
-  if (!probe) throw notFound();
+export async function appendLines(userId: string, planId: string, lines: PlanLine[]): Promise<{ saved: number }> {
+  const probe = await openPlanById(userId, planId);
   await prisma.$transaction(async (tx) => {
     await lockPlan(tx, probe.id);
     const plan = await tx.aiaLearningPlan.findFirst({ where: { id: probe.id, userId, status: { not: 'ARCHIVED' } }, select: { id: true, teachingLanguage: true } });
@@ -320,5 +348,9 @@ export async function saveModuleExchange(userId: string, moduleId: string, quest
     await assertRoom(tx, module.planId, 2);
     const lines = stamped(module.planId, module.plan.teachingLanguage, [{ role: 'guest', text: question }, { role: 'aia', text: answer }]);
     await tx.aiaChatMessage.createMany({ data: lines.map((l) => ({ ...l, moduleId })) });
+  }).catch((err) => {
+    // The module vanished between the check and the insert (a sync dropped it): the foreign key says so; that is a 404, not a crash.
+    if ((err as { code?: string }).code === 'P2003') throw notFound();
+    throw err;
   });
 }

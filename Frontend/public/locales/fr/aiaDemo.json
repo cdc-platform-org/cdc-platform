@@ -36,7 +36,8 @@
     "voiceOff": "La voix n'est pas disponible pour le moment. La conversation continue par écrit.",
     "error": "Cela n'a pas fonctionné. Veuillez réessayer.",
     "turnLimit": "La limite quotidienne de réponses est atteinte.",
-    "saveFailed": "Votre plan n'a pas pu être enregistré pour le moment. La conversation continue et la prochaine réponse réessaiera."
+    "saveFailed": "Votre plan n'a pas pu être enregistré pour le moment. La conversation continue et la prochaine réponse réessaiera.",
+    "planChanged": "Ce plan a été modifié dans une autre fenêtre ; il a donc été rechargé ici."
   },
   "usage": {
     "button": "Informations d'utilisation",
@@ -170,6 +171,7 @@
     "diagnostic": "Un nouveau diagnostic crée un nouveau plan. Votre plan actuel passe aux archives.",
     "design": "La démo de design construit un autre parcours. Votre plan actuel passe aux archives.",
     "yes": "Oui, recommencer",
-    "no": "Garder mon plan"
+    "no": "Garder mon plan",
+    "replace": "Un plan enregistré existe déjà sur votre compte. Le remplacer par celui-ci ? Le plan enregistré passe aux archives."
   }
 }
