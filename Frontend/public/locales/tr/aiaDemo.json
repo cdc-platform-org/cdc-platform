@@ -35,7 +35,8 @@
     "limit": "Günlük sınıra ulaşıldı. Metinle devam edebilirsiniz.",
     "voiceOff": "Ses şu anda kullanılamıyor. Sohbet metinle devam ediyor.",
     "error": "Olmadı. Lütfen tekrar deneyin.",
-    "turnLimit": "Günlük yanıt sınırına ulaşıldı."
+    "turnLimit": "Günlük yanıt sınırına ulaşıldı.",
+    "saveFailed": "Planınız şu anda kaydedilemedi. Sohbet devam ediyor, bir sonraki yanıt yeniden deneyecek."
   },
   "usage": {
     "button": "Kullanım bilgisi",
@@ -90,7 +91,9 @@
       "askPlaceholder": "Bu modül hakkında bir soru…",
       "askSend": "Gönder",
       "askError": "Yanıt alamadım. Lütfen tekrar deneyin.",
-      "thinking": "Aia düşünüyor…"
+      "thinking": "Aia düşünüyor…",
+      "markDone": "“{{title}}” modülünü tamamlandı olarak işaretle",
+      "markUndone": "“{{title}}” modülünün tamamlandı işaretini kaldır"
     },
     "finale": {
       "title": "Final",
@@ -112,16 +115,7 @@
   },
   "preview": {
     "badge": "Sonraki aşama · önizleme",
-    "note": "Bu plandan hesaplanan örnek değerler. Hiçbir şey kaydedilmez veya gönderilmez.",
-    "progress": {
-      "title": "İlerleme takibi",
-      "modules": "Tamamlanan modüller",
-      "of": "{{done}} / {{total}}",
-      "adherence": "Takvime uyum",
-      "onTrack": "Planda",
-      "readiness": "Sınava hazırlık",
-      "week": "Çalışma günleri, ilk hafta"
-    },
+    "note": "Örnek gösterimdir. Henüz e-posta gönderilmiyor.",
     "mail": {
       "title": "Otomatik e-postalar",
       "items": {
@@ -151,5 +145,31 @@
         }
       }
     }
+  },
+  "progress": {
+    "title": "İlerlemeniz",
+    "modules": "Tamamlanan modüller",
+    "of": "{{done}} / {{total}}",
+    "percent": "İlerleme",
+    "week": "Çalışma günleri, ilk hafta",
+    "status": {
+      "active": "Etkin",
+      "paused": "Duraklatıldı",
+      "completed": "Tamamlandı"
+    },
+    "pause": "Planı duraklat",
+    "resume": "Planı sürdür",
+    "pausedText": "Plan duraklatıldı. İlerlemeniz kaydedildi; hazır olduğunuzda sürdürün.",
+    "completedText": "Tüm modüller tamamlandı. Bir sonraki hedefiniz için yeni bir tanılama başlatın.",
+    "newDiagnostic": "Yeni tanılama"
+  },
+  "confirm": {
+    "title": "Kayıtlı planınız değiştirilsin mi?",
+    "language": "Öğretim dilini değiştirmek yeni bir plan başlatır. Mevcut planınız arşive taşınır.",
+    "reset": "Yeni bir demo bu ekranı temizler. Mevcut planınız arşive taşınır.",
+    "diagnostic": "Yeni bir tanılama yeni bir plan oluşturur. Mevcut planınız arşive taşınır.",
+    "design": "Tasarım demosu farklı bir kurs kurar. Mevcut planınız arşive taşınır.",
+    "yes": "Evet, yeniden başla",
+    "no": "Planımı koru"
   }
 }

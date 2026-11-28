@@ -35,7 +35,8 @@
     "limit": "La limite quotidienne est atteinte. Vous pouvez continuer par écrit.",
     "voiceOff": "La voix n'est pas disponible pour le moment. La conversation continue par écrit.",
     "error": "Cela n'a pas fonctionné. Veuillez réessayer.",
-    "turnLimit": "La limite quotidienne de réponses est atteinte."
+    "turnLimit": "La limite quotidienne de réponses est atteinte.",
+    "saveFailed": "Votre plan n'a pas pu être enregistré pour le moment. La conversation continue et la prochaine réponse réessaiera."
   },
   "usage": {
     "button": "Informations d'utilisation",
@@ -90,7 +91,9 @@
       "askPlaceholder": "Une question sur ce module…",
       "askSend": "Envoyer",
       "askError": "Je n'ai pas pu obtenir de réponse. Veuillez réessayer.",
-      "thinking": "Aia réfléchit…"
+      "thinking": "Aia réfléchit…",
+      "markDone": "Marquer « {{title}} » comme terminé",
+      "markUndone": "Marquer « {{title}} » comme non terminé"
     },
     "finale": {
       "title": "Finale",
@@ -112,16 +115,7 @@
   },
   "preview": {
     "badge": "Étape suivante · aperçu",
-    "note": "Valeurs illustratives calculées à partir de ce plan. Rien n'est enregistré ni envoyé.",
-    "progress": {
-      "title": "Suivi de la progression",
-      "modules": "Modules terminés",
-      "of": "{{done}} sur {{total}}",
-      "adherence": "Respect du planning",
-      "onTrack": "Dans les temps",
-      "readiness": "Préparation à l'examen",
-      "week": "Jours d'étude, première semaine"
-    },
+    "note": "Illustratif. Aucun e-mail n'est encore envoyé.",
     "mail": {
       "title": "E-mails automatiques",
       "items": {
@@ -151,5 +145,31 @@
         }
       }
     }
+  },
+  "progress": {
+    "title": "Votre progression",
+    "modules": "Modules terminés",
+    "of": "{{done}} sur {{total}}",
+    "percent": "Progression",
+    "week": "Jours d'étude, première semaine",
+    "status": {
+      "active": "Actif",
+      "paused": "En pause",
+      "completed": "Terminé"
+    },
+    "pause": "Mettre le plan en pause",
+    "resume": "Reprendre le plan",
+    "pausedText": "Le plan est en pause. Votre progression est enregistrée ; reprenez quand vous êtes prêt.",
+    "completedText": "Tous les modules sont terminés. Lancez un nouveau diagnostic pour votre prochain objectif.",
+    "newDiagnostic": "Nouveau diagnostic"
+  },
+  "confirm": {
+    "title": "Remplacer votre plan enregistré ?",
+    "language": "Changer la langue d'enseignement lance un nouveau plan. Votre plan actuel passe aux archives.",
+    "reset": "Une nouvelle démo efface cet écran. Votre plan actuel passe aux archives.",
+    "diagnostic": "Un nouveau diagnostic crée un nouveau plan. Votre plan actuel passe aux archives.",
+    "design": "La démo de design construit un autre parcours. Votre plan actuel passe aux archives.",
+    "yes": "Oui, recommencer",
+    "no": "Garder mon plan"
   }
 }

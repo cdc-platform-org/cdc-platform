@@ -5,6 +5,7 @@
 import { useTranslation } from 'next-i18next';
 import { useAiaDemo } from './useAiaDemo';
 import AiaDemoHeader from './AiaDemoHeader';
+import ConfirmDialog from './ConfirmDialog';
 import VoicePanel from './VoicePanel';
 import LegoCanvas from './canvas/LegoCanvas';
 
@@ -16,10 +17,10 @@ export default function AiaDemoStage() {
     <>
       <AiaDemoHeader
         language={demo.language}
-        onLanguage={demo.setLanguage}
+        onLanguage={demo.requestLanguage}
         soundOn={demo.soundOn}
         onToggleSound={demo.toggleSound}
-        onReset={demo.reset}
+        onReset={demo.requestReset}
         usage={demo.usage}
         fallbackUsed={demo.fallbackUsed}
         onUsageOpen={demo.refreshUsage}
@@ -41,10 +42,31 @@ export default function AiaDemoStage() {
             />
           </div>
           <div className="min-w-0 lg:col-span-7">
-            <LegoCanvas canvas={demo.canvas} onAskModule={demo.askModule} />
+            <LegoCanvas
+              canvas={demo.canvas}
+              plan={demo.plan}
+              onAskModule={demo.askModule}
+              onToggleModule={demo.toggleModule}
+              onLoadHistory={demo.loadModuleHistory}
+              onPause={demo.pausePlan}
+              onResume={demo.resumePlan}
+              onNewDiagnostic={demo.requestNewDiagnostic}
+            />
           </div>
         </div>
       </main>
+      {demo.pending && (
+        // Anything that would replace the saved plan waits here for a "yes"; the plan is archived only after it.
+        <ConfirmDialog
+          title={t('confirm.title')}
+          body={t(`confirm.${demo.pending.kind}`)}
+          confirmLabel={t('confirm.yes')}
+          cancelLabel={t('confirm.no')}
+          busy={demo.archiving}
+          onConfirm={() => void demo.confirmPending()}
+          onCancel={demo.cancelPending}
+        />
+      )}
     </>
   );
 }

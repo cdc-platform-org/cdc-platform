@@ -6,17 +6,20 @@
 // A request counter ("epoch") makes every async step drop its result when the demo was reset,
 // interrupted or its language changed meanwhile. A daily limit or a failing voice never ends
 // the demo: the text keeps working and the subtitles stay (textOnly), and the phase always
-// returns to "ready".
+// returns to "ready". The saved personal plan (restore on load, save after a turn, progress,
+// pause/resume, confirm-before-replace) lives in useAiaPlan.ts; this file wires it to the turns.
 // ============================================================
 import { useEffect, useRef, useState } from 'react';
 import { PcmPlayer, createPcmPlayer } from '../liveAvatar/pcmPlayer';
 import { WavRecording, startWavRecording } from '../languageTeacher/wavRecorder';
 import { UsageSnapshot, limitInfoFrom, recognizeSpeech, synthesizeAvatarSpeech } from '../../services/liveAvatarService';
 import { DemoCanvas, DemoLanguage, DemoLine, DemoModule, DemoScene, DemoTurnResult, EMPTY_CANVAS, askAboutModule, demoTurn, getDemoConfig } from '../../services/aiaDemoService';
+import { getCurrentPlan } from '../../services/aiaPlanService';
 import { loudnessEnvelope } from './speechLevel';
+import { useAiaPlan } from './useAiaPlan';
 
 export type OrbState = 'ready' | 'listening' | 'thinking' | 'speaking';
-export type DemoNotice = 'micDenied' | 'noSpeech' | 'limit' | 'turnLimit' | 'voiceOff' | 'error';
+export type DemoNotice = 'micDenied' | 'noSpeech' | 'limit' | 'turnLimit' | 'voiceOff' | 'error' | 'saveFailed';
 
 const MAX_CLIP_SECONDS = 20;
 const HISTORY_LINES = 8;
@@ -71,6 +74,14 @@ export function useAiaDemo() {
   const getPlayer = (): PcmPlayer => (playerRef.current ??= createPcmPlayer());
   const voiceOff = () => !soundOnRef.current || speechUnavailableRef.current || voiceBrokenRef.current;
 
+  const plan = useAiaPlan({
+    getCanvas: () => canvasRef.current,
+    setCanvas,
+    getLines: () => linesRef.current,
+    getLanguage: () => languageRef.current,
+    notifyFailure: () => setNotice('saveFailed'),
+  });
+
   const stopMeter = () => {
     if (meterRef.current) clearInterval(meterRef.current);
     meterRef.current = null;
@@ -97,6 +108,29 @@ export function useAiaDemo() {
       stopMeter();
       void recordingRef.current?.stop().catch(() => undefined);
       playerRef.current?.dispose();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // A reload brings the saved plan back: its canvas (real module ids and progress), the conversation and the
+  // teaching language. Skipped when the student already started talking before the answer arrived.
+  useEffect(() => {
+    let alive = true;
+    getCurrentPlan()
+      .then((view) => {
+        if (!alive || !view || linesRef.current.length > 0 || canvasRef.current.modules.length > 0) return;
+        const saved = view.plan.teachingLanguage as DemoLanguage;
+        languageRef.current = saved;
+        setLanguageState(saved);
+        setLineLanguage(saved);
+        linesRef.current = view.messages;
+        setLines(view.messages);
+        setCanvas(view.canvas);
+        plan.restore(view);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -156,6 +190,7 @@ export function useAiaDemo() {
       if (turn.guestLine) pushLine({ role: 'guest', text: turn.guestLine });
       pushLine({ role: 'aia', text: turn.say });
       setCanvas(turn.canvas);
+      plan.persistTurn(); // runs beside the voice; a failed save only shows a quiet notice
       setLineLanguage(turn.language as DemoLanguage);
       if (turn.fallback) setFallbackUsed(true);
       await speak(turn.say, epoch, turn.language as DemoLanguage);
@@ -173,6 +208,11 @@ export function useAiaDemo() {
 
   const runScene = (scene: DemoScene) => {
     if (!idle()) return Promise.resolve();
+    // The design scene starts a fresh course, which would replace the saved plan: ask first.
+    if (scene === 'design' && plan.hasPlan()) {
+      plan.ask({ kind: 'design' });
+      return Promise.resolve();
+    }
     // The design scene starts a fresh course: the server ignores the old canvas, so clear it here too.
     if (scene === 'design') {
       linesRef.current = [];
@@ -253,6 +293,7 @@ export function useAiaDemo() {
     linesRef.current = [];
     setLines([]);
     setCanvas(EMPTY_CANVAS);
+    plan.forget(); // callers that had a saved plan archived it first (confirmPending)
     setNotice(null);
     setFallbackUsed(false);
     setVoiceBroken(false); // a transient voice failure must not mute Aia for the rest of the presentation
@@ -266,6 +307,22 @@ export function useAiaDemo() {
     setLanguageState(next);
     setLineLanguage(next);
     reset();
+  };
+
+  // With a saved plan, anything that would replace it asks first; the plan is archived only after the "yes".
+  const requestLanguage = (next: DemoLanguage) => {
+    if (next === languageRef.current) return;
+    if (plan.hasPlan()) plan.ask({ kind: 'language', language: next });
+    else setLanguage(next);
+  };
+  const requestReset = () => (plan.hasPlan() ? plan.ask({ kind: 'reset' }) : reset());
+  const requestNewDiagnostic = () => plan.ask({ kind: 'diagnostic' });
+  const confirmPending = async () => {
+    const action = plan.pending;
+    if (!action || !(await plan.archiveForNew())) return;
+    if (action.kind === 'language') setLanguage(action.language);
+    else reset();
+    if (action.kind === 'design') void runScene('design');
   };
 
   const toggleSound = () => {
@@ -288,6 +345,8 @@ export function useAiaDemo() {
       goal: canvasRef.current.profile?.goal ?? null,
       question,
       language: languageRef.current,
+      // A module of the saved plan keeps its mini chat on the server.
+      moduleId: plan.hasPlan() && module.status ? module.id : undefined,
     });
     setUsage(res.usage);
     return res.answer;
@@ -296,6 +355,10 @@ export function useAiaDemo() {
   return {
     phase, lines, canvas, usage, notice, fallbackUsed, levelRef, language, lineLanguage, soundOn,
     textOnly: !soundOn || speechUnavailable || voiceBroken, speechUnavailable,
-    runScene, send, startListening, stopListening: () => stopListening(), interrupt, reset, refreshUsage, askModule, setLanguage, toggleSound,
+    runScene, send, startListening, stopListening: () => stopListening(), interrupt, reset, refreshUsage, askModule, toggleSound,
+    // the saved plan
+    plan: plan.plan, pending: plan.pending, archiving: plan.archiving,
+    requestLanguage, requestReset, requestNewDiagnostic, confirmPending, cancelPending: plan.cancel,
+    toggleModule: plan.toggleModule, pausePlan: plan.pause, resumePlan: plan.resume, loadModuleHistory: plan.loadModuleHistory,
   };
 }

@@ -52,10 +52,48 @@ const DESIGN_CANVAS = {
   plan: { totalMinutes: 240, sessions: 6, calendarDays: 12, package: 'payg14' },
 };
 
+// A tiny in-memory stand-in for the plan API (Backend routes/aiaPlans.ts): it saves what the page sends, derives the
+// module statuses and the progress percentage like the server does, and answers 404 / 409 where the server would.
+// The real rules (IDOR, validation, idempotency, schedule math) are covered by Backend jest on a real Postgres.
+interface SavedModule { id: string; title: string; done: boolean }
+interface SavedPlan {
+  id: string;
+  status: 'ACTIVE' | 'PAUSED' | 'COMPLETED';
+  language: string;
+  canvas: { modules: Record<string, unknown>[] } & Record<string, unknown>;
+  modules: SavedModule[];
+  lines: { role: string; text: string }[];
+  moduleLines: Record<string, { role: string; text: string }[]>;
+}
+let savedSeq = 0;
+function newSaved(canvas: SavedPlan['canvas'], language: string, lines: SavedPlan['lines'], doneCount = 0): SavedPlan {
+  const modules = canvas.modules.map((m, i) => ({ id: `saved-${++savedSeq}`, title: String(m.title), done: i < doneCount }));
+  return { id: `plan-${++savedSeq}`, status: 'ACTIVE', language, canvas, modules, lines, moduleLines: {} };
+}
+function planView(p: SavedPlan) {
+  const done = p.modules.filter((m) => m.done).length;
+  let firstOpen = true;
+  const modules = p.canvas.modules.map((m, i) => {
+    const status = p.modules[i].done ? 'COMPLETED' : firstOpen ? 'IN_PROGRESS' : 'LOCKED';
+    if (!p.modules[i].done) firstOpen = false;
+    return { ...m, id: p.modules[i].id, status };
+  });
+  if (p.status !== 'PAUSED') p.status = p.modules.length > 0 && done === p.modules.length ? 'COMPLETED' : 'ACTIVE';
+  const progressPercent = p.modules.length ? Math.round((done / p.modules.length) * 100) : 0;
+  return { plan: { id: p.id, status: p.status, teachingLanguage: p.language, progressPercent, pausedAt: null, completedAt: null }, canvas: { ...p.canvas, modules }, messages: p.lines };
+}
+const SAVED_LINES = [{ role: 'guest', text: DESIGN_GUEST }, { role: 'aia', text: DESIGN_SAY }];
+
+interface PlanCall { method: string; path: string; body: Record<string, any> | undefined }
+
 interface Calls {
   turns: Record<string, unknown>[];
   speech: Record<string, unknown>[];
   moduleAsks: Record<string, unknown>[];
+  /** Every call to /aia-plan/*, in order. */
+  plan: PlanCall[];
+  /** The plan the (mock) server holds right now. */
+  saved: () => SavedPlan | null;
   /** Each speech-to-text upload: its content type and the first bytes of the body. */
   stt: { contentType: string; head: string; bytes: number; lang: string | null }[];
 }
@@ -72,6 +110,10 @@ interface Opts {
   /** The config says Azure Speech is not set up: the demo must run in text. */
   speechUnavailable?: boolean;
   fallback?: boolean;
+  /** The server already holds a saved plan (the design course, `done` modules ticked) when the page loads. */
+  savedPlan?: { language?: string; done?: number };
+  /** Every write to /aia-plan answers 500 (reads still work). */
+  planFailure?: boolean;
 }
 
 /** ~1.5 s of a quiet tone as raw 16 kHz / 16-bit PCM, like /live-avatar/speech returns. */
@@ -83,7 +125,12 @@ function pcm(): Buffer {
 }
 
 async function mockApi(page: Page, opts: Opts = {}): Promise<Calls> {
-  const calls: Calls = { turns: [], speech: [], moduleAsks: [], stt: [] };
+  let store: SavedPlan | null = null;
+  if (opts.savedPlan) {
+    store = newSaved(DESIGN_CANVAS as unknown as SavedPlan['canvas'], opts.savedPlan.language ?? 'ka', [...SAVED_LINES], opts.savedPlan.done ?? 0);
+    store.moduleLines[store.modules[1].id] = [{ role: 'guest', text: 'ძველი კითხვა' }, { role: 'aia', text: 'ძველი პასუხი' }];
+  }
+  const calls: Calls = { turns: [], speech: [], moduleAsks: [], plan: [], saved: () => store, stt: [] };
   const user = opts.user ?? ADMIN;
   await page.addInitScript(([tokenKey, userKey, u]) => {
     window.localStorage.setItem(tokenKey as string, 'e2e-token');
@@ -112,8 +159,51 @@ async function mockApi(page: Page, opts: Opts = {}): Promise<Calls> {
       return json(200, { data: { ...base, say: `პასუხი: ${String(body.message)}`, canvas: DESIGN_CANVAS }, usage: USAGE });
     }
     if (path === '/aia-demo/module-ask') {
-      calls.moduleAsks.push(request.postDataJSON() as Record<string, unknown>);
-      return json(200, { data: { answer: 'დაიწყეთ ბანერის ზომიდან.' }, usage: USAGE });
+      const body = request.postDataJSON() as Record<string, unknown>;
+      calls.moduleAsks.push(body);
+      const answer = 'დაიწყეთ ბანერის ზომიდან.';
+      if (typeof body.moduleId === 'string' && store) (store.moduleLines[body.moduleId] ??= []).push({ role: 'guest', text: String(body.question) }, { role: 'aia', text: answer });
+      return json(200, { data: { answer }, usage: USAGE });
+    }
+    if (path.startsWith('/aia-plan')) {
+      const method = request.method();
+      const body = request.postData() ? (request.postDataJSON() as Record<string, any>) : undefined;
+      calls.plan.push({ method, path, body });
+      if (opts.planFailure && method !== 'GET') return json(500, { message: 'plan failed' });
+      if (method === 'GET' && path === '/aia-plan/current') return json(200, { data: store ? planView(store) : null });
+      if (method === 'POST' && path === '/aia-plan') {
+        store = newSaved(body!.canvas, body!.language, body!.lines ?? []);
+        return json(201, { data: planView(store) });
+      }
+      if (!store) return json(404, { message: 'No such plan or module.', code: 'NOT_FOUND' });
+      if (method === 'PUT' && path === '/aia-plan/current') {
+        const kept = new Map(store.modules.map((m) => [m.title.toLowerCase(), m]));
+        store.canvas = body!.canvas;
+        store.modules = store.canvas.modules.map((m) => kept.get(String(m.title).toLowerCase()) ?? { id: `saved-${++savedSeq}`, title: String(m.title), done: false });
+        return json(200, { data: planView(store) });
+      }
+      const mark = path.match(/^\/aia-plan\/modules\/([^/]+)$/);
+      if (method === 'PATCH' && mark) {
+        const target = store.modules.find((m) => m.id === mark[1]);
+        if (!target) return json(404, { message: 'No such plan or module.', code: 'NOT_FOUND' });
+        if (store.status === 'PAUSED') return json(409, { message: 'The plan is paused.', code: 'PLAN_PAUSED' });
+        target.done = Boolean(body!.completed);
+        return json(200, { data: planView(store) });
+      }
+      if (path === '/aia-plan/pause' || path === '/aia-plan/resume') {
+        store.status = path.endsWith('pause') ? 'PAUSED' : 'ACTIVE';
+        return json(200, { data: planView(store) });
+      }
+      if (path === '/aia-plan/archive') {
+        store = null;
+        return json(200, { data: { archived: 1 } });
+      }
+      if (path === '/aia-plan/messages') {
+        store.lines.push(...body!.lines);
+        return json(200, { data: { saved: body!.lines.length } });
+      }
+      const history = path.match(/^\/aia-plan\/modules\/([^/]+)\/messages$/);
+      if (history) return json(200, { data: store.moduleLines[history[1]] ?? [] });
     }
     if (path === '/live-avatar/stt') {
       const body = request.postDataBuffer() ?? Buffer.alloc(0);
@@ -340,10 +430,12 @@ test.describe('Aia stage demo', () => {
     expect(calls.speech[0]).toMatchObject({ lang: 'ka' });
 
     await expect(page.getByTestId('voice-orb')).toHaveAttribute('data-state', 'ready', { timeout: 10_000 });
+    await expect(page.getByTestId('plan-progress')).toBeVisible(); // the course is saved as a plan now
     await page.getByTestId('scene-who').click(); // a slow turn in German ...
     await expect(page.getByTestId('voice-orb')).toHaveAttribute('data-state', 'thinking');
     await page.getByTestId('lang-trigger').click();
-    await page.getByTestId('lang-option-en').click(); // ... then the language changes: a new demo
+    await page.getByTestId('lang-option-en').click(); // ... then the language changes (after the confirmation): a new demo
+    await page.getByTestId('confirm-yes').click();
     await page.waitForTimeout(1500);
     await expect(page.getByTestId('subtitles')).toContainText('აირჩიეთ სცენა'); // the late German answer never shows
     await expect(page.getByTestId('voice-orb')).toHaveAttribute('data-state', 'ready');
@@ -391,7 +483,9 @@ test.describe('Aia stage demo', () => {
     await page.goto('/dashboard/aia-demo');
     await page.getByTestId('scene-design').click();
     await expect(page.getByTestId('module-card')).toHaveCount(5);
+    await expect(page.getByTestId('plan-progress')).toBeVisible(); // saved: replacing it needs a confirmation
     await page.getByTestId('reset-demo').click();
+    await page.getByTestId('confirm-yes').click();
     await expect(page.getByTestId('module-card')).toHaveCount(0);
     await expect(page.getByTestId('canvas-diagnostic')).toHaveAttribute('data-filled', 'false');
     await expect(page.getByTestId('subtitles')).toContainText('აირჩიეთ სცენა');
@@ -415,8 +509,10 @@ test.describe('Aia stage demo', () => {
 
     await page.getByTestId('scene-design').click();
     await expect(page.getByTestId('module-card')).toHaveCount(5);
+    await expect(page.getByTestId('plan-progress')).toBeVisible();
     await page.getByTestId('lang-trigger').click(); // (the click on the scene button closed the list)
     await page.getByTestId('lang-option-de').click();
+    await page.getByTestId('confirm-yes').click(); // a saved plan: the new language replaces it only after the "yes"
     await expect(page.getByTestId('aia-demo-stage')).toHaveAttribute('data-language', 'de');
     await expect(page.getByTestId('module-card')).toHaveCount(0); // a new language starts a new demo
     await expect(page.getByTestId('subtitles')).toContainText('აირჩიეთ სცენა');
@@ -429,33 +525,234 @@ test.describe('Aia stage demo', () => {
     expect(calls.turns[0]).toMatchObject({ language: 'ka' });
   });
 
-  test('two clearly labelled next-stage previews (progress, automatic e-mails) appear with the plan and show only illustrative values', async ({ page }) => {
+  test('only the automatic e-mails stay an illustrative next-stage preview; the progress block is real and carries no preview badge', async ({ page }) => {
     await mockApi(page);
     await page.goto('/dashboard/aia-demo');
-    await expect(page.getByTestId('previews')).toHaveCount(0); // nothing before there is a plan
+    await expect(page.getByTestId('plan-blocks')).toHaveCount(0); // nothing before there is a plan
     await page.getByTestId('scene-design').click();
 
-    for (const id of ['preview-progress', 'preview-mail']) {
-      await expect(page.getByTestId(`${id}-badge`)).toContainText('შემდეგი ეტაპი');
-      await expect(page.getByTestId(id)).toContainText('არაფერი ინახება და არაფერი იგზავნება');
-    }
-    await expect(page.getByTestId('preview-modules')).toHaveText('1 / 5');
-    await expect(page.getByTestId('preview-readiness')).toHaveText('20%');
-    await expect(page.getByTestId('preview-adherence')).toContainText('100%');
     const mail = page.getByTestId('preview-mail');
+    await expect(page.getByTestId('preview-mail-badge')).toContainText('შემდეგი ეტაპი');
+    await expect(mail).toContainText('წერილები ჯერ არ იგზავნება');
     await expect(mail.locator('li[data-mail]')).toHaveCount(6);
     await expect(mail.locator('li[data-mail="reminder"]')).toContainText('დღე 1'); // the first study day of the plan
     await expect(mail.locator('li[data-mail="expiry"]')).toContainText('დღე 9'); // three days before day 12
-    await expect(page.getByTestId('previews').locator('[data-study="true"]')).toHaveCount(3); // 3 study days in week one
-    const text = (await page.getByTestId('previews').textContent()) ?? '';
-    expect(text).not.toMatch(/@|https?:\/\//); // no addresses
-    // The preview is not a real feature: no button in it does anything.
-    await expect(page.getByTestId('previews').getByRole('button')).toHaveCount(0);
+    expect((await mail.textContent()) ?? '').not.toMatch(/@|https?:\/\//); // no addresses
+    await expect(mail.getByRole('button')).toHaveCount(0); // the preview is not a real feature
 
-    await page.goto('/en/dashboard/aia-demo');
-    await page.getByTestId('scene-design').click();
+    // The progress block is the saved plan's real progress: no "next stage" badge, no illustrative note.
+    const progress = page.getByTestId('plan-progress');
+    await expect(progress).toBeVisible();
+    await expect(page.getByTestId('plan-progress-badge')).toHaveCount(0);
+    await expect(progress).not.toContainText('შემდეგი ეტაპი');
+    await expect(page.getByTestId('preview-progress')).toHaveCount(0);
+    await expect(progress.locator('[data-study="true"]')).toHaveCount(3); // 3 study days in week one
+    await expect(page.getByTestId('progress-modules')).toHaveText('0 / 5');
+
+    await page.goto('/en/dashboard/aia-demo'); // the saved plan comes back, now in English
     await expect(page.getByTestId('preview-mail-badge')).toHaveText('Next stage · preview');
-    await expect(page.getByTestId('preview-modules')).toHaveText('1 of 5');
+    await expect(page.getByTestId('progress-modules')).toHaveText('0 of 5');
+    await expect(page.getByTestId('plan-progress-badge')).toHaveCount(0);
+  });
+
+  test.describe('saved personal plan (progress, restore, pause, confirm)', () => {
+    test('the first complete plan is saved with the conversation, and its modules become tickable', async ({ page }) => {
+      const calls = await mockApi(page);
+      await page.goto('/dashboard/aia-demo');
+      await expect(page.getByTestId('module-check')).toHaveCount(0); // nothing is saved yet
+      await page.getByTestId('scene-design').click();
+
+      await expect(page.getByTestId('module-check')).toHaveCount(5);
+      const create = calls.plan.find((c) => c.method === 'POST' && c.path === '/aia-plan');
+      expect(create?.body).toMatchObject({ language: 'ka', lines: [{ role: 'guest', text: DESIGN_GUEST }, { role: 'aia', text: DESIGN_SAY }] });
+      expect(create?.body?.canvas.modules).toHaveLength(5);
+      const cards = page.getByTestId('module-card');
+      await expect(cards.nth(0)).toHaveAttribute('data-status', 'IN_PROGRESS');
+      await expect(cards.nth(1)).toHaveAttribute('data-status', 'LOCKED');
+      await expect(page.getByTestId('progress-percent')).toHaveText('0%');
+      await expect(page.getByTestId('progress-status')).toHaveText('აქტიური');
+      // a later turn updates the plan and appends only the new lines
+      await page.getByTestId('chat-input').fill('რამდენ ხანში დავასრულებ?');
+      await page.getByTestId('send-button').click();
+      await expect(page.getByTestId('subtitle-aia')).toHaveText('პასუხი: რამდენ ხანში დავასრულებ?');
+      await expect.poll(() => calls.plan.filter((c) => c.method === 'POST' && c.path === '/aia-plan/messages').length).toBe(1);
+      const append = calls.plan.find((c) => c.path === '/aia-plan/messages');
+      expect(append?.body?.lines.map((l: { text: string }) => l.text)).toEqual(['რამდენ ხანში დავასრულებ?', 'პასუხი: რამდენ ხანში დავასრულებ?']);
+      expect(calls.plan.some((c) => c.method === 'PUT' && c.path === '/aia-plan/current')).toBe(true);
+    });
+
+    test('ticking a module saves it: the server computes the progress, and ticking again undoes it', async ({ page }) => {
+      const calls = await mockApi(page, { savedPlan: { done: 0 } });
+      await page.goto('/dashboard/aia-demo');
+      const first = page.getByTestId('module-card').nth(0).getByTestId('module-check');
+      await expect(first).toHaveAttribute('aria-checked', 'false');
+      await first.click();
+
+      await expect(first).toHaveAttribute('aria-checked', 'true');
+      await expect(page.getByTestId('progress-percent')).toHaveText('20%');
+      await expect(page.getByTestId('progress-modules')).toHaveText('1 / 5');
+      await expect(page.getByTestId('module-card').nth(0)).toHaveAttribute('data-status', 'COMPLETED');
+      await expect(page.getByTestId('module-card').nth(1)).toHaveAttribute('data-status', 'IN_PROGRESS');
+      const patch = calls.plan.find((c) => c.method === 'PATCH');
+      expect(patch?.path).toBe(`/aia-plan/modules/${calls.saved()!.modules[0].id}`);
+      expect(patch?.body).toEqual({ completed: true });
+
+      await first.click();
+      await expect(first).toHaveAttribute('aria-checked', 'false');
+      await expect(page.getByTestId('progress-percent')).toHaveText('0%');
+      expect(calls.plan.filter((c) => c.method === 'PATCH').map((c) => c.body)).toEqual([{ completed: true }, { completed: false }]);
+    });
+
+    test('finishing every module completes the plan', async ({ page }) => {
+      await mockApi(page, { savedPlan: { done: 4 } });
+      await page.goto('/dashboard/aia-demo');
+      await page.getByTestId('module-card').nth(4).getByTestId('module-check').click();
+      await expect(page.getByTestId('progress-percent')).toHaveText('100%');
+      await expect(page.getByTestId('progress-status')).toHaveText('დასრულებული');
+      await expect(page.getByTestId('progress-completed-note')).toBeVisible();
+      await expect(page.getByTestId('plan-pause')).toHaveCount(0); // a finished plan cannot be paused
+    });
+
+    test('a reload restores the saved plan: course, progress, conversation and teaching language - without a model call', async ({ page }) => {
+      const calls = await mockApi(page, { savedPlan: { language: 'de', done: 2 } });
+      await page.goto('/dashboard/aia-demo');
+
+      await expect(page.getByTestId('module-card')).toHaveCount(5);
+      await expect(page.getByTestId('aia-demo-stage')).toHaveAttribute('data-language', 'de');
+      await expect(page.getByTestId('progress-percent')).toHaveText('40%');
+      await expect(page.getByTestId('progress-modules')).toHaveText('2 / 5');
+      await expect(page.getByTestId('module-card').nth(1)).toHaveAttribute('data-status', 'COMPLETED');
+      await expect(page.getByTestId('module-card').nth(2)).toHaveAttribute('data-status', 'IN_PROGRESS');
+      await expect(page.getByTestId('subtitle-aia')).toHaveText(DESIGN_SAY);
+      await expect(page.getByTestId('subtitle-guest')).toContainText(DESIGN_GUEST);
+      await expect(page.getByTestId('canvas-diagnostic')).toHaveAttribute('data-filled', 'true');
+      expect(calls.turns).toHaveLength(0); // restoring costs nothing
+      // the next turn goes on in the saved language and with the restored history and canvas
+      await page.getByTestId('chat-input').fill('გაგრძელება');
+      await page.getByTestId('send-button').click();
+      await expect(page.getByTestId('subtitle-aia')).toHaveText('პასუხი: გაგრძელება');
+      expect(calls.turns[0]).toMatchObject({ language: 'de', message: 'გაგრძელება' });
+      expect((calls.turns[0] as { canvas: { modules: unknown[] } }).canvas.modules).toHaveLength(5);
+    });
+
+    test('pause keeps every module as it was and blocks ticking; resume continues', async ({ page }) => {
+      const calls = await mockApi(page, { savedPlan: { done: 1 } });
+      await page.goto('/dashboard/aia-demo');
+      await page.getByTestId('plan-pause').click();
+
+      await expect(page.getByTestId('progress-status')).toHaveText('შეჩერებული');
+      await expect(page.getByTestId('progress-paused-note')).toBeVisible();
+      await expect(page.getByTestId('progress-percent')).toHaveText('20%');
+      const tick = page.getByTestId('module-card').nth(1).getByTestId('module-check');
+      await expect(tick).toHaveAttribute('aria-disabled', 'true');
+      await tick.click({ force: true }); // Playwright treats aria-disabled as "not enabled": force the click through
+      expect(calls.plan.filter((c) => c.method === 'PATCH')).toHaveLength(0); // the page does not even try
+      await expect(page.getByTestId('plan-resume')).toBeVisible();
+
+      await page.reload(); // paused survives a reload
+      await expect(page.getByTestId('progress-status')).toHaveText('შეჩერებული');
+      await page.getByTestId('plan-resume').click();
+      await expect(page.getByTestId('progress-status')).toHaveText('აქტიური');
+      await expect(page.getByTestId('progress-percent')).toHaveText('20%');
+      await page.getByTestId('module-card').nth(1).getByTestId('module-check').click();
+      await expect(page.getByTestId('progress-percent')).toHaveText('40%');
+    });
+
+    test('"new diagnostic" asks first: cancelling (button or Escape) keeps the plan, confirming archives it', async ({ page }) => {
+      const calls = await mockApi(page, { savedPlan: { done: 1 } });
+      await page.goto('/dashboard/aia-demo');
+      await page.getByTestId('plan-new-diagnostic').click();
+
+      const dialog = page.getByRole('alertdialog');
+      await expect(dialog).toBeVisible();
+      await expect(dialog).toContainText('შენახული გეგმის ჩანაცვლება?');
+      await expect(page.getByTestId('confirm-cancel')).toBeFocused(); // the safe answer has the focus
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+      await page.getByTestId('plan-new-diagnostic').click();
+      await page.getByTestId('confirm-cancel').click();
+      await expect(dialog).toHaveCount(0);
+      expect(calls.plan.some((c) => c.path === '/aia-plan/archive')).toBe(false);
+      await expect(page.getByTestId('module-card')).toHaveCount(5);
+
+      await page.getByTestId('plan-new-diagnostic').click();
+      await page.getByTestId('confirm-yes').click();
+      await expect(page.getByTestId('module-card')).toHaveCount(0);
+      await expect(page.getByTestId('plan-progress')).toHaveCount(0);
+      await expect(page.getByTestId('subtitles')).toContainText('აირჩიეთ სცენა');
+      expect(calls.plan.filter((c) => c.path === '/aia-plan/archive')).toHaveLength(1);
+      expect(calls.saved()).toBeNull();
+    });
+
+    test('changing the teaching language of a saved plan needs a confirmation; "keep my plan" changes nothing', async ({ page }) => {
+      const calls = await mockApi(page, { savedPlan: { done: 1 } });
+      await page.goto('/dashboard/aia-demo');
+      await page.getByTestId('lang-trigger').click();
+      await page.getByTestId('lang-option-fr').click();
+
+      await expect(page.getByRole('alertdialog')).toContainText('სწავლების ენის შეცვლა ახალ გეგმას იწყებს');
+      await page.getByTestId('confirm-cancel').click();
+      await expect(page.getByTestId('aia-demo-stage')).toHaveAttribute('data-language', 'ka');
+      await expect(page.getByTestId('module-card')).toHaveCount(5);
+      expect(calls.saved()).not.toBeNull();
+
+      await page.getByTestId('lang-trigger').click();
+      await page.getByTestId('lang-option-fr').click();
+      await page.getByTestId('confirm-yes').click();
+      await expect(page.getByTestId('aia-demo-stage')).toHaveAttribute('data-language', 'fr');
+      await expect(page.getByTestId('module-card')).toHaveCount(0);
+      expect(calls.saved()).toBeNull(); // the old plan was archived, a new one starts with the next course
+    });
+
+    test('the design demo does not silently replace a saved plan either', async ({ page }) => {
+      const calls = await mockApi(page, { savedPlan: { done: 1 } });
+      await page.goto('/dashboard/aia-demo');
+      await page.getByTestId('scene-design').click();
+      await expect(page.getByRole('alertdialog')).toBeVisible();
+      expect(calls.turns).toHaveLength(0);
+      await page.getByTestId('confirm-cancel').click();
+      expect(calls.saved()).not.toBeNull();
+      await page.getByTestId('scene-design').click();
+      await page.getByTestId('confirm-yes').click();
+      await expect(page.getByTestId('subtitle-aia')).toHaveText(DESIGN_SAY);
+      expect(calls.turns[0]).toMatchObject({ scene: 'design' });
+    });
+
+    test('the mini chat of a module is saved and comes back after a reload', async ({ page }) => {
+      const calls = await mockApi(page, { savedPlan: { done: 0 } });
+      await page.goto('/dashboard/aia-demo');
+      const card = page.getByTestId('module-card').nth(1);
+      await card.getByTestId('module-toggle').click();
+      await card.getByTestId('module-ask-toggle').click();
+      // what was asked before is already there
+      await expect(card.getByTestId('module-chat')).toContainText('ძველი კითხვა');
+      await expect(card.getByTestId('module-chat')).toContainText('ძველი პასუხი');
+
+      await card.getByLabel('კითხვა ამ მოდულზე…').fill('საიდან დავიწყო?');
+      await card.getByRole('button', { name: 'გაგზავნა' }).click();
+      await expect(card.getByTestId('module-chat')).toContainText('დაიწყეთ ბანერის ზომიდან.');
+      expect(calls.moduleAsks[0]).toMatchObject({ moduleId: calls.saved()!.modules[1].id, question: 'საიდან დავიწყო?' });
+
+      await page.reload();
+      const again = page.getByTestId('module-card').nth(1);
+      await again.getByTestId('module-toggle').click();
+      await again.getByTestId('module-ask-toggle').click();
+      await expect(again.getByTestId('module-chat')).toContainText('ძველი კითხვა');
+      await expect(again.getByTestId('module-chat')).toContainText('საიდან დავიწყო?');
+      await expect(again.getByTestId('module-chat')).toContainText('დაიწყეთ ბანერის ზომიდან.');
+    });
+
+    test('a failing save only shows a quiet notice: the demo and the canvas keep working', async ({ page }) => {
+      await mockApi(page, { planFailure: true });
+      await page.goto('/dashboard/aia-demo');
+      await page.getByTestId('scene-design').click();
+      await expect(page.getByTestId('module-card')).toHaveCount(5);
+      await expect(page.getByTestId('notice')).toHaveAttribute('data-notice', 'saveFailed');
+      await expect(page.getByTestId('module-check')).toHaveCount(0); // nothing was saved, so nothing is tickable
+      await expect(page.getByTestId('plan-progress')).toHaveCount(0);
+      await expect(page.getByTestId('voice-orb')).toHaveAttribute('data-state', 'ready', { timeout: 10_000 });
+      await expect(page.getByTestId('chat-input')).toBeEnabled();
+    });
   });
 
   test('a non-admin does not get the stage', async ({ page }) => {
@@ -481,8 +778,8 @@ test.describe('Aia stage demo', () => {
     expect(await noHorizontalScroll(page)).toBe(true);
 
     await page.setViewportSize({ width: 375, height: 800 });
-    await page.reload();
-    await page.getByTestId('scene-design').click();
+    await expect(page.getByTestId('plan-progress')).toBeVisible();
+    await page.reload(); // the saved plan comes back by itself
     await expect(page.getByTestId('module-card')).toHaveCount(5);
     const phoneLeft = await page.getByTestId('voice-panel').boundingBox();
     const phoneRight = await page.getByTestId('lego-canvas').boundingBox();

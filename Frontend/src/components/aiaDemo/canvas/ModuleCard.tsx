@@ -3,10 +3,10 @@
 // the official install page when a program has to be installed, the practical task and a small
 // "Ask Aia" mini chat about just this module. The install link comes from the server's fixed list of
 // official pages - the model can only pick a tool, never write a URL.
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { useTranslation } from 'next-i18next';
-import { ChevronDown, FileText, ListChecks, Loader2, Send, Sparkles, Video } from 'lucide-react';
-import type { DemoModule } from '../../../services/aiaDemoService';
+import { Check, ChevronDown, FileText, ListChecks, Loader2, Send, Sparkles, Video } from 'lucide-react';
+import type { DemoLine, DemoModule } from '../../../services/aiaDemoService';
 
 const ACCENTS = ['#14B8A6', '#6366F1', '#38BDF8', '#A855F7', '#F59E0B', '#EC4899'];
 
@@ -15,6 +15,12 @@ interface Props {
   index: number;
   defaultOpen?: boolean;
   onAsk: (module: DemoModule, question: string) => Promise<string>;
+  /** Tick / untick the module (only for a module of the saved plan, which carries a `status`). */
+  onToggle?: (module: DemoModule) => void;
+  /** The plan is paused: the tick box is shown but does nothing. */
+  locked?: boolean;
+  /** The saved mini chat of this module (the server's lines), loaded the first time the chat is opened. */
+  loadHistory?: (module: DemoModule) => Promise<DemoLine[]>;
 }
 
 interface QA {
@@ -23,14 +29,42 @@ interface QA {
   failed?: boolean;
 }
 
-export default function ModuleCard({ module, index, defaultOpen = false, onAsk }: Props) {
+// The saved lines are question, answer, question, answer ...: back into the pairs the chat shows.
+function pairUp(lines: DemoLine[]): QA[] {
+  const out: QA[] = [];
+  for (const line of lines) {
+    if (line.role === 'guest') out.push({ question: line.text, answer: null });
+    else if (out.length > 0 && out[out.length - 1].answer === null) out[out.length - 1].answer = line.text;
+  }
+  return out;
+}
+
+export default function ModuleCard({ module, index, defaultOpen = false, onAsk, onToggle, locked = false, loadHistory }: Props) {
   const { t } = useTranslation('aiaDemo');
   const [expanded, setExpanded] = useState(defaultOpen);
   const [chatOpen, setChatOpen] = useState(false);
   const [question, setQuestion] = useState('');
   const [busy, setBusy] = useState(false);
   const [thread, setThread] = useState<QA[]>([]);
+  const [historyLoaded, setHistoryLoaded] = useState(false);
   const accent = ACCENTS[index % ACCENTS.length];
+  const saved = module.status !== undefined;
+  const completed = module.status === 'COMPLETED';
+
+  // Opening the chat of a saved module shows what was asked before (also after a reload).
+  useEffect(() => {
+    if (!chatOpen || !saved || historyLoaded || !loadHistory) return;
+    let alive = true;
+    void loadHistory(module).then((lines) => {
+      if (!alive) return;
+      setHistoryLoaded(true);
+      setThread((prev) => (prev.length === 0 ? pairUp(lines) : prev)); // never overwrite a question asked meanwhile
+    });
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chatOpen, saved]);
 
   const days =
     module.startDay === null || module.endDay === null
@@ -58,28 +92,46 @@ export default function ModuleCard({ module, index, defaultOpen = false, onAsk }
   };
 
   return (
-    <li data-testid="module-card" data-module-id={module.id} className="aia-in relative overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.03] transition-colors hover:border-white/[0.14]" style={{ animationDelay: `${index * 65}ms` }}>
+    <li data-testid="module-card" data-module-id={module.id} data-status={module.status ?? 'unsaved'} className="aia-in relative overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.03] transition-colors hover:border-white/[0.14]" style={{ animationDelay: `${index * 65}ms` }}>
       <span aria-hidden="true" className="absolute bottom-3 left-2 top-3 w-1 rounded-full" style={{ backgroundColor: accent, opacity: expanded ? 1 : 0.65 }} />
-      <button
-        type="button"
-        onClick={() => setExpanded((v) => !v)}
-        aria-expanded={expanded}
-        data-testid="module-toggle"
-        className="flex w-full items-center justify-between gap-4 py-4 pl-6 pr-5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-400/60"
-      >
-        <span className="flex min-w-0 items-center gap-3.5">
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-xs font-semibold text-[#090C12]" style={{ backgroundColor: accent }}>{index + 1}</span>
-          <span className="min-w-0 break-words text-sm font-medium text-white">{module.title}</span>
-        </span>
-        <span className="flex shrink-0 items-center gap-3 text-xs text-slate-400">
-          <span className="hidden text-right sm:block">
-            {days && <span data-testid="module-days">{days}</span>}
-            {days && ' · '}
-            {module.minutes} {t('units.min')}
+      <div className="flex items-center">
+        {saved && (
+          // A sibling of the accordion button (a button inside a button is not valid): the progress tick of this module.
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={completed}
+            aria-disabled={locked}
+            aria-label={t(completed ? 'canvas.modules.markUndone' : 'canvas.modules.markDone', { title: module.title })}
+            title={locked ? t('progress.pausedText') : undefined}
+            onClick={() => !locked && onToggle?.(module)}
+            data-testid="module-check"
+            className={`ml-5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-400/60 ${completed ? 'border-teal-400 bg-teal-500 text-[#090C12]' : 'border-white/25 text-transparent hover:border-teal-400/60'} ${locked ? 'cursor-not-allowed opacity-50' : ''}`}
+          >
+            <Check className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => setExpanded((v) => !v)}
+          aria-expanded={expanded}
+          data-testid="module-toggle"
+          className={`flex min-w-0 flex-1 items-center justify-between gap-4 py-4 pr-5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-400/60 ${saved ? 'pl-3' : 'pl-6'}`}
+        >
+          <span className="flex min-w-0 items-center gap-3.5">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-xs font-semibold text-[#090C12]" style={{ backgroundColor: accent }}>{index + 1}</span>
+            <span className={`min-w-0 break-words text-sm font-medium ${completed ? 'text-slate-400 line-through decoration-white/25' : 'text-white'}`}>{module.title}</span>
           </span>
-          <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${expanded ? 'rotate-180 text-slate-300' : 'text-slate-500'}`} aria-hidden="true" />
-        </span>
-      </button>
+          <span className="flex shrink-0 items-center gap-3 text-xs text-slate-400">
+            <span className="hidden text-right sm:block">
+              {days && <span data-testid="module-days">{days}</span>}
+              {days && ' · '}
+              {module.minutes} {t('units.min')}
+            </span>
+            <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${expanded ? 'rotate-180 text-slate-300' : 'text-slate-500'}`} aria-hidden="true" />
+          </span>
+        </button>
+      </div>
 
       {/* smooth disclosure: the row height animates from 0fr to 1fr */}
       <div className="grid transition-[grid-template-rows,opacity] duration-300 ease-out" style={{ gridTemplateRows: expanded ? '1fr' : '0fr', opacity: expanded ? 1 : 0, visibility: expanded ? 'visible' : 'hidden' }}>
