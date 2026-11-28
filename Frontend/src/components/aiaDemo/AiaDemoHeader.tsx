@@ -1,13 +1,14 @@
-// The calm 64px top bar of the Aia stage page: the CDC monogram with the Aia name (back to the
+// The glass top bar of the Aia stage page: the CDC brick mark with the "CDC / Aia" wordmark (back to the
 // dashboard), the teaching-language pill (the nine site languages, Georgian by default), a voice
 // on/off switch, "new demo", and - behind one small quiet icon - today's usage. No admin banner,
-// no counters: everything about cost stays inside that popover.
+// no counters: everything about cost stays inside that popover. Round pill buttons, like a player's chrome.
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useTranslation } from 'next-i18next';
-import { Check, ChevronDown, RotateCcw, Volume2, VolumeX } from 'lucide-react';
+import { Check, ChevronDown, Globe, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { DEMO_LANGUAGES, DemoLanguage } from '../../services/aiaDemoService';
 import type { UsageSnapshot } from '../../services/liveAvatarService';
+import AiaMark from './art/AiaMark';
 import UsageInfo from './UsageInfo';
 
 interface Props {
@@ -22,7 +23,7 @@ interface Props {
 }
 
 const ICON_BUTTON =
-  'flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.03] text-slate-300 transition hover:bg-white/[0.07] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-400/60';
+  'flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.09] bg-white/[0.05] text-aia-silver transition hover:bg-white/[0.11] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-aia-cyan/70';
 
 export default function AiaDemoHeader({ language, onLanguage, soundOn, onToggleSound, onReset, usage, fallbackUsed, onUsageOpen }: Props) {
   const { t } = useTranslation('aiaDemo');
@@ -42,21 +43,14 @@ export default function AiaDemoHeader({ language, onLanguage, soundOn, onToggleS
   }, [open]);
 
   return (
-    <header className="sticky top-0 z-40 h-16 border-b border-white/[0.06] bg-[#090C12]/80 backdrop-blur-xl">
-      <div className="mx-auto flex h-full max-w-[1240px] items-center justify-between gap-3 px-4 sm:px-6">
-        <Link href="/dashboard" aria-label={t('header.back')} title={t('header.back')} className="group flex items-center gap-2.5 no-underline focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-400/60 rounded-xl">
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/[0.1] bg-white/[0.04] transition group-hover:border-teal-400/40">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <rect x="3" y="3" width="8" height="8" rx="2.2" stroke="#14B8A6" strokeWidth="2" />
-              <rect x="13" y="3" width="8" height="8" rx="2.2" stroke="#6366F1" strokeWidth="2" />
-              <rect x="3" y="13" width="8" height="8" rx="2.2" stroke="#94A3B8" strokeWidth="2" />
-              <circle cx="17" cy="17" r="3.5" fill="#14B8A6" />
-            </svg>
-          </span>
-          <span className="flex items-center gap-2 text-sm">
-            <span className="font-semibold tracking-tight text-white">CDC</span>
-            <span className="text-xs text-white/20">/</span>
-            <span className="font-medium text-slate-300">{t('subtitles.aia')}</span>
+    <header className="sticky top-0 z-40 h-16 border-b border-white/[0.07] bg-aia-base/70 backdrop-blur-2xl">
+      <div className="mx-auto flex h-full max-w-[1320px] items-center justify-between gap-3 px-4 sm:px-6">
+        <Link href="/dashboard" aria-label={t('header.back')} title={t('header.back')} className="group flex items-center gap-3 rounded-xl no-underline focus:outline-none focus-visible:ring-2 focus-visible:ring-aia-cyan/70">
+          <AiaMark className="h-9 w-9 transition group-hover:scale-105" />
+          <span className="flex items-center gap-2.5 text-sm">
+            <span className="text-[13px] font-semibold tracking-[0.22em] text-aia-silver">CDC</span>
+            <span aria-hidden="true" className="h-4 w-px bg-white/15" />
+            <span className="bg-gradient-to-r from-aia-cyan-soft via-aia-violet-soft to-aia-magenta bg-clip-text text-[15px] font-bold text-transparent">{t('subtitles.aia')}</span>
           </span>
         </Link>
 
@@ -70,13 +64,14 @@ export default function AiaDemoHeader({ language, onLanguage, soundOn, onToggleS
               aria-label={`${t('header.language')}: ${language.toUpperCase()}`}
               title={t('header.language')}
               data-testid="lang-trigger"
-              className="flex h-8 items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-2.5 text-[11px] font-semibold tracking-wide text-slate-200 transition hover:bg-white/[0.07] focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-400/60"
+              className="flex h-9 items-center gap-1.5 rounded-full border border-white/[0.09] bg-white/[0.05] px-3 text-[11px] font-semibold tracking-wide text-aia-ink transition hover:bg-white/[0.11] focus:outline-none focus-visible:ring-2 focus-visible:ring-aia-cyan/70"
             >
+              <Globe className="h-3.5 w-3.5 text-aia-cyan-soft" aria-hidden="true" />
               {language.toUpperCase()}
-              <ChevronDown className="h-3 w-3 text-slate-400" aria-hidden="true" />
+              <ChevronDown className={`h-3 w-3 text-aia-mute transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
             </button>
             {open && (
-              <ul role="listbox" aria-label={t('header.language')} data-testid="lang-list" className="absolute right-0 z-50 mt-2 w-44 rounded-2xl border border-white/[0.1] bg-[#0E131D]/95 p-1.5 shadow-2xl backdrop-blur-xl">
+              <ul role="listbox" aria-label={t('header.language')} data-testid="lang-list" className="aia-in absolute right-0 z-50 mt-2 w-52 rounded-2xl border border-white/[0.1] bg-aia-panel/95 p-1.5 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7)] backdrop-blur-2xl">
                 {DEMO_LANGUAGES.map(({ code, native }) => (
                   <li key={code}>
                     <button
@@ -88,13 +83,13 @@ export default function AiaDemoHeader({ language, onLanguage, soundOn, onToggleS
                         setOpen(false);
                         onLanguage(code);
                       }}
-                      className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs text-slate-200 transition hover:bg-white/[0.06] focus:outline-none focus-visible:bg-white/[0.08]"
+                      className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs transition hover:bg-white/[0.07] focus:outline-none focus-visible:bg-white/[0.1] ${code === language ? 'bg-white/[0.06] text-white' : 'text-aia-ink'}`}
                     >
                       <span>
-                        <span className="mr-1.5 font-semibold text-slate-400">{code.toUpperCase()}</span>
+                        <span className="mr-2 inline-block w-5 font-semibold text-aia-mute">{code.toUpperCase()}</span>
                         {native}
                       </span>
-                      {code === language && <Check className="h-3.5 w-3.5 text-teal-400" aria-hidden="true" />}
+                      {code === language && <Check className="h-3.5 w-3.5 text-aia-cyan" aria-hidden="true" />}
                     </button>
                   </li>
                 ))}
@@ -103,10 +98,10 @@ export default function AiaDemoHeader({ language, onLanguage, soundOn, onToggleS
           </div>
 
           <button type="button" onClick={onToggleSound} aria-pressed={soundOn} aria-label={soundOn ? t('header.soundOff') : t('header.soundOn')} title={soundOn ? t('header.soundOff') : t('header.soundOn')} data-testid="sound-toggle" className={ICON_BUTTON}>
-            {soundOn ? <Volume2 className="h-3.5 w-3.5" aria-hidden="true" /> : <VolumeX className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />}
+            {soundOn ? <Volume2 className="h-4 w-4" aria-hidden="true" /> : <VolumeX className="h-4 w-4 text-aia-faint" aria-hidden="true" />}
           </button>
           <button type="button" onClick={onReset} aria-label={t('voice.reset')} title={t('voice.reset')} data-testid="reset-demo" className={ICON_BUTTON}>
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            <RotateCcw className="h-4 w-4" aria-hidden="true" />
           </button>
           <UsageInfo usage={usage} fallbackUsed={fallbackUsed} onOpen={onUsageOpen} />
         </div>
