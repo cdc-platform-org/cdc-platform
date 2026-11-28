@@ -50,13 +50,13 @@
     "title": "Constructor de cursos Lego",
     "diagnostic": {
       "title": "Diagnóstico de entrada",
-      "empty": "Aia ofrece dos caminos: una prueba diagnóstica exhaustiva o una prueba ligera y sencilla más el nombre de su objetivo. Con ello construye su curso Lego.",
+      "empty": "Aia ofrece dos caminos: una prueba ligera y sencilla más el nombre de su objetivo para empezar rápido, o una prueba detallada (recomendada) que encuentra sus lagunas exactas, para que su curso Lego contenga solo lo que le falta.",
       "confirmed": "Confirmado",
       "partial": "Parcial",
       "gap": "Por comprobar",
       "saved": "Tiempo ahorrado",
       "mode": {
-        "thorough": "Prueba diagnóstica exhaustiva",
+        "thorough": "Prueba detallada (recomendada)",
         "light": "Prueba ligera + objetivo"
       }
     },

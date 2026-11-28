@@ -63,7 +63,7 @@ const PERIOD_WORDS =
 const FREE_PERIOD = new RegExp(`(?<![\\p{L}\\p{N}])(?:${FREE_WORDS})(?![\\p{L}\\p{N}]).{0,40}(?<![\\p{L}\\p{N}])(?:${PERIOD_WORDS})(?![\\p{L}\\p{N}])|(?<![\\p{L}\\p{N}])(?:${PERIOD_WORDS}).{0,40}(?<![\\p{L}\\p{N}])(?:${FREE_WORDS})(?![\\p{L}\\p{N}])`, 'iu');
 
 // English: "free of charge", "for free", "free trial/access/lessons/days...", and "(the first) month/days ... free".
-const ENGLISH_FREE = /(?<![\p{L}\p{N}])(?:for\s+free|free\s+of\s+charge|free\s+(?:trial|access|period|lessons?|months?|weeks?|days?)|free\s+for\s+(?:[\p{L}\p{N}-]+\s+){0,3}(?:days?|weeks?|months?)|(?:months?|weeks?|days?|trial)\s+(?:is\s+|are\s+)?free)(?![\p{L}\p{N}])/iu;
+const ENGLISH_FREE = /(?<![\p{L}\p{N}])(?:for\s+free|free\s+of\s+charge|free\s+(?:trial|access|period|lessons?)|(?:\d+|first|next|one|two|three|four|five|six|seven|ten|fourteen|thirty)\s+free\s+(?:days?|weeks?|months?)|free\s+for\s+(?:[\p{L}\p{N}-]+\s+){0,3}(?:days?|weeks?|months?)|(?:months?|weeks?|days?|trial)\s+(?:is\s+|are\s+)?free)(?![\p{L}\p{N}])/iu;
 
 /** Why the text breaks the "no prices, discounts or free periods" rule; empty = fine. */
 export function hasForbiddenClaims(raw: string): string[] {
