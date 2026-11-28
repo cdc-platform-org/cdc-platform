@@ -50,13 +50,13 @@
     "title": "Lego-Kursbaukasten",
     "diagnostic": {
       "title": "Eingangsdiagnostik",
-      "empty": "Aia bietet zwei Wege: einen gründlichen Diagnosetest oder einen leichten, einfachen Test mit Nennung Ihres Ziels. Danach baut sie Ihren Lego-Kurs.",
+      "empty": "Aia bietet zwei Wege: einen leichten, einfachen Test mit Nennung Ihres Ziels für einen schnellen Start oder einen detaillierten Test (empfohlen), der Ihre genauen Lücken findet, damit Ihr Lego-Kurs nur enthält, was Ihnen fehlt.",
       "confirmed": "Bestätigt",
       "partial": "Teilweise",
       "gap": "Zu prüfen",
       "saved": "Zeit gespart",
       "mode": {
-        "thorough": "Gründlicher Diagnosetest",
+        "thorough": "Detaillierter Test (empfohlen)",
         "light": "Leichter Test + Ziel"
       }
     },

@@ -156,7 +156,8 @@ test.describe('Aia stage demo', () => {
     await expect(page.getByTestId('scene-free')).toContainText('თავისუფალი დიალოგი / ჟიურის კითხვა');
     for (const id of ['canvas-diagnostic', 'canvas-profile', 'canvas-modules', 'canvas-finale']) await expect(page.getByTestId(id)).toHaveAttribute('data-filled', 'false');
     // The empty diagnostic explains the two entry paths the student can choose from.
-    await expect(page.getByTestId('canvas-diagnostic')).toContainText('საფუძვლიან დიაგნოსტიკურ ტესტს ან მსუბუქ, მარტივ ტესტს და მიზნის დასახელებას');
+    await expect(page.getByTestId('canvas-diagnostic')).toContainText('მსუბუქ, მარტივ ტესტს და მიზნის დასახელებას სწრაფი სტარტისთვის');
+    await expect(page.getByTestId('canvas-diagnostic')).toContainText('დეტალურ ტესტირებას (რეკომენდებულია)');
 
     // No admin bar, no daily-cost counters on the stage; usage opens only from the small icon.
     await expect(page.getByText('ადმინისტრატორის რეჟიმი')).toHaveCount(0);
@@ -225,6 +226,16 @@ test.describe('Aia stage demo', () => {
     await expect(page.getByTestId('canvas-finale')).toContainText('ციფრული პასპორტი');
     // Packages are named, never priced.
     await expect(page.getByText(/₾|\bGEL\b/)).toHaveCount(0);
+  });
+
+  test('a chosen detailed test is labelled as the recommended path', async ({ page }) => {
+    await mockApi(page);
+    await page.route('**/api/aia-demo/turn', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: { say: 'დეტალურ ტესტს ვიწყებთ.', guestLine: null, scripted: false, fallback: false, language: 'ka', canvas: { ...EMPTY, diagnosticMode: 'thorough', diagnostic: [{ topic: 'ფენები', status: 'partial', note: '' }] } }, usage: USAGE }) }));
+    await page.goto('/dashboard/aia-demo');
+    await page.getByTestId('chat-input').fill('მინდა დეტალური ტესტი');
+    await page.getByTestId('send-button').click();
+    await expect(page.getByTestId('diagnostic-mode')).toHaveAttribute('data-mode', 'thorough');
+    await expect(page.getByTestId('diagnostic-mode')).toHaveText('დეტალური ტესტირება · რეკომენდებულია');
   });
 
   test('"Ask Aia" on a module is a small chat about just that module', async ({ page }) => {

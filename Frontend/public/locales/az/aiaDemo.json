@@ -50,13 +50,13 @@
     "title": "Lego kurs qurucusu",
     "diagnostic": {
       "title": "Giriş diaqnostikası",
-      "empty": "Aia iki yol təklif edir: hərtərəfli diaqnostik test və ya yüngül, sadə test və məqsədinizin adı. Lego kursunuzu buna əsasən qurur.",
+      "empty": "Aia iki yol təklif edir: sürətli başlanğıc üçün yüngül, sadə test və məqsədinizin adı, ya da dəqiq boşluqlarınızı tapan ətraflı test (tövsiyə olunur); beləliklə, Lego kursunuz yalnız çatışmayanı ehtiva edir.",
       "confirmed": "Təsdiqlənib",
       "partial": "Qismən",
       "gap": "Yoxlanmalıdır",
       "saved": "Vaxt qənaət olundu",
       "mode": {
-        "thorough": "Hərtərəfli diaqnostik test",
+        "thorough": "Ətraflı test (tövsiyə olunur)",
         "light": "Yüngül test + məqsəd"
       }
     },
