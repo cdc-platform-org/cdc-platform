@@ -5,6 +5,10 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { GetServerSideProps } from 'next';
 import { useTranslation } from 'next-i18next';
+import TrialBanner from '../../../src/components/learning/TrialBanner';
+import LessonProgressHeader from '../../../src/components/courses/lessonFlow/LessonProgressHeader';
+import LessonNextStep from '../../../src/components/courses/lessonFlow/LessonNextStep';
+import { computeLessonFlow } from '../../../src/components/courses/lessonFlow/lessonFlowMath';
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import { ShieldAlert, Loader2 } from 'lucide-react';
 import type { TFunction } from 'next-i18next';
@@ -212,6 +216,8 @@ function LearnContent() {
 
   const allLessons = useMemo(() => sections.flatMap((s) => s.lessons), [sections]);
   const activeLesson: LmsLesson | undefined = allLessons.find((l) => l.id === activeLessonId);
+  const lessonFlow = useMemo(() => computeLessonFlow(allLessons, activeLessonId), [allLessons, activeLessonId]);
+  const [completing, setCompleting] = useState(false);
 
   // Conspectus is only ever generated in ka/en/ru (see subtitleService.ts —
   // matches the video's own caption languages, not the site's 6-locale
@@ -230,7 +236,8 @@ function LearnContent() {
         getCourse(courseId),
         getCurriculum(courseId),
         getProgressSummary(courseId),
-        getExamStatus(courseId),
+        // The exam belongs to a purchase or the monthly pass: for the free trial / the 7-day pass the server answers 403 here, which must not block the lessons.
+        getExamStatus(courseId).catch(() => null),
       ]);
       setCourse(courseData);
       setSections(curriculumData);
@@ -294,8 +301,8 @@ function LearnContent() {
     });
   };
 
-  const toggleLessonComplete = async (lesson: LmsLesson, e: React.MouseEvent) => {
-    e.stopPropagation();
+  const toggleLessonComplete = async (lesson: LmsLesson, e?: React.MouseEvent): Promise<boolean> => {
+    e?.stopPropagation();
     const nextCompleted = !lesson.completed;
     setSections((prev) =>
       prev.map((s) => ({ ...s, lessons: s.lessons.map((l) => (l.id === lesson.id ? { ...l, completed: nextCompleted } : l)) }))
@@ -306,10 +313,30 @@ function LearnContent() {
         setProgress(await getProgressSummary(courseId));
         setReadinessData((await api.get(`/readiness/${courseId}`)).data);
       }
+      return true;
     } catch {
       setSections((prev) =>
         prev.map((s) => ({ ...s, lessons: s.lessons.map((l) => (l.id === lesson.id ? { ...l, completed: !nextCompleted } : l)) }))
       );
+      return false;
+    }
+  };
+
+  // Lesson flow: finish the lesson (saved on the server first), then move on - the learner never has to hunt for the next item in the sidebar.
+  const goToNextLesson = () => {
+    if (!lessonFlow.next) return;
+    setActiveLessonId(lessonFlow.next.id);
+    setActiveTab('overview');
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+  const completeAndContinue = async () => {
+    if (!activeLesson || completing) return;
+    setCompleting(true);
+    try {
+      const saved = activeLesson.completed || (await toggleLessonComplete(activeLesson));
+      if (saved) goToNextLesson();
+    } finally {
+      setCompleting(false);
     }
   };
 
@@ -373,6 +400,9 @@ function LearnContent() {
   return (
       <div className="-mx-4 sm:-mx-6 px-4 sm:px-6 min-h-screen flex flex-col items-center justify-center gap-4 bg-slate-950 text-slate-300 text-sm">
         <SiteHeader />
+        <div className="w-full max-w-xl px-4">
+          <TrialBanner courseId={courseId} />
+        </div>
         <p>{error ?? t('notEnrolled')}</p>
         <BackButton fallbackHref="/courses" className="text-slate-400 hover:text-slate-100" />
       </div>
@@ -395,9 +425,21 @@ function LearnContent() {
           <div className="mb-4">
             <BackButton fallbackHref={`/courses/${courseId}`} className="text-cdc-muted hover:text-cdc-ink" />
           </div>
+          <TrialBanner courseId={courseId} />
+          <LessonProgressHeader flow={lessonFlow} />
           <CourseVideoPlayer embedUrl={activeLesson?.embedUrl ?? null} title={activeLesson?.title ?? course.title} />
 
           <h1 className="blog-heading-safe text-xl font-bold mt-6">{activeLesson?.title ?? course.title}</h1>
+          {activeLesson && (
+            <LessonNextStep
+              flow={lessonFlow}
+              lessonTitle={activeLesson.title}
+              lessonCompleted={activeLesson.completed}
+              busy={completing}
+              onCompleteAndContinue={completeAndContinue}
+              onNext={goToNextLesson}
+            />
+          )}
 
           <div className="flex gap-2 overflow-x-auto mt-6 border-b border-cdc-border">
             {(['overview', 'studio', 'code', 'conspectus', 'resources', 'assignment', 'discussion'] as const).filter((tab) => tab === 'studio' ? learnTools.includes('design') : tab === 'code' ? learnTools.includes('code') : true).map((tab) => (

@@ -60,6 +60,7 @@ module.exports = {
     'proposals',
     'learningPass',
     'settings',
+    'skillTest',
     'trainer',
   ],
 };
