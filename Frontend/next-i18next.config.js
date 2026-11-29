@@ -59,6 +59,7 @@ module.exports = {
     'proctoredExam',
     'proposals',
     'settings',
+    'skillTest',
     'trainer',
   ],
 };
