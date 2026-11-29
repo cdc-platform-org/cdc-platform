@@ -1,0 +1,10 @@
+{
+  "saveToContacts": "Guardar en contactos",
+  "saveToContactsAlt": "Save to Contacts",
+  "whatsapp": "WhatsApp",
+  "showQr": "Mostrar código QR",
+  "qrTitle": "Escanea para abrir esta tarjeta",
+  "qrHint": "Para teléfonos con NFC desactivado: escanea este código con la cámara.",
+  "close": "Cerrar",
+  "digitalCard": "Tarjeta de visita digital"
+}

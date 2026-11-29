@@ -102,6 +102,8 @@ import adminSuccessStoriesRoutes from './routes/admin/adminSuccessStories';
 import teamRoutes from './routes/team';
 import trainersRoutes from './routes/trainers';
 import adminTeamRoutes from './routes/admin/adminTeam';
+import adminNfcCardRoutes from './routes/admin/adminNfcCards';
+import publicNfcCardRoutes from './routes/publicNfcCards';
 import studioCasesRoutes from './routes/studioCases';
 import adminStudioCasesRoutes from './routes/admin/adminStudioCases';
 import adminKnowledgeRoutes from './routes/admin/adminKnowledge';
@@ -406,6 +408,9 @@ app.use('/api/admin/success-stories', adminSuccessStoriesRoutes);
 app.use('/api/team', teamRoutes);
 app.use('/api/trainers', trainersRoutes);
 app.use('/api/admin/team', adminTeamRoutes);
+// Digital NFC business cards: public + unlisted card data / vCard by secret token, and the admin manager - see routes/publicNfcCards.ts.
+app.use('/api/public/nfc-cards', publicNfcCardRoutes);
+app.use('/api/admin/nfc-cards', adminNfcCardRoutes);
 app.use('/api/studio/cases', studioCasesRoutes);
 app.use('/api/admin/studio/cases', adminStudioCasesRoutes);
 app.use('/api/admin/knowledge', adminKnowledgeRoutes);

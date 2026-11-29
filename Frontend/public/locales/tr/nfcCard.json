@@ -1,0 +1,10 @@
+{
+  "saveToContacts": "Kişilere kaydet",
+  "saveToContactsAlt": "Save to Contacts",
+  "whatsapp": "WhatsApp",
+  "showQr": "QR kodunu göster",
+  "qrTitle": "Bu kartı açmak için tarayın",
+  "qrHint": "NFC'si kapalı telefonlar için: bu kodu kamerayla tarayın.",
+  "close": "Kapat",
+  "digitalCard": "Dijital kartvizit"
+}

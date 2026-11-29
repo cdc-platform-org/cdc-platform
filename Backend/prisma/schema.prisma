@@ -7984,3 +7984,51 @@ model AiCreditTopup {
   @@index([userId, createdAt])
   @@map("ai_credit_topups")
 }
+
+// Digital NFC business card of a team member. Reached ONLY through its secret
+// link (https://<site>/c/<secretToken>, written on an NTAG213 chip), never
+// listed or indexed anywhere. isActive=false (lost card, person left) makes the
+// link 404 at once; rotating the token kills the old link. Counters are plain
+// integers - the whole feature costs 0 AI. Managed by SUPER_ADMIN / MANAGER in
+// /admin/nfc-cards; services/nfcCards/ holds the logic.
+model NfcBusinessCard {
+  id          String  @id @default(uuid())
+  // "ia-" + 12 random chars (~59 bits), so the URL is 36 bytes - under the 45 bytes budgeted for an NTAG213 chip.
+  secretToken String  @unique
+  isActive    Boolean @default(true)
+
+  // Primary language is English (the printed card); the *Ka twins are optional and shown on the Georgian page.
+  fullName     String
+  fullNameKa   String?
+  jobTitle     String
+  jobTitleKa   String?
+  organization String  @default("Center of Digital Careers (CDC)")
+  bio          String? @db.Text
+  bioKa        String? @db.Text
+
+  // Display photo (managed storage URL, square-cropped) + the ~300x300 JPEG that is embedded in the .vcf.
+  // The JPEG lives in the row so the vCard needs no outbound fetch (no SSRF, no CDN dependency).
+  avatarUrl  String?
+  vcardPhoto Bytes?
+  // 'cdc-neon' | 'dark' | 'light' (validated in schemas/nfcCardSchemas.ts)
+  theme      String  @default("cdc-neon")
+
+  phone       String?
+  whatsapp    String?
+  email       String?
+  websiteUrl  String?
+  // [{ id, kind: facebook|linkedin|instagram|telegram|youtube|github|custom, url, title?, order }]
+  socialLinks Json    @default("[]")
+
+  // Plain counters: tapCount = page opened in a browser (not link-preview bots), contactSaveCount = .vcf downloaded.
+  tapCount         Int       @default(0)
+  contactSaveCount Int       @default(0)
+  lastTapAt        DateTime?
+
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([isActive])
+  @@map("nfc_business_cards")
+}
