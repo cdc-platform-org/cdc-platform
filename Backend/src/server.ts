@@ -58,6 +58,7 @@ import adminFinanceRoutes from './routes/admin/adminFinance';
 import adminI18nRoutes from './routes/admin/adminI18n';
 import adminSystemToolsRoutes from './routes/admin/adminSystemTools';
 import adminAnalyticsRoutes from './routes/admin/adminAnalytics';
+import trackRoutes from './routes/track';
 import adminCommissionsRoutes from './routes/admin/adminCommissions';
 import commissionsRoutes from './routes/commissions';
 import adminPayoutsRoutes from './routes/admin/adminPayouts';
@@ -355,6 +356,7 @@ app.use('/api/admin/i18n', adminI18nRoutes);
 app.use('/api/admin/system-tools', adminSystemToolsRoutes);
 app.use('/api/admin/finance/payouts', adminPayoutsRoutes);
 app.use('/api/admin/analytics', adminAnalyticsRoutes);
+app.use('/api/track', trackRoutes);
 app.use('/api/admin/commissions', adminCommissionsRoutes);
 app.use('/api/commissions', commissionsRoutes);
 app.use('/api/admin/disputes', adminDisputesRoutes);
@@ -543,6 +545,7 @@ import { runDuePosts, syncMetaScheduled } from './services/social';
 import { ffmpegVersion } from './services/productAgent/video/render';
 import { runWeeklyAutoPlan } from './services/marketingPlanner';
 import { sweepScheduledGiftCards } from './services/payments/giftCardService';
+import { purgeOldAnalyticsEvents } from './services/analytics/retention';
 
 // Gift cards scheduled for a later date (e.g. a birthday) are emailed by
 // this sweep; deliverGiftCard's atomic claim makes overlapping runs safe.
@@ -553,6 +556,12 @@ scheduleJob('sweepScheduledGiftCards', '*/15 * * * *', async () => {
   } catch (err) {
     console.error('[gift-cards] scheduled delivery sweep failed:', err);
   }
+});
+
+// Site analytics retention (services/analytics/): raw events older than 180 days are deleted daily.
+scheduleJob('purgeAnalyticsEvents', '41 3 * * *', async () => {
+  const removed = await purgeOldAnalyticsEvents();
+  if (removed > 0) console.log(`[analytics] purged ${removed} old events`);
 });
 
 // Product agent (services/productAgent/): hourly check that tops each
