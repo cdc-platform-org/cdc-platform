@@ -14,6 +14,8 @@ export async function completeAiCreditTopup(topupId: string, transaction?: Prism
   const fulfill = async (tx: Prisma.TransactionClient) => {
     const topup = await tx.aiCreditTopup.findUnique({ where: { id: topupId } });
     if (!topup) return false;
+    // Same lock order as spendCredits (the user row first), so a spend and this completion cannot deadlock.
+    await tx.$queryRaw(Prisma.sql`SELECT id FROM users WHERE id = ${topup.userId} FOR UPDATE`);
     const claimed = await tx.aiCreditTopup.updateMany({ where: { id: topupId, status: 'PENDING' }, data: { status: 'COMPLETED', completedAt: new Date() } });
     if (claimed.count !== 1) return false;
     await tx.aiCreditWallet.upsert({

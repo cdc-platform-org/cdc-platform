@@ -163,40 +163,41 @@ export async function sendStudentMessage(studentId: string, sessionId: string, t
       throw err;
     }
   };
-  await spendOrStop('mentor.message');
-
-  const history = await prisma.mentorLessonSession.findUniqueOrThrow({
-    where: { id: sessionId },
-    select: { messages: { orderBy: { createdAt: 'desc' }, take: HISTORY_TURNS, select: { role: true, content: true } } },
-  });
-  const turns = history.messages.reverse();
-  // "Wrong answers" signal: recently graded tasks of this session below 50.
-  const recentWrong = await prisma.mentorTask.count({
-    where: { sessionId, gradedAt: { gte: new Date(Date.now() - 20 * 60_000) }, score: { lt: 50 } },
-  });
-  let escalate = shouldEscalate({ message, recentWrongAnswers: recentWrong }) && (await tryConsumeUsage(studentId, 'escalations'));
-  if (escalate) {
-    // The bigger model costs more credits; when they are short the mini model answers instead.
-    try {
-      await spendOrStop('mentor.escalation');
-    } catch (err) {
-      if (err instanceof CourseMentorError && err.code === 'CREDITS_EXHAUSTED') escalate = false;
-      else throw err;
-    }
-  }
-
-  const ctx = await loadLessonContext(session.enrollmentId, session.lessonId, session.locale, escalate ? 2 : 4);
-  const messages: AzureChatMessage[] = [
-    { role: 'system', content: buildTutorSystemPrompt(ctx) },
-    ...toChatHistory(escalate ? turns.slice(-ESCALATED_HISTORY_TURNS) : turns),
-    { role: 'user', content: message },
-  ];
-  const meter = { userId: studentId, kind: 'CHAT' as const };
+  let escalate = false;
   let reply: string;
   try {
+    await spendOrStop('mentor.message');
+
+    const history = await prisma.mentorLessonSession.findUniqueOrThrow({
+      where: { id: sessionId },
+      select: { messages: { orderBy: { createdAt: 'desc' }, take: HISTORY_TURNS, select: { role: true, content: true } } },
+    });
+    const turns = history.messages.reverse();
+    // "Wrong answers" signal: recently graded tasks of this session below 50.
+    const recentWrong = await prisma.mentorTask.count({
+      where: { sessionId, gradedAt: { gte: new Date(Date.now() - 20 * 60_000) }, score: { lt: 50 } },
+    });
+    escalate = shouldEscalate({ message, recentWrongAnswers: recentWrong }) && (await tryConsumeUsage(studentId, 'escalations'));
+    if (escalate) {
+      // The bigger model costs more credits; when they are short the mini model answers instead.
+      try {
+        await spendOrStop('mentor.escalation');
+      } catch (err) {
+        if (err instanceof CourseMentorError && err.code === 'CREDITS_EXHAUSTED') escalate = false;
+        else throw err;
+      }
+    }
+
+    const ctx = await loadLessonContext(session.enrollmentId, session.lessonId, session.locale, escalate ? 2 : 4);
+    const messages: AzureChatMessage[] = [
+      { role: 'system', content: buildTutorSystemPrompt(ctx) },
+      ...toChatHistory(escalate ? turns.slice(-ESCALATED_HISTORY_TURNS) : turns),
+      { role: 'user', content: message },
+    ];
+    const meter = { userId: studentId, kind: 'CHAT' as const };
     reply = escalate ? await chatWithMain(messages, 900, meter) : await chatWithMini(messages, 900, meter);
   } catch (err) {
-    // No answer, no charge.
+    // No answer, no charge: whatever failed (the model, the lesson context, a second spend), every credit taken is given back.
     await Promise.all(credits.map((id) => refundCredits(id).catch((e) => console.error('[ai-credits] refund failed:', e))));
     throw err;
   }

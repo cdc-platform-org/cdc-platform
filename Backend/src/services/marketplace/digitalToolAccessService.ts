@@ -23,7 +23,7 @@ import { resolveStudentWorkspaceAccess } from '../workspaceAccessService';
 import { getSubscriptionState } from '../payments/subscriptionStateService';
 import { hasCourseToolAccess } from '../learning/collegeAiAccessService';
 import { hasAccessGrant } from '../account/accessGrantService';
-import { CreditLimitError, refundCredits, spendCredits, type CreditSpend } from '../aiCredits/creditService';
+import { CreditLimitError, hasPaidPassFor, refundCredits, spendCredits, type CreditSpend } from '../aiCredits/creditService';
 import type { CreditActionKey } from '../aiCredits/creditCosts';
 import { consumeAiToolTrialUnits, getAiToolTrialStatus, refundAiToolTrialUnits, type AiToolTrialStatus } from './aiToolTrialService';
 
@@ -175,7 +175,8 @@ export function requireDigitalToolAccess(toolKey: string, options: { meter?: num
           if (res.statusCode >= 400) refundAiToolTrialUnits(userId, toolKey, units).catch(err => console.error('[ai-trial] refund failed:', err));
         });
       }
-      if (access.source === 'PAID' && options.credits) {
+      // Only this tool's own 29 GEL pass is metered: source PAID is also true for Educator VIP and linked products.
+      if (access.source === 'PAID' && options.credits && await hasPaidPassFor(req.user!.id, toolKey)) {
         let spent: CreditSpend | null = null;
         try {
           spent = await spendCredits(req.user!.id, options.credits, toolKey);

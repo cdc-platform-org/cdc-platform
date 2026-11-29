@@ -1,6 +1,6 @@
 /**
  * AI-tool credits: who is metered, the day's balance, spending and giving back.
- * Exports: CreditLimitError, CreditStatus, hasPaidToolPass, getCreditStatus, spendCredits, spendCreditsIfMetered, refundCredits.
+ * Exports: CreditLimitError, CreditStatus, hasPaidToolPass, hasPaidPassFor, getCreditStatus, spendCredits, spendCreditsIfMetered, refundCredits.
  *
  * Every holder of a PAID 29 GEL AI-tool pass gets DAILY_CREDITS a day (calendar day in Tbilisi, see creditClock.ts).
  * A spend uses the day's allowance first and the wallet (bought top-ups, never expire) for the rest. It is
@@ -40,6 +40,15 @@ type Client = Prisma.TransactionClient | typeof prisma;
 export async function hasPaidToolPass(userId: string, now = new Date(), client: Client = prisma): Promise<boolean> {
   const grant = await client.accessGrant.findFirst({
     where: { userId, resourceType: 'DIGITAL_TOOL', revokedAt: null, startsAt: { lte: now }, expiresAt: { gt: now }, note: { startsWith: AI_TOOL_PAYMENT_NOTE } },
+    select: { id: true },
+  });
+  return !!grant;
+}
+
+/** An active paid 30-day purchase of THIS tool's pass (Educator VIP or any other product for the tool is not it). */
+export async function hasPaidPassFor(userId: string, toolKey: string, now = new Date(), client: Client = prisma): Promise<boolean> {
+  const grant = await client.accessGrant.findFirst({
+    where: { userId, resourceType: 'DIGITAL_TOOL', resourceId: toolKey, revokedAt: null, startsAt: { lte: now }, expiresAt: { gt: now }, note: { startsWith: AI_TOOL_PAYMENT_NOTE } },
     select: { id: true },
   });
   return !!grant;
@@ -106,6 +115,9 @@ export async function spendCredits(userId: string, action: CreditActionKey, tool
 export async function spendCreditsIfMetered(userId: string, action: CreditActionKey, toolKey: string | null = null, now = new Date()): Promise<CreditSpend | null> {
   if (creditCostOf(action) <= 0) return null;
   if (!(await hasPaidToolPass(userId, now))) return null;
+  // The team is never metered, whatever it holds.
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { role: true, adminRole: true } });
+  if (!user || user.adminRole || user.role === 'SuperAdmin') return null;
   return spendCredits(userId, action, toolKey, now);
 }
 

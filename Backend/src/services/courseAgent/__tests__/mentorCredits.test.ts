@@ -97,6 +97,14 @@ it('no answer means no charge', async () => {
   expect(await used(paid)).toBe(0);
 });
 
+it('a failure after the escalation spend gives every credit taken back', async () => {
+  const paid = await student(true);
+  const session = await sessionOf(paid);
+  main.mockRejectedValueOnce(new Error('gpt-4o down'));
+  await expect(sendStudentMessage(paid, session, hardQuestion)).rejects.toThrow('gpt-4o down');
+  expect(await used(paid)).toBe(0); // the 1 for the message and the 3 for the bigger model are both back
+});
+
 it('out of credits: the mentor stops with CREDITS_EXHAUSTED; short only for the escalation: the small model answers', async () => {
   const paid = await student(true);
   const session = await sessionOf(paid);

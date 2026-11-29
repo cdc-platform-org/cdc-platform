@@ -217,6 +217,21 @@ async function revokeAccess(tx: Tx, payment: BogPayment): Promise<AccessRevocati
       if (r.count > 0) await tx.gig.update({ where: { id: payment.referenceId }, data: { status: 'cancelled' } });
       return { revoked: r.count > 0, note: r.count > 0 ? 'Gig cancelled, escrow marked refunded.' : 'Escrow was no longer held — check the gig manually.' };
     }
+    case 'AI_CREDITS': {
+      // Takes back what is still unspent of the refunded top-up (credits already used stay used).
+      const topup = await tx.aiCreditTopup.findUnique({ where: { id: payment.referenceId } });
+      if (!topup || topup.status !== 'COMPLETED') return { revoked: false, note: 'The top-up was never credited, nothing to take back.' };
+      await tx.$queryRaw(Prisma.sql`SELECT id FROM users WHERE id = ${topup.userId} FOR UPDATE`);
+      const wallet = await tx.aiCreditWallet.findUnique({ where: { userId: topup.userId } });
+      const takeBack = Math.min(wallet?.topupBalance ?? 0, topup.credits);
+      if (takeBack > 0) await tx.aiCreditWallet.update({ where: { userId: topup.userId }, data: { topupBalance: { decrement: takeBack } } });
+      try {
+        await tx.aiCreditLedger.create({ data: { userId: topup.userId, kind: 'TOPUP_REVOKED', credits: takeBack, dayKey: new Date().toISOString().slice(0, 10), refId: topup.id } });
+      } catch {
+        return { revoked: false, note: 'This top-up was already taken back.' };
+      }
+      return { revoked: takeBack > 0, note: `${takeBack} of ${topup.credits} credits taken back (the rest was already spent).` };
+    }
     default:
       return { revoked: false, note: 'No automatic access revocation for this payment type.' };
   }
