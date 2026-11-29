@@ -866,6 +866,8 @@ model User {
   learningTrial                 LearningTrial?
   learningPasses                LearningPass[]
   mentorAiUsage                 MentorAiUsage[]
+  // "Lego Aia": the learner's own AI-built courses with a priority (services/personalCourses).
+  personalCourses               PersonalCourse[]
   liveTrainingInvitesCreated    LiveTrainingInvite[]
   liveTrainingInviteRedemptions LiveTrainingInviteRedemption[]
   // A separate, opt-in capability layered on top of this account — see
@@ -7635,4 +7637,129 @@ model MentorAiUsage {
 
   @@index([userId, createdAt])
   @@map("mentor_ai_usage")
+}
+
+// ============================================================
+// PERSONAL COURSES - "Lego Aia" (routes/personalCourses.ts, services/personalCourses/).
+// A learner describes a goal in a short screening; Aia builds a course for it from the platform knowledge
+// base: modules -> lessons (syllabus, cheap) and, only when a lesson is first opened, its content (explanation,
+// practice task, self-check quiz). Every course carries a PRIORITY chosen with the learner:
+//   FOCUS_NOW - the one course being worked on now (at most ONE per user: partial unique index below);
+//   ACTIVE    - parallel course (monthly pass only);
+//   BACKLOG   - saved idea / syllabus preview, offered for activation when the focus course is finished.
+// Separate from aia_learning_plans on purpose: that table is the storage of the closed-test stage demo and
+// keeps its own "one open plan per user" rule. Access (trial / passes) is derived from learning_trials and
+// learning_passes when a course is read (services/personalCourses/plan.ts): nothing here is changed or deleted
+// when a trial or pass ends, the course simply stops being learnable until access returns.
+// The migration adds a PARTIAL unique index on "personal_courses"("userId") WHERE "priority" = 'FOCUS_NOW'
+// AND "status" = 'ACTIVE', which Prisma cannot express (do not let `migrate dev` drop it).
+// Personal data: goal / experience / chat are the learner's own words; everything cascades with the user.
+// ============================================================
+enum PersonalCoursePriority {
+  FOCUS_NOW
+  ACTIVE
+  BACKLOG
+}
+
+enum PersonalCourseStatus {
+  ACTIVE
+  COMPLETED
+  ARCHIVED
+}
+
+model PersonalCourse {
+  id                  String                 @id @default(uuid())
+  userId              String
+  user                User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title               String
+  // Screening answers: what to learn / the wanted result, the starting point, the deadline.
+  goal                String                 @db.Text
+  // NONE | BASIC | INTERMEDIATE | ADVANCED (validated by schemas/personalCourseSchemas.ts)
+  experienceLevel     String
+  experienceNote      String?                @db.Text
+  deadlineAt          DateTime?              @db.Date
+  deadlineNote        String?
+  // Teaching language: one of the nine site locale codes.
+  language            String                 @default("ka")
+  priority            PersonalCoursePriority @default(BACKLOG)
+  // What Aia advised at screening (deterministic rule, services/personalCourses/priority.ts) and why (a code, not prose).
+  recommendedPriority PersonalCoursePriority?
+  priorityReason      String?
+  status              PersonalCourseStatus   @default(ACTIVE)
+  summary             String?                @db.Text
+  // The syllabus was written from passages of the knowledge base (true) or from general model knowledge only (false).
+  grounded            Boolean                @default(false)
+  // [{ source }] file names of the knowledge-base documents used.
+  sources             Json                   @default("[]")
+  // Completed lessons / lessons, recomputed on the server.
+  progressPercent     Int                    @default(0)
+  lastActivityAt      DateTime               @default(now())
+  completedAt         DateTime?
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @updatedAt
+
+  modules PersonalCourseModule[]
+  lessons PersonalCourseLesson[]
+
+  @@index([userId, status, priority])
+  @@index([userId, createdAt])
+  @@map("personal_courses")
+}
+
+model PersonalCourseModule {
+  id         String                 @id @default(uuid())
+  courseId   String
+  course     PersonalCourse         @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  orderIndex Int
+  title      String
+  summary    String                 @default("") @db.Text
+  lessons    PersonalCourseLesson[]
+
+  @@unique([courseId, orderIndex])
+  @@map("personal_course_modules")
+}
+
+model PersonalCourseLesson {
+  id                String                  @id @default(uuid())
+  courseId          String
+  course            PersonalCourse          @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  moduleId          String
+  module            PersonalCourseModule    @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  // 0-based order across the whole course.
+  orderIndex        Int
+  title             String
+  objective         String                  @default("") @db.Text
+  minutes           Int                     @default(30)
+  // { explanation, keyPoints[], practice{title,instructions,deliverable}, quiz[{question,options[],correctIndex,explanation}] }
+  // Filled when the lesson is first opened (one AI call), null in a syllabus preview. The answer key stays server-side.
+  content           Json?
+  contentAt         DateTime?
+  completedAt       DateTime?
+  // Best self-check score, 0-100.
+  quizScore         Int?
+  quizAttempts      Int                     @default(0)
+  // Sliding window of the mentor chat: the older turns, compressed into a short running summary.
+  mentorSummary     String?                 @db.Text
+  mentorSummaryUpTo DateTime?
+  createdAt         DateTime                @default(now())
+  updatedAt         DateTime                @updatedAt
+
+  messages PersonalMentorMessage[]
+
+  @@unique([courseId, orderIndex])
+  @@index([moduleId])
+  @@map("personal_course_lessons")
+}
+
+model PersonalMentorMessage {
+  id        String               @id @default(uuid())
+  lessonId  String
+  lesson    PersonalCourseLesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  // 'USER' | 'MENTOR'
+  role      String
+  content   String               @db.Text
+  createdAt DateTime             @default(now())
+
+  @@index([lessonId, createdAt])
+  @@map("personal_mentor_messages")
 }

@@ -1,0 +1,188 @@
+{
+  "pageTitle": "Öğrenme hedeflerim",
+  "pageSubtitle": "Aia'ya ne öğrenmek istediğini söyle. Senin için bir kurs hazırlar ve önceliklerini düzenli tutar.",
+  "newGoal": "+ Yeni öğrenme hedefi / fikri",
+  "back": "Geri",
+  "loading": "Yükleniyor…",
+  "loadFailed": "Yüklenemedi. Lütfen tekrar dene.",
+  "retry": "Tekrar dene",
+  "cancel": "İptal",
+  "close": "Kapat",
+  "plan": {
+    "trial": "Ücretsiz deneme · {{days}} gün kaldı",
+    "payg": "7 günlük geçiş · {{days}} gün kaldı",
+    "monthly": "30 günlük geçiş · {{days}} gün kaldı",
+    "none": "Etkin deneme ya da geçiş yok",
+    "singleHint": "Aynı anda tek bir kurs öğrenirsin. Diğer fikirler müfredat önizlemesi olarak saklanır.",
+    "monthlyHint": "Geçişin birden fazla kursu aynı anda öğrenmene izin verir.",
+    "noneHint": "Kurs oluşturmak ve öğrenmek için ücretsiz denemeyi başlat ya da bir geçiş al. Kayıtlı kurslarını okumaya devam edebilirsin.",
+    "startTrial": "Ücretsiz 7 günlük denemeyi başlat",
+    "trialStarting": "Başlatılıyor…",
+    "trialUsed": "Bu hesap ücretsiz denemesini zaten kullandı.",
+    "upgrade": "30 günlük geçişe geç · {{price}} ₾",
+    "upgradeNote": "Birden fazla kursu aynı anda öğren. Çevrimiçi ödeme henüz açık değil, etkinleştirmek için bizimle iletişime geç.",
+    "contact": "Bize ulaş"
+  },
+  "priority": {
+    "FOCUS_NOW": { "label": "Şimdi odakta", "badge": "🔥 Şimdi odakta", "hint": "Şu anda üzerinde çalıştığın tek kurs. Aia her gün bir sonraki adımını önerir." },
+    "ACTIVE": { "label": "Paralel", "badge": "⚡ Paralel", "hint": "Boş zamanın için ikinci bir kurs." },
+    "BACKLOG": { "label": "Kayıtlı fikirler", "badge": "📌 Kayıtlı fikir", "hint": "Kayıtlı bir müfredat. Odaktaki kursun bitince Aia bunu önerir." }
+  },
+  "empty": {
+    "FOCUS_NOW": "Odakta henüz bir şey yok. Bir hedef ekle ya da kayıtlı bir fikri başlat.",
+    "ACTIVE": "Paralel kurs yok.",
+    "BACKLOG": "Kayıtlı fikir yok."
+  },
+  "course": {
+    "progress": "{{total}} dersten {{done}}",
+    "daysLeft": "{{days}} gün kaldı",
+    "deadlineToday": "Son tarih bugün",
+    "deadlinePast": "Son tarih geçti",
+    "open": "Aç",
+    "syllabus": "Müfredat",
+    "start": "Şimdi başla",
+    "moveFocus": "Odağım yap",
+    "moveActive": "Paralel öğren",
+    "moveBacklog": "Sonrası için sakla",
+    "archive": "Arşivle",
+    "confirmArchive": "Bu kurs arşivlensin mi? Listelerinden kaybolur, hiçbir şey silinmez.",
+    "preview": "Müfredat önizlemesi",
+    "completed": "Tamamlandı",
+    "grounded": "Platformun bilgi tabanından oluşturuldu",
+    "general": "Genel bilgiyle oluşturuldu: bilgi tabanında bu konuda henüz materyal yok",
+    "lock": {
+      "BACKLOG": "Kayıtlı bir fikir: öğrenmek için başlat.",
+      "NO_PLAN": "Etkin bir deneme ya da geçiş gerekir.",
+      "NEEDS_MONTHLY": "30 günlük geçişi bekliyor (paralel öğrenme).",
+      "COMPLETED": "Tamamlandı",
+      "ARCHIVED": "Arşivlendi"
+    }
+  },
+  "next": {
+    "title": "Aia'nın bugünkü adımı",
+    "lesson": "{{lesson}} · {{course}}",
+    "pace": "Son tarihine yetişmek için: günde yaklaşık {{n}} ders.",
+    "behind": "Son tarih geldi. En önemli olandan başla.",
+    "continue": "Devam et"
+  },
+  "suggest": {
+    "title": "Odaktaki kursun bitti. Sıradakini başlayalım mı?",
+    "start": "Başlat"
+  },
+  "screening": {
+    "title": "Yeni öğrenme hedefi",
+    "intro": "Aia, sana uygun kursu hazırlamak için birkaç kısa soru sorar.",
+    "step": "Soru {{n}} / {{total}}",
+    "q1": {
+      "title": "Ne öğrenmek ya da hangi sonuca ulaşmak istiyorsun?",
+      "hint": "Bir iki cümle yeterli.",
+      "placeholder": "örn. Figma'da, junior bir iş bulacak kadar iyi web sayfası tasarlamak"
+    },
+    "q2": {
+      "title": "Bu konuda şimdiye kadar nasıl bir deneyimin var?",
+      "notePlaceholder": "İsteğe bağlı: şimdiye kadar tam olarak ne yaptın?",
+      "levels": {
+        "NONE": "Hiç yok, sıfırdan başlıyorum",
+        "BASIC": "Temel: biraz denedim",
+        "INTERMEDIATE": "Orta: gerçek iş yaptım",
+        "ADVANCED": "İleri: derinlik istiyorum"
+      }
+    },
+    "q3": {
+      "title": "Ne kadar acil ve diğer kurslarına göre nerede duruyor?",
+      "urgency": {
+        "NOW": "Çok acil: önümüzdeki günlerde gerekiyor",
+        "SOON": "Önemli ama şu an değil",
+        "SOMEDAY": "Bir gün, boş zamanımda"
+      },
+      "deadline": "Son tarih (isteğe bağlı)",
+      "deadlineNote": "Ne için gerekiyor? (isteğe bağlı)",
+      "deadlineNotePlaceholder": "örn. iş görüşmesi, proje"
+    },
+    "q4": {
+      "title": "Aia'nın öncelik tavsiyesi",
+      "recommended": "Aia öneriyor",
+      "choose": "Senin seçimin",
+      "swapNote": "Şu anki odak kursun \"{{title}}\" şuraya geçer: {{target}}. İlerlemesi korunur.",
+      "noRoom": "Açık kurs sınırına ulaştın. Önce birini arşivle.",
+      "reasons": {
+        "URGENT_DEADLINE": "Son tarihin yakın, bu yüzden şu an odağın bu olmalı.",
+        "URGENT_REPLACES_FOCUS": "Bu acil, bu yüzden odak yerini almalı. Şu anki kursun tüm ilerlemesiyle bekler.",
+        "FIRST_COURSE": "Odakta henüz bir şeyin yok, bu yüzden bununla başla.",
+        "PARALLEL": "Önemli ama acil değil: odaktaki kursunla birlikte öğren.",
+        "SLOT_TAKEN": "Planın aynı anda tek kurs öğrenmene izin veriyor ve odak yerin dolu. Aia bunu müfredat önizlemesi olarak saklar.",
+        "SAVE_FOR_LATER": "Acil değil: Aia bunu saklar ve odaktaki kursun bitince önerir.",
+        "NO_PLAN": "Kurs oluşturmak için etkin bir deneme ya da geçiş gerekir."
+      }
+    },
+    "next": "İleri",
+    "back": "Geri",
+    "build": "Kursumu oluştur",
+    "building": "Aia kursunu bilgi tabanından oluşturuyor…",
+    "buildingHint": "Bu yaklaşık yarım dakika sürebilir. Lütfen bu pencereyi açık tut.",
+    "adjusted": "Başka bir istek odak yerini bir an önce aldı, bu yüzden bu kurs fikir olarak saklandı."
+  },
+  "occupied": {
+    "title": "Odak yerin dolu",
+    "body": "Şu anda \"{{title}}\" kursunu öğreniyorsun.",
+    "finish": "Önce mevcut kursu bitireceğim",
+    "swap": "Bu kursa geç",
+    "swapHint": "Mevcut kurs tüm ilerlemesini korur ve listede aşağı iner.",
+    "upgrade": "30 günlük geçiş · {{price}} ₾: birden fazla kursu aynı anda öğren"
+  },
+  "errors": {
+    "PLAN_REQUIRED": "Kurs oluşturmak ve öğrenmek için ücretsiz denemeyi başlat ya da bir geçiş al.",
+    "COURSE_LIMIT": "Açık kurs sınırına ulaştın. Önce birini arşivle.",
+    "BACKLOG_FULL": "Kayıtlı fikir listesi dolu. Önce birini arşivle.",
+    "ACTIVE_FULL": "Paralel kurs listesi dolu.",
+    "NEEDS_MONTHLY": "Birden fazla kursu aynı anda öğrenmek için 30 günlük geçiş gerekir.",
+    "PRIORITY_NOT_ALLOWED": "Bu öncelik planında kullanılamıyor.",
+    "DAILY_LIMIT": "Bugünkü sınıra ulaşıldı. Yarın devam et.",
+    "NOT_IN_PLAN": "Bu özellik planına dahil değil.",
+    "MONTHLY_AI_BUDGET": "Hesabının aylık yapay zekâ bütçesi doldu. Gelecek ayın başında yenilenir.",
+    "CHAT_FULL": "Bu dersin sohbeti dolu. Sonraki derste devam et.",
+    "LOCKED": "Bu kurs şu anda öğrenmeye açık değil.",
+    "generic": "Bir şeyler ters gitti. Lütfen tekrar dene."
+  },
+  "overview": {
+    "modules": "Modüller ve dersler",
+    "minutes": "{{n}} dk",
+    "openLesson": "Dersi aç",
+    "previewNote": "Bu bir müfredat önizlemesidir. Derslerini açmak için kursu başlat.",
+    "goal": "Hedefin",
+    "sources": "Kaynaklar",
+    "priorityTitle": "Öncelik",
+    "done": "Tamamlandı"
+  },
+  "lesson": {
+    "of": "Ders {{n}} / {{total}}",
+    "start": "Dersi başlat",
+    "starting": "Aia dersi hazırlıyor…",
+    "startingHint": "Bu birkaç saniye sürer.",
+    "keyPoints": "Ana noktalar",
+    "practice": "Uygulama",
+    "deliverable": "Sonuç",
+    "quiz": "Kendini değerlendir",
+    "quizHint": "Dersi ne kadar anladığını görmek için yanıtla.",
+    "check": "Yanıtlarımı kontrol et",
+    "score": "Sonucun: %{{score}}",
+    "best": "En iyi: %{{score}}",
+    "markDone": "Dersi tamamlandı olarak işaretle",
+    "markUndone": "Tamamlanmadı olarak işaretle",
+    "next": "Sonraki ders",
+    "prev": "Önceki ders",
+    "backToCourse": "Kursa dön",
+    "courseDone": "Kurs tamamlandı! Tebrikler.",
+    "readOnly": "Bu kurs tamamlandı. Okuyabilirsin ama değiştiremezsin.",
+    "lockedTitle": "Bu kurs şu anda öğrenmeye açık değil"
+  },
+  "mentor": {
+    "title": "Aia, kişisel mentorun",
+    "subtitle": "Hedefini, seviyeni, bu dersi ve ilerlemeni bilir.",
+    "placeholder": "Bu ders hakkında bir soru sor…",
+    "send": "Gönder",
+    "thinking": "Aia düşünüyor…",
+    "empty": "Bu ders ya da sonra ne yapacağın hakkında istediğini sor.",
+    "you": "Sen"
+  }
+}
