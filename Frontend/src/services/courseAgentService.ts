@@ -141,6 +141,12 @@ export interface AdminAgentConfig {
   activeKnowledgeVersionId: string | null;
   maxCostUsdPerRun: number;
   minValidRatio: number;
+  /** Human review cycle: when an admin last decided on a proposal, when the next review is due. */
+  lastReviewedAt: string | null;
+  nextReviewDueAt: string | null;
+  officialSourcesOnly: boolean;
+  newsWindowDays: number | null;
+  lessonPassScore: number | null;
   descriptionByLocale: Partial<Record<AgentLocale, string>> | null;
 }
 export interface AdminKnowledgeSource { id: string; url: string; label: string; kind: 'RSS' | 'PAGE'; active: boolean; lastFetchedAt: string | null; lastError: string | null }
@@ -182,4 +188,32 @@ export async function rejectKnowledgeVersion(versionId: string, reason: string):
 }
 export async function rollbackKnowledgeVersion(versionId: string): Promise<void> {
   await apiClient.post(`${ADMIN}/versions/${versionId}/rollback`);
+}
+
+// ---- Admin: pending course updates (human-in-the-loop review) ----
+
+export interface ReviewItemText { title: string; summary: string; details?: string; quote?: string }
+export interface PendingUpdate { versionId: string; version: number; courseId: string; courseTitle: string; createdAt: string; generatedBy: string; counts: { added: number; updated: number; expired: number }; overdue: boolean }
+export interface DueReview { courseId: string; courseTitle: string; nextReviewDueAt: string }
+export interface ReviewChange {
+  stableKey: string; kind: string; change: 'ADDED' | 'UPDATED' | 'EXPIRED';
+  before: ReviewItemText | null; after: ReviewItemText | null; proposed: ReviewItemText | null;
+  sourceUrl: string | null; asOfDate: string | null; verified: boolean; edited: boolean;
+}
+export interface ReviewView {
+  version: { id: string; version: number; status: string; createdAt: string; generatedBy: string; summary: string | null };
+  course: { id: string; title: string };
+  baseline: { id: string; version: number } | null;
+  changes: ReviewChange[]; unchanged: number; sources: string[];
+  review: { lastReviewedAt: string | null; nextReviewDueAt: string | null; overdue: boolean };
+}
+
+export async function getPendingUpdates(): Promise<{ pending: PendingUpdate[]; due: DueReview[] }> {
+  return (await apiClient.get<{ data: { pending: PendingUpdate[]; due: DueReview[] } }>(`${ADMIN}/pending-updates`)).data.data;
+}
+export async function getReviewView(versionId: string): Promise<ReviewView> {
+  return (await apiClient.get<{ data: ReviewView }>(`${ADMIN}/versions/${versionId}/review`)).data.data;
+}
+export async function editKnowledgeItem(versionId: string, stableKey: string, patch: { title?: string; summary?: string; details?: string | null }): Promise<void> {
+  await apiClient.patch(`${ADMIN}/versions/${versionId}/items/${encodeURIComponent(stableKey)}`, patch);
 }

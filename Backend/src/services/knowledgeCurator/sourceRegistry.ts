@@ -107,6 +107,25 @@ export const SOURCE_REGISTRY: readonly RegistryEntry[] = [
   { key: 'excel', name: 'Microsoft Excel', folderSlug: 'business-office', domains: ['support.microsoft.com'],
     keywords: ['excel', 'ექსელი', 'spreadsheet', 'ცხრილები', 'office', 'საოფისე', 'formulas', 'ფორმულები'],
     seeds: [{ url: 'https://support.microsoft.com/en-us/excel/', type: 'OFFICIAL_DOCS' }] },
+
+  // ---- business English for founders (the official learning hubs of the "AI Business English for Startups" course) --------------
+  // Exact host names only, redirects included. Added on purpose (a new domain is a security decision): YC, Techstars and Stripe publish
+  // free founder guides; Cambridge and the British Council are the reference for business-English levels and learning material.
+  { key: 'yc-library', name: 'Y Combinator Startup Library', folderSlug: 'business-office', domains: ['www.ycombinator.com', 'ycombinator.com', 'blog.ycombinator.com'],
+    keywords: ['startup', 'სტარტაპი', 'pitch', 'pitching', 'პიჩინგი', 'investor', 'ინვესტორი', 'fundraising', 'ფანდრეიზინგი', 'founder', 'დამფუძნებელი', 'demo', 'seed', 'cold', 'email', 'business', 'english', 'ბიზნეს', 'ინგლისური'],
+    seeds: [{ url: 'https://www.ycombinator.com/library', type: 'TUTORIAL' }, { url: 'https://www.ycombinator.com/blog/guide-to-demo-day-pitches/', type: 'TUTORIAL' }] },
+  { key: 'techstars', name: 'Techstars Entrepreneur Toolkit', folderSlug: 'business-office', domains: ['www.techstars.com', 'techstars.com', 'toolkit.techstars.com'],
+    keywords: ['startup', 'სტარტაპი', 'pitch', 'pitching', 'პიჩინგი', 'investor', 'ინვესტორი', 'deck', 'fundraising', 'founder', 'sales', 'გაყიდვები', 'business', 'english', 'ბიზნეს', 'ინგლისური'],
+    seeds: [{ url: 'https://toolkit.techstars.com/master-your-pitch', type: 'TUTORIAL' }, { url: 'https://www.techstars.com/blog/founder-advice/how-to-approach-investors', type: 'TUTORIAL' }] },
+  { key: 'stripe-atlas', name: 'Stripe Atlas and startup guides', folderSlug: 'business-office', domains: ['stripe.com', 'docs.stripe.com'],
+    keywords: ['startup', 'სტარტაპი', 'safe', 'term', 'sheet', 'equity', 'cap', 'table', 'fundraising', 'investor', 'ინვესტორი', 'incorporation', 'atlas', 'business', 'ბიზნეს', 'english', 'ინგლისური'],
+    seeds: [{ url: 'https://docs.stripe.com/atlas/fundraise-with-safes', type: 'OFFICIAL_DOCS' }, { url: 'https://stripe.com/resources/more/how-to-reach-out-to-investors-for-your-startup', type: 'TUTORIAL' }] },
+  { key: 'british-council-business', name: 'British Council LearnEnglish - Business English', folderSlug: 'business-office', domains: ['learnenglish.britishcouncil.org', 'www.britishcouncil.org'],
+    keywords: ['business', 'ბიზნეს', 'english', 'ინგლისური', 'email', 'emails', 'writing', 'meetings', 'presentation', 'presentations', 'პრეზენტაცია', 'negotiation', 'მოლაპარაკება'],
+    seeds: [{ url: 'https://learnenglish.britishcouncil.org/free-resources/business', type: 'TUTORIAL' }] },
+  { key: 'cambridge-english', name: 'Cambridge English - business English', folderSlug: 'business-office', domains: ['www.cambridgeenglish.org', 'cambridgeenglish.org'],
+    keywords: ['business', 'ბიზნეს', 'english', 'ინგლისური', 'cefr', 'level', 'levels', 'linguaskill', 'presentation', 'presentations', 'negotiation', 'მოლაპარაკება'],
+    seeds: [{ url: 'https://www.cambridgeenglish.org/exams-and-tests/qualifications/business/', type: 'OFFICIAL_DOCS' }] },
 ];
 
 /** Every host the curator may fetch from or that an officialInstallUrl may point to. */

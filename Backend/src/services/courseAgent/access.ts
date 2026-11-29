@@ -10,7 +10,7 @@ import { prisma } from '../../lib/prisma';
 import { CourseMentorError } from '../courseMentorAgent/types';
 import { SAFE_LOCALES } from '../courseMentorAgent/lessonRunner';
 import { assertCourseServing } from '../courseMentorAgent/enrollmentService';
-import { resolveCourseAccess } from '../learning/learningAccessService';
+import { assertCatalogCourseAccess } from './progressBridge';
 
 export function normalizeLocale(raw: unknown, fallback = 'ka'): string {
   const l = typeof raw === 'string' ? raw.slice(0, 2).toLowerCase() : '';
@@ -20,11 +20,7 @@ export function normalizeLocale(raw: unknown, fallback = 'ka'): string {
 export async function assertAgentCourseAccess(userId: string, courseId: string) {
   const config = await prisma.courseAgentConfig.findUnique({ where: { courseId } });
   if (!config) throw new CourseMentorError(404, 'This course has no AI teacher.', 'NO_AGENT');
-  const [access, user] = await Promise.all([
-    resolveCourseAccess(userId, courseId), // enrollment, an active learning pass or the free 7-day trial of this course
-    prisma.user.findUnique({ where: { id: userId }, select: { adminRole: true } }),
-  ]);
-  if (!access.allowed && !user?.adminRole) throw new CourseMentorError(403, 'Enroll in this course to use the AI teacher.', 'NOT_ENROLLED');
+  await assertCatalogCourseAccess(userId, courseId); // enrollment, an active learning pass or the free 7-day trial of this course (or an admin)
   return config;
 }
 

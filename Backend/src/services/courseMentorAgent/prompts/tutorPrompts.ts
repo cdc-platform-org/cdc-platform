@@ -10,6 +10,11 @@
 import { languageName } from './plannerPrompts';
 import { describeTaskTypes } from '../taskTypes';
 
+// A student's answer sits inside <answer>...</answer>: a written "</answer>" must not close the fence early (and make what follows read like grader
+// instructions). Only the fence tags themselves are changed (their "<" becomes a look-alike), so code and maths in answers stay intact.
+const LEFT_QUOTE = String.fromCharCode(0x2039);
+const fenceSafe = (text: string): string => text.replace(/<(\/?\s*answer\b)/gi, `${LEFT_QUOTE}$1`);
+
 export interface LessonContext {
   courseTitle: string;
   audience: string;
@@ -134,7 +139,7 @@ MODEL ANSWER: ${input.modelAnswer}
 RUBRIC: ${input.rubric.join(' | ')}
 
 <answer>
-${input.answer.slice(0, 24000)}
+${fenceSafe(input.answer.slice(0, 24000))}
 </answer>
 
 Score 0-100 against the rubric (partial credit allowed; correct alternative solutions or wordings are fine).

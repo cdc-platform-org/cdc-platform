@@ -49,6 +49,9 @@ export interface ValidationContext {
   now: Date;
   // Cases/market items older than this are dropped.
   maxAgeMonths: number;
+  // When set, a refresh proposes only NEWS of this many recent days (CASE / MARKET items dated earlier are dropped from the proposal;
+  // what the course already knows is carried forward by the merge). Null/absent = only the maxAgeMonths limit.
+  newsWindowDays?: number | null;
 }
 
 export interface ValidationResult {

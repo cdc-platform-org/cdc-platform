@@ -6686,6 +6686,10 @@ model MentorLesson {
   plan           Json
   sourceChunkIds String[]
   teacherEdited  Boolean               @default(false)
+  // AI-led catalog course only: the catalog Lesson this lesson stands for. Finishing the lesson marks it done in LessonProgress,
+  // which is what the course completion / certificate gate counts (services/courseAgent/progressBridge.ts). A plain id, no relation:
+  // a deleted catalog lesson just stops the bridge, it never blocks the mentor lesson.
+  catalogLessonId String?
   createdAt      DateTime              @default(now())
   updatedAt      DateTime              @updatedAt
   sessions       MentorLessonSession[]
@@ -7196,6 +7200,16 @@ model CourseAgentConfig {
   // Hard cap for one refresh run and minimum share of items that must pass validation.
   maxCostUsdPerRun         Float     @default(1.5)
   minValidRatio            Float     @default(0.7)
+  // Human-in-the-loop review cycle (services/courseKnowledge/review.ts): when an admin last published or rejected a proposed
+  // update, and when the next review is due (lastReviewedAt + updateIntervalDays). Null = this course has no review cycle yet.
+  lastReviewedAt           DateTime?
+  nextReviewDueAt          DateTime?
+  // true = a refresh reads ONLY sources on the curator's allow-list of official hosts (knowledgeCurator/sourceRegistry.ts).
+  officialSourcesOnly      Boolean   @default(false)
+  // A refresh keeps only news (CASE / MARKET items) dated within this many days; null = the older 12-month freshness limit.
+  newsWindowDays           Int?
+  // Minimum average score (0-100) of a lesson's graded tasks to finish the lesson; null = no bar (a lesson can always be finished).
+  lessonPassScore          Int?
   createdAt                DateTime  @default(now())
   updatedAt                DateTime  @updatedAt
 
@@ -7237,6 +7251,9 @@ model CourseKnowledgeVersion {
   publishedAt      DateTime?
   publishedById    String?
   rejectedReason   String?
+  // The admin decision that closed this proposal (publish or reject).
+  reviewedAt       DateTime?
+  reviewedById     String?
   createdAt        DateTime              @default(now())
 
   items CourseKnowledgeItem[]
@@ -7262,6 +7279,10 @@ model CourseKnowledgeItem {
   sourceUrl  String?
   confidence Float                  @default(0)
   verified   Boolean                @default(false)
+  // Admin edit of a DRAFT item before it is published: what the agent proposed is kept here, the edited text is in `payload`.
+  proposedPayload Json?
+  editedAt        DateTime?
+  editedById      String?
 
   @@unique([versionId, stableKey])
   @@index([stableKey])

@@ -60,6 +60,7 @@ export const adminDict = {
       iakoProfiles: 'IAKO ასისტენტები',
       iakoUsage: 'IAKO გამოყენება',
       courseAgent: 'AI კურსის აგენტი',
+      courseUpdates: 'კურსის განახლებები',
       i18n: 'თარგმანების სტატუსი',
     },
     navSections: {
@@ -161,6 +162,7 @@ export const adminDict = {
       iakoProfiles: 'IAKO Assistants',
       iakoUsage: 'IAKO Usage',
       courseAgent: 'AI Course Agent',
+      courseUpdates: 'Course Updates',
       i18n: 'Translation Status',
     },
     navSections: {

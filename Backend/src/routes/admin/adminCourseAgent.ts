@@ -6,8 +6,11 @@
  *   POST   /:courseId/sources              add a curated source link
  *   DELETE /:courseId/sources/:sourceId
  *   POST   /:courseId/refresh              manual refresh (always creates a DRAFT, never auto-publishes)
+ *   GET    /pending-updates                proposals waiting for a decision (all courses) + courses whose review is due
  *   GET    /versions/:versionId            version with its items
- *   POST   /versions/:versionId/publish
+ *   GET    /versions/:versionId/review     Before / After of every change against the live version, sources, review dates
+ *   PATCH  /versions/:versionId/items/:stableKey   edit the text of one item of a DRAFT proposal
+ *   POST   /versions/:versionId/publish    confirm: this proposal becomes what the course uses (students keep progress and certificates)
  *   POST   /versions/:versionId/reject
  *   POST   /versions/:versionId/rollback   restore a previously published version
  */
@@ -17,7 +20,8 @@ import { prisma } from '../../lib/prisma';
 import { authenticate, requireNotBannedOrDeleted, requireAdminRole } from '../../middleware/auth';
 import { logAdminAction } from '../../services/account/auditLogService';
 import { findForbiddenCopy } from '../../config/courseCopyStandards';
-import { refreshCourseKnowledge, publishVersion, rejectVersion, rollbackToVersion, KnowledgeError } from '../../services/courseKnowledge';
+import { refreshCourseKnowledge, publishVersion, rejectVersion, rollbackToVersion, KnowledgeError, getReviewView, listPendingUpdates, editDraftItem, editSchema } from '../../services/courseKnowledge';
+import { isOfficialUrl } from '../../services/knowledgeCurator/sourceRegistry';
 
 const router = Router();
 router.use(authenticate, requireNotBannedOrDeleted, requireAdminRole('SUPER_ADMIN', 'MANAGER'));
@@ -35,6 +39,10 @@ const configSchema = z.object({
   autoUpdateEnabled: z.boolean().optional(),
   autoPublish: z.boolean().optional(),
   updateIntervalDays: z.number().int().min(1).max(30).optional(),
+  // Managed review profile: official allow-listed sources only, news of the last N days only, lesson pass bar (null = off).
+  officialSourcesOnly: z.boolean().optional(),
+  newsWindowDays: z.number().int().min(1).max(90).nullable().optional(),
+  lessonPassScore: z.number().int().min(0).max(100).nullable().optional(),
   maxCostUsdPerRun: z.number().min(0.05).max(20).optional(),
   minValidRatio: z.number().min(0.1).max(1).optional(),
 });
@@ -51,6 +59,29 @@ function handle(err: unknown, res: Response) {
   console.error('[admin/course-agent]', err);
   return res.status(500).json({ message: 'Unexpected error.' });
 }
+
+router.get('/pending-updates', async (_req: Request, res: Response) => {
+  res.json({ data: await listPendingUpdates() });
+});
+
+router.get('/versions/:versionId/review', async (req: Request, res: Response) => {
+  try {
+    res.json({ data: await getReviewView(req.params.versionId) });
+  } catch (err) {
+    handle(err, res);
+  }
+});
+
+router.patch('/versions/:versionId/items/:stableKey', async (req: Request, res: Response) => {
+  try {
+    const patch = editSchema.parse(req.body);
+    const edited = await editDraftItem(req.params.versionId, req.params.stableKey, patch, req.user!.id);
+    void logAdminAction({ action: 'COURSE_KNOWLEDGE_EDIT', targetType: 'CourseKnowledgeVersion', targetId: req.params.versionId, performedById: req.user!.id, metadata: { stableKey: req.params.stableKey, fields: Object.keys(patch) } });
+    res.json({ data: edited });
+  } catch (err) {
+    handle(err, res);
+  }
+});
 
 router.get('/versions/:versionId', async (req: Request, res: Response) => {
   const version = await prisma.courseKnowledgeVersion.findUnique({ where: { id: req.params.versionId }, include: { items: { orderBy: { stableKey: 'asc' } } } });
@@ -71,7 +102,7 @@ router.post('/versions/:versionId/publish', async (req: Request, res: Response) 
 router.post('/versions/:versionId/reject', async (req: Request, res: Response) => {
   try {
     const { reason } = z.object({ reason: z.string().min(3).max(500) }).parse(req.body);
-    await rejectVersion(req.params.versionId, reason);
+    await rejectVersion(req.params.versionId, reason, req.user!.id);
     void logAdminAction({ action: 'COURSE_KNOWLEDGE_REJECT', targetType: 'CourseKnowledgeVersion', targetId: req.params.versionId, performedById: req.user!.id, metadata: { reason } });
     res.json({ message: 'Rejected.' });
   } catch (err) {
@@ -117,6 +148,15 @@ router.put('/:courseId/config', async (req: Request, res: Response) => {
       const bad = findForbiddenCopy(text, locale);
       if (bad.length > 0) return res.status(400).json({ message: `Description (${locale}) uses a forbidden phrase: "${bad[0]}". Use "free lessons for N days".` });
     }
+    const before = await prisma.courseAgentConfig.findUnique({ where: { courseId }, select: { officialSourcesOnly: true, autoPublish: true, lessonPassScore: true, newsWindowDays: true } });
+    // A course that reads official sources only has a human in the loop for every change: a machine never publishes it.
+    if ((rest.officialSourcesOnly ?? before?.officialSourcesOnly ?? false) && (rest.autoPublish ?? before?.autoPublish ?? false)) {
+      return res.status(400).json({ message: 'A course with official sources only needs an admin decision for every update: turn auto-publish off.' });
+    }
+    // One AI-teacher structure belongs to ONE catalog course: sharing it would let access to a cheap course open another course's AI teacher.
+    if (rest.mentorCourseId && (await prisma.courseAgentConfig.findFirst({ where: { mentorCourseId: rest.mentorCourseId, courseId: { not: courseId } }, select: { id: true } }))) {
+      return res.status(409).json({ message: 'This AI-teacher structure already belongs to another course.' });
+    }
     const data = {
       ...rest,
       persona: persona === null ? undefined : (persona as object | undefined),
@@ -127,7 +167,12 @@ router.put('/:courseId/config', async (req: Request, res: Response) => {
       create: { courseId, ...data, nextKnowledgeUpdateAt: new Date() },
       update: data,
     });
-    void logAdminAction({ action: 'COURSE_AGENT_CONFIG_UPDATE', targetType: 'Course', targetId: courseId, performedById: req.user!.id, metadata: { fields: Object.keys(body) } });
+    // The settings that decide how much a human controls (and what counts as a pass) are logged with their old and new values.
+    const changed: Record<string, { from: unknown; to: unknown }> = {};
+    for (const key of ['officialSourcesOnly', 'autoPublish', 'lessonPassScore', 'newsWindowDays'] as const) {
+      if (body[key] !== undefined && body[key] !== (before?.[key] ?? null)) changed[key] = { from: before?.[key] ?? null, to: body[key] };
+    }
+    void logAdminAction({ action: 'COURSE_AGENT_CONFIG_UPDATE', targetType: 'Course', targetId: courseId, performedById: req.user!.id, metadata: { fields: Object.keys(body), changed } });
     res.json({ data: saved });
   } catch (err) {
     handle(err, res);
@@ -138,6 +183,8 @@ router.post('/:courseId/sources', async (req: Request, res: Response) => {
   try {
     const courseId = req.params.courseId;
     const body = sourceSchema.parse(req.body);
+    const cfg = await prisma.courseAgentConfig.findUnique({ where: { courseId }, select: { officialSourcesOnly: true } });
+    if (cfg?.officialSourcesOnly && !isOfficialUrl(body.url)) return res.status(400).json({ message: 'This course reads official sources only: the host of this link is not on the official allow-list (knowledgeCurator/sourceRegistry.ts).' });
     const created = await prisma.courseKnowledgeSource.upsert({
       where: { courseId_url: { courseId, url: body.url } },
       create: { courseId, ...body },

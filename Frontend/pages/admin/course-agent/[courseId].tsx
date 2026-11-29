@@ -48,13 +48,13 @@ function CourseAgentManager({ courseId }: { courseId: string }) {
 
   useEffect(() => { load(); }, [load]);
 
-  const act = async (key: string, fn: () => Promise<unknown>, ok: string) => {
+  const act = async (key: string, fn: () => Promise<unknown>, ok: string | ((result: unknown) => string)) => {
     setBusy(key);
     setError(null);
     setNotice(null);
     try {
-      await fn();
-      setNotice(ok);
+      const result = await fn();
+      setNotice(typeof ok === 'function' ? ok(result) : ok);
       await load();
     } catch (err) {
       setError(errorText(err, 'ოპერაცია ვერ შესრულდა.'));
@@ -150,11 +150,11 @@ function CourseAgentManager({ courseId }: { courseId: string }) {
                 <section className="space-y-3 rounded-xl border border-gray-200 bg-white p-5">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <h2 className="text-lg font-semibold text-gray-900">ცოდნის ვერსიები</h2>
-                    <button type="button" className={`${btn} inline-flex items-center gap-2`} disabled={busy === 'refresh'} onClick={() => act('refresh', async () => { const r = await refreshKnowledge(courseId); if (r.status === 'FAILED') throw new Error(r.reason); }, 'ახალი დრაფტი შეიქმნა. გადაამოწმეთ და გამოაქვეყნეთ.')}>
-                      <RefreshCw className={`w-4 h-4 ${busy === 'refresh' ? 'animate-spin' : ''}`} /> განახლება ახლავე (დრაფტი)
+                    <button type="button" className={`${btn} inline-flex items-center gap-2`} disabled={busy === 'refresh'} onClick={() => act('refresh', async () => { const r = await refreshKnowledge(courseId); if (r.status === 'FAILED') throw new Error(r.reason); return r; }, (r) => ((r as { status?: string }).status === 'CREATED' ? 'ახალი დრაფტი შეიქმნა. გადაამოწმეთ და გამოაქვეყნეთ.' : (r as { reason?: string }).reason ?? 'შემოწმება გამოტოვებულია.'))}>
+                      <RefreshCw className={`w-4 h-4 ${busy === 'refresh' ? 'animate-spin' : ''}`} /> ბაზრის ტრენდებით განახლების შემოწმება (დრაფტი)
                     </button>
                   </div>
-                  <p className="text-xs text-gray-500">შემდეგი ავტომატური განახლება: {cfg.nextKnowledgeUpdateAt ? new Date(cfg.nextKnowledgeUpdateAt).toLocaleString('ka') : '—'}</p>
+                  <p className="text-xs text-gray-500">ბოლო განხილვა: {cfg.lastReviewedAt ? new Date(cfg.lastReviewedAt).toLocaleDateString('ka') : '—'} · განხილვის ვადა: {cfg.nextReviewDueAt ? new Date(cfg.nextReviewDueAt).toLocaleDateString('ka') : '—'}{cfg.officialSourcesOnly ? ' · მხოლოდ ოფიციალური წყაროები' : ''} · <Link href="/admin/course-updates" className="text-indigo-600">მომლოდინე განახლებები</Link><br />შემდეგი ავტომატური განახლება: {cfg.nextKnowledgeUpdateAt ? new Date(cfg.nextKnowledgeUpdateAt).toLocaleString('ka') : '—'}</p>
                   <ul className="space-y-3">
                     {data.versions.map((v) => (
                       <li key={v.id} className="rounded-lg border border-gray-200 p-3 text-sm">

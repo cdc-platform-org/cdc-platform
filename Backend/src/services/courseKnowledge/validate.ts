@@ -43,7 +43,9 @@ export function validateItems(rawItems: unknown[], ctx: ValidationContext): Vali
   const items: StoredItem[] = [];
   const seen = new Set<string>();
   const oldest = new Date(ctx.now);
-  oldest.setMonth(oldest.getMonth() - ctx.maxAgeMonths);
+  // A review window counts whole days from UTC midnight - the same "since" date the prompt gives the model (structure.ts) - so an item the prompt allows is never dropped here.
+  if (ctx.newsWindowDays && ctx.newsWindowDays > 0) oldest.setTime(Date.UTC(ctx.now.getUTCFullYear(), ctx.now.getUTCMonth(), ctx.now.getUTCDate()) - ctx.newsWindowDays * 86_400_000);
+  else oldest.setMonth(oldest.getMonth() - ctx.maxAgeMonths);
 
   for (const raw of rawItems) {
     const parsed = rawItemSchema.safeParse(raw);
