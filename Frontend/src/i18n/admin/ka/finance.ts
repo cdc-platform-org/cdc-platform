@@ -212,6 +212,8 @@ export const KA_FINANCE: Record<string, string> = {
   "Refund history": "დაბრუნებების ისტორია",
   " (recorded)": " (ჩაწერილი)",
   // traffic analytics tab
+  "More languages": "სხვა ენები",
+  "Other…": "სხვა…",
   "Traffic": "ტრაფიკი",
   "Visitors and page views per day": "ვიზიტორები და გვერდის ნახვები დღეების მიხედვით",
   "No traffic recorded yet.": "ტრაფიკი ჯერ არ ფიქსირდება.",

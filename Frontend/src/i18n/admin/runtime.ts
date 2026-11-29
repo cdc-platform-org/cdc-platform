@@ -13,8 +13,13 @@
 // The sidebar/nav vocabulary still lives in src/data/adminDict.ts.
 import { useSyncExternalStore } from 'react';
 import { KA } from './ka';
+import { OTHER_LOCALES } from './locales';
 
-export type AdminLang = 'ka' | 'en';
+// The 9 site locales (next-i18next.config.js). KA is the full translation;
+// EN is the source text; the other 7 are translated area by area in
+// ./locales/ and fall back to the English source for anything not yet there.
+export const ADMIN_LANGS = ['ka', 'en', 'de', 'es', 'fr', 'uk', 'tr', 'hy', 'az'] as const;
+export type AdminLang = (typeof ADMIN_LANGS)[number];
 
 const STORAGE_KEY = 'cdc_admin_lang';
 // Georgian is the platform's primary language — an admin who never touched
@@ -25,7 +30,7 @@ function readStoredLang(): AdminLang {
   if (typeof window === 'undefined') return DEFAULT_LANG;
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY);
-    return stored === 'ka' || stored === 'en' ? stored : DEFAULT_LANG;
+    return (ADMIN_LANGS as readonly string[]).includes(stored ?? '') ? (stored as AdminLang) : DEFAULT_LANG;
   } catch {
     return DEFAULT_LANG;
   }
@@ -68,8 +73,9 @@ export function useAdminLangVersion(): number {
 
 /** Translate an English UI string for the admin panel. */
 export function at(text: string): string {
-  if (currentLang !== 'ka') return text;
-  return KA[text] ?? text;
+  if (currentLang === 'ka') return KA[text] ?? text;
+  if (currentLang === 'en') return text;
+  return OTHER_LOCALES[currentLang]?.[text] ?? text;
 }
 
 /**
@@ -90,10 +96,11 @@ export function atf(template: string, ...args: unknown[]): string {
  */
 export function atEnum(value: unknown): string {
   if (typeof value !== 'string' || !value) return value === undefined || value === null ? '' : String(value);
-  if (currentLang !== 'ka') return value;
+  if (currentLang !== 'ka') return value; // enum badges: KA or the raw value
   return KA[`enum:${value.toUpperCase()}`] ?? KA[value] ?? value;
 }
 
 export function adminLocale(): string {
-  return currentLang === 'ka' ? 'ka-GE' : 'en-US';
+  const tags: Record<AdminLang, string> = { ka: 'ka-GE', en: 'en-US', de: 'de-DE', es: 'es-ES', fr: 'fr-FR', uk: 'uk-UA', tr: 'tr-TR', hy: 'hy-AM', az: 'az-AZ' };
+  return tags[currentLang];
 }
