@@ -1,11 +1,13 @@
 import { useState, useEffect, useCallback, useRef, DragEvent, FormEvent } from 'react';
 import Head from 'next/head';
-import { FileText, UploadCloud, Trash2, RefreshCw, Bot, Star } from 'lucide-react';
+import { UploadCloud, Trash2, Bot, Star } from 'lucide-react';
 import AdminGuard from '../../src/components/admin/AdminGuard';
 import AdminLayout from '../../src/components/admin/AdminLayout';
 import KnowledgeGapsPanel from '../../src/components/admin/knowledgeGaps/KnowledgeGapsPanel';
+import KnowledgeLibrary from '../../src/components/admin/knowledgeBase/KnowledgeLibrary';
+import { orderFolders } from '../../src/components/admin/knowledgeBase/knowledgeLibraryLabels';
 import { useAuth } from '../../src/context/AuthContext';
-import { getKnowledgeSources, uploadKnowledgeSource, deleteKnowledgeSource, KnowledgeSource } from '../../src/services/adminKnowledgeService';
+import { getKnowledgeSources, getKnowledgeFolders, uploadKnowledgeSource, KnowledgeFolder, KnowledgeSource, KnowledgeVisibility } from '../../src/services/adminKnowledgeService';
 import {
   getPlatformAgents,
   createPlatformAgent,
@@ -17,41 +19,26 @@ import {
   PlatformAgent,
 } from '../../src/services/adminAiAgentsService';
 
-import { adminLocale, at, atf } from '../../src/i18n/admin';
+import { at, atf } from '../../src/i18n/admin';
 const ALLOWED_EXT = /\.(pdf|docx|md|txt)$/i;
 
-function formatBytes(chars: number): string {
-  // Rough size proxy (character count, not the original file's byte size —
-  // this is the stored Markdown's length, which is what actually matters
-  // for prompt/token cost).
-  if (chars < 1000) return `${chars} chars`;
-  return `${(chars / 1000).toFixed(1)}k chars`;
-}
-
 function AdminBotKnowledgeDashboard() {
-  const [sources, setSources] = useState<KnowledgeSource[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [dragActive, setDragActive] = useState(false);
+  // New uploads go to the folder the admin is looking at (null = the default "uncategorized" folder) and are PUBLIC unless chosen otherwise.
+  const [uploadFolderId, setUploadFolderId] = useState<string | null>(null);
+  // '' = "not chosen": the server then keeps the visibility of an existing file with that name (a re-upload of an INTERNAL document must never
+  // turn it public) and makes a NEW file PUBLIC. Only an explicit choice is sent.
+  const [uploadVisibility, setUploadVisibility] = useState<KnowledgeVisibility | ''>('');
+  const [uploadFolders, setUploadFolders] = useState<KnowledgeFolder[]>([]);
+  // Bumped when something outside the library changed it (an upload, a curator run): the library reloads.
+  const [refreshKey, setRefreshKey] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const loadSources = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      setSources(await getKnowledgeSources());
-    } catch {
-      setError('ცოდნის ბაზის ჩატვირთვა ვერ მოხერხდა.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    loadSources();
-  }, [loadSources]);
+    getKnowledgeFolders().then(setUploadFolders).catch(() => setUploadFolders([]));
+  }, [refreshKey]);
 
   const handleFile = async (file: File) => {
     if (!ALLOWED_EXT.test(file.name)) {
@@ -61,8 +48,8 @@ function AdminBotKnowledgeDashboard() {
     setUploading(true);
     setUploadError(null);
     try {
-      await uploadKnowledgeSource(file);
-      await loadSources();
+      await uploadKnowledgeSource(file, { folderId: uploadFolderId ?? undefined, visibility: uploadVisibility || undefined });
+      setRefreshKey((key) => key + 1);
     } catch (err: any) {
       setUploadError(err?.response?.data?.message ?? 'ატვირთვა ვერ მოხერხდა.');
     } finally {
@@ -78,30 +65,19 @@ function AdminBotKnowledgeDashboard() {
     if (file) handleFile(file);
   };
 
-  const handleDelete = async (sourceFilename: string) => {
-    if (!window.confirm(`წაიშალოს "${sourceFilename}"?`)) return;
-    setError(null);
-    try {
-      await deleteKnowledgeSource(sourceFilename);
-      setSources((prev) => prev.filter((s) => s.sourceFilename !== sourceFilename));
-    } catch {
-      setError('წაშლა ვერ მოხერხდა.');
-    }
-  };
-
   return (
     <>
-      <div className="max-w-4xl">
+      <div className="max-w-6xl">
         <div className="mb-8">
           <h1 className="text-2xl font-semibold text-gray-900">AI ასისტენტის ცოდნის ბაზა</h1>
           <p className="text-sm text-gray-500 mt-1">
-            ატვირთეთ დოკუმენტები (PDF, DOCX, Markdown) — ავტომატურად გარდაიქმნება სუფთა Markdown-ად და გამოიყენება CDC-ის
-            მთავარი AI ასისტენტის (მთავარ გვერდზე) პასუხებში.
+            ატვირთეთ დოკუმენტები (PDF, DOCX, Markdown) — ავტომატურად გარდაიქმნება სუფთა Markdown-ად, დაიყოფა ძიებად ნაწილებად და გამოიყენება CDC-ის
+            მთავარი AI ასისტენტის და აიას პასუხებში, მხოლოდ თუ დოკუმენტი გამოქვეყნებულია და PUBLIC-ია.
           </p>
         </div>
 
-        {/* Topics Aia found no material for: the to-do list for the upload form just below. */}
-        <KnowledgeGapsPanel />
+        {/* Topics Aia found no material for: the to-do list for the upload form just below; "find with the agent" drafts them into the library. */}
+        <KnowledgeGapsPanel onCurated={() => setRefreshKey((key) => key + 1)} />
 
         <div
           onDragOver={(e) => {
@@ -110,11 +86,30 @@ function AdminBotKnowledgeDashboard() {
           }}
           onDragLeave={() => setDragActive(false)}
           onDrop={handleDrop}
-          className={`rounded-2xl border-2 border-dashed p-10 text-center transition-colors mb-4 ${
+          className={`rounded-2xl border-2 border-dashed p-8 text-center transition-colors mb-4 ${
             dragActive ? 'border-indigo-500 bg-indigo-50' : 'border-gray-300 bg-white'
           }`}
         >
           <UploadCloud className={`w-10 h-10 mx-auto mb-3 ${dragActive ? 'text-indigo-500' : 'text-gray-400'}`} />
+          <div className="mb-4 flex flex-wrap items-center justify-center gap-3 text-xs text-gray-600">
+            <label className="inline-flex items-center gap-1.5">
+              საქაღალდე
+              <select value={uploadFolderId ?? ''} onChange={(e) => setUploadFolderId(e.target.value || null)} aria-label="საქაღალდე ატვირთვისთვის" data-testid="upload-folder" className="rounded-md border border-gray-300 px-2 py-1 text-xs focus:border-indigo-500 focus:outline-none">
+                <option value="">ზოგადი / დაუხარისხებელი</option>
+                {orderFolders(uploadFolders).map(({ folder, depth }) => (
+                  <option key={folder.id} value={folder.id}>{`${'— '.repeat(depth)}${folder.nameKa}`}</option>
+                ))}
+              </select>
+            </label>
+            <label className="inline-flex items-center gap-1.5">
+              ხილვადობა
+              <select value={uploadVisibility} onChange={(e) => setUploadVisibility(e.target.value as KnowledgeVisibility | '')} aria-label="ხილვადობა ატვირთვისას" data-testid="upload-visibility" className="rounded-md border border-gray-300 px-2 py-1 text-xs focus:border-indigo-500 focus:outline-none">
+                <option value="">ავტომატური (ახალი — PUBLIC, არსებული ინარჩუნებს)</option>
+                <option value="PUBLIC">PUBLIC · საჯარო</option>
+                <option value="INTERNAL">INTERNAL · მხოლოდ ადმინისთვის</option>
+              </select>
+            </label>
+          </div>
           <p className="text-sm text-gray-600 mb-3">
             ჩააგდეთ ფაილი აქ, ან
             <label className="text-indigo-600 font-medium cursor-pointer hover:text-indigo-800 ml-1">
@@ -139,62 +134,7 @@ function AdminBotKnowledgeDashboard() {
           <div className="mb-6 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{uploadError}</div>
         )}
 
-        <div className="bg-white border border-gray-200 rounded-xl p-6">
-          <h2 className="font-semibold text-sm text-gray-900 mb-4">აქტიური დოკუმენტები ({sources.length})</h2>
-          {error && <div className="mb-4 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>}
-          {loading ? (
-            <p className="text-sm text-gray-400">იტვირთება…</p>
-          ) : sources.length === 0 ? (
-            <p className="text-xs text-gray-400">ჯერ არცერთი დოკუმენტი არ არის ატვირთული.</p>
-          ) : (
-            <div className="space-y-2">
-              {sources.map((source) => (
-                <div
-                  key={source.sourceFilename}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-gray-200 p-4"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <FileText className="w-5 h-5 text-indigo-500 shrink-0" />
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-gray-900 truncate">{source.sourceFilename}</p>
-                      <p className="text-xs text-gray-400">
-                        {source.totalChunks} ნაწილი · {formatBytes(source.totalChars)} · განახლდა{' '}
-                        {new Date(source.updatedAt).toLocaleDateString(adminLocale())}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <label
-                      title="ხელახლა სინქრონიზაცია — ატვირთეთ იგივე ფაილის ახალი ვერსია"
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-600 hover:text-indigo-800 cursor-pointer"
-                    >
-                      <RefreshCw className="w-3.5 h-3.5" />
-                      რესინქრონიზაცია
-                      <input
-                        type="file"
-                        accept=".pdf,.docx,.md,.txt"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (file) handleFile(file);
-                          e.target.value = '';
-                        }}
-                        className="hidden"
-                        disabled={uploading}
-                      />
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(source.sourceFilename)}
-                      className="text-red-500 hover:text-red-600 bg-transparent border-none cursor-pointer p-1"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        <KnowledgeLibrary refreshKey={refreshKey} onFolderChange={setUploadFolderId} />
       </div>
     </>
   );

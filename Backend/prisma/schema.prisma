@@ -4834,17 +4834,111 @@ model KnowledgeDocument {
 // Markdown (services/documentParserService.ts) before being split into
 // chunks here. Grouped by sourceFilename so the admin UI can list/delete/
 // re-sync a whole uploaded document at once instead of per-chunk.
+//
+// Knowledge-base library fields (services/knowledgeBase, services/knowledgeCurator): every row of one
+// sourceFilename carries the SAME folder / status / visibility / source fields (a "document" is its rows).
+// The public GET /api/admin/knowledge and everything Aia reads only see status PUBLISHED + visibility PUBLIC;
+// a document the curator agent creates is ALWAYS DRAFT until an admin publishes it. The retrieval units
+// (small chunks + embeddings) live in cdc_knowledge_chunks.
 model CdcKnowledgeDocument {
-  id             String   @id @default(uuid())
-  sourceFilename String
-  chunkIndex     Int
-  totalChunks    Int
-  content        String
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  id                  String                @id @default(uuid())
+  sourceFilename      String
+  chunkIndex          Int
+  totalChunks         Int
+  content             String
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+  folderId            String?
+  folder              KnowledgeFolder?      @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  status              KnowledgeDocStatus    @default(PUBLISHED)
+  visibility          KnowledgeVisibility   @default(PUBLIC)
+  resourceType        KnowledgeResourceType @default(MANUAL_UPLOAD)
+  // Display title (curator documents); uploads show their file name.
+  title               String?
+  // The Aia tool key (config of aiaDemo/canvas TOOL_LINKS) this document is the verified install page of.
+  toolKey             String?
+  sourceUrl           String?
+  officialInstallUrl  String?
+  sourceDomain        String?
+  // Last time sourceUrl / officialInstallUrl answered 200 over HTTPS on an allow-listed host.
+  verifiedAt          DateTime?
+  // Last time the links were checked at all (broken = checked after the last success).
+  freshnessCheckedAt  DateTime?
+  createdBy           KnowledgeCreator      @default(ADMIN)
+  sourceGapId         String?
+  sourceGap           AiaKnowledgeGap?      @relation(fields: [sourceGapId], references: [id], onDelete: SetNull)
+  chunks              CdcKnowledgeChunk[]
 
   @@index([sourceFilename])
+  @@index([status, visibility])
+  @@index([folderId])
+  @@index([sourceGapId])
   @@map("cdc_knowledge_documents")
+}
+
+// Retrieval units of the knowledge base (hybrid search + grounded Aia answers): a document row split into
+// ~1000-character chunks, each with its Azure OpenAI embedding (Float[], as in MentorSourceChunk - the project
+// has no pgvector; an empty array = not embedded yet, keyword search still finds it).
+model CdcKnowledgeChunk {
+  id             String               @id @default(uuid())
+  documentId     String
+  document       CdcKnowledgeDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  chunkIndex     Int
+  content        String
+  embedding      Float[]
+  // The embedding deployment that produced the vector (so a model change can be re-embedded).
+  embeddingModel String?
+  tokenCount     Int
+  createdAt      DateTime             @default(now())
+
+  @@unique([documentId, chunkIndex])
+  @@index([documentId])
+  @@map("cdc_knowledge_chunks")
+}
+
+// Folders of the knowledge base (admin -> bot knowledge). Six standard categories are seeded by the migration.
+model KnowledgeFolder {
+  id          String                 @id @default(uuid())
+  slug        String                 @unique
+  nameKa      String
+  nameEn      String
+  parentId    String?
+  parent      KnowledgeFolder?       @relation("KnowledgeFolderTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children    KnowledgeFolder[]      @relation("KnowledgeFolderTree")
+  description String?
+  sortOrder   Int                    @default(0)
+  createdAt   DateTime               @default(now())
+  updatedAt   DateTime               @updatedAt
+  documents   CdcKnowledgeDocument[]
+
+  @@index([parentId])
+  @@map("knowledge_folders")
+}
+
+enum KnowledgeDocStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+// PUBLIC = open introductory material that may be shown to any visitor (the homepage assistant embeds it);
+// INTERNAL = never leaves the admin panel (paid or closed material, for the future).
+enum KnowledgeVisibility {
+  PUBLIC
+  INTERNAL
+}
+
+enum KnowledgeResourceType {
+  OFFICIAL_INSTALL
+  OFFICIAL_DOCS
+  TUTORIAL
+  AI_TOOL
+  MANUAL_UPLOAD
+}
+
+enum KnowledgeCreator {
+  ADMIN
+  CURATOR_AGENT
 }
 
 // Deliberately separate from the platform's own User-to-User `Message`
@@ -7563,6 +7657,8 @@ model AiaKnowledgeGap {
   note            String?
   createdAt       DateTime           @default(now())
   updatedAt       DateTime           @updatedAt
+  // Documents the curator agent drafted for this topic (cdc_knowledge_documents.sourceGapId).
+  documents       CdcKnowledgeDocument[]
 
   @@index([status, lastSeenAt])
   @@map("aia_knowledge_gaps")

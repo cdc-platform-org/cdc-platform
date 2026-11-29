@@ -28,7 +28,8 @@
  */
 import { z } from 'zod';
 import { callTextModel } from '../ai/aiAgentService';
-import { applyKnowledgeGate } from '../aiaKnowledge';
+import { applyKnowledgeGate, retrieveGrounding } from '../aiaKnowledge';
+import { getKnowledgeIndex, officialInstallUrlFor } from '../knowledgeBase';
 import { LanguageTeacherError } from '../languageTeacher/exerciseSchemas';
 import { meteredLlm } from '../languageTeacher/meteredLlm';
 import { Canvas, PublicCanvas, canvasSchema, emptyCanvas, toPublicCanvas } from './canvas';
@@ -134,7 +135,7 @@ function checkTurn(parsed: unknown): Checked<{ say: string; guestLine: string | 
 
 const publicTurn = (say: string, canvas: Canvas, language: string, extra: Partial<TurnResult> = {}): TurnResult => ({
   say,
-  canvas: toPublicCanvas(canvas),
+  canvas: toPublicCanvas(canvas, officialInstallUrlFor),
   guestLine: null,
   language,
   scripted: false,
@@ -156,6 +157,9 @@ export async function runTurn(userId: string, input: TurnInput): Promise<TurnRes
   const georgian = language === 'ka';
 
   // Georgian only: fixed, reviewed copy, no model call, no cost.
+  // The install links on a saved canvas come from the knowledge index; make sure it is loaded (the who/free turns never search), or an
+  // expired cache would silently swap the verified page for the built-in fallback link.
+  if (scene === 'who' || scene === 'free') await getKnowledgeIndex().catch(() => null);
   if (georgian && scene === 'who') return publicTurn(WHO_SCRIPT, input.canvas ?? emptyCanvas(), language, { scripted: true });
   if (georgian && scene === 'free') return publicTurn(FREE_SCRIPT, input.canvas ?? emptyCanvas(), language, { scripted: true });
 
@@ -168,8 +172,13 @@ export async function runTurn(userId: string, input: TurnInput): Promise<TurnRes
   const history = design ? [] : input.history;
   const canvas = design ? null : input.canvas;
 
+  // Real excerpts of the knowledge base for the goal (hybrid search: any of the nine languages can find Georgian or English
+  // material). Null when nothing relevant is found - the prompt is then exactly what it was without a knowledge base.
+  // "Who is Aia" / "free dialogue" never change the course, so they need no excerpts.
+  const knowledge = scene === 'who' || scene === 'free' ? null : await retrieveGrounding([canvas?.profile?.goal ?? '', fixedGuestLine ?? (design ? DESIGN_GUEST_MESSAGE : message)].filter(Boolean));
+
   try {
-    const reply = await askMetered(userId, (correction) => architectPrompt({ history, message, canvas, language, scene: brief, correction }), checkTurn, 2600);
+    const reply = await askMetered(userId, (correction) => architectPrompt({ history, message, canvas, language, scene: brief, correction, knowledge }), checkTurn, 2600);
     // `guestLine` is only meaningful when a stage button asked for it.
     const guestLine = fixedGuestLine ?? (design ? reply.guestLine : null);
     // "Who is Aia" and "free dialogue" never change the course on stage, whatever the model returns for it.
@@ -201,5 +210,6 @@ export async function askModule(userId: string, input: ModuleQuestion): Promise<
     const problem = wordingProblem(result.data.answer);
     return problem ? { ok: false, problem } : { ok: true, value: result.data };
   };
-  return askMetered(userId, (correction) => `${moduleAskPrompt(input)}${correction ? `\n\nYour previous answer was rejected: ${correction}. Fix exactly that.` : ''}`, check, 500);
+  const knowledge = await retrieveGrounding([input.moduleTitle, input.goal ?? '', input.question].filter(Boolean));
+  return askMetered(userId, (correction) => `${moduleAskPrompt({ ...input, knowledge })}${correction ? `\n\nYour previous answer was rejected: ${correction}. Fix exactly that.` : ''}`, check, 500);
 }
