@@ -47,6 +47,7 @@ import {
   Search,
   CalendarDays,
   Workflow,
+  Nfc,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import AdminCopilotPanel from './AdminCopilotPanel';
@@ -155,6 +156,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: '/admin/users', labelKey: 'users', icon: Users, section: 'people' },
   { href: '/admin/trainers', labelKey: 'trainers', icon: UserCog, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'people' },
   { href: '/admin/access-grants', labelKey: 'accessGrants', icon: KeyRound, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'people' },
+  { href: '/admin/nfc-cards', labelKey: 'nfcCards', icon: Nfc, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'people' },
 
   // Finance — SUPER_ADMIN only
   { href: '/admin/finance', labelKey: 'finance', icon: CreditCard, tiers: ['SUPER_ADMIN'], section: 'financial' },
