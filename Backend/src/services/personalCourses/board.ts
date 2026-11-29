@@ -6,11 +6,11 @@
  * Whether a course can be learned right now is DERIVED here from the learner's plan (plan.ts) - nothing is stored, so a pass that
  * ends only makes courses read-only syllabi until access returns.
  */
-import { PersonalCourse } from '@prisma/client';
+import { Prisma, PersonalCourse } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import type { Screening } from '../../schemas/personalCourseSchemas';
 import { PersonalPlan, PersonalTier, resolvePersonalPlan, upgradeOffers } from './plan';
-import { Counts, LockReason, adviseSlot, daysUntil, lockReasonOf, nextStepOf } from './priority';
+import { Counts, LockReason, adviseSlot, allowedPriorities, daysUntil, lockReasonOf, nextStepOf } from './priority';
 import { LIMITS, PersonalCourseError } from './types';
 
 export const toDateOnly = (s: string | null | undefined): Date | null => (s ? new Date(`${s}T00:00:00.000Z`) : null);
@@ -40,16 +40,19 @@ export interface CourseCard {
   lastActivityAt: string;
 }
 
+// The global client or the one of a running transaction (the course lists are re-counted under the learner's lock).
+type Db = Pick<Prisma.TransactionClient, 'personalCourse'>;
+
 /** Open (ACTIVE status) courses per priority; `excludeId` leaves out the course that is being changed. */
-export async function countsOf(userId: string, excludeId?: string): Promise<Counts> {
-  const rows = await prisma.personalCourse.groupBy({ by: ['priority'], where: { userId, status: 'ACTIVE', ...(excludeId ? { id: { not: excludeId } } : {}) }, _count: { _all: true } });
+export async function countsOf(userId: string, excludeId?: string, db: Db = prisma): Promise<Counts> {
+  const rows = await db.personalCourse.groupBy({ by: ['priority'], where: { userId, status: 'ACTIVE', ...(excludeId ? { id: { not: excludeId } } : {}) }, _count: { _all: true } });
   const of = (p: string) => rows.find((r) => r.priority === p)?._count._all ?? 0;
   const counts = { focus: of('FOCUS_NOW'), active: of('ACTIVE'), backlog: of('BACKLOG') };
   return { ...counts, open: counts.focus + counts.active + counts.backlog };
 }
 
-export async function currentFocus(userId: string, excludeId?: string): Promise<{ id: string; title: string } | null> {
-  return prisma.personalCourse.findFirst({ where: { userId, status: 'ACTIVE', priority: 'FOCUS_NOW', ...(excludeId ? { id: { not: excludeId } } : {}) }, select: { id: true, title: true } });
+export async function currentFocus(userId: string, excludeId?: string, db: Db = prisma): Promise<{ id: string; title: string } | null> {
+  return db.personalCourse.findFirst({ where: { userId, status: 'ACTIVE', priority: 'FOCUS_NOW', ...(excludeId ? { id: { not: excludeId } } : {}) }, select: { id: true, title: true } });
 }
 
 /** The caller's own course; anything else is a 404. */
@@ -137,7 +140,7 @@ export async function getBoard(userId: string, now = new Date()) {
     suggestion,
     counts,
     limits: { activeParallel: LIMITS.activeParallel, backlog: plan.tier === 'MONTHLY' ? LIMITS.backlogMonthly : LIMITS.backlogSingle, totalOpen: LIMITS.totalOpen },
-    canCreate: plan.tier !== 'NONE' && counts.focus + counts.active + counts.backlog < LIMITS.totalOpen,
+    canCreate: allowedPriorities(plan.tier, { ...counts, open: counts.focus + counts.active + counts.backlog }).length > 0,
   };
 }
 

@@ -24,9 +24,21 @@
     "contact": "Kontakt"
   },
   "priority": {
-    "FOCUS_NOW": { "label": "Jetzt im Fokus", "badge": "🔥 Jetzt im Fokus", "hint": "Der eine Kurs, an dem du jetzt arbeitest. Aia schlägt dir jeden Tag den nächsten Schritt vor." },
-    "ACTIVE": { "label": "Parallel", "badge": "⚡ Parallel", "hint": "Ein zweiter Kurs für deine freie Zeit." },
-    "BACKLOG": { "label": "Gespeicherte Ideen", "badge": "📌 Gespeicherte Idee", "hint": "Ein gespeicherter Lehrplan. Aia bietet ihn an, sobald dein Fokuskurs abgeschlossen ist." }
+    "FOCUS_NOW": {
+      "label": "Jetzt im Fokus",
+      "badge": "🔥 Jetzt im Fokus",
+      "hint": "Der eine Kurs, an dem du jetzt arbeitest. Aia schlägt dir jeden Tag den nächsten Schritt vor."
+    },
+    "ACTIVE": {
+      "label": "Parallel",
+      "badge": "⚡ Parallel",
+      "hint": "Ein zweiter Kurs für deine freie Zeit."
+    },
+    "BACKLOG": {
+      "label": "Gespeicherte Ideen",
+      "badge": "📌 Gespeicherte Idee",
+      "hint": "Ein gespeicherter Lehrplan. Aia bietet ihn an, sobald dein Fokuskurs abgeschlossen ist."
+    }
   },
   "empty": {
     "FOCUS_NOW": "Noch nichts im Fokus. Füge ein Ziel hinzu oder starte eine gespeicherte Idee.",
@@ -136,12 +148,13 @@
     "BACKLOG_FULL": "Die Liste gespeicherter Ideen ist voll. Archiviere zuerst eine.",
     "ACTIVE_FULL": "Die Liste paralleler Kurse ist voll.",
     "NEEDS_MONTHLY": "Mehrere Kurse parallel zu lernen erfordert den 30-Tage-Pass.",
-    "PRIORITY_NOT_ALLOWED": "Diese Priorität ist in deinem Tarif nicht verfügbar.",
     "DAILY_LIMIT": "Das heutige Limit ist erreicht. Mach morgen weiter.",
     "NOT_IN_PLAN": "Diese Funktion ist nicht Teil deines Tarifs.",
     "MONTHLY_AI_BUDGET": "Das monatliche KI-Budget deines Kontos ist aufgebraucht. Es erneuert sich zu Beginn des nächsten Monats.",
     "CHAT_FULL": "Das Gespräch dieser Lektion ist voll. Mach in der nächsten Lektion weiter.",
     "LOCKED": "Dieser Kurs ist derzeit nicht zum Lernen geöffnet.",
+    "COURSE_CLOSED": "Dieser Kurs kann nicht mehr geändert werden.",
+    "AI_UNAVAILABLE": "Der KI-Dienst konnte gerade nicht antworten. Bitte versuche es erneut.",
     "generic": "Etwas ist schiefgelaufen. Bitte versuche es erneut."
   },
   "overview": {

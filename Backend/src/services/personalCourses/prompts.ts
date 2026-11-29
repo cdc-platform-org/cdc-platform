@@ -10,9 +10,13 @@
 import { KnowledgePassage } from './knowledge';
 import { LANGUAGE_NAMES } from './types';
 
-/** Wraps untrusted text as a data block; angle-bracket tags inside it are removed so it cannot close the block early. */
+// Look-alikes of < and >: the text stays readable (code in a document, "a < b"), but nothing inside can form a tag.
+const LEFT_ANGLE = String.fromCharCode(0x2039);
+const RIGHT_ANGLE = String.fromCharCode(0x203a);
+
+/** Wraps untrusted text as a data block; EVERY angle bracket inside it is replaced, so no spelling of a closing tag can end the block early. */
 export function fence(tag: string, text: string): string {
-  const safe = text.replace(/<\/?[a-zA-Z_][^>]{0,40}>/g, ' ').replace(/\u0000/g, '');
+  const safe = text.replace(/[<>]/g, (c) => (c === '<' ? LEFT_ANGLE : RIGHT_ANGLE)).replace(/\u0000/g, '');
   return `<${tag}>\n${safe}\n</${tag}>`;
 }
 
@@ -49,7 +53,8 @@ export function outlinePrompt(brief: CourseBrief, passages: KnowledgePassage[], 
     '',
     fence('learner_goal', brief.goal),
     fence('learner_experience', `${EXPERIENCE[brief.experienceLevel] ?? EXPERIENCE.BASIC}${brief.experienceNote ? `. ${brief.experienceNote}` : ''}`),
-    brief.daysLeft !== null ? `Time available: ${brief.daysLeft} day(s) until the learner's deadline${brief.deadlineNote ? ` (${brief.deadlineNote.replace(/[<>]/g, '')})` : ''}.` : 'No deadline: the learner studies at a calm pace.',
+    brief.daysLeft !== null ? `Time available: ${brief.daysLeft} day(s) until the learner's deadline.` : 'No deadline: the learner studies at a calm pace.',
+    brief.deadlineNote ? fence('deadline_reason', brief.deadlineNote) : '',
     '',
     'Knowledge-base material to build on (prefer it over your own knowledge; do not copy long passages):',
     sourcesBlock(passages),

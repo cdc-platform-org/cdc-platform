@@ -24,9 +24,21 @@
     "contact": "Bize ulaş"
   },
   "priority": {
-    "FOCUS_NOW": { "label": "Şimdi odakta", "badge": "🔥 Şimdi odakta", "hint": "Şu anda üzerinde çalıştığın tek kurs. Aia her gün bir sonraki adımını önerir." },
-    "ACTIVE": { "label": "Paralel", "badge": "⚡ Paralel", "hint": "Boş zamanın için ikinci bir kurs." },
-    "BACKLOG": { "label": "Kayıtlı fikirler", "badge": "📌 Kayıtlı fikir", "hint": "Kayıtlı bir müfredat. Odaktaki kursun bitince Aia bunu önerir." }
+    "FOCUS_NOW": {
+      "label": "Şimdi odakta",
+      "badge": "🔥 Şimdi odakta",
+      "hint": "Şu anda üzerinde çalıştığın tek kurs. Aia her gün bir sonraki adımını önerir."
+    },
+    "ACTIVE": {
+      "label": "Paralel",
+      "badge": "⚡ Paralel",
+      "hint": "Boş zamanın için ikinci bir kurs."
+    },
+    "BACKLOG": {
+      "label": "Kayıtlı fikirler",
+      "badge": "📌 Kayıtlı fikir",
+      "hint": "Kayıtlı bir müfredat. Odaktaki kursun bitince Aia bunu önerir."
+    }
   },
   "empty": {
     "FOCUS_NOW": "Odakta henüz bir şey yok. Bir hedef ekle ya da kayıtlı bir fikri başlat.",
@@ -136,12 +148,13 @@
     "BACKLOG_FULL": "Kayıtlı fikir listesi dolu. Önce birini arşivle.",
     "ACTIVE_FULL": "Paralel kurs listesi dolu.",
     "NEEDS_MONTHLY": "Birden fazla kursu aynı anda öğrenmek için 30 günlük geçiş gerekir.",
-    "PRIORITY_NOT_ALLOWED": "Bu öncelik planında kullanılamıyor.",
     "DAILY_LIMIT": "Bugünkü sınıra ulaşıldı. Yarın devam et.",
     "NOT_IN_PLAN": "Bu özellik planına dahil değil.",
     "MONTHLY_AI_BUDGET": "Hesabının aylık yapay zekâ bütçesi doldu. Gelecek ayın başında yenilenir.",
     "CHAT_FULL": "Bu dersin sohbeti dolu. Sonraki derste devam et.",
     "LOCKED": "Bu kurs şu anda öğrenmeye açık değil.",
+    "COURSE_CLOSED": "Bu kurs artık değişikliğe açık değil.",
+    "AI_UNAVAILABLE": "Yapay zekâ servisi şu anda yanıt veremedi. Lütfen tekrar dene.",
     "generic": "Bir şeyler ters gitti. Lütfen tekrar dene."
   },
   "overview": {

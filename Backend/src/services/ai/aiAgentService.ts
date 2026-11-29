@@ -312,8 +312,11 @@ async function runGeminiFallbackSequence(
         };
         let raw: string;
         if (options.onUsage) {
-          const full = await callAzureChatCompletionFull(azureRequest);
-          if (full.usage) options.onUsage(full.usage);
+          // The client reports every billed response itself (also an empty, rejected one that it retries), so those reports are used;
+          // only a client that reported nothing falls back to the usage of its result (never both: no double count).
+          let reported = false;
+          const full = await callAzureChatCompletionFull({ ...azureRequest, onUsage: (u) => { reported = true; options.onUsage?.(u); } });
+          if (!reported && full.usage) options.onUsage(full.usage);
           raw = full.content;
         } else {
           raw = await callAzureChatCompletion(azureRequest);

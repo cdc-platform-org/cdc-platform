@@ -24,9 +24,21 @@
     "contact": "Contáctanos"
   },
   "priority": {
-    "FOCUS_NOW": { "label": "En foco ahora", "badge": "🔥 En foco ahora", "hint": "El único curso en el que trabajas ahora. Aia te propone su siguiente paso cada día." },
-    "ACTIVE": { "label": "En paralelo", "badge": "⚡ En paralelo", "hint": "Un segundo curso para tu tiempo libre." },
-    "BACKLOG": { "label": "Ideas guardadas", "badge": "📌 Idea guardada", "hint": "Un temario guardado. Aia lo ofrece cuando termines tu curso en foco." }
+    "FOCUS_NOW": {
+      "label": "En foco ahora",
+      "badge": "🔥 En foco ahora",
+      "hint": "El único curso en el que trabajas ahora. Aia te propone su siguiente paso cada día."
+    },
+    "ACTIVE": {
+      "label": "En paralelo",
+      "badge": "⚡ En paralelo",
+      "hint": "Un segundo curso para tu tiempo libre."
+    },
+    "BACKLOG": {
+      "label": "Ideas guardadas",
+      "badge": "📌 Idea guardada",
+      "hint": "Un temario guardado. Aia lo ofrece cuando termines tu curso en foco."
+    }
   },
   "empty": {
     "FOCUS_NOW": "Aún no hay nada en foco. Añade un objetivo o inicia una idea guardada.",
@@ -136,12 +148,13 @@
     "BACKLOG_FULL": "La lista de ideas guardadas está llena. Archiva una primero.",
     "ACTIVE_FULL": "La lista de cursos en paralelo está llena.",
     "NEEDS_MONTHLY": "Aprender varios cursos en paralelo requiere el pase de 30 días.",
-    "PRIORITY_NOT_ALLOWED": "Esta prioridad no está disponible en tu plan.",
     "DAILY_LIMIT": "Se alcanzó el límite de hoy. Sigue mañana.",
     "NOT_IN_PLAN": "Esta función no forma parte de tu plan.",
     "MONTHLY_AI_BUDGET": "El presupuesto mensual de IA de tu cuenta se agotó. Se renueva al inicio del próximo mes.",
     "CHAT_FULL": "La conversación de esta lección está llena. Continúa en la siguiente lección.",
     "LOCKED": "Este curso no está abierto para aprender ahora mismo.",
+    "COURSE_CLOSED": "Este curso ya no admite cambios.",
+    "AI_UNAVAILABLE": "El servicio de IA no pudo responder ahora. Inténtalo de nuevo.",
     "generic": "Algo salió mal. Inténtalo de nuevo."
   },
   "overview": {

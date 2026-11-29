@@ -54,7 +54,32 @@ async function meterCall(meter: MentorMeter | undefined, tier: ModelTier, model:
 
 const promptTextOf = (messages: AzureChatMessage[]): string => messages.map((m) => String(m.content)).join('\n');
 
-async function callMini(messages: AzureChatMessage[], opts: { json: boolean; maxTokens: number; temperature: number }): Promise<ModelAnswer> {
+/**
+ * Runs one model call and books what it cost in the token ledger. The call reports its token counts through `onUsage` ONCE PER PROVIDER
+ * RESPONSE that reached us - also a response that was then rejected (empty text, text that is not valid JSON) and retried on another
+ * region / attempt: every one of those was billed. They are added up, and booked even when the call finally throws, otherwise a call that
+ * keeps failing would cost money and show nowhere (and its daily unit would be refunded). Without any report the usage of the answer
+ * (or an estimate from the text length) is booked, as before.
+ */
+async function billedCall(meter: MentorMeter | undefined, tier: ModelTier, model: string, promptText: string, run: (onUsage: (u: TokenUsage) => void) => Promise<ModelAnswer>): Promise<ModelAnswer> {
+  const total: TokenUsage = { promptTokens: 0, completionTokens: 0 };
+  let reported = false;
+  const onUsage = (u: TokenUsage) => {
+    reported = true;
+    total.promptTokens += u.promptTokens;
+    total.completionTokens += u.completionTokens;
+  };
+  try {
+    const answer = await run(onUsage);
+    await meterCall(meter, tier, model, promptText, { content: answer.content, usage: reported ? total : answer.usage });
+    return answer;
+  } catch (err) {
+    if (reported) await meterCall(meter, tier, model, promptText, { content: '', usage: total });
+    throw err;
+  }
+}
+
+async function callMini(messages: AzureChatMessage[], opts: { json: boolean; maxTokens: number; temperature: number }, onUsage?: (u: TokenUsage) => void): Promise<ModelAnswer> {
   const client = getMiniClient();
   if (!client) throw new Error('Mini model not configured.');
   const res = await client.chat.completions.create({
@@ -64,21 +89,21 @@ async function callMini(messages: AzureChatMessage[], opts: { json: boolean; max
     max_tokens: opts.maxTokens,
     ...(opts.json ? { response_format: { type: 'json_object' as const } } : {}),
   });
+  const usage = res.usage ? { promptTokens: res.usage.prompt_tokens ?? 0, completionTokens: res.usage.completion_tokens ?? 0 } : undefined;
+  if (usage) onUsage?.(usage); // before the empty check: an empty response is billed too
   const content = res.choices[0]?.message?.content ?? '';
   if (!content) throw new Error('Empty response from mini model.');
-  return { content, usage: res.usage ? { promptTokens: res.usage.prompt_tokens ?? 0, completionTokens: res.usage.completion_tokens ?? 0 } : undefined };
+  return { content, usage };
 }
 
 // Conversational turn for the tutor chat (plain text / Markdown).
 export async function chatWithMini(messages: AzureChatMessage[], maxTokens = 900, meter?: MentorMeter): Promise<string> {
   try {
-    const answer = await callMini(messages, { json: false, maxTokens, temperature: 0.6 });
-    await meterCall(meter, 'mini', MINI_DEPLOYMENT, promptTextOf(messages), answer);
+    const answer = await billedCall(meter, 'mini', MINI_DEPLOYMENT, promptTextOf(messages), (onUsage) => callMini(messages, { json: false, maxTokens, temperature: 0.6 }, onUsage));
     return answer.content;
   } catch (err) {
     console.warn('[courseMentor/models] mini chat failed, using main model:', (err as Error).message);
-    const answer = await callAzureChatCompletionFull({ messages, temperature: 0.6, maxOutputTokens: maxTokens });
-    await meterCall(meter, 'main', 'main', promptTextOf(messages), answer);
+    const answer = await billedCall(meter, 'main', 'main', promptTextOf(messages), (onUsage) => callAzureChatCompletionFull({ messages, temperature: 0.6, maxOutputTokens: maxTokens, onUsage }));
     return answer.content;
   }
 }
@@ -86,8 +111,7 @@ export async function chatWithMini(messages: AzureChatMessage[], maxTokens = 900
 // Escalated tutor turn on the main model (gpt-4o). Callers trim the context
 // first (fewer history turns / excerpts) since this is ~15x the mini price.
 export async function chatWithMain(messages: AzureChatMessage[], maxTokens = 900, meter?: MentorMeter): Promise<string> {
-  const answer = await callAzureChatCompletionFull({ messages, temperature: 0.5, maxOutputTokens: maxTokens });
-  await meterCall(meter, 'main', 'main', promptTextOf(messages), answer);
+  const answer = await billedCall(meter, 'main', 'main', promptTextOf(messages), (onUsage) => callAzureChatCompletionFull({ messages, temperature: 0.5, maxOutputTokens: maxTokens, onUsage }));
   return answer.content;
 }
 
@@ -117,22 +141,17 @@ export async function jsonWithModel<T>(
   maxTokens = 3000,
   meter?: MentorMeter
 ): Promise<T> {
+  // callTextModel retries a response that is not valid JSON (up to 3 Azure attempts, then Gemini); billedCall adds all of them up.
+  const callMain = async (): Promise<string> =>
+    (await billedCall(meter, 'main', 'main', prompt, async (onUsage) => ({ content: await callTextModel(prompt, 0.3, undefined, { maxOutputTokens: maxTokens, timeoutMs: 120_000, onUsage }) }))).content;
+
   let lastErr: unknown;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       let raw: string;
-      // callTextModel reports the provider's token counts through onUsage (once per response that reached us).
-      const callMain = async (): Promise<string> => {
-        let usage: TokenUsage | undefined;
-        const content = await callTextModel(prompt, 0.3, undefined, { maxOutputTokens: maxTokens, timeoutMs: 120_000, onUsage: (u) => { usage = u; } });
-        await meterCall(meter, 'main', 'main', prompt, { content, usage });
-        return content;
-      };
       if (tier === 'mini') {
         try {
-          const answer = await callMini([{ role: 'user', content: prompt }], { json: true, maxTokens, temperature: 0.4 });
-          await meterCall(meter, 'mini', MINI_DEPLOYMENT, prompt, answer);
-          raw = answer.content;
+          raw = (await billedCall(meter, 'mini', MINI_DEPLOYMENT, prompt, (onUsage) => callMini([{ role: 'user', content: prompt }], { json: true, maxTokens, temperature: 0.4 }, onUsage))).content;
         } catch (err) {
           console.warn('[courseMentor/models] mini json failed, using main model:', (err as Error).message);
           raw = await callMain();

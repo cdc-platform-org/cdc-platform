@@ -15,7 +15,7 @@ import { errorHandler } from '../../middleware/errorHandler';
 import { MENTOR_MONTHLY_AI_CAP_MICRO_USD } from '../../config/aiCostBudget';
 import { callTextModel } from '../../services/ai/aiAgentService';
 import { chatWithMain, chatWithMini } from '../../services/courseMentorAgent/mentorModels';
-import { clearPassageCache } from '../../services/personalCourses/knowledge';
+import { clearKnowledgeIndex } from '../../services/knowledgeBase';
 import { utcDay } from '../../services/courseMentorAgent/usageLimits';
 
 jest.mock('../../services/ai/aiAgentService', () => ({ ...jest.requireActual('../../services/ai/aiAgentService'), callTextModel: jest.fn() }));
@@ -61,7 +61,7 @@ beforeEach(async () => {
   textModel.mockReset();
   miniChat.mockReset();
   mainChat.mockReset();
-  clearPassageCache();
+  clearKnowledgeIndex();
   textModel.mockImplementation(modelStub());
   miniChat.mockResolvedValue('mentor reply');
 });
@@ -296,9 +296,11 @@ describe('priorities on the trial / 7-day pass: one course is learned, further i
     expect(busy.res.status).toBe(409);
     expect(busy.body).toMatchObject({ code: 'FOCUS_OCCUPIED', currentFocus: { title: 'Figma for beginners' } });
     expect(busy.body.offers.options).toEqual(['FINISH_CURRENT', 'SWAP_FOCUS', 'UPGRADE_MONTHLY']);
+    const callsBefore = textModel.mock.calls.length;
     const parallel = await build(me, { goal: `Python ${MARK}`, priority: 'ACTIVE' });
-    expect(parallel.res.status).toBe(409);
-    expect(parallel.body.code).toBe('PRIORITY_NOT_ALLOWED');
+    expect(parallel.res.status).toBe(402);
+    expect(parallel.body).toMatchObject({ code: 'NEEDS_MONTHLY', offers: { monthlyGel: 199 } });
+    expect(textModel.mock.calls.length).toBe(callsBefore); // refused before any AI call
     const preview = await build(me, { goal: `Python ${MARK}`, priority: 'BACKLOG' });
     expect(preview.res.status).toBe(201);
     expect(preview.body.data.course).toMatchObject({ priority: 'BACKLOG', canLearn: false, lockReason: 'BACKLOG', lessonCount: 4 });
@@ -342,7 +344,7 @@ describe('priorities on the trial / 7-day pass: one course is learned, further i
     expect(await prisma.personalCourseLesson.count({ where: { courseId: first.courseId, contentAt: { not: null } } })).toBe(1); // content kept
   });
 
-  it('the previews are bounded on a single plan (3) and the sixth+ course is refused', async () => {
+  it('the previews are bounded on a single plan (3): the next idea is refused BEFORE any AI call', async () => {
     const me = await trial();
     await prisma.mentorUsageDay.upsert({ where: { studentId_day: { studentId: me.id, day: utcDay() } }, create: { studentId: me.id, day: utcDay() }, update: {} });
     await build(me);
@@ -350,9 +352,16 @@ describe('priorities on the trial / 7-day pass: one course is learned, further i
       // the trial allows 4 AI calls a day: 1 + 3 previews
       expect((await build(me, { goal: `Idea ${i} ${MARK}`, priority: 'BACKLOG' })).res.status).toBe(201);
     }
+    const callsBefore = textModel.mock.calls.length;
     const full = await build(me, { goal: `Idea 4 ${MARK}`, priority: 'BACKLOG' });
     expect(full.res.status).toBe(409);
-    expect(full.body.code).toBe('PRIORITY_NOT_ALLOWED');
+    expect(full.body.code).toBe('BACKLOG_FULL');
+    expect(textModel.mock.calls.length).toBe(callsBefore);
+    // Nothing is offered that cannot happen: with the focus slot busy and the idea list full there is no room even for a swap.
+    const advice = (await json(await call(me, 'POST', '/advice', screening({ urgency: 'NOW' })))).data;
+    expect(advice.advice.allowed).toEqual([]);
+    expect(advice.canCreate).toBe(false);
+    expect((await board(me)).canCreate).toBe(false);
   });
 
   it('the trial\'s DAILY AI limit (4 calls) is enforced across syllabus + lessons, and the refused call spends nothing', async () => {
@@ -611,6 +620,119 @@ describe('personal mentor inside a lesson', () => {
     expect(last.length).toBeLessThan(12); // bounded, however long the chat is
     // the summarizing calls are in the mentor token ledger like every other call
     expect(miniChat.mock.calls.every((c) => (c[2] as any)?.userId === me.id && (c[2] as any)?.kind === 'CHAT')).toBe(true);
+  });
+});
+
+describe('hardening after the independent review', () => {
+  it('moving a course obeys the same rules as building one: parallel needs the monthly pass, the lists are bounded, parking is always allowed', async () => {
+    const trialist = await trial();
+    await builtCourse(trialist);
+    const idea = await builtCourse(trialist, { goal: `Python ${MARK}`, priority: 'BACKLOG' });
+    const refused = await call(trialist, 'PATCH', `/${idea.courseId}/priority`, { priority: 'ACTIVE' });
+    expect(refused.status).toBe(402);
+    expect((await json(refused)).code).toBe('NEEDS_MONTHLY');
+
+    const me = await monthly();
+    const ids: string[] = [];
+    for (let i = 0; i < 5; i++) ids.push((await builtCourse(me, { goal: `Course ${i} ${MARK}`, priority: i === 0 ? 'FOCUS_NOW' : 'BACKLOG' })).courseId);
+    for (const id of ids.slice(1, 5)) expect((await call(me, 'PATCH', `/${id}/priority`, { priority: 'ACTIVE' })).status).toBe(200); // 4 parallel
+    const fifth = await builtCourse(me, { goal: `Extra ${MARK}`, priority: 'BACKLOG' });
+    const full = await call(me, 'PATCH', `/${fifth.courseId}/priority`, { priority: 'ACTIVE' });
+    expect(full.status).toBe(409);
+    expect((await json(full)).code).toBe('ACTIVE_FULL');
+
+    // No plan any more: nothing can be promoted, but a course can still be parked.
+    await prisma.learningPass.updateMany({ where: { userId: me.id }, data: { endsAt: new Date(Date.now() - 1000) } });
+    expect((await call(me, 'PATCH', `/${fifth.courseId}/priority`, { priority: 'FOCUS_NOW', swap: true })).status).toBe(402);
+    expect((await call(me, 'PATCH', `/${ids[1]}/priority`, { priority: 'BACKLOG' })).status).toBe(200);
+  });
+
+  it('two builds at once cannot push a list past its cap: the loser is refused (the cap is checked again under the lock, after the AI call)', async () => {
+    const me = await monthly();
+    await builtCourse(me); // focus
+    for (let i = 0; i < 3; i++) await builtCourse(me, { goal: `Parallel ${i} ${MARK}`, priority: 'ACTIVE' }); // 3 of 4 parallel
+    textModel.mockReset();
+    let started = 0;
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    textModel.mockImplementation((async (_p: string, _t?: number, _x?: unknown, o?: { onUsage?: (u: { promptTokens: number; completionTokens: number }) => void }) => {
+      o?.onUsage?.({ promptTokens: 10, completionTokens: 10 });
+      if (++started === 2) release();
+      await gate; // both requests passed their cap check before either one stores
+      return JSON.stringify(outlineJson());
+    }) as typeof callTextModel);
+    const [a, b] = await Promise.all([build(me, { goal: `Race A ${MARK}`, priority: 'ACTIVE' }), build(me, { goal: `Race B ${MARK}`, priority: 'ACTIVE' })]);
+    expect([a.res.status, b.res.status].sort()).toEqual([201, 409]);
+    expect([a.body.code, b.body.code]).toContain('ACTIVE_FULL');
+    expect(await prisma.personalCourse.count({ where: { userId: me.id, priority: 'ACTIVE', status: 'ACTIVE' } })).toBe(4);
+  });
+
+  it('the last two lessons marked done at the same instant still finish the course', async () => {
+    const me = await monthly();
+    const { courseId, lessonIds } = await builtCourse(me);
+    for (const id of lessonIds) await call(me, 'POST', `/lessons/${id}/open`, {});
+    await call(me, 'PATCH', `/lessons/${lessonIds[0]}/complete`, { completed: true });
+    await call(me, 'PATCH', `/lessons/${lessonIds[1]}/complete`, { completed: true });
+    const both = await Promise.all([call(me, 'PATCH', `/lessons/${lessonIds[2]}/complete`, { completed: true }), call(me, 'PATCH', `/lessons/${lessonIds[3]}/complete`, { completed: true })]);
+    expect(both.map((r) => r.status)).toEqual([200, 200]);
+    expect(await prisma.personalCourse.findUniqueOrThrow({ where: { id: courseId } })).toMatchObject({ status: 'COMPLETED', progressPercent: 100 });
+  });
+
+  it('the best self-check score never goes down, also when two attempts arrive together', async () => {
+    const me = await monthly();
+    const { lessonIds } = await builtCourse(me);
+    await call(me, 'POST', `/lessons/${lessonIds[0]}/open`, {});
+    await Promise.all([call(me, 'POST', `/lessons/${lessonIds[0]}/quiz`, { answers: [1, 0] }), call(me, 'POST', `/lessons/${lessonIds[0]}/quiz`, { answers: [0, 1] })]);
+    const row = await prisma.personalCourseLesson.findUniqueOrThrow({ where: { id: lessonIds[0] } });
+    expect(row).toMatchObject({ quizScore: 100, quizAttempts: 2 });
+  });
+
+  it('a failed model that WAS billed keeps costing: every response is in the ledger and the daily unit is not given back', async () => {
+    const me = await trial();
+    textModel.mockReset();
+    // Two provider responses per call reach us (both billed) and the answer is still unusable.
+    textModel.mockImplementation((async (_p: string, _t?: number, _x?: unknown, o?: { onUsage?: (u: { promptTokens: number; completionTokens: number }) => void }) => {
+      o?.onUsage?.({ promptTokens: 100, completionTokens: 50 });
+      o?.onUsage?.({ promptTokens: 100, completionTokens: 50 });
+      throw new Error('unusable answer');
+    }) as typeof callTextModel);
+    const { res } = await build(me);
+    expect(res.status).toBe(500);
+    const rows = await prisma.mentorAiUsage.findMany({ where: { userId: me.id } });
+    expect(rows.reduce((n, r) => n + r.promptTokens, 0)).toBe(2 * 2 * 100); // 2 attempts x 2 billed responses
+    expect(rows.reduce((n, r) => n + r.completionTokens, 0)).toBe(2 * 2 * 50);
+    expect((await prisma.mentorUsageDay.findUniqueOrThrow({ where: { studentId_day: { studentId: me.id, day: utcDay() } } })).aiCalls).toBe(1);
+    expect(await prisma.personalCourse.count({ where: { userId: me.id } })).toBe(0);
+  });
+
+  it('provider error text never reaches the browser (generic 502 AI_UNAVAILABLE)', async () => {
+    const me = await trial();
+    textModel.mockReset();
+    textModel.mockRejectedValue(Object.assign(new Error('Azure content policy: raw provider text'), { status: 400 }));
+    const { res, body } = await build(me);
+    expect(res.status).toBe(502);
+    expect(body).toEqual({ message: 'The AI service could not answer right now. Please try again.', code: 'AI_UNAVAILABLE' });
+  });
+
+  it('a failed stronger-model turn falls back to the cheap model and gives the escalation unit back', async () => {
+    const me = await monthly();
+    const { lessonIds } = await builtCourse(me);
+    await call(me, 'POST', `/lessons/${lessonIds[0]}/open`, {});
+    mainChat.mockRejectedValue(new Error('gpt-4o throttled'));
+    miniChat.mockResolvedValue('A calm answer from the cheap model.');
+    const res = await call(me, 'POST', `/lessons/${lessonIds[0]}/mentor`, { message: 'ვერ გავიგე, არ მესმის' });
+    expect(res.status).toBe(200);
+    expect((await json(res)).data).toMatchObject({ reply: 'A calm answer from the cheap model.', escalated: false });
+    const day = await prisma.mentorUsageDay.findUniqueOrThrow({ where: { studentId_day: { studentId: me.id, day: utcDay() } } });
+    expect(day.escalations).toBe(0);
+    expect(day.messages).toBe(1);
+  });
+
+  it('a deadline that is not a real calendar day is refused instead of silently moving to the next month', async () => {
+    const me = await trial();
+    const year = new Date().getUTCFullYear() + 1;
+    expect((await call(me, 'POST', '/advice', screening({ deadlineAt: `${year}-02-30` }))).status).toBe(400);
+    expect((await call(me, 'POST', '/advice', screening({ deadlineAt: `${year}-02-28` }))).status).toBe(200);
   });
 });
 

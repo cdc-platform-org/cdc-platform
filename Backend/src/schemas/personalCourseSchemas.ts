@@ -11,7 +11,11 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const dateOnly = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD')
-  .refine((s) => !Number.isNaN(Date.parse(`${s}T00:00:00.000Z`)), 'Not a real date')
+  // Round trip: V8 rolls 2027-02-30 over to 2027-03-02, which is not what the learner typed.
+  .refine((s) => {
+    const d = new Date(`${s}T00:00:00.000Z`);
+    return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+  }, 'Not a real date')
   .refine((s) => {
     // From today (UTC) up to two years ahead: a deadline in the past or far away helps nobody and skews the pace advice.
     const t = Date.parse(`${s}T00:00:00.000Z`);

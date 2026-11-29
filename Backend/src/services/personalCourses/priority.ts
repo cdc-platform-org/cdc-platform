@@ -1,6 +1,6 @@
 /**
  * Personal courses - Aia's priority advice and the daily "next step". Pure functions: no database, no model.
- * Exports: Urgency, ReasonCode, Counts, Advice, adviseSlot, daysUntil, lockReasonOf, LockReason, nextStepOf, lessonBudget.
+ * Exports: Urgency, ReasonCode, Counts, Advice, allowedPriorities, adviseSlot, daysUntil, lockReasonOf, LockReason, nextStepOf, lessonBudget.
  *
  * Aia RECOMMENDS a priority from what the learner said (how urgent, the deadline) and from the slots they already
  * use; deterministic code decides what is ALLOWED. The learner may pick any allowed priority (and change it later).
@@ -55,20 +55,24 @@ export function lessonBudget(days: number | null): number {
   return 12;
 }
 
-function allowedFor(tier: PersonalTier, counts: Counts): Priority[] {
+/**
+ * What the learner may choose right now. FOCUS_NOW needs a free slot OR room for the course that would have to leave it (a swap that
+ * cannot happen is not offered); a plan without room for anything offers nothing.
+ */
+export function allowedPriorities(tier: PersonalTier, counts: Counts): Priority[] {
   if (tier === 'NONE' || counts.open >= LIMITS.totalOpen) return [];
-  const allowed: Priority[] = [];
-  // A free slot is taken as it is; a busy one is taken by swapping (the current focus course keeps all its progress).
-  allowed.push('FOCUS_NOW');
-  if (tier === 'MONTHLY' && counts.active < LIMITS.activeParallel) allowed.push('ACTIVE');
   const backlogCap = tier === 'MONTHLY' ? LIMITS.backlogMonthly : LIMITS.backlogSingle;
+  const demotionRoom = tier === 'MONTHLY' ? counts.active < LIMITS.activeParallel || counts.backlog < backlogCap : counts.backlog < backlogCap;
+  const allowed: Priority[] = [];
+  if (counts.focus === 0 || demotionRoom) allowed.push('FOCUS_NOW');
+  if (tier === 'MONTHLY' && counts.active < LIMITS.activeParallel) allowed.push('ACTIVE');
   if (counts.backlog < backlogCap) allowed.push('BACKLOG');
   return allowed;
 }
 
 export function adviseSlot(input: { plan: PersonalPlan; counts: Counts; urgency: Urgency; deadline: Date | null; now?: Date }): Advice {
   const { plan, counts, urgency } = input;
-  const allowed = allowedFor(plan.tier, counts);
+  const allowed = allowedPriorities(plan.tier, counts);
   const hasFocus = counts.focus > 0;
   if (plan.tier === 'NONE') return { recommended: 'BACKLOG', reason: 'NO_PLAN', allowed, swapNeeded: false };
 

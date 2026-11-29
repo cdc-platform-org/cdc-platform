@@ -1,12 +1,14 @@
 /**
  * Personal courses - writing: build a course from the screening, change its priority, archive it.
- * Exports: createCourse, setPriority, archiveCourse.
+ * Exports: createCourse, setPriority, archiveCourse, lockCourseList.
  *
- * Order of work in createCourse: check the plan and the chosen priority (deterministic) -> ONE metered AI call writes the syllabus
- * from the knowledge base (generation.ts) -> only then ONE transaction stores the course, its modules and lessons. A failed or
- * rate-limited AI call therefore leaves nothing behind. The partial unique index "one FOCUS_NOW per user" is the last line of
- * defence: two clicks at the same instant cannot both take the focus slot (the loser is saved as BACKLOG and told so).
- * "Swap" never deletes anything: the course that loses the focus slot keeps its progress and moves to ACTIVE (monthly pass) or BACKLOG.
+ * Order of work in createCourse: check the plan and the chosen priority (deterministic, nothing is paid for a refusal) -> ONE metered
+ * AI call writes the syllabus from the knowledge base (generation.ts) -> only then ONE transaction stores the course, its modules and
+ * lessons. A failed or rate-limited AI call therefore leaves nothing behind.
+ * Every change of a learner's course list (build, move) runs under lockCourseList() and RE-COUNTS the lists inside the transaction
+ * (placement.ts): the syllabus takes ~30 s to write, so the counts seen before the AI call can be stale by the time it is stored, and
+ * two tabs must not push the lists past their caps. The partial unique index "one FOCUS_NOW per user" stays the last line of defence.
+ * "Swap" never deletes anything: the course that loses the focus slot keeps its progress and moves to ACTIVE or BACKLOG.
  */
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
@@ -15,39 +17,43 @@ import { countsOf, currentFocus, getCourseDetail, ownedCourse, toDateOnly } from
 import { buildOutline } from './generation';
 import { recordGoalGap } from './knowledge';
 import { PersonalPlan, resolvePersonalPlan, upgradeOffers } from './plan';
-import { Counts, adviseSlot, daysUntil } from './priority';
-import { LIMITS, Outline, PersonalCourseError, Priority } from './types';
+import { placeCourse, planRequired } from './placement';
+import { adviseSlot, daysUntil } from './priority';
+import { Outline, PersonalCourseError, Priority } from './types';
 
-/** Where the course that gives up the focus slot goes: next to the focus course with a monthly pass, otherwise into the backlog. */
-function demotionTarget(plan: PersonalPlan, counts: Counts): Priority {
-  if (plan.tier === 'MONTHLY' && counts.active < LIMITS.activeParallel) return 'ACTIVE';
-  const cap = plan.tier === 'MONTHLY' ? LIMITS.backlogMonthly : LIMITS.backlogSingle;
-  if (counts.backlog < cap) return 'BACKLOG';
-  throw new PersonalCourseError(409, 'The list of saved ideas is full; archive one first.', 'BACKLOG_FULL', { offers: upgradeOffers() });
+type Tx = Prisma.TransactionClient;
+const TX_OPTIONS = { timeout: 15_000 } as const;
+
+/** One learner's course list changes one request at a time (a transaction-scoped advisory lock, released at commit / rollback). */
+export async function lockCourseList(tx: Tx, userId: string): Promise<void> {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`personal_courses:${userId}`}))`;
 }
 
-const planRequired = () => new PersonalCourseError(402, 'Start the free trial or choose a pass to build and learn a course.', 'PLAN_REQUIRED', { offers: upgradeOffers() });
-
 const isUniqueViolation = (err: unknown): boolean => err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002';
+const focusOccupied = async (userId: string, excludeId?: string) =>
+  new PersonalCourseError(409, 'Another course holds the focus slot.', 'FOCUS_OCCUPIED', { currentFocus: await currentFocus(userId, excludeId), offers: upgradeOffers() });
 
 interface StoreArgs {
   userId: string;
   input: CreateCourseInput;
+  plan: PersonalPlan;
   outline: Outline;
   sources: string[];
   grounded: boolean;
-  priority: Priority;
-  demoteFocusTo: Priority | null;
   recommended: Priority;
   reason: string;
   deadline: Date | null;
 }
 
-async function storeCourse(a: StoreArgs): Promise<string> {
+async function storeCourse(a: StoreArgs): Promise<{ id: string; priority: Priority }> {
   return prisma.$transaction(async (tx) => {
+    await lockCourseList(tx, a.userId);
+    // Fresh counts under the lock: a build that lost the focus slot to a parallel request is kept as an idea (if that list has room).
+    const counts = await countsOf(a.userId, undefined, tx);
+    const placed = placeCourse({ plan: a.plan, counts, target: a.input.priority, swap: a.input.swap, focusBusy: 'SAVE_AS_IDEA', creating: true, currentFocus: null });
     // Free the focus slot first (partial unique index), then place the new course in it.
-    if (a.priority === 'FOCUS_NOW' && a.demoteFocusTo) {
-      await tx.personalCourse.updateMany({ where: { userId: a.userId, status: 'ACTIVE', priority: 'FOCUS_NOW' }, data: { priority: a.demoteFocusTo } });
+    if (placed.demoteFocusTo) {
+      await tx.personalCourse.updateMany({ where: { userId: a.userId, status: 'ACTIVE', priority: 'FOCUS_NOW' }, data: { priority: placed.demoteFocusTo } });
     }
     const course = await tx.personalCourse.create({
       data: {
@@ -59,7 +65,7 @@ async function storeCourse(a: StoreArgs): Promise<string> {
         deadlineAt: a.deadline,
         deadlineNote: a.input.deadlineNote || null,
         language: a.input.language,
-        priority: a.priority,
+        priority: placed.priority,
         recommendedPriority: a.recommended,
         priorityReason: a.reason,
         summary: a.outline.summary || null,
@@ -74,8 +80,8 @@ async function storeCourse(a: StoreArgs): Promise<string> {
         data: m.lessons.map((l) => ({ courseId: course.id, moduleId: mod.id, orderIndex: order++, title: l.title, objective: l.objective, minutes: l.minutes })),
       });
     }
-    return course.id;
-  });
+    return { id: course.id, priority: placed.priority };
+  }, TX_OPTIONS);
 }
 
 export async function createCourse(userId: string, input: CreateCourseInput, now = new Date()) {
@@ -84,15 +90,9 @@ export async function createCourse(userId: string, input: CreateCourseInput, now
 
   const deadline = toDateOnly(input.deadlineAt);
   const counts = await countsOf(userId);
+  // Fail fast: a refusal (no room, focus slot taken, parallel needs the monthly pass) costs nothing. The same rule runs again under the lock below.
+  placeCourse({ plan, counts, target: input.priority, swap: input.swap, focusBusy: 'ASK', creating: true, currentFocus: counts.focus > 0 ? await currentFocus(userId) : null });
   const advice = adviseSlot({ plan, counts, urgency: input.urgency, deadline, now });
-  if (advice.allowed.length === 0) throw new PersonalCourseError(409, 'You have reached the limit of open courses; archive one first.', 'COURSE_LIMIT');
-  if (!advice.allowed.includes(input.priority)) throw new PersonalCourseError(409, 'This priority is not available on your current plan.', 'PRIORITY_NOT_ALLOWED', { allowed: advice.allowed, offers: upgradeOffers() });
-
-  let demoteFocusTo: Priority | null = null;
-  if (input.priority === 'FOCUS_NOW' && counts.focus > 0) {
-    if (!input.swap) throw new PersonalCourseError(409, 'Another course holds the focus slot.', 'FOCUS_OCCUPIED', { currentFocus: await currentFocus(userId), offers: upgradeOffers() });
-    demoteFocusTo = demotionTarget(plan, counts);
-  }
 
   // The one AI call (checks the daily caps and the 35 GEL monthly budget first). Nothing is stored yet.
   const { outline, passages } = await buildOutline(userId, {
@@ -106,18 +106,14 @@ export async function createCourse(userId: string, input: CreateCourseInput, now
   // No material on the topic: the course is still built, and the topic goes to the admins' "resources to add" list.
   if (passages.length === 0) await recordGoalGap(input.goal, input.language, outline.modules.map((m) => m.title));
 
-  const base = { userId, input, outline, sources: [...new Set(passages.map((p) => p.source))].slice(0, 5), grounded: passages.length > 0, recommended: advice.recommended, reason: advice.reason, deadline };
-  let priority: Priority = input.priority;
-  let id: string;
+  let stored: { id: string; priority: Priority };
   try {
-    id = await storeCourse({ ...base, priority, demoteFocusTo });
+    stored = await storeCourse({ userId, input, plan, outline, sources: [...new Set(passages.map((p) => p.source))].slice(0, 5), grounded: passages.length > 0, recommended: advice.recommended, reason: advice.reason, deadline });
   } catch (err) {
-    if (!isUniqueViolation(err) || priority !== 'FOCUS_NOW') throw err;
-    // Another request took the focus slot while the syllabus was being written: keep the work, save it as an idea.
-    priority = 'BACKLOG';
-    id = await storeCourse({ ...base, priority, demoteFocusTo: null });
+    if (isUniqueViolation(err)) throw await focusOccupied(userId);
+    throw err;
   }
-  return { ...(await getCourseDetail(userId, id, now)), priorityAdjusted: priority !== input.priority };
+  return { ...(await getCourseDetail(userId, stored.id, now)), priorityAdjusted: stored.priority !== input.priority };
 }
 
 export async function setPriority(userId: string, courseId: string, target: Priority, swap: boolean, now = new Date()) {
@@ -126,29 +122,23 @@ export async function setPriority(userId: string, courseId: string, target: Prio
   if (course.priority === target) return getCourseDetail(userId, courseId, now);
 
   const plan = await resolvePersonalPlan(userId, now);
-  const counts = await countsOf(userId, courseId);
-  let demoteFocusTo: Priority | null = null;
-
-  if (target === 'BACKLOG') {
-    // Parking a course is always allowed (also without a plan); only the size of the list is bounded.
-    if (counts.backlog >= (plan.tier === 'MONTHLY' ? LIMITS.backlogMonthly : LIMITS.backlogSingle)) throw new PersonalCourseError(409, 'The list of saved ideas is full.', 'BACKLOG_FULL', { offers: upgradeOffers() });
-  } else if (plan.tier === 'NONE') {
-    throw planRequired();
-  } else if (target === 'ACTIVE') {
-    if (plan.tier !== 'MONTHLY') throw new PersonalCourseError(402, 'Learning several courses in parallel needs the monthly pass.', 'NEEDS_MONTHLY', { offers: upgradeOffers() });
-    if (counts.active >= LIMITS.activeParallel) throw new PersonalCourseError(409, 'The list of parallel courses is full.', 'ACTIVE_FULL');
-  } else if (counts.focus > 0) {
-    if (!swap) throw new PersonalCourseError(409, 'Another course holds the focus slot.', 'FOCUS_OCCUPIED', { currentFocus: await currentFocus(userId, courseId), offers: upgradeOffers() });
-    demoteFocusTo = demotionTarget(plan, counts);
-  }
-
   try {
     await prisma.$transaction(async (tx) => {
-      if (demoteFocusTo) await tx.personalCourse.updateMany({ where: { userId, status: 'ACTIVE', priority: 'FOCUS_NOW', id: { not: courseId } }, data: { priority: demoteFocusTo } });
-      await tx.personalCourse.update({ where: { id: courseId }, data: { priority: target, lastActivityAt: now } });
-    });
+      await lockCourseList(tx, userId);
+      // Re-read under the lock: another request may have archived, finished or moved this course meanwhile.
+      const fresh = await tx.personalCourse.findFirst({ where: { id: courseId, userId, status: 'ACTIVE' }, select: { priority: true } });
+      if (!fresh) throw new PersonalCourseError(409, 'Only an open course can change its priority.', 'COURSE_CLOSED');
+      if (fresh.priority === target) return;
+      const counts = await countsOf(userId, courseId, tx);
+      const focus = counts.focus > 0 ? await currentFocus(userId, courseId, tx) : null;
+      const placed = placeCourse({ plan, counts, target, swap, focusBusy: 'ASK', creating: false, currentFocus: focus });
+      if (placed.demoteFocusTo) {
+        await tx.personalCourse.updateMany({ where: { userId, status: 'ACTIVE', priority: 'FOCUS_NOW', id: { not: courseId } }, data: { priority: placed.demoteFocusTo } });
+      }
+      await tx.personalCourse.update({ where: { id: courseId }, data: { priority: placed.priority, lastActivityAt: now } });
+    }, TX_OPTIONS);
   } catch (err) {
-    if (isUniqueViolation(err)) throw new PersonalCourseError(409, 'Another course holds the focus slot.', 'FOCUS_OCCUPIED', { currentFocus: await currentFocus(userId, courseId), offers: upgradeOffers() });
+    if (isUniqueViolation(err)) throw await focusOccupied(userId, courseId);
     throw err;
   }
   return getCourseDetail(userId, courseId, now);
@@ -157,6 +147,9 @@ export async function setPriority(userId: string, courseId: string, target: Prio
 /** Soft delete: the course leaves every list and frees its slot, the rows stay (the learner's data is never destroyed here). */
 export async function archiveCourse(userId: string, courseId: string): Promise<{ archived: true }> {
   await ownedCourse(userId, courseId);
-  await prisma.personalCourse.update({ where: { id: courseId }, data: { status: 'ARCHIVED' } });
+  await prisma.$transaction(async (tx) => {
+    await lockCourseList(tx, userId);
+    await tx.personalCourse.update({ where: { id: courseId }, data: { status: 'ARCHIVED' } });
+  }, TX_OPTIONS);
   return { archived: true };
 }

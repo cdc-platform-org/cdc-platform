@@ -33,7 +33,7 @@ const buildLimit = limit(10, 'Too many new courses. Please wait a few minutes.')
 const openLimit = limit(40, 'Too many lessons opened. Please wait a few minutes.');
 const chatLimit = limit(60, 'Too many messages. Please wait a few minutes.');
 
-// Typed errors become their HTTP answer (the daily / monthly AI limits come as CourseMentorError 429); everything else goes to the error middleware.
+// Typed errors become their HTTP answer (the daily / monthly AI limits come as CourseMentorError 429); provider errors become a generic 502; everything else goes to the error middleware.
 const handle = (fn: (req: Request, res: Response) => Promise<void>) => async (req: Request, res: Response, next: NextFunction) => {
   try {
     await fn(req, res);
@@ -44,6 +44,13 @@ const handle = (fn: (req: Request, res: Response) => Promise<void>) => async (re
     }
     if (err instanceof CourseMentorError) {
       res.status(err.status).json({ message: err.message, code: err.code });
+      return;
+    }
+    // An error that carries an HTTP status and is none of ours comes from the AI provider (the SDK's own error, e.g. a content-filter
+    // refusal): its text names provider internals and must not reach the browser. Logged without the learner's text.
+    if (typeof (err as { status?: unknown })?.status === 'number') {
+      console.error('[personalCourses] AI provider error, status', (err as { status: number }).status);
+      res.status(502).json({ message: 'The AI service could not answer right now. Please try again.', code: 'AI_UNAVAILABLE' });
       return;
     }
     next(err);

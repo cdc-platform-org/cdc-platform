@@ -126,9 +126,10 @@ export async function submitQuiz(userId: string, lessonId: string, answers: numb
   if (answers.length !== key.length) throw new PersonalCourseError(400, 'Answer every question.', 'BAD_ANSWERS');
   const results = key.map((k, i) => ({ correct: answers[i] === k.correctIndex, correctIndex: k.correctIndex, explanation: k.explanation }));
   const score = Math.round((results.filter((r) => r.correct).length / key.length) * 100);
-  const best = Math.max(score, lesson.quizScore ?? 0);
-  await prisma.personalCourseLesson.update({ where: { id: lessonId }, data: { quizScore: best, quizAttempts: { increment: 1 } } });
-  return { score, bestScore: best, results };
+  // The best score only ever goes UP, decided by the database itself: two submits at once cannot overwrite a 100 with a 0.
+  await prisma.personalCourseLesson.updateMany({ where: { id: lessonId, OR: [{ quizScore: null }, { quizScore: { lt: score } }] }, data: { quizScore: score } });
+  const stored = await prisma.personalCourseLesson.update({ where: { id: lessonId }, data: { quizAttempts: { increment: 1 } }, select: { quizScore: true } });
+  return { score, bestScore: stored.quizScore ?? score, results };
 }
 
 /** Marks a lesson done / not done and recomputes the course progress; the last lesson finishes the course (frees the focus slot). */
@@ -139,7 +140,13 @@ export async function setLessonCompleted(userId: string, lessonId: string, compl
   const courseId = lesson.courseId;
 
   const result = await prisma.$transaction(async (tx) => {
-    if (completed !== (lesson.completedAt !== null)) {
+    // Lock the course row first: two lessons marked done at the same instant (two tabs) must each see the other's write when they
+    // count, otherwise both store "94 %" and the finished course stays open. The status is re-checked under the lock.
+    await tx.$queryRaw`SELECT "id" FROM "personal_courses" WHERE "id" = ${courseId} FOR UPDATE`;
+    const open = await tx.personalCourse.findFirst({ where: { id: courseId, status: 'ACTIVE' }, select: { id: true } });
+    if (!open) throw new PersonalCourseError(409, 'This course is no longer open.', 'COURSE_CLOSED');
+    const current = await tx.personalCourseLesson.findUniqueOrThrow({ where: { id: lessonId }, select: { completedAt: true } });
+    if (completed !== (current.completedAt !== null)) {
       await tx.personalCourseLesson.update({ where: { id: lessonId }, data: { completedAt: completed ? now : null } });
     }
     const [total, done] = await Promise.all([tx.personalCourseLesson.count({ where: { courseId } }), tx.personalCourseLesson.count({ where: { courseId, completedAt: { not: null } } })]);

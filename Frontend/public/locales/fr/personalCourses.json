@@ -24,9 +24,21 @@
     "contact": "Nous contacter"
   },
   "priority": {
-    "FOCUS_NOW": { "label": "En priorité maintenant", "badge": "🔥 En priorité maintenant", "hint": "Le seul cours sur lequel tu travailles maintenant. Aia te propose chaque jour son étape suivante." },
-    "ACTIVE": { "label": "En parallèle", "badge": "⚡ En parallèle", "hint": "Un deuxième cours pour ton temps libre." },
-    "BACKLOG": { "label": "Idées enregistrées", "badge": "📌 Idée enregistrée", "hint": "Un programme enregistré. Aia te le propose quand ton cours prioritaire est terminé." }
+    "FOCUS_NOW": {
+      "label": "En priorité maintenant",
+      "badge": "🔥 En priorité maintenant",
+      "hint": "Le seul cours sur lequel tu travailles maintenant. Aia te propose chaque jour son étape suivante."
+    },
+    "ACTIVE": {
+      "label": "En parallèle",
+      "badge": "⚡ En parallèle",
+      "hint": "Un deuxième cours pour ton temps libre."
+    },
+    "BACKLOG": {
+      "label": "Idées enregistrées",
+      "badge": "📌 Idée enregistrée",
+      "hint": "Un programme enregistré. Aia te le propose quand ton cours prioritaire est terminé."
+    }
   },
   "empty": {
     "FOCUS_NOW": "Rien en priorité pour l'instant. Ajoute un objectif ou démarre une idée enregistrée.",
@@ -136,12 +148,13 @@
     "BACKLOG_FULL": "La liste des idées enregistrées est pleine. Archives-en une d'abord.",
     "ACTIVE_FULL": "La liste des cours en parallèle est pleine.",
     "NEEDS_MONTHLY": "Apprendre plusieurs cours en parallèle nécessite le pass de 30 jours.",
-    "PRIORITY_NOT_ALLOWED": "Cette priorité n'est pas disponible avec ton offre.",
     "DAILY_LIMIT": "La limite d'aujourd'hui est atteinte. Continue demain.",
     "NOT_IN_PLAN": "Cette fonction ne fait pas partie de ton offre.",
     "MONTHLY_AI_BUDGET": "Le budget IA mensuel de ton compte est épuisé. Il se renouvelle au début du mois prochain.",
     "CHAT_FULL": "La conversation de cette leçon est pleine. Continue dans la leçon suivante.",
     "LOCKED": "Ce cours n'est pas ouvert à l'apprentissage pour le moment.",
+    "COURSE_CLOSED": "Ce cours n'est plus modifiable.",
+    "AI_UNAVAILABLE": "Le service d'IA n'a pas pu répondre pour le moment. Réessaie.",
     "generic": "Une erreur s'est produite. Réessaie."
   },
   "overview": {
