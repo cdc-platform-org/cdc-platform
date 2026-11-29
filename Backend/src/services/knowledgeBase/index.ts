@@ -1,0 +1,27 @@
+/**
+ * Knowledge base - public entry point of the library behind "admin -> bot knowledge".
+ *
+ * What it is: cdc_knowledge_documents (uploaded and curator-drafted documents) organised in folders, with a status
+ * (DRAFT / PUBLISHED / ARCHIVED) and a visibility (PUBLIC / INTERNAL), cut into chunks with Azure OpenAI embeddings and
+ * searched by keywords + vectors. ONLY PUBLISHED + PUBLIC documents reach students, the homepage assistant and Aia.
+ *   textTerms.ts       words, stems, topics (pure)
+ *   chunking.ts        document row -> retrieval chunks (pure)
+ *   knowledgeIndex.ts  the cached in-memory index of the public chunks + verified install links
+ *   hybridSearch.ts    keyword + vector ranking, folder filter, keyword-only fallback
+ *   embeddingIndex.ts  chunk rows and embeddings, reindex
+ *   folders.ts         the folder tree
+ *   documents.ts       list / create / edit / publish / delete a document
+ * Callers: routes/admin/adminKnowledge.ts + adminKnowledgeLibrary.ts, services/aiaKnowledge (coverage + grounding),
+ * services/knowledgeCurator (drafts).
+ */
+export { clearKnowledgeIndex, getKnowledgeIndex, officialInstallUrlFor, peekKnowledgeIndex } from './knowledgeIndex';
+export type { IndexEntry, KnowledgeIndex } from './knowledgeIndex';
+export { searchKnowledge, rankEntries, cosine, VECTOR_COVER_THRESHOLD } from './hybridSearch';
+export type { SearchHit, SearchOptions, SearchResult } from './hybridSearch';
+export { embedPendingChunks, indexDocument, rebuildChunks, reindexPublished, EMBED_BATCH_LIMIT } from './embeddingIndex';
+export { createFolder, listFolders, updateFolder, folderIdBySlug, DEFAULT_FOLDER_SLUG } from './folders';
+export type { FolderNode } from './folders';
+export { createDocumentRows, deleteDocument, listDocuments, updateDocument, linkStateOf, MAX_EDITABLE_CHARS } from './documents';
+export type { DocumentFilter, DocumentPatch, DocumentView, LinkState, NewDocument } from './documents';
+export { KnowledgeLibraryError } from './errors';
+export { splitIntoChunks } from './chunking';

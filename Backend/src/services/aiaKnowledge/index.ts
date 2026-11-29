@@ -13,6 +13,8 @@
  *   messages.ts       Aia's fixed sentence in the nine teaching languages
  * Callers: services/aiaDemo/aiaDemoService.ts (the gate), routes/admin/adminKnowledge.ts (the list, cache reset).
  */
+export { retrieveGrounding, GROUNDING_TOP_K } from './grounding';
+export type { Grounding, GroundingExcerpt } from './grounding';
 export { applyKnowledgeGate } from './knowledgeGate';
 export type { GateResult } from './knowledgeGate';
 export { requireKnowledge } from './switch';

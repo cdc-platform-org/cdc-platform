@@ -20,6 +20,7 @@
 import { Prisma, AiaModuleStatus, AiaPlanStatus, AiaDiagnosticMode, AiaPackage } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { Canvas, PublicCanvas, PublicModule, canvasSchema, computePlan, toPublicCanvas } from '../aiaDemo/canvas';
+import { getKnowledgeIndex, officialInstallUrlFor } from '../knowledgeBase';
 
 export class PlanError extends Error {
   constructor(message: string, readonly status: number, readonly code: string) {
@@ -78,7 +79,8 @@ async function viewOf(plan: PlanRow): Promise<PlanView> {
   const messages = await prisma.aiaChatMessage.findMany({ where: { planId: plan.id, moduleId: null }, orderBy: { createdAt: 'desc' }, take: RESTORED_LINES });
   // Whatever is stored is re-checked by the same schema the model's answer goes through; install URLs are derived, never stored.
   const checked = canvasSchema.safeParse(canvasOf(plan));
-  const publicCanvas = toPublicCanvas(checked.success ? checked.data : canvasOf(plan));
+  await getKnowledgeIndex().catch(() => null); // warm the cache so a verified official install page can replace the built-in link
+  const publicCanvas = toPublicCanvas(checked.success ? checked.data : canvasOf(plan), officialInstallUrlFor);
   return {
     plan: { id: plan.id, status: plan.status, teachingLanguage: plan.teachingLanguage, progressPercent: plan.progressPercent, pausedAt: plan.pausedAt, completedAt: plan.completedAt, createdAt: plan.createdAt, lastActivityAt: plan.lastActivityAt },
     canvas: { ...publicCanvas, modules: publicCanvas.modules.map((m, i) => ({ ...m, id: plan.modules[i].id, status: plan.modules[i].status, completedAt: plan.modules[i].completedAt })) },
