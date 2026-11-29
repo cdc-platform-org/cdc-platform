@@ -1,0 +1,10 @@
+{
+  "saveToContacts": "კონტაქტებში შენახვა",
+  "saveToContactsAlt": "Save to Contacts",
+  "whatsapp": "WhatsApp",
+  "showQr": "QR კოდის ჩვენება",
+  "qrTitle": "დაასკანერეთ ბარათის გასახსნელად",
+  "qrHint": "თუ ტელეფონზე NFC გამორთულია, დაასკანერეთ ეს კოდი კამერით.",
+  "close": "დახურვა",
+  "digitalCard": "ციფრული სავიზიტო ბარათი"
+}

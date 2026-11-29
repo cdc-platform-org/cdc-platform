@@ -13,8 +13,9 @@ import type { TrackBatch } from '../../schemas/analyticsSchemas';
 
 const BOT_UA = /bot|crawl|spider|slurp|facebookexternalhit|headless|lighthouse|pingdom|uptime|monitor|curl|wget|python-requests|axios|node-fetch|preview/i;
 const COURSE_PATH = /^\/courses\/([A-Za-z0-9-]{8,64})(?:\/|$)/;
-// Admin and API traffic is the owner's own browsing, not visitors.
-const IGNORED_PATH = /^\/(admin|api|_next)(\/|$)/;
+// Admin and API traffic is the owner's own browsing, not visitors. NFC business cards (/c/<secretToken>, with an optional
+// locale prefix) are never recorded: the URL itself is a secret and must not be stored in the analytics table.
+const IGNORED_PATH = /^\/(admin|api|_next)(\/|$)|^\/(?:[a-z]{2}\/)?c\//;
 
 const ANALYTICS_SECRET = process.env.ANALYTICS_SECRET || JWT_SECRET;
 

@@ -65,8 +65,14 @@ function schedule() {
   if (!timer) timer = setTimeout(flush, 1500);
 }
 
+// Paths that must never reach the analytics table: the admin panel, and the NFC business cards (/c/<secretToken>, optionally
+// with a locale prefix) whose URL is a secret.
+function isPrivatePath(path: string): boolean {
+  return path.startsWith('/admin') || /^\/(?:[a-z]{2}\/)?c\//.test(path);
+}
+
 export function trackPageView(path: string) {
-  if (path.startsWith('/admin')) return;
+  if (isPrivatePath(path)) return;
   queue.push({ type: 'page_view', path });
   schedule();
 }
@@ -74,7 +80,7 @@ export function trackPageView(path: string) {
 /** Delegated click handler: internal links and anything marked data-track="label". */
 export function handleClick(event: MouseEvent) {
   const el = (event.target as Element | null)?.closest?.('a[href], [data-track]') as HTMLElement | null;
-  if (!el || location.pathname.startsWith('/admin')) return;
+  if (!el || isPrivatePath(location.pathname)) return;
   const label = el.getAttribute('data-track');
   let target: string | undefined;
   if (label) {

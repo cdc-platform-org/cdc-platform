@@ -16,6 +16,20 @@ const nextConfig = {
     remotePatterns: [{ protocol: 'https', hostname: 'res.cloudinary.com' }],
   },
   distDir: process.env.NEXT_DIST_DIR || '.next',
+  // Public NFC business card /c/<secretToken> (pages/c/[secretToken].tsx) is unlisted: never indexed, and its secret URL
+  // is never sent along as a Referer when the visitor taps through to a website. (The page sets the same headers itself;
+  // this also covers a static 404 / error render.)
+  async headers() {
+    return [
+      {
+        source: '/c/:path*',
+        headers: [
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive, nosnippet' },
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+        ],
+      },
+    ];
+  },
   async rewrites() {
     const target = process.env.NEXT_LOCAL_API_PROXY_TARGET;
     if (!target || process.env.NODE_ENV === 'production') return [];

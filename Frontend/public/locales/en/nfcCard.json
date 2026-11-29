@@ -1,0 +1,10 @@
+{
+  "saveToContacts": "Save to Contacts",
+  "saveToContactsAlt": "კონტაქტებში შენახვა",
+  "whatsapp": "WhatsApp",
+  "showQr": "Show QR code",
+  "qrTitle": "Scan to open this card",
+  "qrHint": "For phones with NFC switched off: scan this code with the camera.",
+  "close": "Close",
+  "digitalCard": "Digital business card"
+}
