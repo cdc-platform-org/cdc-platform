@@ -58,6 +58,7 @@ module.exports = {
     'mentorship',
     'proctoredExam',
     'proposals',
+    'learningPass',
     'settings',
     'trainer',
   ],

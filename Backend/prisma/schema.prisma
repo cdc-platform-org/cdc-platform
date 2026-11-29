@@ -282,6 +282,9 @@ enum BogPaymentPurpose {
   // ColoringCreditPurchase.id). DIRECT model. Fulfillment adds the pack's
   // credits to ColoringAccount.balance — see services/coloringPages/.
   COLORING_CREDITS
+  // A learning pass (referenceId = "PAYG_7_DAY:<courseId>" or "MONTHLY_30_DAY"), DIRECT model. Fulfilment creates a
+  // LearningPass row keyed by this payment (services/payments/learningPassFulfillment.ts); a refund ends it.
+  LEARNING_PASS
 }
 
 // Whether a payment settles straight to its destination the moment it

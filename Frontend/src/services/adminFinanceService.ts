@@ -1,6 +1,7 @@
 import apiClient from './apiClient';
 
 export type PaymentPurpose =
+  | 'LEARNING_PASS'
   | 'AI_TOOL_SUBSCRIPTION'
   | 'COURSE'
   | 'MENTORSHIP'

@@ -164,6 +164,7 @@ function BankTransferSettingsForm() {
 
 const PURPOSE_LABEL: Record<CoursePaymentRow['purpose'], string> = {
   get AI_TOOL_SUBSCRIPTION() { return at("AI tool subscription"); },
+  get LEARNING_PASS() { return at("Learning pass"); },
   get COURSE() { return at("Course"); },
   get MENTORSHIP() { return at("Mentorship"); },
   get GIG_ESCROW_FUNDING() { return at("Gig Escrow"); },
@@ -286,7 +287,7 @@ function AdminFinanceDashboard() {
             </button>
           ))}
           <span className="w-px h-5 bg-gray-200 dark:bg-slate-700 mx-1" />
-          {(['', 'AI_TOOL_SUBSCRIPTION', 'COURSE', 'PRODUCT', 'CHILDRENS_BOOK', 'LIVE_TRAINING', 'ENGLISH_TUTOR_SUBSCRIPTION', 'GIFT_CARD', 'MENTORSHIP', 'HR_SUPPORT', 'GIG_ESCROW_FUNDING'] as const).map((p) => (
+          {(['', 'LEARNING_PASS', 'AI_TOOL_SUBSCRIPTION', 'COURSE', 'PRODUCT', 'CHILDRENS_BOOK', 'LIVE_TRAINING', 'ENGLISH_TUTOR_SUBSCRIPTION', 'GIFT_CARD', 'MENTORSHIP', 'HR_SUPPORT', 'GIG_ESCROW_FUNDING'] as const).map((p) => (
             <button
               key={p}
               type="button"
