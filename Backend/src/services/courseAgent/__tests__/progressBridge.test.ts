@@ -143,6 +143,16 @@ describe('the pass bar cannot be skipped', () => {
     expect(model).not.toHaveBeenCalled();
   });
 
+  it('every task is mandatory: an unanswered task counts as 0, so answering only the easy ones does not pass the lesson', async () => {
+    const { session, lesson } = await sessionWith(6, [100, 100, null]); // (100 + 100 + 0) / 3 = 67%
+    await expect(finishLessonSession(student.id, session.id)).rejects.toThrow(/at least 70%.*now 67%.*1 still open/);
+    expect(model).not.toHaveBeenCalled();
+    expect(await done(lesson.catalogLessonId)).toBe(0);
+    await prisma.mentorTask.updateMany({ where: { sessionId: session.id, score: null }, data: { answer: 'a', score: 90, gradedAt: new Date() } }); // the open task gets answered
+    expect((await finishLessonSession(student.id, session.id)).status).toBe('COMPLETED'); // (100 + 100 + 90) / 3 = 97%
+    expect(await done(lesson.catalogLessonId)).toBe(1);
+  });
+
   it('the catalog "lesson done" button cannot finish an AI-teacher lesson: only the AI teacher can', async () => {
     const lesson = await lessonAt(4);
     const tick = (completed: boolean) => fetch(`${base}/api/courses/lessons/${lesson.catalogLessonId}/progress`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: bearer(student) }, body: JSON.stringify({ completed }) });
