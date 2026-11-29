@@ -5,9 +5,9 @@
 // an upload can be seen working. Plain Georgian strings like the rest of that page; the data comes from
 // services/adminKnowledgeService.ts. The page itself only mounts this component.
 import { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, EyeOff, FileSearch, Loader2, RotateCcw } from 'lucide-react';
+import { CheckCircle2, EyeOff, FileSearch, Loader2, RotateCcw, Sparkles } from 'lucide-react';
 import { adminLocale } from '../../../i18n/admin';
-import { getKnowledgeGaps, updateKnowledgeGap, KnowledgeGap, KnowledgeGapList, KnowledgeGapStatus } from '../../../services/adminKnowledgeService';
+import { getKnowledgeGaps, runKnowledgeCurator, updateKnowledgeGap, CuratorRunResult, KnowledgeGap, KnowledgeGapList, KnowledgeGapStatus } from '../../../services/adminKnowledgeService';
 
 const TABS: Array<{ status: KnowledgeGapStatus; label: string; empty: string }> = [
   { status: 'OPEN', label: 'ღია', empty: 'ჯერ არცერთი თემა არ აკლია: აიამ ყველა მოთხოვნაზე ბაზაში მასალა იპოვა.' },
@@ -17,12 +17,43 @@ const TABS: Array<{ status: KnowledgeGapStatus; label: string; empty: string }> 
 
 const BUTTON = 'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors disabled:opacity-50';
 
-export default function KnowledgeGapsPanel() {
+interface Props {
+  /** Called after a curator run: the library below shows the new drafts. */
+  onCurated?: () => void;
+}
+
+// Why the curator could not (or did not) draft something, in words an admin can act on.
+const curatorError = (err: unknown): string => {
+  const data = (err as { response?: { status?: number; data?: { message?: string; code?: string } } })?.response;
+  if (data?.data?.code === 'AI_NOT_CONFIGURED') return 'კურატორს Azure OpenAI სჭირდება და ის ამ გარემოში არ არის კონფიგურირებული.';
+  if (data?.data?.code === 'DAILY_CAP') return 'კურატორის დღიური ლიმიტი ამოიწურა. სცადეთ ხვალ.';
+  if (data?.status === 429) return 'ძალიან ბევრი გაშვება. დაელოდეთ რამდენიმე წუთს.';
+  return `კურატორი ვერ გაეშვა${data?.data?.message ? ` (${data.data.message})` : ''}.`;
+};
+
+export default function KnowledgeGapsPanel({ onCurated }: Props = {}) {
   const [tab, setTab] = useState<KnowledgeGapStatus>('OPEN');
   const [data, setData] = useState<KnowledgeGapList | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  // The curator's answer for one topic (what it drafted, what it skipped and why).
+  const [curated, setCurated] = useState<{ gapId: string; result: CuratorRunResult } | null>(null);
+
+  const curate = async (gap: KnowledgeGap) => {
+    setBusyId(gap.id);
+    setError(null);
+    setCurated(null);
+    try {
+      const result = await runKnowledgeCurator({ gapId: gap.id });
+      setCurated({ gapId: gap.id, result });
+      onCurated?.();
+    } catch (err) {
+      setError(curatorError(err));
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   const load = useCallback(async (status: KnowledgeGapStatus, isCurrent: () => boolean = () => true) => {
     setLoading(true);
@@ -69,10 +100,11 @@ export default function KnowledgeGapsPanel() {
       </div>
       <p className="text-xs leading-relaxed text-gray-500">
         როცა აია ცოდნის ბაზაში თემაზე მასალას ვერ პოულობს, თემა აქ ჩნდება. ატვირთეთ შესაბამისი დოკუმენტები ქვემოთ და მონიშნეთ „დამატებულია“.
-        მასალაში თემის სახელი და მისი ინსტრუმენტები ისე ჩაწერეთ, როგორც მომხმარებელი ეძებს (ძიება სიტყვების მიხედვით მუშაობს და არ თარგმნის).
+        მასალაში თემის სახელი და მისი ინსტრუმენტები ისე ჩაწერეთ, როგორც მომხმარებელი ეძებს (ძიება სიტყვებითაც მუშაობს და, ვექტორული ინდექსის ჩართვისას, მნიშვნელობითაც — სხვა ენაზე დასმული კითხვაც პოულობს ქართულ ან ინგლისურ მასალას).
+        ღილაკი „მოძებნე აგენტით“ კურატორ აგენტს უშვებს: ის მხოლოდ ოფიციალურ, საჯარო წყაროებს კითხულობს, ყველა ბმულს რეალურად ამოწმებს და შედეგს <strong>დრაფტად</strong> ათავსებს ბიბლიოთეკაში — საჯაროდ მხოლოდ თქვენი დადასტურების შემდეგ გადადის.
       </p>
       <p data-testid="knowledge-gaps-public-note" className="mt-2 text-xs font-medium text-amber-700">
-        ყურადღება: ეს ბაზა საჯაროა, მას მთავარი გვერდის AI ასისტენტიც იყენებს. ფასიანი ან კონფიდენციალური მასალა აქ არ ატვირთოთ.
+        ყურადღება: PUBLIC მასალა საჯაროა — მას მთავარი გვერდის AI ასისტენტიც იყენებს. ფასიანი ან კონფიდენციალური მასალა PUBLIC სტატუსით არ ატვირთოთ.
       </p>
       {data && (
         <p
@@ -121,6 +153,10 @@ export default function KnowledgeGapsPanel() {
                   {busyId === gap.id && <Loader2 className="h-4 w-4 animate-spin text-gray-400" aria-hidden="true" />}
                   {gap.status === 'OPEN' ? (
                     <>
+                      <button type="button" disabled={busyId !== null} onClick={() => void curate(gap)} data-testid="gap-curate" className={`${BUTTON} border-violet-300 bg-violet-600 text-white hover:bg-violet-700`}>
+                        {busyId === gap.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />}
+                        მოძებნე აგენტით
+                      </button>
                       <button type="button" disabled={busyId === gap.id} onClick={() => void move(gap, 'ADDED')} data-testid="gap-added" className={`${BUTTON} border-green-200 text-green-700 hover:bg-green-50`}>
                         <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                         დამატებულია
@@ -139,6 +175,30 @@ export default function KnowledgeGapsPanel() {
                 </div>
               </div>
 
+              {curated?.gapId === gap.id && (
+                <div data-testid="gap-curator-result" className="mt-2 rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 text-xs text-violet-900">
+                  <p className="font-medium">
+                    {curated.result.created.length > 0
+                      ? `კურატორმა ${curated.result.created.length} დრაფტი შექმნა და „დრაფტი“ ხედში დაგელოდებათ დასადასტურებლად.`
+                      : 'კურატორმა ახალი დრაფტი ვერ შექმნა.'}{' '}
+                    <span className="font-normal text-violet-700">წაკითხულია {curated.result.pagesFetched} გვერდი (ლიმიტი {curated.result.maxPages}).</span>
+                  </p>
+                  {curated.result.created.length > 0 && (
+                    <ul className="mt-1 list-disc pl-4">
+                      {curated.result.created.map((item) => (
+                        <li key={item.sourceFilename}>{item.title}</li>
+                      ))}
+                    </ul>
+                  )}
+                  {[...curated.result.skipped, ...curated.result.failed].length > 0 && (
+                    <ul className="mt-1 list-disc pl-4 text-violet-700">
+                      {[...curated.result.skipped, ...curated.result.failed].slice(0, 8).map((item, i) => (
+                        <li key={`${item.source}-${i}`} className="break-words">{`${item.source}: ${item.reason}`}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
               {gap.coveredNow && (
                 <p data-testid="gap-covered" className="mt-2 rounded-lg bg-green-50 px-3 py-2 text-xs text-green-800">
                   ბაზაში ახლა უკვე არის ამ თემის {gap.passagesNow} მონაკვეთი: შეგიძლიათ მონიშნოთ „დამატებულია“.
