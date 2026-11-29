@@ -152,6 +152,14 @@ describe('access and validation', () => {
     expect((await json(await call(me, 'POST', '/advice', screening()))).data.advice).toMatchObject({ reason: 'NO_PLAN', allowed: [] });
   });
 
+  it('a pass bought a moment ago counts at once, even if its startsAt (database clock) is a little ahead of this server\'s clock', async () => {
+    const me = await person();
+    await prisma.learningPass.create({ data: { userId: me.id, kind: 'MONTHLY_30_DAY', startsAt: new Date(Date.now() + 5000), endsAt: new Date(Date.now() + 30 * DAY) } });
+    const { res } = await build(me);
+    expect(res.status).toBe(201);
+    expect((await board(me)).canCreate).toBe(true);
+  });
+
   it('someone else\'s course and lesson are a plain 404, a malformed id too; nothing of theirs can be changed', async () => {
     const owner = await monthly();
     const stranger = await monthly();
@@ -201,6 +209,30 @@ describe('building a course from the screening', () => {
     expect(promptsSent()[0]).toContain('<source_1>');
     expect(promptsSent()[0]).toContain('frames, components and prototypes');
     expect(await prisma.aiaKnowledgeGap.count({ where: { topic: { contains: MARK } } })).toBe(0);
+  });
+
+  it('only PUBLISHED + PUBLIC knowledge reaches the prompt: a draft, an archived and an internal document are never quoted', async () => {
+    const doc = (name: string, text: string, extra: Record<string, unknown> = {}) =>
+      prisma.cdcKnowledgeDocument.create({ data: { sourceFilename: `${MARK}-${name}`, chunkIndex: 0, totalChunks: 1, content: `Learn Figma ${MARK} ${text}`, ...extra } });
+    await doc('open.md', 'OPEN-PASSAGE frames and components.');
+    await doc('draft.md', 'DRAFT-PASSAGE not reviewed yet.', { status: 'DRAFT' });
+    await doc('archived.md', 'ARCHIVED-PASSAGE withdrawn.', { status: 'ARCHIVED' });
+    await doc('internal.md', 'INTERNAL-PASSAGE paid course material.', { visibility: 'INTERNAL' });
+    const me = await trial();
+    const { body } = await build(me);
+    expect(body.data.sources).toEqual([`${MARK}-open.md`]);
+    const prompt = promptsSent()[0];
+    expect(prompt).toContain('OPEN-PASSAGE');
+    for (const hidden of ['DRAFT-PASSAGE', 'ARCHIVED-PASSAGE', 'INTERNAL-PASSAGE']) expect(prompt).not.toContain(hidden);
+  });
+
+  it('with only hidden knowledge the course is built from general knowledge (grounded=false) and the topic is recorded as a gap', async () => {
+    await prisma.cdcKnowledgeDocument.create({ data: { sourceFilename: `${MARK}-hidden.md`, chunkIndex: 0, totalChunks: 1, content: `Learn Figma ${MARK} INTERNAL-ONLY text.`, visibility: 'INTERNAL' } });
+    const me = await trial();
+    const { body } = await build(me);
+    expect(body.data.course.grounded).toBe(false);
+    expect(promptsSent()[0]).not.toContain('INTERNAL-ONLY');
+    expect(await prisma.aiaKnowledgeGap.count({ where: { topic: { contains: MARK } } })).toBe(1);
   });
 
   it('with NO material it still builds (general knowledge, grounded=false) and records the topic for the admin "resources to add" list', async () => {

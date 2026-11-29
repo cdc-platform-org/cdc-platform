@@ -2,7 +2,7 @@
  * Personal courses - material from the platform knowledge base (RAG) for a learner's goal.
  * Exports: KnowledgePassage, findPassagesForGoal, clearPassageCache, rankPassages.
  *
- * The knowledge base (cdc_knowledge_documents: admin -> bot knowledge) is keyword-searched, like the check Aia already does
+ * The knowledge base (cdc_knowledge_documents: admin -> bot knowledge; only PUBLISHED + PUBLIC rows) is keyword-searched, like the check Aia already does
  * in services/aiaKnowledge (same stems, tolerant of Georgian case endings; that module is only imported, never changed):
  * a passage scores by how many key words of the goal it contains, the best few are handed to the model as DATA. Nothing
  * here decides whether a course may be built - a goal with no material is still built from general knowledge, flagged
@@ -21,6 +21,10 @@ export interface KnowledgePassage {
 interface Indexed extends KnowledgePassage {
   stems: Set<string>;
 }
+
+// Same gate as services/knowledgeBase: only PUBLISHED + PUBLIC text may reach a prompt. A DRAFT, an ARCHIVED or an
+// INTERNAL (paid / closed) document must never be quoted to a learner, so it is filtered out in the query itself.
+const PUBLIC_PUBLISHED = { status: 'PUBLISHED', visibility: 'PUBLIC' } as const;
 
 const CACHE_TTL_MS = 60_000;
 const MAX_PASSAGES = 5;
@@ -41,7 +45,7 @@ function load(): Promise<Indexed[]> {
   if (cache && Date.now() - cache.loadedAt < CACHE_TTL_MS) return Promise.resolve(cache.passages);
   if (loading) return loading;
   const run = (async () => {
-    const rows = await prisma.cdcKnowledgeDocument.findMany({ select: { sourceFilename: true, content: true } });
+    const rows = await prisma.cdcKnowledgeDocument.findMany({ where: PUBLIC_PUBLISHED, select: { sourceFilename: true, content: true } });
     const passages = rows.map((r) => ({ source: r.sourceFilename, text: r.content, stems: stemsOfText(r.content) }));
     cache = { loadedAt: Date.now(), passages };
     return passages;

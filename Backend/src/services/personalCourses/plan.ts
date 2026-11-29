@@ -23,8 +23,10 @@ export interface PersonalPlan {
 }
 
 export async function resolvePersonalPlan(userId: string, now = new Date()): Promise<PersonalPlan> {
+  // No `startsAt <= now` here: startsAt is stamped by the database clock, `now` by this server's, so a pass bought a moment
+  // ago could look "not started" for a second. Passes start when they are bought; only the end matters.
   const passes = await prisma.learningPass.findMany({
-    where: { userId, startsAt: { lte: now }, endsAt: { gt: now } },
+    where: { userId, endsAt: { gt: now } },
     orderBy: { endsAt: 'desc' },
     select: { kind: true, endsAt: true },
   });
