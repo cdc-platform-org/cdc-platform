@@ -1,0 +1,201 @@
+{
+  "pageTitle": "Mes objectifs d'apprentissage",
+  "pageSubtitle": "Dis à Aia ce que tu veux apprendre. Elle construit un cours pour toi et garde tes priorités en ordre.",
+  "newGoal": "+ Nouvel objectif / idée d'apprentissage",
+  "back": "Retour",
+  "loading": "Chargement…",
+  "loadFailed": "Chargement impossible. Réessaie.",
+  "retry": "Réessayer",
+  "cancel": "Annuler",
+  "close": "Fermer",
+  "plan": {
+    "trial": "Essai gratuit · {{days}} jour(s) restant(s)",
+    "payg": "Pass de 7 jours · {{days}} jour(s) restant(s)",
+    "monthly": "Pass de 30 jours · {{days}} jour(s) restant(s)",
+    "none": "Aucun essai ni pass actif",
+    "singleHint": "Tu apprends un cours à la fois. Les autres idées sont enregistrées comme aperçu du programme.",
+    "monthlyHint": "Ton pass te permet d'apprendre plusieurs cours en parallèle.",
+    "noneHint": "Démarre l'essai gratuit ou prends un pass pour créer et suivre un cours. Tes cours enregistrés restent lisibles.",
+    "startTrial": "Démarrer l'essai gratuit de 7 jours",
+    "trialStarting": "Démarrage…",
+    "trialUsed": "Ce compte a déjà utilisé son essai gratuit.",
+    "upgrade": "Passer au pass de 30 jours · {{price}} ₾",
+    "upgradeNote": "Apprends plusieurs cours en parallèle. Le paiement en ligne n'est pas encore activé, contacte-nous pour l'activer.",
+    "contact": "Nous contacter"
+  },
+  "priority": {
+    "FOCUS_NOW": {
+      "label": "En priorité maintenant",
+      "badge": "🔥 En priorité maintenant",
+      "hint": "Le seul cours sur lequel tu travailles maintenant. Aia te propose chaque jour son étape suivante."
+    },
+    "ACTIVE": {
+      "label": "En parallèle",
+      "badge": "⚡ En parallèle",
+      "hint": "Un deuxième cours pour ton temps libre."
+    },
+    "BACKLOG": {
+      "label": "Idées enregistrées",
+      "badge": "📌 Idée enregistrée",
+      "hint": "Un programme enregistré. Aia te le propose quand ton cours prioritaire est terminé."
+    }
+  },
+  "empty": {
+    "FOCUS_NOW": "Rien en priorité pour l'instant. Ajoute un objectif ou démarre une idée enregistrée.",
+    "ACTIVE": "Aucun cours en parallèle.",
+    "BACKLOG": "Aucune idée enregistrée."
+  },
+  "course": {
+    "progress": "{{done}} leçon(s) sur {{total}}",
+    "daysLeft": "{{days}} jour(s) restant(s)",
+    "deadlineToday": "Échéance aujourd'hui",
+    "deadlinePast": "Échéance dépassée",
+    "open": "Ouvrir",
+    "syllabus": "Programme",
+    "start": "Commencer maintenant",
+    "moveFocus": "En faire ma priorité",
+    "moveActive": "Apprendre en parallèle",
+    "moveBacklog": "Garder pour plus tard",
+    "archive": "Archiver",
+    "confirmArchive": "Archiver ce cours ? Il disparaît de tes listes, rien n'est supprimé.",
+    "preview": "Aperçu du programme",
+    "completed": "Terminé",
+    "grounded": "Construit à partir de la base de connaissances de la plateforme",
+    "general": "Construit à partir de connaissances générales : la base de connaissances n'a pas encore de matériel sur ce sujet",
+    "lock": {
+      "BACKLOG": "Une idée enregistrée : démarre-la pour apprendre.",
+      "NO_PLAN": "Nécessite un essai ou un pass actif.",
+      "NEEDS_MONTHLY": "Attend le pass de 30 jours (apprentissage en parallèle).",
+      "COMPLETED": "Terminé",
+      "ARCHIVED": "Archivé"
+    }
+  },
+  "next": {
+    "title": "L'étape d'Aia pour aujourd'hui",
+    "lesson": "{{lesson}} · {{course}}",
+    "pace": "Pour tenir ton échéance : environ {{n}} leçon(s) par jour.",
+    "behind": "L'échéance est là. Commence par l'essentiel.",
+    "continue": "Continuer"
+  },
+  "suggest": {
+    "title": "Ton cours prioritaire est terminé. On démarre le suivant ?",
+    "start": "Le démarrer"
+  },
+  "screening": {
+    "title": "Nouvel objectif d'apprentissage",
+    "intro": "Aia te pose quelques questions courtes pour construire le bon cours pour toi.",
+    "step": "Question {{n}} sur {{total}}",
+    "q1": {
+      "title": "Que veux-tu apprendre, ou quel résultat veux-tu obtenir ?",
+      "hint": "Une ou deux phrases suffisent.",
+      "placeholder": "p. ex. Concevoir des pages web dans Figma assez bien pour décrocher un poste junior"
+    },
+    "q2": {
+      "title": "Quelle expérience as-tu déjà ?",
+      "notePlaceholder": "Facultatif : qu'as-tu fait exactement jusqu'ici ?",
+      "levels": {
+        "NONE": "Aucune, je pars de zéro",
+        "BASIC": "Bases : j'ai un peu essayé",
+        "INTERMEDIATE": "Intermédiaire : j'ai fait du vrai travail",
+        "ADVANCED": "Avancé : il me faut de la profondeur"
+      }
+    },
+    "q3": {
+      "title": "Quelle est l'urgence, et quelle place cela prend-il par rapport à tes autres cours ?",
+      "urgency": {
+        "NOW": "Très urgent : j'en ai besoin dans les prochains jours",
+        "SOON": "Important, mais pas tout de suite",
+        "SOMEDAY": "Un jour, pendant mon temps libre"
+      },
+      "deadline": "Échéance (facultatif)",
+      "deadlineNote": "Pour quoi en as-tu besoin ? (facultatif)",
+      "deadlineNotePlaceholder": "p. ex. entretien d'embauche, projet"
+    },
+    "q4": {
+      "title": "Le conseil d'Aia sur la priorité",
+      "recommended": "Aia recommande",
+      "choose": "Ton choix",
+      "swapNote": "Ton cours prioritaire actuel « {{title}} » passe à : {{target}}. Sa progression est conservée.",
+      "noRoom": "Tu as atteint la limite de cours ouverts. Archives-en un d'abord.",
+      "reasons": {
+        "URGENT_DEADLINE": "Ton échéance est proche, ce cours devrait donc être ta priorité maintenant.",
+        "URGENT_REPLACES_FOCUS": "C'est urgent, il doit donc prendre la place prioritaire. Ton cours actuel attend avec toute sa progression.",
+        "FIRST_COURSE": "Tu n'as rien en priorité pour l'instant, commence donc par celui-ci.",
+        "PARALLEL": "C'est important mais pas urgent : apprends-le à côté de ton cours prioritaire.",
+        "SLOT_TAKEN": "Ton offre permet d'apprendre un cours à la fois et ta place prioritaire est prise. Aia l'enregistre comme aperçu du programme.",
+        "SAVE_FOR_LATER": "Ce n'est pas urgent : Aia l'enregistre et te le propose quand ton cours prioritaire est terminé.",
+        "NO_PLAN": "Il te faut un essai ou un pass actif pour créer un cours."
+      }
+    },
+    "next": "Suivant",
+    "back": "Retour",
+    "build": "Créer mon cours",
+    "building": "Aia construit ton cours à partir de la base de connaissances…",
+    "buildingHint": "Cela peut prendre une demi-minute environ. Garde cette fenêtre ouverte.",
+    "adjusted": "Une autre demande a pris la place prioritaire un instant plus tôt, ce cours a donc été enregistré comme idée."
+  },
+  "occupied": {
+    "title": "Ta place prioritaire est prise",
+    "body": "Tu apprends actuellement « {{title}} ».",
+    "finish": "Je termine d'abord le cours actuel",
+    "swap": "Passer à ce cours",
+    "swapHint": "Le cours actuel garde toute sa progression et descend dans la liste.",
+    "upgrade": "Pass de 30 jours · {{price}} ₾ : apprends plusieurs cours en parallèle"
+  },
+  "errors": {
+    "PLAN_REQUIRED": "Démarre l'essai gratuit ou prends un pass pour créer et suivre un cours.",
+    "COURSE_LIMIT": "Tu as atteint la limite de cours ouverts. Archives-en un d'abord.",
+    "BACKLOG_FULL": "La liste des idées enregistrées est pleine. Archives-en une d'abord.",
+    "ACTIVE_FULL": "La liste des cours en parallèle est pleine.",
+    "NEEDS_MONTHLY": "Apprendre plusieurs cours en parallèle nécessite le pass de 30 jours.",
+    "DAILY_LIMIT": "La limite d'aujourd'hui est atteinte. Continue demain.",
+    "NOT_IN_PLAN": "Cette fonction ne fait pas partie de ton offre.",
+    "MONTHLY_AI_BUDGET": "Le budget IA mensuel de ton compte est épuisé. Il se renouvelle au début du mois prochain.",
+    "CHAT_FULL": "La conversation de cette leçon est pleine. Continue dans la leçon suivante.",
+    "LOCKED": "Ce cours n'est pas ouvert à l'apprentissage pour le moment.",
+    "COURSE_CLOSED": "Ce cours n'est plus modifiable.",
+    "AI_UNAVAILABLE": "Le service d'IA n'a pas pu répondre pour le moment. Réessaie.",
+    "generic": "Une erreur s'est produite. Réessaie."
+  },
+  "overview": {
+    "modules": "Modules et leçons",
+    "minutes": "{{n}} min",
+    "openLesson": "Ouvrir la leçon",
+    "previewNote": "Ceci est un aperçu du programme. Démarre le cours pour ouvrir ses leçons.",
+    "goal": "Ton objectif",
+    "sources": "Sources",
+    "priorityTitle": "Priorité",
+    "done": "Terminé"
+  },
+  "lesson": {
+    "of": "Leçon {{n}} sur {{total}}",
+    "start": "Commencer la leçon",
+    "starting": "Aia prépare la leçon…",
+    "startingHint": "Cela prend quelques secondes.",
+    "keyPoints": "Points clés",
+    "practice": "Pratique",
+    "deliverable": "Résultat",
+    "quiz": "Auto-évaluation",
+    "quizHint": "Réponds pour voir à quel point tu as compris la leçon.",
+    "check": "Vérifier mes réponses",
+    "score": "Ton score : {{score}} %",
+    "best": "Meilleur : {{score}} %",
+    "markDone": "Marquer la leçon comme terminée",
+    "markUndone": "Marquer comme non terminée",
+    "next": "Leçon suivante",
+    "prev": "Leçon précédente",
+    "backToCourse": "Retour au cours",
+    "courseDone": "Cours terminé ! Bravo.",
+    "readOnly": "Ce cours est terminé. Tu peux le lire, mais plus le modifier.",
+    "lockedTitle": "Ce cours n'est pas ouvert à l'apprentissage pour le moment"
+  },
+  "mentor": {
+    "title": "Aia, ta mentore personnelle",
+    "subtitle": "Elle connaît ton objectif, ton niveau, cette leçon et ta progression.",
+    "placeholder": "Pose une question sur cette leçon…",
+    "send": "Envoyer",
+    "thinking": "Aia réfléchit…",
+    "empty": "Demande ce que tu veux sur cette leçon ou sur ce qu'il faut faire ensuite.",
+    "you": "Toi"
+  }
+}

@@ -1,0 +1,201 @@
+{
+  "pageTitle": "My learning goals",
+  "pageSubtitle": "Tell Aia what you want to learn. She builds a course for it and keeps your priorities in order.",
+  "newGoal": "+ New learning goal / idea",
+  "back": "Back",
+  "loading": "Loading…",
+  "loadFailed": "Could not load. Please try again.",
+  "retry": "Try again",
+  "cancel": "Cancel",
+  "close": "Close",
+  "plan": {
+    "trial": "Free trial · {{days}} day(s) left",
+    "payg": "7-day pass · {{days}} day(s) left",
+    "monthly": "30-day pass · {{days}} day(s) left",
+    "none": "No active trial or pass",
+    "singleHint": "You learn one course at a time. Further ideas are saved as syllabus previews.",
+    "monthlyHint": "Your pass lets you learn several courses in parallel.",
+    "noneHint": "Start the free trial or get a pass to build and learn a course. Your saved courses stay readable.",
+    "startTrial": "Start the free 7-day trial",
+    "trialStarting": "Starting…",
+    "trialUsed": "This account has already used its free trial.",
+    "upgrade": "Upgrade to the 30-day pass · {{price}} ₾",
+    "upgradeNote": "Learn several courses in parallel. Online payment is not switched on yet, so please contact us to activate it.",
+    "contact": "Contact us"
+  },
+  "priority": {
+    "FOCUS_NOW": {
+      "label": "Focus now",
+      "badge": "🔥 Focus now",
+      "hint": "The one course you work on now. Aia proposes its next step every day."
+    },
+    "ACTIVE": {
+      "label": "Parallel",
+      "badge": "⚡ Parallel",
+      "hint": "A second course for your free time."
+    },
+    "BACKLOG": {
+      "label": "Saved ideas",
+      "badge": "📌 Saved idea",
+      "hint": "A saved syllabus. Aia offers it when your focus course is finished."
+    }
+  },
+  "empty": {
+    "FOCUS_NOW": "Nothing in focus yet. Add a goal or start a saved idea.",
+    "ACTIVE": "No parallel courses.",
+    "BACKLOG": "No saved ideas."
+  },
+  "course": {
+    "progress": "{{done}} of {{total}} lessons",
+    "daysLeft": "{{days}} day(s) left",
+    "deadlineToday": "Deadline today",
+    "deadlinePast": "Deadline passed",
+    "open": "Open",
+    "syllabus": "Syllabus",
+    "start": "Start now",
+    "moveFocus": "Make it my focus",
+    "moveActive": "Learn in parallel",
+    "moveBacklog": "Save for later",
+    "archive": "Archive",
+    "confirmArchive": "Archive this course? It disappears from your lists, nothing is deleted.",
+    "preview": "Syllabus preview",
+    "completed": "Completed",
+    "grounded": "Built from the platform knowledge base",
+    "general": "Built from general knowledge: the knowledge base has no material on this topic yet",
+    "lock": {
+      "BACKLOG": "A saved idea: start it to begin learning.",
+      "NO_PLAN": "Needs an active trial or pass.",
+      "NEEDS_MONTHLY": "Waits for the 30-day pass (parallel learning).",
+      "COMPLETED": "Completed",
+      "ARCHIVED": "Archived"
+    }
+  },
+  "next": {
+    "title": "Aia's step for today",
+    "lesson": "{{lesson}} · {{course}}",
+    "pace": "To reach your deadline: about {{n}} lesson(s) a day.",
+    "behind": "The deadline is here. Start with what matters most.",
+    "continue": "Continue"
+  },
+  "suggest": {
+    "title": "Your focus course is finished. Start the next one?",
+    "start": "Start it"
+  },
+  "screening": {
+    "title": "New learning goal",
+    "intro": "Aia asks a few short questions to build the right course for you.",
+    "step": "Question {{n}} of {{total}}",
+    "q1": {
+      "title": "What do you want to learn, or what result do you want?",
+      "hint": "One or two sentences are enough.",
+      "placeholder": "e.g. Design web pages in Figma well enough to get a junior job"
+    },
+    "q2": {
+      "title": "What experience do you already have?",
+      "notePlaceholder": "Optional: what exactly have you done so far?",
+      "levels": {
+        "NONE": "None, I am starting from zero",
+        "BASIC": "Basic: I have tried a little",
+        "INTERMEDIATE": "Intermediate: I have done real work",
+        "ADVANCED": "Advanced: I need depth"
+      }
+    },
+    "q3": {
+      "title": "How urgent is it, and how does it rank next to your other courses?",
+      "urgency": {
+        "NOW": "Very urgent: I need it in the coming days",
+        "SOON": "Important, but not this minute",
+        "SOMEDAY": "Someday, in my free time"
+      },
+      "deadline": "Deadline (optional)",
+      "deadlineNote": "What is it for? (optional)",
+      "deadlineNotePlaceholder": "e.g. job interview, project"
+    },
+    "q4": {
+      "title": "Aia's advice on priority",
+      "recommended": "Aia recommends",
+      "choose": "Your choice",
+      "swapNote": "Your current focus course \"{{title}}\" moves to {{target}}. Its progress stays.",
+      "noRoom": "You have reached the limit of open courses. Archive one first.",
+      "reasons": {
+        "URGENT_DEADLINE": "Your deadline is close, so this should be your focus now.",
+        "URGENT_REPLACES_FOCUS": "This is urgent, so it should take the focus place. Your current course waits with all its progress.",
+        "FIRST_COURSE": "You have nothing in focus yet, so start with this one.",
+        "PARALLEL": "It is important but not urgent: learn it next to your focus course.",
+        "SLOT_TAKEN": "Your plan lets you learn one course at a time and your focus place is taken. Aia saves this as a syllabus preview.",
+        "SAVE_FOR_LATER": "It is not urgent: Aia saves it and offers it when your focus course is finished.",
+        "NO_PLAN": "You need an active trial or pass to build a course."
+      }
+    },
+    "next": "Next",
+    "back": "Back",
+    "build": "Build my course",
+    "building": "Aia is building your course from the knowledge base…",
+    "buildingHint": "This can take about half a minute. Please keep this window open.",
+    "adjusted": "Another request took the focus place a moment earlier, so this course was saved as an idea."
+  },
+  "occupied": {
+    "title": "Your focus place is taken",
+    "body": "You are learning \"{{title}}\" right now.",
+    "finish": "I will finish the current course first",
+    "swap": "Switch to this course",
+    "swapHint": "The current course keeps all its progress and moves down the list.",
+    "upgrade": "30-day pass · {{price}} ₾: learn several courses in parallel"
+  },
+  "errors": {
+    "PLAN_REQUIRED": "Start the free trial or get a pass to build and learn a course.",
+    "COURSE_LIMIT": "You have reached the limit of open courses. Archive one first.",
+    "BACKLOG_FULL": "The list of saved ideas is full. Archive one first.",
+    "ACTIVE_FULL": "The list of parallel courses is full.",
+    "NEEDS_MONTHLY": "Learning several courses in parallel needs the 30-day pass.",
+    "DAILY_LIMIT": "Today's limit is reached. Continue tomorrow.",
+    "NOT_IN_PLAN": "This feature is not part of your plan.",
+    "MONTHLY_AI_BUDGET": "The monthly AI budget of your account is used up. It renews at the start of next month.",
+    "CHAT_FULL": "This lesson's conversation is full. Continue in the next lesson.",
+    "LOCKED": "This course is not open for learning right now.",
+    "COURSE_CLOSED": "This course is no longer open for changes.",
+    "AI_UNAVAILABLE": "The AI service could not answer right now. Please try again.",
+    "generic": "Something went wrong. Please try again."
+  },
+  "overview": {
+    "modules": "Modules and lessons",
+    "minutes": "{{n}} min",
+    "openLesson": "Open lesson",
+    "previewNote": "This is a syllabus preview. Start the course to open its lessons.",
+    "goal": "Your goal",
+    "sources": "Sources",
+    "priorityTitle": "Priority",
+    "done": "Done"
+  },
+  "lesson": {
+    "of": "Lesson {{n}} of {{total}}",
+    "start": "Start the lesson",
+    "starting": "Aia is preparing the lesson…",
+    "startingHint": "This takes a few seconds.",
+    "keyPoints": "Key points",
+    "practice": "Practice",
+    "deliverable": "Result",
+    "quiz": "Self-check",
+    "quizHint": "Answer to see how well you understood the lesson.",
+    "check": "Check my answers",
+    "score": "Your score: {{score}}%",
+    "best": "Best: {{score}}%",
+    "markDone": "Mark lesson as done",
+    "markUndone": "Mark as not done",
+    "next": "Next lesson",
+    "prev": "Previous lesson",
+    "backToCourse": "Back to the course",
+    "courseDone": "Course completed! Well done.",
+    "readOnly": "This course is completed. You can read it, but not change it.",
+    "lockedTitle": "This course is not open for learning right now"
+  },
+  "mentor": {
+    "title": "Aia, your personal mentor",
+    "subtitle": "She knows your goal, your level, this lesson and your progress.",
+    "placeholder": "Ask a question about this lesson…",
+    "send": "Send",
+    "thinking": "Aia is thinking…",
+    "empty": "Ask anything about this lesson or what to do next.",
+    "you": "You"
+  }
+}

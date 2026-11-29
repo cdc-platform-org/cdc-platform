@@ -13,6 +13,7 @@ import { MyCourseWithProgress } from '../../../types/lms';
 import { DashboardStrings } from './dashboardDict';
 import { CARD_CLASS, FreelancerExamCard, ProgressBar } from './dashboardShared';
 import { CertificateDownload } from './useCertificateDownload';
+import PersonalGoalsCard from './PersonalGoalsCard';
 
 interface CoursesTabProps {
   t: DashboardStrings;
@@ -35,6 +36,7 @@ export default function CoursesTab({ t, user, courses, certificatesEarned, cert,
   return (
     <div className="space-y-5">
       {user?.role === 'Student' && <FreelancerExamCard user={user} t={t} />}
+      <PersonalGoalsCard t={t} />
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-xl font-extrabold text-cdc-ink">{t.coursesTitle}</h2>
         {certificatesEarned > 0 && (
