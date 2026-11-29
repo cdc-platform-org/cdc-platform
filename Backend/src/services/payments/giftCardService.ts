@@ -10,7 +10,7 @@ import crypto from 'crypto';
 import * as Sentry from '@sentry/node';
 import { BogPayment, GiftCard, Prisma, PromoCode } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
-import { sendGiftCardEmail, sendGiftCardDeliveredToBuyerEmail } from '../integrations/emailService';
+import { sendGiftCardEmail, sendGiftCardDeliveredToBuyerEmail, sendGiftCardToBuyerEmail } from '../integrations/emailService';
 
 // ============================================================
 // GIFT CARDS
@@ -24,9 +24,11 @@ import { sendGiftCardEmail, sendGiftCardDeliveredToBuyerEmail } from '../integra
 // (releaseGiftCardHold below).
 // ============================================================
 
-export const GIFT_CARD_MIN_GEL = 5;
-export const GIFT_CARD_MAX_GEL = 1000;
-export const GIFT_CARD_PRESETS_GEL = [10, 20, 50, 100];
+// Public purchase limits. The frontend mirrors these in
+// Frontend/src/components/giftCards/giftCardLimits.ts (300 GEL = a full course).
+export const GIFT_CARD_MIN_GEL = 20;
+export const GIFT_CARD_MAX_GEL = 5000;
+export const GIFT_CARD_PRESETS_GEL = [50, 100, 200, 300, 500];
 export const GIFT_CARD_VALIDITY_DAYS = 365;
 export const GIFT_CARD_DESIGNS = ['classic', 'birthday', 'celebration', 'kids'] as const;
 export type GiftCardDesign = (typeof GIFT_CARD_DESIGNS)[number];
@@ -147,6 +149,11 @@ async function sendGiftCardEmails(card: CardWithRelations): Promise<void> {
   if (card.recipientEmail) {
     await sendGiftCardEmail({ ...params, to: card.recipientEmail });
     await sendGiftCardDeliveredToBuyerEmail({ ...params, to: card.purchaser.email, recipientEmail: card.recipientEmail });
+  } else if (!card.complimentary) {
+    // "Send it to me, I'll hand it over myself": the buyer gets the finished
+    // card + code in their own inbox. An admin's free card without an
+    // address stays silent (the admin prints it from the panel).
+    await sendGiftCardToBuyerEmail({ ...params, to: card.purchaser.email });
   }
 }
 

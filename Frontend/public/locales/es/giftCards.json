@@ -1,0 +1,112 @@
+{
+  "seoTitle": "Tarjetas regalo",
+  "seoDesc": "Regala conocimiento: una tarjeta regalo de CDC sirve para todos los cursos, formaciones en vivo, productos digitales y el libro infantil con IA. Cómprala en un minuto o consulta tu saldo.",
+  "badge": "Tarjeta regalo",
+  "title": "Un regalo que sigue enseñando",
+  "subtitle": "Una tarjeta para todo: cursos, formaciones en vivo, productos digitales y el libro infantil con IA. Quien la recibe elige.",
+  "perks": {
+    "validity": "Válida durante 1 año",
+    "balance": "El saldo no se pierde",
+    "allProducts": "Sirve para cualquier producto",
+    "printable": "Tarjeta PDF imprimible"
+  },
+  "tabs": {
+    "label": "Acciones de la tarjeta regalo",
+    "buy": "Comprar una tarjeta regalo",
+    "redeem": "¿Tienes una tarjeta? Consulta el saldo / úsala"
+  },
+  "amount": {
+    "title": "Importe",
+    "custom": "Otro importe",
+    "range": "{{min}}–{{max}} ₾",
+    "popular": "Popular",
+    "popularHint": "300 ₾ cubren un curso completo"
+  },
+  "design": {
+    "title": "Diseño",
+    "classic": "Clásico",
+    "birthday": "Cumpleaños",
+    "celebration": "Celebración",
+    "kids": "Para niños"
+  },
+  "recipient": {
+    "title": "¿Para quién es?",
+    "recipientName": "Nombre de quien la recibe",
+    "senderName": "Tu nombre (como aparecerá en la tarjeta)",
+    "message": "Mensaje personal (opcional)",
+    "messagePlaceholder": "p. ej. ¡Feliz cumpleaños! Sé que te encantará este curso",
+    "suggestion": "Tu sugerencia",
+    "suggestionNote": "La tarjeta sigue sirviendo para cualquier producto.",
+    "removeSuggestion": "Quitar"
+  },
+  "delivery": {
+    "title": "¿Cómo debe llegar?",
+    "toRecipient": "Enviarla por correo a quien la recibe",
+    "toMe": "Enviarla a mi correo, yo la entrego",
+    "toMeHint": "La tarjeta lista con su código llegará a tu bandeja ({{email}}) justo después del pago, lista para reenviar o imprimir.",
+    "toMeHintNoEmail": "La tarjeta lista con su código llegará a tu propia bandeja justo después del pago, lista para reenviar o imprimir.",
+    "recipientEmail": "Correo de quien la recibe",
+    "when": "¿Cuándo la enviamos?",
+    "now": "Justo después del pago",
+    "later": "Un día concreto",
+    "laterHint": "A las 9:00 hora de Tiflis, p. ej. el día de su cumpleaños."
+  },
+  "preview": {
+    "recipient": "Destinatario",
+    "sender": "Tú"
+  },
+  "pay": {
+    "total": "Total",
+    "button": "Pagar y recibir la tarjeta",
+    "redirecting": "Redirigiendo al banco…",
+    "secure": "Pago seguro con Bank of Georgia",
+    "guestHint": "Antes de pagar se te pedirá iniciar sesión o registrarte."
+  },
+  "errors": {
+    "amount": "El importe debe estar entre {{min}} y {{max}} ₾ (hasta dos decimales).",
+    "names": "Escribe el nombre de quien la recibe y el tuyo.",
+    "email": "Escribe el correo de quien la recibe.",
+    "date": "Elige un día de envío (hoy o más adelante, como máximo dentro de 1 año).",
+    "generic": "No se pudo iniciar el pago. Inténtalo de nuevo."
+  },
+  "how": {
+    "title": "Cómo funciona",
+    "step1Title": "Elige importe y diseño",
+    "step1Desc": "Escribe un mensaje y elige cómo llega.",
+    "step2Title": "Se entrega una tarjeta bonita",
+    "step2Desc": "Con un código único GIFT-XXXX-XXXX, al correo de quien la recibe o al tuyo para entregarla.",
+    "step3Title": "La usa en lo que quiera",
+    "step3Desc": "Se introduce el código en el campo promocional al pagar. El saldo restante se guarda para la próxima vez."
+  },
+  "redeem": {
+    "title": "Consulta tu saldo y usa tu tarjeta",
+    "subtitle": "Introduce tu código para ver cuánto queda y hasta cuándo es válida.",
+    "placeholder": "GIFT-XXXX-XXXX",
+    "inputLabel": "Código de la tarjeta regalo",
+    "check": "Consultar",
+    "checking": "Consultando…",
+    "enterCode": "Introduce el código de tu tarjeta regalo.",
+    "notFound": "No se encontró la tarjeta regalo. Revisa el código e inténtalo de nuevo.",
+    "balance": "Saldo restante",
+    "original": "Original",
+    "validUntil": "Válida hasta",
+    "inactive": "Esta tarjeta ya no está activa.",
+    "empty": "Esta tarjeta se ha usado por completo.",
+    "useNow": "Úsala en un curso",
+    "useNowHint": "Elige un curso y pega este código en el campo de código promocional al pagar.",
+    "howTitle": "¿Cómo la uso?",
+    "howText": "Elige un producto e introduce el código en el campo de código promocional al pagar. El saldo restante se guarda para la próxima vez.",
+    "copy": "Copiar código",
+    "copied": "Copiado",
+    "suggested": "Sugerido para ti",
+    "open": "Abrir",
+    "shopTitle": "O elige tu regalo",
+    "courses": "Cursos",
+    "trainings": "Formaciones en vivo",
+    "store": "Productos digitales",
+    "book": "Libro infantil con IA",
+    "buyOne": "¿Quieres regalar tú también?",
+    "buyLink": "Comprar una tarjeta regalo",
+    "myCards": "Tarjetas regalo que compré"
+  }
+}
