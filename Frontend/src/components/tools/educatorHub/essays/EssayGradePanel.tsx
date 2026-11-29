@@ -10,6 +10,11 @@ import MarkdownContent from '../../../shared/MarkdownContent';
 import { gradeEssayWork, type GradedEssay, type GeneratedEssayAssignment, type EssayType, type EssayWork } from '../../../../services/educatorEssayService';
 import type { EducatorLanguage } from '../../../../services/educatorHubService';
 import { ExportBar, extractErrorMessage, inputClass, labelClass } from '../educatorHubShared';
+import { useTranslation } from 'next-i18next';
+import CreditCost from '../../../aiCredits/CreditCost';
+import { useAiCredits } from '../../../aiCredits/useAiCredits';
+import { splitCountdown } from '../../../aiCredits/aiCreditCosts';
+import { isCreditsExhausted } from '../../../../services/aiCreditsService';
 
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const PHOTO_MAX = 10 * 1024 * 1024;
@@ -23,6 +28,8 @@ interface Props {
 }
 
 export default function EssayGradePanel({ t, disabled, assignment, context, onAccessChange }: Props) {
+  const { t: tc } = useTranslation('aiCredits');
+  const credits = useAiCredits();
   const [text, setText] = useState('');
   const [photo, setPhoto] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
@@ -47,7 +54,13 @@ export default function EssayGradePanel({ t, disabled, assignment, context, onAc
         studentText: text.trim() || undefined,
       }, photo));
       onAccessChange();
+      void credits.refresh();
     } catch (err) {
+      if (isCreditsExhausted(err)) {
+        setError(tc('exhausted', splitCountdown((err as { response?: { data?: { resetsInSeconds?: number } } }).response?.data?.resetsInSeconds ?? credits.secondsLeft)));
+        void credits.refresh();
+        return;
+      }
       const { message, code } = extractErrorMessage(err, t('genericError'), t);
       if (code && ['TOOL_LOCKED', 'TRIAL_LIMIT_REACHED', 'TRIAL_EXPIRED', 'QUOTA_EXCEEDED'].includes(code)) onAccessChange();
       setError(code === 'TRIAL_LIMIT_REACHED' ? t('errTrialLimit') : code === 'QUOTA_EXCEEDED' ? t('errQuota') : message);
@@ -83,7 +96,7 @@ export default function EssayGradePanel({ t, disabled, assignment, context, onAc
         <button type="button" onClick={grade} disabled={disabled || busy || (!text.trim() && !photo)} data-testid="essay-grade-button"
           className="inline-flex items-center gap-2 bg-gradient-to-r from-cyan-500 to-purple-600 text-white font-black text-sm px-6 py-3 rounded-xl border-none cursor-pointer disabled:opacity-50">
           {busy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <PenSquare className="w-4 h-4" aria-hidden />}
-          {busy ? t('essayGrading') : t('essayGradeButton')}
+          {busy ? t('essayGrading') : <>{t('essayGradeButton')}<CreditCost action="educator.essay-grade" metered={!!credits.status?.metered} /></>}
         </button>
         {error && <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">{error}</p>}
       </div>

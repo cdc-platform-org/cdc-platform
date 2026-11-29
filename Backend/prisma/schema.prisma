@@ -282,6 +282,9 @@ enum BogPaymentPurpose {
   // ColoringCreditPurchase.id). DIRECT model. Fulfillment adds the pack's
   // credits to ColoringAccount.balance — see services/coloringPages/.
   COLORING_CREDITS
+  // A top-up of AI-tool credits (referenceId -> AiCreditTopup.id). DIRECT.
+  // Fulfillment adds the credits to AiCreditWallet.topupBalance, see services/aiCredits/.
+  AI_CREDITS
 }
 
 // Whether a payment settles straight to its destination the moment it
@@ -833,6 +836,9 @@ model User {
   coloringAccount               ColoringAccount?
   coloringPages                 ColoringPage[]
   coloringCreditPurchases       ColoringCreditPurchase[]
+  aiCreditWallet                AiCreditWallet?
+  aiCreditLedger                AiCreditLedger[]
+  aiCreditTopups                AiCreditTopup[]
   chatRequestsSent              ChatRequest[]                  @relation("ChatRequestsSent")
   chatRequestsReceived          ChatRequest[]                  @relation("ChatRequestsReceived")
   chatFlagsAsSender             ChatFlag[]                     @relation("ChatFlagsAsSender")
@@ -7919,4 +7925,62 @@ model PersonalMentorMessage {
 
   @@index([lessonId, createdAt])
   @@map("personal_mentor_messages")
+}
+
+// ============================================================
+// AI TOOL CREDITS - the daily allowance of the 29 GEL AI tools pass plus
+// paid top-ups. 1 credit ~ 1 tetri of provider cost (services/aiCredits/).
+// ============================================================
+// Credits bought with a top-up; they never expire and are spent only after
+// the day's free allowance is used up.
+model AiCreditWallet {
+  userId       String   @id
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topupBalance Int      @default(0)
+  updatedAt    DateTime @updatedAt
+
+  @@map("ai_credit_wallets")
+}
+
+// One row per credit movement. SPEND/REFUND rows carry how much came from the
+// daily allowance (fromDaily) and from the wallet (fromTopup); the day's used
+// allowance is the SUM of fromDaily for its dayKey (Asia/Tbilisi date).
+model AiCreditLedger {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // SPEND | REFUND | TOPUP
+  kind      String
+  toolKey   String?
+  action    String?
+  // Positive size of the movement (a SPEND of 4, a TOPUP of 75, a REFUND of 4).
+  credits   Int
+  // SPEND: >0 each. REFUND: the negative of what is given back. TOPUP: both 0.
+  fromDaily Int      @default(0)
+  fromTopup Int      @default(0)
+  dayKey    String
+  // REFUND -> the SPEND row it reverses. TOPUP -> the AiCreditTopup id.
+  refId     String?
+  createdAt DateTime @default(now())
+
+  @@unique([kind, refId])
+  @@index([userId, dayKey])
+  @@index([userId, createdAt])
+  @@map("ai_credit_ledger")
+}
+
+model AiCreditTopup {
+  id          String    @id @default(uuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  packId      String
+  credits     Int
+  amountTetri Int
+  // PENDING -> COMPLETED (credits added once) or FAILED.
+  status      String    @default("PENDING")
+  createdAt   DateTime  @default(now())
+  completedAt DateTime?
+
+  @@index([userId, createdAt])
+  @@map("ai_credit_topups")
 }

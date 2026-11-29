@@ -158,5 +158,5 @@ export default function StudentCoursePage() {
 }
 
 export const getServerSideProps: GetServerSideProps = async ({ locale }) => ({
-  props: { ...(await serverSideTranslations(locale ?? 'ka', ['common', 'courseMentor', 'courseAgent'])) },
+  props: { ...(await serverSideTranslations(locale ?? 'ka', ['common', 'courseMentor', 'courseAgent', 'aiCredits'])) },
 });

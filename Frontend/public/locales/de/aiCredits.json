@@ -1,0 +1,15 @@
+{
+  "title": "KI-Credits",
+  "dailyLabel": "Heutiges Kontingent",
+  "dailyUsed": "{{used}} / {{limit}} verbraucht",
+  "walletLabel": "Aufgeladenes Guthaben",
+  "resetsIn": "Erneuert sich in {{hours}} Std. {{minutes}} Min.",
+  "exhausted": "Das Tageslimit ist aufgebraucht. Es erneuert sich in {{hours}} Std. {{minutes}} Min.",
+  "topupTitle": "Heute mehr nötig? Aufladen",
+  "topupPack": "{{price}} ₾ → +{{credits}}",
+  "topupError": "Die Zahlung konnte nicht gestartet werden. Bitte erneut versuchen.",
+  "mentorNote": "Credits werden nur beim Chat mit dem KI-Mentor verbraucht: 1 für eine normale Antwort, 4, wenn der Mentor das stärkere Modell nutzt. Lektionen und Quizze bleiben offen und kosten nichts.",
+  "mentorStopped": "Der Mentor pausiert, bis sich deine Credits erneuern. Lektionen und Quizze sind weiterhin offen.",
+  "costOne": "({{count}} Credit)",
+  "costMany": "({{count}} Credits)"
+}

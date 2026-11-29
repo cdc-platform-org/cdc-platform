@@ -14,6 +14,7 @@ import { assertCourseServing, assertEnrolled } from './enrollmentService';
 import { chatWithMain, chatWithMini, jsonWithModel, shouldEscalate } from './mentorModels';
 import { buildEvaluationPrompt, buildTutorSystemPrompt, LessonContext, OPENING_INSTRUCTION } from './prompts/tutorPrompts';
 import { consumeUsage, tryConsumeUsage } from './usageLimits';
+import { CreditLimitError, refundCredits, spendCreditsIfMetered } from '../aiCredits/creditService';
 import { CourseMentorError, LessonBlueprint } from './types';
 import { z } from 'zod';
 import { loadKnowledgeForPrompt, renderKnowledgeBlock, languageRuleBlock } from '../courseAgent/knowledgeBlock';
@@ -150,6 +151,19 @@ export async function sendStudentMessage(studentId: string, sessionId: string, t
   const message = text.trim().slice(0, MAX_MESSAGE_CHARS);
   if (!message) throw new CourseMentorError(400, 'Write a message.', 'EMPTY');
   await consumeUsage(studentId, 'messages');
+  // Holders of the paid AI tools pass spend credits on the conversation (lessons and quizzes stay open).
+  // Out of credits: the mentor stops answering until the daily allowance renews or a top-up is bought.
+  const credits: Array<string> = [];
+  const spendOrStop = async (action: 'mentor.message' | 'mentor.escalation') => {
+    try {
+      const spent = await spendCreditsIfMetered(studentId, action, 'course-mentor');
+      if (spent) credits.push(spent.ledgerId);
+    } catch (err) {
+      if (err instanceof CreditLimitError) throw new CourseMentorError(429, 'The daily AI credit limit is used up.', 'CREDITS_EXHAUSTED');
+      throw err;
+    }
+  };
+  await spendOrStop('mentor.message');
 
   const history = await prisma.mentorLessonSession.findUniqueOrThrow({
     where: { id: sessionId },
@@ -160,7 +174,16 @@ export async function sendStudentMessage(studentId: string, sessionId: string, t
   const recentWrong = await prisma.mentorTask.count({
     where: { sessionId, gradedAt: { gte: new Date(Date.now() - 20 * 60_000) }, score: { lt: 50 } },
   });
-  const escalate = shouldEscalate({ message, recentWrongAnswers: recentWrong }) && (await tryConsumeUsage(studentId, 'escalations'));
+  let escalate = shouldEscalate({ message, recentWrongAnswers: recentWrong }) && (await tryConsumeUsage(studentId, 'escalations'));
+  if (escalate) {
+    // The bigger model costs more credits; when they are short the mini model answers instead.
+    try {
+      await spendOrStop('mentor.escalation');
+    } catch (err) {
+      if (err instanceof CourseMentorError && err.code === 'CREDITS_EXHAUSTED') escalate = false;
+      else throw err;
+    }
+  }
 
   const ctx = await loadLessonContext(session.enrollmentId, session.lessonId, session.locale, escalate ? 2 : 4);
   const messages: AzureChatMessage[] = [
@@ -169,7 +192,14 @@ export async function sendStudentMessage(studentId: string, sessionId: string, t
     { role: 'user', content: message },
   ];
   const meter = { userId: studentId, kind: 'CHAT' as const };
-  const reply = escalate ? await chatWithMain(messages, 900, meter) : await chatWithMini(messages, 900, meter);
+  let reply: string;
+  try {
+    reply = escalate ? await chatWithMain(messages, 900, meter) : await chatWithMini(messages, 900, meter);
+  } catch (err) {
+    // No answer, no charge.
+    await Promise.all(credits.map((id) => refundCredits(id).catch((e) => console.error('[ai-credits] refund failed:', e))));
+    throw err;
+  }
 
   await prisma.mentorAgentMessage.createMany({
     data: [

@@ -23,6 +23,8 @@ import { resolveStudentWorkspaceAccess } from '../workspaceAccessService';
 import { getSubscriptionState } from '../payments/subscriptionStateService';
 import { hasCourseToolAccess } from '../learning/collegeAiAccessService';
 import { hasAccessGrant } from '../account/accessGrantService';
+import { CreditLimitError, refundCredits, spendCredits, type CreditSpend } from '../aiCredits/creditService';
+import type { CreditActionKey } from '../aiCredits/creditCosts';
 import { consumeAiToolTrialUnits, getAiToolTrialStatus, refundAiToolTrialUnits, type AiToolTrialStatus } from './aiToolTrialService';
 
 // FREE = coloring pages' one free first page (usable, but nothing bought yet).
@@ -151,8 +153,11 @@ declare global {
  * Express middleware for a Digital Tool's own backend routes. `meter` spends
  * that many trial units when the caller's ONLY access is the 3-day trial —
  * put it on the endpoints that call a paid AI provider, never on reads.
+ * `credits` names the action (services/aiCredits/creditCosts.ts) whose credits a holder of the PAID
+ * 29 GEL pass spends per request; trials, admins, course-included access and admin grants are not metered.
+ * When the day's allowance and the wallet are short the request ends with 429 CREDITS_EXHAUSTED.
  */
-export function requireDigitalToolAccess(toolKey: string, options: { meter?: number } = {}) {
+export function requireDigitalToolAccess(toolKey: string, options: { meter?: number; credits?: CreditActionKey } = {}) {
   if (!isDigitalToolKey(toolKey)) throw new Error(`Unknown Digital Tool key: ${toolKey}`);
   return async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -169,6 +174,24 @@ export function requireDigitalToolAccess(toolKey: string, options: { meter?: num
         res.once('finish', () => {
           if (res.statusCode >= 400) refundAiToolTrialUnits(userId, toolKey, units).catch(err => console.error('[ai-trial] refund failed:', err));
         });
+      }
+      if (access.source === 'PAID' && options.credits) {
+        let spent: CreditSpend | null = null;
+        try {
+          spent = await spendCredits(req.user!.id, options.credits, toolKey);
+        } catch (err) {
+          if (err instanceof CreditLimitError) {
+            return res.status(429).json({ code: err.code, message: err.message, needed: err.needed, available: err.available, resetsInSeconds: err.resetsInSeconds, resetsAt: err.resetsAt.toISOString() });
+          }
+          throw err;
+        }
+        // Same rule as the trial meter: a failed request gives the credits back.
+        if (spent) {
+          const ledgerId = spent.ledgerId;
+          res.once('finish', () => {
+            if (res.statusCode >= 400) refundCredits(ledgerId).catch(err => console.error('[ai-credits] refund failed:', err));
+          });
+        }
       }
       res.locals.toolAccess = access;
       next();

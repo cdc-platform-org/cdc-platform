@@ -1,0 +1,15 @@
+{
+  "title": "Crédits IA",
+  "dailyLabel": "Quota du jour",
+  "dailyUsed": "{{used}} / {{limit}} utilisés",
+  "walletLabel": "Solde rechargé",
+  "resetsIn": "Se renouvelle dans {{hours}} h {{minutes}} min",
+  "exhausted": "La limite quotidienne est atteinte. Elle se renouvelle dans {{hours}} h {{minutes}} min.",
+  "topupTitle": "Besoin de plus aujourd’hui ? Recharger",
+  "topupPack": "{{price}} ₾ → +{{credits}}",
+  "topupError": "Impossible de lancer le paiement. Réessayez.",
+  "mentorNote": "Les crédits ne sont dépensés que lorsque vous discutez avec le mentor IA : 1 pour une réponse normale, 4 lorsque le mentor utilise le modèle plus puissant. Les leçons et les quiz restent ouverts et gratuits.",
+  "mentorStopped": "Le mentor se repose jusqu’au renouvellement de vos crédits. Les leçons et les quiz restent ouverts.",
+  "costOne": "({{count}} crédit)",
+  "costMany": "({{count}} crédits)"
+}

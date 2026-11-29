@@ -18,6 +18,12 @@ import {
 } from '../../../../services/educatorEssayService';
 import { educatorLanguageFor } from '../../../../services/educatorHubService';
 import { ExportBar, extractErrorMessage } from '../educatorHubShared';
+import { useTranslation } from 'next-i18next';
+import CreditCost from '../../../aiCredits/CreditCost';
+import CreditMeter from '../../../aiCredits/CreditMeter';
+import { useAiCredits } from '../../../aiCredits/useAiCredits';
+import { splitCountdown } from '../../../aiCredits/aiCreditCosts';
+import { isCreditsExhausted } from '../../../../services/aiCreditsService';
 import EssayAssignmentForm, { WORK_LIMITS, type EssayFormState } from './EssayAssignmentForm';
 import EssayGradePanel from './EssayGradePanel';
 
@@ -31,6 +37,8 @@ function formFor(profile: CurriculumProfile, type: EssayType = 'CHOICE'): EssayF
 }
 
 export default function EssayAssignmentsTab({ t, hasAccess, onAccessChange }: { t: TFunction<'educatorHub', undefined>; hasAccess: boolean; onAccessChange: () => void }) {
+  const { t: tc } = useTranslation('aiCredits');
+  const credits = useAiCredits();
   const router = useRouter();
   const language = educatorLanguageFor(router.locale);
   const [profiles, setProfiles] = useState<CurriculumProfile[]>([]);
@@ -89,7 +97,13 @@ export default function EssayAssignmentsTab({ t, hasAccess, onAccessChange }: { 
       setResult(generated);
       setResultContext({ ...form, works });
       onAccessChange();
+      void credits.refresh();
     } catch (err) {
+      if (isCreditsExhausted(err)) {
+        setError(tc('exhausted', splitCountdown((err as { response?: { data?: { resetsInSeconds?: number } } }).response?.data?.resetsInSeconds ?? credits.secondsLeft)));
+        void credits.refresh();
+        return;
+      }
       const { message, code } = extractErrorMessage(err, t('genericError'), t);
       if (code && ['TOOL_LOCKED', 'TRIAL_LIMIT_REACHED', 'TRIAL_EXPIRED', 'QUOTA_EXCEEDED'].includes(code)) onAccessChange();
       setError(code === 'TRIAL_LIMIT_REACHED' ? t('errTrialLimit') : code === 'QUOTA_EXCEEDED' ? t('errQuota') : message);
@@ -102,13 +116,14 @@ export default function EssayAssignmentsTab({ t, hasAccess, onAccessChange }: { 
 
   return (
     <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6" data-testid="essay-tab">
+      {credits.status?.metered && <div className="mb-5 no-print"><CreditMeter status={credits.status} secondsLeft={credits.secondsLeft} /></div>}
       <EssayAssignmentForm t={t} profiles={profiles} profile={profile} form={form} disabled={!hasAccess || busy} onChange={patch}
         onProfileChange={id => { const next = profiles.find(p => p.id === id); if (next) setForm(formFor(next, form.type)); }} onTypeChange={changeType} />
       <div className="mt-6 no-print">
         <button type="button" disabled={!hasAccess || busy} onClick={generate} data-testid="essay-generate"
           className="inline-flex items-center gap-2 bg-gradient-to-r from-cyan-500 to-purple-600 text-white font-black text-sm px-6 py-3 rounded-xl border-none cursor-pointer disabled:opacity-50">
           {busy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <NotebookPen className="w-4 h-4" aria-hidden />}
-          {busy ? t('essayGenerating') : t('essayGenerateButton')}
+          {busy ? t('essayGenerating') : <>{t('essayGenerateButton')}<CreditCost action="educator.essay-generate" metered={!!credits.status?.metered} /></>}
         </button>
         {busy && <p className="mt-2 text-xs text-slate-500">{t('essayGeneratingHint')}</p>}
         {error && <p role="alert" className="mt-3 text-xs text-rose-600 dark:text-rose-400">{error}</p>}

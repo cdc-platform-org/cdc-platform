@@ -30,6 +30,7 @@ import { startFinalGeneration } from '../../services/childrensBook/bookFinalGene
 import { claimBookAnimationPurchase, startPaidBookAnimation } from '../../services/childrensBook/bookAnimationService';
 import { claimGiftCardPurchase, deliverDueGiftCard, cancelGiftCardPurchase, releaseGiftCardHold } from '../../services/payments/giftCardService';
 import { completeColoringCreditPurchase, failColoringCreditPurchase } from '../../services/coloringPages/coloringCreditService';
+import { completeAiCreditTopup, failAiCreditTopup } from '../../services/aiCredits/topupService';
 
 const router = Router();
 
@@ -184,6 +185,10 @@ async function completeBogPaymentAtomically(bogPaymentId: string, rawCallback: u
       case 'COLORING_CREDITS':
         // Adds the pack's credits once (PENDING -> COMPLETED claim on the purchase).
         await completeColoringCreditPurchase(payment.referenceId, tx);
+        break;
+      case 'AI_CREDITS':
+        // Adds the top-up's credits to the wallet once (PENDING -> COMPLETED claim on the top-up).
+        await completeAiCreditTopup(payment.referenceId, tx);
         break;
       case 'GIFT_CARD':
         // Mints the code now; the email goes out after the commit (or on the chosen date).
@@ -360,6 +365,8 @@ async function failBogPayment(bogPaymentId: string, rawCallback: unknown) {
       await cancelGiftCardPurchase(failedPayment.referenceId, tx);
     } else if (failedPayment.purpose === 'COLORING_CREDITS') {
       await failColoringCreditPurchase(failedPayment.referenceId, tx);
+    } else if (failedPayment.purpose === 'AI_CREDITS') {
+      await failAiCreditTopup(failedPayment.referenceId, tx);
     } else if (failedPayment.purpose === 'HR_SUPPORT') {
       // Same reasoning as MENTORSHIP — the request row is created up-front.
       await tx.hRSupportRequest.updateMany({

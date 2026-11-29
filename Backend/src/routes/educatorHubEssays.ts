@@ -25,7 +25,8 @@ const router = Router();
 router.use(authenticate, requireApproved);
 
 const generateRateLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 20, message: 'Too many generation requests. Please wait a few minutes.' });
-const requireGeneration = requireDigitalToolAccess('educator-hub', { meter: 1 });
+const requireGeneration = requireDigitalToolAccess('educator-hub', { meter: 1, credits: 'educator.essay-generate' });
+const requireGrading = requireDigitalToolAccess('educator-hub', { meter: 1, credits: 'educator.essay-grade' });
 
 router.get('/profiles', (_req: Request, res: Response) => {
   res.json({ data: CURRICULUM_PROFILES });
@@ -124,7 +125,7 @@ function parseGradePayload(req: Request, res: Response, next: NextFunction) {
   }));
 }
 
-router.post('/grade', generateRateLimit, parseGradePayload, requireGeneration, async (req: Request, res: Response) => {
+router.post('/grade', generateRateLimit, parseGradePayload, requireGrading, async (req: Request, res: Response) => {
   if (!isAiAgentConfigured()) return res.status(501).json({ message: 'AI generation is not configured yet.' });
   const body = res.locals.body as z.infer<typeof gradeSchema>;
   const profile = getCurriculumProfile(body.profileId);
