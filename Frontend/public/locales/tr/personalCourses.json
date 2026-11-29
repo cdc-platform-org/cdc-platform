@@ -187,7 +187,11 @@
     "backToCourse": "Kursa dön",
     "courseDone": "Kurs tamamlandı! Tebrikler.",
     "readOnly": "Bu kurs tamamlandı. Okuyabilirsin ama değiştiremezsin.",
-    "lockedTitle": "Bu kurs şu anda öğrenmeye açık değil"
+    "lockedTitle": "Bu kurs şu anda öğrenmeye açık değil",
+    "answerCorrect": "Doğru",
+    "answerWrong": "Tam değil",
+    "correctAnswer": "Doğru cevap",
+    "explanationFree": "Açıklamalar kursla birlikte saklanır ve yapay zekâ kredisi harcamaz; kredilerin bittiğinde de açık kalır."
   },
   "mentor": {
     "title": "Aia, kişisel mentorun",

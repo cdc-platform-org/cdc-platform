@@ -187,7 +187,11 @@
     "backToCourse": "Back to the course",
     "courseDone": "Course completed! Well done.",
     "readOnly": "This course is completed. You can read it, but not change it.",
-    "lockedTitle": "This course is not open for learning right now"
+    "lockedTitle": "This course is not open for learning right now",
+    "answerCorrect": "Correct",
+    "answerWrong": "Not quite",
+    "correctAnswer": "Correct answer",
+    "explanationFree": "Explanations are stored with the course and use no AI credits, so they stay open even after your credits run out."
   },
   "mentor": {
     "title": "Aia, your personal mentor",

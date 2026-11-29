@@ -116,7 +116,8 @@ export interface LessonView {
 export interface QuizResult {
   score: number;
   bestScore: number;
-  results: Array<{ correct: boolean; correctIndex: number; explanation: string }>;
+  // All from the stored lesson (no AI call): chosenNote = why the picked option is right / wrong (null in older lessons).
+  results: Array<{ correct: boolean; correctIndex: number; explanation: string; chosenNote?: string | null }>;
 }
 export interface TrialStatus {
   state: 'NONE' | 'ACTIVE' | 'EXPIRED';

@@ -24,6 +24,7 @@ import { assertLinkedCourseAccess } from '../courseAgent/progressBridge';
 import { CourseMentorError } from './types';
 import { TASK_TYPE_KEYS, TaskTypeKey, normalizeTaskType } from './taskTypes';
 import { readSubmissionFile } from './submissionContent';
+import { publicTask, type TaskAnswerKey } from './taskView';
 
 export const TASKS_PER_REQUEST = 4;
 const MAX_ANSWER_CHARS = 20_000;
@@ -41,6 +42,8 @@ export const generatedSchema = z.object({
         instructions: z.string().trim().min(1).max(4000),
         options: z.array(z.string().trim().min(1).max(500)).optional(),
         correctOption: z.coerce.number().int().min(0).max(5).optional(),
+        // QUIZ: one stored line per option (why it is right / wrong), shown after answering at no AI cost.
+        optionNotes: z.array(z.string().trim().max(500)).max(6).optional(),
         starterCode: z.string().max(6000).optional(),
         language: z.string().max(40).optional(),
         modelAnswer: z.string().trim().min(1).max(8000),
@@ -59,28 +62,8 @@ const gradeSchema = z.object({
 });
 
 interface TaskContent { title: string; instructions: string; options?: string[]; starterCode?: string; language?: string }
-interface AnswerKey { correctOption?: number; modelAnswer: string; rubric: string[]; lastMistakes?: string[] }
-
-type TaskRow = { id: string; type: string; isHomework: boolean; difficulty: string; content: unknown; answer: string | null; attachment: string | null; score: number | null; feedback: string | null; submittedAt: Date | null; gradedAt: Date | null };
-
-// What the browser may see. An explicit allow-list (never a spread of the
-// DB row): answerKey (correct option, model answer, rubric) must stay on the
-// server, and so must the private attachment URL.
-export function publicTask(t: TaskRow) {
-  return {
-    id: t.id,
-    type: t.type,
-    isHomework: t.isHomework,
-    difficulty: t.difficulty,
-    content: t.content,
-    answer: t.answer,
-    attachment: t.attachment ? true : null,
-    score: t.score,
-    feedback: t.feedback,
-    submittedAt: t.submittedAt,
-    gradedAt: t.gradedAt,
-  };
-}
+type AnswerKey = TaskAnswerKey;
+export { publicTask };
 
 async function ownedSession(studentId: string, sessionId: string) {
   const s = await prisma.mentorLessonSession.findUnique({
@@ -123,7 +106,9 @@ export async function generateTasks(studentId: string, sessionId: string, opts: 
     // A quiz without valid options/answer can't be auto-graded: grade it as text.
     const isQuiz = t.type === 'QUIZ' && t.options && t.options.length >= 2 && t.correctOption !== undefined && t.correctOption < t.options.length;
     const content: TaskContent = { title: t.title, instructions: t.instructions, ...(isQuiz ? { options: t.options } : {}), ...(t.starterCode ? { starterCode: t.starterCode } : {}), ...(t.language ? { language: t.language } : {}) };
-    const answerKey: AnswerKey = { modelAnswer: t.modelAnswer, rubric: t.rubric, ...(isQuiz ? { correctOption: t.correctOption } : {}) };
+    // Notes are kept only when there is exactly one per option (else they would point at the wrong option).
+    const notes = isQuiz && t.optionNotes?.length === t.options!.length ? { optionNotes: t.optionNotes } : {};
+    const answerKey: AnswerKey = { modelAnswer: t.modelAnswer, rubric: t.rubric, ...(isQuiz ? { correctOption: t.correctOption, ...notes } : {}) };
     created.push(
       await prisma.mentorTask.create({
         data: {
@@ -180,10 +165,10 @@ export async function submitTask(
     const chosen = Number(answer);
     const correct = chosen === key.correctOption;
     score = correct ? 100 : 0;
-    // Correct: no text needed (the UI shows a check icon). Wrong: the right
-    // option plus the explanation.
-    const rightOption = key.correctOption === undefined ? undefined : content.options?.[key.correctOption];
-    feedback = correct ? null : `${rightOption ?? ''}\n\n${key.modelAnswer}`;
+    // Always the stored explanation (right or wrong answer) plus the stored note
+    // on the chosen option; the card marks the right option itself (publicTask.review).
+    const chosenNote = Number.isInteger(chosen) ? key.optionNotes?.[chosen] : undefined;
+    feedback = [chosenNote, key.modelAnswer].filter(Boolean).join('\n\n');
     if (!correct) mistakes = [content.title];
   } else {
     await consumeUsage(studentId, 'aiCalls');

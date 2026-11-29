@@ -187,7 +187,11 @@
     "backToCourse": "Back to the course",
     "courseDone": "Course completed! Well done.",
     "readOnly": "This course is completed. You can read it, but not change it.",
-    "lockedTitle": "This course is not open for learning right now"
+    "lockedTitle": "This course is not open for learning right now",
+    "answerCorrect": "Düzdür",
+    "answerWrong": "Tam deyil",
+    "correctAnswer": "Düzgün cavab",
+    "explanationFree": "İzahlar kursda saxlanılır və süni intellekt krediti xərcləmir, ona görə kreditlər bitəndən sonra da açıq qalır."
   },
   "mentor": {
     "title": "Aia, your personal mentor",

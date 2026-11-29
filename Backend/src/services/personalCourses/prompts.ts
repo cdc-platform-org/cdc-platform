@@ -93,7 +93,7 @@ export function lessonPrompt(brief: LessonBrief, passages: KnowledgePassage[]): 
     '{"explanation": "the lesson itself, 250-500 words, short paragraphs, concrete examples, plain text (no HTML)",',
     ' "keyPoints": ["3-5 short takeaways"],',
     ' "practice": {"title": "...", "instructions": "a hands-on task doable in 10-25 minutes, step by step", "deliverable": "what the learner should end up with"},',
-    ' "quiz": [{"question": "...", "options": ["3-4 options"], "correctIndex": 0, "explanation": "why this answer is right"}]}',
+    ' "quiz": [{"question": "...", "options": ["3-4 options"], "correctIndex": 0, "explanation": "2-3 sentences: why this answer is right", "optionNotes": ["one short line per option, same order: why it is right or wrong"]}]}',
     'The quiz is a SELF-CHECK of 3-4 questions about this lesson; exactly one option is correct; spread the correct positions.',
   ]
     .filter(Boolean)

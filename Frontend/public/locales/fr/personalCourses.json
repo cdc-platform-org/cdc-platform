@@ -187,7 +187,11 @@
     "backToCourse": "Retour au cours",
     "courseDone": "Cours terminé ! Bravo.",
     "readOnly": "Ce cours est terminé. Tu peux le lire, mais plus le modifier.",
-    "lockedTitle": "Ce cours n'est pas ouvert à l'apprentissage pour le moment"
+    "lockedTitle": "Ce cours n'est pas ouvert à l'apprentissage pour le moment",
+    "answerCorrect": "Correct",
+    "answerWrong": "Pas tout à fait",
+    "correctAnswer": "Bonne réponse",
+    "explanationFree": "Les explications sont enregistrées avec le cours et ne consomment aucun crédit IA : elles restent accessibles même quand tes crédits sont épuisés."
   },
   "mentor": {
     "title": "Aia, ta mentore personnelle",

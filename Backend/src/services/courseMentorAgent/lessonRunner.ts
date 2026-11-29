@@ -18,6 +18,7 @@ import { CourseMentorError, LessonBlueprint } from './types';
 import { z } from 'zod';
 import { loadKnowledgeForPrompt, renderKnowledgeBlock, languageRuleBlock } from '../courseAgent/knowledgeBlock';
 import { assertLessonPassed, assertLinkedCourseAccess, lessonPassBar, markCatalogLessonDone } from '../courseAgent/progressBridge';
+import { publicTask } from './taskView';
 
 export const SAFE_LOCALES = ['ka', 'en', 'de', 'es', 'fr', 'tr', 'uk', 'az', 'hy'];
 const HISTORY_TURNS = 16;
@@ -108,11 +109,12 @@ export async function getLessonSession(studentId: string, sessionId: string) {
       messages: { orderBy: { createdAt: 'asc' }, select: { id: true, role: true, content: true, createdAt: true } },
       tasks: {
         orderBy: { createdAt: 'asc' },
-        select: { id: true, type: true, isHomework: true, difficulty: true, content: true, answer: true, attachment: true, score: true, feedback: true, submittedAt: true, gradedAt: true },
+        // answerKey is read only so publicTask can mark an ANSWERED quiz; it is never sent as-is.
+        select: { id: true, type: true, isHomework: true, difficulty: true, content: true, answerKey: true, answer: true, attachment: true, score: true, feedback: true, submittedAt: true, gradedAt: true },
       },
     },
   });
-  return { ...s, lesson: { ...s.lesson, date: s.lesson.date.toISOString().slice(0, 10) } };
+  return { ...s, tasks: s.tasks.map(publicTask), lesson: { ...s.lesson, date: s.lesson.date.toISOString().slice(0, 10) } };
 }
 
 export async function startLessonSession(studentId: string, courseId: string, lessonId: string, locale: string) {
