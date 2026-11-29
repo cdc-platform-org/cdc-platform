@@ -219,6 +219,8 @@ export interface MentorTask {
   feedback: string | null;
   submittedAt: string | null;
   gradedAt: string | null;
+  // Answered QUIZ only: which option was right, read from the stored key (no AI call).
+  review?: { correctOption: number; chosenOption: number | null; correct: boolean } | null;
 }
 
 export interface LessonEvaluation {

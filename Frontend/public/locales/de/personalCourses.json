@@ -187,7 +187,11 @@
     "backToCourse": "Zurück zum Kurs",
     "courseDone": "Kurs abgeschlossen! Gut gemacht.",
     "readOnly": "Dieser Kurs ist abgeschlossen. Du kannst ihn lesen, aber nicht mehr ändern.",
-    "lockedTitle": "Dieser Kurs ist derzeit nicht zum Lernen geöffnet"
+    "lockedTitle": "Dieser Kurs ist derzeit nicht zum Lernen geöffnet",
+    "answerCorrect": "Richtig",
+    "answerWrong": "Nicht ganz",
+    "correctAnswer": "Richtige Antwort",
+    "explanationFree": "Erklärungen sind im Kurs gespeichert und verbrauchen keine KI-Credits, sie bleiben also auch nach Ablauf deiner Credits offen."
   },
   "mentor": {
     "title": "Aia, dein persönlicher Mentor",

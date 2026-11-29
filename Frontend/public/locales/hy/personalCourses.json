@@ -187,7 +187,11 @@
     "backToCourse": "Back to the course",
     "courseDone": "Course completed! Well done.",
     "readOnly": "This course is completed. You can read it, but not change it.",
-    "lockedTitle": "This course is not open for learning right now"
+    "lockedTitle": "This course is not open for learning right now",
+    "answerCorrect": "Ճիշտ է",
+    "answerWrong": "Ոչ այնքան",
+    "correctAnswer": "Ճիշտ պատասխան",
+    "explanationFree": "Բացատրությունները պահվում են դասընթացում և AI կրեդիտներ չեն ծախսում, ուստի հասանելի են մնում նաև կրեդիտների սպառումից հետո։"
   },
   "mentor": {
     "title": "Այա, your personal mentor",

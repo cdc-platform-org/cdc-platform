@@ -124,7 +124,8 @@ export async function submitQuiz(userId: string, lessonId: string, answers: numb
   if (!content) throw new PersonalCourseError(409, 'Open the lesson first.', 'LESSON_NOT_OPENED');
   const key = quizAnswerKey(content);
   if (answers.length !== key.length) throw new PersonalCourseError(400, 'Answer every question.', 'BAD_ANSWERS');
-  const results = key.map((k, i) => ({ correct: answers[i] === k.correctIndex, correctIndex: k.correctIndex, explanation: k.explanation }));
+  // Everything below comes from the stored lesson content: checking a quiz never calls the AI.
+  const results = key.map((k, i) => ({ correct: answers[i] === k.correctIndex, correctIndex: k.correctIndex, explanation: k.explanation, chosenNote: k.optionNotes?.[answers[i]] ?? null }));
   const score = Math.round((results.filter((r) => r.correct).length / key.length) * 100);
   // The best score only ever goes UP, decided by the database itself: two submits at once cannot overwrite a 100 with a 0.
   await prisma.personalCourseLesson.updateMany({ where: { id: lessonId, OR: [{ quizScore: null }, { quizScore: { lt: score } }] }, data: { quizScore: score } });

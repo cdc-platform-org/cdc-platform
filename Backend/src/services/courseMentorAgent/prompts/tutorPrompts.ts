@@ -112,10 +112,11 @@ Create ${opts.count} varied tasks at "${opts.difficulty}" difficulty that check 
 Use ONLY these task types, choosing the ones that fit this subject (never CODING/DEBUGGING for non-programming material):
 ${describeTaskTypes(ctx.taskTypes)}
 QUIZ needs exactly 4 options and correctOption; starterCode only for CODING/DEBUGGING.
+For a QUIZ the modelAnswer is the stored explanation the learner sees after answering (no AI is called then): 2-4 sentences on WHY the correct option is right. Also give optionNotes: one short line per option, in the same order as options, saying why that option is right or wrong.
 Each task needs a modelAnswer and a 2-5 point rubric so it can be graded fairly.${agentBlock(ctx)}
 
 Return ONLY JSON:
-{"tasks":[{"type": one of the allowed type names,"difficulty":"easy"|"medium"|"hard","title":string,"instructions":string,"options":string[] (QUIZ only),"correctOption":number (QUIZ only, 0-based),"starterCode":string,"language":string,"modelAnswer":string,"rubric":string[]}]}`;
+{"tasks":[{"type": one of the allowed type names,"difficulty":"easy"|"medium"|"hard","title":string,"instructions":string,"options":string[] (QUIZ only),"correctOption":number (QUIZ only, 0-based),"optionNotes":string[] (QUIZ only, one per option),"starterCode":string,"language":string,"modelAnswer":string,"rubric":string[]}]}`;
 }
 
 export function buildGradingPrompt(input: {

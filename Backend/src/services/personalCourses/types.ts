@@ -90,9 +90,13 @@ const quizQuestionSchema = z
     question: line(300).pipe(z.string().min(3)),
     options: z.array(line(200).pipe(z.string().min(1))).min(2).max(4),
     correctIndex: z.coerce.number().int().min(0),
-    explanation: line(400).default(''),
+    explanation: line(600).default(''),
+    // One stored line per option (why it is right / wrong), shown after the check at no AI cost.
+    // A list that does not match the options one-to-one is dropped rather than shown against the wrong option.
+    optionNotes: z.array(line(300)).max(4).optional(),
   })
-  .refine((q) => q.correctIndex < q.options.length, { message: 'correctIndex must point at an option' });
+  .refine((q) => q.correctIndex < q.options.length, { message: 'correctIndex must point at an option' })
+  .transform((q) => (q.optionNotes && q.optionNotes.length !== q.options.length ? { ...q, optionNotes: undefined } : q));
 
 export const lessonContentSchema = z.object({
   explanation: clip(6000).pipe(z.string().min(20)),
@@ -117,4 +121,4 @@ export function publicLessonContent(content: LessonContent) {
 }
 
 /** The server-side key of the self-check quiz, in question order. */
-export const quizAnswerKey = (content: LessonContent) => content.quiz.map((q) => ({ correctIndex: q.correctIndex, explanation: q.explanation }));
+export const quizAnswerKey = (content: LessonContent) => content.quiz.map((q) => ({ correctIndex: q.correctIndex, explanation: q.explanation, optionNotes: q.optionNotes }));
