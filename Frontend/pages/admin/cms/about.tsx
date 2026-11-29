@@ -23,7 +23,9 @@ const withList = (content: AboutHubContent, key: EntryList, entries: AboutEntry[
 const emptyCopy = (): AboutCopy => ({ ka: '', en: '' });
 
 function AboutEditor() {
-  const { lang } = useAdminLang();
+  const { lang: adminLang } = useAdminLang();
+  // This page's copy exists in KA/EN only; other admin locales show English.
+  const lang = adminLang === 'ka' ? 'ka' : 'en';
   const t = copy[lang];
   const publicCopy = ABOUT_COPY[lang];
   const [content, setContent] = useState<AboutHubContent>(ABOUT_SEED);

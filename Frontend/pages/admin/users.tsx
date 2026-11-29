@@ -139,8 +139,8 @@ const PAGE_DICT = {
 function UserManagement() {
   const { user: viewer } = useAuth();
   const { lang } = useAdminLang();
-  const t = adminDict[lang];
-  const p = PAGE_DICT[lang];
+  const t = adminDict[lang === 'ka' ? 'ka' : 'en'];
+  const p = PAGE_DICT[lang === 'ka' ? 'ka' : 'en'];
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

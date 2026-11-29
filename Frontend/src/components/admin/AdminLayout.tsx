@@ -51,6 +51,9 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import AdminCopilotPanel from './AdminCopilotPanel';
 import { AdminLangProvider, useAdminLang } from '../../context/AdminLangContext';
+import { ADMIN_LANGS } from '../../i18n/admin';
+import type { AdminLang } from '../../i18n/admin';
+import { ADMIN_LANG_NAMES } from '../../i18n/admin/locales';
 import { adminDict } from '../../data/adminDict';
 import { getSidebarBadgeCounts, markSidebarSectionSeen, AdminSidebarBadgeCounts, AdminSeenSection } from '../../services/adminPanelService';
 
@@ -205,8 +208,9 @@ function AdminLayoutInner({ children, responsive = false }: AdminLayoutProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const router = useRouter();
   const { user, logout } = useAuth();
-  const { lang, toggleLang } = useAdminLang();
-  const t = adminDict[lang];
+  const { lang, setLang } = useAdminLang();
+  // Menu vocabulary exists in KA/EN only; the other locales show the English menu.
+  const t = adminDict[lang === 'ka' ? 'ka' : 'en'];
 
   // Quick filter over the menu (matches the label in either language).
   const [navQuery, setNavQuery] = useState('');
@@ -396,7 +400,7 @@ function AdminLayoutInner({ children, responsive = false }: AdminLayoutProps) {
           <div className="flex items-center rounded-lg border border-gray-200 dark:border-slate-700 overflow-hidden text-xs font-bold">
             <button
               type="button"
-              onClick={() => lang !== 'ka' && toggleLang()}
+              onClick={() => setLang('ka')}
               className={`px-3 py-1.5 border-none cursor-pointer transition-colors ${
                 lang === 'ka' ? 'bg-slate-900 text-white' : 'bg-white dark:bg-slate-900/60 text-gray-500 dark:text-slate-400 hover:bg-gray-50 dark:hover:bg-slate-800'
               }`}
@@ -405,13 +409,26 @@ function AdminLayoutInner({ children, responsive = false }: AdminLayoutProps) {
             </button>
             <button
               type="button"
-              onClick={() => lang !== 'en' && toggleLang()}
+              onClick={() => setLang('en')}
               className={`px-3 py-1.5 border-none cursor-pointer transition-colors ${
                 lang === 'en' ? 'bg-slate-900 text-white' : 'bg-white dark:bg-slate-900/60 text-gray-500 dark:text-slate-400 hover:bg-gray-50 dark:hover:bg-slate-800'
               }`}
             >
               {at("EN")}
             </button>
+            <select
+              aria-label={at("More languages")}
+              value={lang === 'ka' || lang === 'en' ? '' : lang}
+              onChange={(e) => e.target.value && setLang(e.target.value as AdminLang)}
+              className={`px-2 py-1.5 border-none cursor-pointer text-xs font-bold ${
+                lang === 'ka' || lang === 'en' ? 'bg-white dark:bg-slate-900/60 text-gray-500 dark:text-slate-400' : 'bg-slate-900 text-white'
+              }`}
+            >
+              <option value="">{at("Other…")}</option>
+              {ADMIN_LANGS.filter((l) => l !== 'ka' && l !== 'en').map((l) => (
+                <option key={l} value={l}>{ADMIN_LANG_NAMES[l]}</option>
+              ))}
+            </select>
           </div>
         </header>
 
