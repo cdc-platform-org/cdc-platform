@@ -20,6 +20,8 @@ interface Props {
   pickCourse?: boolean;
   /** Where the sign-up wizard returns to, when the buyer has to register first. */
   returnPath?: string;
+  /** One column (a narrow side panel) instead of two cards next to each other. */
+  stacked?: boolean;
 }
 
 interface CourseChoice {
@@ -27,7 +29,7 @@ interface CourseChoice {
   title: string;
 }
 
-export default function LearningPassOffer({ courseId = null, pickCourse = false, returnPath }: Props) {
+export default function LearningPassOffer({ courseId = null, pickCourse = false, returnPath, stacked = false }: Props) {
   const { t } = useTranslation('learningPass');
   const router = useRouter();
   const { user } = useAuth();
@@ -88,7 +90,7 @@ export default function LearningPassOffer({ courseId = null, pickCourse = false,
   const button = 'mt-4 inline-flex items-center justify-center gap-2 rounded-lg bg-cdc-primary px-5 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60';
   return (
     <section aria-label={t('title')} data-testid="learning-pass-offer">
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className={`grid gap-4 ${stacked ? '' : 'sm:grid-cols-2'}`}>
         {payg && (
           <div className={card}>
             <h3 className="text-base font-bold text-cdc-ink">{t('payg.title')}</h3>

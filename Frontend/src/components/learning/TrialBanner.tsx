@@ -9,8 +9,9 @@ import { Clock } from 'lucide-react';
 import { useTranslation } from 'next-i18next';
 import { useAuth } from '../../context/AuthContext';
 import { LearningTrialStatus, getLearningTrialStatus } from '../../services/skillDiagnosticService';
+import LearningPassOffer from './LearningPassOffer';
 
-export default function TrialBanner({ courseId }: { courseId?: string | null }) {
+export default function TrialBanner({ courseId, withOffer = true }: { courseId?: string | null; withOffer?: boolean }) {
   const { t } = useTranslation('courses');
   const { user } = useAuth();
   const [status, setStatus] = useState<LearningTrialStatus | null>(null);
@@ -26,6 +27,7 @@ export default function TrialBanner({ courseId }: { courseId?: string | null }) 
   const active = status.state === 'ACTIVE';
   const target = status.courseId ? `/courses/${status.courseId}` : '/courses';
   return (
+    <>
     <div
       className={`mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${active ? 'border-cdc-border bg-cdc-primary-soft text-cdc-ink' : 'border-amber-300 bg-amber-50 text-amber-900'}`}
       role="status"
@@ -41,5 +43,11 @@ export default function TrialBanner({ courseId }: { courseId?: string | null }) 
         </Link>
       )}
     </div>
+    {!active && withOffer && (
+      <div className="mb-4">
+        <LearningPassOffer courseId={status.courseId} stacked />
+      </div>
+    )}
+    </>
   );
 }

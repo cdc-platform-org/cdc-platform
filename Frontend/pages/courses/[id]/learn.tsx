@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import { GetServerSideProps } from 'next';
 import { useTranslation } from 'next-i18next';
 import TrialBanner from '../../../src/components/learning/TrialBanner';
+import LearningPassOffer from '../../../src/components/learning/LearningPassOffer';
 import LessonProgressHeader from '../../../src/components/courses/lessonFlow/LessonProgressHeader';
 import LessonNextStep from '../../../src/components/courses/lessonFlow/LessonNextStep';
 import { computeLessonFlow } from '../../../src/components/courses/lessonFlow/lessonFlowMath';
@@ -401,9 +402,12 @@ function LearnContent() {
       <div className="-mx-4 sm:-mx-6 px-4 sm:px-6 min-h-screen flex flex-col items-center justify-center gap-4 bg-slate-950 text-slate-300 text-sm">
         <SiteHeader />
         <div className="w-full max-w-xl px-4">
-          <TrialBanner courseId={courseId} />
+          <TrialBanner courseId={courseId} withOffer={false} />
         </div>
         <p>{error ?? t('notEnrolled')}</p>
+        <div className="w-full max-w-xl px-4 text-left text-cdc-ink">
+          <LearningPassOffer courseId={courseId} stacked />
+        </div>
         <BackButton fallbackHref="/courses" className="text-slate-400 hover:text-slate-100" />
       </div>
     );
@@ -803,5 +807,5 @@ export default function LearnPage() {
 }
 
 export const getServerSideProps: GetServerSideProps = async ({ locale }) => ({
-  props: { ...(await serverSideTranslations(locale ?? 'ka', ['courses', 'courseAgent'])) },
+  props: { ...(await serverSideTranslations(locale ?? 'ka', ['courses', 'courseAgent', 'learningPass'])) },
 });
