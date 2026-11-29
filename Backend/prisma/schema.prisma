@@ -788,6 +788,7 @@ model User {
   payoutRequests                PayoutRequest[]                @relation("PayoutRequests")
   payoutRequestsReviewed        PayoutRequest[]                @relation("PayoutRequestsReviewed")
   loginEvents                   LoginEvent[]
+  analyticsEvents               AnalyticsEvent[]
   auditLogs                     AuditLog[]
   siteContentUpdates            SiteContent[]
   studioInquiriesReviewed       StudioInquiry[]
@@ -4624,6 +4625,45 @@ model LoginEvent {
 
   @@index([userId, createdAt])
   @@map("login_events")
+}
+
+// Self-hosted site analytics (services/analytics/): page views and clicks
+// sent by the frontend tracker (src/utils/analyticsTracker.ts) to
+// POST /api/track, read by the admin "Traffic" tab. Privacy posture:
+// no IP and no raw User-Agent are stored. `dailyVisitor` is an HMAC of
+// (day, IP, UA) with a server secret, so it only counts unique visitors
+// within one UTC day and cannot be linked across days or reversed.
+// `visitorId` / `sessionId` / `userId` are set ONLY when the visitor accepted
+// analytics cookies in the cookie banner; without consent a row is a bare
+// anonymous count. Raw rows are purged after 180 days (scheduled in server.ts).
+model AnalyticsEvent {
+  id           String   @id @default(uuid())
+  // page_view | click (a course view/click is one of these with courseId set)
+  type         String
+  // Pathname only, query string and hash stripped by the tracker and again by the API.
+  path         String
+  // Link target path (for clicks on links), or a data-track / button label.
+  target       String?
+  // Course id when the event is about a course (course_view / course_click).
+  courseId     String?
+  dailyVisitor String
+  visitorId    String?
+  sessionId    String?
+  userId       String?
+  user         User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Referrer host only (e.g. "facebook.com"), never the full URL.
+  referrer     String?
+  // mobile | tablet | desktop
+  device       String?
+  locale       String?
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([type, createdAt])
+  @@index([courseId, createdAt])
+  @@index([sessionId, createdAt])
+  @@index([userId, createdAt])
+  @@map("analytics_events")
 }
 
 // ============================================================

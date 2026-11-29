@@ -2,14 +2,37 @@
  * Express router mounted at `/api/admin/analytics` (see server.ts).
  * Endpoints:
  *   GET /overview
+ *   GET /traffic?days=30            visitors, clicks, courses, flows (self-hosted tracker)
+ *   GET /traffic/sessions?days=&email=
+ *   GET /traffic/sessions/:sessionId
  */
 import { Router, Request, Response } from 'express';
 import { prisma } from '../../lib/prisma';
 import { authenticate, requireAdminRole } from '../../middleware/auth';
+import { trafficRangeSchema, trafficSessionsSchema, trafficSessionParamsSchema } from '../../schemas/analyticsSchemas';
+import { getTrafficReport, listTrafficSessions, getSessionTrail } from '../../services/analytics/report';
 
 const router = Router();
 // Sales/revenue analytics — money-only page, SUPER_ADMIN only.
 router.use(authenticate, requireAdminRole('SUPER_ADMIN'));
+
+router.get('/traffic', async (req: Request, res: Response) => {
+  const q = trafficRangeSchema.safeParse(req.query);
+  if (!q.success) return res.status(400).json({ message: 'Invalid range.' });
+  res.json({ data: await getTrafficReport(q.data.days) });
+});
+
+router.get('/traffic/sessions', async (req: Request, res: Response) => {
+  const q = trafficSessionsSchema.safeParse(req.query);
+  if (!q.success) return res.status(400).json({ message: 'Invalid query.' });
+  res.json({ data: await listTrafficSessions(q.data.days, q.data.email) });
+});
+
+router.get('/traffic/sessions/:sessionId', async (req: Request, res: Response) => {
+  const p = trafficSessionParamsSchema.safeParse(req.params);
+  if (!p.success) return res.status(400).json({ message: 'Invalid session id.' });
+  res.json({ data: await getSessionTrail(p.data.sessionId) });
+});
 
 router.get('/overview', async (_req: Request, res: Response) => {
   const completedCourseWhere = { purpose: 'COURSE' as const, status: 'COMPLETED' as const };
