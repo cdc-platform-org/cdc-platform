@@ -51,9 +51,12 @@ export interface NavGroup {
 
 export interface NavLink {
   kind: 'link';
-  key: 'aiTools' | 'blog' | 'forum';
+  key: 'aiTools' | 'blog' | 'forum' | 'giftCards';
   href: string;
   highlight?: boolean;
+  // Soft pink pill (the gift colour used by the "Gift this" buttons) so the
+  // gift card entry stands out from the plain text links.
+  gift?: boolean;
 }
 
 export type NavEntry = NavGroup | NavLink;
@@ -97,6 +100,7 @@ export function getSiteNavigation(_locale: SupportedLocale): NavEntry[] {
       ],
     },
     { kind: 'link', key: 'forum', href: '/forum' },
+    { kind: 'link', key: 'giftCards', href: '/gift-cards', gift: true },
     {
       kind: 'group',
       key: 'about',
@@ -122,7 +126,7 @@ export interface NavDict {
 
 const ka: NavDict = {
   groups: { learn: 'ციფრული კოლეჯი', shop: 'ციფრული მარკეტი', career: 'დასაქმება', about: 'ჩვენ შესახებ' },
-  links: { forum: 'ფორუმი', aiTools: 'AI ხელსაწყოები', blog: 'ბლოგი' },
+  links: { forum: 'ფორუმი', aiTools: 'AI ხელსაწყოები', blog: 'ბლოგი', giftCards: 'სასაჩუქრე ბარათი' },
   items: {
     projects: { title: 'პროექტები', desc: 'საგანმანათლებლო და საგრანტო ინიციატივები' },
     successStories: { title: 'წარმატებული ქეისები', desc: 'სტუდენტების კარიერული გზა და მიღწევები' },
@@ -152,7 +156,7 @@ const ka: NavDict = {
 
 const en: NavDict = {
   groups: { learn: 'Digital College', shop: 'Digital Market', career: 'Employment', about: 'About' },
-  links: { forum: 'Forum', aiTools: 'AI Tools', blog: 'Blog' },
+  links: { forum: 'Forum', aiTools: 'AI Tools', blog: 'Blog', giftCards: 'Gift cards' },
   items: {
     projects: { title: 'Projects', desc: 'Educational, regional and grant initiatives' },
     successStories: { title: 'Success stories', desc: 'Student journeys and career milestones' },
@@ -182,7 +186,7 @@ const en: NavDict = {
 
 const de: NavDict = {
   groups: { learn: 'Digitales College', shop: 'Digitaler Markt', career: 'Beschäftigung', about: 'Über uns' },
-  links: { forum: 'Forum', aiTools: 'KI-Tools', blog: 'Blog' },
+  links: { forum: 'Forum', aiTools: 'KI-Tools', blog: 'Blog', giftCards: 'Geschenkkarten' },
   items: {
     projects: { title: 'Projects', desc: 'Educational, regional and grant initiatives' },
     successStories: { title: 'Success stories', desc: 'Student journeys and career milestones' },
@@ -212,7 +216,7 @@ const de: NavDict = {
 
 const es: NavDict = {
   groups: { learn: 'Colegio Digital', shop: 'Mercado Digital', career: 'Empleo', about: 'Nosotros' },
-  links: { forum: 'Foro', aiTools: 'Herramientas IA', blog: 'Blog' },
+  links: { forum: 'Foro', aiTools: 'Herramientas IA', blog: 'Blog', giftCards: 'Tarjetas regalo' },
   items: {
     projects: { title: 'Projects', desc: 'Educational, regional and grant initiatives' },
     successStories: { title: 'Success stories', desc: 'Student journeys and career milestones' },
@@ -242,7 +246,7 @@ const es: NavDict = {
 
 const fr: NavDict = {
   groups: { learn: 'Collège numérique', shop: 'Marché numérique', career: 'Emploi', about: 'À propos' },
-  links: { forum: 'Forum', aiTools: 'Outils IA', blog: 'Blog' },
+  links: { forum: 'Forum', aiTools: 'Outils IA', blog: 'Blog', giftCards: 'Cartes cadeaux' },
   items: {
     projects: { title: 'Projects', desc: 'Educational, regional and grant initiatives' },
     successStories: { title: 'Success stories', desc: 'Student journeys and career milestones' },
@@ -272,7 +276,7 @@ const fr: NavDict = {
 
 const uk: NavDict = {
   groups: { learn: 'Цифровий коледж', shop: 'Цифровий маркет', career: "Кар'єра", about: 'Про нас' },
-  links: { forum: 'Форум', aiTools: 'AI-інструменти', blog: 'Блог' },
+  links: { forum: 'Форум', aiTools: 'AI-інструменти', blog: 'Блог', giftCards: 'Подарункові картки' },
   items: {
     projects: { title: 'Projects', desc: 'Educational, regional and grant initiatives' },
     successStories: { title: 'Success stories', desc: 'Student journeys and career milestones' },

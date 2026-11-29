@@ -7,7 +7,7 @@
  * sendBusinessVerifiedEmail, sendBusinessRejectedEmail, sendOfficialNotificationEmail,
  * sendTrialEndingWarningEmail, sendPreDebitReminderEmail, sendSubscriptionCanceledEmail,
  * sendPayoutIbanChangedEmail, sendMediaStudioExport, sendPasswordResetEmail, GiftCardEmailParams,
- * buildGiftCardEmailHtml, sendGiftCardEmail, sendGiftCardDeliveredToBuyerEmail,
+ * buildGiftCardEmailHtml, sendGiftCardEmail, sendGiftCardToBuyerEmail, sendGiftCardDeliveredToBuyerEmail,
  * ExamResultsEmailQuestion, ExamResultsEmailParams, buildExamResultsEmailHtml, examResultsUrl,
  * sendExamResultsEmail.
  */
@@ -774,6 +774,10 @@ export interface GiftCardEmailParams {
   expiresAt: Date | null;
   suggestedItem: string | null;
   suggestedUrl: string | null;
+  // 'buyer' = the buyer asked for the card in their OWN inbox to hand it
+  // over personally (same card and code, buyer-facing wording). Default is
+  // the recipient's email.
+  audience?: 'recipient' | 'buyer';
 }
 
 function formatGel(tetri: number): string {
@@ -797,6 +801,13 @@ export function buildGiftCardEmailHtml(p: GiftCardEmailParams): string {
   const redeemUrl = `${FRONTEND_URL}/gift-cards/redeem?code=${encodeURIComponent(p.code)}`;
   const suggested = safeSuggestedUrl(p.suggestedUrl);
   const message = p.message ? escapeHtml(p.message).replace(/\n/g, '<br/>') : '';
+  const forBuyer = p.audience === 'buyer';
+  const intro = forBuyer
+    ? `გამარჯობა, <strong>${escapeHtml(p.senderName)}</strong>! შენი სასაჩუქრე ბარათი <strong>${escapeHtml(p.recipientName)}</strong>-ისთვის მზადაა ${t.emoji} გადაეცი პირადად ან დაბეჭდე ჩემი ბარათების გვერდიდან.`
+    : `გამარჯობა, <strong>${escapeHtml(p.recipientName)}</strong>! <strong>${escapeHtml(p.senderName)}</strong> გიგზავნის საჩუქარს CDC-დან ${t.emoji}`;
+  const howTitle = forBuyer ? 'როგორ გამოიყენებს მიმღები?' : 'როგორ გამოვიყენო?';
+  const buttonUrl = forBuyer ? `${FRONTEND_URL}/dashboard/gift-cards` : suggested ?? redeemUrl;
+  const buttonLabel = forBuyer ? 'ჩემი სასაჩუქრე ბარათები →' : 'საჩუქრის გამოყენება →';
   return `<!DOCTYPE html>
 <html>
   <body style="margin:0;padding:0;background-color:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
@@ -804,7 +815,7 @@ export function buildGiftCardEmailHtml(p: GiftCardEmailParams): string {
       <tr><td align="center">
         <table role="presentation" width="520" cellpadding="0" cellspacing="0" style="max-width:520px;width:100%;">
           <tr><td style="padding:0 4px 16px;font-size:15px;color:#334155;">
-            გამარჯობა, <strong>${escapeHtml(p.recipientName)}</strong>! <strong>${escapeHtml(p.senderName)}</strong> გიგზავნის საჩუქარს CDC-დან ${t.emoji}
+            ${intro}
           </td></tr>
           <tr><td>
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${t.solid}" style="background:${t.solid};background-image:linear-gradient(135deg,${t.from},${t.to});border-radius:20px;overflow:hidden;">
@@ -827,17 +838,17 @@ export function buildGiftCardEmailHtml(p: GiftCardEmailParams): string {
             </table>
           </td></tr>
           <tr><td style="padding:24px 4px 0;font-size:14px;line-height:1.7;color:#475569;">
-            <strong>როგორ გამოვიყენო?</strong><br/>
+            <strong>${howTitle}</strong><br/>
             1. აირჩიე ნებისმიერი კურსი, ტრენინგი, პროდუქტი ან AI საბავშვო წიგნი cdc.org.ge-ზე.<br/>
             2. გადახდისას ჩაწერე ეს კოდი „პრომო კოდის“ ველში.<br/>
             3. თანხა ჩამოგეჭრება ბარათიდან. ნაშთი შემდეგი ყიდვისთვის შეგრჩება.
             ${p.expiresAt ? `<br/><span style="color:#94a3b8;font-size:12px;">მოქმედებს ${formatKaDate(p.expiresAt)}-მდე.</span>` : ''}
-            ${p.suggestedItem ? `<br/><br/>🎯 ${escapeHtml(p.senderName)} ფიქრობს, რომ მოგეწონება: <strong>${escapeHtml(p.suggestedItem)}</strong>` : ''}
+            ${p.suggestedItem ? `<br/><br/>🎯 ${forBuyer ? 'შენ ურჩევ' : `${escapeHtml(p.senderName)} ფიქრობს, რომ მოგეწონება`}: <strong>${escapeHtml(p.suggestedItem)}</strong>` : ''}
           </td></tr>
           <tr><td style="padding:24px 4px 0;">
             <table role="presentation" cellpadding="0" cellspacing="0"><tr>
               <td style="border-radius:12px;background:${t.solid};background-image:linear-gradient(135deg,${t.from},${t.to});">
-                <a href="${suggested ?? redeemUrl}" style="display:inline-block;padding:14px 30px;color:#ffffff;text-decoration:none;font-weight:800;font-size:15px;">საჩუქრის გამოყენება →</a>
+                <a href="${buttonUrl}" style="display:inline-block;padding:14px 30px;color:#ffffff;text-decoration:none;font-weight:800;font-size:15px;">${buttonLabel}</a>
               </td>
             </tr></table>
           </td></tr>
@@ -852,6 +863,12 @@ export function buildGiftCardEmailHtml(p: GiftCardEmailParams): string {
 export async function sendGiftCardEmail(p: GiftCardEmailParams): Promise<void> {
   const html = buildGiftCardEmailHtml(p);
   await sendEmail(p.to, `🎁 ${p.senderName} გიგზავნის ${formatGel(p.amountTetri)} ₾-იან საჩუქარს CDC-დან`, html, `${FRONTEND_URL}/gift-cards/redeem?code=${p.code}`);
+}
+
+// The buyer chose "send it to me": the finished card + code, in their inbox.
+export async function sendGiftCardToBuyerEmail(p: GiftCardEmailParams): Promise<void> {
+  const html = buildGiftCardEmailHtml({ ...p, audience: 'buyer' });
+  await sendEmail(p.to, `🎁 შენი სასაჩუქრე ბარათი მზადაა — ${formatGel(p.amountTetri)} ₾`, html, `${FRONTEND_URL}/dashboard/gift-cards`);
 }
 
 export async function sendGiftCardDeliveredToBuyerEmail(p: GiftCardEmailParams & { recipientEmail: string }): Promise<void> {

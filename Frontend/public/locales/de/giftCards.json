@@ -1,0 +1,112 @@
+{
+  "seoTitle": "Geschenkkarten",
+  "seoDesc": "Verschenken Sie Wissen: Eine CDC-Geschenkkarte gilt für alle Kurse, Live-Trainings, digitalen Produkte und das KI-Kinderbuch. In einer Minute kaufen oder Guthaben prüfen.",
+  "badge": "Geschenkkarte",
+  "title": "Ein Geschenk, das weiter lehrt",
+  "subtitle": "Eine Karte für alles: Kurse, Live-Trainings, digitale Produkte und das KI-Kinderbuch. Die beschenkte Person wählt selbst.",
+  "perks": {
+    "validity": "1 Jahr gültig",
+    "balance": "Restguthaben bleibt erhalten",
+    "allProducts": "Gilt für jedes Produkt",
+    "printable": "Druckbare PDF-Karte"
+  },
+  "tabs": {
+    "label": "Aktionen für Geschenkkarten",
+    "buy": "Geschenkkarte kaufen",
+    "redeem": "Karte erhalten? Guthaben prüfen / einlösen"
+  },
+  "amount": {
+    "title": "Betrag",
+    "custom": "Anderer Betrag",
+    "range": "{{min}}–{{max}} ₾",
+    "popular": "Beliebt",
+    "popularHint": "300 ₾ decken einen ganzen Kurs ab"
+  },
+  "design": {
+    "title": "Design",
+    "classic": "Klassisch",
+    "birthday": "Geburtstag",
+    "celebration": "Feier",
+    "kids": "Für Kinder"
+  },
+  "recipient": {
+    "title": "Für wen ist sie?",
+    "recipientName": "Name der beschenkten Person",
+    "senderName": "Ihr Name (so steht er auf der Karte)",
+    "message": "Persönliche Nachricht (optional)",
+    "messagePlaceholder": "z. B. Alles Gute zum Geburtstag! Dieser Kurs wird dir gefallen",
+    "suggestion": "Ihr Vorschlag",
+    "suggestionNote": "Die Karte gilt trotzdem für jedes Produkt.",
+    "removeSuggestion": "Entfernen"
+  },
+  "delivery": {
+    "title": "Wie soll sie ankommen?",
+    "toRecipient": "Per E-Mail an die beschenkte Person",
+    "toMe": "An meine E-Mail senden, ich übergebe sie selbst",
+    "toMeHint": "Die fertige Karte mit Code kommt direkt nach der Zahlung in Ihr Postfach ({{email}}), zum Weiterleiten oder Ausdrucken.",
+    "toMeHintNoEmail": "Die fertige Karte mit Code kommt direkt nach der Zahlung in Ihr eigenes Postfach, zum Weiterleiten oder Ausdrucken.",
+    "recipientEmail": "E-Mail der beschenkten Person",
+    "when": "Wann sollen wir sie senden?",
+    "now": "Direkt nach der Zahlung",
+    "later": "An einem bestimmten Tag",
+    "laterHint": "Um 9:00 Uhr Tiflis-Zeit, z. B. am Geburtstag."
+  },
+  "preview": {
+    "recipient": "Empfänger",
+    "sender": "Sie"
+  },
+  "pay": {
+    "total": "Gesamt",
+    "button": "Bezahlen und Karte erhalten",
+    "redirecting": "Weiterleitung zur Bank…",
+    "secure": "Sichere Zahlung über die Bank of Georgia",
+    "guestHint": "Vor der Zahlung werden Sie gebeten, sich anzumelden oder zu registrieren."
+  },
+  "errors": {
+    "amount": "Der Betrag muss zwischen {{min}} und {{max}} ₾ liegen (höchstens zwei Nachkommastellen).",
+    "names": "Geben Sie den Namen der beschenkten Person und Ihren eigenen ein.",
+    "email": "Geben Sie die E-Mail der beschenkten Person ein.",
+    "date": "Wählen Sie einen Versandtag (heute oder später, höchstens 1 Jahr im Voraus).",
+    "generic": "Die Zahlung konnte nicht gestartet werden. Bitte versuchen Sie es erneut."
+  },
+  "how": {
+    "title": "So funktioniert es",
+    "step1Title": "Betrag und Design wählen",
+    "step1Desc": "Schreiben Sie eine Nachricht und wählen Sie den Versandweg.",
+    "step2Title": "Eine schöne Karte wird zugestellt",
+    "step2Desc": "Mit einem eindeutigen Code GIFT-XXXX-XXXX, an die beschenkte Person oder an Sie zur Übergabe.",
+    "step3Title": "Einlösbar für alles",
+    "step3Desc": "Den Code an der Kasse ins Promo-Feld eingeben. Restguthaben bleibt für das nächste Mal."
+  },
+  "redeem": {
+    "title": "Guthaben prüfen und Karte einlösen",
+    "subtitle": "Geben Sie Ihren Code ein, um Restguthaben und Gültigkeit zu sehen.",
+    "placeholder": "GIFT-XXXX-XXXX",
+    "inputLabel": "Code der Geschenkkarte",
+    "check": "Prüfen",
+    "checking": "Wird geprüft…",
+    "enterCode": "Geben Sie den Code Ihrer Geschenkkarte ein.",
+    "notFound": "Geschenkkarte nicht gefunden. Prüfen Sie den Code und versuchen Sie es erneut.",
+    "balance": "Restguthaben",
+    "original": "Ursprünglich",
+    "validUntil": "Gültig bis",
+    "inactive": "Diese Karte ist nicht mehr aktiv.",
+    "empty": "Diese Karte wurde vollständig eingelöst.",
+    "useNow": "Für einen Kurs einlösen",
+    "useNowHint": "Wählen Sie einen Kurs und fügen Sie diesen Code an der Kasse ins Promo-Code-Feld ein.",
+    "howTitle": "Wie löse ich sie ein?",
+    "howText": "Wählen Sie ein Produkt und geben Sie den Code an der Kasse ins Promo-Code-Feld ein. Restguthaben bleibt für das nächste Mal.",
+    "copy": "Code kopieren",
+    "copied": "Kopiert",
+    "suggested": "Für Sie empfohlen",
+    "open": "Öffnen",
+    "shopTitle": "Oder wählen Sie Ihr Geschenk",
+    "courses": "Kurse",
+    "trainings": "Live-Trainings",
+    "store": "Digitale Produkte",
+    "book": "KI-Kinderbuch",
+    "buyOne": "Möchten Sie auch jemanden beschenken?",
+    "buyLink": "Geschenkkarte kaufen",
+    "myCards": "Von mir gekaufte Geschenkkarten"
+  }
+}

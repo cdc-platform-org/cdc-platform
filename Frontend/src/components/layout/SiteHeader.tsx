@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/router';
-import { Menu, X, LayoutDashboard, GraduationCap, LogOut, ShieldCheck, CalendarClock, Sun, Moon, ArrowRight, Sparkles } from 'lucide-react';
+import { Menu, X, LayoutDashboard, GraduationCap, LogOut, ShieldCheck, CalendarClock, Sun, Moon, ArrowRight, Sparkles, Gift } from 'lucide-react';
 import LanguageSwitcher from './LanguageSwitcher';
 import UserMenu from './UserMenu';
 import NotificationBell from './NotificationBell';
@@ -144,8 +144,17 @@ export default function SiteHeader({ darkMode: controlledDark, onToggleDarkMode 
         <div className="hidden min-[1280px]:flex items-center gap-0.5 whitespace-nowrap">
           {entries.map((entry) =>
             entry.kind === 'link' ? (
-              <Link key={entry.key} href={entry.href} className={topLinkClass(isActive(asPath, entry.href))}>
+              <Link
+                key={entry.key}
+                href={entry.href}
+                className={
+                  entry.gift
+                    ? `${topLinkClass(isActive(asPath, entry.href))} !bg-pink-50 !text-pink-700 hover:!bg-pink-100 dark:!bg-pink-500/10 dark:!text-pink-300 dark:hover:!bg-pink-500/20`
+                    : topLinkClass(isActive(asPath, entry.href))
+                }
+              >
                 {entry.highlight && <Sparkles className="w-3.5 h-3.5 text-cdc-accent" />}
+                {entry.gift && <Gift className="w-3.5 h-3.5" aria-hidden="true" />}
                 {nav.links[entry.key]}
               </Link>
             ) : (
@@ -250,10 +259,13 @@ export default function SiteHeader({ darkMode: controlledDark, onToggleDarkMode 
                   className={`mt-3 flex items-center gap-2 rounded-xl px-3 py-3 text-base font-bold no-underline ${
                     entry.highlight
                       ? 'text-white bg-cdc-primary'
+                      : entry.gift
+                      ? 'text-pink-700 bg-pink-50 dark:text-pink-300 dark:bg-pink-500/10'
                       : 'text-slate-900 dark:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06]'
                   }`}
                 >
                   {entry.highlight && <Sparkles className="w-5 h-5" />}
+                  {entry.gift && <Gift className="w-5 h-5" aria-hidden="true" />}
                   {nav.links[entry.key]}
                 </Link>
               ) : (
