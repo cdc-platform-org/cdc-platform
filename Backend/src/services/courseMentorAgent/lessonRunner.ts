@@ -17,6 +17,7 @@ import { consumeUsage, tryConsumeUsage } from './usageLimits';
 import { CourseMentorError, LessonBlueprint } from './types';
 import { z } from 'zod';
 import { loadKnowledgeForPrompt, renderKnowledgeBlock, languageRuleBlock } from '../courseAgent/knowledgeBlock';
+import { assertLessonPassed, assertLinkedCourseAccess, lessonPassBar, markCatalogLessonDone } from '../courseAgent/progressBridge';
 
 export const SAFE_LOCALES = ['ka', 'en', 'de', 'es', 'fr', 'tr', 'uk', 'az', 'hy'];
 const HISTORY_TURNS = 16;
@@ -89,6 +90,7 @@ async function sessionForStudent(studentId: string, sessionId: string) {
   });
   if (!session || session.enrollment.studentId !== studentId) throw new CourseMentorError(404, 'Lesson session not found.', 'NOT_FOUND');
   await assertCourseServing(session.enrollment.courseId);
+  await assertLinkedCourseAccess(studentId, session.enrollment.courseId); // AI-led course: an expired trial / pass stops the AI teacher
   return session;
 }
 
@@ -116,6 +118,7 @@ export async function getLessonSession(studentId: string, sessionId: string) {
 export async function startLessonSession(studentId: string, courseId: string, lessonId: string, locale: string) {
   const enrollment = await assertEnrolled(studentId, courseId);
   await assertCourseServing(courseId);
+  await assertLinkedCourseAccess(studentId, courseId);
   const lesson = await prisma.mentorLesson.findFirst({ where: { id: lessonId, courseId }, select: { id: true } });
   if (!lesson) throw new CourseMentorError(404, 'Lesson not found.', 'NOT_FOUND');
 
@@ -188,7 +191,14 @@ const evaluationSchema = z.object({
 // evaluation written by gpt-4o for the teacher (and shown to the student).
 export async function finishLessonSession(studentId: string, sessionId: string) {
   const session = await sessionForStudent(studentId, sessionId);
-  if (session.status === 'COMPLETED') return getLessonSession(studentId, sessionId);
+  if (session.status === 'COMPLETED') {
+    // Idempotent retry: if the first finish completed the session but the catalog mark failed once, a later call repairs it.
+    await markCatalogLessonDone(studentId, session.lessonId).catch((err) => console.error('[courseMentor] could not mark the catalog lesson done:', err instanceof Error ? err.message : err));
+    return getLessonSession(studentId, sessionId);
+  }
+  // An AI-led course with a pass bar (CourseAgentConfig.lessonPassScore): the graded tasks must reach it - checked BEFORE the AI
+  // evaluation is paid for, and the session stays open so the learner can practise more and try again. No bar = unchanged behaviour.
+  await assertLessonPassed(sessionId, await lessonPassBar(session.enrollment.courseId));
   await consumeUsage(studentId, 'aiCalls');
 
   const full = await prisma.mentorLessonSession.findUniqueOrThrow({
@@ -223,5 +233,7 @@ export async function finishLessonSession(studentId: string, sessionId: string) 
     where: { id: sessionId },
     data: { status: 'COMPLETED', completedAt: new Date(), score, evaluation },
   });
+  // AI-led catalog course: the finished lesson counts towards the course completion / certificate (progressBridge.ts). Best effort.
+  await markCatalogLessonDone(studentId, session.lessonId).catch((err) => console.error('[courseMentor] could not mark the catalog lesson done:', err instanceof Error ? err.message : err));
   return getLessonSession(studentId, sessionId);
 }

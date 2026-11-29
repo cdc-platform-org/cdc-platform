@@ -70,6 +70,13 @@ router.post('/lessons/:lessonId/progress', authenticate, requireNotBannedOrDelet
     return res.status(403).json({ message: 'You are not enrolled in this course.' });
   }
 
+  // An AI-led course lesson is finished only with the AI teacher (its tasks must reach the course's pass bar - services/courseAgent/progressBridge.ts).
+  // Without this check a buyer could tick every lesson here and get the certificate without any of the work. Un-ticking stays allowed.
+  if (result.data.completed) {
+    const aiLesson = await prisma.mentorLesson.findFirst({ where: { catalogLessonId: lesson.id }, select: { id: true } });
+    if (aiLesson) return res.status(409).json({ message: 'This lesson is completed with the AI teacher: finish its tasks there.', code: 'COMPLETE_WITH_AI_TEACHER' });
+  }
+
   const progress = await prisma.lessonProgress.upsert({
     where: { userId_lessonId: { userId: req.user!.id, lessonId: lesson.id } },
     update: { completed: result.data.completed, completedAt: result.data.completed ? new Date() : null },

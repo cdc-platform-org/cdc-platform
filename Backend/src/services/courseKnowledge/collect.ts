@@ -9,7 +9,10 @@
 import { prisma } from '../../lib/prisma';
 import { extractTextFromUrl, safeFetch } from '../courseMentorAgent/sources/urlSources';
 import { htmlToText } from '../courseMentorAgent/sources/fileExtractors';
+import { fetchPublicPage } from '../knowledgeCurator/curatorFetch';
+import { isOfficialUrl } from '../knowledgeCurator/sourceRegistry';
 import { normalizeUrl } from './validate';
+import { defangMarkup } from './defang';
 
 export interface CollectedSource {
   url: string;
@@ -20,7 +23,12 @@ export interface CollectedSource {
 const MAX_SOURCES = 12;
 const MAX_CHARS_PER_SOURCE = 12_000;
 
-export async function collectSources(courseId: string): Promise<CollectedSource[]> {
+/**
+ * `officialOnly` (CourseAgentConfig.officialSourcesOnly): a source is read ONLY if its host is on the curator's allow-list of official
+ * hosts (knowledgeCurator/sourceRegistry.ts), and it is fetched through the curator's own door, which re-checks that allow-list on every
+ * redirect hop and refuses private addresses. Any other curated link is skipped with a clear reason on its row.
+ */
+export async function collectSources(courseId: string, opts: { officialOnly?: boolean } = {}): Promise<CollectedSource[]> {
   const rows = await prisma.courseKnowledgeSource.findMany({
     where: { courseId, active: true },
     orderBy: { createdAt: 'asc' },
@@ -31,7 +39,10 @@ export async function collectSources(courseId: string): Promise<CollectedSource[
   for (const row of rows) {
     try {
       let text: string;
-      if (row.kind === 'RSS') {
+      if (opts.officialOnly) {
+        if (!isOfficialUrl(row.url)) throw new Error('Not an allow-listed official source (this course reads official sources only).');
+        text = (await fetchPublicPage(row.url, { mode: 'text' })).text ?? '';
+      } else if (row.kind === 'RSS') {
         const fetched = await safeFetch(row.url);
         text = htmlToText(fetched.buffer.toString('utf8'));
       } else {
@@ -52,5 +63,6 @@ export async function collectSources(courseId: string): Promise<CollectedSource[
 }
 
 export function sourceTextMap(sources: CollectedSource[]): Map<string, string> {
-  return new Map(sources.map((s) => [normalizeUrl(s.url), s.text]));
+  // The model quotes the text it was shown (angle brackets replaced, see defang.ts), so a quote is verified against that same text.
+  return new Map(sources.map((s) => [normalizeUrl(s.url), defangMarkup(s.text)]));
 }

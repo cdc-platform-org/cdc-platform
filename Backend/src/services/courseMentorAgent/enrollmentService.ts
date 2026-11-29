@@ -11,6 +11,7 @@ import { prisma } from '../../lib/prisma';
 import { hasDigitalToolAccess } from '../marketplace/digitalToolAccessService';
 import { isoDate } from './calendar';
 import { CourseMentorError } from './types';
+import { assertLinkedCourseAccess } from '../courseAgent/progressBridge';
 
 export async function assertCourseServing(courseId: string) {
   const course = await prisma.mentorCourse.findUnique({
@@ -71,6 +72,7 @@ export async function listMyCourses(studentId: string) {
 export async function getMyCourse(studentId: string, courseId: string) {
   const enrollment = await assertEnrolled(studentId, courseId);
   await assertCourseServing(courseId);
+  await assertLinkedCourseAccess(studentId, courseId); // AI-led course: an expired trial / pass no longer opens the lesson list
   const course = await prisma.mentorCourse.findUniqueOrThrow({
     where: { id: courseId },
     select: {
