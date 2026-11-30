@@ -31,7 +31,8 @@ export default function InvestorQa({ courseId, locale }: { courseId: string; loc
       .catch(() => undefined);
   }, [courseId, locale]);
 
-  useEffect(() => endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), [session?.turns.length, session?.status]);
+  // A block body on purpose: newer browsers return a Promise from scrollIntoView, and an effect must not return one.
+  useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, [session?.turns.length, session?.status]);
 
   const start = async () => {
     setBusy('start');

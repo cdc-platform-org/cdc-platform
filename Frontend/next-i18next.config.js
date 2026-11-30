@@ -47,6 +47,7 @@ module.exports = {
     'common',
     'courseAgent',
     'courseMentor',
+    'courseProctoring',
     'courses',
     'educatorHub',
     'forum',

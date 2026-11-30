@@ -67,6 +67,8 @@ import adminExamProctoringRoutes from './routes/admin/adminExamProctoring';
 import adminMentorshipRoutes from './routes/admin/adminMentorship';
 import adminCourseAgentRoutes from './routes/admin/adminCourseAgent';
 import courseAgentRoutes from './routes/courseAgent';
+import courseProctoringRoutes from './routes/courseProctoring';
+import adminCourseProctoringRoutes from './routes/admin/adminCourseProctoring';
 import adminCopilotRoutes from './routes/admin/adminCopilot';
 import { runDueRefreshes } from './services/courseKnowledge';
 import mentorApplicationRoutes from './routes/mentorApplications';
@@ -364,6 +366,9 @@ app.use('/api/admin/exam-proctoring', adminExamProctoringRoutes);
 app.use('/api/admin/mentorship', adminMentorshipRoutes);
 app.use('/api/admin/course-agent', adminCourseAgentRoutes);
 app.use('/api/course-agent', courseAgentRoutes);
+// Focus Guard for individual AI-agent courses (browser signals + event log, no AI cost) - see routes/courseProctoring.ts.
+app.use('/api/admin/course-proctoring', adminCourseProctoringRoutes);
+app.use('/api/course-proctoring', courseProctoringRoutes);
 app.use('/api/admin/copilot', adminCopilotRoutes);
 app.use('/api/hr-support', hrSupportRoutes);
 app.use('/api/admin/hr-support', adminHRSupportRoutes);

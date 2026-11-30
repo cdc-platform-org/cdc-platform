@@ -26,6 +26,17 @@ export function toPrismaDiscountBadgeText(value: string | null | undefined): str
   return value || null;
 }
 
+// An individual AI-agent course has no cohort, so its seats are always unlimited: whatever maxCapacity the request
+// carries (or the row already had) is cleared whenever the course ends up as AI_AGENT_COURSE. A live workshop is left
+// exactly as the request wrote it (the field stays undefined when the request did not touch it).
+export function withDeliveryModeRules<T extends { deliveryMode?: 'LIVE_WORKSHOP' | 'AI_AGENT_COURSE'; maxCapacity?: number | null }>(
+  data: T,
+  existingMode: 'LIVE_WORKSHOP' | 'AI_AGENT_COURSE' = 'LIVE_WORKSHOP'
+): T {
+  const mode = data.deliveryMode ?? existingMode;
+  return mode === 'AI_AGENT_COURSE' ? { ...data, maxCapacity: null } : data;
+}
+
 // enrolledCount is always the live CourseEnrollment count (via `_count`),
 // never a stored counter — same "count on read, can't drift" posture as
 // liveTrainings.ts's withCapacity(). Unlike LiveTraining, maxCapacity is

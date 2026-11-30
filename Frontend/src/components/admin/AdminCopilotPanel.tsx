@@ -30,7 +30,8 @@ export default function AdminCopilotPanel() {
       .catch(() => undefined);
   }, [open]);
 
-  useEffect(() => endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), [entries, busy]);
+  // A block body on purpose: newer browsers return a Promise from scrollIntoView, and an effect must not return one.
+  useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, [entries, busy]);
 
   const send = async (e: FormEvent) => {
     e.preventDefault();
