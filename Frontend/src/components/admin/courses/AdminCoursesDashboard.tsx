@@ -6,11 +6,12 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import Head from 'next/head';
 import { Sparkles } from 'lucide-react';
 import LaunchKitDrawer from '../LaunchKitDrawer';
-import { Course } from '../../../types/lms';
+import { Course, CourseDeliveryMode } from '../../../types/lms';
 import { getCourses, updateCourse, deleteCourse } from '../../../services/courseService';
 import { CourseForm } from './CourseForm';
 import { ExamSettingsPanel } from './ExamSettingsPanel';
 import { CurriculumEditor } from './CurriculumEditor';
+import { CourseProctoringPanel } from './CourseProctoringPanel';
 
 import { at } from '../../../i18n/admin';
 export function AdminCoursesDashboard() {
@@ -20,7 +21,10 @@ export function AdminCoursesDashboard() {
   const [managingCourse, setManagingCourse] = useState<Course | null>(null);
   const [togglingPublishId, setTogglingPublishId] = useState<string | null>(null);
   const [launchKitCourse, setLaunchKitCourse] = useState<Course | null>(null);
+  // Tells the two formats apart in the list: all / live workshops / individual AI-agent courses.
+  const [formatFilter, setFormatFilter] = useState<'ALL' | CourseDeliveryMode>('ALL');
   const formCardRef = useRef<HTMLDivElement>(null);
+  const visibleCourses = courses.filter((c) => formatFilter === 'ALL' || (c.deliveryMode ?? 'LIVE_WORKSHOP') === formatFilter);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -85,20 +89,38 @@ export function AdminCoursesDashboard() {
           <CourseForm editingCourse={editingCourse} onSaved={handleSaved} onCancel={() => setEditingCourse(null)} />
           {managingCourse && <CurriculumEditor course={managingCourse} />}
           {managingCourse && <ExamSettingsPanel course={managingCourse} />}
+          {managingCourse?.deliveryMode === 'AI_AGENT_COURSE' && <CourseProctoringPanel course={managingCourse} />}
         </div>
 
         <div>
-          <h2 className="text-base font-semibold text-gray-900 mb-4">{at("Courses (")}{courses.length})</h2>
+          <h2 className="text-base font-semibold text-gray-900 mb-4">{at("Courses (")}{visibleCourses.length})</h2>
+          <div role="tablist" aria-label={at("Course format")} className="flex flex-wrap gap-2 mb-4">
+            {([['ALL', at("All")], ['LIVE_WORKSHOP', at("Live training / workshop")], ['AI_AGENT_COURSE', at("Individual AI-agent course")]] as const).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={formatFilter === key}
+                onClick={() => setFormatFilter(key)}
+                className={`text-xs font-medium px-3 py-1.5 rounded-full border ${formatFilter === key ? 'border-indigo-500 bg-indigo-50 text-indigo-800' : 'border-gray-300 text-gray-600 hover:border-indigo-300'}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           {loading ? (
             <p className="text-sm text-gray-400">{at("Loading…")}</p>
           ) : (
             <div className="space-y-3">
-              {courses.map((course) => (
+              {visibleCourses.map((course) => (
                 <div key={course.id} className="bg-white/90 dark:bg-slate-900/70 backdrop-blur-sm border border-gray-200 dark:border-slate-800 rounded-xl p-4 flex items-center gap-4 transition-colors">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">
                         {course.category}
+                      </span>
+                      <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${course.deliveryMode === 'AI_AGENT_COURSE' ? 'text-violet-700 bg-violet-50' : 'text-slate-600 bg-slate-100'}`}>
+                        {course.deliveryMode === 'AI_AGENT_COURSE' ? at("AI-agent course") : at("Live workshop")}
                       </span>
                       {!course.published && (
                         <span className="text-[10px] font-bold uppercase tracking-wider text-amber-600 bg-amber-50 px-2 py-0.5 rounded">{at("Draft")}</span>

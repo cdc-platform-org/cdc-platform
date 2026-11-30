@@ -23,7 +23,8 @@ export default function LessonSessionView({ initial }: { initial: LessonSession 
   const done = session.status === 'COMPLETED';
 
   useEffect(() => setSession(initial), [initial]);
-  useEffect(() => endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), [session.messages.length]);
+  // A block body on purpose: newer browsers return a Promise from scrollIntoView, and an effect must not return one.
+  useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, [session.messages.length]);
 
   const send = async (e: FormEvent) => {
     e.preventDefault();

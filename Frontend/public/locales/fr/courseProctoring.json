@@ -1,0 +1,31 @@
+{
+  "loading": "Vérification de la protection de la leçon…",
+  "retryHint": "Impossible de vérifier la protection de la leçon.",
+  "retry": "Réessayer",
+  "rules": {
+    "title": "Règles de la leçon",
+    "intro": "Ce cours protège l'intégrité académique. Lisez les règles avant de commencer :",
+    "noSwitch": "Pendant la leçon et le test, ne passez pas à un autre onglet ou à une autre fenêtre pour chercher des réponses.",
+    "noScreenshot": "Ne faites pas de captures d'écran, ne copiez pas de texte et ne collez pas de texte provenant d'une autre source.",
+    "logged": "Le système enregistre automatiquement les infractions.",
+    "consequence": "Après {{max}} avertissements, la leçon est suspendue pendant quelques minutes et signalée pour examen par l'enseignant.",
+    "noCamera": "La caméra et le micro ne sont pas utilisés ; seuls le type et l'heure d'une infraction sont enregistrés.",
+    "confirm": "J'ai lu les règles et je m'engage à les respecter",
+    "start": "Commencer",
+    "error": "Votre confirmation n'a pas pu être enregistrée. Veuillez réessayer."
+  },
+  "warning": {
+    "focus": "Avertissement {{count}}/{{max}} — merci de ne pas quitter la fenêtre de la leçon",
+    "screenshot": "Avertissement {{count}}/{{max}} — les captures d'écran sont interdites pendant la leçon",
+    "clipboard": "Avertissement {{count}}/{{max}} — copier et coller sont interdits pendant la leçon",
+    "limit": "Limite d'avertissements atteinte ({{max}}/{{max}}) — l'incident a été enregistré"
+  },
+  "pause": {
+    "title": "La leçon est suspendue",
+    "body": "La limite d'avertissements a été atteinte. La leçon rouvre dans :",
+    "review": "L'incident a été enregistré et signalé pour examen par l'enseignant."
+  },
+  "exam": {
+    "flagged": "La limite d'avertissements a été atteinte. Votre examen est signalé pour examen ; vous pouvez continuer."
+  }
+}

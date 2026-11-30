@@ -8,12 +8,13 @@ import { useState, useEffect, useRef, FormEvent, ChangeEvent } from 'react';
 import RichTextEditor from '../../shared/RichTextEditor';
 import Toast from '../../shared/Toast';
 import CourseHeroBanner from '../../shared/CourseHeroBanner';
-import { Course, CoursePayload, CourseLanguage } from '../../../types/lms';
+import { Course, CoursePayload, CourseDeliveryMode } from '../../../types/lms';
 import SkillPicker from '../../shared/SkillPicker';
 import CourseAiToolsPicker from './CourseAiToolsPicker';
 import AITranslateButton from '../AITranslateButton';
 import { createCourse, updateCourse, uploadCourseThumbnail, uploadCourseCoverImage, uploadCourseMentorAvatar, translateCourse } from '../../../services/courseService';
-import { DISCOUNT_PRESETS, emptyForm, formatGel, inputClass } from './courseAdminShared';
+import { AI_MENTOR_DEFAULTS, DEFAULT_PROCTORING_MAX_WARNINGS, DISCOUNT_PRESETS, emptyForm, formatGel, inputClass } from './courseAdminShared';
+import { AiAgentCourseSettings, DeliveryModeSwitch } from './CourseDeliveryModeFields';
 
 import { at } from '../../../i18n/admin';
 import { useCanSeeMoney } from '../useCanSeeMoney';
@@ -56,6 +57,9 @@ export function CourseForm({
         // Money fields are absent for non-SUPER_ADMIN tiers (API strips them).
         originalPrice: (editingCourse.originalPrice ?? 0) / 100,
         maxCapacity: editingCourse.maxCapacity != null ? String(editingCourse.maxCapacity) : '',
+        deliveryMode: editingCourse.deliveryMode ?? 'LIVE_WORKSHOP',
+        proctoringEnabled: editingCourse.proctoringEnabled ?? true,
+        proctoringMaxWarnings: editingCourse.proctoringMaxWarnings ?? DEFAULT_PROCTORING_MAX_WARNINGS,
         published: editingCourse.published,
         mentorName: editingCourse.mentorName ?? '',
         mentorTitle: editingCourse.mentorTitle ?? '',
@@ -110,6 +114,29 @@ export function CourseForm({
     }
   };
 
+  const isAiAgentCourse = form.deliveryMode === 'AI_AGENT_COURSE';
+
+  // Picking the AI-agent format fills the AI teacher's name/position when the admin has not typed their own;
+  // going back to a live workshop removes only those untouched defaults again (a mentor typed by hand stays).
+  const changeDeliveryMode = (mode: CourseDeliveryMode) => {
+    setForm((f) => {
+      if (mode === 'AI_AGENT_COURSE') {
+        return {
+          ...f,
+          deliveryMode: mode,
+          mentorName: f.mentorName.trim() ? f.mentorName : AI_MENTOR_DEFAULTS.name,
+          mentorTitle: f.mentorTitle.trim() ? f.mentorTitle : AI_MENTOR_DEFAULTS.title,
+        };
+      }
+      return {
+        ...f,
+        deliveryMode: mode,
+        mentorName: f.mentorName === AI_MENTOR_DEFAULTS.name ? '' : f.mentorName,
+        mentorTitle: f.mentorTitle === AI_MENTOR_DEFAULTS.title ? '' : f.mentorTitle,
+      };
+    });
+  };
+
   const effectiveDiscountPercent = form.useCustomDiscount ? Number(form.discountPercentCustom) || 0 : form.discountPercent;
   const previewPrice = form.isOnSale && effectiveDiscountPercent > 0
     ? Math.round(form.originalPrice * (1 - effectiveDiscountPercent / 100))
@@ -133,7 +160,11 @@ export function CourseForm({
         category: form.category.trim(),
         // Ignored by the API for non-SUPER_ADMIN tiers; sent as-is otherwise.
         originalPrice: Math.round((Number(form.originalPrice) || 0) * 100),
-        maxCapacity: form.maxCapacity.trim() ? Math.round(Number(form.maxCapacity)) : null,
+        // An individual AI-agent course has no seats (the API clears it too); a live workshop sends what was typed.
+        maxCapacity: isAiAgentCourse ? null : form.maxCapacity.trim() ? Math.round(Number(form.maxCapacity)) : null,
+        deliveryMode: form.deliveryMode,
+        // The guard settings only exist for the AI-agent format; a live workshop leaves them untouched.
+        ...(isAiAgentCourse ? { proctoringEnabled: form.proctoringEnabled, proctoringMaxWarnings: form.proctoringMaxWarnings } : {}),
         published: form.published,
         mentorName: form.mentorName.trim() || undefined,
         mentorTitle: form.mentorTitle.trim() || undefined,
@@ -220,6 +251,15 @@ export function CourseForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       {error && <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>}
+      <DeliveryModeSwitch value={form.deliveryMode} onChange={changeDeliveryMode} />
+      {isAiAgentCourse && (
+        <AiAgentCourseSettings
+          courseId={editingCourse?.id ?? null}
+          proctoringEnabled={form.proctoringEnabled}
+          maxWarnings={form.proctoringMaxWarnings}
+          onChange={(next) => setForm({ ...form, ...next })}
+        />
+      )}
       <div className="grid md:grid-cols-2 gap-5">
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5">{at("Title")}</label>
@@ -292,6 +332,8 @@ export function CourseForm({
         ) : (
           <p className="text-xs text-gray-500 dark:text-slate-400 self-center">{at("Price is set by a Super Admin. A new course stays a draft until it has a price.")}</p>
         )}
+        {/* Seats are a live-workshop idea: learning with the AI teacher is individual and unlimited. */}
+        {!isAiAgentCourse && (
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5">
             {at("Max Capacity")}{" "}<span className="text-gray-400 font-normal">{at("— blank = unlimited")}</span>
@@ -311,6 +353,7 @@ export function CourseForm({
             </p>
           )}
         </div>
+        )}
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5">{at("Mentor Name")}</label>
           <input value={form.mentorName} onChange={(e) => setForm({ ...form, mentorName: e.target.value })} className={inputClass} />

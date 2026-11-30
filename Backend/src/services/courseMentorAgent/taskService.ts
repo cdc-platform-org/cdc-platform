@@ -21,6 +21,7 @@ import { buildGradingPrompt, buildTaskGenerationPrompt } from './prompts/tutorPr
 import { consumeUsage } from './usageLimits';
 import { assertCourseServing } from './enrollmentService';
 import { assertLinkedCourseAccess } from '../courseAgent/progressBridge';
+import { assertLessonNotPaused } from '../courseProctoring/eventLog';
 import { CourseMentorError } from './types';
 import { TASK_TYPE_KEYS, TaskTypeKey, normalizeTaskType } from './taskTypes';
 import { readSubmissionFile } from './submissionContent';
@@ -73,6 +74,7 @@ async function ownedSession(studentId: string, sessionId: string) {
   if (!s || s.enrollment.studentId !== studentId) throw new CourseMentorError(404, 'Lesson session not found.', 'NOT_FOUND');
   await assertCourseServing(s.enrollment.courseId);
   await assertLinkedCourseAccess(studentId, s.enrollment.courseId); // AI-led course: an expired trial / pass stops the AI teacher
+  await assertLessonNotPaused(studentId, s.enrollment.courseId, s.lessonId); // Focus Guard: a paused lesson costs no AI call
   return s;
 }
 

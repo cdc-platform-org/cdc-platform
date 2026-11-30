@@ -15,7 +15,7 @@ import { courseCreateSchema, courseUpdateSchema } from '../../schemas/courseSche
 import { getBunnyEmbedUrl } from '../../services/integrations/bunnyStreamService';
 import { withCurrentPrice, validateCourseDiscount } from '../../services/learning/coursePricing';
 import { withCourseRatings } from '../../services/learning/learningRatingService';
-import { toPrismaDiscountEndDate, toPrismaDiscountBadgeText, withCapacityInfo } from './shared';
+import { toPrismaDiscountEndDate, toPrismaDiscountBadgeText, withCapacityInfo, withDeliveryModeRules } from './shared';
 
 const router = Router();
 
@@ -175,7 +175,7 @@ router.post('/', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), hideM
 
   const course = await prisma.course.create({
     data: {
-      ...result.data,
+      ...withDeliveryModeRules(result.data),
       discountEndDate: toPrismaDiscountEndDate(result.data.discountEndDate),
       discountBadgeText: toPrismaDiscountBadgeText(result.data.discountBadgeText),
     },
@@ -219,7 +219,7 @@ router.put('/:id', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), hid
     const course = await prisma.course.update({
       where: { id: req.params.id },
       data: {
-        ...result.data,
+        ...withDeliveryModeRules(result.data, existing.deliveryMode),
         discountEndDate: toPrismaDiscountEndDate(result.data.discountEndDate),
         discountBadgeText: toPrismaDiscountBadgeText(result.data.discountBadgeText),
       },

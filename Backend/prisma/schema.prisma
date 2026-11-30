@@ -809,6 +809,7 @@ model User {
   pitchProjects                 PitchProject[]
   investorQaSessions            InvestorQASession[]
   mentorEnrollments             MentorEnrollment[]
+  courseProctoringEvents        CourseProctoringEvent[]
   teacherQuizzes                TeacherQuiz[]
   blogComments                  BlogComment[]
   mentorshipRequestsMade        MentorshipRequest[]            @relation("MentorshipRequestsMade")
@@ -1289,6 +1290,55 @@ enum CourseStatus {
   ARCHIVED
 }
 
+// See Course.deliveryMode.
+enum CourseDeliveryMode {
+  LIVE_WORKSHOP
+  AI_AGENT_COURSE
+}
+
+// What the Focus Guard (Frontend/src/components/courseProctoring) reports.
+// Browser-detectable signals only — nothing here involves a camera or an AI call.
+// RULES_ACCEPTED / LIMIT_REACHED are written by the server flow, not counted as warnings.
+enum CourseProctoringEventType {
+  RULES_ACCEPTED
+  TAB_HIDDEN
+  WINDOW_BLUR
+  SCREENSHOT_KEY
+  COPY_ATTEMPT
+  PASTE_ATTEMPT
+  CUT_ATTEMPT
+  CONTEXT_MENU
+  LIMIT_REACHED
+}
+
+enum CourseProctoringContext {
+  LESSON
+  EXAM
+}
+
+// One row per Focus Guard report on an AI_AGENT_COURSE lesson or exam. Unlike
+// the exam-submission ProctoringEvent (a candidate-token flow with no account),
+// this is tied to the logged-in learner. lessonId is a plain string on purpose:
+// it is a MentorLesson id (AI lessons) or null (the course exam) — no FK so
+// deleting a lesson never erases the integrity record. Warning counts are always
+// recomputed from these rows by the server (services/courseProctoring), never
+// taken from the client.
+model CourseProctoringEvent {
+  id         String                    @id @default(uuid())
+  userId     String
+  user       User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId   String
+  course     Course                    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessonId   String?
+  context    CourseProctoringContext   @default(LESSON)
+  eventType  CourseProctoringEventType
+  occurredAt DateTime                  @default(now())
+
+  @@index([userId, courseId, occurredAt])
+  @@index([courseId, occurredAt])
+  @@map("course_proctoring_events")
+}
+
 enum MentorApplicationStatus {
   PENDING
   APPROVED
@@ -1450,9 +1500,22 @@ model Course {
   // services/learning/collegeAiAccessService.ts. Admin-edited on the course
   // edit page; empty = the course includes no AI tools.
   aiToolKeys        String[]       @default([])
+  // How the course is delivered. LIVE_WORKSHOP (the default every existing row
+  // keeps) is the original cohort/seat-based course and is untouched by the
+  // fields below; AI_AGENT_COURSE is an individual, self-paced course taught by
+  // the AI teacher (see CourseAgentConfig) with unlimited seats.
+  deliveryMode          CourseDeliveryMode @default(LIVE_WORKSHOP)
+  // Academic-integrity guard (Focus Guard) for AI_AGENT_COURSE lessons and its
+  // exam: client-side detection + CourseProctoringEvent log, zero AI cost.
+  // Only takes effect when deliveryMode is AI_AGENT_COURSE — a live workshop
+  // ignores both fields, so the true default changes nothing for old rows.
+  proctoringEnabled     Boolean            @default(true)
+  // Violations tolerated before the lesson is paused / the exam is flagged.
+  proctoringMaxWarnings Int                @default(3)
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
 
+  courseProctoringEvents CourseProctoringEvent[]
   orders                 Order[]                    @relation("OrderCourses")
   enrollments            CourseEnrollment[]
   ratings                CourseRating[]

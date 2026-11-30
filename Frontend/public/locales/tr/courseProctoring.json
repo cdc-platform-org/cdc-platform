@@ -1,0 +1,31 @@
+{
+  "loading": "Ders koruması kontrol ediliyor…",
+  "retryHint": "Ders koruması kontrol edilemedi.",
+  "retry": "Tekrar dene",
+  "rules": {
+    "title": "Ders kuralları",
+    "intro": "Bu kurs akademik dürüstlüğü korur. Başlamadan önce lütfen kuralları okuyun:",
+    "noSwitch": "Ders ve test sırasında cevap aramak için başka bir sekmeye veya pencereye geçmeyin.",
+    "noScreenshot": "Ekran görüntüsü almayın; metin kopyalamayın ve başka bir kaynaktan metin yapıştırmayın.",
+    "logged": "Sistem ihlalleri otomatik olarak kaydeder.",
+    "consequence": "{{max}} uyarıdan sonra ders birkaç dakika duraklatılır ve öğretmen incelemesi için işaretlenir.",
+    "noCamera": "Kamera ve mikrofon kullanılmaz; yalnızca ihlalin türü ve zamanı kaydedilir.",
+    "confirm": "Kuralları okudum ve uymayı kabul ediyorum",
+    "start": "Başla",
+    "error": "Onayınız kaydedilemedi. Lütfen tekrar deneyin."
+  },
+  "warning": {
+    "focus": "Uyarı {{count}}/{{max}} — lütfen ders penceresinden ayrılmayın",
+    "screenshot": "Uyarı {{count}}/{{max}} — ders sırasında ekran görüntüsü almak yasaktır",
+    "clipboard": "Uyarı {{count}}/{{max}} — ders sırasında kopyalama ve yapıştırma yasaktır",
+    "limit": "Uyarı sınırına ulaşıldı ({{max}}/{{max}}) — olay kaydedildi"
+  },
+  "pause": {
+    "title": "Ders duraklatıldı",
+    "body": "Uyarı sınırına ulaşıldı. Ders yeniden açılacak:",
+    "review": "Olay kaydedildi ve öğretmen incelemesi için işaretlendi."
+  },
+  "exam": {
+    "flagged": "Uyarı sınırına ulaşıldı. Sınavınız incelenmek üzere işaretlendi; devam edebilirsiniz."
+  }
+}
