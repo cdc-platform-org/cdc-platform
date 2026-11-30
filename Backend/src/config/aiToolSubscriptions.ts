@@ -10,7 +10,7 @@ export const AI_TOOL_MONTHLY_PRICE_MINOR = 2900;
 export const AI_TOOL_SUBSCRIPTION_DAYS = 30;
 export const AI_TOOL_PAYMENT_NOTE = 'AI_TOOL_SUBSCRIPTION:';
 export const AI_SUBSCRIPTION_TOOLS = [
-  'english-tutor', 'educator-hub', 'media-studio', 'chatbot-builder',
+  'english-tutor', 'educator-hub', 'media-studio', 'chatbot-builder', 'cnc-dxf',
   'proctoring', 'ai-agents', 'design-studio', 'code-studio',
 ] as const;
 export type AiSubscriptionToolKey = typeof AI_SUBSCRIPTION_TOOLS[number];

@@ -5,7 +5,7 @@
 
 export type AiToolKey =
   | 'english-tutor' | 'smart-reader' | 'educator-hub' | 'ai-agents' | 'chatbot-builder'
-  | 'media-studio' | 'design-studio' | 'code-studio' | 'proctoring' | 'childrens-book' | 'coloring-pages';
+  | 'media-studio' | 'design-studio' | 'code-studio' | 'proctoring' | 'childrens-book' | 'coloring-pages' | 'cnc-dxf';
 
 export type AiToolUnit = 'book' | 'request' | 'generation' | 'message' | 'exam' | 'page';
 
@@ -40,6 +40,8 @@ export interface AiToolsUi {
   addOnNarration: string;
   addOnAnimation: string;
   createBook: string;
+  /** "Send as a gift": the gift-card button next to the buy button of a monthly tool. */
+  giftSend: string;
   bookNote: string;
   packsTitle: string;
   buyPack: string;

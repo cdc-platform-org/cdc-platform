@@ -18,6 +18,7 @@ import type { AiToolKey, AiToolsLocale } from '../../../content/aiTools';
 import { formatDate, formatGel } from '../../../content/aiTools';
 import { AI_TOOL_META, TIME_ONLY_TRIAL_TOOLS } from './toolMeta';
 import ToolUsageRules from '../ToolUsageRules';
+import GiftThisButton from '../../giftCards/GiftThisButton';
 
 // Same pack table as Backend services/coloringPages/coloringPacks.ts; the
 // server always re-prices, this only labels the buttons.
@@ -191,6 +192,11 @@ export default function AiToolPaywall({ toolKey, copy, access, onRefresh, onCont
                 <p className="mt-2 flex items-start gap-1.5 text-[11px] text-cdc-muted leading-relaxed">
                   <ShieldCheck className="w-3.5 h-3.5 mt-px shrink-0" aria-hidden />{pricing.model === 'CREDIT_PACKS' ? t.packNote : t.noAutoRenew}
                 </p>
+                {pricing.model === 'MONTHLY' && (
+                  <div className="mt-3">
+                    <GiftThisButton priceMinor={listPrice} itemTitle={tool.name} itemPath={`/dashboard/tools/${toolKey}`} lang={router.locale ?? 'en'} label={t.giftSend} />
+                  </div>
+                )}
               </>
             )}
             {error && <p role="alert" className="mt-3 text-xs font-medium text-red-600 dark:text-red-400">{error}</p>}

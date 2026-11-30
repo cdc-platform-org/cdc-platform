@@ -38,6 +38,11 @@ const en: ToolRulesLocale = {
       limits: ['20 requests per 5 minutes'],
       wontWork: ['Uploading files or spreadsheets — paste the numbers into the task', 'Live internet or market data — the agents do not browse the web', 'Legal or financial decisions without a specialist’s review'],
     },
+    'cnc-dxf': {
+      accepts: ['A JPG, PNG or WebP photo up to 8 MB', 'Width 20–600 mm; the height follows the photo', 'Wood / plywood stencil, or leather / acrylic engrave + cut'],
+      limits: ['Free demo: one watermarked preview, no file', 'Standard file 1 credit, AI portrait 5 credits', '16 credits a day with the 29 ₾ pass; top-ups 5 / 10 / 15 ₾'],
+      wontWork: ['Group photos, sunglasses or heavy filters: the face contours get noisy', 'Very dark or blurred pictures', 'Shading and colour: the result is black-and-white line work', 'Machines that cannot read DXF: use the SVG file instead'],
+    },
     'chatbot-builder': {
       accepts: ['Knowledge files: PDF, DOCX, MD or TXT, up to 20 MB each', 'Question-and-answer entries and an instruction prompt of 10–4,000 characters', 'Up to 20 website domains where the chat may appear'],
       limits: ['1 active chatbot per account', 'Up to 2,000 replies a month', 'Each visitor can send 30 messages per 5 minutes'],

@@ -1,0 +1,143 @@
+// Photo to CNC DXF over HTTP: the free demo (one watermarked preview, no file), the paid pass (clean preview, 1 credit
+// per file, 5 for the AI portrait), the 16-credit day, consent for the AI mode, and bad forms that cost nothing.
+import 'express-async-errors';
+import express from 'express';
+import { Server } from 'http';
+import { AddressInfo } from 'net';
+import jwt from 'jsonwebtoken';
+import sharp from 'sharp';
+import { prisma } from '../../lib/prisma';
+import { JWT_SECRET } from '../../utils/env';
+import { createUser } from '../../test/factories';
+import { AI_TOOL_PAYMENT_NOTE } from '../../config/aiToolSubscriptions';
+import cncRouter from '../cncDxf';
+import digitalToolsRouter from '../digitalTools';
+import { errorHandler } from '../../middleware/errorHandler';
+import { generateImage, isAzureImageConfigured } from '../../services/ai/azureImageService';
+import { getCreditStatus } from '../../services/aiCredits/creditService';
+
+jest.mock('../../services/ai/azureImageService', () => ({ ...jest.requireActual('../../services/ai/azureImageService'), generateImage: jest.fn(), isAzureImageConfigured: jest.fn() }));
+
+type User = Awaited<ReturnType<typeof createUser>>;
+let server: Server;
+let base: string;
+let n = 0;
+let photo: Buffer;
+const users: string[] = [];
+
+const FACE = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="360"><rect width="300" height="360" fill="#fff"/><circle cx="150" cy="180" r="110" fill="none" stroke="#000" stroke-width="30"/><circle cx="110" cy="150" r="16" fill="#000"/><circle cx="190" cy="150" r="16" fill="#000"/></svg>`;
+
+beforeAll(async () => {
+  photo = await sharp(Buffer.from(FACE)).png().toBuffer();
+  const app = express(); app.set('trust proxy', true); app.use(express.json());
+  app.use('/api/cnc-dxf', cncRouter); app.use('/api/digital-tools', digitalToolsRouter); app.use(errorHandler);
+  server = await new Promise<Server>(resolve => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
+  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+beforeEach(() => {
+  jest.mocked(isAzureImageConfigured).mockReturnValue(false);
+  jest.mocked(generateImage).mockReset();
+});
+afterAll(async () => {
+  if (server) await new Promise<void>(resolve => server.close(() => resolve()));
+  await prisma.aiToolTrial.deleteMany({ where: { userId: { in: users } } });
+  await prisma.$disconnect();
+});
+
+const bearer = (u: User) => `Bearer ${jwt.sign({ userId: u.id, role: u.role, email: u.email }, JWT_SECRET, { algorithm: 'HS256', expiresIn: '5m' })}`;
+async function post(path: string, user: User | null, fields: Record<string, string> = {}, file: Buffer | null = photo, mime = 'image/png') {
+  const form = new FormData();
+  if (file) form.append('photo', new Blob([file], { type: mime }), 'portrait.png');
+  for (const [k, v] of Object.entries({ widthMm: '120', ...fields })) form.append(k, v);
+  return fetch(`${base}${path}`, { method: 'POST', headers: { 'X-Forwarded-For': `198.18.13.${++n % 250}`, ...(user ? { Authorization: bearer(user) } : {}) }, body: form });
+}
+async function holder(): Promise<User> {
+  const user = await createUser(); users.push(user.id);
+  await prisma.accessGrant.create({ data: { userId: user.id, resourceType: 'DIGITAL_TOOL', resourceId: 'cnc-dxf', startsAt: new Date(Date.now() - 1000), expiresAt: new Date(Date.now() + 30 * 86_400_000), note: `${AI_TOOL_PAYMENT_NOTE}c-${user.id}`, createdById: user.id } });
+  return user;
+}
+const used = async (u: User) => (await getCreditStatus(u.id)).dailyUsed;
+
+test('needs a login', async () => {
+  expect((await post('/api/cnc-dxf/preview', null)).status).toBe(401);
+});
+
+test('the free demo: one watermarked preview, then nothing, and never a file', async () => {
+  const user = await createUser(); users.push(user.id);
+  const start = await fetch(`${base}/api/digital-tools/cnc-dxf/trial`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: bearer(user) }, body: '{}' });
+  expect(start.status).toBe(201);
+
+  const first = await post('/api/cnc-dxf/preview', user);
+  expect(first.status).toBe(200);
+  const body = (await first.json() as { data: { svg: string; watermarked: boolean; widthMm: number } }).data;
+  expect(body.watermarked).toBe(true);
+  expect(body.svg).toContain('PREVIEW');
+  expect(body.widthMm).toBe(120);
+
+  expect((await post('/api/cnc-dxf/preview', user)).status).toBeGreaterThanOrEqual(402); // the one free preview is used
+  const file = await post('/api/cnc-dxf/generate', user);
+  expect(file.status).toBeGreaterThanOrEqual(402);
+  expect(JSON.stringify(await file.json())).not.toContain('LWPOLYLINE');
+});
+
+test('a trial user who has not used the preview still cannot download', async () => {
+  const user = await createUser(); users.push(user.id);
+  await fetch(`${base}/api/digital-tools/cnc-dxf/trial`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: bearer(user) }, body: '{}' });
+  const res = await post('/api/cnc-dxf/generate', user);
+  expect(res.status).toBe(403);
+  expect(await res.json()).toMatchObject({ code: 'TRIAL_NO_DOWNLOAD' });
+});
+
+test('a pass holder previews clean and downloads a DXF + SVG for 1 credit', async () => {
+  const user = await holder();
+  const preview = (await (await post('/api/cnc-dxf/preview', user, { preset: 'LEATHER_ACRYLIC', cutShape: 'OVAL' })).json() as any).data;
+  expect(preview.watermarked).toBe(false);
+  expect(preview.svg).not.toContain('PREVIEW');
+  expect(await used(user)).toBe(0); // looking is free
+
+  const res = await post('/api/cnc-dxf/generate', user, { preset: 'LEATHER_ACRYLIC', cutShape: 'OVAL' });
+  expect(res.status).toBe(200);
+  const data = (await res.json() as any).data;
+  expect(data.dxf).toContain('LWPOLYLINE');
+  expect(data.dxf).toContain('LAYER_ENGRAVE');
+  expect(data.dxf).toContain('LAYER_CUT');
+  expect(data.svg).toContain('<svg');
+  expect(data.filenames.dxf).toMatch(/\.dxf$/);
+  expect(await used(user)).toBe(1);
+});
+
+test('the 17th file of a day is refused with the renewal time; a bad form costs nothing', async () => {
+  const user = await holder();
+  expect((await post('/api/cnc-dxf/generate', user, { widthMm: '5' })).status).toBe(400); // too small
+  expect((await post('/api/cnc-dxf/generate', user, {}, null)).status).toBe(400); // no photo
+  expect((await post('/api/cnc-dxf/generate', user, {}, Buffer.from('%PDF-1.4'), 'application/pdf')).status).toBe(400); // not a picture type
+  expect((await post('/api/cnc-dxf/generate', user, {}, Buffer.from('not an image'), 'image/png')).status).toBe(422); // lies about being a picture
+  await new Promise(resolve => setTimeout(resolve, 250)); // a failed request is refunded right after the response
+  expect(await used(user)).toBe(0);
+
+  for (let i = 0; i < 16; i += 1) expect((await post('/api/cnc-dxf/generate', user)).status).toBe(200);
+  const blocked = await post('/api/cnc-dxf/generate', user);
+  expect(blocked.status).toBe(429);
+  expect(await blocked.json()).toMatchObject({ code: 'CREDITS_EXHAUSTED', needed: 1, available: 0 });
+}, 120_000);
+
+test('the AI portrait costs 5 credits, needs consent, and costs nothing when the AI service fails', async () => {
+  const user = await holder();
+  expect((await post('/api/cnc-dxf/generate-ai', user)).status).toBe(400); // no consent
+  expect(await used(user)).toBe(0);
+
+  const down = await post('/api/cnc-dxf/generate-ai', user, { consent: 'true' }); // AI not configured here
+  expect(down.status).toBe(501);
+  await new Promise(resolve => setTimeout(resolve, 250)); // the refund runs right after the response is sent
+  expect(await used(user)).toBe(0); // refunded
+
+  jest.mocked(isAzureImageConfigured).mockReturnValue(true);
+  jest.mocked(generateImage).mockResolvedValue({ success: true, buffer: photo, mimeType: 'image/png', deployment: 'test', latencyMs: 1, requestId: null, byteSize: photo.length } as never);
+  const ok = await post('/api/cnc-dxf/generate-ai', user, { consent: 'true', preset: 'WOOD_CUT' });
+  expect(ok.status).toBe(200);
+  const data = (await ok.json() as any).data;
+  expect(data.ai).toBe(true);
+  expect(data.dxf).toContain('LWPOLYLINE');
+  expect(await used(user)).toBe(5);
+  expect(jest.mocked(generateImage).mock.calls[0][0].referenceImages).toHaveLength(1); // the photo went to the model as a reference, nowhere else
+});

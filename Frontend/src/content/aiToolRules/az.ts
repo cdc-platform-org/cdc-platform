@@ -38,6 +38,11 @@ const az: ToolRulesLocale = {
       limits: ['5 dəqiqədə 20 sorğu'],
       wontWork: ['Fayl və ya cədvəl yükləmək — rəqəmləri tapşırığa yapışdırın', 'Canlı internet və ya bazar məlumatları — agentlər internetdə axtarış etmir', 'Mütəxəssis yoxlaması olmadan hüquqi və ya maliyyə qərarları'],
     },
+    'cnc-dxf': {
+      accepts: ['8 MB-a qədər JPG, PNG və ya WebP şəkil', 'En 20–600 mm; hündürlük şəklə uyğun olur', 'Taxta / faner şablonu və ya dəri / akril üçün həkk + kəsim'],
+      limits: ['Pulsuz demo: su nişanlı bir önbaxış, fayl yoxdur', 'Standart fayl 1 kredit, süni intellekt portreti 5 kredit', '29 ₾ keçidlə gündə 16 kredit; artırma 5 / 10 / 15 ₾'],
+      wontWork: ['Qrup şəkilləri, günəş eynəyi və ya ağır filtrlər: üz konturları səs-küylü çıxır', 'Çox qaranlıq və ya bulanıq şəkillər', 'Kölgə və rəng: nəticə qara-ağ xətt işidir', 'DXF oxumayan maşınlar: əvəzinə SVG faylından istifadə edin'],
+    },
     'chatbot-builder': {
       accepts: ['Bilik faylları: PDF, DOCX, MD və ya TXT, hər biri 20 MB-a qədər', 'Sual-cavablar və 10–4 000 simvolluq təlimat', 'Çatın görünə biləcəyi 20-yə qədər sayt domeni'],
       limits: ['Hər hesabda 1 aktiv çatbot', 'Ayda 2 000-ə qədər cavab', 'Hər ziyarətçi 5 dəqiqədə 30 mesaj göndərə bilər'],

@@ -31,6 +31,12 @@ const az: AiToolsLocale = {
       description: 'Üç ixtisaslaşmış agent kiçik komandanın işini sürətləndirir: biri marketinq mətnləri yazır, biri rəqəmləri və tendensiyaları təhlil edir, digəri məktub, təklif və cavabları hazırlayır.',
       features: ['Marketinq mətnləri və paylaşımlar', 'Satış və bazar təhlilinin xülasəsi', 'İşgüzar məktublar və təkliflər', 'Gürcü və ya ingilis dilində cavablar'],
     },
+    'cnc-dxf': {
+      name: 'Fotodan CNC DXF',
+      tagline: 'Portret şəklini taxta, dəri və akril üçün lazerə hazır DXF faylına çevirin.',
+      description: 'Şəkil yükləyin, material və ölçünü seçin; LightBurn, RDWorks və ya AutoCAD üçün təmiz konturları .dxf (və .svg) formatında alın. Taxta və faner şablonlarına körpülər əlavə olunur ki, detallar düşməsin; dəri və akrildə həkk və kəsim qatları ayrıdır.',
+      features: ['Detal və hamarlaşdırma sürgüləri ilə canlı vektor önbaxış', 'Körpülü taxta / faner şablonu', 'Dəri / akril üçün həkk və kəsim qatları', 'Millimetrlə DXF (LWPOLYLINE) və SVG'],
+    },
     'chatbot-builder': {
       name: 'Süni intellektli çatbot qurucusu',
       tagline: 'Saytınız üçün müştərilərə 24/7 cavab verən çatbot.',
@@ -101,6 +107,7 @@ const az: AiToolsLocale = {
     addOnNarration: 'Səsləndirmə',
     addOnAnimation: 'Animasiya videosu',
     createBook: 'Kitab yarat',
+    giftSend: 'Hədiyyə kimi göndər',
     bookNote: 'Hər kitabın haqqını önbaxışı təsdiqlədikdən sonra ödəniş mərhələsində ödəyirsiniz. Promo kod və hədiyyə kartını orada istifadə edə bilərsiniz.',
     packsTitle: 'Kredit paketləri',
     buyPack: 'Al',

@@ -30,6 +30,12 @@ const de: AiToolsLocale = {
       description: 'Drei spezialisierte Agenten machen kleine Teams schneller: einer schreibt Marketingtexte, einer analysiert Zahlen und Trends, einer entwirft E-Mails, Angebote und Antworten für Sie.',
       features: ['Marketingtexte und Social-Media-Beiträge', 'Zusammenfassungen von Vertriebs- und Marktanalysen', 'Geschäftliche E-Mails und Angebote', 'Antworten auf Georgisch oder Englisch'],
     },
+    'cnc-dxf': {
+      name: 'Foto zu CNC-DXF',
+      tagline: 'Verwandle ein Porträtfoto in eine laserfertige DXF-Datei für Holz, Leder und Acryl.',
+      description: 'Lade ein Foto hoch, wähle Material und Größe und erhalte saubere Konturen als .dxf (und .svg) für LightBurn, RDWorks oder AutoCAD. Stencils für Holz und Sperrholz bekommen Stege, damit Details nicht herausfallen; Leder und Acryl erhalten getrennte Gravur- und Schnittebenen.',
+      features: ['Live-Vektorvorschau mit Reglern für Detail und Glättung', 'Stencil für Holz / Sperrholz mit Stegen', 'Gravur- und Schnittebenen für Leder / Acryl', 'DXF (LWPOLYLINE) und SVG in Millimetern'],
+    },
     'chatbot-builder': {
       name: 'KI-Chatbot-Baukasten',
       tagline: 'Ein Chatbot für Ihre Website, der Kunden rund um die Uhr antwortet.',
@@ -100,6 +106,7 @@ const de: AiToolsLocale = {
     addOnNarration: 'Vertonung',
     addOnAnimation: 'Animationsvideo',
     createBook: 'Buch erstellen',
+    giftSend: 'Als Geschenk senden',
     bookNote: 'Sie bezahlen jedes Buch an der Kasse, nachdem Sie die Vorschau bestätigt haben. Dort können Sie Promo-Codes und Geschenkkarten einlösen.',
     packsTitle: 'Guthabenpakete',
     buyPack: 'Kaufen',

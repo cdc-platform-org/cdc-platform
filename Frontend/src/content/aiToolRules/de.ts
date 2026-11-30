@@ -38,6 +38,11 @@ const de: ToolRulesLocale = {
       limits: ['20 Anfragen pro 5 Minuten'],
       wontWork: ['Dateien oder Tabellen hochladen – Zahlen direkt in die Aufgabe einfügen', 'Aktuelle Internet- oder Marktdaten – die Agenten surfen nicht im Web', 'Rechtliche oder finanzielle Entscheidungen ohne Prüfung durch Fachleute'],
     },
+    'cnc-dxf': {
+      accepts: ['Ein JPG-, PNG- oder WebP-Foto bis 8 MB', 'Breite 20–600 mm; die Höhe folgt dem Foto', 'Stencil für Holz / Sperrholz oder Gravur + Schnitt für Leder / Acryl'],
+      limits: ['Kostenlose Demo: eine Vorschau mit Wasserzeichen, keine Datei', 'Standarddatei 1 Credit, KI-Porträt 5 Credits', '16 Credits pro Tag mit dem 29-₾-Pass; Aufladungen 5 / 10 / 15 ₾'],
+      wontWork: ['Gruppenfotos, Sonnenbrillen oder starke Filter: die Gesichtskonturen werden unruhig', 'Sehr dunkle oder unscharfe Bilder', 'Schattierung und Farbe: das Ergebnis ist eine Schwarz-Weiß-Strichzeichnung', 'Maschinen, die kein DXF lesen: nutze stattdessen die SVG-Datei'],
+    },
     'chatbot-builder': {
       accepts: ['Wissensdateien: PDF, DOCX, MD oder TXT, je bis 20 MB', 'Frage-Antwort-Einträge und eine Anweisung mit 10–4.000 Zeichen', 'Bis zu 20 Website-Domains, auf denen der Chat erscheinen darf'],
       limits: ['1 aktiver Chatbot pro Konto', 'Bis zu 2.000 Antworten pro Monat', 'Jede Person kann 30 Nachrichten pro 5 Minuten senden'],
