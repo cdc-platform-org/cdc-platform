@@ -2,7 +2,7 @@
  * Service (payments, billing & escrow).
  * Exports: GIFT_CARD_MIN_GEL, GIFT_CARD_MAX_GEL, GIFT_CARD_PRESETS_GEL, GIFT_CARD_VALIDITY_DAYS,
  * GIFT_CARD_DESIGNS, GiftCardDesign, GIFT_CARD_MAX_SCHEDULE_DAYS, generateGiftCode,
- * fulfillGiftCardPurchase, COMPLIMENTARY_GIFT_CARD_MAX_GEL, issueComplimentaryGiftCard,
+ * PendingGiftCardInput, giftCardAmountTetri, createPendingGiftCard, fulfillGiftCardPurchase, COMPLIMENTARY_GIFT_CARD_MAX_GEL, issueComplimentaryGiftCard,
  * cancelGiftCardPurchase, deliverGiftCard, resendGiftCardEmail, sweepScheduledGiftCards,
  * releaseGiftCardHold, getGiftCardBalance, GiftCardError, publicGiftCard.
  */
@@ -41,6 +41,42 @@ const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export function generateGiftCode(): string {
   const block = () => Array.from({ length: 4 }, () => CODE_ALPHABET[crypto.randomInt(CODE_ALPHABET.length)]).join('');
   return `GIFT-${block()}-${block()}`;
+}
+
+// Creates the unpaid card both gateways (BOG and Stripe) start a checkout
+// from. `amountGel` was already range/precision-checked by
+// checkoutGiftCardSchema, the single source of truth for what can be bought.
+export interface PendingGiftCardInput {
+  amountGel: number;
+  senderName: string;
+  recipientName: string;
+  recipientEmail?: string | null;
+  message?: string | null;
+  design: GiftCardDesign;
+  deliverAt?: string | null;
+  suggestedItem?: string | null;
+  suggestedUrl?: string | null;
+}
+
+export function giftCardAmountTetri(amountGel: number): number {
+  return Math.round(amountGel * 100);
+}
+
+export function createPendingGiftCard(tx: Prisma.TransactionClient, purchaserId: string, input: PendingGiftCardInput): Promise<GiftCard> {
+  return tx.giftCard.create({
+    data: {
+      purchaserId,
+      amount: giftCardAmountTetri(input.amountGel),
+      senderName: input.senderName,
+      recipientName: input.recipientName,
+      recipientEmail: input.recipientEmail ?? null,
+      message: input.message ?? null,
+      design: input.design,
+      deliverAt: input.deliverAt ? new Date(input.deliverAt) : new Date(),
+      suggestedItem: input.suggestedItem ?? null,
+      suggestedUrl: input.suggestedUrl ?? null,
+    },
+  });
 }
 
 // The database half (claim + mint), for callers that already hold a

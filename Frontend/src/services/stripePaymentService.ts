@@ -1,4 +1,5 @@
 import apiClient from './apiClient';
+import type { GiftCardCheckoutInput } from './giftCardService';
 import { BogPaymentPurpose, BogPaymentStatus, BogPaymentBookingInfo } from './paymentService';
 
 // International-currency (USD/EUR) counterpart to paymentService.ts's BOG
@@ -80,8 +81,19 @@ export async function checkoutEnglishTutorSubscriptionStripe(promoCode?: string,
   return response.data;
 }
 
+// Same body as the BOG checkout (checkoutGiftCard); the server validates the
+// amount (20-5000 GEL) and charges its USD/EUR equivalent. The code is minted
+// and emailed only after Stripe confirms the payment.
+export async function checkoutGiftCardStripe(
+  input: GiftCardCheckoutInput,
+  currency: StripeCurrency = 'usd'
+): Promise<{ paymentId: string; giftCardId: string; redirectUrl: string }> {
+  const response = await apiClient.post('/payments/stripe/checkout/gift-card', { ...input, currency });
+  return response.data;
+}
+
 export async function getStripePaymentStatus(paymentId: string): Promise<StripePaymentStatusData> {
-  const response = await apiClient.get<{ data: StripePaymentStatusData }>(`/payments/stripe/status/${paymentId}`);
+  const response = await apiClient.get<{ data: StripePaymentStatusData }>(`/payments/stripe/status/${encodeURIComponent(paymentId)}`);
   return response.data.data;
 }
 
