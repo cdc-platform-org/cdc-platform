@@ -1,0 +1,23 @@
+{
+  "title": "Pass d'apprentissage",
+  "subtitle": "Choisissez ce qui vous convient : 7 jours sur un cours ou 30 jours sur tous les cours.",
+  "metaDescription": "Pass d'apprentissage : 7 jours sur un cours ou 30 jours sur tous les cours, avec le mentor IA.",
+  "price": "{{price}} GEL",
+  "perDays": "/ {{days}} jours",
+  "payg": {
+    "title": "Pass 7 jours",
+    "desc": "Accès complet à un cours choisi et au mentor IA pendant 7 jours. La certification n'est pas incluse.",
+    "cta": "Acheter le pass 7 jours — {{price}} GEL"
+  },
+  "monthly": {
+    "title": "Pass mensuel",
+    "desc": "Accès à tous les cours de la plateforme, au mentor IA et à la certification pendant 30 jours.",
+    "cta": "Acheter le pass mensuel — {{price}} GEL"
+  },
+  "chooseCourse": "Cours",
+  "pickCourse": "Choisir un cours",
+  "chooseCourseFirst": "Choisissez d'abord le cours pour lequel vous voulez le pass 7 jours.",
+  "manualNote": "Paiement unique, sans renouvellement automatique. Un nouveau pass prend la suite de celui en cours.",
+  "errorLoad": "Les prix n'ont pas pu être chargés. Veuillez réessayer.",
+  "errorPay": "La page de paiement n'a pas pu s'ouvrir. Veuillez réessayer."
+}

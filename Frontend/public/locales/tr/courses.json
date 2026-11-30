@@ -217,5 +217,25 @@
     "subscriptionNote": "Tüm araçları ve erişim seçeneklerini tek yerde bul.",
     "saleEndsIn": "İndirimin bitmesine",
     "daysShort": "g"
+  },
+  "lessonFlow": {
+    "lessonOf": "Ders {{current}} / {{total}}",
+    "lessonsTotal": "{{total}} ders",
+    "percentDone": "Kurs %{{percent}} tamamlandı",
+    "completeAndNext": "Bitir ve sonraki derse geç",
+    "completeLesson": "Dersi bitir",
+    "skipToNext": "Sonraki derse atla",
+    "lessonDone": "Ders tamamlandı",
+    "courseProgress": "Kurs ilerlemesi: {{total}} dersten {{done}} (%{{percent}})",
+    "upNext": "Sonraki adım",
+    "nextLesson": "Sonraki ders",
+    "courseDone": "Kursun tüm dersleri tamamlandı. Yan panelden ödevleri ve sınava hazırlığını kontrol et.",
+    "lastLessonDone": "Bu son dersti. Kursu bitirmek için kalan dersleri tamamla."
+  },
+  "trialBanner": {
+    "active": "Ücretsiz deneme · {{days}} gün kaldı",
+    "lastDay": "Ücretsiz deneme · son gün",
+    "expired": "Ücretsiz denemen sona erdi. İlerlemen kaydedildi.",
+    "cta": "Tam erişimle devam et"
   }
 }

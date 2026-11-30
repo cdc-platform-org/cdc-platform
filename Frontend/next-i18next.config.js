@@ -61,7 +61,9 @@ module.exports = {
     'personalCourses',
     'proctoredExam',
     'proposals',
+    'learningPass',
     'settings',
+    'skillTest',
     'trainer',
   ],
 };

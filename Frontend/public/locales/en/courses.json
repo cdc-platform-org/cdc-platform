@@ -217,5 +217,25 @@
     "subscriptionNote": "Find available tools and their access options in one place.",
     "saleEndsIn": "Sale ends in",
     "daysShort": "d"
+  },
+  "lessonFlow": {
+    "lessonOf": "Lesson {{current}} / {{total}}",
+    "lessonsTotal": "{{total}} lessons",
+    "percentDone": "{{percent}}% of the course completed",
+    "completeAndNext": "Complete and go to the next lesson",
+    "completeLesson": "Complete the lesson",
+    "skipToNext": "Skip to the next lesson",
+    "lessonDone": "Lesson completed",
+    "courseProgress": "Course progress: {{done}} of {{total}} lessons ({{percent}}%)",
+    "upNext": "Next step",
+    "nextLesson": "Next lesson",
+    "courseDone": "All lessons of the course are completed. Check the assignments and your exam readiness in the side panel.",
+    "lastLessonDone": "This was the last lesson. Complete the remaining ones to finish the course."
+  },
+  "trialBanner": {
+    "active": "Free trial · {{days}} days left",
+    "lastDay": "Free trial · last day",
+    "expired": "Your free trial has ended. Your progress is saved.",
+    "cta": "Continue with full access"
   }
 }

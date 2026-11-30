@@ -19,6 +19,7 @@ import { prisma } from '../../lib/prisma';
 import { LANGUAGE_TEACHER_LIMITS } from '../../config/languageTeacher';
 import { UsageDelta, costOfDelta, microToUsd, usageDayKey, usdToMicro } from './usageCost';
 import { reservedVideoCostMicro } from './videoReservations';
+import { dailyCostCapMicroFor, videoLimitSecondsFor } from './planDailyCap';
 
 export type LimitCode = 'VIDEO_LIMIT' | 'VIDEO_BUSY' | 'TTS_LIMIT' | 'ROUNDS_LIMIT' | 'COST_CAP';
 
@@ -105,6 +106,8 @@ export async function getUsageSnapshot(userId: string, now: Date = new Date()): 
   const day = usageDayKey(now);
   const row = await getDailyRow(userId, now);
   const L = LANGUAGE_TEACHER_LIMITS;
+  // The daily budget follows the learner's pass (planDailyCap.ts); without a pass it is the platform default.
+  const [capMicro, videoLimit] = await Promise.all([dailyCostCapMicroFor(userId, now), videoLimitSecondsFor(userId, now)]);
   const used = {
     llmPromptTokens: row?.llmPromptTokens ?? 0,
     llmCompletionTokens: row?.llmCompletionTokens ?? 0,
@@ -123,12 +126,12 @@ export async function getUsageSnapshot(userId: string, now: Date = new Date()): 
       video: round6(microToUsd(row?.videoCostMicroUsd ?? 0)),
       total: round6(microToUsd(totalMicro)),
     },
-    limits: { videoSeconds: videoLimitSeconds(), ttsChars: L.dailyTtsChars, practiceRounds: L.dailyPracticeRounds, maxCostUsd: L.maxDailyCostUsdPerUser },
+    limits: { videoSeconds: videoLimit, ttsChars: L.dailyTtsChars, practiceRounds: L.dailyPracticeRounds, maxCostUsd: round6(microToUsd(capMicro)) },
     remaining: {
-      videoSeconds: Math.max(0, videoLimitSeconds() - used.videoSeconds),
+      videoSeconds: Math.max(0, videoLimit - used.videoSeconds),
       ttsChars: Math.max(0, L.dailyTtsChars - used.ttsChars),
       practiceRounds: Math.max(0, L.dailyPracticeRounds - used.practiceRounds),
-      costUsd: Math.max(0, round6(microToUsd(costCapMicro() - totalMicro))),
+      costUsd: Math.max(0, round6(microToUsd(capMicro - totalMicro))),
     },
   };
 }
@@ -139,7 +142,7 @@ export async function getUsageSnapshot(userId: string, now: Date = new Date()): 
  */
 export async function assertUnderCostCap(userId: string, now: Date = new Date()): Promise<void> {
   const row = await prisma.avatarUsageDaily.findUnique({ where: { userId_day: { userId, day: usageDayKey(now) } }, select: { totalCostMicroUsd: true } });
-  if ((row?.totalCostMicroUsd ?? 0) + (await reservedVideoCostMicro(userId, now)) >= costCapMicro()) throw new LimitError('COST_CAP');
+  if ((row?.totalCostMicroUsd ?? 0) + (await reservedVideoCostMicro(userId, now)) >= (await dailyCostCapMicroFor(userId, now))) throw new LimitError('COST_CAP');
 }
 
 type Release = () => Promise<void>;
@@ -151,7 +154,7 @@ async function reserve(userId: string, delta: UsageDelta, guard: Prisma.AvatarUs
   const day = usageDayKey();
   await ensureRow(userId, day);
   // Money already promised to a video token the user holds counts against the cap too.
-  const headroom = costCapMicro() - (await reservedVideoCostMicro(userId));
+  const headroom = (await dailyCostCapMicroFor(userId)) - (await reservedVideoCostMicro(userId));
   const result = await prisma.avatarUsageDaily.updateMany({
     where: { userId, day, totalCostMicroUsd: { lt: headroom }, ...guard },
     data: incrementData(delta),

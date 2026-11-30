@@ -151,6 +151,9 @@ Money is always stored as `Int` minor units (tetri / cents), never `Float`.
 | Gift cards & promos | `giftCards.ts`, `adminGiftCards.ts`, `promos.ts`, `adminPromos.ts` | `giftCardService`, `couponService` | `pages/gift-cards/**` |
 | File storage | `upload.ts` | `services/storage/` (Azure Blob / Bunny / local adapters), `privateBlobStorage` | `src/utils/imageUpload.ts` |
 | Scheduled jobs | `cron.ts` | `utils/scheduler.ts`, `listingExpiryService`, `accountCleanupService` | — |
+| Funnel: free public skill test (level, strengths, gaps, recommended course) | `skillDiagnostic.ts` (`/api/skill-diagnostic`, public, rate limited, signed expiring session) | `services/skillDiagnostic/` (session, scoring, recommend), bank in `data/skillDiagnostic/` | `pages/skill-test.tsx`, `src/components/skillTest/`, namespace `skillTest` (also listed in `next-i18next.config.js`) |
+| Funnel: free 7-day learning trial (one per account), passes, course-access decision | `learningTrial.ts` (`/api/learning-trial`); access checks in `courses/shared.ts` | `services/learning/learningAccessService.ts` (enrollment OR pass OR trial course), `learningTrialService.ts` (`learning_trials.userId` UNIQUE) | `src/components/learning/TrialBanner.tsx`, `src/components/courses/lessonFlow/` (progress strip, next step, summary) |
+| Personal mentor AI cost ledger (35 GEL / learner / month) and trial limits | — | `courseMentorAgent/aiCostLedger.ts`, `config/aiCostBudget.ts`, `usageLimits.ts`, `mentorModels.ts` (meters real token counts) | — |
 
 ---
 

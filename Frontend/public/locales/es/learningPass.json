@@ -1,0 +1,23 @@
+{
+  "title": "Pases de aprendizaje",
+  "subtitle": "Elige lo que te conviene: 7 días en un curso o 30 días en todos los cursos.",
+  "metaDescription": "Pases de aprendizaje: 7 días en un curso o 30 días en todos los cursos, con el mentor de IA.",
+  "price": "{{price}} GEL",
+  "perDays": "/ {{days}} días",
+  "payg": {
+    "title": "Pase de 7 días",
+    "desc": "Acceso completo a un curso elegido y al mentor de IA durante 7 días. La certificación no está incluida.",
+    "cta": "Comprar el pase de 7 días — {{price}} GEL"
+  },
+  "monthly": {
+    "title": "Pase mensual",
+    "desc": "Acceso a todos los cursos de la plataforma, al mentor de IA y a la certificación durante 30 días.",
+    "cta": "Comprar el pase mensual — {{price}} GEL"
+  },
+  "chooseCourse": "Curso",
+  "pickCourse": "Elegir un curso",
+  "chooseCourseFirst": "Primero elige el curso para el que quieres el pase de 7 días.",
+  "manualNote": "Pago único, sin renovación automática. Un pase nuevo continúa después del que está en curso.",
+  "errorLoad": "No se pudieron cargar los precios. Inténtalo de nuevo.",
+  "errorPay": "No se pudo abrir la página de pago. Inténtalo de nuevo."
+}
