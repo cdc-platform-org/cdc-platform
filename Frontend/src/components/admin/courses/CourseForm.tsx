@@ -60,7 +60,7 @@ export function CourseForm({
         deliveryMode: editingCourse.deliveryMode ?? 'LIVE_WORKSHOP',
         proctoringEnabled: editingCourse.proctoringEnabled ?? true,
         proctoringMaxWarnings: editingCourse.proctoringMaxWarnings ?? DEFAULT_PROCTORING_MAX_WARNINGS,
-        published: editingCourse.published,
+        published: editingCourse.status ? editingCourse.status === 'PUBLISHED' : editingCourse.published,
         mentorName: editingCourse.mentorName ?? '',
         mentorTitle: editingCourse.mentorTitle ?? '',
         thumbnailUrl: editingCourse.thumbnailUrl ?? '',
@@ -165,7 +165,7 @@ export function CourseForm({
         deliveryMode: form.deliveryMode,
         // The guard settings only exist for the AI-agent format; a live workshop leaves them untouched.
         ...(isAiAgentCourse ? { proctoringEnabled: form.proctoringEnabled, proctoringMaxWarnings: form.proctoringMaxWarnings } : {}),
-        published: form.published,
+        status: form.published ? 'PUBLISHED' : 'DRAFT',
         mentorName: form.mentorName.trim() || undefined,
         mentorTitle: form.mentorTitle.trim() || undefined,
         thumbnailUrl: form.thumbnailUrl.trim() || undefined,
