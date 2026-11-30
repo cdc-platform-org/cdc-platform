@@ -50,6 +50,7 @@ module.exports = {
     'courses',
     'educatorHub',
     'forum',
+    'giftCards',
     'home',
     'languageTeacher',
     'liveAvatar',
