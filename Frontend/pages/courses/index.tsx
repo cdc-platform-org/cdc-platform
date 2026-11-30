@@ -13,6 +13,7 @@ import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import { Search, SlidersHorizontal, GraduationCap } from 'lucide-react';
 import SiteHeader from '../../src/components/layout/SiteHeader';
 import SiteFooter from '../../src/components/layout/SiteFooter';
+import GiftCardCatalogCta from '../../src/components/giftCards/GiftCardCatalogCta';
 import BackButton from '../../src/components/common/BackButton';
 import { useAuth } from '../../src/context/AuthContext';
 import { useAuthModal } from '../../src/context/AuthModalContext';
@@ -330,6 +331,7 @@ export default function CoursesPage() {
             button (the button opens the filter drawer on mobile). */}
         <h1 style={{ lineHeight: 1.25 }} className="text-4xl sm:text-6xl font-extrabold tracking-tight text-cdc-ink">{t('academy.eyebrow')}</h1>
         <p className="mt-2 text-cdc-muted">{t('subtitle')}</p>
+        <GiftCardCatalogCta />
 
         {contentTab === 'all' && !search && !category && <FeaturedCourseRail courses={courses} loading={loading} lang={lang} />}
 
@@ -445,5 +447,5 @@ export default function CoursesPage() {
 }
 
 export const getStaticProps: GetStaticProps = async ({ locale }) => ({
-  props: { ...(await serverSideTranslations(locale ?? 'ka', ['courses', 'home', 'educatorHub'])) },
+  props: { ...(await serverSideTranslations(locale ?? 'ka', ['courses', 'home', 'educatorHub', 'giftCards'])) },
 });

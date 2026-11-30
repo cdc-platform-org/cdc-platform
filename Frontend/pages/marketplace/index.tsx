@@ -15,6 +15,7 @@ import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import { Plus, ShoppingBag } from 'lucide-react';
 import SiteHeader from '../../src/components/layout/SiteHeader';
 import SiteFooter from '../../src/components/layout/SiteFooter';
+import GiftCardCatalogCta from '../../src/components/giftCards/GiftCardCatalogCta';
 import BackButton from '../../src/components/common/BackButton';
 import { getProducts, productTitle, productDescription, DigitalProduct } from '../../src/services/productService';
 import { useAuth } from '../../src/context/AuthContext';
@@ -300,6 +301,8 @@ function MarketplaceContent() {
           </button>
         </div>
 
+        <GiftCardCatalogCta />
+
         <StoreToolbar
           search={searchInput}
           onSearch={setSearchInput}
@@ -343,5 +346,5 @@ export default function MarketplacePage() {
 }
 
 export const getStaticProps: GetStaticProps = async ({ locale }) => ({
-  props: { ...(await serverSideTranslations(locale ?? 'ka', ['marketplace', 'educatorHub', 'mediaStudio', 'home', 'childrensBook'])) },
+  props: { ...(await serverSideTranslations(locale ?? 'ka', ['marketplace', 'educatorHub', 'mediaStudio', 'home', 'childrensBook', 'giftCards'])) },
 });

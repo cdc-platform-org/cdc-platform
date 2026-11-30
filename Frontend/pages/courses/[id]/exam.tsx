@@ -70,7 +70,7 @@ function ExamContent() {
     setPhase('loading');
     setError(null);
     try {
-      const [courseData, statusData] = await Promise.all([getCourse(courseId), getExamStatus(courseId)]);
+      const [courseData, statusData] = await Promise.all([getCourse(courseId, true), getExamStatus(courseId)]);
       setCourse(courseData);
       setStatus(statusData);
       setPhase(statusData.configured && statusData.canStart ? 'ready' : 'blocked');

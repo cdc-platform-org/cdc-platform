@@ -234,7 +234,7 @@ function LearnContent() {
     setError(null);
     try {
       const [courseData, curriculumData, progressData, examStatusData] = await Promise.all([
-        getCourse(courseId),
+        getCourse(courseId, true),
         getCurriculum(courseId),
         getProgressSummary(courseId),
         // The exam belongs to a purchase or the monthly pass: for the free trial / the 7-day pass the server answers 403 here, which must not block the lessons.
