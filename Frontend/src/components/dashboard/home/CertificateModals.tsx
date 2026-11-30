@@ -4,6 +4,7 @@
  *  - "download limit reached" modal (one download per course).
  * State comes from useCertificateDownload.
  */
+import CertificateLanguagePicker from '../../certificates/CertificateLanguagePicker';
 import Link from 'next/link';
 import { Mail } from 'lucide-react';
 import { DashboardStrings } from './dashboardDict';
@@ -32,7 +33,8 @@ export default function CertificateModals({ t, cert, confirmCourse }: Certificat
             <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">{t.confirmBody}</p>
             <p className="text-lg font-bold text-cyan-600 dark:text-cyan-300 mb-1">{cert.certificateNameKa}</p>
             {cert.certificateNameEn && <p className="text-sm text-slate-500 dark:text-slate-400 mb-3">{cert.certificateNameEn}</p>}
-            <p className="text-[11px] text-slate-400 dark:text-slate-500 mb-6">{t.confirmChangeHint}</p>
+            <p className="text-[11px] text-slate-400 dark:text-slate-500 mb-4">{t.confirmChangeHint}</p>
+            <CertificateLanguagePicker value={cert.certLang} onChange={cert.setCertLang} hasEnglishName={!!cert.certificateNameEn} />
             {cert.certDownloadError && (
               <p className="text-xs font-medium text-rose-600 dark:text-rose-400 mb-3">{cert.certDownloadError}</p>
             )}
