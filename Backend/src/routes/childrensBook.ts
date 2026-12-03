@@ -92,6 +92,7 @@ import { getBookNarrationProvider } from '../services/childrensBook/bookNarratio
 import { AzureSpeechError } from '../services/ai/azureSpeechService';
 import { isIllustrationStyle, illustrationStylePromptLine } from '../services/childrensBook/bookIllustrationStyles';
 import { isBookFontId, DEFAULT_BOOK_FONT } from '../services/childrensBook/bookFonts';
+import { claimNarrationRefresh, staleNarrationPages } from '../services/childrensBook/bookFinishedEditService';
 
 const router = Router();
 
@@ -1199,6 +1200,8 @@ router.get('/:id/audio/status', authenticate, async (req: Request, res: Response
       audioPriceGel: book.audioPriceGel,
       totalPriceGel: book.totalPriceGel,
       eligible: canGenerateNarration({ audioAddOnPurchased: !!book.audioAddOnPurchased, paymentStatus: book.status }),
+      // Pages whose words changed after their narration was recorded.
+      stalePages: staleNarrationPages(book.storyPlan, book.narrationArtifacts),
       artifacts: book.narrationArtifacts.map((artifact) => ({
         id: artifact.id,
         pageNumber: artifact.pageNumber,
@@ -1301,8 +1304,10 @@ router.post('/:id/audio/generate', authenticate, async (req: Request, res: Respo
 });
 
 // Explicit regeneration of already-narrated audio (this re-bills Azure):
-// one page when `pageNumber` is given, otherwise the whole book. Each page is
-// re-synthesized at the revisionVersion it is currently served from.
+// one page when `pageNumber` is given, `onlyEdited: true` for the pages whose
+// text changed after they were narrated, otherwise the whole book. Each page
+// is re-synthesized at the revisionVersion it is currently served from. Free
+// for the parent, so capped per book per day (claimNarrationRefresh).
 router.post('/:id/audio/revision', authenticate, async (req: Request, res: Response) => {
   const book = await prisma.bookProject.findUnique({ where: { id: req.params.id }, include: { pages: { orderBy: { pageNumber: 'asc' } } } });
   if (!isOwner(book, req.user!.id)) return res.status(404).json({ message: 'Book not found.' });
@@ -1316,11 +1321,21 @@ router.post('/:id/audio/revision', authenticate, async (req: Request, res: Respo
     return res.status(400).json({ message: 'Audio narration revision is available only after payment.' });
   }
 
-  const pages = hasPageNumber ? book.pages.filter((page) => page.pageNumber === pageNumber) : book.pages;
-  if (pages.length === 0) return res.status(404).json({ message: 'Page not found.' });
+  const existing = await prisma.bookNarrationArtifact.findMany({ where: { bookProjectId: book.id, status: 'READY' }, orderBy: { revisionVersion: 'desc' } });
+  const onlyEdited = req.body?.onlyEdited === true && !hasPageNumber;
+  const stale = onlyEdited ? new Set(staleNarrationPages(book.storyPlan, existing)) : null;
+  const pages = hasPageNumber
+    ? book.pages.filter((page) => page.pageNumber === pageNumber)
+    : stale ? book.pages.filter((page) => stale.has(page.pageNumber)) : book.pages;
+  if (pages.length === 0) {
+    if (onlyEdited) return res.status(201).json({ data: { artifacts: [] } });
+    return res.status(404).json({ message: 'Page not found.' });
+  }
+  if (!(await claimNarrationRefresh(book.id, pages.length))) {
+    return res.status(429).json({ code: 'NARRATION_REFRESH_LIMIT', message: 'The audio for this book was refreshed many times today. Try again tomorrow.' });
+  }
 
   const narrationProvider = getBookNarrationProvider();
-  const existing = await prisma.bookNarrationArtifact.findMany({ where: { bookProjectId: book.id, status: 'READY' }, orderBy: { revisionVersion: 'desc' } });
   const regenerated = [] as Awaited<ReturnType<typeof narrateAndSavePage>>[];
   for (const page of pages) {
     const servedVersion = existing.find((artifact) => artifact.pageNumber === page.pageNumber)?.revisionVersion ?? 0;

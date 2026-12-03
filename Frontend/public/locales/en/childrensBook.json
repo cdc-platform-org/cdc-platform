@@ -282,5 +282,42 @@
   "animationAddonHint": "Your book comes to life with narration, music and moving scenes. It is made right after the book is finished.",
   "removeAnimation": "Remove animation",
   "addAnimationFor": "Add +{{amount}} GEL",
-  "animationPriceLine": "Animation: {{amount}} GEL (included in total)"
+  "animationPriceLine": "Animation: {{amount}} GEL (included in total)",
+  "edit": {
+    "editButton": "Edit",
+    "backButton": "Go back",
+    "editorTitle": "Edit your book",
+    "editorHint": "Changes are saved automatically. Editing the title, dedication and text is free; the pictures stay as they are.",
+    "bookTitleLabel": "Book title",
+    "dedicationLabel": "Dedication",
+    "blurbLabel": "Short introduction",
+    "blurbHint": "Shown on the title page and the back cover.",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "saveRetrying": "Not saved yet, trying again in a moment…",
+    "empty": "This field cannot be empty.",
+    "tooLong": "Too long (at most {{max}} characters).",
+    "editPageAria": "Page {{number}}: edit text",
+    "pictureMayNotMatch": "The text changed, so the picture may no longer match.",
+    "redrawFree": "Redraw the picture (free)",
+    "redrawUsed": "The free redraw has already been used.",
+    "pdfOutdated": "The PDF does not include your latest changes yet. Press “Update and download”.",
+    "updateAndDownload": "Update and download",
+    "audioOutdated": "The text of these pages changed and the audio still reads the old text: {{pages}}.",
+    "refreshAudio": "Update the audio of the changed pages (free)",
+    "audioLimit": "Today's limit is used up. Please try again tomorrow.",
+    "nav": {
+      "aria": "Book steps",
+      "text": "Text",
+      "hero": "Hero",
+      "payment": "Payment",
+      "drawing": "Drawing",
+      "done": "Finished book",
+      "sectionText": "Text and title",
+      "sectionPages": "Pages",
+      "sectionDownloads": "PDF and audio",
+      "sectionVideo": "Video",
+      "sectionPrint": "Print"
+    }
+  }
 }

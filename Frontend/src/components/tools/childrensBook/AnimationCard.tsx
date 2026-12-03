@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import { useTranslation } from 'next-i18next';
-import { Clapperboard, Download, Loader2, RotateCcw, Sparkles } from 'lucide-react';
+import { AlertTriangle, Clapperboard, Download, Loader2, RotateCcw, Sparkles } from 'lucide-react';
 import PromoCodeField from '../../shared/PromoCodeField';
 import type { PromoValidationResult } from '../../../services/paymentService';
 import {
@@ -38,7 +38,9 @@ function VideoPlayer({ src, title }: { src: string; title: string }) {
   );
 }
 
-export default function AnimationCard({ bookId, bookTitle }: { bookId: string; bookTitle: string }) {
+// contentEditedAt: when the book's text was last edited (storyPlan.extras); a
+// video rendered before it still tells the old text, so it is flagged.
+export default function AnimationCard({ bookId, bookTitle, contentEditedAt }: { bookId: string; bookTitle: string; contentEditedAt?: string | null }) {
   const { t } = useTranslation('bookAnimation');
   const router = useRouter();
   const lang: 'ka' | 'en' = router.locale === 'ka' ? 'ka' : 'en';
@@ -167,6 +169,11 @@ export default function AnimationCard({ bookId, bookTitle }: { bookId: string; b
 
       {state === 'READY' && status.animation?.videoUrl && (
         <div className="mt-3">
+          {contentEditedAt && new Date(contentEditedAt).getTime() > new Date(status.animation.updatedAt).getTime() && (
+            <p className="mb-3 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800" data-testid="book-animation-outdated">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{t('outdatedAfterEdit')}
+            </p>
+          )}
           <VideoPlayer src={status.animation.videoUrl} title={t('videoLabel', { title: bookTitle })} />
           <div className="mt-3 flex flex-wrap items-center gap-3">
             {status.animation.downloadUrl && (
