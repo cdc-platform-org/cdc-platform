@@ -269,7 +269,11 @@ function RegisterPage() {
               onChange={(e) => setEmailUpdatesOptIn(e.target.checked)}
               className="mt-0.5 w-4 h-4 rounded border-gray-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500 shrink-0"
             />
-            <span>{t('register.updatesOptIn')}</span>
+            <span>
+              {t('register.updatesOptIn')}
+              {/* Double opt-in: ticking the box only sends a confirmation mail (the address is not verified here). */}
+              <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-500">{t('register.updatesOptInHint')}</span>
+            </span>
           </label>
 
           <button

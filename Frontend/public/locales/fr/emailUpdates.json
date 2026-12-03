@@ -1,14 +1,17 @@
 {
   "settings": {
     "title": "Notifications et actualités",
-    "description": "Choisissez si vous souhaitez recevoir par e-mail des informations sur les nouveaux cours et les mises à jour de la plateforme. La modification est immédiate.",
+    "description": "Choisissez si vous souhaitez recevoir des e-mails sur les nouveaux cours et les mises à jour de la plateforme. La désactivation est immédiate ; pour l’activer, nous vous demanderons de confirmer par e-mail.",
     "toggleLabel": "Je souhaite recevoir par e-mail des informations sur les nouveaux cours et les mises à jour de la plateforme",
     "stateOn": "Activé",
     "stateOff": "Désactivé",
     "systemNote": "Vous recevrez toujours les e-mails système, tels que les confirmations de paiement et les certificats, quel que soit ce réglage.",
     "saved": "Enregistré",
     "error": "Échec de l’enregistrement. Veuillez réessayer.",
-    "loading": "Chargement…"
+    "loading": "Chargement…",
+    "confirmSent": "Nous vous avons envoyé un e-mail de confirmation. Les actualités commencent lorsque vous cliquez sur son lien.",
+    "confirmThrottled": "Nous venons de vous envoyer un e-mail de confirmation. Vérifiez votre boîte de réception (et le dossier spam).",
+    "confirmUnavailable": "L’e-mail de confirmation n’a pas pu être envoyé pour le moment. Veuillez réessayer plus tard."
   },
   "unsubscribe": {
     "metaTitle": "Se désabonner des actualités",
@@ -26,5 +29,17 @@
     "invalidBody": "Le lien est incomplet, endommagé ou expiré. Après connexion, vous pouvez désactiver les actualités à tout moment dans les paramètres.",
     "error": "Une erreur s’est produite. Veuillez réessayer.",
     "home": "Aller sur cdc.org.ge"
+  },
+  "confirm": {
+    "metaTitle": "Confirmer votre abonnement aux actualités",
+    "title": "Confirmer votre abonnement aux actualités ?",
+    "intro": "Vous recevrez à {{email}} des e-mails sur les nouveaux cours, ateliers et mises à jour de la plateforme. Vous pouvez vous désabonner à tout moment.",
+    "button": "Oui, envoyez-moi les actualités",
+    "confirming": "Veuillez patienter…",
+    "doneTitle": "Votre abonnement est confirmé",
+    "doneBody": "Vous recevrez désormais les actualités sur les nouveaux cours et les mises à jour de la plateforme.",
+    "invalidTitle": "Ce lien n’est pas valide",
+    "invalidBody": "Le lien est incomplet, endommagé ou expiré (7 jours). Une fois connecté, vous pouvez en demander un nouveau dans vos paramètres.",
+    "supersededBody": "Ce lien est antérieur à votre dernier désabonnement et ne fonctionne donc plus. Une fois connecté, vous pouvez en demander un nouveau dans vos paramètres."
   }
 }

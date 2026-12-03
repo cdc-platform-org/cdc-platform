@@ -19,7 +19,7 @@ import credentialRoutes from '../auth/credentials';
 import updateEmailRoutes from '../updateEmails';
 import notificationRoutes from '../notifications';
 import { errorHandler } from '../../middleware/errorHandler';
-import { signUnsubscribeToken, verifyUnsubscribeToken } from '../../services/updateNotifications/unsubscribeToken';
+import { signConfirmToken, signUnsubscribeToken, verifyConfirmToken, verifyUnsubscribeToken } from '../../services/updateNotifications/unsubscribeToken';
 import { sendUpdateEmail } from '../../services/updateNotifications/sender';
 
 jest.mock('../../services/updateNotifications/sender', () => ({ sendUpdateEmail: jest.fn().mockResolvedValue(undefined), canSendUpdateEmails: jest.fn(() => true) }));
@@ -70,15 +70,28 @@ const dbUser = (id: string) => prisma.user.findUniqueOrThrow({ where: { id } });
 describe('registration consent checkbox', () => {
   const base = () => ({ name: 'Consent Tester', email: `reg-${randomUUID()}@cdc.test`, password: 'S3cure-pass!', phone: '599123456', acceptedTerms: true });
 
-  test('stores emailUpdatesOptIn = true (with a timestamp and the language) when the box was ticked', async () => {
+  test('a ticked box does NOT switch updates on: it sends one confirmation mail (double opt-in) in the chosen language', async () => {
+    jest.mocked(sendUpdateEmail).mockClear();
     const payload = { ...base(), emailUpdatesOptIn: true, locale: 'de' };
     const response = await call('/api/auth/register', { method: 'POST', body: payload });
     expect(response.status).toBe(201);
     const user = await prisma.user.findUniqueOrThrow({ where: { email: payload.email } });
-    expect(user.emailUpdatesOptIn).toBe(true);
-    expect(user.emailUpdatesOptInAt).toBeInstanceOf(Date);
+    expect(user.emailUpdatesOptIn).toBe(false);
+    expect(user.emailUpdatesOptInAt).toBeNull();
     expect(user.preferredLocale).toBe('de');
-    expect((await json(response)).user.emailUpdatesOptIn).toBe(true);
+    expect((await json(response)).user.emailUpdatesOptIn).toBe(false);
+    // The mail is sent in the background: wait for it.
+    for (let i = 0; i < 50 && jest.mocked(sendUpdateEmail).mock.calls.length === 0; i++) await new Promise((r) => setTimeout(r, 20));
+    expect(sendUpdateEmail).toHaveBeenCalledTimes(1);
+    const mail = jest.mocked(sendUpdateEmail).mock.calls[0][0];
+    expect(mail.to).toBe(payload.email);
+    expect(mail.subject).toContain('Abonnement');
+    // The registrant's own text (name) is not put into a mail to an unconfirmed address.
+    expect(mail.html).not.toContain('Consent Tester');
+    const link = /confirm-updates\?token=([^"&]+)/.exec(mail.html)?.[1];
+    expect(link).toBeTruthy();
+    expect(verifyConfirmToken(decodeURIComponent(link!))).toMatchObject({ ok: true, userId: user.id });
+    expect((await dbUser(user.id)).emailUpdatesConfirmSentAt).toBeInstanceOf(Date);
   });
 
   test('stores false when the box is unticked, false-by-default, or the field is absent', async () => {
@@ -99,14 +112,35 @@ describe('registration consent checkbox', () => {
 });
 
 describe('dashboard toggle (PATCH /api/notifications/email-preferences)', () => {
-  test('switches on and off for the logged-in user, recording the dates', async () => {
+  test('switching ON only sends a confirmation mail (throttled); the link turns it on; OFF works at once', async () => {
+    jest.mocked(sendUpdateEmail).mockClear();
     const user = await createUser();
     const on = await call('/api/notifications/email-preferences', { method: 'PATCH', user, body: { emailUpdatesOptIn: true, locale: 'fr' } });
     expect(on.status).toBe(200);
+    const onBody = await json(on);
+    expect(onBody.confirmation).toBe('sent');
+    expect(onBody.data.subscribed).toBe(false);
     let row = await dbUser(user.id);
+    expect(row.emailUpdatesOptIn).toBe(false);
+    expect(row.preferredLocale).toBe('fr');
+    expect(sendUpdateEmail).toHaveBeenCalledTimes(1);
+    expect(jest.mocked(sendUpdateEmail).mock.calls[0][0].to).toBe(user.email);
+
+    // A second click within 10 minutes sends nothing.
+    const again = await call('/api/notifications/email-preferences', { method: 'PATCH', user, body: { emailUpdatesOptIn: true } });
+    expect((await json(again)).confirmation).toBe('throttled');
+    expect(sendUpdateEmail).toHaveBeenCalledTimes(1);
+
+    // GET on the link (a mail scanner) changes nothing; the page's POST switches updates on.
+    const token = signConfirmToken(user.id);
+    const peek = await call(`/api/notifications/confirm-updates?token=${encodeURIComponent(token)}`);
+    expect(peek.status).toBe(200);
+    expect((await json(peek)).data).toMatchObject({ subscribed: false });
+    expect((await dbUser(user.id)).emailUpdatesOptIn).toBe(false);
+    expect((await call(`/api/notifications/confirm-updates?token=${encodeURIComponent(token)}`, { method: 'POST' })).status).toBe(200);
+    row = await dbUser(user.id);
     expect(row.emailUpdatesOptIn).toBe(true);
     expect(row.emailUpdatesOptInAt).toBeInstanceOf(Date);
-    expect(row.preferredLocale).toBe('fr');
 
     const state = await call('/api/notifications/email-preferences', { user });
     expect((await json(state)).data.subscribed).toBe(true);
@@ -236,6 +270,25 @@ describe('signed unsubscribe link and RFC 8058 one-click', () => {
     expect((await dbUser(other.id)).emailUpdatesOptIn).toBe(true);
   });
 
+  test('confirmation link: an unsubscribe token cannot confirm, and a link older than the last unsubscribe is refused', async () => {
+    const user = await createUser();
+    const confirm = (token: string) => call(`/api/notifications/confirm-updates?token=${encodeURIComponent(token)}`, { method: 'POST' });
+    expect((await confirm(signUnsubscribeToken(user.id))).status).toBe(403);
+    // ...nor can a confirmation token unsubscribe.
+    expect((await call(`/api/notifications/unsubscribe?token=${encodeURIComponent(signConfirmToken(user.id))}`, { method: 'POST' })).status).toBe(403);
+    const oldLink = signConfirmToken(user.id, Date.now() - 60 * 60 * 1000);
+    await prisma.user.update({ where: { id: user.id }, data: { emailUpdatesUnsubscribedAt: new Date(Date.now() - 5 * 60 * 1000) } });
+    const refused = await confirm(oldLink);
+    expect(refused.status).toBe(403);
+    expect((await json(refused)).code).toBe('TOKEN_SUPERSEDED');
+    expect((await dbUser(user.id)).emailUpdatesOptIn).toBe(false);
+    // Expired after 7 days.
+    expect((await confirm(signConfirmToken(user.id, Date.now() - 8 * 24 * 60 * 60 * 1000))).status).toBe(403);
+    // A fresh link works.
+    expect((await confirm(signConfirmToken(user.id))).status).toBe(200);
+    expect((await dbUser(user.id)).emailUpdatesOptIn).toBe(true);
+  });
+
   test('a token is valid for about 400 days and binds only the user id', () => {
     const userId = randomUUID();
     const issued = Date.now();
@@ -249,6 +302,7 @@ describe('signed unsubscribe link and RFC 8058 one-click', () => {
 
 describe('transactional e-mail is independent of the update flag', () => {
   test('verification and password-reset mail are still sent to a user who unsubscribed', async () => {
+    jest.mocked(sendUpdateEmail).mockClear();
     const user = await createUser({ emailUpdatesOptIn: true });
     await call(`/api/notifications/unsubscribe?token=${encodeURIComponent(signUnsubscribeToken(user.id))}`, { method: 'POST' });
     expect((await dbUser(user.id)).emailUpdatesOptIn).toBe(false);

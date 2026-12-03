@@ -3,6 +3,8 @@
  * - Dashboard toggle: GET/PATCH /notifications/email-preferences (login required, own account only).
  * - Unsubscribe page: GET/POST /notifications/unsubscribe and POST /notifications/resubscribe, authorised by the
  *   signed token from the e-mail link (no login). GET only reads; only the POSTs change anything.
+ * - Double opt-in: switching ON (registration, settings) only sends a confirmation mail; its link opens
+ *   /confirm-updates, which reads GET /notifications/confirm-updates and confirms with POST.
  * - Admin: /admin/update-announcements.
  */
 import apiClient from './apiClient';
@@ -19,9 +21,15 @@ export async function getEmailPreferences(): Promise<EmailUpdatesState> {
   return response.data.data;
 }
 
-export async function setEmailPreferences(emailUpdatesOptIn: boolean, locale?: string): Promise<EmailUpdatesState> {
-  const response = await apiClient.patch<{ data: EmailUpdatesState }>('/notifications/email-preferences', { emailUpdatesOptIn, locale });
-  return response.data.data;
+/** What a request to switch updates ON did: they never switch on directly (double opt-in). */
+export type ConfirmationOutcome = 'sent' | 'throttled' | 'unavailable' | 'already_on';
+
+export async function setEmailPreferences(
+  emailUpdatesOptIn: boolean,
+  locale?: string,
+): Promise<{ state: EmailUpdatesState; confirmation?: ConfirmationOutcome }> {
+  const response = await apiClient.patch<{ data: EmailUpdatesState; confirmation?: ConfirmationOutcome }>('/notifications/email-preferences', { emailUpdatesOptIn, locale });
+  return { state: response.data.data, confirmation: response.data.confirmation };
 }
 
 export interface UnsubscribeStatus {
@@ -43,6 +51,16 @@ export async function confirmUnsubscribe(token: string): Promise<void> {
 
 export async function resubscribeWithToken(token: string): Promise<void> {
   await apiClient.post('/notifications/resubscribe', null, tokenQuery(token));
+}
+
+/** Double opt-in page: read-only status of the confirmation link (masked address, whether updates are on). */
+export async function getConfirmStatus(token: string): Promise<UnsubscribeStatus> {
+  const response = await apiClient.get<{ data: UnsubscribeStatus }>('/notifications/confirm-updates', tokenQuery(token));
+  return response.data.data;
+}
+
+export async function confirmSubscription(token: string): Promise<void> {
+  await apiClient.post('/notifications/confirm-updates', null, tokenQuery(token));
 }
 
 // --- Admin: "send an update notification to subscribers" ---

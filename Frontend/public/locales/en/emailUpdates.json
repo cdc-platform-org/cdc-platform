@@ -1,14 +1,17 @@
 {
   "settings": {
     "title": "Notifications and updates",
-    "description": "Choose whether you want to receive email about new courses and platform updates. The change takes effect immediately.",
+    "description": "Choose whether you want to receive email about new courses and platform updates. Turning it off takes effect immediately; to turn it on, we will ask you to confirm by email.",
     "toggleLabel": "I would like to receive email updates about new courses and platform updates",
     "stateOn": "On",
     "stateOff": "Off",
     "systemNote": "You will always receive system emails, such as payment confirmations and certificates, whatever this setting is.",
     "saved": "Saved",
     "error": "Could not save. Please try again.",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "confirmSent": "We sent you a confirmation email. Updates start when you click the link in it.",
+    "confirmThrottled": "We sent you a confirmation email a moment ago. Please check your inbox (and the spam folder).",
+    "confirmUnavailable": "The confirmation email could not be sent right now. Please try again later."
   },
   "unsubscribe": {
     "metaTitle": "Unsubscribe from updates",
@@ -26,5 +29,17 @@
     "invalidBody": "The link is incomplete, damaged or expired. After logging in you can switch updates off at any time in your settings.",
     "error": "Something went wrong. Please try again.",
     "home": "Go to cdc.org.ge"
+  },
+  "confirm": {
+    "metaTitle": "Confirm your subscription to updates",
+    "title": "Confirm your subscription to updates?",
+    "intro": "You will receive emails about new courses, workshops and platform updates at {{email}}. You can unsubscribe at any time.",
+    "button": "Yes, send me updates",
+    "confirming": "Please wait…",
+    "doneTitle": "Your subscription is confirmed",
+    "doneBody": "From now on you will receive news about new courses and platform updates.",
+    "invalidTitle": "This link is not valid",
+    "invalidBody": "The link is incomplete, damaged or expired (7 days). After logging in you can request a new one in your settings.",
+    "supersededBody": "This link is older than your last unsubscribe, so it no longer works. After logging in you can request a new one in your settings."
   }
 }

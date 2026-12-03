@@ -1,14 +1,17 @@
 {
   "settings": {
     "title": "Benachrichtigungen und Updates",
-    "description": "Legen Sie fest, ob Sie per E-Mail über neue Kurse und Plattform-Updates informiert werden möchten. Die Änderung gilt sofort.",
+    "description": "Wählen Sie, ob Sie E-Mails über neue Kurse und Plattform-Updates erhalten möchten. Das Abbestellen wirkt sofort; zum Einschalten bitten wir Sie um eine Bestätigung per E-Mail.",
     "toggleLabel": "Ich möchte per E-Mail über neue Kurse und Plattform-Updates informiert werden",
     "stateOn": "Eingeschaltet",
     "stateOff": "Ausgeschaltet",
     "systemNote": "Systemmitteilungen wie Zahlungsbestätigungen und Zertifikate erhalten Sie unabhängig von dieser Einstellung.",
     "saved": "Gespeichert",
     "error": "Speichern fehlgeschlagen. Bitte versuchen Sie es erneut.",
-    "loading": "Wird geladen…"
+    "loading": "Wird geladen…",
+    "confirmSent": "Wir haben Ihnen eine Bestätigungs-E-Mail gesendet. Die Updates starten, wenn Sie auf den Link darin klicken.",
+    "confirmThrottled": "Wir haben Ihnen gerade eine Bestätigungs-E-Mail gesendet. Bitte prüfen Sie Ihr Postfach (auch den Spam-Ordner).",
+    "confirmUnavailable": "Die Bestätigungs-E-Mail konnte gerade nicht gesendet werden. Bitte versuchen Sie es später erneut."
   },
   "unsubscribe": {
     "metaTitle": "Updates abbestellen",
@@ -26,5 +29,17 @@
     "invalidBody": "Der Link ist unvollständig, beschädigt oder abgelaufen. Nach der Anmeldung können Sie Updates jederzeit in den Einstellungen ausschalten.",
     "error": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
     "home": "Zu cdc.org.ge"
+  },
+  "confirm": {
+    "metaTitle": "Abonnement für Neuigkeiten bestätigen",
+    "title": "Abonnement für Neuigkeiten bestätigen?",
+    "intro": "Sie erhalten an {{email}} E-Mails über neue Kurse, Workshops und Plattform-Updates. Sie können sich jederzeit abmelden.",
+    "button": "Ja, Neuigkeiten erhalten",
+    "confirming": "Bitte warten…",
+    "doneTitle": "Ihr Abonnement ist bestätigt",
+    "doneBody": "Ab jetzt erhalten Sie Neuigkeiten über neue Kurse und Plattform-Updates.",
+    "invalidTitle": "Dieser Link ist ungültig",
+    "invalidBody": "Der Link ist unvollständig, beschädigt oder abgelaufen (7 Tage). Nach der Anmeldung können Sie in den Einstellungen einen neuen anfordern.",
+    "supersededBody": "Dieser Link ist älter als Ihre letzte Abmeldung und gilt daher nicht mehr. Nach der Anmeldung können Sie in den Einstellungen einen neuen anfordern."
   }
 }

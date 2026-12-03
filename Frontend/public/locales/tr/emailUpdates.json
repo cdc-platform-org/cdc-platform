@@ -1,14 +1,17 @@
 {
   "settings": {
     "title": "Bildirimler ve güncellemeler",
-    "description": "Yeni kurslar ve platform güncellemeleri hakkında e-posta ile bilgi almak isteyip istemediğinizi seçin. Değişiklik hemen geçerli olur.",
+    "description": "Yeni kurslar ve platform güncellemeleri hakkında e-posta almak isteyip istemediğinizi seçin. Kapatma hemen geçerli olur; açmak için e-postayla onay isteyeceğiz.",
     "toggleLabel": "Yeni kurslar ve platform güncellemeleri hakkında e-posta ile bilgi almak istiyorum",
     "stateOn": "Açık",
     "stateOff": "Kapalı",
     "systemNote": "Ödeme onayları ve sertifikalar gibi sistem e-postalarını bu ayardan bağımsız olarak almaya devam edersiniz.",
     "saved": "Kaydedildi",
     "error": "Kaydedilemedi. Lütfen tekrar deneyin.",
-    "loading": "Yükleniyor…"
+    "loading": "Yükleniyor…",
+    "confirmSent": "Size bir onay e-postası gönderdik. Güncellemeler içindeki bağlantıya tıkladığınızda başlar.",
+    "confirmThrottled": "Size az önce bir onay e-postası gönderdik. Lütfen gelen kutunuzu (ve spam klasörünü) kontrol edin.",
+    "confirmUnavailable": "Onay e-postası şu anda gönderilemedi. Lütfen daha sonra tekrar deneyin."
   },
   "unsubscribe": {
     "metaTitle": "Güncelleme aboneliğinden çık",
@@ -26,5 +29,17 @@
     "invalidBody": "Bağlantı eksik, bozuk veya süresi dolmuş. Giriş yaptıktan sonra güncellemeleri istediğiniz zaman ayarlardan kapatabilirsiniz.",
     "error": "Bir şeyler ters gitti. Lütfen tekrar deneyin.",
     "home": "cdc.org.ge sitesine git"
+  },
+  "confirm": {
+    "metaTitle": "Güncellemeler aboneliğinizi onaylayın",
+    "title": "Güncellemeler aboneliğinizi onaylıyor musunuz?",
+    "intro": "{{email}} adresine yeni kurslar, atölyeler ve platform güncellemeleri hakkında e-postalar alacaksınız. İstediğiniz zaman abonelikten çıkabilirsiniz.",
+    "button": "Evet, güncellemeleri gönderin",
+    "confirming": "Lütfen bekleyin…",
+    "doneTitle": "Aboneliğiniz onaylandı",
+    "doneBody": "Bundan sonra yeni kurslar ve platform güncellemeleri hakkında haber alacaksınız.",
+    "invalidTitle": "Bu bağlantı geçerli değil",
+    "invalidBody": "Bağlantı eksik, bozuk veya süresi dolmuş (7 gün). Giriş yaptıktan sonra ayarlardan yenisini isteyebilirsiniz.",
+    "supersededBody": "Bu bağlantı son abonelikten çıkışınızdan daha eski olduğu için artık çalışmıyor. Giriş yaptıktan sonra ayarlardan yenisini isteyebilirsiniz."
   }
 }

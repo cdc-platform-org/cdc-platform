@@ -16,6 +16,7 @@ import {
 } from '../../schemas/authSchemas';
 import { authenticate } from '../../middleware/auth';
 import { sendVerificationEmail, sendPasswordResetEmail } from '../../services/integrations/emailService';
+import { requestUpdatesConfirmation } from '../../services/updateNotifications/confirmation';
 import { forgetCachedRevocation, revocationUpdate } from '../../services/account/sessionRevocation';
 import {
   loginRateLimit,
@@ -68,10 +69,11 @@ router.post('/register', authRateLimit, async (req, res) => {
         // registerSchema.acceptedTerms is z.literal(true) — reaching this line
         // already guarantees explicit consent, so it's safe to timestamp now.
         termsAcceptedAt: new Date(),
-        // Optional news/updates consent (checkbox is unchecked by default, so false unless the visitor ticked it).
-        // Only update e-mails read this flag — verification, password reset, receipts and certificates never do.
-        emailUpdatesOptIn,
-        emailUpdatesOptInAt: emailUpdatesOptIn ? new Date() : null,
+        // News/updates are NEVER switched on here, even when the box was ticked: the address is not verified, so a
+        // ticked box only sends a "please confirm" mail (double opt-in, below). Only update e-mails read this flag —
+        // verification, password reset, receipts and certificates never do.
+        emailUpdatesOptIn: false,
+        emailUpdatesOptInAt: null,
         preferredLocale: locale,
       },
     });
@@ -90,6 +92,10 @@ router.post('/register', authRateLimit, async (req, res) => {
   }
 
   user = await maybePromoteSuperAdmin(user);
+  if (emailUpdatesOptIn) {
+    // Fire and forget: the confirmation mail must never slow down or fail a registration (it never throws).
+    void requestUpdatesConfirmation(user.id, locale).catch((err) => console.error('[auth/register] update confirmation:', err));
+  }
 
   const token = await signToken(user);
   trackLoginEvent(user.id, req);
