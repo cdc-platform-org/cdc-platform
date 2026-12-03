@@ -12,7 +12,16 @@ export const officeTutorChatSchema = z.object({
   app: officeAppSchema,
   lang: z.enum(['ka', 'en']).default('ka'),
   question: z.string().trim().min(2).max(600),
-  selectedCell: z.string().trim().max(40).optional().nullable(),
+  // A cell or range reference only (A1, $B$2, A1:C10). Free text here would reach the prompt as data
+  // other learners' cached answers could be built from.
+  selectedCell: z
+    .string()
+    .trim()
+    .max(40)
+    .regex(/^\$?[A-Za-z]{1,3}\$?\d{1,7}(:\$?[A-Za-z]{1,3}\$?\d{1,7})?$/)
+    .optional()
+    .nullable()
+    .or(z.literal('').transform(() => null)),
   formulaBarText: z.string().max(500).optional().nullable(),
   visibleError: z.string().max(200).optional().nullable(),
 });
@@ -33,9 +42,17 @@ export const showMeStepSchema = z.object({
   advanceOn: z.object({ type: z.enum(['click']) }).default({ type: 'click' }),
 });
 
+// Steps the MODEL writes may only target buttons by name or Office automation id: no CSS selectors,
+// so document text that steers the model cannot point the hand at arbitrary page elements.
+const modelStrategySchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('automationId'), value: z.string().max(120) }),
+  z.object({ kind: z.literal('ariaLabel'), value: z.object({ ka: z.string().max(120).optional(), en: z.string().max(120) }) }),
+]);
+const modelShowMeStepSchema = showMeStepSchema.extend({ target: z.object({ strategies: z.array(modelStrategySchema).min(1).max(5) }) });
+
 export const modelAnswerSchema = z.object({
   answer: z.string().min(1).max(2000),
-  showMe: z.array(showMeStepSchema).max(8).optional(),
+  showMe: z.array(modelShowMeStepSchema).max(8).optional(),
   /** 1-based numbers of the knowledge excerpts the answer used (mapped to URLs server-side). */
   sources: z.array(z.number().int().min(1).max(20)).max(6).optional(),
   /** id of a lesson from the catalog given in the prompt; checked against the catalog. */

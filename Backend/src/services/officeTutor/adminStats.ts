@@ -13,11 +13,11 @@ const PAGE_SIZE = 50;
 
 export async function listQuestions(filter: QuestionFilter, app: string | undefined, page: number) {
   const where: Prisma.OfficeTutorQuestionLogWhereInput = { ...(app ? { app } : {}) };
-  if (filter === 'unanswered') where.answerSource = 'none';
+  if (filter === 'unanswered') where.answerSource = { in: ['none', 'error'] };
   if (filter === 'down') where.rating = -1;
   if (filter === 'up') where.rating = 1;
   // "Needs attention": thumbs-down and unanswered first — the questions worth a curated answer.
-  if (filter === 'attention') where.OR = [{ rating: -1 }, { answerSource: 'none' }, { answer: '...' }];
+  if (filter === 'attention') where.OR = [{ rating: -1 }, { answerSource: { in: ['none', 'error'] } }, { answer: '...' }];
   const [total, rows] = await Promise.all([
     prisma.officeTutorQuestionLog.count({ where }),
     prisma.officeTutorQuestionLog.findMany({
@@ -55,6 +55,7 @@ export interface UsageDay {
   curated: number;
   cached: number;
   limited: number;
+  errors: number;
   thumbsUp: number;
   thumbsDown: number;
   costGel: number;
@@ -70,7 +71,7 @@ export async function usageByDay(days = 30): Promise<{ days: UsageDay[]; totalCo
   const map = new Map<string, UsageDay & { micro: number }>();
   for (let i = 0; i < days; i++) {
     const day = new Date(since.getTime() + i * 86_400_000).toISOString().slice(0, 10);
-    map.set(day, { day, questions: 0, modelAnswers: 0, curated: 0, cached: 0, limited: 0, thumbsUp: 0, thumbsDown: 0, costGel: 0, micro: 0 });
+    map.set(day, { day, questions: 0, modelAnswers: 0, curated: 0, cached: 0, limited: 0, errors: 0, thumbsUp: 0, thumbsDown: 0, costGel: 0, micro: 0 });
   }
   for (const r of rows) {
     const d = map.get(r.createdAt.toISOString().slice(0, 10));
@@ -80,6 +81,7 @@ export async function usageByDay(days = 30): Promise<{ days: UsageDay[]; totalCo
     if (r.answerSource === 'curated') d.curated++;
     if (r.answerSource === 'cache') d.cached++;
     if (r.answerSource === 'none') d.limited++;
+    if (r.answerSource === 'error') d.errors++;
     if (r.rating === 1) d.thumbsUp++;
     if (r.rating === -1) d.thumbsDown++;
     if (r.inputTokens || r.outputTokens) d.micro += costMicroUsd(r.model === 'main' ? 'main' : 'mini', r.inputTokens ?? 0, r.outputTokens ?? 0);

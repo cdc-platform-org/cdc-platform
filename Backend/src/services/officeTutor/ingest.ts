@@ -116,15 +116,24 @@ export class IngestBusyError extends Error {
   }
 }
 
-/** Creates the run row, or throws IngestBusyError when another run is still active. */
+/**
+ * Creates the run row, or throws IngestBusyError when another run is still active. Runs left 'running'
+ * by a restarted process are closed as failed first; the check + insert hold an advisory lock so an
+ * admin click and the cron call at the same moment cannot both start.
+ */
 export async function startIngestRun(trigger: 'admin' | 'cli' | 'cron'): Promise<string> {
-  const busy = await prisma.officeTutorIngestRun.findFirst({
-    where: { status: 'running', startedAt: { gt: new Date(Date.now() - STALE_RUN_MS) } },
-    select: { id: true },
+  const staleBefore = new Date(Date.now() - STALE_RUN_MS);
+  await prisma.officeTutorIngestRun.updateMany({
+    where: { status: 'running', startedAt: { lte: staleBefore } },
+    data: { status: 'failed', error: 'stopped (process restarted or timed out)', finishedAt: new Date() },
   });
-  if (busy) throw new IngestBusyError();
-  const run = await prisma.officeTutorIngestRun.create({ data: { trigger } });
-  return run.id;
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('office-tutor:ingest'))`;
+    const busy = await tx.officeTutorIngestRun.findFirst({ where: { status: 'running' }, select: { id: true } });
+    if (busy) throw new IngestBusyError();
+    const run = await tx.officeTutorIngestRun.create({ data: { trigger } });
+    return run.id;
+  });
 }
 
 export interface IngestSummary {
@@ -148,7 +157,10 @@ export async function runIngest(runId: string, fetchText: FetchText = defaultFet
     const existing = new Map(
       (await prisma.officeTutorDoc.findMany({ where: { source: VBA_DOCS_SOURCE }, select: { id: true, sourceUrl: true, contentHash: true } })).map((d) => [d.sourceUrl, d]),
     );
-    await mapLimited(paths, FETCH_CONCURRENCY, async (path) => {
+    // One bad page (fetch, DB write) never aborts the others: a rejected worker would leave the rest
+    // running after the run row was already closed.
+    await mapLimited(paths, FETCH_CONCURRENCY, (path) => ingestOne(path).catch(() => void failed++));
+    async function ingestOne(path: string): Promise<void> {
       let doc: SourceDoc;
       try {
         doc = vbaDocFromPath(path, await fetchText(RAW_BASE + path));
@@ -193,10 +205,12 @@ export async function runIngest(runId: string, fetchText: FetchText = defaultFet
         });
       });
       docsChanged++;
-    });
+    }
+    // Nothing usable (e.g. GitHub blocked every request) is a failed run, not an "ok" one.
+    const status = docsSeen === 0 || failed > paths.length / 2 ? 'failed' : 'ok';
     await prisma.officeTutorIngestRun.update({
       where: { id: runId },
-      data: { status: 'ok', docsSeen, docsChanged, chunksEmbedded, finishedAt: new Date(), error: failed ? `${failed} page(s) could not be fetched` : null },
+      data: { status, docsSeen, docsChanged, chunksEmbedded, finishedAt: new Date(), error: failed ? `${failed} of ${paths.length} page(s) failed` : null },
     });
   } catch (err) {
     await prisma.officeTutorIngestRun.update({

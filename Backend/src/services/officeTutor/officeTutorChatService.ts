@@ -5,7 +5,7 @@
  * Order, cheapest first:
  *   1. curated answer an admin approved (./curated.ts)              — free, no limit
  *   2. in-memory cache of context-free how-to questions             — free, no limit
- *   3. daily free limit (DB, ./questionLog.ts; admin sets the number)
+ *   3. daily free limit (DB, ./questionLog.ts; admin sets the number) — reserved atomically before the call
  *   4. knowledge excerpts (./retrieval.ts) + matching lessons (./lessons.ts) → model:
  *      gpt-4o-mini by default; the main (gpt-4o) deployment for Georgian answers (quality rule,
  *      admin can switch to mini) and for hard formula questions, both within mainDailyCap per day.
@@ -19,7 +19,7 @@ import { modelAnswerSchema, OfficeTutorAnswer, OfficeTutorChatInput, OfficeTutor
 import { findCurated, normalizeQuestion } from './curated';
 import { searchKnowledge, KnowledgeHit } from './retrieval';
 import { isLessonId, LessonInfo, matchLessons } from './lessons';
-import { logQuestion, mainModelAnswersToday, ModelTier, modelAnswersToday } from './questionLog';
+import { completeModelAnswer, failModelAnswer, logQuestion, modelAnswersToday, reserveModelAnswer } from './questionLog';
 import type { OfficeTutorSettingsView } from './settings';
 
 export { normalizeQuestion };
@@ -39,7 +39,8 @@ const cache = new Map<string, { at: number; value: OfficeTutorAnswer }>();
 // shared answer would mislead — such questions are never cached.
 function cacheKey(input: OfficeTutorChatInput): string | null {
   if (input.formulaBarText?.trim() || input.visibleError?.trim()) return null;
-  return `${input.app}|${input.lang}|${normalizeQuestion(input.question)}`;
+  // The selected cell (validated as a cell reference) is part of the prompt, so it is part of the key.
+  return `${input.app}|${input.lang}|${input.selectedCell?.toUpperCase() ?? ''}|${normalizeQuestion(input.question)}`;
 }
 function cacheGet(key: string): OfficeTutorAnswer | null {
   const hit = cache.get(key);
@@ -64,21 +65,28 @@ export function resetOfficeTutorState(): void {
 }
 
 // ---------- model choice ----------
-const HARD_FORMULA = /\b(XLOOKUP|VLOOKUP|HLOOKUP|INDEX|MATCH|SUMIFS|COUNTIFS|AVERAGEIFS|SUMPRODUCT|FILTER|UNIQUE|SORTBY|LET|LAMBDA|INDIRECT|OFFSET|IFERROR|IFS|TEXTJOIN|ARRAY)\b|#(N\/A|VALUE!|REF!|NAME\?|DIV\/0!|SPILL!|NUM!|NULL!|CALC!)/i;
+// Function names count only as a call ("VLOOKUP(") — as plain words they are everyday English
+// ("filter my table", "let me", "match colours") and must not send a beginner question to the main model.
+const HARD_FUNCTION = /\b(XLOOKUP|VLOOKUP|HLOOKUP|INDEX|MATCH|SUMIFS|COUNTIFS|AVERAGEIFS|SUMPRODUCT|FILTER|UNIQUE|SORTBY|LET|LAMBDA|INDIRECT|OFFSET|IFERROR|IFS|TEXTJOIN)\s*\(/i;
+const HARD_FUNCTION_NAME = /\b(XLOOKUP|VLOOKUP|HLOOKUP|SUMIFS|COUNTIFS|AVERAGEIFS|SUMPRODUCT|SORTBY|LAMBDA|INDIRECT|TEXTJOIN)\b/i;
+// Ambiguous names written in CAPITALS ("my INDEX MATCH breaks") do mean the functions.
+const HARD_FUNCTION_CAPS = /\b(INDEX|MATCH|FILTER|UNIQUE|LET|IFS|IFERROR|OFFSET)\b/;
+const ERROR_CODE = /#(N\/A|VALUE!|REF!|NAME\?|DIV\/0!|SPILL!|NUM!|NULL!|CALC!)/i;
 
-/** A formula question worth the stronger model: a known tricky function or error, or a long/nested formula. */
+/** A formula question worth the stronger model: a tricky function, an error code, or a long/nested formula. */
 export function isHardFormulaQuestion(input: OfficeTutorChatInput): boolean {
   if (input.app !== 'excel') return false;
   const formula = input.formulaBarText?.trim() ?? '';
   const nested = (formula.match(/\(/g) ?? []).length >= 3;
-  return nested || formula.length > 80 || HARD_FORMULA.test(`${input.question} ${formula} ${input.visibleError ?? ''}`);
+  const all = `${input.question} ${formula} ${input.visibleError ?? ''}`;
+  // Unambiguous names (VLOOKUP, SUMIFS...) count in the question too; ambiguous ones only as calls.
+  return nested || formula.length > 80 || HARD_FUNCTION.test(all) || HARD_FUNCTION_NAME.test(input.question) || HARD_FUNCTION_CAPS.test(input.question) || ERROR_CODE.test(all);
 }
 
-export async function chooseModel(input: OfficeTutorChatInput, settings: OfficeTutorSettingsView): Promise<ModelTier> {
-  if (!officeTutorMainDeployment()) return 'mini';
-  const wantsMain = (input.lang === 'ka' && settings.kaModel === 'main') || isHardFormulaQuestion(input);
-  if (!wantsMain) return 'mini';
-  return (await mainModelAnswersToday()) < settings.mainDailyCap ? 'main' : 'mini';
+/** Would this question like the main model? (The platform cap is checked atomically in reserveModelAnswer.) */
+export function wantsMainModel(input: OfficeTutorChatInput, settings: OfficeTutorSettingsView): boolean {
+  if (!officeTutorMainDeployment()) return false;
+  return (input.lang === 'ka' && settings.kaModel === 'main') || isHardFormulaQuestion(input);
 }
 
 // ---------- prompt ----------
@@ -89,7 +97,8 @@ const APP_NAMES: Record<OfficeTutorChatInput['app'], string> = {
   other: 'Microsoft 365 on the web (Excel, Word, PowerPoint)',
 };
 
-const stripFence = (s: string) => s.replace(/<\/?(learner_data|knowledge|lessons)>/gi, '');
+// Any look-alike of our fence tags (spaces, attributes, slashes) is removed from untrusted text.
+const stripFence = (s: string) => s.replace(/<\s*\/?\s*(learner_data|knowledge|lessons)\b[^>]*>/gi, '');
 
 export function buildMessages(input: OfficeTutorChatInput, hits: KnowledgeHit[] = [], lessons: LessonInfo[] = []) {
   const language = input.lang === 'ka' ? 'Georgian (natural, correct grammar, no English calques)' : 'English';
@@ -182,33 +191,31 @@ export async function answerOfficeQuestion(userId: string, input: OfficeTutorCha
     return { ...hit, logId, cached: true, answerSource: 'cache', usage: { used: await modelAnswersToday(userId), limit } };
   }
 
-  const used = await modelAnswersToday(userId);
-  if (used >= limit) {
+  const reservation = await reserveModelAnswer(base, limit, wantsMainModel(input, settings), settings.mainDailyCap);
+  if (!reservation.ok) {
     await logQuestion({ ...base, answer: null, answerSource: 'none' });
     throw new OfficeTutorLimitError(limit);
   }
+  const { logId, tier, used } = reservation;
 
-  const retrievalQuery = [input.question, input.formulaBarText, input.visibleError].filter(Boolean).join(' ');
-  const [hits, tier] = await Promise.all([searchKnowledge(retrievalQuery, input.app, OFFICE_TUTOR_LIMITS.topK), chooseModel(input, settings)]);
-  const lessons = matchLessons(input.app, input.question);
-
-  const result = await callAzureChatCompletionFull({
-    messages: buildMessages(input, hits, lessons),
-    jsonMode: true,
-    temperature: 0.2,
-    maxOutputTokens: OFFICE_TUTOR_LIMITS.maxOutputTokens,
-    deployment: tier === 'main' ? officeTutorMainDeployment() : officeTutorMiniDeployment(),
-  });
-  const answer = parseModelAnswer(result.content, hits, lessons);
-  const logId = await logQuestion({
-    ...base,
-    answer: answer.answer,
-    answerSource: 'model',
-    citations: answer.sources,
-    model: tier,
-    inputTokens: result.usage?.promptTokens ?? null,
-    outputTokens: result.usage?.completionTokens ?? null,
-  });
+  let answer: OfficeTutorAnswer;
+  try {
+    const retrievalQuery = [input.question, input.formulaBarText, input.visibleError].filter(Boolean).join(' ');
+    const hits = await searchKnowledge(retrievalQuery, input.app, OFFICE_TUTOR_LIMITS.topK);
+    const lessons = matchLessons(input.app, input.question);
+    const result = await callAzureChatCompletionFull({
+      messages: buildMessages(input, hits, lessons),
+      jsonMode: true,
+      temperature: 0.2,
+      maxOutputTokens: OFFICE_TUTOR_LIMITS.maxOutputTokens,
+      deployment: tier === 'main' ? officeTutorMainDeployment() : officeTutorMiniDeployment(),
+    });
+    answer = parseModelAnswer(result.content, hits, lessons);
+    await completeModelAnswer(logId, answer.answer, answer.sources, result.usage?.promptTokens ?? null, result.usage?.completionTokens ?? null);
+  } catch (err) {
+    await failModelAnswer(logId); // not counted against the limit; shown to admins as an error
+    throw err;
+  }
   if (key && answer.answer !== '...') cacheSet(key, answer);
-  return { ...answer, logId, cached: false, answerSource: 'model', usage: { used: used + 1, limit } };
+  return { ...answer, logId, cached: false, answerSource: 'model', usage: { used, limit } };
 }

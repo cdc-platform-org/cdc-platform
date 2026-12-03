@@ -87,5 +87,10 @@ export const OVERLAY_CSS = `
 .chat input { all: unset; flex: 1; padding: 8px 11px; border-radius: 10px; background: rgba(255,255,255,.07); color: #fff; font-size: 13.5px; }
 .chat input::placeholder { color: #A78BFA; }
 .note { font-size: 11px; color: #A78BFA; padding: 0 12px 8px; }
+.msg .sources { display: flex; flex-wrap: wrap; gap: 3px 8px; margin-top: 6px; font-size: 11.5px; color: #C4B5FD; white-space: normal; }
+.msg .sources a { display: inline-flex; align-items: center; gap: 3px; color: #67E8F9; text-decoration: none; }
+.msg .sources a svg { width: 11px; height: 11px; }
+.msg .rate { display: flex; gap: 4px; margin-top: 6px; font-size: 11.5px; color: #C4B5FD; }
+.msg .rate .btn { margin-top: 0; }
 @media (prefers-reduced-motion: reduce) { .hand, .spot, .card { transition: none; } .hand.tap .glyph, .hand.tap .pulse { animation: none; } }
 `;

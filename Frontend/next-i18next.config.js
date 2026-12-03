@@ -61,6 +61,7 @@ module.exports = {
     'mediaStudio',
     'mentorship',
     'nfcCard',
+    'officeTutor',
     'personalCourses',
     'proctoredExam',
     'proposals',

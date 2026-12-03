@@ -13,6 +13,8 @@ import { authenticate } from '../../middleware/auth';
 export const DEVICE_TOKEN_PREFIX = 'ot_';
 /** Active tokens kept per user; older ones are revoked when a new one is issued. */
 const MAX_ACTIVE_PER_USER = 5;
+/** A token older than this stops working; the learner signs in again from the side panel. */
+const TOKEN_MAX_AGE_MS = 180 * 24 * 60 * 60 * 1000;
 
 const hash = (raw: string) => crypto.createHash('sha256').update(raw).digest('hex');
 
@@ -39,9 +41,10 @@ export async function verifyDeviceToken(raw: string): Promise<{ userId: string; 
   if (!raw.startsWith(DEVICE_TOKEN_PREFIX) || raw.length > 100) return null;
   const row = await prisma.officeTutorDeviceToken.findUnique({
     where: { tokenHash: hash(raw) },
-    select: { id: true, revokedAt: true, lastUsedAt: true, user: { select: { id: true, role: true, email: true, isBanned: true, deletionRequestedAt: true } } },
+    select: { id: true, revokedAt: true, lastUsedAt: true, createdAt: true, user: { select: { id: true, role: true, email: true, isBanned: true, deletionRequestedAt: true } } },
   });
   if (!row || row.revokedAt || !row.user || row.user.isBanned || row.user.deletionRequestedAt) return null;
+  if (Date.now() - row.createdAt.getTime() > TOKEN_MAX_AGE_MS) return null;
   // Touch at most once an hour: no write on every question.
   if (!row.lastUsedAt || Date.now() - row.lastUsedAt.getTime() > 3_600_000) {
     await prisma.officeTutorDeviceToken.update({ where: { id: row.id }, data: { lastUsedAt: new Date() } }).catch(() => {});

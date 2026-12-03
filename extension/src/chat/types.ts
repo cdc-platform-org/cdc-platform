@@ -19,4 +19,10 @@ export interface ChatResponse {
   showMe?: LessonStep[];
   /** true when answered by the built-in mock (no backend configured). */
   mock?: boolean;
+  /** Official documentation the answer used (Microsoft Learn, CC BY 4.0). */
+  sources?: Array<{ title: string; url: string }>;
+  /** A lesson of this extension that teaches exactly this. */
+  lessonId?: string;
+  /** Server log id: needed to rate the answer (thumbs up/down). */
+  logId?: string;
 }

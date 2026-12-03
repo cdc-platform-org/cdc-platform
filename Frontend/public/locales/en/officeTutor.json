@@ -1,0 +1,14 @@
+{
+  "connect": {
+    "title": "Connect the Office Tutor extension",
+    "intro": "Press Connect so the CDC Office Tutor extension in this browser can answer your Excel, Word and PowerPoint questions with your CDC account.",
+    "privacy": "The extension gets its own key that only works for the Office Tutor help chat — not for the rest of your account. You can sign it out at any time.",
+    "button": "Connect",
+    "connecting": "Connecting…",
+    "connected": "Connected. You can close this tab and go back to the extension.",
+    "noExtension": "The extension did not answer. Make sure CDC Office Tutor is installed and turned on in this browser, then reload this page and try again.",
+    "error": "Something went wrong. Please try again.",
+    "signOutAll": "Sign out the extension everywhere",
+    "signedOut": "Done: the extension is signed out on every device."
+  }
+}

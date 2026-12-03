@@ -33,12 +33,22 @@ const S = {
   save: { ka: 'შენახვა', en: 'Save' },
   saved: { ka: 'შენახულია', en: 'Saved' },
   permissionDenied: { ka: 'ბრაუზერმა ამ მისამართზე წვდომა არ დაუშვა.', en: 'The browser did not allow access to that address.' },
+  badToken: { ka: 'აქ მხოლოდ გაფართოების ტოკენი (ot_…) ჩაიწერება.', en: 'Only an extension token (ot_…) goes here.' },
   badUrl: { ka: 'მისამართი უნდა იწყებოდეს https://-ით.', en: 'The address must start with https://.' },
   chatIntro: {
     ka: 'დაწერე, რა გინდა გააკეთო ან რა შეცდომა ხედავ. თუ Excel გახსნილია, მონიშნულ უჯრასა და ფორმულას თავად წავიკითხავ.',
     en: 'Write what you want to do or which error you see. If Excel is open, I read the selected cell and formula myself.',
   },
   privacy: { ka: 'პაროლებს და ფაილის შიგთავსს არ ვკითხულობთ.', en: 'We never read passwords or file contents.' },
+  signIn: { ka: 'შესვლა CDC ანგარიშით', en: 'Sign in with CDC' },
+  signInHelp: {
+    ka: 'შესვლის შემდეგ დამხმარე ნამდვილ, წყაროებით დადასტურებულ პასუხებს გაძლევს. გაიხსნება cdc.org.ge — დააჭირე იქ „დაკავშირებას“.',
+    en: 'Once signed in, the tutor gives real answers backed by sources. cdc.org.ge opens — press Connect there.',
+  },
+  signedIn: { ka: 'შესული ხარ CDC ანგარიშით.', en: 'Signed in with your CDC account.' },
+  signOut: { ka: 'გამოსვლა', en: 'Sign out' },
+  advanced: { ka: 'დამატებით (დეველოპერებისთვის)', en: 'Advanced (for developers)' },
+  openLesson: { ka: 'გაკვეთილის გახსნა', en: 'Open the lesson' },
 } as const;
 
 export type SKey = keyof typeof S;
