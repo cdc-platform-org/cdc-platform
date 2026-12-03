@@ -11,10 +11,17 @@ import {
   LessonSession, MentorTask, sendMentorMessage, requestTasks, finishLesson, apiErrorMessage,
 } from '../../../../services/courseMentorService';
 import TaskCard from './TaskCard';
+import CreditMeter from '../../../aiCredits/CreditMeter';
+import { useAiCredits } from '../../../aiCredits/useAiCredits';
+import { MONTHLY_CREDITS } from '../../../aiCredits/aiCreditCosts';
+import { isCreditsExhausted } from '../../../../services/aiCreditsService';
 import { inputClass } from '../CourseForm';
 
 export default function LessonSessionView({ initial }: { initial: LessonSession }) {
   const { t } = useTranslation('courseMentor');
+  const { t: tc } = useTranslation('aiCredits');
+  // Credits are spent on the chat only (holders of the paid AI tools pass); everyone else sees no meter.
+  const credits = useAiCredits();
   const [session, setSession] = useState(initial);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState<'chat' | 'tasks' | 'homework' | 'finish' | null>(null);
@@ -38,8 +45,14 @@ export default function LessonSessionView({ initial }: { initial: LessonSession 
     try {
       const { reply } = await sendMentorMessage(session.id, message);
       setSession((s) => ({ ...s, messages: [...s.messages, { id: `m-${Date.now()}`, role: 'mentor', content: reply, createdAt: new Date().toISOString() }] }));
+      void credits.refresh();
     } catch (err) {
-      setError(apiErrorMessage(err, t('errors.generic')));
+      if (isCreditsExhausted(err)) {
+        setError(`${tc('exhausted', { limit: MONTHLY_CREDITS })} ${tc('mentorStopped')}`);
+        void credits.refresh();
+      } else {
+        setError(apiErrorMessage(err, t('errors.generic')));
+      }
       setSession((s) => ({ ...s, messages: s.messages.filter((m) => m.createdAt !== now) }));
       setText(message);
     } finally {
@@ -94,6 +107,11 @@ export default function LessonSessionView({ initial }: { initial: LessonSession 
           {busy === 'chat' && <p className="inline-flex items-center gap-2 text-sm text-cdc-muted"><Loader2 className="w-4 h-4 animate-spin" aria-hidden />{t('learn.mentorTyping')}</p>}
           <div ref={endRef} />
         </div>
+        {!done && credits.status?.metered && (
+          <div className="border-t border-cdc-border p-3 pb-0">
+            <CreditMeter status={credits.status} note={tc('mentorNote')} compact />
+          </div>
+        )}
         {!done && (
           <form onSubmit={send} className="border-t border-cdc-border p-3 flex gap-2">
             <textarea className={`${inputClass} resize-none`} rows={2} value={text} placeholder={t('learn.chatPlaceholder')} aria-label={t('learn.chatPlaceholder')}

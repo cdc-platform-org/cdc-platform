@@ -1,0 +1,16 @@
+{
+  "title": "Crédits IA",
+  "periodLabel": "Quota de cette période",
+  "used": "{{used}} / {{limit}} utilisés",
+  "walletLabel": "Solde rechargé",
+  "periodEnds": "La période se termine le {{date}} · les crédits non utilisés ne sont pas reportés",
+  "renews": "Renouvelé le {{date}} avec {{limit}} nouveaux crédits",
+  "exhausted": "Les crédits IA de cette période sont épuisés. Rechargez pour continuer, ou un nouveau pass de 30 jours apporte {{limit}} nouveaux crédits.",
+  "topupTitle": "Besoin de plus ? Recharge unique (sans expiration)",
+  "topupPack": "{{price}} ₾ → +{{credits}}",
+  "topupError": "Impossible de lancer le paiement. Réessayez.",
+  "mentorNote": "Les crédits ne sont dépensés que lorsque vous discutez avec le mentor IA : 1 pour une réponse normale, 4 lorsque le mentor utilise le modèle plus puissant. Les leçons et les quiz restent ouverts et gratuits.",
+  "mentorStopped": "Le mentor fait une pause jusqu'à une recharge ou un nouveau pass de 30 jours. Les leçons et les quiz restent ouverts.",
+  "costOne": "({{count}} crédit)",
+  "costMany": "({{count}} crédits)"
+}

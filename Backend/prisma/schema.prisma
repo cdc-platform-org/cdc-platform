@@ -285,6 +285,9 @@ enum BogPaymentPurpose {
   // A learning pass (referenceId = "PAYG_7_DAY:<courseId>" or "MONTHLY_30_DAY"), DIRECT model. Fulfilment creates a
   // LearningPass row keyed by this payment (services/payments/learningPassFulfillment.ts); a refund ends it.
   LEARNING_PASS
+  // A top-up of AI-tool credits (referenceId -> AiCreditTopup.id). DIRECT.
+  // Fulfillment adds the credits to AiCreditWallet.topupBalance, see services/aiCredits/.
+  AI_CREDITS
 }
 
 // Whether a payment settles straight to its destination the moment it
@@ -837,6 +840,9 @@ model User {
   coloringAccount               ColoringAccount?
   coloringPages                 ColoringPage[]
   coloringCreditPurchases       ColoringCreditPurchase[]
+  aiCreditWallet                AiCreditWallet?
+  aiCreditLedger                AiCreditLedger[]
+  aiCreditTopups                AiCreditTopup[]
   chatRequestsSent              ChatRequest[]                  @relation("ChatRequestsSent")
   chatRequestsReceived          ChatRequest[]                  @relation("ChatRequestsReceived")
   chatFlagsAsSender             ChatFlag[]                     @relation("ChatFlagsAsSender")
@@ -8069,6 +8075,65 @@ model PersonalMentorMessage {
 
   @@index([lessonId, createdAt])
   @@map("personal_mentor_messages")
+}
+
+// ============================================================
+// AI TOOL CREDITS - the daily allowance of the 29 GEL AI tools pass plus
+// paid top-ups. 1 credit ~ 1 tetri of provider cost (services/aiCredits/).
+// ============================================================
+// Credits bought with a top-up; they never expire and are spent only after
+// the paid period's 80-credit allowance is used up.
+model AiCreditWallet {
+  userId       String   @id
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topupBalance Int      @default(0)
+  updatedAt    DateTime @updatedAt
+
+  @@map("ai_credit_wallets")
+}
+
+// One row per credit movement. SPEND/REFUND rows carry how much came from the
+// daily allowance (fromDaily) and from the wallet (fromTopup); the day's used
+// allowance is the SUM of fromDaily for its dayKey (Asia/Tbilisi date).
+model AiCreditLedger {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // SPEND | SPEND_PART | REFUND | REFUND_PART | TOPUP | TOPUP_REVOKED
+  kind          String
+  toolKey       String?
+  action        String?
+  // Positive size of the movement (a SPEND of 4, a TOPUP of 75, a REFUND of 4). SPEND_PART rows carry 0.
+  credits       Int
+  // How much came out of the period allowance / the top-up wallet. REFUND rows hold the negatives.
+  fromAllowance Int      @default(0)
+  fromTopup     Int      @default(0)
+  // The paid 30-day pass period (AccessGrant id) whose 80-credit allowance this row draws on;
+  // "topup" for rows that touch only the wallet. Credits never roll over to the next period.
+  periodKey     String
+  // REFUND -> the SPEND row it reverses. SPEND_PART -> "<SPEND id>#<n>". TOPUP -> the AiCreditTopup id.
+  refId         String?
+  createdAt     DateTime @default(now())
+
+  @@unique([kind, refId])
+  @@index([userId, periodKey])
+  @@index([userId, createdAt])
+  @@map("ai_credit_ledger")
+}
+model AiCreditTopup {
+  id          String    @id @default(uuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  packId      String
+  credits     Int
+  amountTetri Int
+  // PENDING -> COMPLETED (credits added once) or FAILED.
+  status      String    @default("PENDING")
+  createdAt   DateTime  @default(now())
+  completedAt DateTime?
+
+  @@index([userId, createdAt])
+  @@map("ai_credit_topups")
 }
 
 // Digital NFC business card of a team member. Reached ONLY through its secret
