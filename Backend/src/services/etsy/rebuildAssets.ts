@@ -15,6 +15,8 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { resolveProductFileDeliveryUrl } from '../marketplace/productFileDelivery';
 import { finishEtsyAssets, EtsyAssetFile } from '../productAgent/formats/etsyAssets';
+import { printFileSize } from '../productAgent/formats/printFileSize';
+import { pairedPrintCopy } from '../productAgent/formats/printCopy';
 import { uploadEtsyAssets } from '../productAgent/publish';
 import { hasGeorgian } from '../../utils/georgianText';
 import { EtsyGuardError, guardImagesVision, pdfHasGeorgian } from './guard';
@@ -73,11 +75,16 @@ export async function rebuildEtsyAssets(productId: string, deps: { fetchImpl?: t
 
   const title = (product.titleEn || '').replace(/^CDC Studio\s*[—-]\s*/i, '').split('|')[0].trim() || 'CDC Studio Digital Download';
   if (hasGeorgian(title)) throw new EtsyGuardError('პროდუქტის ინგლისური სათაური ქართულ ასოებს შეიცავს — ჯერ ის შეასწორე.');
+  const sizeRows = files.slice(0, 9).map((f) => ({
+    format: f.meta?.format ?? 'File',
+    dimensions: printFileSize(f.name) ?? pairedPrintCopy(f.name.replace(/\.[\w]+$/, '').replace(/[_-]+/g, ' '), 60, 'en'),
+    usage: 'Print at 100% scale on quality paper, or use as a digital file.',
+  }));
   const assets = await finishEtsyAssets({
     title,
     mockups,
-    sizes: files.slice(0, 6).map((f) => f.name.replace(/[_-]+/g, ' ').replace(/\.\w+$/, '')),
-    sizeRows: files.slice(0, 9).map((f) => ({ format: f.meta?.format ?? 'File', dimensions: f.name.replace(/[_-]+/g, ' ').slice(0, 60), usage: 'Print at 100% scale on quality paper, or use as a digital file.' })),
+    sizes: sizeRows.slice(0, 6).map((r) => r.dimensions),
+    sizeRows,
     files,
   });
   const manifest = await uploadEtsyAssets(assets);

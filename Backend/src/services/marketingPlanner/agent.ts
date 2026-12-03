@@ -20,6 +20,7 @@ const MINI: WriteJsonOptions = { tier: 'mini', priority: 'background', label: 'm
 import { upcomingOccasions } from '../productAgent/trends';
 import { ProductCandidate } from './candidates';
 import { MarketingPlannerSettingsView } from './settings';
+import { pairedPrintCopy } from '../productAgent/formats/printCopy';
 
 export type Platform = 'FACEBOOK' | 'INSTAGRAM';
 
@@ -39,6 +40,7 @@ Professional rules:
 - First line is a hook that stops the scroll (a question, a pain point or a vivid benefit). Never start with the product name.
 - Sell the outcome for the buyer, not the file format. One clear idea per post (PAS or AIDA structure).
 - Use ONLY facts given: exact price in GEL, real sale (only if an old price is given), real sales count. Never invent discounts, deadlines, reviews or numbers.
+- When quoting an inch measurement from the product facts, write the centimetre equivalent beside it using დიუმი and სმ. Keep both axes. Use 1 inch = 2.54 cm for conversion; never infer a print size from pixels or ratios.
 - End with one clear call to action to open the product page.
 - Georgian language: natural, modern, grammatically correct literary Georgian; no transliterated English or Russian words when a Georgian word exists; no literal calques from English; friendly "თქვენ" form.
 - Emoji: Facebook 1–3, Instagram 3–6, never in the middle of a word.
@@ -177,6 +179,7 @@ Return JSON: {"caption": string (no URL, no hashtags inside), "hashtags": string
     'You are a meticulous Georgian-language copy editor for social-media ads.',
     `Proofread this ${platform} post. Fix grammar (case and verb agreement), spelling, wrong or invented words, unnatural calques and punctuation. Keep the meaning, structure, emoji and length; do not add claims, prices or URLs.
 Hashtags: keep only real words (Georgian or English); replace transliterated or made-up ones; no spaces.
+Preserve paired inches and centimetres, both axes, and their exact values.
 <<<POST>>>
 ${JSON.stringify(draft)}
 <<<END_POST>>>
@@ -186,7 +189,7 @@ Return the corrected JSON in the same shape: {"caption": string, "hashtags": str
   );
   const hashtags = res.hashtags.map((h) => h.replace(/^#+/, '').replace(/\s+/g, '')).filter(Boolean);
   // Belt and braces: strip any URL the model wrote anyway.
-  const caption = res.caption.replace(/https?:\/\/\S+/g, '').trim();
+  const caption = pairedPrintCopy(res.caption.replace(/https?:\/\/\S+/g, '').trim(), 2200, 'ka');
   return { caption, hashtags };
 }
 
@@ -195,5 +198,6 @@ Return the corrected JSON in the same shape: {"caption": string, "hashtags": str
 export function composeCaption(platform: Platform, caption: string, hashtags: string[], url: string): string {
   const tags = hashtags.length ? `\n\n${hashtags.map((h) => `#${h}`).join(' ')}` : '';
   const link = platform === 'FACEBOOK' ? `\n\n👉 ${url}` : '\n\n🔗 ლინკი პროფილის ბიოშია';
-  return `${caption}${link}${tags}`;
+  const remaining = platform === 'INSTAGRAM' ? Math.max(0, 2200 - link.length - tags.length) : Infinity;
+  return `${pairedPrintCopy(caption, remaining)}${link}${tags}`;
 }

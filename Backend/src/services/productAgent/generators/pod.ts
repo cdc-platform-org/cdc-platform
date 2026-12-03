@@ -16,7 +16,7 @@ import { composeDescription } from '../listingText';
 import { productMockup, ProductMockupKind } from '../mockups';
 import { themeNotes } from '../themes';
 import { DraftFile, ProductDraft } from '../publish';
-import { POD_SPECS, PodFormat } from '../formats/specs';
+import { POD_SPECS, PodFormat, podSize } from '../formats/specs';
 import { placeOnCanvas, removePlainBackground, touchesEdge } from '../formats/transparent';
 import { QaFailedError } from '../qa';
 import { listingCover, sizeGuideInfographic, sizeGuidePdf, SizeRow, textureCloseUp } from '../formats/sizeGuide';
@@ -51,13 +51,14 @@ const HOW_TO = {
   en: ['After payment, download the files.', 'Upload the PNG to your print service or sublimation printer at 100% size.', 'For sublimation, print mirrored if your software asks for it.'],
 };
 
-async function sizeRows(formats: PodFormat[]): Promise<SizeRow[]> {
-  return formats.map((f) => ({
+export function podSizeGuide(title: string, formats: PodFormat[]): Promise<Buffer> {
+  const rows: SizeRow[] = formats.map((f) => ({
     label: POD_SPECS[f].noteEn.replace(/ \(.*\)$/, ''),
     pixels: `${POD_SPECS[f].widthPx} × ${POD_SPECS[f].heightPx} px`,
-    sizesKa: `${POD_SPECS[f].inches.replace('in', 'დიუმი')} · ${POD_SPECS[f].transparent ? 'გამჭვირვალე ფონი' : 'სრული ფონი'}`,
-    sizesEn: `${POD_SPECS[f].inches} · ${POD_SPECS[f].transparent ? 'transparent background' : 'full background'}`,
+    sizesKa: `${podSize(f, 'ka')} · ${POD_SPECS[f].transparent ? 'გამჭვირვალე ფონი' : 'სრული ფონი'}`,
+    sizesEn: `${podSize(f, 'en')} · ${POD_SPECS[f].transparent ? 'transparent background' : 'full background'}`,
   }));
+  return sizeGuidePdf(title, rows, HOW_TO);
 }
 
 // Vision QA (strict) on the drawn picture, then a code check that the
@@ -97,12 +98,12 @@ async function build(ctx: GeneratorContext, kind: Kind): Promise<ProductDraft> {
     design = cut;
   }
 
-  const guide = await sizeGuidePdf(brief.nameEn, await sizeRows(formats), HOW_TO);
+  const guide = await podSizeGuide(brief.nameEn, formats);
   files.push({ buffer: guide, name: 'size-guide.pdf', mimetype: 'application/pdf' });
 
   const mock: ProductMockupKind = kind;
   const flat = await sharp(design).flatten({ background: '#ffffff' }).png().toBuffer();
-  const cover = await listingCover([flat], `${brief.nameKa}`, `${PRODUCT_WORDS[kind].en} · ${formats.map((f) => POD_SPECS[f].inches).join(' + ')} · 300 DPI`);
+  const cover = await listingCover([flat], `${brief.nameKa}`, `${PRODUCT_WORDS[kind].en} · ${formats.map(f => podSize(f, 'en')).join(' + ')} · 300 DPI`);
   const gallery = [
     await productMockup(ctx.cost, design, mock),
     await productMockup(ctx.cost, design, mock),
@@ -114,17 +115,17 @@ async function build(ctx: GeneratorContext, kind: Kind): Promise<ProductDraft> {
     title: brief.nameEn,
     mockups: [gallery[0], gallery[1], gallery[2]],
     badge: '300 DPI PNG • Printable • Instant Download',
-    sizes: formats.map((f) => `${POD_SPECS[f].noteEn}: ${POD_SPECS[f].widthPx} × ${POD_SPECS[f].heightPx} px (${POD_SPECS[f].inches})${POD_SPECS[f].transparent ? ', transparent' : ''}`),
+    sizes: formats.map((f) => `${POD_SPECS[f].noteEn}: ${podSize(f, 'en')}`),
     sizeRows: formats.map((f) => ({
       format: POD_SPECS[f].noteEn,
-      dimensions: `${POD_SPECS[f].widthPx} × ${POD_SPECS[f].heightPx} px · ${POD_SPECS[f].inches} · 300 DPI`,
+      dimensions: `${POD_SPECS[f].widthPx} × ${POD_SPECS[f].heightPx} px · ${podSize(f, 'en')} · 300 DPI`,
       usage: kind === 'MUG' ? 'Sublimation paper + sublimation ink on a white coated mug; print mirrored if your software asks.' : 'DTG, DTF or screen printing; upload the PNG at 100% size.',
     })),
     files: files.filter((f) => f.name.endsWith('.png')).map((f, i) => ({ ...f, meta: { format: 'PNG', widthPx: POD_SPECS[formats[i] ?? formats[0]].widthPx, heightPx: POD_SPECS[formats[i] ?? formats[0]].heightPx, dpi: 300 } })),
   });
 
   const receive = (lang: 'ka' | 'en') => [
-    ...formats.map((f) => `${lang === 'ka' ? POD_SPECS[f].noteKa : POD_SPECS[f].noteEn} — PNG ${POD_SPECS[f].widthPx} × ${POD_SPECS[f].heightPx} px, 300 DPI${POD_SPECS[f].transparent ? (lang === 'ka' ? ', გამჭვირვალე ფონი' : ', transparent background') : ''}`),
+    ...formats.map((f) => `${lang === 'ka' ? POD_SPECS[f].noteKa : POD_SPECS[f].noteEn} — ${podSize(f, lang)} · PNG ${POD_SPECS[f].widthPx} × ${POD_SPECS[f].heightPx} px, 300 DPI${POD_SPECS[f].transparent ? (lang === 'ka' ? ', გამჭვირვალე ფონი' : ', transparent background') : ''}`),
     lang === 'ka' ? 'ზომების გზამკვლევი (PDF)' : 'Size guide (PDF)',
     lang === 'ka' ? 'ციფრული ფაილი — ფიზიკური ნივთი არ იგზავნება' : 'Digital download — no physical item is shipped',
   ];

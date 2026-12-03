@@ -1,0 +1,30 @@
+{
+  "settings": {
+    "title": "Bildirişlər və yeniliklər",
+    "description": "Yeni kurslar və platforma yenilikləri haqqında e-poçtla məlumat almaq istəyib-istəmədiyinizi seçin. Dəyişiklik dərhal qüvvəyə minir.",
+    "toggleLabel": "Yeni kurslar və platforma yenilikləri haqqında e-poçtla məlumat almaq istəyirəm",
+    "stateOn": "Aktivdir",
+    "stateOff": "Deaktivdir",
+    "systemNote": "Ödəniş təsdiqi və sertifikatlar kimi sistem məktublarını bu seçimdən asılı olmayaraq almağa davam edəcəksiniz.",
+    "saved": "Yadda saxlanıldı",
+    "error": "Yadda saxlamaq alınmadı. Yenidən cəhd edin.",
+    "loading": "Yüklənir…"
+  },
+  "unsubscribe": {
+    "metaTitle": "Yeniliklərdən imtina",
+    "title": "Yeniliklərdən imtina etmək istəyirsiniz?",
+    "intro": "{{email}} ünvanına yeni kurslar və platforma yenilikləri haqqında məktublar göndərilməyəcək.",
+    "confirm": "Bəli, imtina et",
+    "confirming": "Zəhmət olmasa gözləyin…",
+    "doneTitle": "Yeniliklərə abunəlik ləğv edildi",
+    "doneBody": "Ödəniş təsdiqi və sertifikatlar kimi sistem məktublarını almağa davam edəcəksiniz.",
+    "resubscribe": "Səhvən basdım — yenidən aktiv et",
+    "resubscribing": "Zəhmət olmasa gözləyin…",
+    "resubscribedTitle": "Yeniliklər yenidən aktivdir",
+    "resubscribedBody": "Yeni kurslar və platforma yenilikləri haqqında yenidən məlumat alacaqsınız.",
+    "invalidTitle": "Bu keçid etibarlı deyil",
+    "invalidBody": "Keçid natamam, zədələnmiş və ya müddəti bitmişdir. Daxil olduqdan sonra yenilikləri istənilən vaxt parametrlərdən söndürə bilərsiniz.",
+    "error": "Xəta baş verdi. Yenidən cəhd edin.",
+    "home": "cdc.org.ge saytına keç"
+  }
+}

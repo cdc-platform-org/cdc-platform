@@ -50,6 +50,7 @@ module.exports = {
     'courseProctoring',
     'courses',
     'educatorHub',
+    'emailUpdates',
     'forum',
     'giftCards',
     'home',

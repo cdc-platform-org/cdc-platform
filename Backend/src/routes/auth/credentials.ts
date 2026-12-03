@@ -37,7 +37,7 @@ router.post('/register', authRateLimit, async (req, res) => {
     return res.status(400).json({ errors: result.error.errors });
   }
 
-  const { name, email, password, phone, role, primaryIntent } = result.data;
+  const { name, email, password, phone, role, primaryIntent, emailUpdatesOptIn, locale } = result.data;
   const normalizedEmail = email.toLowerCase();
 
   const existing = await prisma.user.findUnique({ where: { email: normalizedEmail } });
@@ -68,6 +68,11 @@ router.post('/register', authRateLimit, async (req, res) => {
         // registerSchema.acceptedTerms is z.literal(true) — reaching this line
         // already guarantees explicit consent, so it's safe to timestamp now.
         termsAcceptedAt: new Date(),
+        // Optional news/updates consent (checkbox is unchecked by default, so false unless the visitor ticked it).
+        // Only update e-mails read this flag — verification, password reset, receipts and certificates never do.
+        emailUpdatesOptIn,
+        emailUpdatesOptInAt: emailUpdatesOptIn ? new Date() : null,
+        preferredLocale: locale,
       },
     });
   } catch (err: any) {

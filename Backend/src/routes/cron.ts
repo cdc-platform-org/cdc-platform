@@ -17,6 +17,7 @@
  *   POST /reconcile-pending-payments
  *   POST /sweep-expired-tutor-subscriptions
  *   POST /refresh-course-knowledge
+ *   POST /send-update-notifications
  */
 import { Router, Request, Response } from 'express';
 import crypto from 'crypto';
@@ -35,6 +36,7 @@ import { AiAgentError } from '../services/ai/aiAgentService';
 import { scanAllActiveSources } from '../services/ai/grantScoutService';
 import { sweepExpiredTutorSubscriptions } from '../services/educator/englishTutorSubscriptionService';
 import { runDueRefreshes } from '../services/courseKnowledge';
+import { sweepUpdateNotifications } from '../services/updateNotifications';
 
 const router = Router();
 const expectedSecretBuffer = Buffer.from(CRON_SECRET);
@@ -204,6 +206,15 @@ router.post('/sweep-expired-tutor-subscriptions', requireCronSecret, async (_req
 router.post('/refresh-course-knowledge', requireCronSecret, async (_req: Request, res: Response) => {
   const results = await runDueRefreshes();
   res.json({ message: `${results.length} course(s) processed.`, results });
+});
+
+// Retry sweep for update e-mails (new course / workshop / platform update): picks up rows left PENDING, FAILED or
+// stuck in SENDING after a crash or provider outage and restarts the background sender. Returns at once; the
+// e-mails go out in the background, one by one with a pause (rate limit), so this call never runs for minutes.
+// Safe to call every 10-15 minutes — rows are claimed atomically and an e-mail is never sent twice.
+router.post('/send-update-notifications', requireCronSecret, async (_req: Request, res: Response) => {
+  const result = await sweepUpdateNotifications();
+  res.json({ message: `${result.due} update e-mail(s) due, ${result.closed} exhausted row(s) closed.`, ...result });
 });
 
 export default router;

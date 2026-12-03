@@ -26,6 +26,19 @@ if (process.env.PASSPORT_CODE_SECRET && process.env.PASSPORT_CODE_SECRET.length 
   throw new Error('PASSPORT_CODE_SECRET must be at least 32 characters (or leave it unset).');
 }
 export const PASSPORT_CODE_SECRET = process.env.PASSPORT_CODE_SECRET || JWT_SECRET;
+// Key material for the one-click unsubscribe links in update e-mails
+// (services/updateNotifications/unsubscribeToken.ts). Same posture as
+// PASSPORT_CODE_SECRET: optional, falls back to JWT_SECRET; a dedicated value
+// lets JWT_SECRET rotate without breaking links already sitting in inboxes
+// (changing it deliberately invalidates every existing unsubscribe link).
+if (process.env.EMAIL_UPDATES_SECRET && process.env.EMAIL_UPDATES_SECRET.length < 32) {
+  throw new Error('EMAIL_UPDATES_SECRET must be at least 32 characters (or leave it unset).');
+}
+export const EMAIL_UPDATES_SECRET = process.env.EMAIL_UPDATES_SECRET || JWT_SECRET;
+// Public base URL of THIS API as mail clients must reach it for the RFC 8058
+// one-click POST (List-Unsubscribe header), e.g. "https://api.cdc.org.ge".
+// Optional: falls back to BACKEND_URL (see below). Never hard-coded in the mail.
+export const EMAIL_UPDATES_API_BASE_URL = (process.env.EMAIL_UPDATES_API_BASE_URL || '').replace(/\/$/, '');
 export const PORT = Number(requireEnv('PORT'));
 // e.g. "https://<account>.blob.core.windows.net" — no key or connection string;
 // auth is via Managed Identity / Azure AD (see routes/upload.ts).

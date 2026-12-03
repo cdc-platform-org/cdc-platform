@@ -43,9 +43,11 @@ export async function sizeGuidePdf(title: string, rows: SizeRow[], notes: { ka: 
     L.line(14, y - 1.5, 182, 0, '#e5e7eb', 0.3);
     L.text(14, y, 44, 12, r.label, { fontSizePt: 11, fontWeight: 700, color: INK });
     L.text(60, y, 40, 12, r.pixels, { fontSizePt: 9, color: INK });
-    L.text(102, y, 94, 6, r.sizesKa, { fontSizePt: 8.5, color: INK });
-    L.text(102, y + 5.5, 94, 6, r.sizesEn, { fontSizePt: 8.5, color: MUTED });
-    y += 15;
+    // Allow up to three wrapped lines per language for the full frame-size list.
+    const cellHeight = Math.max(r.sizesKa.length, r.sizesEn.length) > 75 ? 13 : 8;
+    L.text(102, y, 94, cellHeight, r.sizesKa, { fontSizePt: 8.5, color: INK });
+    L.text(102, y + cellHeight, 94, cellHeight, r.sizesEn, { fontSizePt: 8.5, color: MUTED });
+    y += 2 * cellHeight + 2;
   }
   y += 4;
   L.text(14, y, 182, 7, 'როგორ დავბეჭდოთ · How to print', { fontSizePt: 11, fontWeight: 700, color: INK });

@@ -14,6 +14,7 @@ import { CdcTemplate, ImageElement, ShapeElement, TemplateElement, TemplateFont,
 import { renderTemplatePdf } from '../template/renderPdf';
 import { renderPdfPages } from '../files';
 import { flatLayMockup } from '../mockups';
+import { printFileSize } from '../formats/printFileSize';
 import { finishEtsyAssets, EtsyDraftAssets } from '../formats/etsyAssets';
 import { uploadImage } from '../../integrations/imageStorage';
 import { parseTemplateOrThrow } from '../../designs/designService';
@@ -168,16 +169,21 @@ export async function buildDocumentProduct(
       ...(await Promise.all(enRenders.flat().slice(0, 3).map((p) => flatLayMockup(ctx.cost, [p])))),
     ];
     const first = specs[enIdx[0]].template;
+    const sizeRows = enIdx.map((i) => {
+      const { fileBase, template } = specs[i];
+      const size = printFileSize(fileBase) ?? `${template.page.widthMm} × ${template.page.heightMm} mm`;
+      return {
+        format: template.title,
+        dimensions: `${size} · ${template.pages.length} page(s) · vector text`,
+        usage: 'Print at 100% on 120–250 gsm paper or card; or edit online in the CDC design editor.',
+      };
+    });
     etsy = await finishEtsyAssets({
       title: first.title.replace(/\s+—.*$/, '').slice(0, 120),
       mockups,
       badge: 'Printable PDF • Editable Template • Instant Download',
-      sizes: enIdx.map((i) => `${specs[i].fileBase.replace(/-/g, ' ')}: ${specs[i].template.page.widthMm} × ${specs[i].template.page.heightMm} mm`),
-      sizeRows: enIdx.map((i) => ({
-        format: `${specs[i].fileBase.split('-').slice(-2).join(' ')} PDF`,
-        dimensions: `${specs[i].template.page.widthMm} × ${specs[i].template.page.heightMm} mm · ${specs[i].template.pages.length} page(s) · vector text`,
-        usage: 'Print at 100% on 120–250 gsm paper or card; or edit online in the CDC design editor.',
-      })),
+      sizes: sizeRows.map((r) => `${r.format} · ${r.dimensions}`),
+      sizeRows,
       files: enIdx.map((i) => ({ ...files[i], meta: { format: 'PDF' } })),
     });
   }
