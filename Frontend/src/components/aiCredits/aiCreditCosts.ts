@@ -25,3 +25,6 @@ export type CreditAction = keyof typeof CREDIT_COSTS;
 export function formatCreditDate(iso: string, locale: string | undefined): string {
   return new Date(iso).toLocaleDateString(locale || 'ka', { day: 'numeric', month: 'long' });
 }
+
+/** The usage page: allowance, what each action costs, and the one-time top-up packs. */
+export const AI_CREDITS_USAGE_PATH = '/dashboard/ai-credits';
