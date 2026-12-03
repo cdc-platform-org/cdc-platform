@@ -8,6 +8,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { DIGITAL_TOOLS } from '../../config/digitalTools';
 import { publishVersion, refreshCourseKnowledge, rejectVersion, rollbackToVersion } from '../courseKnowledge';
+import { isOfficialUrl } from '../knowledgeCurator/sourceRegistry';
 import { CopilotError, WriteTool, change } from './types';
 
 async function loadConfig(courseId: string) {
@@ -38,6 +39,12 @@ const updateAgentConfig: WriteTool = {
     const { courseId: _id, ...fields } = args;
     const changes = Object.entries(fields).filter(([, v]) => v !== undefined).map(([k, v]) => change(k, (config as unknown as Record<string, unknown>)[k], v));
     if (!changes.length) throw new CopilotError('No fields to change.');
+    // The same rules as the admin settings route: a course that reads official sources only has an admin decision for every update, and one AI-teacher
+    // structure belongs to one catalog course (a shared one would open another course's AI teacher).
+    if (args.autoPublish === true && config.officialSourcesOnly) throw new CopilotError('Auto-publish cannot be turned on for a course that reads official sources only: every update needs an admin decision.');
+    if (args.mentorCourseId && (await prisma.courseAgentConfig.findFirst({ where: { mentorCourseId: args.mentorCourseId, courseId: { not: args.courseId } }, select: { id: true } }))) {
+      throw new CopilotError('This AI-teacher structure already belongs to another course.', 409);
+    }
     const warnings = args.autoPublish === true ? ['Auto-publish skips admin review: new knowledge versions go live by themselves when validation passes.'] : undefined;
     return { args, preview: { summary: 'Change AI teacher agent settings', target: { type: 'Course agent', id: config.courseId, label: config.course.title }, changes, warnings } };
   },
@@ -61,6 +68,7 @@ const knowledgeSource: WriteTool = {
   async prepare(args: z.infer<typeof sourceSchema>) {
     const config = await loadConfig(args.courseId);
     const target = { type: 'Course agent', id: config.courseId, label: config.course.title };
+    if (args.op === 'add' && config.officialSourcesOnly && !isOfficialUrl(args.url)) throw new CopilotError('This course reads official sources only: the host of this link is not on the official allow-list.');
     if (args.op === 'add') return { args, preview: { summary: 'Add knowledge source', target, changes: [change('source', '', `${args.label} (${args.kind}) ${args.url}`)] } };
     const src = await prisma.courseKnowledgeSource.findFirst({ where: { id: args.sourceId, courseId: args.courseId } });
     if (!src) throw new CopilotError('Source not found.', 404);
@@ -130,7 +138,7 @@ const versionAction: WriteTool = {
   },
   async apply(args: z.infer<typeof versionSchema>, ctx) {
     if (args.op === 'publish') await publishVersion(args.versionId, ctx.adminId);
-    else if (args.op === 'reject') await rejectVersion(args.versionId, args.reason as string);
+    else if (args.op === 'reject') await rejectVersion(args.versionId, args.reason as string, ctx.adminId);
     else await rollbackToVersion(args.versionId, ctx.adminId);
   },
 };

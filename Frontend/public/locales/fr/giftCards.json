@@ -1,0 +1,112 @@
+{
+  "seoTitle": "Cartes cadeaux",
+  "seoDesc": "Offrez le savoir : une carte cadeau CDC est valable sur tous les cours, formations en direct, produits numériques et le livre pour enfants IA. Achetez-la en une minute ou consultez votre solde.",
+  "badge": "Carte cadeau",
+  "title": "Un cadeau qui continue d'enseigner",
+  "subtitle": "Une carte pour tout : cours, formations en direct, produits numériques et livre pour enfants IA. La personne choisit.",
+  "perks": {
+    "validity": "Valable 1 an",
+    "balance": "Le solde ne se perd pas",
+    "allProducts": "Valable sur tous les produits",
+    "printable": "Carte PDF imprimable"
+  },
+  "tabs": {
+    "label": "Actions de la carte cadeau",
+    "buy": "Acheter une carte cadeau",
+    "redeem": "Vous avez une carte ? Consulter le solde / l'utiliser"
+  },
+  "amount": {
+    "title": "Montant",
+    "custom": "Autre montant",
+    "range": "{{min}}–{{max}} ₾",
+    "popular": "Populaire",
+    "popularHint": "300 ₾ couvrent un cours complet"
+  },
+  "design": {
+    "title": "Design",
+    "classic": "Classique",
+    "birthday": "Anniversaire",
+    "celebration": "Fête",
+    "kids": "Pour enfants"
+  },
+  "recipient": {
+    "title": "Pour qui est-ce ?",
+    "recipientName": "Nom du destinataire",
+    "senderName": "Votre nom (tel qu'il apparaîtra sur la carte)",
+    "message": "Message personnel (facultatif)",
+    "messagePlaceholder": "ex. Joyeux anniversaire ! Je sais que ce cours va te plaire",
+    "suggestion": "Votre suggestion",
+    "suggestionNote": "La carte reste valable sur tous les produits.",
+    "removeSuggestion": "Retirer"
+  },
+  "delivery": {
+    "title": "Comment doit-elle arriver ?",
+    "toRecipient": "L'envoyer par e-mail au destinataire",
+    "toMe": "L'envoyer à mon e-mail, je la remettrai",
+    "toMeHint": "La carte prête avec son code arrivera dans votre boîte ({{email}}) juste après le paiement, prête à transférer ou imprimer.",
+    "toMeHintNoEmail": "La carte prête avec son code arrivera dans votre propre boîte juste après le paiement, prête à transférer ou imprimer.",
+    "recipientEmail": "E-mail du destinataire",
+    "when": "Quand l'envoyer ?",
+    "now": "Juste après le paiement",
+    "later": "À une date précise",
+    "laterHint": "À 9 h, heure de Tbilissi, par ex. le jour de son anniversaire."
+  },
+  "preview": {
+    "recipient": "Destinataire",
+    "sender": "Vous"
+  },
+  "pay": {
+    "total": "Total",
+    "button": "Payer et recevoir la carte",
+    "redirecting": "Redirection vers la banque…",
+    "secure": "Paiement sécurisé par Bank of Georgia",
+    "guestHint": "Il vous sera demandé de vous connecter ou de vous inscrire avant de payer."
+  },
+  "errors": {
+    "amount": "Le montant doit être compris entre {{min}} et {{max}} ₾ (deux décimales au maximum).",
+    "names": "Saisissez le nom du destinataire et le vôtre.",
+    "email": "Saisissez l'e-mail du destinataire.",
+    "date": "Choisissez un jour d'envoi (aujourd'hui ou plus tard, au plus dans 1 an).",
+    "generic": "Impossible de lancer le paiement. Veuillez réessayer."
+  },
+  "how": {
+    "title": "Comment ça marche",
+    "step1Title": "Choisissez un montant et un design",
+    "step1Desc": "Écrivez un message et choisissez le mode de livraison.",
+    "step2Title": "Une belle carte est livrée",
+    "step2Desc": "Avec un code unique GIFT-XXXX-XXXX, à l'e-mail du destinataire ou au vôtre pour la remettre.",
+    "step3Title": "Utilisable sur tout",
+    "step3Desc": "Le code se saisit dans le champ promo au paiement. Le solde restant est conservé pour la prochaine fois."
+  },
+  "redeem": {
+    "title": "Consultez votre solde et utilisez votre carte",
+    "subtitle": "Saisissez votre code pour voir le solde restant et la date de validité.",
+    "placeholder": "GIFT-XXXX-XXXX",
+    "inputLabel": "Code de la carte cadeau",
+    "check": "Vérifier",
+    "checking": "Vérification…",
+    "enterCode": "Saisissez le code de votre carte cadeau.",
+    "notFound": "Carte cadeau introuvable. Vérifiez le code et réessayez.",
+    "balance": "Solde restant",
+    "original": "Montant initial",
+    "validUntil": "Valable jusqu'au",
+    "inactive": "Cette carte n'est plus active.",
+    "empty": "Cette carte a été entièrement utilisée.",
+    "useNow": "L'utiliser pour un cours",
+    "useNowHint": "Choisissez un cours, puis collez ce code dans le champ code promo au paiement.",
+    "howTitle": "Comment l'utiliser ?",
+    "howText": "Choisissez un produit et saisissez le code dans le champ code promo au paiement. Le solde restant est conservé pour la prochaine fois.",
+    "copy": "Copier le code",
+    "copied": "Copié",
+    "suggested": "Suggéré pour vous",
+    "open": "Ouvrir",
+    "shopTitle": "Ou choisissez votre cadeau",
+    "courses": "Cours",
+    "trainings": "Formations en direct",
+    "store": "Produits numériques",
+    "book": "Livre pour enfants IA",
+    "buyOne": "Vous voulez offrir aussi ?",
+    "buyLink": "Acheter une carte cadeau",
+    "myCards": "Cartes cadeaux que j'ai achetées"
+  }
+}

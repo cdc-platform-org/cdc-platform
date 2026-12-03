@@ -1,7 +1,8 @@
 /**
  * Personal Mentor (student) — one practice task / test / homework item:
  * shows the instructions, takes the answer (option, text, code or a file),
- * submits it and shows the score + feedback from the mentor.
+ * submits it and shows the score + feedback from the mentor. An answered quiz
+ * marks the right / chosen option and shows the stored explanation (0 AI cost).
  */
 import { useState } from 'react';
 import { useTranslation } from 'next-i18next';
@@ -55,6 +56,13 @@ export default function TaskCard({ task, disabled, onUpdated }: { task: MentorTa
   };
 
   const canSubmit = task.type === 'QUIZ' ? choice !== null : answer.trim().length > 0 || !!file;
+  // Answered quiz: the server sends which option was right (from the stored key, no AI call).
+  const review = task.type === 'QUIZ' ? task.review ?? null : null;
+  const optionClass = (i: number) => {
+    if (review?.correctOption === i) return 'border-emerald-400 bg-emerald-50 dark:bg-emerald-500/10';
+    if (review && review.chosenOption === i) return 'border-red-400 bg-red-50 dark:bg-red-500/10';
+    return choice === i ? 'border-cdc-primary bg-cdc-primary-soft' : 'border-cdc-border bg-cdc-surface';
+  };
 
   return (
     <li className="rounded-xl border border-cdc-border bg-cdc-bg p-4 space-y-3">
@@ -75,9 +83,11 @@ export default function TaskCard({ task, disabled, onUpdated }: { task: MentorTa
       {task.type === 'QUIZ' && task.content.options ? (
         <div className="grid gap-2" role="radiogroup">
           {task.content.options.map((o, i) => (
-            <label key={i} className={`flex items-start gap-2 rounded-lg border p-2.5 text-sm cursor-pointer ${choice === i ? 'border-cdc-primary bg-cdc-primary-soft' : 'border-cdc-border bg-cdc-surface'}`}>
+            <label key={i} className={`flex items-start gap-2 rounded-lg border p-2.5 text-sm cursor-pointer ${optionClass(i)}`}>
               <input type="radio" name={`q-${task.id}`} checked={choice === i} disabled={locked} onChange={() => setChoice(i)} className="mt-0.5" />
-              <span>{o}</span>
+              <span className="flex-1">{o}</span>
+              {review?.correctOption === i && <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" aria-label={t('learn.correctAnswer')} />}
+              {review && !review.correct && review.chosenOption === i && <XCircle className="w-4 h-4 shrink-0 text-red-600" aria-label={t('learn.yourAnswer')} />}
             </label>
           ))}
         </div>
@@ -102,10 +112,19 @@ export default function TaskCard({ task, disabled, onUpdated }: { task: MentorTa
         </div>
       )}
 
+      {review && (
+        <div role="status" className={`rounded-lg border p-3 text-sm ${review.correct ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-200' : 'border-red-300 bg-red-50 text-red-800 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-200'}`}>
+          <p className="font-bold">{review.correct ? t('learn.answerCorrect') : t('learn.answerWrong')}</p>
+          {!review.correct && task.content.options?.[review.correctOption] && (
+            <p className="mt-1">{t('learn.correctAnswer')}: <strong>{task.content.options[review.correctOption]}</strong></p>
+          )}
+        </div>
+      )}
       {task.feedback && (
         <div className="rounded-lg bg-cdc-surface border border-cdc-border p-3 text-sm text-cdc-ink">
-          <p className="font-bold mb-1">{t('learn.feedback')}</p>
+          <p className="font-bold mb-1">{review ? t('learn.explanation') : t('learn.feedback')}</p>
           <div className="prose prose-sm max-w-none dark:prose-invert"><ReactMarkdown>{task.feedback}</ReactMarkdown></div>
+          {review && <p className="mt-2 text-xs text-cdc-muted">{t('learn.explanationFree')}</p>}
         </div>
       )}
       {error && <p role="alert" className="text-sm font-semibold text-red-600">{error}</p>}

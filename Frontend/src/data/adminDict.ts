@@ -39,6 +39,7 @@ export const adminDict = {
       giftCards: 'სასაჩუქრე ბარათები',
       team: 'ადმინების გუნდი & უფლებები',
       teamTrainers: 'გუნდი და ტრენერები (საიტზე)',
+      nfcCards: 'NFC სავიზიტო ბარათები',
       studioCases: 'CDC Studio ქეისები',
       cyberSentinel: 'Cyber Sentinel Waitlist',
       botKnowledge: 'AI ასისტენტის ცოდნის ბაზა',
@@ -61,6 +62,7 @@ export const adminDict = {
       iakoProfiles: 'IAKO ასისტენტები',
       iakoUsage: 'IAKO გამოყენება',
       courseAgent: 'AI კურსის აგენტი',
+      courseUpdates: 'კურსის განახლებები',
       i18n: 'თარგმანების სტატუსი',
     },
     navSections: {
@@ -141,6 +143,7 @@ export const adminDict = {
       giftCards: 'Gift Cards',
       team: 'Admin Team & Permissions',
       teamTrainers: 'Team & Trainers (public site)',
+      nfcCards: 'NFC Business Cards',
       studioCases: 'CDC Studio Case Studies',
       cyberSentinel: 'Cyber Sentinel Waitlist',
       botKnowledge: 'AI Assistant Knowledge Base',
@@ -163,6 +166,7 @@ export const adminDict = {
       iakoProfiles: 'IAKO Assistants',
       iakoUsage: 'IAKO Usage',
       courseAgent: 'AI Course Agent',
+      courseUpdates: 'Course Updates',
       i18n: 'Translation Status',
     },
     navSections: {

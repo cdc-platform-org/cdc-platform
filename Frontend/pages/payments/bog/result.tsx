@@ -31,6 +31,8 @@ const dict = {
     businessAi: 'ბიზნეს AI ჩატბოტი (30 დღე)',
     aiTool: 'AI ინსტრუმენტის გამოწერა (30 დღე)',
     redirectingToTool: 'გადაგიყვანთ ხელსაწყოზე…',
+    learningPass: 'სასწავლო საშვი',
+    redirectingToLearn: 'გადაგიყვანთ სწავლაზე…',
     giftCard: 'სასაჩუქრე ბარათი',
     redirectingToGift: 'საჩუქარი მზადაა! გადაგიყვანთ თქვენს სასაჩუქრე ბარათებზე…',
     redirectingToBook: 'გადამისამართება თქვენს წიგნზე…',
@@ -66,6 +68,8 @@ const dict = {
     businessAi: 'Business AI chatbot (30 days)',
     aiTool: 'AI tool subscription (30 days)',
     redirectingToTool: 'Taking you to the tool…',
+    learningPass: 'Learning pass',
+    redirectingToLearn: 'Taking you to your learning…',
     giftCard: 'Gift card',
     redirectingToGift: 'Your gift is ready! Taking you to your gift cards…',
     redirectingToBook: 'Redirecting to your book…',
@@ -101,6 +105,8 @@ const dict = {
     businessAi: 'Business AI chatbot (30 days)',
     aiTool: 'AI tool subscription (30 days)',
     redirectingToTool: 'Taking you to the tool…',
+    learningPass: 'Lernpass',
+    redirectingToLearn: 'Du wirst zum Lernen weitergeleitet…',
     giftCard: 'Gift card',
     redirectingToGift: 'Your gift is ready! Taking you to your gift cards…',
     redirectingToBook: 'Redirecting to your book…',
@@ -136,6 +142,8 @@ const dict = {
     businessAi: 'Business AI chatbot (30 days)',
     aiTool: 'AI tool subscription (30 days)',
     redirectingToTool: 'Taking you to the tool…',
+    learningPass: 'Pase de aprendizaje',
+    redirectingToLearn: 'Te llevamos a tu aprendizaje…',
     giftCard: 'Gift card',
     redirectingToGift: 'Your gift is ready! Taking you to your gift cards…',
     redirectingToBook: 'Redirecting to your book…',
@@ -171,6 +179,8 @@ const dict = {
     businessAi: 'Business AI chatbot (30 days)',
     aiTool: 'AI tool subscription (30 days)',
     redirectingToTool: 'Taking you to the tool…',
+    learningPass: 'Pass d\'apprentissage',
+    redirectingToLearn: 'Nous vous emmenons vers votre apprentissage…',
     giftCard: 'Gift card',
     redirectingToGift: 'Your gift is ready! Taking you to your gift cards…',
     redirectingToBook: 'Redirecting to your book…',
@@ -206,6 +216,8 @@ const dict = {
     businessAi: 'Business AI chatbot (30 days)',
     aiTool: 'AI tool subscription (30 days)',
     redirectingToTool: 'Taking you to the tool…',
+    learningPass: 'Навчальний пропуск',
+    redirectingToLearn: 'Переходимо до навчання…',
     giftCard: 'Gift card',
     redirectingToGift: 'Your gift is ready! Taking you to your gift cards…',
     redirectingToBook: 'Redirecting to your book…',
@@ -223,6 +235,7 @@ const dict = {
 
 const purposeKey: Record<string, keyof typeof dict.en> = {
   AI_TOOL_SUBSCRIPTION: 'aiTool',
+  LEARNING_PASS: 'learningPass',
   COURSE: 'course',
   MENTORSHIP: 'mentorship',
   GIG_ESCROW_FUNDING: 'gig',
@@ -298,6 +311,12 @@ function BogResultContent() {
       }, 1800);
       return () => clearTimeout(redirect);
     }
+    if (status?.status === 'COMPLETED' && status.purpose === 'LEARNING_PASS') {
+      // PAYG_7_DAY:<courseId> opens that course's lessons; the monthly pass starts from the course catalog.
+      const courseId = status.referenceId?.startsWith('PAYG_7_DAY:') ? status.referenceId.split(':')[1] : null;
+      const redirect = setTimeout(() => { router.push(courseId ? `/courses/${courseId}/learn` : '/courses'); }, 1800);
+      return () => clearTimeout(redirect);
+    }
     if (status?.status === 'COMPLETED' && status.purpose === 'AI_TOOL_SUBSCRIPTION') {
       const redirect = setTimeout(() => { router.push(AI_TOOL_DESTINATIONS[status.referenceId] || '/marketplace'); }, 1800);
       return () => clearTimeout(redirect);
@@ -371,6 +390,9 @@ function BogResultContent() {
                   {t.refundGuarantee}
                 </p>
               </>
+            )}
+            {status.status === 'COMPLETED' && status.purpose === 'LEARNING_PASS' && (
+              <p className="text-xs text-gray-400 dark:text-slate-500">{t.redirectingToLearn}</p>
             )}
             {status.status === 'COMPLETED' && status.purpose === 'GIFT_CARD' && (
               <p className="text-xs text-gray-400 dark:text-slate-500">{t.redirectingToGift}</p>

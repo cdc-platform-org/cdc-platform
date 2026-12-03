@@ -8,6 +8,7 @@ import { KA_ETSY } from './etsy';
 import { KA_FINANCE } from './finance';
 import { KA_LEARNING } from './learning';
 import { KA_MARKET } from './market';
+import { KA_NFC_CARDS } from './nfcCards';
 import { KA_PEOPLE } from './people';
 import { KA_STUDIO } from './studio';
 import { KA_STUDIO_FORMATS } from './studioFormats';
@@ -22,6 +23,7 @@ export const KA: Record<string, string> = {
   ...KA_PEOPLE,
   ...KA_LEARNING,
   ...KA_MARKET,
+  ...KA_NFC_CARDS,
   ...KA_CONTENT,
   ...KA_FINANCE,
   ...KA_ETSY,

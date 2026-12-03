@@ -17,7 +17,8 @@
  */
 import { prisma } from '../../lib/prisma';
 import { LANGUAGE_TEACHER_LIMITS as L } from '../../config/languageTeacher';
-import { LimitCode, LimitError, costCapMicro, ensureRow, getDailyRow, incrementData, videoLimitSeconds } from './usageLedger';
+import { LimitCode, LimitError, ensureRow, getDailyRow, incrementData } from './usageLedger';
+import { dailyCostCapMicroFor, videoLimitSecondsFor } from './planDailyCap';
 import { usageDayKey, videoMicroPerSecond } from './usageCost';
 import { recentSessions, reservedSeconds } from './videoReservations';
 
@@ -53,6 +54,8 @@ export interface StartedVideoSession {
 export async function startVideoSession(userId: string, now: Date = new Date()): Promise<StartedVideoSession> {
   // Settling needs no lock (it is compare-and-set), so it runs before the transaction.
   await settleStaleSessions(userId, now);
+  // Resolved before the transaction opens (a pass changes both budgets): no extra pool connection is taken inside it.
+  const [videoLimit, costCap] = await Promise.all([videoLimitSecondsFor(userId, now), dailyCostCapMicroFor(userId, now)]);
   // The lock serialises concurrent starts of one user (two tabs, double click): the second waits until the first
   // session row is committed, then sees its reservation. EVERY query inside runs on `tx`, so a start holds exactly
   // one pool connection and a burst of starts cannot starve the pool.
@@ -66,8 +69,8 @@ export async function startVideoSession(userId: string, now: Date = new Date()):
       const reserved = (await recentSessions(tx, userId, now)).reduce((sum, s) => sum + reservedSeconds(s, now), 0);
       const row = await tx.avatarUsageDaily.findUnique({ where: { userId_day: { userId, day: usageDayKey(now) } } });
 
-      const usedLeft = videoLimitSeconds() - (row?.videoSeconds ?? 0);
-      const costLeftNow = costCapMicro() - (row?.totalCostMicroUsd ?? 0);
+      const usedLeft = videoLimit - (row?.videoSeconds ?? 0);
+      const costLeftNow = costCap - (row?.totalCostMicroUsd ?? 0);
       if (costLeftNow <= 0) throw new LimitError('COST_CAP');
       const costLeftSeconds = Math.floor(costLeftNow / videoMicroPerSecond());
 
@@ -168,11 +171,11 @@ export async function heartbeatVideoSession(userId: string, sessionId: string, n
   const { ended } = await accrue(session, now, { touch: true });
 
   const row = await getDailyRow(userId, now);
-  const remainingVideoSeconds = Math.max(0, videoLimitSeconds() - (row?.videoSeconds ?? 0));
+  const remainingVideoSeconds = Math.max(0, (await videoLimitSecondsFor(userId, now)) - (row?.videoSeconds ?? 0));
   let stop: HeartbeatResult['stop'] = null;
   if (ended) stop = 'ended';
   else if (remainingVideoSeconds <= 0) stop = 'VIDEO_LIMIT';
-  else if ((row?.totalCostMicroUsd ?? 0) >= costCapMicro()) stop = 'COST_CAP';
+  else if ((row?.totalCostMicroUsd ?? 0) >= (await dailyCostCapMicroFor(userId, now))) stop = 'COST_CAP';
   return { stop, remainingVideoSeconds };
 }
 

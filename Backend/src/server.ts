@@ -15,6 +15,7 @@ import swaggerUi from 'swagger-ui-express';
 import * as Sentry from '@sentry/node';
 import authRoutes from './routes/auth';
 import courseRoutes from './routes/courses';
+import { adminCourseDeletionRouter } from './routes/courses/catalog';
 import readinessPassportRoutes from './routes/readinessPassport';
 import liveClassroomRoutes from './routes/liveClassroom';
 import { createLearningRatingsRouter } from './routes/learningRatings';
@@ -58,6 +59,7 @@ import adminFinanceRoutes from './routes/admin/adminFinance';
 import adminI18nRoutes from './routes/admin/adminI18n';
 import adminSystemToolsRoutes from './routes/admin/adminSystemTools';
 import adminAnalyticsRoutes from './routes/admin/adminAnalytics';
+import trackRoutes from './routes/track';
 import adminCommissionsRoutes from './routes/admin/adminCommissions';
 import commissionsRoutes from './routes/commissions';
 import adminPayoutsRoutes from './routes/admin/adminPayouts';
@@ -66,6 +68,8 @@ import adminExamProctoringRoutes from './routes/admin/adminExamProctoring';
 import adminMentorshipRoutes from './routes/admin/adminMentorship';
 import adminCourseAgentRoutes from './routes/admin/adminCourseAgent';
 import courseAgentRoutes from './routes/courseAgent';
+import courseProctoringRoutes from './routes/courseProctoring';
+import adminCourseProctoringRoutes from './routes/admin/adminCourseProctoring';
 import adminCopilotRoutes from './routes/admin/adminCopilot';
 import { runDueRefreshes } from './services/courseKnowledge';
 import mentorApplicationRoutes from './routes/mentorApplications';
@@ -101,6 +105,8 @@ import adminSuccessStoriesRoutes from './routes/admin/adminSuccessStories';
 import teamRoutes from './routes/team';
 import trainersRoutes from './routes/trainers';
 import adminTeamRoutes from './routes/admin/adminTeam';
+import adminNfcCardRoutes from './routes/admin/adminNfcCards';
+import publicNfcCardRoutes from './routes/publicNfcCards';
 import studioCasesRoutes from './routes/studioCases';
 import adminStudioCasesRoutes from './routes/admin/adminStudioCases';
 import adminKnowledgeRoutes from './routes/admin/adminKnowledge';
@@ -113,6 +119,9 @@ import invoicesRoutes from './routes/invoices';
 import notificationRoutes from './routes/notifications';
 import updateEmailRoutes from './routes/updateEmails';
 import adminUpdateAnnouncementRoutes from './routes/admin/adminUpdateAnnouncements';
+import learningTrialRoutes from './routes/learningTrial';
+import skillDiagnosticRoutes from './routes/skillDiagnostic';
+import personalCoursesRoutes from './routes/personalCourses';
 import adminNotificationRoutes from './routes/admin/adminNotifications';
 import productRoutes from './routes/products';
 import adminProductRoutes from './routes/admin/adminProducts';
@@ -322,6 +331,7 @@ app.use('/api/admin/live-trainings', adminLiveTrainingTrainerRoutes);
 app.use('/api/trainer', trainerWorkspaceRoutes);
 app.use('/api/digital-tools', digitalToolRoutes);
 app.use('/api/courses', courseRoutes);
+app.use('/api/admin/courses', adminCourseDeletionRouter);
 app.use('/api', readinessPassportRoutes);
 app.use('/api/live-classroom', express.json({ limit: '4mb' }), liveClassroomRoutes);
 app.use('/api/orders', orderRoutes);
@@ -354,6 +364,7 @@ app.use('/api/admin/i18n', adminI18nRoutes);
 app.use('/api/admin/system-tools', adminSystemToolsRoutes);
 app.use('/api/admin/finance/payouts', adminPayoutsRoutes);
 app.use('/api/admin/analytics', adminAnalyticsRoutes);
+app.use('/api/track', trackRoutes);
 app.use('/api/admin/commissions', adminCommissionsRoutes);
 app.use('/api/commissions', commissionsRoutes);
 app.use('/api/admin/disputes', adminDisputesRoutes);
@@ -361,6 +372,9 @@ app.use('/api/admin/exam-proctoring', adminExamProctoringRoutes);
 app.use('/api/admin/mentorship', adminMentorshipRoutes);
 app.use('/api/admin/course-agent', adminCourseAgentRoutes);
 app.use('/api/course-agent', courseAgentRoutes);
+// Focus Guard for individual AI-agent courses (browser signals + event log, no AI cost) - see routes/courseProctoring.ts.
+app.use('/api/admin/course-proctoring', adminCourseProctoringRoutes);
+app.use('/api/course-proctoring', courseProctoringRoutes);
 app.use('/api/admin/copilot', adminCopilotRoutes);
 app.use('/api/hr-support', hrSupportRoutes);
 app.use('/api/admin/hr-support', adminHRSupportRoutes);
@@ -402,6 +416,9 @@ app.use('/api/admin/success-stories', adminSuccessStoriesRoutes);
 app.use('/api/team', teamRoutes);
 app.use('/api/trainers', trainersRoutes);
 app.use('/api/admin/team', adminTeamRoutes);
+// Digital NFC business cards: public + unlisted card data / vCard by secret token, and the admin manager - see routes/publicNfcCards.ts.
+app.use('/api/public/nfc-cards', publicNfcCardRoutes);
+app.use('/api/admin/nfc-cards', adminNfcCardRoutes);
 app.use('/api/studio/cases', studioCasesRoutes);
 app.use('/api/admin/studio/cases', adminStudioCasesRoutes);
 app.use('/api/admin/knowledge', adminKnowledgeRoutes);
@@ -413,6 +430,10 @@ app.use('/api/invoices', invoicesRoutes);
 // login for every path, and a mail client's one-click unsubscribe has none.
 app.use('/api/notifications', updateEmailRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/learning-trial', learningTrialRoutes);
+app.use('/api/skill-diagnostic', skillDiagnosticRoutes);
+// "Lego Aia": the learner's own AI-built courses with a priority (focus / active / backlog) + the in-lesson mentor - see routes/personalCourses.ts.
+app.use('/api/personal-courses', personalCoursesRoutes);
 app.use('/api/admin/notifications', adminNotificationRoutes);
 app.use('/api/admin/update-announcements', adminUpdateAnnouncementRoutes);
 app.use('/api/products', productRoutes);
@@ -542,6 +563,7 @@ import { runDuePosts, syncMetaScheduled } from './services/social';
 import { ffmpegVersion } from './services/productAgent/video/render';
 import { runWeeklyAutoPlan } from './services/marketingPlanner';
 import { sweepScheduledGiftCards } from './services/payments/giftCardService';
+import { purgeOldAnalyticsEvents } from './services/analytics/retention';
 
 // Gift cards scheduled for a later date (e.g. a birthday) are emailed by
 // this sweep; deliverGiftCard's atomic claim makes overlapping runs safe.
@@ -552,6 +574,12 @@ scheduleJob('sweepScheduledGiftCards', '*/15 * * * *', async () => {
   } catch (err) {
     console.error('[gift-cards] scheduled delivery sweep failed:', err);
   }
+});
+
+// Site analytics retention (services/analytics/): raw events older than 180 days are deleted daily.
+scheduleJob('purgeAnalyticsEvents', '41 3 * * *', async () => {
+  const removed = await purgeOldAnalyticsEvents();
+  if (removed > 0) console.log(`[analytics] purged ${removed} old events`);
 });
 
 // Product agent (services/productAgent/): hourly check that tops each

@@ -217,5 +217,25 @@
     "subscriptionNote": "Encuentra todas las herramientas y sus opciones de acceso en un solo lugar.",
     "saleEndsIn": "La oferta termina en",
     "daysShort": "d"
+  },
+  "lessonFlow": {
+    "lessonOf": "Lección {{current}} / {{total}}",
+    "lessonsTotal": "{{total}} lecciones",
+    "percentDone": "Curso completado al {{percent}} %",
+    "completeAndNext": "Terminar y pasar a la siguiente lección",
+    "completeLesson": "Terminar la lección",
+    "skipToNext": "Saltar a la siguiente lección",
+    "lessonDone": "Lección completada",
+    "courseProgress": "Progreso del curso: {{done}} de {{total}} lecciones ({{percent}} %)",
+    "upNext": "Siguiente paso",
+    "nextLesson": "Siguiente lección",
+    "courseDone": "Todas las lecciones del curso están completadas. Revisa las tareas y tu preparación para el examen en el panel lateral.",
+    "lastLessonDone": "Esta era la última lección. Completa las restantes para terminar el curso."
+  },
+  "trialBanner": {
+    "active": "Prueba gratuita · quedan {{days}} días",
+    "lastDay": "Prueba gratuita · último día",
+    "expired": "Tu prueba gratuita ha terminado. Tu progreso está guardado.",
+    "cta": "Continuar con acceso completo"
   }
 }
