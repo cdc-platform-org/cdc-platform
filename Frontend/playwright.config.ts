@@ -35,7 +35,7 @@ export default defineConfig({
     {
       name: 'desktop',
       use: { ...devices['Desktop Chrome'] },
-      testIgnore: /mobile-navigation\.spec\.ts/,
+      testIgnore: [/mobile-navigation\.spec\.ts/, /mobile-layout\.spec\.ts/],
     },
     {
       // Covers the mobile-header/hamburger-drawer bug class specifically

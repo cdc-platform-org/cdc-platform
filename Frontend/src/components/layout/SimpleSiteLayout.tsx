@@ -41,7 +41,7 @@ export default function SimpleSiteLayout({ titleKa, titleEn, descriptionKa, desc
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col -mx-4 sm:mx-0 px-4 sm:px-0">
+    <div className="min-h-dvh bg-slate-950 text-slate-100 flex flex-col -mx-4 sm:mx-0 px-4 sm:px-0">
       <SEOHead title={lang === 'GEO' ? titleKa : titleEn} description={lang === 'GEO' ? descriptionKa : descriptionEn} />
 
       <nav className="sticky top-0 z-50 border-b border-slate-800 bg-slate-950/90 backdrop-blur-md -mx-4 sm:mx-0 px-4 sm:px-6 py-3 sm:py-4">

@@ -174,7 +174,7 @@ export default function SiteHeader({ darkMode: controlledDark, onToggleDarkMode 
               type="button"
               onClick={toggleDarkMode}
               aria-label="Toggle dark mode"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full border-none bg-transparent cursor-pointer text-cdc-muted hover:text-cdc-ink hover:bg-cdc-bg transition-colors"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-none bg-transparent cursor-pointer text-cdc-muted hover:text-cdc-ink hover:bg-cdc-bg transition-colors"
             >
               {darkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
             </button>
@@ -205,7 +205,7 @@ export default function SiteHeader({ darkMode: controlledDark, onToggleDarkMode 
               onClick={() => setMobileMenuOpen((open) => !open)}
               aria-label="Toggle menu"
               aria-expanded={mobileMenuOpen}
-              className="min-[1280px]:hidden inline-flex h-11 w-11 items-center justify-center rounded-full border-none bg-transparent cursor-pointer text-cdc-ink hover:bg-cdc-bg"
+              className="min-[1280px]:hidden inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-none bg-transparent cursor-pointer text-cdc-ink hover:bg-cdc-bg"
             >
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
@@ -214,7 +214,7 @@ export default function SiteHeader({ darkMode: controlledDark, onToggleDarkMode 
       </div>
 
       {mobileMenuOpen && (
-        <div className="min-[1280px]:hidden border-t border-cdc-border px-4 sm:px-6 pb-[calc(var(--tabbar-h,0px)+1.5rem)] overflow-y-auto overscroll-contain max-h-[calc(100dvh-4rem)]">
+        <div className="min-[1280px]:hidden border-t border-cdc-border px-4 sm:px-6 pb-[calc(var(--tabbar-h,0px)+var(--adminbar-h,0px)+1.5rem)] overflow-y-auto overscroll-contain [overflow-wrap:anywhere] max-h-[calc(100dvh-4rem-env(safe-area-inset-top,0px))]">
           <div className="max-w-2xl mx-auto">
             {isAuthenticated && user ? (
               <Link href={dashboardHref} className="mt-4 flex items-center gap-3 rounded-2xl p-3 no-underline text-current bg-cdc-bg">

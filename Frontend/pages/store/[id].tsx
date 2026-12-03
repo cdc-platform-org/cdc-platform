@@ -80,8 +80,8 @@ function StoreProductContent({ initialProduct }: { initialProduct: DigitalProduc
   const [appliedPromo, setAppliedPromo] = useState<PromoValidationResult | null>(null);
   const [promoError, setPromoError] = useState<string | null>(null);
   const [applyingPromo, setApplyingPromo] = useState(false);
-  // The price + Buy block; MobileBuyBar shows a compact copy while it is off screen.
-  const purchaseBlockRef = useRef<HTMLDivElement>(null);
+  // Observe the actual action: a visible price alone must not hide the mobile CTA.
+  const purchaseButtonRef = useRef<HTMLButtonElement>(null);
   const isAiBusinessTrial = product?.id === AI_BUSINESS_TRIAL_PRODUCT_ID;
 
   useEffect(() => {
@@ -280,7 +280,7 @@ function StoreProductContent({ initialProduct }: { initialProduct: DigitalProduc
               )}
             </div>
             <h1 className="blog-heading-safe text-2xl md:text-3xl font-black tracking-wide mb-3">{productTitle(product, contentLang)}</h1>
-            <div className="mb-3 flex flex-wrap items-center gap-3">
+            <div className="order-1 md:order-none mb-3 flex flex-wrap items-center gap-3">
               <SocialShareButtons title={productTitle(product, contentLang)} lang={lang} />
               <GiftThisButton priceMinor={product.currentPrice} itemTitle={productTitle(product, contentLang)} itemPath={`/store/${product.id}`} lang={lang} />
             </div>
@@ -291,14 +291,14 @@ function StoreProductContent({ initialProduct }: { initialProduct: DigitalProduc
                 <span className="text-xs text-slate-400">({product.reviewCount})</span>
               </div>
             )}
-            <MarkdownContent content={productDescription(product, contentLang)} className="mb-6 flex-1" />
+            <MarkdownContent content={productDescription(product, contentLang)} className="order-2 md:order-none mb-6 flex-1" />
             {product.licenseType === 'PERSONAL_USE' ? (
-              <div className="-mt-3 mb-6 flex gap-2 rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-500/10 dark:border-amber-500/40 px-3 py-2.5 text-xs font-medium text-amber-800 dark:text-amber-200">
+              <div className="order-3 md:order-none -mt-3 mb-6 flex gap-2 rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-500/10 dark:border-amber-500/40 px-3 py-2.5 text-xs font-medium text-amber-800 dark:text-amber-200">
                 <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{LICENSE_LABELS.PERSONAL_USE[contentLang === 'ka' ? 'descriptionKa' : 'descriptionEn']}</span>
               </div>
             ) : (
-              <p className="text-xs text-slate-500 dark:text-slate-400 -mt-4 mb-6">{LICENSE_LABELS[product.licenseType][contentLang === 'ka' ? 'descriptionKa' : 'descriptionEn']}</p>
+              <p className="order-3 md:order-none text-xs text-slate-500 dark:text-slate-400 -mt-4 mb-6">{LICENSE_LABELS[product.licenseType][contentLang === 'ka' ? 'descriptionKa' : 'descriptionEn']}</p>
             )}
 
             {actionError && (
@@ -342,7 +342,7 @@ function StoreProductContent({ initialProduct }: { initialProduct: DigitalProduc
               </p>
             )}
             {product.purchased ? null : (
-              <div ref={purchaseBlockRef} className="space-y-3">
+              <div className="space-y-3 mb-4 md:mb-0">
                 <div className="flex items-baseline gap-2">
                   {(product.saleActive || appliedPromo) && <s className="text-base text-slate-500">{formatPrice(product.price)}</s>}
                   <span className="text-2xl font-black block">
@@ -384,6 +384,8 @@ function StoreProductContent({ initialProduct }: { initialProduct: DigitalProduc
 
                 <button
                   type="button"
+                  ref={purchaseButtonRef}
+                  data-product-buy
                   onClick={product.price === 0 ? handleClaim : handleBuy}
                   disabled={submitting}
                   className="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-cyan-500 to-purple-600 text-white font-black text-sm px-6 py-3.5 rounded-xl border-none cursor-pointer hover:shadow-lg hover:shadow-cyan-500/30 transition-all disabled:opacity-60"
@@ -454,7 +456,7 @@ function StoreProductContent({ initialProduct }: { initialProduct: DigitalProduc
       <SiteFooter />
       {showMobileBuyBar && (
         <MobileBuyBar
-          targetRef={purchaseBlockRef}
+          targetRef={purchaseButtonRef}
           oldPriceLabel={product.saleActive || appliedPromo ? formatPrice(product.price) : undefined}
           priceLabel={displayPrice === 0 ? t('free') : formatPrice(displayPrice)}
           buttonLabel={submitting ? t('processing') : product.price === 0 ? t('claim') : t('buy')}

@@ -47,6 +47,11 @@ body {
   color: rgb(var(--cdc-ink));
 }
 
+/* Tailwind's preflight also uses border-box; keep the shell contract explicit. */
+*, *::before, *::after { box-sizing: border-box; }
+.app-shell { min-height: 100dvh; }
+.app-shell :where(h1, h2, h3, h4, h5, h6) { overflow-wrap: anywhere; }
+
 /* Georgian heading face (2026-11-18, user's choice): BPG SuperSquare
    Mtavruli 2012 — a squared all-caps (Mtavruli) display face with all 33
    Georgian letters, digits and common punctuation (verified; ₾ is not in

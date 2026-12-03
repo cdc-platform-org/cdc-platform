@@ -347,7 +347,7 @@ export default function SiteFooter() {
       {/* Bottom bar — extra bottom padding keeps the copyright clear of the
           fixed floating buttons (WhatsApp / AI bot / scroll-to-top). */}
       <div className="border-t border-cdc-border">
-        <p className="max-w-7xl mx-auto px-6 pt-5 pb-16 md:pb-20 text-center text-xs text-cdc-muted">
+        <p className="max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-16 md:pb-20 text-center text-xs text-cdc-muted">
           © {year} {lang === 'ka' ? merchantInfo.orgNameKa : merchantInfo.orgNameEn}. {t.rights}
         </p>
       </div>
