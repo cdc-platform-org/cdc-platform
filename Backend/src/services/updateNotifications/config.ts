@@ -32,6 +32,11 @@ export function unsubscribePageUrl(token: string, locale?: string): string {
   return `${FRONTEND_URL}${sitePath('/unsubscribe', locale)}?token=${encodeURIComponent(token)}`;
 }
 
+/** The double opt-in page linked from the "please confirm" mail: it shows a button; only pressing it subscribes. */
+export function confirmPageUrl(token: string, locale?: string): string {
+  return `${FRONTEND_URL}${sitePath('/confirm-updates', locale)}?token=${encodeURIComponent(token)}`;
+}
+
 /** Pause between two update e-mails: Resend's default limit is 2 requests per second, so 600 ms stays below it. */
 export function sendIntervalMs(): number {
   const raw = Number(process.env.EMAIL_UPDATES_SEND_INTERVAL_MS);

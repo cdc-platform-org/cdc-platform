@@ -3,6 +3,8 @@
  * and platform updates. Saves on every switch (PATCH /notifications/email-preferences, own account only — the user
  * is identified by the login token, never by an id sent from here). Transactional mail (payment confirmations,
  * certificates, password reset) is not affected by this switch; the note under the toggle says so.
+ * Switching ON is a double opt-in: the API only mails a confirmation link, so the toggle stays off and a note says
+ * to check the inbox (updates switch on from the link). Switching OFF takes effect at once.
  * Translations: namespace `emailUpdates` (settings.*). The settings page must load that namespace.
  */
 import { useEffect, useState } from 'react';
@@ -17,6 +19,7 @@ export default function EmailUpdatesCard() {
   const [subscribed, setSubscribed] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<'idle' | 'saved' | 'error'>('idle');
+  const [pending, setPending] = useState<'sent' | 'throttled' | 'unavailable' | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -29,11 +32,13 @@ export default function EmailUpdatesCard() {
   const toggle = async (next: boolean) => {
     setSaving(true);
     setStatus('idle');
+    setPending(null);
     try {
       // The current site language is stored too, so the e-mails come in the language the user reads the site in.
-      const state = await setEmailPreferences(next, router.locale);
+      const { state, confirmation } = await setEmailPreferences(next, router.locale);
       setSubscribed(state.subscribed);
-      setStatus('saved');
+      if (next && confirmation && confirmation !== 'already_on') setPending(confirmation);
+      else setStatus('saved');
     } catch {
       setStatus('error');
     } finally {
@@ -68,6 +73,14 @@ export default function EmailUpdatesCard() {
             {status === 'saved' && <span className="ml-2 text-emerald-600 dark:text-emerald-400">{t('settings.saved')}</span>}
             {status === 'error' && <span className="ml-2 text-red-600 dark:text-red-400">{t('settings.error')}</span>}
           </p>
+          {pending && (
+            <p
+              className={`mt-3 rounded-lg px-3 py-2 text-xs leading-5 ${pending === 'unavailable' ? 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300' : 'bg-cyan-50 text-cyan-800 dark:bg-cyan-500/10 dark:text-cyan-200'}`}
+              role="status"
+            >
+              {pending === 'sent' ? t('settings.confirmSent') : pending === 'throttled' ? t('settings.confirmThrottled') : t('settings.confirmUnavailable')}
+            </p>
+          )}
           <p className="mt-3 text-xs leading-5 text-slate-500 dark:text-slate-400">{t('settings.systemNote')}</p>
         </div>
       </div>

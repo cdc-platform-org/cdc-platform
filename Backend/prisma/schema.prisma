@@ -888,6 +888,9 @@ model User {
   emailUpdatesOptInAt           DateTime?
   // When the user last switched updates OFF (one-click link or settings).
   emailUpdatesUnsubscribedAt    DateTime?
+  // Double opt-in: when the last "please confirm your subscription" mail was sent. Ticking the box (registration or
+  // settings) only sends that mail; updates switch on when the link in it is confirmed. Also throttles the mail.
+  emailUpdatesConfirmSentAt     DateTime?
   // Language of the update e-mails: one of the nine site locale codes; null = Georgian.
   preferredLocale               String?
   updateNotificationLogs        UpdateNotificationLog[]
