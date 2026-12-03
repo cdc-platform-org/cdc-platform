@@ -111,6 +111,8 @@ import freelancerExamRoutes from './routes/freelancerExam';
 import skillTestsRoutes from './routes/skillTests';
 import invoicesRoutes from './routes/invoices';
 import notificationRoutes from './routes/notifications';
+import updateEmailRoutes from './routes/updateEmails';
+import adminUpdateAnnouncementRoutes from './routes/admin/adminUpdateAnnouncements';
 import adminNotificationRoutes from './routes/admin/adminNotifications';
 import productRoutes from './routes/products';
 import adminProductRoutes from './routes/admin/adminProducts';
@@ -407,8 +409,12 @@ app.use('/api/admin/ai-agents', adminAiAgentsRoutes);
 app.use('/api/freelancer-exam', freelancerExamRoutes);
 app.use('/api/skill-tests', skillTestsRoutes);
 app.use('/api/invoices', invoicesRoutes);
+// Update-mail preferences + the public unsubscribe links are mounted FIRST: notificationRoutes below requires a
+// login for every path, and a mail client's one-click unsubscribe has none.
+app.use('/api/notifications', updateEmailRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/admin/notifications', adminNotificationRoutes);
+app.use('/api/admin/update-announcements', adminUpdateAnnouncementRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/admin/products', adminProductRoutes);
 app.use('/api/admin/product-templates', adminProductTemplateRoutes);

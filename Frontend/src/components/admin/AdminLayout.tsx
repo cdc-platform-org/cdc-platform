@@ -28,6 +28,7 @@ import {
   Layers,
   BrainCircuit,
   Bell,
+  Mail,
   ShoppingBag,
   Bug,
   UserCheck,
@@ -132,6 +133,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: '/admin/chat-moderation', labelKey: 'chatModeration', icon: ShieldBan, tiers: ['SUPER_ADMIN', 'MANAGER', 'MODERATOR'], section: 'moderation', badgeKey: 'highSeverityChatFlags' },
   { href: '/admin/messages', labelKey: 'messages', icon: ShieldAlert, section: 'moderation' },
   { href: '/admin/notifications', labelKey: 'notifications', icon: Bell, section: 'moderation' },
+  { href: '/admin/update-emails', labelKey: 'updateEmails', icon: Mail, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'moderation' },
 
   // About us & site content (site: მთავარი, ჩვენ შესახებ, ბლოგი)
   { href: '/admin/cms/homepage', labelKey: 'cms', icon: PenTool, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'content' },

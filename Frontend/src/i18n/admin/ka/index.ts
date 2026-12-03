@@ -14,6 +14,7 @@ import { KA_STUDIO_FORMATS } from './studioFormats';
 import { KA_SYSTEM } from './system';
 import { KA_SOCIAL_FORMATS } from './socialFormats';
 import { KA_PLANNER_PUBLISH } from './plannerPublish';
+import { KA_UPDATE_EMAILS } from './updateEmails';
 
 export const KA: Record<string, string> = {
   ...KA_ENUMS,
@@ -28,4 +29,5 @@ export const KA: Record<string, string> = {
   ...KA_STUDIO,
   ...KA_SOCIAL_FORMATS,
   ...KA_PLANNER_PUBLISH,
+  ...KA_UPDATE_EMAILS,
 };

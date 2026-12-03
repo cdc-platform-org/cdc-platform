@@ -1,0 +1,30 @@
+{
+  "settings": {
+    "title": "Notifications and updates",
+    "description": "Choose whether you want to receive email about new courses and platform updates. The change takes effect immediately.",
+    "toggleLabel": "I would like to receive email updates about new courses and platform updates",
+    "stateOn": "On",
+    "stateOff": "Off",
+    "systemNote": "You will always receive system emails, such as payment confirmations and certificates, whatever this setting is.",
+    "saved": "Saved",
+    "error": "Could not save. Please try again.",
+    "loading": "Loading…"
+  },
+  "unsubscribe": {
+    "metaTitle": "Unsubscribe from updates",
+    "title": "Unsubscribe from updates?",
+    "intro": "You will no longer receive emails about new courses and platform updates at {{email}}.",
+    "confirm": "Yes, unsubscribe",
+    "confirming": "Please wait…",
+    "doneTitle": "You have unsubscribed from updates",
+    "doneBody": "You will still receive system emails, such as payment confirmations and certificates.",
+    "resubscribe": "I clicked by mistake — turn it back on",
+    "resubscribing": "Please wait…",
+    "resubscribedTitle": "Updates are on again",
+    "resubscribedBody": "You will receive news about new courses and platform updates again.",
+    "invalidTitle": "This link is not valid",
+    "invalidBody": "The link is incomplete, damaged or expired. After logging in you can switch updates off at any time in your settings.",
+    "error": "Something went wrong. Please try again.",
+    "home": "Go to cdc.org.ge"
+  }
+}

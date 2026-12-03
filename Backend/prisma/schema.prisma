@@ -868,8 +868,21 @@ model User {
   // TrainerProfile's own comment for why this is deliberately NOT the
   // Mentor role, an AdminRole tier, or the marketing TeamMember model.
   trainerProfile                TrainerProfile?
+  // E-mail "news and platform updates" (services/updateNotifications/). Explicit
+  // opt-in only: false until the user ticks the box at registration or switches
+  // the toggle in /dashboard/settings. NEVER read by transactional mail
+  // (verification, password reset, payment receipts, certificates, exam notices).
+  emailUpdatesOptIn             Boolean                        @default(false)
+  // When the user last switched updates ON (consent record).
+  emailUpdatesOptInAt           DateTime?
+  // When the user last switched updates OFF (one-click link or settings).
+  emailUpdatesUnsubscribedAt    DateTime?
+  // Language of the update e-mails: one of the nine site locale codes; null = Georgian.
+  preferredLocale               String?
+  updateNotificationLogs        UpdateNotificationLog[]
 
   @@index([status, createdAt])
+  @@index([emailUpdatesOptIn])
   @@map("users")
 }
 
@@ -7562,4 +7575,58 @@ model AiaKnowledgeGap {
 
   @@index([status, lastSeenAt])
   @@map("aia_knowledge_gaps")
+}
+
+// ============================================================
+// E-mail update notifications (services/updateNotifications/)
+// ============================================================
+
+enum UpdateNotificationStatus {
+  PENDING
+  SENDING
+  SENT
+  FAILED
+  SKIPPED
+}
+
+// One row per (update, user). The UNIQUE (eventKey, userId) index is the dedup
+// guard: the same update can never be queued twice for one user, however many
+// times an admin re-saves a course or retries a request.
+model UpdateNotificationLog {
+  id           String                   @id @default(uuid())
+  // "course_published:<courseId>", "live_training_published:<id>", "platform_update:<announcementId>".
+  eventKey     String
+  eventType    String
+  userId       String
+  status       UpdateNotificationStatus @default(PENDING)
+  attempts     Int                      @default(0)
+  sentAt       DateTime?
+  errorMessage String?
+  createdAt    DateTime                 @default(now())
+  updatedAt    DateTime                 @updatedAt
+  user         User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventKey, userId])
+  @@index([status, updatedAt])
+  @@index([userId])
+  @@map("update_notification_logs")
+}
+
+// A "big platform update" an admin chooses to announce (title + short text, optional link).
+// Its id is the updateId in the eventKey "platform_update:<id>". contentHash is unique so
+// a double click or a re-submit of the same text can never notify everyone twice.
+model PlatformUpdateAnnouncement {
+  id          String   @id @default(uuid())
+  title       String
+  titleEn     String?
+  body        String
+  bodyEn      String?
+  // Site-relative path ("/courses/abc") or an https URL on the site's own host.
+  linkPath    String?
+  contentHash String   @unique
+  createdById String
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("platform_update_announcements")
 }

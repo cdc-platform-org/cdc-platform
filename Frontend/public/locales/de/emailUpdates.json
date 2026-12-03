@@ -1,0 +1,30 @@
+{
+  "settings": {
+    "title": "Benachrichtigungen und Updates",
+    "description": "Legen Sie fest, ob Sie per E-Mail über neue Kurse und Plattform-Updates informiert werden möchten. Die Änderung gilt sofort.",
+    "toggleLabel": "Ich möchte per E-Mail über neue Kurse und Plattform-Updates informiert werden",
+    "stateOn": "Eingeschaltet",
+    "stateOff": "Ausgeschaltet",
+    "systemNote": "Systemmitteilungen wie Zahlungsbestätigungen und Zertifikate erhalten Sie unabhängig von dieser Einstellung.",
+    "saved": "Gespeichert",
+    "error": "Speichern fehlgeschlagen. Bitte versuchen Sie es erneut.",
+    "loading": "Wird geladen…"
+  },
+  "unsubscribe": {
+    "metaTitle": "Updates abbestellen",
+    "title": "Updates abbestellen?",
+    "intro": "An {{email}} erhalten Sie keine E-Mails mehr über neue Kurse und Plattform-Updates.",
+    "confirm": "Ja, abbestellen",
+    "confirming": "Bitte warten…",
+    "doneTitle": "Updates wurden abbestellt",
+    "doneBody": "Systemmitteilungen wie Zahlungsbestätigungen und Zertifikate erhalten Sie weiterhin.",
+    "resubscribe": "Versehentlich geklickt – wieder einschalten",
+    "resubscribing": "Bitte warten…",
+    "resubscribedTitle": "Updates sind wieder eingeschaltet",
+    "resubscribedBody": "Sie erhalten wieder Neuigkeiten zu neuen Kursen und Plattform-Updates.",
+    "invalidTitle": "Dieser Link ist ungültig",
+    "invalidBody": "Der Link ist unvollständig, beschädigt oder abgelaufen. Nach der Anmeldung können Sie Updates jederzeit in den Einstellungen ausschalten.",
+    "error": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
+    "home": "Zu cdc.org.ge"
+  }
+}
