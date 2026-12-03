@@ -10,6 +10,9 @@
  */
 import type { DigitalProduct } from '@prisma/client';
 import { PORTRAIT_PRINT_SPECS } from '../productAgent/files';
+import { printMeasurement } from '../productAgent/formats/measurements';
+import { pairedPrintCopy } from '../productAgent/formats/printCopy';
+import { DPI } from '../productAgent/formats/specs';
 import { renderPreviewVideo } from '../productAgent/video/render';
 import { normalizeProductCategory } from '../marketplace/productCategories';
 import { downloadImage, downloadMedia, storeMedia } from '../cmo/media';
@@ -38,11 +41,11 @@ type ProductLike = Pick<DigitalProduct, 'id' | 'title' | 'titleEn' | 'price' | '
 
 /** "CDC Studio — Tropical Geometry | 3 prints" -> "Tropical Geometry". */
 export function cleanTitle(title: string): string {
-  return title
+  const name = title
     .replace(/^\s*CDC Studio\s*[—–-]\s*/i, '')
     .split(/\s+[|]\s+/)[0]
-    .trim()
-    .slice(0, 110);
+    .trim();
+  return pairedPrintCopy(name, 110);
 }
 
 export function visualInput(product: ProductLike, locale: Locale): VisualInput {
@@ -56,7 +59,12 @@ export function visualInput(product: ProductLike, locale: Locale): VisualInput {
     ctaLabel: ka ? COPY.ka.shopCta : product.etsyListingId ? COPY.en.shopEtsy : 'Shop at CDC Studio',
     shortUrl: brandKit().shortUrl[locale],
     sizes: wallArt
-      ? PORTRAIT_PRINT_SPECS.map((s) => ({ label: s.ratioLabel, ratio: s.heightPx / s.widthPx, fits: ka ? s.fitsKa : s.fitsEn }))
+      ? PORTRAIT_PRINT_SPECS.map((s) => ({
+          label: s.ratioLabel,
+          ratio: s.heightPx / s.widthPx,
+          // One complete example per carousel cell. The PDF lists every frame.
+          fits: s.ratioId === 'ISO' ? 'A1–A5' : printMeasurement(locale, s.widthPx / DPI, s.heightPx / DPI),
+        }))
       : undefined,
   };
 }

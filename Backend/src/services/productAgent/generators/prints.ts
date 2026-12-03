@@ -19,7 +19,8 @@ import { themeNotes } from '../themes';
 import { Generator, slug } from './shared';
 import { DraftFile } from '../publish';
 import { listingCover, sizeGuideInfographic, sizeGuidePdf, textureCloseUp } from '../formats/sizeGuide';
-import { isoSizeList, ISO_A_SIZES } from '../formats/specs';
+import { printMeasurement } from '../formats/measurements';
+import { DPI, isoSizeList, ISO_A_SIZES } from '../formats/specs';
 import { finishEtsyAssets } from '../formats/etsyAssets';
 
 const briefSchema = z.object({
@@ -96,7 +97,7 @@ Prefer portrait unless the theme suits square.`,
   );
   files.push({ buffer: guide, name: 'size-guide.pdf', mimetype: 'application/pdf' });
 
-  const cover = await listingCover(arts, brief.collectionNameKa, square ? '3 prints · 1:1 · 300 DPI' : '3 prints · 5 ratios (2:3, 3:4, 4:5, A1–A5, 11×14) · 300 DPI');
+  const cover = await listingCover(arts, brief.collectionNameKa, square ? '3 prints · 1:1 · 300 DPI' : '3 prints · 5 ratios (2:3, 3:4, 4:5, A1–A5, 11:14) · 300 DPI');
   const gallery: Buffer[] = [
     await wallMockup(ctx.cost, frames, mainRoom),
     await wallMockup(ctx.cost, frames, otherRoom, 0.38),
@@ -111,9 +112,9 @@ Prefer portrait unless the theme suits square.`,
     title: brief.collectionNameEn,
     mockups: gallery.slice(0, 5),
     badge: '300 DPI • Printable • Instant Download',
-    sizes: square
-      ? [`${specs[0].widthPx} × ${specs[0].heightPx} px (1:1)`, 'Fits 8×8 to 20×20 in frames']
-      : ['2:3 — 4×6 up to 24×36 in', '3:4 — 6×8 up to 18×24 in', '4:5 — 8×10, 16×20 in', `ISO A — ${ISO_A_SIZES.map((a) => a.id).join(', ')}`, '11×14 in'],
+    sizes: specs.map((s) => s.ratioId === 'ISO'
+      ? `ISO A — ${ISO_A_SIZES.map((a) => a.id).join(', ')}`
+      : `${s.ratioLabel} — up to ${printMeasurement('en', s.widthPx / DPI, s.heightPx / DPI)} at ${DPI} DPI`),
     sizeRows: specs.map((s) => ({
       format: square ? 'Square 1:1' : `${s.ratioLabel} ratio`,
       dimensions: `${s.widthPx} × ${s.heightPx} px · up to ${inchLabel(s.widthPx)} × ${inchLabel(s.heightPx)} in (${cmLabel(s.widthPx)} × ${cmLabel(s.heightPx)} cm)`,

@@ -20,13 +20,14 @@ import { claimJob, finishJob } from './queue';
 import { cmoEnabled } from './config';
 import { socialDedupeKey, SocialFormat } from '../social/dedupe';
 import { weekStartTbilisi } from '../marketingPlanner/settings';
+import { pairedPrintCopy } from '../productAgent/formats/printCopy';
 
 export { cmoEnabled } from './config';
 const json = (value: unknown) => JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
 
 export function campaignCaption(product: Pick<DigitalProduct, 'title' | 'titleEn'>, market: Market, stage: string, link: string): string {
   const ka = market === 'GE';
-  const title = (ka ? product.title : product.titleEn || 'Discover this digital product from CDC Studio').slice(0, 180);
+  const title = pairedPrintCopy(ka ? product.title : product.titleEn || 'Discover this digital product from CDC Studio', 180, ka ? 'ka' : 'en');
   const hooks: Record<string, [string, string]> = {
     LAUNCH: ['ახალი იდეა თქვენი სივრცისთვის', 'A fresh idea for your space'],
     VIDEO_REACH: ['ერთი იდეა — 12 წამში.', 'Your next creative idea in 12 seconds.'],
@@ -87,7 +88,7 @@ export async function planProductCampaigns(productId: string, now = new Date(), 
         }
         const tasks: Prisma.CmoTaskCreateManyInput[] = [];
         const calendar = dripCalendar(market, now);
-        const title = market === 'GE' ? product.title : product.titleEn || 'CDC Studio digital product';
+        const title = pairedPrintCopy(market === 'GE' ? product.title : product.titleEn || 'CDC Studio digital product', Infinity, locale);
         for (const slot of calendar) {
           for (const channel of ['FACEBOOK', 'INSTAGRAM'] as const) {
             const images = slot.format === 'CAROUSEL' ? assets.carousel : [slot.stage === 'EDUCATION' ? assets.education : assets.reminder];
