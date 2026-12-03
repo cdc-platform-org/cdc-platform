@@ -2,7 +2,7 @@
  * Service (payments, billing & escrow).
  * Exports: GIFT_CARD_MIN_GEL, GIFT_CARD_MAX_GEL, GIFT_CARD_PRESETS_GEL, GIFT_CARD_VALIDITY_DAYS,
  * GIFT_CARD_DESIGNS, GiftCardDesign, GIFT_CARD_MAX_SCHEDULE_DAYS, generateGiftCode,
- * fulfillGiftCardPurchase, COMPLIMENTARY_GIFT_CARD_MAX_GEL, issueComplimentaryGiftCard,
+ * PendingGiftCardInput, giftCardAmountTetri, createPendingGiftCard, fulfillGiftCardPurchase, COMPLIMENTARY_GIFT_CARD_MAX_GEL, issueComplimentaryGiftCard,
  * cancelGiftCardPurchase, deliverGiftCard, resendGiftCardEmail, sweepScheduledGiftCards,
  * releaseGiftCardHold, getGiftCardBalance, GiftCardError, publicGiftCard.
  */
@@ -10,7 +10,7 @@ import crypto from 'crypto';
 import * as Sentry from '@sentry/node';
 import { BogPayment, GiftCard, Prisma, PromoCode } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
-import { sendGiftCardEmail, sendGiftCardDeliveredToBuyerEmail } from '../integrations/emailService';
+import { sendGiftCardEmail, sendGiftCardDeliveredToBuyerEmail, sendGiftCardToBuyerEmail } from '../integrations/emailService';
 
 // ============================================================
 // GIFT CARDS
@@ -24,9 +24,11 @@ import { sendGiftCardEmail, sendGiftCardDeliveredToBuyerEmail } from '../integra
 // (releaseGiftCardHold below).
 // ============================================================
 
-export const GIFT_CARD_MIN_GEL = 5;
-export const GIFT_CARD_MAX_GEL = 1000;
-export const GIFT_CARD_PRESETS_GEL = [10, 20, 50, 100];
+// Public purchase limits. The frontend mirrors these in
+// Frontend/src/components/giftCards/giftCardLimits.ts (300 GEL = a full course).
+export const GIFT_CARD_MIN_GEL = 20;
+export const GIFT_CARD_MAX_GEL = 5000;
+export const GIFT_CARD_PRESETS_GEL = [50, 100, 200, 300, 500];
 export const GIFT_CARD_VALIDITY_DAYS = 365;
 export const GIFT_CARD_DESIGNS = ['classic', 'birthday', 'celebration', 'kids'] as const;
 export type GiftCardDesign = (typeof GIFT_CARD_DESIGNS)[number];
@@ -39,6 +41,42 @@ const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export function generateGiftCode(): string {
   const block = () => Array.from({ length: 4 }, () => CODE_ALPHABET[crypto.randomInt(CODE_ALPHABET.length)]).join('');
   return `GIFT-${block()}-${block()}`;
+}
+
+// Creates the unpaid card both gateways (BOG and Stripe) start a checkout
+// from. `amountGel` was already range/precision-checked by
+// checkoutGiftCardSchema, the single source of truth for what can be bought.
+export interface PendingGiftCardInput {
+  amountGel: number;
+  senderName: string;
+  recipientName: string;
+  recipientEmail?: string | null;
+  message?: string | null;
+  design: GiftCardDesign;
+  deliverAt?: string | null;
+  suggestedItem?: string | null;
+  suggestedUrl?: string | null;
+}
+
+export function giftCardAmountTetri(amountGel: number): number {
+  return Math.round(amountGel * 100);
+}
+
+export function createPendingGiftCard(tx: Prisma.TransactionClient, purchaserId: string, input: PendingGiftCardInput): Promise<GiftCard> {
+  return tx.giftCard.create({
+    data: {
+      purchaserId,
+      amount: giftCardAmountTetri(input.amountGel),
+      senderName: input.senderName,
+      recipientName: input.recipientName,
+      recipientEmail: input.recipientEmail ?? null,
+      message: input.message ?? null,
+      design: input.design,
+      deliverAt: input.deliverAt ? new Date(input.deliverAt) : new Date(),
+      suggestedItem: input.suggestedItem ?? null,
+      suggestedUrl: input.suggestedUrl ?? null,
+    },
+  });
 }
 
 // The database half (claim + mint), for callers that already hold a
@@ -147,6 +185,11 @@ async function sendGiftCardEmails(card: CardWithRelations): Promise<void> {
   if (card.recipientEmail) {
     await sendGiftCardEmail({ ...params, to: card.recipientEmail });
     await sendGiftCardDeliveredToBuyerEmail({ ...params, to: card.purchaser.email, recipientEmail: card.recipientEmail });
+  } else if (!card.complimentary) {
+    // "Send it to me, I'll hand it over myself": the buyer gets the finished
+    // card + code in their own inbox. An admin's free card without an
+    // address stays silent (the admin prints it from the panel).
+    await sendGiftCardToBuyerEmail({ ...params, to: card.purchaser.email });
   }
 }
 

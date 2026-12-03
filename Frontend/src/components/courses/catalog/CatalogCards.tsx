@@ -7,7 +7,7 @@ import type { ComponentType, KeyboardEvent } from 'react';
 import { Course } from '../../../types/lms';
 import { LiveTraining } from '../../../types/liveTraining';
 import { formatPrice } from '../../../utils/coursePricing';
-import { courseLanguageBadge } from '../../../utils/courseLanguage';
+import { courseLanguagesBadge } from '../../../utils/courseLanguage';
 import LearningRatingSummary from '../../shared/LearningRatingSummary';
 import { formatPlatformDateTime } from '@/src/utils/dateTime';
 
@@ -42,7 +42,7 @@ export function CatalogLiveTrainingCard({ training: tr, lang, t }: { training: L
 
       <div className="mt-4 flex flex-wrap gap-2">
         <span className="cdc-chip">{tr.category}</span>
-        <span className="cdc-chip">{courseLanguageBadge(tr.language, lang)}</span>
+        <span className="cdc-chip">{courseLanguagesBadge(tr, lang)}</span>
       </div>
       <Link href={href} className="block no-underline text-current mt-3">
         <h3 className="text-lg font-bold text-cdc-ink hover:text-cdc-primary-ink transition-colors">{tr.title}</h3>

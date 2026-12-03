@@ -7,6 +7,13 @@
 // app could run under.
 import * as Sentry from '@sentry/nextjs';
 
+// NFC business cards: the page link /c/<token> and the API paths /nfc-cards/<token> contain a SECRET. Replace any card
+// token (ia-xxxxxxxxxxxx) wherever it appears in an event (url, transaction name, breadcrumbs, spans, messages).
+const NFC_TOKEN = /\bia-[a-hj-km-np-z2-9]{12}\b/gi; // exact shape of services/nfcCards/token.ts; the \b keeps words like "media-library" intact
+function scrubNfcTokens<T>(event: T): T {
+  return JSON.parse(JSON.stringify(event).replace(NFC_TOKEN, 'ia-[redacted]')) as T;
+}
+
 export async function register() {
   if (!process.env.NEXT_PUBLIC_SENTRY_DSN) return; // optional integration, same pattern as GEMINI_API_KEY etc. — no-op until configured
 
@@ -15,6 +22,8 @@ export async function register() {
       dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
       environment: process.env.NODE_ENV || 'development',
       tracesSampleRate: 0.1,
+      beforeSend: scrubNfcTokens,
+      beforeSendTransaction: scrubNfcTokens,
     });
   }
 
@@ -23,6 +32,8 @@ export async function register() {
       dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
       environment: process.env.NODE_ENV || 'development',
       tracesSampleRate: 0.1,
+      beforeSend: scrubNfcTokens,
+      beforeSendTransaction: scrubNfcTokens,
     });
   }
 }

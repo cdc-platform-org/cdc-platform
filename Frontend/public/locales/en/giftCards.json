@@ -1,0 +1,112 @@
+{
+  "seoTitle": "Gift cards",
+  "seoDesc": "Give the gift of learning: a CDC gift card works on every course, live training, digital product and AI children's book. Buy one in a minute or check your balance.",
+  "badge": "Gift card",
+  "title": "Give a gift that keeps teaching",
+  "subtitle": "One card for everything: courses, live trainings, digital products and the AI children's book. They choose.",
+  "perks": {
+    "validity": "Valid for 1 year",
+    "balance": "Balance never lost",
+    "allProducts": "Works on every product",
+    "printable": "Printable PDF card"
+  },
+  "tabs": {
+    "label": "Gift card actions",
+    "buy": "Buy a gift card",
+    "redeem": "Have a card? Check balance / use it"
+  },
+  "amount": {
+    "title": "Amount",
+    "custom": "Other amount",
+    "range": "{{min}}–{{max}} ₾",
+    "popular": "Popular",
+    "popularHint": "300 ₾ covers a full course"
+  },
+  "design": {
+    "title": "Design",
+    "classic": "Classic",
+    "birthday": "Birthday",
+    "celebration": "Celebration",
+    "kids": "For kids"
+  },
+  "recipient": {
+    "title": "Who is it for?",
+    "recipientName": "Recipient's name",
+    "senderName": "Your name (as shown on the card)",
+    "message": "Personal message (optional)",
+    "messagePlaceholder": "e.g. Happy birthday! I know you'll love this course",
+    "suggestion": "You suggest",
+    "suggestionNote": "The card still works on every product.",
+    "removeSuggestion": "Remove"
+  },
+  "delivery": {
+    "title": "How should it arrive?",
+    "toRecipient": "Email it to the recipient",
+    "toMe": "Send it to my email — I'll hand it over",
+    "toMeHint": "The finished card with its code will arrive in your inbox ({{email}}) right after payment, ready to forward or print.",
+    "toMeHintNoEmail": "The finished card with its code will arrive in your own inbox right after payment, ready to forward or print.",
+    "recipientEmail": "Recipient's email",
+    "when": "When should we send it?",
+    "now": "Right after payment",
+    "later": "On a specific day",
+    "laterHint": "At 9:00 am Tbilisi time, e.g. on their birthday."
+  },
+  "preview": {
+    "recipient": "Recipient",
+    "sender": "You"
+  },
+  "pay": {
+    "total": "Total",
+    "button": "Pay and get the card",
+    "redirecting": "Redirecting to the bank…",
+    "secure": "Secure payment by Bank of Georgia",
+    "guestHint": "You'll be asked to sign in or sign up before paying."
+  },
+  "errors": {
+    "amount": "Amount must be between {{min}} and {{max}} ₾ (up to two decimals).",
+    "names": "Enter the recipient's name and yours.",
+    "email": "Enter the recipient's email.",
+    "date": "Pick a delivery day (today or later, at most 1 year ahead).",
+    "generic": "Could not start the payment. Please try again."
+  },
+  "how": {
+    "title": "How it works",
+    "step1Title": "Pick an amount and design",
+    "step1Desc": "Write a message and choose how it arrives.",
+    "step2Title": "A beautiful card is delivered",
+    "step2Desc": "With a unique GIFT-XXXX-XXXX code, to the recipient's email or to yours to hand over.",
+    "step3Title": "They use it on anything",
+    "step3Desc": "Enter the code in the promo field at checkout. Any balance is kept for next time."
+  },
+  "redeem": {
+    "title": "Check your balance and use your card",
+    "subtitle": "Enter your code to see what's left and how long it's valid.",
+    "placeholder": "GIFT-XXXX-XXXX",
+    "inputLabel": "Gift card code",
+    "check": "Check",
+    "checking": "Checking…",
+    "enterCode": "Enter your gift card code.",
+    "notFound": "Gift card not found. Check the code and try again.",
+    "balance": "Remaining balance",
+    "original": "Original",
+    "validUntil": "Valid until",
+    "inactive": "This card is no longer active.",
+    "empty": "This card has been fully used.",
+    "useNow": "Use it on a course",
+    "useNowHint": "Pick a course, then paste this code into the promo code field at checkout.",
+    "howTitle": "How do I use it?",
+    "howText": "Pick a product and enter the code in the promo code field at checkout. Any balance is kept for next time.",
+    "copy": "Copy code",
+    "copied": "Copied",
+    "suggested": "Suggested for you",
+    "open": "Open",
+    "shopTitle": "Or choose your gift",
+    "courses": "Courses",
+    "trainings": "Live trainings",
+    "store": "Digital products",
+    "book": "AI children's book",
+    "buyOne": "Want to gift someone too?",
+    "buyLink": "Buy a gift card",
+    "myCards": "Gift cards I bought"
+  }
+}

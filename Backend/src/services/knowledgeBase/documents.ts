@@ -1,0 +1,319 @@
+/**
+ * Knowledge base - documents of the library: list, create, edit, publish, delete (admin side).
+ * Exports: DocumentView, DocumentFilter, DocumentPatch, NewDocument, LinkState, listDocuments, createDocumentRows,
+ *          updateDocument, deleteDocument, MAX_EDITABLE_CHARS.
+ *
+ * A "document" is all rows of one sourceFilename; folder, status, visibility, resource type and the source fields are
+ * the same on every row, so every change here is one updateMany. The rules that keep the public side safe:
+ *  - only status PUBLISHED + visibility PUBLIC ever leaves the admin panel (knowledgeIndex.ts, the public GET);
+ *  - a document the curator agent made (createdBy CURATOR_AGENT) is published only after its links were verified, and
+ *    never while a later check found one broken;
+ *  - a link an admin types (sourceUrl, officialInstallUrl) is verified live (https, official host, SSRF-safe, 2xx)
+ *    before it is saved, and a toolKey must be one of Aia's known tools;
+ *  - publishing or editing a public document re-chunks it and fills in its embeddings (embeddingIndex.ts) and clears
+ *    the search index at once, so Aia and the chat see the change immediately.
+ * Text can be edited by hand only for a single-row document (the curator's notes and short entries); a multi-row upload
+ * is re-uploaded instead.
+ */
+import { KnowledgeCreator, KnowledgeDocStatus, KnowledgeResourceType, KnowledgeVisibility, Prisma } from '@prisma/client';
+import { prisma } from '../../lib/prisma';
+import { TOOL_KEYS } from '../aiaDemo/canvas';
+import { isOfficialUrlForTool } from '../knowledgeCurator/sourceRegistry';
+import { domainOf } from '../knowledgeCurator/urlGuard';
+import { LinkValidator, validateOfficialLink } from '../knowledgeCurator/linkValidator';
+import { indexDocument } from './embeddingIndex';
+import { KnowledgeLibraryError } from './errors';
+import { DEFAULT_FOLDER_SLUG, folderIdBySlug } from './folders';
+import { clearKnowledgeIndex } from './knowledgeIndex';
+
+export const MAX_EDITABLE_CHARS = 6000;
+const LIST_LIMIT = 300;
+const ROW_SCAN_LIMIT = 4000;
+
+export type LinkState = 'none' | 'unverified' | 'verified' | 'broken';
+
+export interface DocumentView {
+  sourceFilename: string;
+  title: string;
+  folderId: string | null;
+  folderSlug: string | null;
+  folderNameKa: string | null;
+  status: KnowledgeDocStatus;
+  visibility: KnowledgeVisibility;
+  resourceType: KnowledgeResourceType;
+  sourceUrl: string | null;
+  sourceDomain: string | null;
+  officialInstallUrl: string | null;
+  toolKey: string | null;
+  verifiedAt: Date | null;
+  freshnessCheckedAt: Date | null;
+  linkState: LinkState;
+  createdBy: KnowledgeCreator;
+  sourceGapId: string | null;
+  rows: number;
+  totalChars: number;
+  preview: string;
+  /** The full text, only for a single-part document within MAX_EDITABLE_CHARS - exactly the documents that can be edited by hand. */
+  content: string | null;
+  editable: boolean;
+  chunks: { total: number; embedded: number };
+  updatedAt: Date;
+}
+
+export interface DocumentFilter {
+  folderId?: string;
+  status?: KnowledgeDocStatus;
+  visibility?: KnowledgeVisibility;
+  resourceType?: KnowledgeResourceType;
+  q?: string;
+}
+
+export interface DocumentPatch {
+  status?: KnowledgeDocStatus;
+  visibility?: KnowledgeVisibility;
+  folderId?: string;
+  title?: string | null;
+  resourceType?: KnowledgeResourceType;
+  toolKey?: string | null;
+  sourceUrl?: string | null;
+  officialInstallUrl?: string | null;
+  content?: string;
+}
+
+export interface NewDocument {
+  sourceFilename: string;
+  chunks: string[];
+  folderId?: string | null;
+  status: KnowledgeDocStatus;
+  visibility: KnowledgeVisibility;
+  resourceType: KnowledgeResourceType;
+  createdBy: KnowledgeCreator;
+  title?: string | null;
+  toolKey?: string | null;
+  sourceUrl?: string | null;
+  officialInstallUrl?: string | null;
+  sourceDomain?: string | null;
+  verifiedAt?: Date | null;
+  freshnessCheckedAt?: Date | null;
+  sourceGapId?: string | null;
+}
+
+export function linkStateOf(doc: { sourceUrl: string | null; officialInstallUrl: string | null; verifiedAt: Date | null; freshnessCheckedAt: Date | null }): LinkState {
+  if (!doc.sourceUrl && !doc.officialInstallUrl) return 'none';
+  if (!doc.verifiedAt) return 'unverified';
+  return doc.freshnessCheckedAt && doc.freshnessCheckedAt > doc.verifiedAt ? 'broken' : 'verified';
+}
+
+// The folder and everything below it (a folder shows the documents of its subfolders too).
+async function folderWithDescendants(folderId: string): Promise<{ ids: string[]; includeUnfiled: boolean }> {
+  const folders = await prisma.knowledgeFolder.findMany({ select: { id: true, parentId: true, slug: true } });
+  const ids = new Set([folderId]);
+  for (let pass = 0; pass < 10; pass++) for (const folder of folders) if (folder.parentId && ids.has(folder.parentId)) ids.add(folder.id);
+  const fallback = folders.find((folder) => folder.slug === DEFAULT_FOLDER_SLUG)?.id;
+  return { ids: [...ids], includeUnfiled: fallback === folderId };
+}
+
+export async function listDocuments(filter: DocumentFilter = {}): Promise<DocumentView[]> {
+  const where: Prisma.CdcKnowledgeDocumentWhereInput = {};
+  if (filter.status) where.status = filter.status;
+  if (filter.visibility) where.visibility = filter.visibility;
+  if (filter.resourceType) where.resourceType = filter.resourceType;
+  if (filter.folderId) {
+    const { ids, includeUnfiled } = await folderWithDescendants(filter.folderId);
+    where.OR = [{ folderId: { in: ids } }, ...(includeUnfiled ? [{ folderId: null }] : [])];
+  }
+  const q = filter.q?.trim().slice(0, 100);
+  if (q) {
+    // The text filter picks DOCUMENTS (file names), then every part of those documents is loaded: matching rows directly would show a
+    // 3-part upload as a 1-part document made of whichever part contains the word (wrong size, preview, and an "editable" flag that 422s).
+    const matching = await prisma.cdcKnowledgeDocument.findMany({
+      where: { ...where, AND: [{ OR: [{ sourceFilename: { contains: q, mode: 'insensitive' } }, { title: { contains: q, mode: 'insensitive' } }, { content: { contains: q, mode: 'insensitive' } }, { sourceDomain: { contains: q, mode: 'insensitive' } }] }] },
+      select: { sourceFilename: true },
+      distinct: ['sourceFilename'],
+      take: LIST_LIMIT,
+    });
+    where.sourceFilename = { in: matching.map((row) => row.sourceFilename) };
+  }
+  const rows = await prisma.cdcKnowledgeDocument.findMany({
+    where,
+    include: { folder: { select: { slug: true, nameKa: true } } },
+    orderBy: [{ updatedAt: 'desc' }, { sourceFilename: 'asc' }, { chunkIndex: 'asc' }],
+    take: ROW_SCAN_LIMIT,
+  });
+  const grouped = new Map<string, typeof rows>();
+  for (const row of rows) grouped.set(row.sourceFilename, [...(grouped.get(row.sourceFilename) ?? []), row]);
+  const files = [...grouped.entries()].slice(0, LIST_LIMIT);
+
+  const ids = files.flatMap(([, list]) => list.map((row) => row.id));
+  const [allChunks, embeddedChunks] = await Promise.all([
+    prisma.cdcKnowledgeChunk.groupBy({ by: ['documentId'], where: { documentId: { in: ids } }, _count: { _all: true } }),
+    prisma.cdcKnowledgeChunk.groupBy({ by: ['documentId'], where: { documentId: { in: ids }, embedding: { isEmpty: false } }, _count: { _all: true } }),
+  ]);
+  const totalOf = new Map(allChunks.map((item) => [item.documentId, item._count._all]));
+  const embeddedOf = new Map(embeddedChunks.map((item) => [item.documentId, item._count._all]));
+
+  return files.map(([sourceFilename, list]) => {
+    const sorted = [...list].sort((a, b) => a.chunkIndex - b.chunkIndex);
+    const head = sorted[0];
+    return {
+      sourceFilename,
+      title: head.title ?? sourceFilename,
+      folderId: head.folderId,
+      folderSlug: head.folder?.slug ?? null,
+      folderNameKa: head.folder?.nameKa ?? null,
+      status: head.status,
+      visibility: head.visibility,
+      resourceType: head.resourceType,
+      sourceUrl: head.sourceUrl,
+      sourceDomain: head.sourceDomain,
+      officialInstallUrl: head.officialInstallUrl,
+      toolKey: head.toolKey,
+      verifiedAt: head.verifiedAt,
+      freshnessCheckedAt: head.freshnessCheckedAt,
+      linkState: linkStateOf(head),
+      createdBy: head.createdBy,
+      sourceGapId: head.sourceGapId,
+      rows: sorted.length,
+      totalChars: sorted.reduce((sum, row) => sum + row.content.length, 0),
+      preview: head.content.slice(0, 400),
+      content: sorted.length === 1 && head.content.length <= MAX_EDITABLE_CHARS ? head.content : null,
+      editable: sorted.length === 1 && head.content.length <= MAX_EDITABLE_CHARS,
+      chunks: { total: sorted.reduce((sum, row) => sum + (totalOf.get(row.id) ?? 0), 0), embedded: sorted.reduce((sum, row) => sum + (embeddedOf.get(row.id) ?? 0), 0) },
+      updatedAt: sorted.reduce((latest, row) => (row.updatedAt > latest ? row.updatedAt : latest), head.updatedAt),
+    };
+  });
+}
+
+/** Writes (or re-syncs, replacing the rows of the same file name) one document. Returns the number of rows. */
+export async function createDocumentRows(doc: NewDocument): Promise<number> {
+  const chunks = doc.chunks.map((chunk) => chunk.trim()).filter(Boolean);
+  if (chunks.length === 0) throw new KnowledgeLibraryError('EMPTY', 'The document has no text.');
+  const folderId = doc.folderId === undefined ? await folderIdBySlug(DEFAULT_FOLDER_SLUG) : doc.folderId;
+  await prisma.$transaction([
+    prisma.cdcKnowledgeDocument.deleteMany({ where: { sourceFilename: doc.sourceFilename } }),
+    prisma.cdcKnowledgeDocument.createMany({
+      data: chunks.map((content, chunkIndex) => ({
+        sourceFilename: doc.sourceFilename,
+        chunkIndex,
+        totalChunks: chunks.length,
+        content,
+        folderId,
+        status: doc.status,
+        visibility: doc.visibility,
+        resourceType: doc.resourceType,
+        createdBy: doc.createdBy,
+        title: doc.title ?? null,
+        toolKey: doc.toolKey ?? null,
+        sourceUrl: doc.sourceUrl ?? null,
+        officialInstallUrl: doc.officialInstallUrl ?? null,
+        sourceDomain: doc.sourceDomain ?? null,
+        verifiedAt: doc.verifiedAt ?? null,
+        freshnessCheckedAt: doc.freshnessCheckedAt ?? null,
+        sourceGapId: doc.sourceGapId ?? null,
+      })),
+    }),
+  ]);
+  clearKnowledgeIndex();
+  return chunks.length;
+}
+
+export async function deleteDocument(sourceFilename: string): Promise<number> {
+  const { count } = await prisma.cdcKnowledgeDocument.deleteMany({ where: { sourceFilename } }); // chunk rows cascade
+  clearKnowledgeIndex();
+  return count;
+}
+
+const clip = (text: string, max: number) => text.replace(/\s+/g, ' ').trim().slice(0, max);
+
+/** Applies an admin's change to one document. Throws KnowledgeLibraryError (404 / 422) with the reason. */
+export async function updateDocument(
+  sourceFilename: string,
+  patch: DocumentPatch,
+  deps: { validateLink?: LinkValidator } = {}
+): Promise<{ sourceFilename: string; status: KnowledgeDocStatus; visibility: KnowledgeVisibility; indexing: { chunks: number; embedding: 'done' | 'pending' | 'unavailable' } | null }> {
+  const validateLink = deps.validateLink ?? ((url: string) => validateOfficialLink(url));
+  const rows = await prisma.cdcKnowledgeDocument.findMany({ where: { sourceFilename }, orderBy: { chunkIndex: 'asc' } });
+  if (rows.length === 0) throw new KnowledgeLibraryError('NOT_FOUND', 'No document with that name.', 404);
+  const head = rows[0];
+  const data: Prisma.CdcKnowledgeDocumentUncheckedUpdateManyInput = {};
+
+  if (patch.folderId !== undefined) {
+    if (!(await prisma.knowledgeFolder.findUnique({ where: { id: patch.folderId }, select: { id: true } }))) throw new KnowledgeLibraryError('FOLDER_NOT_FOUND', 'No such folder.', 404);
+    data.folderId = patch.folderId;
+  }
+  if (patch.title !== undefined) data.title = patch.title ? clip(patch.title, 160) || null : null;
+  if (patch.resourceType !== undefined) data.resourceType = patch.resourceType;
+  if (patch.visibility !== undefined) data.visibility = patch.visibility;
+  if (patch.toolKey !== undefined) {
+    if (patch.toolKey !== null && !(TOOL_KEYS as readonly string[]).includes(patch.toolKey)) throw new KnowledgeLibraryError('UNKNOWN_TOOL', `toolKey must be one of: ${TOOL_KEYS.join(', ')}.`);
+    data.toolKey = patch.toolKey;
+  }
+
+  // A link the admin types is verified live before it is saved.
+  const nextLinks: Record<'sourceUrl' | 'officialInstallUrl', string | null> = { sourceUrl: head.sourceUrl, officialInstallUrl: head.officialInstallUrl };
+  let stamp: Date | null = null;
+  const checkedFields = new Set<string>();
+  for (const field of ['sourceUrl', 'officialInstallUrl'] as const) {
+    const value = patch[field];
+    if (value === undefined) continue;
+    if (value === null || value === '') {
+      data[field] = null;
+      nextLinks[field] = null;
+      continue;
+    }
+    const check = await validateLink(value.trim());
+    if (!check.ok) throw new KnowledgeLibraryError('LINK_REJECTED', `The link was not accepted (${check.reason ?? 'unknown reason'}).`);
+    data[field] = value.trim();
+    nextLinks[field] = value.trim();
+    checkedFields.add(field);
+    stamp = check.checkedAt;
+    if (field === 'sourceUrl') data.sourceDomain = domainOf(value);
+  }
+  if (stamp) {
+    // verifiedAt / freshnessCheckedAt are ONE stamp for BOTH links, so it may only say "verified" when every link left on the document passed:
+    // the link that was not edited is checked now too (otherwise saving one good link would hide that the other one is dead).
+    let allOk = true;
+    for (const field of ['sourceUrl', 'officialInstallUrl'] as const) {
+      const url = nextLinks[field];
+      if (!url || checkedFields.has(field)) continue;
+      if (!(await validateLink(url)).ok) allOk = false;
+    }
+    data.freshnessCheckedAt = stamp;
+    if (allOk) data.verifiedAt = stamp;
+  }
+  // An install link must be an official page of THE tool it is attached to (Aia sends a student there), not of any allow-listed vendor.
+  const nextTool = patch.toolKey !== undefined ? patch.toolKey : head.toolKey;
+  if ((patch.toolKey !== undefined || patch.officialInstallUrl !== undefined) && nextTool && nextLinks.officialInstallUrl && !isOfficialUrlForTool(nextTool, nextLinks.officialInstallUrl)) {
+    throw new KnowledgeLibraryError('INSTALL_URL_MISMATCH', `The install link is not an official page of "${nextTool}".`);
+  }
+
+  let contentChanged = false;
+  if (patch.content !== undefined) {
+    if (rows.length !== 1) throw new KnowledgeLibraryError('NOT_EDITABLE', 'Only a single-part document can be edited here; upload the new version instead.');
+    const content = patch.content.trim();
+    if (!content) throw new KnowledgeLibraryError('EMPTY', 'The text cannot be empty.');
+    if (content.length > MAX_EDITABLE_CHARS) throw new KnowledgeLibraryError('TOO_LONG', `The text is longer than ${MAX_EDITABLE_CHARS} characters.`);
+    contentChanged = content !== head.content;
+  }
+
+  const nextStatus = patch.status ?? head.status;
+  const nextVisibility = patch.visibility ?? head.visibility;
+  if (nextStatus === 'PUBLISHED' && head.createdBy === 'CURATOR_AGENT') {
+    const verifiedAt = (data.verifiedAt as Date | undefined) ?? head.verifiedAt;
+    const checkedAt = (data.freshnessCheckedAt as Date | undefined) ?? head.freshnessCheckedAt;
+    if (!verifiedAt) throw new KnowledgeLibraryError('NOT_VERIFIED', 'The links of this draft were never verified, so it cannot be published.');
+    if (checkedAt && checkedAt > verifiedAt) throw new KnowledgeLibraryError('LINK_BROKEN', 'A link of this document answered with an error at the last check; fix or replace it first.');
+  }
+  if (patch.status !== undefined) data.status = patch.status;
+
+  await prisma.$transaction(async (tx) => {
+    if (Object.keys(data).length > 0) await tx.cdcKnowledgeDocument.updateMany({ where: { sourceFilename }, data });
+    if (contentChanged && patch.content !== undefined) await tx.cdcKnowledgeDocument.update({ where: { id: head.id }, data: { content: patch.content.trim() } });
+  });
+  clearKnowledgeIndex();
+
+  // Public + published documents are searched: re-chunk and embed them after a publish, a text edit or a visibility change.
+  const becamePublic = nextStatus === 'PUBLISHED' && nextVisibility === 'PUBLIC' && (head.status !== 'PUBLISHED' || head.visibility !== 'PUBLIC');
+  const indexing = nextStatus === 'PUBLISHED' && nextVisibility === 'PUBLIC' && (becamePublic || contentChanged) ? await indexDocument(sourceFilename) : null;
+  return { sourceFilename, status: nextStatus, visibility: nextVisibility, indexing };
+}

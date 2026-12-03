@@ -471,7 +471,7 @@ function RequestDetail({
 function HRRequestsPortal() {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
-  const t = dict[getAdminLang()];
+  const t = dict[getAdminLang() as keyof typeof dict] ?? dict.en;
   const [requests, setRequests] = useState<HRSupportRequest[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);

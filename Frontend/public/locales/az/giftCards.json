@@ -1,0 +1,112 @@
+{
+  "seoTitle": "Hədiyyə kartları",
+  "seoDesc": "Bilik hədiyyə edin: CDC hədiyyə kartı bütün kurslarda, canlı təlimlərdə, rəqəmsal məhsullarda və süni intellektli uşaq kitabında keçərlidir. Bir dəqiqəyə alın və ya balansınızı yoxlayın.",
+  "badge": "Hədiyyə kartı",
+  "title": "Öyrətməyə davam edən hədiyyə",
+  "subtitle": "Hər şey üçün bir kart: kurslar, canlı təlimlər, rəqəmsal məhsullar və süni intellektli uşaq kitabı. Seçimi alan şəxs edir.",
+  "perks": {
+    "validity": "1 il etibarlıdır",
+    "balance": "Balans itmir",
+    "allProducts": "Bütün məhsullarda keçərlidir",
+    "printable": "Çap edilə bilən PDF kart"
+  },
+  "tabs": {
+    "label": "Hədiyyə kartı əməliyyatları",
+    "buy": "Hədiyyə kartı al",
+    "redeem": "Kartınız var? Balansı yoxla / istifadə et"
+  },
+  "amount": {
+    "title": "Məbləğ",
+    "custom": "Başqa məbləğ",
+    "range": "{{min}}–{{max}} ₾",
+    "popular": "Populyar",
+    "popularHint": "300 ₾ tam bir kursu əhatə edir"
+  },
+  "design": {
+    "title": "Dizayn",
+    "classic": "Klassik",
+    "birthday": "Ad günü",
+    "celebration": "Bayram",
+    "kids": "Uşaqlar üçün"
+  },
+  "recipient": {
+    "title": "Kimin üçündür?",
+    "recipientName": "Alıcının adı",
+    "senderName": "Adınız (kartda belə yazılacaq)",
+    "message": "Şəxsi mesaj (istəyə bağlı)",
+    "messagePlaceholder": "məs. Ad günün mübarək! Bu kursu çox bəyənəcəyini bilirəm",
+    "suggestion": "Sizin tövsiyəniz",
+    "suggestionNote": "Kart yenə də bütün məhsullarda keçərlidir.",
+    "removeSuggestion": "Sil"
+  },
+  "delivery": {
+    "title": "Necə çatsın?",
+    "toRecipient": "Alıcıya e-poçtla göndər",
+    "toMe": "Mənim e-poçtuma göndər, özüm təhvil verərəm",
+    "toMeHint": "Kodlu hazır kart ödənişdən dərhal sonra poçt qutunuza ({{email}}) gələcək, yönləndirməyə və ya çap etməyə hazır.",
+    "toMeHintNoEmail": "Kodlu hazır kart ödənişdən dərhal sonra öz poçt qutunuza gələcək, yönləndirməyə və ya çap etməyə hazır.",
+    "recipientEmail": "Alıcının e-poçtu",
+    "when": "Nə vaxt göndərək?",
+    "now": "Ödənişdən dərhal sonra",
+    "later": "Müəyyən gündə",
+    "laterHint": "Tbilisi vaxtı ilə saat 9:00-da, məsələn, ad günündə."
+  },
+  "preview": {
+    "recipient": "Alıcı",
+    "sender": "Siz"
+  },
+  "pay": {
+    "total": "Cəmi",
+    "button": "Ödə və kartı al",
+    "redirecting": "Banka yönləndirilir…",
+    "secure": "Bank of Georgia ilə təhlükəsiz ödəniş",
+    "guestHint": "Ödənişdən əvvəl daxil olmağınız və ya qeydiyyatdan keçməyiniz istəniləcək."
+  },
+  "errors": {
+    "amount": "Məbləğ {{min}} ilə {{max}} ₾ arasında olmalıdır (ən çoxu iki onluq rəqəm).",
+    "names": "Alıcının və öz adınızı daxil edin.",
+    "email": "Alıcının e-poçtunu daxil edin.",
+    "date": "Göndərmə günü seçin (bu gün və ya sonra, ən çoxu 1 il irəli).",
+    "generic": "Ödənişi başlatmaq mümkün olmadı. Yenidən cəhd edin."
+  },
+  "how": {
+    "title": "Necə işləyir",
+    "step1Title": "Məbləğ və dizayn seçin",
+    "step1Desc": "Mesaj yazın və necə çatacağını seçin.",
+    "step2Title": "Gözəl kart çatdırılır",
+    "step2Desc": "Unikal GIFT-XXXX-XXXX kodu ilə, alıcının e-poçtuna və ya təhvil vermək üçün sizin e-poçtunuza.",
+    "step3Title": "İstədiyi hər şeyə istifadə edir",
+    "step3Desc": "Kod ödəniş zamanı promo sahəsinə yazılır. Qalan balans növbəti dəfə üçün saxlanılır."
+  },
+  "redeem": {
+    "title": "Balansınızı yoxlayın və kartınızdan istifadə edin",
+    "subtitle": "Nə qədər qaldığını və nə vaxta qədər keçərli olduğunu görmək üçün kodunuzu daxil edin.",
+    "placeholder": "GIFT-XXXX-XXXX",
+    "inputLabel": "Hədiyyə kartı kodu",
+    "check": "Yoxla",
+    "checking": "Yoxlanılır…",
+    "enterCode": "Hədiyyə kartı kodunuzu daxil edin.",
+    "notFound": "Hədiyyə kartı tapılmadı. Kodu yoxlayıb yenidən cəhd edin.",
+    "balance": "Qalan balans",
+    "original": "İlkin məbləğ",
+    "validUntil": "Etibarlılıq müddəti",
+    "inactive": "Bu kart artıq aktiv deyil.",
+    "empty": "Bu kart tam istifadə olunub.",
+    "useNow": "Kursda istifadə et",
+    "useNowHint": "Kurs seçin, sonra ödəniş zamanı bu kodu promo kod sahəsinə yapışdırın.",
+    "howTitle": "Necə istifadə edim?",
+    "howText": "Məhsul seçin və ödəniş zamanı kodu promo kod sahəsinə yazın. Qalan balans növbəti dəfə üçün saxlanılır.",
+    "copy": "Kodu kopyala",
+    "copied": "Kopyalandı",
+    "suggested": "Sizə tövsiyə olunur",
+    "open": "Aç",
+    "shopTitle": "Və ya hədiyyənizi seçin",
+    "courses": "Kurslar",
+    "trainings": "Canlı təlimlər",
+    "store": "Rəqəmsal məhsullar",
+    "book": "Süni intellektli uşaq kitabı",
+    "buyOne": "Siz də kiməsə hədiyyə etmək istəyirsiniz?",
+    "buyLink": "Hədiyyə kartı al",
+    "myCards": "Aldığım hədiyyə kartları"
+  }
+}

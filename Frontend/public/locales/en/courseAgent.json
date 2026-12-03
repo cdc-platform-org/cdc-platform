@@ -1,0 +1,106 @@
+{
+  "status": {
+    "title": "Led by an AI teacher",
+    "body": "This course is led from start to finish by an AI teacher agent. Its knowledge, market context and real examples refresh automatically every {{days}} days, and you can learn in any language of this site.",
+    "version": "Knowledge version {{version}}",
+    "lastUpdated": "Last updated: {{date}}",
+    "nextUpdate": "Next update: {{date}}",
+    "pending": "The first knowledge update is being prepared",
+    "anyLanguage": "Learn in any language",
+    "open": "Open the AI teacher",
+    "enrollToUse": "Enroll to start with the AI teacher"
+  },
+  "page": {
+    "title": "AI teacher",
+    "subtitle": "Lessons, pitch practice and investor Q&A, guided by your AI teacher.",
+    "tabLessons": "Lessons",
+    "tabPitch": "Pitch Studio",
+    "tabQa": "Investor Q&A",
+    "joining": "Preparing your AI teacher...",
+    "openLessons": "Open lessons",
+    "lessonsHint": "The AI teacher explains each lesson, gives exercises, grades your answers and keeps your progress.",
+    "back": "Back to the course",
+    "notEnrolled": "Enroll in this course to use the AI teacher.",
+    "loadError": "Could not load the AI teacher. Please try again."
+  },
+  "language": {
+    "label": "Explanation language",
+    "hint": "The teacher explains in this language. You always practise your pitch in {{target}}.",
+    "practice": "Practice language: {{target}}"
+  },
+  "studio": {
+    "intro": "Describe your startup once, then write each part of your pitch in English. The AI teacher scores it, explains the feedback in your language and shows a stronger version.",
+    "startupName": "Startup name",
+    "oneLiner": "One-line description",
+    "idea": "Idea",
+    "problem": "Problem",
+    "solution": "Solution",
+    "market": "Market",
+    "traction": "Traction so far",
+    "businessModel": "Business model",
+    "ask": "The ask",
+    "saveProfile": "Save startup profile",
+    "saved": "Saved",
+    "needProfile": "Save your startup profile first.",
+    "sectionLabel": "Pitch part",
+    "section": {
+      "HOOK": "Hook",
+      "PROBLEM_SOLUTION": "Problem / Solution",
+      "MARKET": "TAM / SAM / SOM",
+      "TRACTION_MODEL": "Traction & business model",
+      "ASK": "The Ask",
+      "FULL": "Full pitch"
+    },
+    "draftPlaceholder": "Write this part of your pitch in English...",
+    "evaluate": "Get feedback",
+    "evaluating": "The AI teacher is reading your pitch...",
+    "overall": "Overall score",
+    "score": {
+      "hook": "Hook",
+      "clarity": "Clarity",
+      "evidence": "Evidence",
+      "specificity": "Specificity",
+      "language": "Language"
+    },
+    "strengths": "What works",
+    "issues": "What to improve",
+    "improved": "Stronger version",
+    "languageNotes": "Language notes",
+    "history": "Your versions",
+    "version": "Version {{n}}",
+    "error": "Something went wrong. Please try again.",
+    "tooShort": "Write a little more before asking for feedback."
+  },
+  "qa": {
+    "intro": "Practise answering real investor questions in English. After every answer you get a score, feedback in your language and a stronger answer.",
+    "personaLabel": "Choose your investor",
+    "personas": {
+      "FRIENDLY": "Friendly angel",
+      "SKEPTIC": "Sceptical seed investor",
+      "VC_PARTNER": "Time-pressed VC partner"
+    },
+    "personaHints": {
+      "FRIENDLY": "Curious and encouraging",
+      "SKEPTIC": "Challenges your assumptions",
+      "VC_PARTNER": "Short, direct, numbers-focused"
+    },
+    "start": "Start the simulation",
+    "starting": "The investor is preparing the first question...",
+    "question": "Question {{n}} of {{max}}",
+    "yourAnswer": "Your answer (in English)",
+    "send": "Send answer",
+    "thinking": "The investor is thinking...",
+    "feedback": "Feedback",
+    "strengths": "What worked",
+    "weaknesses": "What to improve",
+    "betterAnswer": "Stronger answer",
+    "languageNotes": "Language notes",
+    "score": "Score: {{score}}",
+    "report": "Session report",
+    "phrases": "Phrases to use",
+    "nextSteps": "Next steps",
+    "again": "Start a new simulation",
+    "needProfile": "Save your startup profile in Pitch Studio first.",
+    "error": "Something went wrong. Please try again."
+  }
+}

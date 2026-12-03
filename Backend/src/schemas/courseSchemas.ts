@@ -27,6 +27,15 @@ const coursePricingFields = {
   discountBadgeText: z.string().trim().max(40).optional().nullable().or(z.literal('')),
 };
 
+// How the course is delivered + its Focus Guard setting (Course.deliveryMode / proctoring*). All optional: leaving
+// them out keeps the live-workshop behaviour every existing course has. An AI_AGENT_COURSE always has unlimited
+// seats - routes/courses/shared.ts withDeliveryModeRules() clears maxCapacity for it.
+const courseDeliveryFields = {
+  deliveryMode: z.enum(['LIVE_WORKSHOP', 'AI_AGENT_COURSE']).optional(),
+  proctoringEnabled: z.boolean().optional(),
+  proctoringMaxWarnings: z.number().int().min(1).max(10).optional(),
+};
+
 export const courseCreateSchema = z
   .object({
     title: z.string().min(3).max(200),
@@ -53,6 +62,8 @@ export const courseCreateSchema = z
     introVideoUrl: z.string().trim().max(2000).optional(),
     mentorAvatarUrl: z.string().trim().max(2000).optional(),
     language: z.enum(['GEORGIAN', 'ENGLISH', 'BOTH']).optional(),
+    teachingLanguages: z.array(z.enum(['ka', 'en', 'de', 'es', 'fr', 'uk', 'tr', 'hy', 'az'])).max(9).optional(),
+    learnTools: z.array(z.enum(['auto', 'design', 'code'])).max(3).optional(),
     // Freelancer skills this course teaches (src/data/freelancerSkills.ts
     // values or free text) — auto-verifies each on a student's profile the
     // moment they earn this course's certificate, see routes/courses's
@@ -61,6 +72,7 @@ export const courseCreateSchema = z
     aiToolKeys: aiToolKeysField,
     // Omit/null = unlimited seats — see Course.maxCapacity's schema comment.
     maxCapacity: z.number().int().min(1).optional().nullable(),
+    ...courseDeliveryFields,
     ...coursePricingFields,
   })
   .refine((data) => !data.isOnSale || !!data.discountPercent, {
@@ -84,9 +96,12 @@ export const courseUpdateSchema = z
     introVideoUrl: z.string().trim().max(2000).optional(),
     mentorAvatarUrl: z.string().trim().max(2000).optional(),
     language: z.enum(['GEORGIAN', 'ENGLISH', 'BOTH']).optional(),
+    teachingLanguages: z.array(z.enum(['ka', 'en', 'de', 'es', 'fr', 'uk', 'tr', 'hy', 'az'])).max(9).optional(),
+    learnTools: z.array(z.enum(['auto', 'design', 'code'])).max(3).optional(),
     skillsTaught: z.array(z.string().trim().min(1).max(80)).max(20).optional(),
     aiToolKeys: aiToolKeysField,
     maxCapacity: z.number().int().min(1).optional().nullable(),
+    ...courseDeliveryFields,
     ...coursePricingFields,
     originalPrice: coursePricingFields.originalPrice.optional(),
     isOnSale: coursePricingFields.isOnSale.optional(),

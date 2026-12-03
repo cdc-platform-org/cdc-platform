@@ -55,6 +55,7 @@ const ka: LegalSection[] = [
     paragraphs: [
       'ზოგიერთი გამოცდა და უნარების ტესტი მიმდინარეობს AI ზედამხედველობით. თქვენი თანხმობით ბრაუზერი იყენებს კამერასა და მიკროფონს და ამოწმებს: ჩანს თუ არა სახე, ხომ არ არის კადრში სხვა პირი, ხომ არ ისმის ფონური ხმა, ტოვებთ თუ არა გამოცდის ფანჯარას ან აკოპირებთ ტექსტს. ვიდეო და აუდიო მუშავდება თქვენს მოწყობილობაზე; ჩვენ ვინახავთ მხოლოდ დარღვევის ტიპსა და დროს.',
       'გამოცდის კითხვები შეიძლება შექმნილი იყოს AI-ის დახმარებით. დარღვევების შემთხვევაში გამოცდა შეიძლება გაუქმდეს, ხოლო თაღლითობით მიღებული სერტიფიკატი ან ვერიფიკაცია გაუქმდეს.',
+      'ინდივიდუალური AI-აგენტური კურსების გაკვეთილებსა და გამოცდაზე მოქმედებს აკადემიური კეთილსინდისიერების დაცვა (Focus Guard), რომელიც არ იყენებს კამერას, მიკროფონსა და AI-ს. გაკვეთილისა და ტესტის დროს აკრძალულია: სხვა თაბზე ან ფანჯარაზე გადასვლა პასუხების მოსაძებნად; ეკრანის სურათის (სქრინშოტის) გადაღება; ტექსტის კოპირება და სხვა წყაროდან ჩასმა. ბრაუზერი ამ მოქმედებებს ავტომატურად აფიქსირებს, ჩვენ კი ვინახავთ მხოლოდ დარღვევის ტიპსა და დროს, თქვენს ანგარიშთან დაკავშირებით. დაშვებული გაფრთხილებების რაოდენობის გადაჭარბებისას გაკვეთილი რამდენიმე წუთით ჩერდება, გამოცდა კი მასწავლებლის შესამოწმებლად ინიშნება. გაკვეთილზე ჩანს მსუბუქი წყლის ნიშანი თქვენი ელ-ფოსტით ან ID-ით, რათა სხვა მოწყობილობით გადაღებული მასალა ანგარიშთან იყოს დაკავშირებადი. ამ წესებს ადასტურებთ პირველ გაკვეთილამდე.',
     ],
   },
   {
@@ -229,6 +230,7 @@ const en: LegalSection[] = [
     paragraphs: [
       'Some exams and skill tests are AI-proctored. With your permission, your browser uses your camera and microphone to check whether your face is visible, whether another person is in frame, whether there is background voice, and whether you leave the exam window or copy text. Video and audio are processed on your device; we store only the type and time of each flagged event.',
       'Exam questions may be generated with the help of AI. Violations can void an exam, and a certificate or verification obtained by cheating can be revoked.',
+      'In individual AI-agent courses, the lessons and the exam are protected by an academic-integrity guard (Focus Guard) that uses no camera, no microphone and no AI. During a lesson or test you must not: switch to another tab or window to look up answers; take screenshots; copy text or paste text from another source. Your browser detects these actions automatically, and we store only the type and time of each violation, linked to your account. When the allowed number of warnings is exceeded, the lesson is paused for a few minutes and the exam is marked for review by the teacher. A light watermark with your email or ID is shown over the lesson so that material captured with another device can be traced back to the account. You confirm these rules before the first lesson.',
     ],
   },
   {

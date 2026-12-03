@@ -1,0 +1,40 @@
+{
+  "avatarName": "Aia",
+  "pageTitle": "Aia — canlı video avatar",
+  "pageSubtitle": "Test səhifəsi: Aia mətninizi real vaxtda gürcü və ya ingilis dilində səsləndirir.",
+  "adminOnly": "Bu test səhifəsi yalnız administratorlar üçündür.",
+  "placeholder": "Aia ilk mesajı göndərdikdə görünür.",
+  "modeLabel": "Rejim",
+  "modeVideo": "Canlı video avatar",
+  "modeLight": "Yüngül rejim",
+  "languageLabel": "Dil",
+  "langKa": "Gürcü",
+  "langEn": "İngilis",
+  "textLabel": "Mətn",
+  "textPlaceholder": "Aia-nın deyəcəyi mətni yazın...",
+  "defaultText": "Salam! Mən Aia, sənin süni intellekt müəllimənəm. Bu gün birlikdə yeni bir şey öyrənəcəyik.",
+  "speak": "Danış",
+  "stop": "Dayandır",
+  "errorVideo": "Aia üçün video işə düşmədi. Yüngül rejimə keçildi: yalnız səs, video yoxdur.",
+  "errorSpeech": "Səs yaradıla bilmədi. Zəhmət olmasa yenidən cəhd edin.",
+  "status": {
+    "idle": "Hazırdır",
+    "connecting": "Qoşulur...",
+    "live": "Canlı",
+    "speaking": "Danışır",
+    "sleeping": "Hərəkətsizliyə görə dayandırıldı",
+    "light": "Yüngül rejim",
+    "text": "Yalnız mətn"
+  },
+  "tutorEnable": "Canlı avatarı aç (Aia)",
+  "tutorDisable": "Canlı avatarı bağla",
+  "replay": "Təkrar et",
+  "limit": {
+    "VIDEO_LIMIT": "Bugünkü video dəqiqələri bitdi. Aia yalnız səslə davam edəcək.",
+    "TTS_LIMIT": "Bugünkü səs limitinə çatıldı. Aia mətn rejimində davam edəcək.",
+    "ROUNDS_LIMIT": "Bugünkü məşq raundları bitdi. Sabah qayıdın.",
+    "COST_CAP": "Bugünkü istifadə büdcəsinə çatıldı. Aia mümkün olduqda mətn rejimində davam edəcək.",
+    "VIDEO_BUSY": "Əvvəlki video sessiyası hələ bağlanır. Aia bu dəfə səslə cavab verir; videonu bir dəqiqə sonra yenidən yoxlayın."
+  },
+  "sleepIdle": "Resurslara qənaət üçün video hərəkətsizlik səbəbindən dayandırıldı. Aia-nı oyatmaq üçün mesaj göndərin."
+}

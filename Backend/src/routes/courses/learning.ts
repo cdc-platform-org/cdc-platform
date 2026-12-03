@@ -5,7 +5,7 @@ import { Router, Request, Response } from 'express';
 import { prisma } from '../../lib/prisma';
 import { authenticate, requireNotBannedOrDeleted } from '../../middleware/auth';
 import { lessonProgressUpdateSchema } from '../../schemas/courseSchemas';
-import { requireCourseAccess, lessonWithPlayback } from './shared';
+import { requireCourseAccess, checkCourseAccess, lessonWithPlayback } from './shared';
 
 const router = Router();
 
@@ -65,12 +65,16 @@ router.post('/lessons/:lessonId/progress', authenticate, requireNotBannedOrDelet
   });
   if (!lesson) return res.status(404).json({ message: 'Lesson not found.' });
 
-  const enrollment = await prisma.courseEnrollment.findUnique({
-    where: { userId_courseId: { userId: req.user!.id, courseId: lesson.section.courseId } },
-  });
-  const admin = await prisma.user.findUnique({ where: { id: req.user!.id }, select: { adminRole: true } });
-  if (!enrollment && !admin?.adminRole) {
+  const { allowed } = await checkCourseAccess(req.user!.id, lesson.section.courseId);
+  if (!allowed) {
     return res.status(403).json({ message: 'You are not enrolled in this course.' });
+  }
+
+  // An AI-led course lesson is finished only with the AI teacher (its tasks must reach the course's pass bar - services/courseAgent/progressBridge.ts).
+  // Without this check a buyer could tick every lesson here and get the certificate without any of the work. Un-ticking stays allowed.
+  if (result.data.completed) {
+    const aiLesson = await prisma.mentorLesson.findFirst({ where: { catalogLessonId: lesson.id }, select: { id: true } });
+    if (aiLesson) return res.status(409).json({ message: 'This lesson is completed with the AI teacher: finish its tasks there.', code: 'COMPLETE_WITH_AI_TEACHER' });
   }
 
   const progress = await prisma.lessonProgress.upsert({

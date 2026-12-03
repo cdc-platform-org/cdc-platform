@@ -1,6 +1,8 @@
 import ToolUsageRules from '../../../src/components/tools/ToolUsageRules';
 import DigitalToolAccessGate from '../../../src/components/tools/DigitalToolAccessGate';
 import { useRouter } from 'next/router';
+import { GetServerSideProps } from 'next';
+import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import ToolGuideButton from '../../../src/components/tools/ToolGuideButton';
 import { GraduationCap } from 'lucide-react';
 import ProtectedRoute from '../../../src/components/auth/ProtectedRoute';
@@ -58,3 +60,7 @@ export default function EnglishTutorPage() {
     </>
   );
 }
+
+export const getServerSideProps: GetServerSideProps = async ({ locale }) => ({
+  props: { ...(await serverSideTranslations(locale ?? 'ka', ['common', 'liveAvatar'])) },
+});

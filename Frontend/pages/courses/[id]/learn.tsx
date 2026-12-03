@@ -5,6 +5,11 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { GetServerSideProps } from 'next';
 import { useTranslation } from 'next-i18next';
+import TrialBanner from '../../../src/components/learning/TrialBanner';
+import LearningPassOffer from '../../../src/components/learning/LearningPassOffer';
+import LessonProgressHeader from '../../../src/components/courses/lessonFlow/LessonProgressHeader';
+import LessonNextStep from '../../../src/components/courses/lessonFlow/LessonNextStep';
+import { computeLessonFlow } from '../../../src/components/courses/lessonFlow/lessonFlowMath';
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import { ShieldAlert, Loader2 } from 'lucide-react';
 import type { TFunction } from 'next-i18next';
@@ -17,6 +22,9 @@ import CourseDiscussionPanel from '../../../src/components/shared/CourseDiscussi
 import MarkdownContent from '../../../src/components/shared/MarkdownContent';
 import VIPAudioNarrator from '../../../src/components/ui/VIPAudioNarrator';
 import { useAuth } from '../../../src/context/AuthContext';
+import { useAgentStatus } from '../../../src/components/courseAgent/AgentStatusBanner';
+import AgentLauncher from '../../../src/components/courseAgent/AgentLauncher';
+import { resolveLearnTools } from '../../../src/utils/courseLearnTools';
 import { useEscapeToClose } from '../../../src/hooks/useEscapeToClose';
 import { LmsSection, LmsLesson, CourseProgressSummary, Course, ExamStatus, AssignmentSubmission } from '../../../src/types/lms';
 import api from '../../../src/services/apiClient';
@@ -181,6 +189,7 @@ function LearnContent() {
   const { t } = useTranslation('courses');
   const courseId = typeof router.query.id === 'string' ? router.query.id : null;
   const { user } = useAuth();
+  const agentStatus = useAgentStatus(courseId);
 
   const [course, setCourse] = useState<Course | null>(null);
   const [sections, setSections] = useState<LmsSection[]>([]);
@@ -208,6 +217,8 @@ function LearnContent() {
 
   const allLessons = useMemo(() => sections.flatMap((s) => s.lessons), [sections]);
   const activeLesson: LmsLesson | undefined = allLessons.find((l) => l.id === activeLessonId);
+  const lessonFlow = useMemo(() => computeLessonFlow(allLessons, activeLessonId), [allLessons, activeLessonId]);
+  const [completing, setCompleting] = useState(false);
 
   // Conspectus is only ever generated in ka/en/ru (see subtitleService.ts —
   // matches the video's own caption languages, not the site's 6-locale
@@ -223,10 +234,11 @@ function LearnContent() {
     setError(null);
     try {
       const [courseData, curriculumData, progressData, examStatusData] = await Promise.all([
-        getCourse(courseId),
+        getCourse(courseId, true),
         getCurriculum(courseId),
         getProgressSummary(courseId),
-        getExamStatus(courseId),
+        // The exam belongs to a purchase or the monthly pass: for the free trial / the 7-day pass the server answers 403 here, which must not block the lessons.
+        getExamStatus(courseId).catch(() => null),
       ]);
       setCourse(courseData);
       setSections(curriculumData);
@@ -290,8 +302,8 @@ function LearnContent() {
     });
   };
 
-  const toggleLessonComplete = async (lesson: LmsLesson, e: React.MouseEvent) => {
-    e.stopPropagation();
+  const toggleLessonComplete = async (lesson: LmsLesson, e?: React.MouseEvent): Promise<boolean> => {
+    e?.stopPropagation();
     const nextCompleted = !lesson.completed;
     setSections((prev) =>
       prev.map((s) => ({ ...s, lessons: s.lessons.map((l) => (l.id === lesson.id ? { ...l, completed: nextCompleted } : l)) }))
@@ -302,10 +314,30 @@ function LearnContent() {
         setProgress(await getProgressSummary(courseId));
         setReadinessData((await api.get(`/readiness/${courseId}`)).data);
       }
+      return true;
     } catch {
       setSections((prev) =>
         prev.map((s) => ({ ...s, lessons: s.lessons.map((l) => (l.id === lesson.id ? { ...l, completed: !nextCompleted } : l)) }))
       );
+      return false;
+    }
+  };
+
+  // Lesson flow: finish the lesson (saved on the server first), then move on - the learner never has to hunt for the next item in the sidebar.
+  const goToNextLesson = () => {
+    if (!lessonFlow.next) return;
+    setActiveLessonId(lessonFlow.next.id);
+    setActiveTab('overview');
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+  const completeAndContinue = async () => {
+    if (!activeLesson || completing) return;
+    setCompleting(true);
+    try {
+      const saved = activeLesson.completed || (await toggleLessonComplete(activeLesson));
+      if (saved) goToNextLesson();
+    } finally {
+      setCompleting(false);
     }
   };
 
@@ -369,12 +401,20 @@ function LearnContent() {
   return (
       <div className="-mx-4 sm:-mx-6 px-4 sm:px-6 min-h-screen flex flex-col items-center justify-center gap-4 bg-slate-950 text-slate-300 text-sm">
         <SiteHeader />
+        <div className="w-full max-w-xl px-4">
+          <TrialBanner courseId={courseId} withOffer={false} />
+        </div>
         <p>{error ?? t('notEnrolled')}</p>
+        <div className="w-full max-w-xl px-4 text-left text-cdc-ink">
+          <LearningPassOffer courseId={courseId} stacked />
+        </div>
         <BackButton fallbackHref="/courses" className="text-slate-400 hover:text-slate-100" />
       </div>
     );
   }
 
+  // Only the studios that fit this course (see utils/courseLearnTools.ts).
+  const learnTools = resolveLearnTools(course);
 
   return (
     <div className="learning-surface -mx-4 sm:-mx-6 px-4 sm:px-6 min-h-screen bg-cdc-bg text-cdc-ink">
@@ -389,12 +429,24 @@ function LearnContent() {
           <div className="mb-4">
             <BackButton fallbackHref={`/courses/${courseId}`} className="text-cdc-muted hover:text-cdc-ink" />
           </div>
+          <TrialBanner courseId={courseId} />
+          <LessonProgressHeader flow={lessonFlow} />
           <CourseVideoPlayer embedUrl={activeLesson?.embedUrl ?? null} title={activeLesson?.title ?? course.title} />
 
           <h1 className="blog-heading-safe text-xl font-bold mt-6">{activeLesson?.title ?? course.title}</h1>
+          {activeLesson && (
+            <LessonNextStep
+              flow={lessonFlow}
+              lessonTitle={activeLesson.title}
+              lessonCompleted={activeLesson.completed}
+              busy={completing}
+              onCompleteAndContinue={completeAndContinue}
+              onNext={goToNextLesson}
+            />
+          )}
 
           <div className="flex gap-2 overflow-x-auto mt-6 border-b border-cdc-border">
-            {(['overview', 'studio', 'code', 'conspectus', 'resources', 'assignment', 'discussion'] as const).map((tab) => (
+            {(['overview', 'studio', 'code', 'conspectus', 'resources', 'assignment', 'discussion'] as const).filter((tab) => tab === 'studio' ? learnTools.includes('design') : tab === 'code' ? learnTools.includes('code') : true).map((tab) => (
               <button
                 key={tab}
                 type="button"
@@ -502,7 +554,7 @@ function LearnContent() {
               <ul className="space-y-1 text-slate-300">
                 {missingAssignmentLessons.map((ml) => (
                   <li key={ml.id}>
-                    <button type="button" onClick={() => { setActiveLessonId(ml.id); setActiveTab('studio'); }} className="text-left text-cyan-300 hover:underline bg-transparent border-none cursor-pointer p-0">
+                    <button type="button" onClick={() => { setActiveLessonId(ml.id); setActiveTab(learnTools.includes('design') ? 'studio' : 'overview'); }} className="text-left text-cyan-300 hover:underline bg-transparent border-none cursor-pointer p-0">
                       → {ml.title}
                     </button>
                   </li>
@@ -728,12 +780,14 @@ function LearnContent() {
         </div>
       )}
 
-      {courseId && activeLesson && (
+      {/* AI-led courses show the AI teacher launcher at all times; the generic lesson tutor serves other courses. */}
+      {courseId && agentStatus && <AgentLauncher courseId={courseId} />}
+      {courseId && !agentStatus && (activeLesson ?? allLessons[0]) && (
         <CourseTutorPanel
           courseId={courseId}
-          lessonId={activeLesson.id}
+          lessonId={(activeLesson ?? allLessons[0]).id}
           courseTitle={course.title}
-          lessonTitle={activeLesson.title}
+          lessonTitle={(activeLesson ?? allLessons[0]).title}
           lang={lang}
         />
       )}
@@ -753,5 +807,5 @@ export default function LearnPage() {
 }
 
 export const getServerSideProps: GetServerSideProps = async ({ locale }) => ({
-  props: { ...(await serverSideTranslations(locale ?? 'ka', ['courses'])) },
+  props: { ...(await serverSideTranslations(locale ?? 'ka', ['courses', 'courseAgent', 'learningPass'])) },
 });

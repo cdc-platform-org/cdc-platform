@@ -11,6 +11,7 @@ import { prisma } from '../../lib/prisma';
 import { hasDigitalToolAccess } from '../marketplace/digitalToolAccessService';
 import { isoDate } from './calendar';
 import { CourseMentorError } from './types';
+import { assertLinkedCourseAccess } from '../courseAgent/progressBridge';
 
 export async function assertCourseServing(courseId: string) {
   const course = await prisma.mentorCourse.findUnique({
@@ -71,6 +72,7 @@ export async function listMyCourses(studentId: string) {
 export async function getMyCourse(studentId: string, courseId: string) {
   const enrollment = await assertEnrolled(studentId, courseId);
   await assertCourseServing(courseId);
+  await assertLinkedCourseAccess(studentId, courseId); // AI-led course: an expired trial / pass no longer opens the lesson list
   const course = await prisma.mentorCourse.findUniqueOrThrow({
     where: { id: courseId },
     select: {
@@ -83,6 +85,8 @@ export async function getMyCourse(studentId: string, courseId: string) {
     where: { enrollmentId: enrollment.id },
     select: { lessonId: true, status: true, score: true },
   });
+  // Set only for AI-led courses (services/courseAgent): the language students practise in.
+  const agentConfig = await prisma.courseAgentConfig.findFirst({ where: { mentorCourseId: courseId }, select: { targetLanguage: true } });
   const byLesson = new Map(sessions.map((s) => [s.lessonId, s]));
   const today = isoDate(new Date());
   const lessons = course.lessons.map((l) => {
@@ -98,6 +102,7 @@ export async function getMyCourse(studentId: string, courseId: string) {
     id: course.id,
     title: course.title,
     minutesPerLesson: course.minutesPerLesson,
+    aiLed: agentConfig ? { targetLanguage: agentConfig.targetLanguage } : null,
     modules: course.modules,
     lessons,
     currentLessonId: current?.id ?? null,

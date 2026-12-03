@@ -3,6 +3,7 @@ import Head from 'next/head';
 import AdminGuard from '../../src/components/admin/AdminGuard';
 import AdminLayout from '../../src/components/admin/AdminLayout';
 import { getAnalyticsOverview, AnalyticsOverview } from '../../src/services/adminAnalyticsService';
+import TrafficPanel from '../../src/components/admin/analytics/TrafficPanel';
 
 import { at, atf } from '../../src/i18n/admin';
 function formatGel(minorUnits: number): string {
@@ -41,6 +42,7 @@ function MonthlySalesChart({ data }: { data: AnalyticsOverview['monthlySales'] }
 function AdminAnalyticsDashboard() {
   const [data, setData] = useState<AnalyticsOverview | null>(null);
   const [loading, setLoading] = useState(true);
+  const [tab, setTab] = useState<'sales' | 'traffic'>('sales');
 
   useEffect(() => {
     getAnalyticsOverview()
@@ -59,7 +61,18 @@ function AdminAnalyticsDashboard() {
           <p className="text-sm text-gray-500 dark:text-slate-400 mt-1">{at("Course revenue and enrollment overview.")}</p>
         </div>
 
-        {loading || !data ? (
+        <div className="flex gap-2 mb-6">
+          {(['sales', 'traffic'] as const).map((k) => (
+            <button key={k} type="button" onClick={() => setTab(k)}
+              className={`px-4 py-1.5 rounded-full text-sm font-semibold border ${tab === k ? 'bg-gray-900 text-white border-gray-900 dark:bg-white dark:text-gray-900' : 'border-gray-300 dark:border-slate-700 text-gray-700 dark:text-slate-300'}`}>
+              {k === 'sales' ? at('Sales') : at('Traffic')}
+            </button>
+          ))}
+        </div>
+
+        {tab === 'traffic' ? (
+          <TrafficPanel />
+        ) : loading || !data ? (
           <p className="text-sm text-gray-400 dark:text-slate-500">{at("Loading…")}</p>
         ) : (
           <div className="space-y-8">

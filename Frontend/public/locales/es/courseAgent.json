@@ -1,0 +1,106 @@
+{
+  "status": {
+    "title": "Dirigido por un profesor de IA",
+    "body": "Este curso está dirigido de principio a fin por un agente profesor de IA. Su conocimiento, el contexto de mercado y los ejemplos reales se actualizan automáticamente cada {{days}} días, y puedes aprender en cualquier idioma de este sitio.",
+    "version": "Versión de conocimiento {{version}}",
+    "lastUpdated": "Última actualización: {{date}}",
+    "nextUpdate": "Próxima actualización: {{date}}",
+    "pending": "Se está preparando la primera actualización de conocimiento",
+    "anyLanguage": "Aprende en cualquier idioma",
+    "open": "Abrir el profesor de IA",
+    "enrollToUse": "Inscríbete para empezar con el profesor de IA"
+  },
+  "page": {
+    "title": "Profesor de IA",
+    "subtitle": "Lecciones, práctica de pitch y preguntas de inversores, guiadas por tu profesor de IA.",
+    "tabLessons": "Lecciones",
+    "tabPitch": "Pitch Studio",
+    "tabQa": "Preguntas del inversor",
+    "joining": "Preparando a tu profesor de IA...",
+    "openLessons": "Abrir lecciones",
+    "lessonsHint": "El profesor de IA explica cada lección, propone ejercicios, califica tus respuestas y guarda tu progreso.",
+    "back": "Volver al curso",
+    "notEnrolled": "Inscríbete en este curso para usar el profesor de IA.",
+    "loadError": "No se pudo cargar el profesor de IA. Inténtalo de nuevo."
+  },
+  "language": {
+    "label": "Idioma de las explicaciones",
+    "hint": "El profesor explica en este idioma. Tu pitch lo practicas siempre en {{target}}.",
+    "practice": "Idioma de práctica: {{target}}"
+  },
+  "studio": {
+    "intro": "Describe tu startup una vez y escribe cada parte de tu pitch en inglés. El profesor de IA lo puntúa, te explica los comentarios en tu idioma y te muestra una versión más sólida.",
+    "startupName": "Nombre de la startup",
+    "oneLiner": "Descripción en una frase",
+    "idea": "Idea",
+    "problem": "Problema",
+    "solution": "Solución",
+    "market": "Mercado",
+    "traction": "Tracción actual",
+    "businessModel": "Modelo de negocio",
+    "ask": "La petición (Ask)",
+    "saveProfile": "Guardar perfil de la startup",
+    "saved": "Guardado",
+    "needProfile": "Guarda primero el perfil de tu startup.",
+    "sectionLabel": "Parte del pitch",
+    "section": {
+      "HOOK": "Hook",
+      "PROBLEM_SOLUTION": "Problema / Solución",
+      "MARKET": "TAM / SAM / SOM",
+      "TRACTION_MODEL": "Tracción y modelo de negocio",
+      "ASK": "The Ask",
+      "FULL": "Pitch completo"
+    },
+    "draftPlaceholder": "Escribe esta parte de tu pitch en inglés...",
+    "evaluate": "Recibir comentarios",
+    "evaluating": "El profesor de IA está leyendo tu pitch...",
+    "overall": "Puntuación global",
+    "score": {
+      "hook": "Hook",
+      "clarity": "Claridad",
+      "evidence": "Evidencia",
+      "specificity": "Concreción",
+      "language": "Idioma"
+    },
+    "strengths": "Lo que funciona",
+    "issues": "Qué mejorar",
+    "improved": "Versión más sólida",
+    "languageNotes": "Notas de idioma",
+    "history": "Tus versiones",
+    "version": "Versión {{n}}",
+    "error": "Algo salió mal. Inténtalo de nuevo.",
+    "tooShort": "Escribe un poco más antes de pedir comentarios."
+  },
+  "qa": {
+    "intro": "Practica cómo responder a preguntas reales de inversores en inglés. Tras cada respuesta recibes una puntuación, comentarios en tu idioma y una respuesta más sólida.",
+    "personaLabel": "Elige a tu inversor",
+    "personas": {
+      "FRIENDLY": "Inversor ángel amable",
+      "SKEPTIC": "Inversor semilla escéptico",
+      "VC_PARTNER": "Socio de VC con poco tiempo"
+    },
+    "personaHints": {
+      "FRIENDLY": "Curioso y alentador",
+      "SKEPTIC": "Cuestiona tus supuestos",
+      "VC_PARTNER": "Breve, directo, centrado en números"
+    },
+    "start": "Iniciar la simulación",
+    "starting": "El inversor está preparando la primera pregunta...",
+    "question": "Pregunta {{n}} de {{max}}",
+    "yourAnswer": "Tu respuesta (en inglés)",
+    "send": "Enviar respuesta",
+    "thinking": "El inversor está pensando...",
+    "feedback": "Comentarios",
+    "strengths": "Lo que funcionó",
+    "weaknesses": "Qué mejorar",
+    "betterAnswer": "Respuesta más sólida",
+    "languageNotes": "Notas de idioma",
+    "score": "Puntuación: {{score}}",
+    "report": "Informe de la sesión",
+    "phrases": "Frases para usar",
+    "nextSteps": "Próximos pasos",
+    "again": "Iniciar una nueva simulación",
+    "needProfile": "Guarda primero el perfil de tu startup en Pitch Studio.",
+    "error": "Algo salió mal. Inténtalo de nuevo."
+  }
+}

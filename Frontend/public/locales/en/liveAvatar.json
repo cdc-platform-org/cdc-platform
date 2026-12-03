@@ -1,0 +1,40 @@
+{
+  "avatarName": "Aia",
+  "pageTitle": "Aia — live video avatar",
+  "pageSubtitle": "Test page: Aia speaks your text in Georgian or English in real time.",
+  "adminOnly": "This test page is only available to administrators.",
+  "placeholder": "Aia appears when you send the first message.",
+  "modeLabel": "Mode",
+  "modeVideo": "Live video avatar",
+  "modeLight": "Light mode",
+  "languageLabel": "Language",
+  "langKa": "Georgian",
+  "langEn": "English",
+  "textLabel": "Text",
+  "textPlaceholder": "Type the text Aia should say...",
+  "defaultText": "Hello! I am Aia, your AI teacher. Today we are going to learn something new together.",
+  "speak": "Speak",
+  "stop": "Stop",
+  "errorVideo": "Aia's video could not start. Switched to light mode: voice only, no video.",
+  "errorSpeech": "Could not generate the voice. Please try again.",
+  "status": {
+    "idle": "Ready",
+    "connecting": "Connecting...",
+    "live": "Live",
+    "speaking": "Speaking",
+    "sleeping": "Paused after inactivity",
+    "light": "Light mode",
+    "text": "Text only"
+  },
+  "tutorEnable": "Turn on live avatar (Aia)",
+  "tutorDisable": "Turn off live avatar",
+  "replay": "Replay",
+  "limit": {
+    "VIDEO_LIMIT": "Today's live-video minutes are used up. Aia continues with voice only.",
+    "TTS_LIMIT": "Today's voice limit is reached. Aia continues in text mode.",
+    "ROUNDS_LIMIT": "Today's practice rounds are used up. Come back tomorrow.",
+    "COST_CAP": "Today's usage budget is reached. Aia continues in text mode where possible.",
+    "VIDEO_BUSY": "The previous video session is still closing. Aia answers with voice this time; try video again in a minute."
+  },
+  "sleepIdle": "The video paused after a period of inactivity to save resources. Send a message to wake Aia up."
+}

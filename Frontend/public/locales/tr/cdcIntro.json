@@ -1,0 +1,51 @@
+{
+  "eyebrow": "CDC Hakkında",
+  "whatTitle": "CDC nedir?",
+  "whatText": "CDC, aynı yerde öğrenebileceğiniz, pratik yapabileceğiniz ve çalışmaya başlayabileceğiniz tek bir öğrenme ekosistemidir: çevrimiçi kurslar, canlı eğitimler, mentorluk, sınavlar, yapay zeka araçları, topluluk forumu ve serbest çalışma işleri, dokuz dilde.",
+  "whatTextShort": "Tek bir öğrenme ekosistemi: kurslar, canlı eğitimler, mentorluk, sınavlar, yapay zeka araçları, forum ve işler, dokuz dilde.",
+  "itemsLabel": "CDC neler sunar",
+  "items": {
+    "courses": { "title": "Kurslar", "text": "Uygulamalı görevler ve sertifikalarla çevrimiçi kurslar." },
+    "live": { "title": "Canlı eğitimler", "text": "Eğitmenlerle gerçek zamanlı oturumlar: soru sorar, görevler üzerinde birlikte çalışırsınız." },
+    "mentor": { "title": "Mentorluk", "text": "İlerlemenizi takip eden ve öğrenme materyalinizde size yardımcı olan bir mentordan kişisel destek." },
+    "exams": { "title": "Sınavlar", "text": "Bütünlük denetimli sınavlar. Sertifika yalnızca geçilen bir sınavdan sonra verilir." },
+    "tools": { "title": "Yapay zeka araçları", "text": "Öğrenme ve iş için yapay zeka araçları kataloğu; yapay zekalı dil öğretmenimiz Aia da bunların arasında." },
+    "forum": { "title": "Forum ve topluluk", "text": "Soru sorun, başkalarını yanıtlayın ve diğer öğrenenlerle deneyim paylaşın." },
+    "gigs": { "title": "İşler", "text": "Öğrendiklerinizi gerçek işlerde kullanabileceğiniz serbest çalışma işleri ve açık pozisyonlar." }
+  },
+  "whyTitle": "Neden bizimle öğrenmelisiniz?",
+  "whyIntro": "CDC’de öğrenmeyi öne çıkaran dört şey.",
+  "advantages": {
+    "aiTeacher": {
+      "title": "Hiç yorulmayan bir yapay zeka öğretmeni",
+      "short": "Yapay zekanın yönettiği kurslar: yapay zeka öğretmeni, bilgi her 7 günde bir yenilenir, dokuz dilin herhangi birinde.",
+      "text": "Yapay zekanın yönettiği kursları, anlatan, size sorular soran ve çalışmalarınızı kontrol eden bir yapay zeka öğretmeni yürütür. Bilgisi her 7 günde bir yenilenir ve her kurs sitenin dokuz dilinden herhangi birinde öğrenilebilir."
+    },
+    "aia": {
+      "title": "Aia: dört dil becerisinin hepsi",
+      "short": "Konuşma, dinleme, okuma ve yazma; kendi dilinizde açıklamalarla.",
+      "text": "Yapay zekalı dil öğretmenimiz Aia, dört becerinin hepsini (konuşma, dinleme, okuma ve yazma) İngilizce, Almanca, Çince, Türkçe ve Fransızca için çalıştırır; bir şey anlaşılmadığında kendi dilinizde açıklar."
+    },
+    "proof": {
+      "title": "Kanıtlayabileceğiniz bilgi",
+      "short": "Canlı eğitimler, adil sınavlar ve yalnızca geçilen sınava sertifika.",
+      "text": "Canlı eğitimlerde gerçek insanlarla pratik yaparsınız. Sınavlar bütünlük denetimiyle yapılır ve CDC sertifikası yalnızca kursu bitirip final sınavını geçtiğinizde verilir."
+    },
+    "work": {
+      "title": "Öğrenmeden gerçek işe",
+      "short": "Kurslar, yapay zeka araçları, topluluk ve işler tek hesapta.",
+      "text": "Kurslar, yapay zeka araçları, topluluk forumu ve serbest çalışma işleri tek bir hesapta bulunur; böylece platform değiştirmeden öğrenmeden ilk gerçek projelerinize geçebilirsiniz."
+    }
+  },
+  "learnMore": "CDC hakkında daha fazlası",
+  "ctaCourses": "Kurslara göz atın",
+  "ctaTools": "Yapay zeka araçlarını görün",
+  "video": {
+    "title": "CDC tanıtım videosu",
+    "play": "Tanıtımı izleyin",
+    "placeholderTitle": "Video tanıtım çok yakında",
+    "placeholderText": "CDC hakkında kısa bir video hazırlıyoruz. O zamana kadar bu sayfadaki özet size temel bilgileri verir.",
+    "error": "Video yüklenemedi. Lütfen daha sonra tekrar deneyin.",
+    "retry": "Tekrar deneyin"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "title": "Öyrənmə keçidləri",
+  "subtitle": "Sənə uyğun olanı seç: bir kursda 7 gün və ya bütün kurslarda 30 gün.",
+  "metaDescription": "Öyrənmə keçidləri: bir kursda 7 gün və ya bütün kurslarda 30 gün, süni intellekt mentoru ilə.",
+  "price": "{{price}} GEL",
+  "perDays": "/ {{days}} gün",
+  "payg": {
+    "title": "7 günlük keçid",
+    "desc": "Seçdiyin bir kursa və süni intellekt mentoruna 7 gün tam giriş. Sertifikasiya daxil deyil.",
+    "cta": "7 günlük keçidi al — {{price}} GEL"
+  },
+  "monthly": {
+    "title": "Aylıq keçid",
+    "desc": "Platformadakı bütün kurslara, süni intellekt mentoruna və sertifikasiyaya 30 gün giriş.",
+    "cta": "Aylıq keçidi al — {{price}} GEL"
+  },
+  "chooseCourse": "Kurs",
+  "pickCourse": "Kurs seç",
+  "chooseCourseFirst": "Əvvəlcə 7 günlük keçidin hansı kurs üçün olduğunu seç.",
+  "manualNote": "Birdəfəlik ödəniş, avtomatik yenilənmə yoxdur. Yeni keçid davam edən keçiddən sonra başlayır.",
+  "errorLoad": "Qiymətlər yüklənmədi. Zəhmət olmasa yenidən cəhd et.",
+  "errorPay": "Ödəniş səhifəsi açılmadı. Zəhmət olmasa yenidən cəhd et."
+}

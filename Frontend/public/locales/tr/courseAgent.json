@@ -1,0 +1,106 @@
+{
+  "status": {
+    "title": "Yapay zekâ öğretmeni yönetiyor",
+    "body": "Bu kursu baştan sona bir yapay zekâ öğretmen ajanı yönetir. Bilgisi, pazar bağlamı ve gerçek örnekleri her {{days}} günde bir otomatik olarak güncellenir ve bu sitedeki her dilde öğrenebilirsiniz.",
+    "version": "Bilgi sürümü {{version}}",
+    "lastUpdated": "Son güncelleme: {{date}}",
+    "nextUpdate": "Sonraki güncelleme: {{date}}",
+    "pending": "İlk bilgi güncellemesi hazırlanıyor",
+    "anyLanguage": "Her dilde öğrenin",
+    "open": "Yapay zekâ öğretmenini aç",
+    "enrollToUse": "Yapay zekâ öğretmeniyle başlamak için kayıt olun"
+  },
+  "page": {
+    "title": "Yapay zekâ öğretmeni",
+    "subtitle": "Dersler, pitch pratiği ve yatırımcı soruları, yapay zekâ öğretmeninizle.",
+    "tabLessons": "Dersler",
+    "tabPitch": "Pitch Studio",
+    "tabQa": "Yatırımcı Soru-Cevap",
+    "joining": "Yapay zekâ öğretmeniniz hazırlanıyor...",
+    "openLessons": "Dersleri aç",
+    "lessonsHint": "Yapay zekâ öğretmeni her dersi anlatır, alıştırmalar verir, cevaplarınızı değerlendirir ve ilerlemenizi kaydeder.",
+    "back": "Kursa dön",
+    "notEnrolled": "Yapay zekâ öğretmenini kullanmak için bu kursa kayıt olun.",
+    "loadError": "Yapay zekâ öğretmeni yüklenemedi. Lütfen tekrar deneyin."
+  },
+  "language": {
+    "label": "Açıklama dili",
+    "hint": "Öğretmen bu dilde anlatır. Pitch'inizi her zaman {{target}} dilinde çalışırsınız.",
+    "practice": "Pratik dili: {{target}}"
+  },
+  "studio": {
+    "intro": "Girişiminizi bir kez anlatın, ardından pitch'inizin her bölümünü İngilizce yazın. Yapay zekâ öğretmeni puanlar, geri bildirimi sizin dilinizde açıklar ve daha güçlü bir sürüm gösterir.",
+    "startupName": "Girişim adı",
+    "oneLiner": "Tek cümlelik açıklama",
+    "idea": "Fikir",
+    "problem": "Problem",
+    "solution": "Çözüm",
+    "market": "Pazar",
+    "traction": "Şimdiye kadarki ilerleme (traction)",
+    "businessModel": "İş modeli",
+    "ask": "Talep (Ask)",
+    "saveProfile": "Girişim profilini kaydet",
+    "saved": "Kaydedildi",
+    "needProfile": "Önce girişim profilinizi kaydedin.",
+    "sectionLabel": "Pitch bölümü",
+    "section": {
+      "HOOK": "Hook",
+      "PROBLEM_SOLUTION": "Problem / Çözüm",
+      "MARKET": "TAM / SAM / SOM",
+      "TRACTION_MODEL": "Traction ve iş modeli",
+      "ASK": "The Ask",
+      "FULL": "Tam pitch"
+    },
+    "draftPlaceholder": "Pitch'inizin bu bölümünü İngilizce yazın...",
+    "evaluate": "Geri bildirim al",
+    "evaluating": "Yapay zekâ öğretmeni pitch'inizi okuyor...",
+    "overall": "Genel puan",
+    "score": {
+      "hook": "Hook",
+      "clarity": "Açıklık",
+      "evidence": "Kanıt",
+      "specificity": "Somutluk",
+      "language": "Dil"
+    },
+    "strengths": "İyi giden yanlar",
+    "issues": "Geliştirilecek yanlar",
+    "improved": "Daha güçlü sürüm",
+    "languageNotes": "Dil notları",
+    "history": "Sürümleriniz",
+    "version": "Sürüm {{n}}",
+    "error": "Bir şeyler ters gitti. Lütfen tekrar deneyin.",
+    "tooShort": "Geri bildirim istemeden önce biraz daha yazın."
+  },
+  "qa": {
+    "intro": "Gerçek yatırımcı sorularını İngilizce yanıtlamayı çalışın. Her cevaptan sonra puan, kendi dilinizde geri bildirim ve daha güçlü bir cevap alırsınız.",
+    "personaLabel": "Yatırımcınızı seçin",
+    "personas": {
+      "FRIENDLY": "Dost canlısı melek yatırımcı",
+      "SKEPTIC": "Şüpheci tohum yatırımcısı",
+      "VC_PARTNER": "Vakti kısıtlı VC ortağı"
+    },
+    "personaHints": {
+      "FRIENDLY": "Meraklı ve cesaretlendirici",
+      "SKEPTIC": "Varsayımlarınızı sorgular",
+      "VC_PARTNER": "Kısa, doğrudan, rakam odaklı"
+    },
+    "start": "Simülasyonu başlat",
+    "starting": "Yatırımcı ilk soruyu hazırlıyor...",
+    "question": "Soru {{n}} / {{max}}",
+    "yourAnswer": "Cevabınız (İngilizce)",
+    "send": "Cevabı gönder",
+    "thinking": "Yatırımcı düşünüyor...",
+    "feedback": "Geri bildirim",
+    "strengths": "İşe yarayanlar",
+    "weaknesses": "Geliştirilecek yanlar",
+    "betterAnswer": "Daha güçlü cevap",
+    "languageNotes": "Dil notları",
+    "score": "Puan: {{score}}",
+    "report": "Oturum raporu",
+    "phrases": "Kullanılacak ifadeler",
+    "nextSteps": "Sonraki adımlar",
+    "again": "Yeni simülasyon başlat",
+    "needProfile": "Önce Pitch Studio'da girişim profilinizi kaydedin.",
+    "error": "Bir şeyler ters gitti. Lütfen tekrar deneyin."
+  }
+}

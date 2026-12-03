@@ -20,6 +20,8 @@ import { Prisma, PromoCode } from '@prisma/client';
 import { authenticate, requireApproved } from '../middleware/auth';
 import { rateLimit } from '../middleware/rateLimit';
 import { checkoutMentorshipSchema } from '../schemas/paymentSchemas';
+import { checkoutGiftCardSchema } from '../schemas/giftCardSchemas';
+import { cancelGiftCardPurchase, claimGiftCardPurchase, createPendingGiftCard, deliverDueGiftCard, giftCardAmountTetri } from '../services/payments/giftCardService';
 import {
   createStripeCheckoutSession,
   getStripeCheckoutSession,
@@ -71,7 +73,7 @@ const checkoutRateLimit = rateLimit({
   message: 'Too many checkout attempts. Please wait a moment and try again.',
 });
 
-type StripePurpose = 'COURSE' | 'MENTORSHIP' | 'GIG_ESCROW_FUNDING' | 'PRODUCT' | 'LIVE_TRAINING' | 'ENGLISH_TUTOR_SUBSCRIPTION';
+type StripePurpose = 'COURSE' | 'MENTORSHIP' | 'GIG_ESCROW_FUNDING' | 'PRODUCT' | 'LIVE_TRAINING' | 'ENGLISH_TUTOR_SUBSCRIPTION' | 'GIFT_CARD';
 type StripeCurrency = 'USD' | 'EUR';
 
 function resultRedirects(paymentId: string) {
@@ -710,6 +712,81 @@ router.post('/checkout/product/:productId', checkoutRateLimit, authenticate, req
 });
 
 // ============================================================
+// CHECKOUT — GIFT CARD
+// Same card rules as BOG's POST /payments/checkout/gift-card (one schema,
+// checkoutGiftCardSchema: 20-5000 GEL, whole tetri). The buyer is charged the
+// face value converted to USD/EUR. The GiftCard row stays PENDING_PAYMENT
+// until Stripe confirms the payment (webhook or status poll ->
+// applyStripePaymentResult), which mints the code and sends the emails.
+// ============================================================
+router.post('/checkout/gift-card', checkoutRateLimit, authenticate, requireApproved, async (req: Request, res: Response) => {
+  const parsed = checkoutGiftCardSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ message: parsed.error.errors[0]?.message ?? 'Invalid gift card details.', errors: parsed.error.errors });
+  const input = parsed.data;
+  const amountGel = giftCardAmountTetri(input.amountGel); // tetri, like every amountGel
+  const currency = checkoutCurrency(req);
+  const amount = convertGelToStripeMinorUnits(amountGel, currency);
+
+  const { giftCard, stripePayment } = await prisma.$transaction(async (tx) => {
+    const giftCard = await createPendingGiftCard(tx, req.user!.id, input);
+    const stripePayment = await tx.stripePayment.create({
+      data: {
+        stripeSessionId: `pending-${crypto.randomUUID()}`,
+        userId: req.user!.id,
+        purpose: 'GIFT_CARD',
+        paymentModel: paymentModelForPurpose('GIFT_CARD'),
+        referenceId: giftCard.id,
+        amount,
+        amountGel,
+        currency,
+        status: 'PENDING',
+      },
+    });
+    return { giftCard, stripePayment };
+  });
+
+  const { successUrl, cancelUrl } = resultRedirects(stripePayment.id);
+  const session = await createStripeSessionOrRespond(res, {
+    externalOrderId: stripePayment.id,
+    amount,
+    currency: currency.toLowerCase() as 'usd' | 'eur',
+    productName: `CDC Gift Card ${input.amountGel} GEL`,
+    successUrl,
+    cancelUrl,
+    customerEmail: req.user!.email,
+    // An unpaid card must not stay payable for Stripe's default 24h.
+    expiresAt: Math.floor(Date.now() / 1000) + LEARNING_CHECKOUT_EXPIRY_SECONDS,
+  });
+  if (!session) {
+    // Gateway unreachable/unconfigured: nothing was charged, drop the card.
+    await prisma.$transaction(async (tx) => {
+      await tx.stripePayment.update({ where: { id: stripePayment.id }, data: { status: 'FAILED' } });
+      await cancelGiftCardPurchase(giftCard.id, tx);
+    });
+    return;
+  }
+  const updated = await prisma.stripePayment.update({
+    where: { id: stripePayment.id },
+    data: { stripeSessionId: session.stripeSessionId, checkoutUrl: session.checkoutUrl },
+  });
+  res.status(201).json({ paymentId: updated.id, giftCardId: giftCard.id, redirectUrl: session.checkoutUrl });
+});
+
+// A refunded or disputed Stripe payment for a gift card must switch the bearer
+// code off (BOG refunds do the same in bogRefundService); otherwise the buyer
+// keeps the money back while the code stays spendable. Idempotent.
+export async function revokeGiftCardForStripeIntent(paymentIntentId: string | null): Promise<boolean> {
+  if (!paymentIntentId) return false;
+  const payment = await prisma.stripePayment.findFirst({ where: { stripePaymentIntentId: paymentIntentId, purpose: 'GIFT_CARD' } });
+  if (!payment) return false;
+  const card = await prisma.giftCard.findUnique({ where: { id: payment.referenceId }, select: { promoCodeId: true } });
+  if (!card?.promoCodeId) return false;
+  await prisma.promoCode.update({ where: { id: card.promoCodeId }, data: { isActive: false } });
+  Sentry.captureMessage('Stripe gift card payment refunded/disputed: code deactivated', { extra: { stripePaymentId: payment.id, giftCardId: payment.referenceId } });
+  return true;
+}
+
+// ============================================================
 // WEBHOOK — public, no auth. Authenticity comes entirely from Stripe's own
 // signature (see stripePaymentService.constructStripeWebhookEvent), verified
 // against the raw request body captured by server.ts's express.json({verify})
@@ -726,6 +803,18 @@ router.post('/webhook', async (req: Request, res: Response) => {
   } catch (err) {
     console.error('[stripe-webhook] signature verification failed:', err instanceof Error ? err.message : err);
     return res.status(400).json({ message: 'Invalid Stripe signature.' });
+  }
+
+  if (event.type === 'charge.refunded' || event.type === 'charge.dispute.created') {
+    const obj = event.data.object as { payment_intent?: string | { id: string } | null };
+    const intent = typeof obj.payment_intent === 'string' ? obj.payment_intent : obj.payment_intent?.id ?? null;
+    try {
+      await revokeGiftCardForStripeIntent(intent);
+    } catch (err) {
+      Sentry.captureException(err, { extra: { eventType: event.type } });
+      return res.status(500).json({ message: 'Failed to process webhook.' });
+    }
+    return res.status(200).json({ received: true });
   }
 
   if (!['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'checkout.session.async_payment_failed', 'checkout.session.expired'].includes(event.type)) {
@@ -774,18 +863,22 @@ router.post('/webhook', async (req: Request, res: Response) => {
 // "free the slot back up" fix as the BOG failure path in
 // payments.ts's applyBogPaymentResult.
 export async function markStripeCheckoutExpired(stripePaymentId: string, rawEvent: unknown) {
-  const changed = await prisma.stripePayment.updateMany({
-    where: { id: stripePaymentId, status: 'PENDING' },
-    data: { status: 'FAILED', rawEvent: rawEvent as any },
-  });
-  if (!changed.count) return;
-  const stripePayment = await prisma.stripePayment.findUniqueOrThrow({ where: { id: stripePaymentId } });
-  if (stripePayment.purpose === 'MENTORSHIP') {
-    await prisma.mentorshipBooking.updateMany({
-      where: { stripePaymentId: stripePayment.id, status: 'SCHEDULED' },
-      data: { status: 'CANCELLED' },
+  // One transaction: a FAILED payment must never be left with a live card/slot.
+  await prisma.$transaction(async (tx) => {
+    const changed = await tx.stripePayment.updateMany({
+      where: { id: stripePaymentId, status: 'PENDING' },
+      data: { status: 'FAILED', rawEvent: rawEvent as any },
     });
-  }
+    if (!changed.count) return;
+    const stripePayment = await tx.stripePayment.findUniqueOrThrow({ where: { id: stripePaymentId } });
+    if (stripePayment.purpose === 'MENTORSHIP') {
+      await tx.mentorshipBooking.updateMany({
+        where: { stripePaymentId: stripePayment.id, status: 'SCHEDULED' },
+        data: { status: 'CANCELLED' },
+      });
+    }
+    if (stripePayment.purpose === 'GIFT_CARD') await cancelGiftCardPurchase(stripePayment.referenceId, tx);
+  });
 }
 
 export async function applyStripePaymentResult(stripePaymentId: string, session: Stripe.Checkout.Session, rawEvent: unknown) {
@@ -805,6 +898,17 @@ export async function applyStripePaymentResult(stripePaymentId: string, session:
     const payment = await tx.stripePayment.findUnique({ where: { id: stripePaymentId } });
     if (!payment || payment.status !== 'PENDING') return null;
     let newCourse: { id: string; title: string } | null = null;
+    let giftCardMinted = false;
+
+    if (payment.purpose === 'GIFT_CARD') {
+      // A card is money: only mint when Stripe's own session says exactly what
+      // we asked it to charge (never trust the row alone). A mismatch is left
+      // PENDING for a human, with an alert.
+      if (session.amount_total !== payment.amount || session.currency?.toUpperCase() !== payment.currency) {
+        Sentry.captureMessage('Stripe gift card payment does not match the order', { extra: { stripePaymentId, expected: payment.amount, got: session.amount_total, currency: session.currency } });
+        return null;
+      }
+    }
 
     if (payment.purpose === 'PRODUCT') {
       // GEL, not payment.amount (USD/EUR cents) — see amountGel's own schema
@@ -820,6 +924,9 @@ export async function applyStripePaymentResult(stripePaymentId: string, session:
       if (isNewEnrollment && course) newCourse = course;
     } else if (payment.purpose === 'LIVE_TRAINING') {
       await completeLiveTrainingPurchase({ userId: payment.userId, liveTrainingId: payment.referenceId }, tx);
+    } else if (payment.purpose === 'GIFT_CARD') {
+      // Idempotent (PENDING_PAYMENT -> SCHEDULED claim): one code per card.
+      giftCardMinted = await claimGiftCardPurchase(payment.referenceId, tx);
     } else if (payment.purpose === 'GIG_ESCROW_FUNDING') {
       // captureEscrow writes outside this transaction, but it is idempotent
       // (one GigTransaction per gig), so a rolled-back attempt is safe to retry.
@@ -849,11 +956,17 @@ export async function applyStripePaymentResult(stripePaymentId: string, session:
       where: { id: payment.id },
       data: { status: 'COMPLETED', completedAt: new Date(), stripePaymentIntentId: paymentIntentId, rawEvent: rawEvent as any },
     });
-    return { stripePayment: updated, newCourse };
+    return { stripePayment: updated, newCourse, giftCardMinted };
   }, { timeout: 20_000 });
   if (!completed) return;
-  const { stripePayment, newCourse } = completed;
+  const { stripePayment, newCourse, giftCardMinted } = completed;
   if (newCourse) await notifyCourseEnrollment(stripePayment.userId, newCourse).catch((err) => console.error('[stripe-webhook] enrollment notification failed:', err));
+
+  // Email only after the payment + code are committed (and only by the call
+  // that minted it); a failed send is logged and never undoes the payment.
+  if (giftCardMinted) {
+    await deliverDueGiftCard(stripePayment.referenceId).catch((err) => console.error('[stripe-webhook] gift card delivery failed:', err));
+  }
 
   // Mentorship: the payment itself is the booking confirmation; escrow,
   // calendar and emails below each log + alert on failure without undoing it.
