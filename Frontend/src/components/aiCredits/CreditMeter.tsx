@@ -1,53 +1,37 @@
-// Live AI-credit meter (Claude-style progress bar): the paid 30-day period's 80-credit allowance used, the
-// top-up balance, the exact day (and days left) when the allowance renews, and the one-time top-up packs for
-// those who cannot wait. Compact meters (the mentor panel) show the packs only when credits run low (<= 20%)
-// or out. Shown only for holders of the paid pass.
-// `note` adds an explanation under the bar (the mentor panel says credits are spent only on the chat).
-import { useState } from 'react';
+// Live AI-credit meter (Claude-style usage bar): the paid 30-day period's 80-credit allowance used, the
+// top-up balance and the exact day (and days left) when the allowance renews. It never pushes a purchase:
+// buying extra credits lives on the usage page (/dashboard/ai-credits, TopupPacks), reached by a quiet link,
+// and a polite one-time offer (CreditOffer) appears once per period when credits run low.
+// Shown only for holders of the paid pass. `note` adds an explanation under the bar (the mentor panel says
+// credits are spent only on the chat). `hideUsageLink` is for the usage page itself.
+import Link from 'next/link';
 import { useTranslation } from 'next-i18next';
-import { Coins, Loader2 } from 'lucide-react';
+import { Coins } from 'lucide-react';
 import type { CreditStatus } from '../../services/aiCreditsService';
-import { startCreditTopup } from '../../services/aiCreditsService';
-import { MONTHLY_CREDITS, TOPUP_PACKS, formatCreditDate } from './aiCreditCosts';
+import { AI_CREDITS_USAGE_PATH, MONTHLY_CREDITS, formatCreditDate } from './aiCreditCosts';
+import CreditOffer from './CreditOffer';
 
 interface Props {
   status: CreditStatus | null;
   note?: string;
-  /** Hides the top-up buttons (used in tight spaces). */
+  /** Tighter layout for side panels. */
   compact?: boolean;
+  hideUsageLink?: boolean;
 }
 
-export default function CreditMeter({ status, note, compact = false }: Props) {
+export default function CreditMeter({ status, note, compact = false, hideUsageLink = false }: Props) {
   const { t, i18n } = useTranslation('aiCredits');
-  const [busyPack, setBusyPack] = useState<string | null>(null);
-  const [error, setError] = useState(false);
   if (!status || !status.metered) return null;
 
   const limit = Math.max(1, status.monthlyLimit);
   const usedPercent = Math.min(100, Math.round((status.monthlyUsed / limit) * 100));
   const outOfPeriod = status.monthlyLeft <= 0;
   const date = status.periodEndsAt ? formatCreditDate(status.periodEndsAt, i18n.language) : null;
-  const outOfEverything = status.totalAvailable <= 0;
   const daysLeft = status.periodEndsInSeconds != null ? Math.max(1, Math.ceil(status.periodEndsInSeconds / 86_400)) : null;
-  // "Running low": at most 20% of the period's allowance left (16 of 80).
-  const low = status.totalAvailable <= Math.ceil(status.monthlyLimit * 0.2);
-  const showPacks = !compact || low;
-
-  const topUp = async (packId: string) => {
-    setBusyPack(packId);
-    setError(false);
-    try {
-      const { redirectUrl } = await startCreditTopup(packId);
-      if (redirectUrl) window.location.href = redirectUrl;
-    } catch {
-      setError(true);
-    } finally {
-      setBusyPack(null);
-    }
-  };
+  const outOfEverything = status.totalAvailable <= 0;
 
   return (
-    <div className="rounded-xl border border-cdc-border bg-cdc-surface p-3 text-sm" data-testid="credit-meter">
+    <div className={`rounded-xl border border-cdc-border bg-cdc-surface text-sm ${compact ? 'p-3' : 'p-4'}`} data-testid="credit-meter">
       <div className="flex items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 font-semibold text-cdc-ink"><Coins className="h-4 w-4 text-cdc-primary" aria-hidden />{t('title')}</span>
         <span className="text-xs text-cdc-muted">{t('used', { used: status.monthlyUsed, limit: status.monthlyLimit })}</span>
@@ -61,20 +45,11 @@ export default function CreditMeter({ status, note, compact = false }: Props) {
       </div>
       {outOfEverything && <p role="alert" className="mt-2 text-xs font-semibold text-red-600">{t('exhausted', { limit: MONTHLY_CREDITS })}</p>}
       {note && <p className="mt-2 text-xs leading-relaxed text-cdc-muted">{note}</p>}
-      {showPacks && (
-        <div className="mt-3">
-          <p className="text-xs font-semibold text-cdc-ink">{low ? t('topupOffer') : t('topupTitle')}</p>
-          <div className="mt-1.5 flex flex-wrap gap-2">
-            {TOPUP_PACKS.map((pack) => (
-              <button key={pack.id} type="button" disabled={busyPack !== null} onClick={() => topUp(pack.id)}
-                className="inline-flex items-center gap-1 rounded-lg border border-cdc-border bg-cdc-bg px-2.5 py-1 text-xs font-semibold text-cdc-ink disabled:opacity-60">
-                {busyPack === pack.id && <Loader2 className="h-3 w-3 animate-spin" aria-hidden />}
-                {t('topupPack', { price: pack.priceGel, credits: pack.credits })}
-              </button>
-            ))}
-          </div>
-          {error && <p role="alert" className="mt-1.5 text-xs text-red-600">{t('topupError')}</p>}
-        </div>
+      <CreditOffer status={status} date={date} />
+      {!hideUsageLink && (
+        <Link href={AI_CREDITS_USAGE_PATH} className="mt-2 inline-block text-xs font-semibold text-cdc-primary hover:underline">
+          {t('usageLink')}
+        </Link>
       )}
     </div>
   );
