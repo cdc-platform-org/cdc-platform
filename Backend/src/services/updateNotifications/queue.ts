@@ -16,7 +16,7 @@ import { prisma } from '../../lib/prisma';
 import { MAX_ATTEMPTS, RETRY_DELAY_MS, STALE_SENDING_MS, sendIntervalMs } from './config';
 import { EventContent, KIND_BY_EVENT_TYPE, UpdateEventType, loadEventContent, parseEventKey } from './events';
 import { resolveUpdateLocale } from './locales';
-import { sendUpdateEmail } from './sender';
+import { canSendUpdateEmails, sendUpdateEmail } from './sender';
 import { buildUpdateEmail } from './template';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -161,6 +161,10 @@ export async function processDue(options: { maxMs?: number } = {}): Promise<Drai
   const stats: DrainStats = { sent: 0, failed: 0, skipped: 0 };
   const started = Date.now();
   const cache: ContentCache = new Map();
+  if (!canSendUpdateEmails()) {
+    console.warn('[updateNotifications] RESEND_API_KEY is not set: update e-mails stay queued (PENDING) until it is.');
+    return stats;
+  }
   for (;;) {
     if (options.maxMs !== undefined && Date.now() - started > options.maxMs) break;
     const row = await claimNextDue();

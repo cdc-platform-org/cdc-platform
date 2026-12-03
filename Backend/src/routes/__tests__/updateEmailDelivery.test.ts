@@ -17,7 +17,7 @@ import adminLiveTrainingsRouter from '../admin/adminLiveTrainings';
 import adminAnnouncementsRouter from '../admin/adminUpdateAnnouncements';
 import cronRouter from '../cron';
 import { errorHandler } from '../../middleware/errorHandler';
-import { sendUpdateEmail } from '../../services/updateNotifications/sender';
+import { canSendUpdateEmails, sendUpdateEmail } from '../../services/updateNotifications/sender';
 import {
   drainUpdateNotifications,
   notifyCoursePublished,
@@ -35,7 +35,7 @@ jest.mock('../../services/ai/aiAgentService', () => ({
   AiAgentError: class AiAgentError extends Error { constructor(public status: number, message: string) { super(message); } },
 }));
 jest.mock('../../services/integrations/imageStorage', () => ({ uploadImage: jest.fn().mockResolvedValue('https://cdn.example.test/x.png') }));
-jest.mock('../../services/updateNotifications/sender', () => ({ sendUpdateEmail: jest.fn() }));
+jest.mock('../../services/updateNotifications/sender', () => ({ sendUpdateEmail: jest.fn(), canSendUpdateEmails: jest.fn(() => true) }));
 
 const sendMock = jest.mocked(sendUpdateEmail);
 type User = Awaited<ReturnType<typeof createUser>>;
@@ -280,6 +280,19 @@ describe('the queue', () => {
     expect(sendMock).toHaveBeenCalledTimes(12);
     expect(new Set(sentTo()).size).toBe(12);
     expect(await prisma.updateNotificationLog.count({ where: { eventKey, status: 'SENT' } })).toBe(12);
+  });
+
+  test('without a mail provider nothing is claimed: rows stay PENDING with no attempt used, and go out once it is set', async () => {
+    const eventKey = await queueEvent(3);
+    jest.mocked(canSendUpdateEmails).mockReturnValue(false);
+    try {
+      for (let i = 0; i < 6; i++) expect(await processDue()).toMatchObject({ sent: 0, failed: 0 });
+    } finally {
+      jest.mocked(canSendUpdateEmails).mockReturnValue(true);
+    }
+    expect(sendMock).not.toHaveBeenCalled();
+    expect(await prisma.updateNotificationLog.count({ where: { eventKey, status: 'PENDING', attempts: 0 } })).toBe(3);
+    expect(await processDue()).toMatchObject({ sent: 3 });
   });
 
   test('one bad address does not stop the others; the failure is stored and retried later', async () => {

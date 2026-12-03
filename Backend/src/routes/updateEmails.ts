@@ -24,6 +24,8 @@ import { getEmailUpdatesState, maskEmail, setEmailUpdates } from '../services/up
 import { unsubscribePageUrl } from '../services/updateNotifications/config';
 
 const router = Router();
+// How long after an unsubscribe the "changed my mind" button on the confirmation page may undo it with the mail token.
+const RESUBSCRIBE_WINDOW_MS = 15 * 60 * 1000;
 
 // Public write endpoints get a limiter like the other unauthenticated routes. The ceiling is high on purpose: big
 // mailbox providers send one-click requests for many different users from the same few addresses.
@@ -81,6 +83,17 @@ router.post('/unsubscribe', unsubscribeRateLimit, async (req: Request, res: Resp
 router.post('/resubscribe', unsubscribeRateLimit, async (req: Request, res: Response) => {
   const userId = readToken(req, res);
   if (!userId) return;
+  // The token is in every mail ever sent and valid for ~400 days, so it must not be a standing "opt me back in" key
+  // (a forwarded or logged mail would let anyone re-subscribe the user). It only undoes an unsubscribe made in the
+  // last few minutes. Later the user turns updates on after logging in (PATCH /email-preferences).
+  const current = await getEmailUpdatesState(userId);
+  if (!current) return res.status(403).json({ code: 'TOKEN_INVALID', message: 'This link is not valid.' });
+  if (!current.subscribed) {
+    const since = current.unsubscribedAt ? Date.now() - current.unsubscribedAt.getTime() : Infinity;
+    if (since > RESUBSCRIBE_WINDOW_MS) {
+      return res.status(403).json({ code: 'RESUBSCRIBE_EXPIRED', message: 'Log in and turn updates on in your settings.' });
+    }
+  }
   const state = await setEmailUpdates(userId, true);
   if (!state) return res.status(403).json({ code: 'TOKEN_INVALID', message: 'This link is not valid.' });
   res.json({ data: { subscribed: true } });

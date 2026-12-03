@@ -23,10 +23,20 @@ export interface UpdateEmailMessage {
   idempotencyKey: string;
 }
 
+/**
+ * False only in production without a provider key. The queue checks this BEFORE claiming a row: a claim counts an
+ * attempt, so claiming while nothing can be delivered would use up all MAX_ATTEMPTS in about an hour of cron runs and
+ * lose the update for good (enqueueEvent never re-queues an event that already has rows). Unclaimed rows simply stay
+ * PENDING and go out once the key is set.
+ */
+export function canSendUpdateEmails(): boolean {
+  return resend !== null || process.env.NODE_ENV !== 'production';
+}
+
 export async function sendUpdateEmail(message: UpdateEmailMessage): Promise<void> {
   if (!resend) {
     // Same stance as emailService: without a provider key nothing is delivered. In production that must be
-    // visible (the row becomes FAILED and is retried once the key is set); locally it stands in for sending.
+    // visible. The queue does not get here then (canSendUpdateEmails); locally it stands in for sending.
     if (process.env.NODE_ENV === 'production') throw new Error('RESEND_API_KEY is not configured.');
     console.log(`[DEV UPDATE EMAIL] To: ${message.to} | Subject: ${message.subject}`);
     return;
