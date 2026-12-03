@@ -564,6 +564,9 @@ router.get('/certificates/download/:code', async (req: Request, res: Response) =
       studentNameEn: live.studentNameEn,
       courseTitle: live.courseTitle,
       courseTitleEn: live.courseTitleEn,
+      instructorName: live.instructorName,
+      format: 'LIVE',
+      assessment: { kind: 'LIVE_COMPLETION' },
       issueDate: live.issuedAt,
       verificationCode: live.verificationCode,
     }, lang);
@@ -577,6 +580,7 @@ router.get('/certificates/download/:code', async (req: Request, res: Response) =
       studentNameEn: manual.studentNameEn,
       courseTitle: manual.courseTitleKa,
       courseTitleEn: manual.courseTitleEn,
+      instructorName: manual.instructorName,
       issueDate: manual.issueDate,
       verificationCode: manual.verificationCode,
     }, lang);

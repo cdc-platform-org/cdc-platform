@@ -1,29 +1,26 @@
 /**
- * Service (courses, live trainings & certificates): the 2-page A4 certificate (European "Youthpass" structure).
+ * Service (courses, live trainings & certificates): the 2-page A4 CDC certificate, laid out along the structure of
+ * European recognition documents (Youthpass, Europass Certificate Supplement) without claiming to be one of them.
  * Exports: CertificateLang, CertificateA4Data, CERT_SIGNER, parseCertificateLang, generateCertificateA4Pdf.
  *
- * Page 1 - the official certificate: CDC brand band with the logo, a short description of the platform, the person's
- *   name, the course, the dates, "About the course", an electronic-signature block, the unique certificate ID, the
- *   verification link and a QR code.
- * Page 2 - the course details and the verified competences: format, hours / modules, teaching language, the skills and
- *   the full list of modules passed, again with the ID and QR code.
- * Language (chosen by the person, no extra AI cost: every text is a fixed phrase or data already stored on the course):
- *   'ka' Georgian only, 'en' English only, 'both' Georgian with English beneath. The older landscape certificate stays in
- *   certificateService.ts (generateCertificatePdf).
- * Drawing is pure pdf-lib: vector shapes plus one embedded logo image (public/templates/cdc-certificate-logo.png, cut from the
- * repo's CDC logo with soft edges so it melts into the navy band) and the QR code.
+ * Page 1 - the certificate: CDC brand band with the logo, what CDC is, the person's name, the course, the dates,
+ *   "About the course", the signature block (CDC seal, the director's electronic signature, the instructor), the
+ *   unique certificate ID, the verification link and a QR code.
+ * Page 2 (certificateA4PageTwo.ts) - course details, competences developed, modules completed, assessment and the
+ *   issuing body / status of the certificate, again with the ID and QR code.
+ * Shared wording, palette, canvas and footer: certificateA4Kit.ts. The older landscape certificate stays in
+ * certificateService.ts (generateCertificatePdf), which also owns the Georgian/Latin mixed-script text helpers.
+ * Language (chosen by the person, no AI cost): 'ka' Georgian only, 'en' English only, 'both' Georgian with English beneath.
+ * The logo is public/templates/cdc-certificate-logo.png, cut from the repo's CDC logo with soft edges so it melts into
+ * the navy band.
  */
-import { PDFDocument, PDFFont, PDFImage, PDFPage, StandardFonts, rgb } from 'pdf-lib';
-import fontkit from '@pdf-lib/fontkit';
-import QRCode from 'qrcode';
+import { PDFDocument, PDFImage, degrees } from 'pdf-lib';
 import fs from 'fs';
 import path from 'path';
-import {
-  GEORGIAN_FONT_BOLD_PATH, GEORGIAN_FONT_REGULAR_PATH, getVerificationUrl, splitScriptRuns, widthOfMixedText, drawMixedScriptText,
-  type MixedFontPair, type ScriptRun,
-} from './certificateService';
+import { C, COPY, Canvas, MARGIN, PAGE_H, PAGE_W, band, drawFooter, formatDate, langsOf, loadFonts, type CertificateA4Data, type CertificateLang } from './certificateA4Kit';
+import { pageTwo } from './certificateA4PageTwo';
 
-export type CertificateLang = 'ka' | 'en' | 'both';
+export type { CertificateA4Data, CertificateLang, CertificateAssessment } from './certificateA4Kit';
 
 export function parseCertificateLang(raw: unknown): CertificateLang {
   return raw === 'ka' || raw === 'en' ? raw : 'both';
@@ -35,196 +32,85 @@ export const CERT_SIGNER = {
   en: { name: 'Ia Tavdishvili', role: 'Director, Center of Digital Careers (CDC)' },
 } as const;
 
-export interface CertificateA4Data {
-  studentName: string;
-  studentNameEn?: string | null;
-  courseTitle: string;
-  courseTitleEn?: string | null;
-  description?: string | null;
-  descriptionEn?: string | null;
-  /** The skills the course teaches (Course.skillsTaught). */
-  skills?: string[];
-  /** Modules (sections) in order, with their English titles when set. */
-  modules?: Array<{ title: string; titleEn?: string | null }>;
-  lessonCount?: number;
-  totalSeconds?: number;
-  courseLanguage?: 'GEORGIAN' | 'ENGLISH' | 'BOTH' | null;
-  startDate?: Date | null;
-  issueDate: Date;
-  verificationCode: string;
-}
-
 const LOGO_PATH = path.join(__dirname, '..', '..', '..', 'public', 'templates', 'cdc-certificate-logo.png');
 
-const PAGE_W = 595.28;
-const PAGE_H = 841.89;
-const MARGIN = 48;
+// Placeholder instructor names some flows store when nobody is set; printing them as a signatory would mean nothing.
+const NO_INSTRUCTOR = new Set(['', 'cdc faculty', 'cdc']);
 
-const C = {
-  navy: rgb(23 / 255, 14 / 255, 70 / 255), // the logo's own background, so its soft edges disappear into the band
-  ink: rgb(0.07, 0.09, 0.16),
-  slate: rgb(0.38, 0.42, 0.5),
-  violet: rgb(0.43, 0.16, 0.85),
-  cyan: rgb(0.02, 0.71, 0.83),
-  line: rgb(0.86, 0.88, 0.92),
-  soft: rgb(0.96, 0.95, 1),
-  white: rgb(1, 1, 1),
-};
-
-type Copy = {
-  certificate: string; certifies: string; completed: string; about: string; platform: string; started: string; finished: string;
-  signedOn: string; certId: string; verify: string; scan: string; page: string;
-  p2Title: string; format: string; formatValue: string; duration: string; modules: string; lessons: string; language: string;
-  skills: string; moduleList: string; hours: (h: string) => string; more: (n: number) => string; none: string;
-  languages: Record<'GEORGIAN' | 'ENGLISH' | 'BOTH', string>; locale: string;
-};
-
-const COPY: Record<'ka' | 'en', Copy> = {
-  ka: {
-    certificate: 'სერტიფიკატი', certifies: 'ამით დასტურდება, რომ', completed: 'წარმატებით დაასრულა კურსი', about: 'კურსის შესახებ',
-    platform: 'ციფრული კარიერის ცენტრი (CDC) არის ქართული ონლაინ პლატფორმა პრაქტიკული ციფრული უნარებისა და AI ინსტრუმენტებისთვის.',
-    started: 'კურსის დაწყება', finished: 'დასრულება', signedOn: 'ელექტრონულად ხელმოწერილია', certId: 'სერტიფიკატის ID', verify: 'გადამოწმება',
-    scan: 'დაასკანერე გადასამოწმებლად', page: 'გვერდი',
-    p2Title: 'კურსის დეტალები და დადასტურებული კომპეტენციები', format: 'ფორმატი', formatValue: 'ონლაინ კურსი, საკუთარი ტემპით', duration: 'ხანგრძლივობა',
-    modules: 'მოდულები', lessons: 'გაკვეთილები', language: 'სწავლების ენა', skills: 'დადასტურებული უნარები', moduleList: 'გავლილი მოდულები',
-    hours: (h) => `${h} საათი`, more: (n) => `და კიდევ ${n}`, none: '—',
-    languages: { GEORGIAN: 'ქართული', ENGLISH: 'ინგლისური', BOTH: 'ქართული და ინგლისური' }, locale: 'ka-GE',
-  },
-  en: {
-    certificate: 'Certificate of Completion', certifies: 'This is to certify that', completed: 'has successfully completed the course', about: 'About the course',
-    platform: 'The Center of Digital Careers (CDC) is a Georgian online platform for practical digital skills and AI tools.',
-    started: 'Course started', finished: 'Completed', signedOn: 'Electronically signed on', certId: 'Certificate ID', verify: 'Verify',
-    scan: 'Scan to verify', page: 'Page',
-    p2Title: 'Course details and verified competences', format: 'Format', formatValue: 'Online course, self-paced', duration: 'Duration',
-    modules: 'Modules', lessons: 'Lessons', language: 'Language of instruction', skills: 'Verified skills', moduleList: 'Modules passed',
-    hours: (h) => `${h} hours`, more: (n) => `and ${n} more`, none: '—',
-    languages: { GEORGIAN: 'Georgian', ENGLISH: 'English', BOTH: 'Georgian and English' }, locale: 'en-GB',
-  },
-};
-
-interface Fonts { bold: MixedFontPair; regular: MixedFontPair; italic: PDFFont }
-
-function formatDate(date: Date, locale: string): string {
-  return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Tbilisi' }).format(date);
+function instructorOf(data: CertificateA4Data): string | null {
+  const name = data.instructorName?.trim() ?? '';
+  if (NO_INSTRUCTOR.has(name.toLowerCase())) return null;
+  if (name === CERT_SIGNER.ka.name || name === CERT_SIGNER.en.name) return null; // already signs as director
+  return name;
 }
 
-const langsOf = (lang: CertificateLang): Array<'ka' | 'en'> => (lang === 'both' ? ['ka', 'en'] : [lang]);
-
-class Canvas {
-  constructor(readonly page: PDFPage, readonly fonts: Fonts) {}
-
-  width(text: string, size: number, bold = false, spacing = 0): number {
-    return widthOfMixedText(splitScriptRuns(text), size, bold ? this.fonts.bold : this.fonts.regular, spacing);
-  }
-
-  /** Draws text starting at x (left) or centred on x; returns the width drawn. */
-  text(text: string, x: number, y: number, size: number, opts: { bold?: boolean; color?: ReturnType<typeof rgb>; align?: 'left' | 'center' | 'right'; spacing?: number } = {}): number {
-    const w = this.width(text, size, opts.bold, opts.spacing ?? 0);
-    const centerX = opts.align === 'center' ? x : opts.align === 'right' ? x - w / 2 : x + w / 2;
-    const runs: ScriptRun[] = splitScriptRuns(text);
-    drawMixedScriptText(this.page, runs, { centerX, y, size, color: opts.color ?? C.ink, fonts: opts.bold ? this.fonts.bold : this.fonts.regular, letterSpacing: opts.spacing ?? 0 });
-    return w;
-  }
-
-  /** Largest size (down to `min`) at which the text fits `maxWidth`. */
-  fit(text: string, maxWidth: number, start: number, min: number, bold = false, spacing = 0): number {
-    let size = start;
-    while (size > min && this.width(text, size, bold, spacing) > maxWidth) size -= 0.5;
-    return size;
-  }
-
-  /** Word-wraps to at most `maxLines` lines (the last one ends with "..." when cut). */
-  wrap(text: string, maxWidth: number, size: number, maxLines: number, bold = false): string[] {
-    const words = text.replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
-    const lines: string[] = [];
-    let current = '';
-    for (let i = 0; i < words.length; i += 1) {
-      const next = current ? `${current} ${words[i]}` : words[i];
-      if (this.width(next, size, bold) <= maxWidth || !current) { current = next; continue; }
-      lines.push(current);
-      current = words[i];
-      if (lines.length === maxLines) { current = ''; break; }
-    }
-    if (current && lines.length < maxLines) lines.push(current);
-    const truncated = words.length > 0 && lines.join(' ').split(' ').length < words.length;
-    if (truncated && lines.length) {
-      let last = lines[lines.length - 1];
-      while (last.length > 1 && this.width(`${last}...`, size, bold) > maxWidth) last = last.slice(0, -1).trimEnd();
-      lines[lines.length - 1] = `${last}...`;
-    }
-    return lines;
-  }
-}
-
-async function loadFonts(doc: PDFDocument): Promise<Fonts> {
-  doc.registerFontkit(fontkit);
-  const latinBold = await doc.embedFont(StandardFonts.HelveticaBold);
-  const latinRegular = await doc.embedFont(StandardFonts.Helvetica);
-  const italic = await doc.embedFont(StandardFonts.HelveticaOblique);
-  const georgianBold = await doc.embedFont(fs.readFileSync(GEORGIAN_FONT_BOLD_PATH), { subset: true });
-  const georgianRegular = await doc.embedFont(fs.readFileSync(GEORGIAN_FONT_REGULAR_PATH), { subset: true });
-  return { bold: { georgian: georgianBold, latin: latinBold }, regular: { georgian: georgianRegular, latin: latinRegular }, italic };
-}
-
-function band(page: PDFPage, height: number): void {
-  page.drawRectangle({ x: 0, y: PAGE_H - height, width: PAGE_W, height, color: C.navy });
-  page.drawRectangle({ x: 0, y: PAGE_H - height - 4, width: PAGE_W / 2, height: 4, color: C.violet });
-  page.drawRectangle({ x: PAGE_W / 2, y: PAGE_H - height - 4, width: PAGE_W / 2, height: 4, color: C.cyan });
-}
-
-async function drawFooter(doc: PDFDocument, canvas: Canvas, data: CertificateA4Data, lang: CertificateLang, pageNo: number, qrSize: number): Promise<void> {
+/** A round CDC seal drawn in vector: two rings, the centre's name set around the ring, "CDC" and the year inside. */
+function drawSeal(canvas: Canvas, cx: number, cy: number, r: number, year: number): void {
   const { page } = canvas;
-  const url = getVerificationUrl(data.verificationCode);
-  const qr = await doc.embedPng(await QRCode.toBuffer(url, { margin: 1, width: 512, errorCorrectionLevel: 'M' }));
-  const qrX = PAGE_W - MARGIN - qrSize;
-  const top = 44 + qrSize;
-  page.drawRectangle({ x: qrX - 5, y: 44 - 5, width: qrSize + 10, height: qrSize + 10, color: C.white, borderColor: C.line, borderWidth: 1 });
-  page.drawImage(qr, { x: qrX, y: 44, width: qrSize, height: qrSize });
-  // ID, link and the "scan" hint, one block per language
-  let y = top - 12;
-  for (const code of langsOf(lang)) {
-    const copy = COPY[code];
-    canvas.text(`${copy.certId}: ${data.verificationCode}`, MARGIN, y, 9, { bold: true });
-    y -= 13;
-    canvas.text(`${copy.verify}: ${url}`, MARGIN, y, 8, { color: C.slate });
-    y -= 13;
-    canvas.text(copy.scan, MARGIN, y, 7.5, { color: C.slate });
-    y -= 17;
-  }
-  page.drawRectangle({ x: 0, y: 0, width: PAGE_W / 2, height: 5, color: C.violet });
-  page.drawRectangle({ x: PAGE_W / 2, y: 0, width: PAGE_W / 2, height: 5, color: C.cyan });
-  canvas.text(`cdc.org.ge  ·  ${COPY.en.page} ${pageNo} / 2`, qrX + qrSize / 2, 20, 7.5, { align: 'center', color: C.slate });
+  const font = canvas.fonts.bold.latin;
+  page.drawCircle({ x: cx, y: cy, size: r, borderColor: C.violet, borderWidth: 1.8, color: C.white });
+  page.drawCircle({ x: cx, y: cy, size: r - 12, borderColor: C.cyan, borderWidth: 0.8 });
+  // Ring text, clockwise from the top: each glyph is centred on its arc position and turned to follow the circle.
+  const phrase = COPY.en.sealText;
+  const ring = `${phrase}  •  CDC  •  `;
+  const size = 5.6;
+  const baseR = r - 8.6;
+  const widths = Array.from(ring).map((ch) => font.widthOfTextAtSize(ch, size));
+  const total = widths.reduce((a, b) => a + b, 0);
+  const stretch = (2 * Math.PI * baseR) / total; // spread the text evenly round the whole ring
+  // Start half the phrase before the top, so the centre's name sits centred over the seal.
+  let s = -(font.widthOfTextAtSize(phrase, size) * stretch) / 2;
+  Array.from(ring).forEach((ch, i) => {
+    const w = widths[i] * stretch;
+    const theta = (s + w / 2) / baseR;
+    s += w;
+    if (ch === ' ') return;
+    const half = widths[i] / 2;
+    const px = cx + baseR * Math.sin(theta) - half * Math.cos(theta);
+    const py = cy + baseR * Math.cos(theta) + half * Math.sin(theta);
+    page.drawText(ch, { x: px, y: py, size, font, color: C.violet, rotate: degrees((-theta * 180) / Math.PI) });
+  });
+  page.drawLine({ start: { x: cx - 6, y: cy + 12 }, end: { x: cx - 2, y: cy + 8 }, thickness: 1.5, color: C.cyan });
+  page.drawLine({ start: { x: cx - 2, y: cy + 8 }, end: { x: cx + 7, y: cy + 16 }, thickness: 1.5, color: C.cyan });
+  canvas.text('CDC', cx, cy - 4.5, 13, { bold: true, align: 'center', color: C.violet });
+  canvas.text(String(year), cx, cy - 13.5, 6, { bold: true, align: 'center', color: C.cyan, spacing: 0.6 });
 }
 
-function drawSealAndSignature(canvas: Canvas, data: CertificateA4Data, lang: CertificateLang, top: number): void {
+/** Seal, the director's electronic signature and (when known) the instructor, side by side in one framed block. */
+function drawSignatures(canvas: Canvas, data: CertificateA4Data, lang: CertificateLang, top: number): void {
   const { page } = canvas;
+  const both = lang === 'both';
+  const langs = langsOf(lang);
+  const instructor = instructorOf(data);
   const boxW = PAGE_W - MARGIN * 2;
-  const boxH = lang === 'both' ? 92 : 72;
+  const boxH = both ? 100 : 84;
   const y0 = top - boxH;
-  page.drawRectangle({ x: MARGIN, y: y0, width: boxW, height: boxH, color: C.soft, borderColor: C.violet, borderWidth: 1 });
-  // electronic-seal icon: a ring with a check mark
-  const cx = MARGIN + 38;
-  const cy = y0 + boxH / 2;
-  page.drawCircle({ x: cx, y: cy, size: 22, borderColor: C.violet, borderWidth: 2, color: C.white });
-  page.drawLine({ start: { x: cx - 10, y: cy }, end: { x: cx - 3, y: cy - 8 }, thickness: 2.4, color: C.cyan });
-  page.drawLine({ start: { x: cx - 3, y: cy - 8 }, end: { x: cx + 11, y: cy + 9 }, thickness: 2.4, color: C.cyan });
-  let y = y0 + boxH - 20;
-  for (const code of langsOf(lang)) {
-    const copy = COPY[code];
-    const signer = CERT_SIGNER[code];
-    const stamp = `${copy.signedOn} ${formatDate(data.issueDate, copy.locale)}`;
-    canvas.text(stamp, MARGIN + 74, y, 8.5, { color: C.slate });
-    canvas.text(signer.name, MARGIN + 74, y - 17, 15, { bold: true, color: C.violet });
-    canvas.text(signer.role, MARGIN + 74, y - 31, 8.5, { color: C.ink });
-    y -= lang === 'both' ? 0 : 0;
-    if (lang === 'both') break; // both languages: the Georgian name block, the English role line follows below
-  }
-  if (lang === 'both') {
-    canvas.text(`${CERT_SIGNER.en.name}  -  ${CERT_SIGNER.en.role}`, MARGIN + 74, y0 + 10, 8, { color: C.slate });
+  page.drawRectangle({ x: MARGIN, y: y0, width: boxW, height: boxH, color: C.soft, borderColor: C.violet, borderWidth: 0.8 });
+  drawSeal(canvas, MARGIN + 44, y0 + boxH / 2, 33, data.issueDate.getUTCFullYear());
+
+  const colX = MARGIN + 96;
+  const colW = instructor ? (MARGIN + boxW - 14 - colX) / 2 - 8 : MARGIN + boxW - 14 - colX;
+  const ruleY = y0 + (both ? 44 : 36);
+
+  // Director: the date of the electronic signature, the name on the line, the role under it
+  const first = COPY[langs[0]];
+  canvas.line(`${first.signedOn} ${formatDate(data.issueDate, first.locale)}`, colX, ruleY + 30, colW, 8, 6.5, { color: C.slate });
+  canvas.line(CERT_SIGNER[langs[0]].name, colX, ruleY + 6, colW, 15, 10, { bold: true, color: C.violet });
+  page.drawLine({ start: { x: colX, y: ruleY }, end: { x: colX + colW, y: ruleY }, thickness: 0.7, color: C.slate });
+  canvas.line(CERT_SIGNER[langs[0]].role, colX, ruleY - 12, colW, 8, 6.5, { color: C.ink });
+  if (both) canvas.line(`${CERT_SIGNER.en.name}, ${CERT_SIGNER.en.role}`, colX, ruleY - 24, colW, 7.5, 6, { color: C.slate });
+
+  // Instructor: name on the line, role caption under it
+  if (instructor) {
+    const x = colX + colW + 16;
+    canvas.line(instructor, x, ruleY + 6, colW, 13, 9, { bold: true, color: C.ink });
+    page.drawLine({ start: { x, y: ruleY }, end: { x: x + colW, y: ruleY }, thickness: 0.7, color: C.slate });
+    canvas.line(COPY[langs[0]].instructor, x, ruleY - 12, colW, 8, 6.5, { color: C.ink });
+    if (both) canvas.line(COPY.en.instructor, x, ruleY - 24, colW, 7.5, 6, { color: C.slate });
   }
 }
 
-function pageOne(doc: PDFDocument, canvas: Canvas, logo: PDFImage, data: CertificateA4Data, lang: CertificateLang): void {
+function pageOne(canvas: Canvas, logo: PDFImage, data: CertificateA4Data, lang: CertificateLang, footerTop: number): void {
   const { page } = canvas;
   const langs = langsOf(lang);
   const both = lang === 'both';
@@ -240,8 +126,7 @@ function pageOne(doc: PDFDocument, canvas: Canvas, logo: PDFImage, data: Certifi
 
   // What CDC is: one short sentence per language right under the brand band
   for (const code of langs) {
-    const lines = canvas.wrap(COPY[code].platform, inner + 20, 7.6, 2);
-    for (const l of lines) { canvas.text(l, cx, y, 7.6, { align: 'center', color: C.slate }); y -= 10; }
+    for (const l of canvas.wrap(COPY[code].platform, inner + 20, 7.6, 2)) { canvas.text(l, cx, y, 7.6, { align: 'center', color: C.slate }); y -= 10; }
   }
   y -= both ? 16 : 26;
 
@@ -259,7 +144,7 @@ function pageOne(doc: PDFDocument, canvas: Canvas, logo: PDFImage, data: Certifi
   // The person
   const nameKa = data.studentName;
   const nameEn = data.studentNameEn?.trim() || null;
-  const nameLines: Array<{ text: string; size: number; bold: boolean; color: ReturnType<typeof rgb> }> = [];
+  const nameLines: Array<{ text: string; size: number; bold: boolean; color: typeof C.ink }> = [];
   if (lang === 'ka') nameLines.push({ text: nameKa, size: 30, bold: true, color: C.ink });
   else if (lang === 'en') nameLines.push({ text: nameEn ?? nameKa, size: 30, bold: true, color: C.ink });
   else {
@@ -267,13 +152,14 @@ function pageOne(doc: PDFDocument, canvas: Canvas, logo: PDFImage, data: Certifi
     if (nameEn) nameLines.push({ text: nameEn, size: 17, bold: false, color: C.slate });
   }
   canvas.text(COPY[langs[0]].certifies, cx, y, 10, { align: 'center', color: C.slate });
-  y -= both ? 28 : 34;
+  if (both) { y -= 12; canvas.text(COPY.en.certifies, cx, y, 8.5, { align: 'center', color: C.slate }); }
+  y -= both ? 26 : 34;
   for (const line of nameLines) {
     const size = canvas.fit(line.text, inner, line.size, 14, line.bold);
     canvas.text(line.text, cx, y, size, { bold: line.bold, align: 'center', color: line.color });
     y -= size + 5;
   }
-  page.drawRectangle({ x: cx - 40, y: y + 1, width: 80, height: 2, color: C.cyan });
+  page.drawRectangle({ x: cx - 40, y: y + 1, width: 80, height: 2, color: C.brightCyan });
   y -= both ? 18 : 26;
 
   // The course
@@ -281,13 +167,13 @@ function pageOne(doc: PDFDocument, canvas: Canvas, logo: PDFImage, data: Certifi
   y -= 13;
   if (both) { canvas.text(COPY.en.completed, cx, y, 8.5, { align: 'center', color: C.slate }); y -= 14; }
   y -= both ? 8 : 16;
-  const titles: string[] = lang === 'en' ? [data.courseTitleEn?.trim() || data.courseTitle] : lang === 'ka' ? [data.courseTitle] : [data.courseTitle, ...(data.courseTitleEn?.trim() ? [data.courseTitleEn.trim()] : [])];
+  const titleEn = data.courseTitleEn?.trim() || null;
+  const titles: string[] = lang === 'en' ? [titleEn || data.courseTitle] : lang === 'ka' ? [data.courseTitle] : [data.courseTitle, ...(titleEn && titleEn !== data.courseTitle ? [titleEn] : [])];
   titles.forEach((title, i) => {
     const primary = i === 0;
     const start = primary ? (both ? 19 : 22) : 13;
     const size = canvas.fit(title, inner * 1.7, start, 11, primary);
-    const lines = canvas.wrap(title, inner, size, 2, primary);
-    for (const l of lines) {
+    for (const l of canvas.wrap(title, inner, size, 2, primary)) {
       canvas.text(l, cx, y, Math.min(size, canvas.fit(l, inner, size, 9, primary)), { bold: primary, align: 'center', color: primary ? C.violet : C.slate });
       y -= size + 5;
     }
@@ -305,110 +191,41 @@ function pageOne(doc: PDFDocument, canvas: Canvas, logo: PDFImage, data: Certifi
   });
   y -= 8;
 
-  // About the course
-  const boxLeft = MARGIN;
+  // The signature block sits just above the footer; "About the course" fills what is left between it and the dates.
+  const signTop = footerTop + (both ? 112 : 104) + 12;
   const boxW = PAGE_W - MARGIN * 2;
-  const blocks: Array<{ heading: string; lines: string[]; size: number }> = [];
-  for (const code of langs) {
-    const raw = (code === 'en' ? data.descriptionEn?.trim() || data.description : data.description?.trim() || data.descriptionEn)?.trim() ?? '';
-    const size = both ? 8 : 9.5;
-    blocks.push({ heading: COPY[code].about, lines: raw ? canvas.wrap(raw, boxW - 28, size, both ? 2 : 5) : [], size });
+  const size = both ? 8 : 9.5;
+  // Box = 8pt padding + per language a 20pt heading/gap + its lines; the height left above the signature block is
+  // shared out as lines: each language gets what it needs up to an even share, and any slack goes to the others.
+  let budget = Math.floor((y - signTop - 12 - 8 - langs.length * 20) / (size + 4));
+  const texts = langs.map((code) => (code === 'en' ? data.descriptionEn?.trim() || data.description : data.description?.trim() || data.descriptionEn)?.trim() ?? '');
+  const needs = texts.map((t) => (t ? canvas.wrap(t, boxW - 28, size, 50).length : 0));
+  const allowed = needs.map(() => 0);
+  for (let i = 0; i < langs.length; i += 1) {
+    const share = Math.floor(budget / (langs.length - i));
+    allowed[i] = Math.max(texts[i] ? 1 : 0, Math.min(needs[i], share, both ? 4 : 7));
+    budget -= allowed[i];
   }
-  const content = blocks.reduce((h, b) => h + 14 + b.lines.length * (b.size + 4) + 6, 0);
-  const boxH = Math.max(40, content + 8);
-  page.drawRectangle({ x: boxLeft, y: y - boxH, width: boxW, height: boxH, color: C.white, borderColor: C.line, borderWidth: 1 });
-  page.drawRectangle({ x: boxLeft, y: y - boxH, width: 3, height: boxH, color: C.cyan });
-  let by = y - 15;
-  for (const b of blocks) {
-    canvas.text(b.heading.toUpperCase(), boxLeft + 14, by, 7.5, { bold: true, color: C.violet, spacing: 0.8 });
-    by -= 13;
-    for (const line of b.lines) { canvas.text(line, boxLeft + 14, by, b.size, { color: C.ink }); by -= b.size + 4; }
-    by -= 6;
+  // a second pass hands the slack left by short texts back to the ones that were cut
+  for (let i = 0; i < langs.length && budget > 0; i += 1) {
+    const extra = Math.min(budget, Math.min(needs[i], both ? 4 : 7) - allowed[i]);
+    if (extra > 0) { allowed[i] += extra; budget -= extra; }
   }
-
-  // The electronic signature sits just above the footer (ID, link, QR)
-  drawSealAndSignature(canvas, data, lang, both ? 252 : 236);
-}
-
-function pageTwo(canvas: Canvas, logo: PDFImage, data: CertificateA4Data, lang: CertificateLang): void {
-  const { page } = canvas;
-  const langs = langsOf(lang);
-  band(page, 92);
-  const logoH = 80;
-  page.drawImage(logo, { x: MARGIN - 10, y: PAGE_H - 92 + 6, width: (logo.width / logo.height) * logoH, height: logoH });
-  let ty = PAGE_H - 36;
-  for (const code of langs) {
-    const text = COPY[code].p2Title;
-    const x = MARGIN + 110;
-    const size = canvas.fit(text, PAGE_W - x - MARGIN, code === langs[0] ? 13 : 10, 8, code === langs[0]);
-    canvas.text(text, x, ty, size, { bold: code === langs[0], color: code === langs[0] ? C.white : rgb(0.78, 0.85, 1) });
-    ty -= 18;
-  }
-
-  let y = PAGE_H - 92 - 38;
-  // Who and which course
-  canvas.text(lang === 'en' ? data.studentNameEn?.trim() || data.studentName : data.studentName, MARGIN, y, 15, { bold: true });
-  y -= 16;
-  const title = lang === 'en' ? data.courseTitleEn?.trim() || data.courseTitle : data.courseTitle;
-  for (const l of canvas.wrap(title, PAGE_W - MARGIN * 2, 11, 2, true)) { canvas.text(l, MARGIN, y, 11, { bold: true, color: C.violet }); y -= 14; }
-  y -= 8;
-
-  // Facts grid
-  const totalHours = data.totalSeconds && data.totalSeconds > 0 ? Math.max(1, Math.round(data.totalSeconds / 3600)) : null;
-  const langCode = data.courseLanguage ?? 'GEORGIAN';
-  const facts = (code: 'ka' | 'en'): Array<[string, string]> => {
-    const copy = COPY[code];
-    const rows: Array<[string, string]> = [[copy.format, copy.formatValue]];
-    if (totalHours) rows.push([copy.duration, copy.hours(String(totalHours))]);
-    if (data.modules?.length) rows.push([copy.modules, String(data.modules.length)]);
-    if (data.lessonCount) rows.push([copy.lessons, String(data.lessonCount)]);
-    rows.push([copy.language, copy.languages[langCode]]);
-    return rows;
-  };
-  const colW = (PAGE_W - MARGIN * 2) / 2;
-  const rows = facts(langs[0]);
-  const rowsEn = lang === 'both' ? facts('en') : null;
-  const gridTop = y;
-  rows.forEach((row, i) => {
-    const col = i % 2;
-    const x = MARGIN + col * colW;
-    const rowY = gridTop - Math.floor(i / 2) * (lang === 'both' ? 40 : 30);
-    page.drawRectangle({ x: x, y: rowY - (lang === 'both' ? 28 : 18), width: colW - 8, height: lang === 'both' ? 36 : 26, color: C.soft });
-    canvas.text(row[0].toUpperCase(), x + 8, rowY, 6.8, { bold: true, color: C.violet, spacing: 0.5 });
-    canvas.text(row[1], x + 8, rowY - 12, 9.5, { bold: true });
-    if (rowsEn) canvas.text(`${rowsEn[i][0]}: ${rowsEn[i][1]}`, x + 8, rowY - 24, 7.2, { color: C.slate });
-  });
-  y = gridTop - Math.ceil(rows.length / 2) * (lang === 'both' ? 40 : 30) - 14;
-
-  // Skills and modules
-  const bottomLimit = 44 + 92 + 20;
-  const skills = (data.skills ?? []).filter(Boolean);
-  const modules = (data.modules ?? []).map((m) => (lang === 'en' ? m.titleEn?.trim() || m.title : m.title)).filter(Boolean);
-  const list = (heading: string, items: string[], numbered: boolean) => {
-    canvas.text(heading.toUpperCase(), MARGIN, y, 8, { bold: true, color: C.violet, spacing: 0.8 });
-    page.drawRectangle({ x: MARGIN, y: y - 5, width: PAGE_W - MARGIN * 2, height: 0.8, color: C.line });
-    y -= 20;
-    const rowsPerColumn = Math.max(1, Math.floor((y - bottomLimit - (numbered ? 0 : 60)) / 15));
-    const columns = items.length > rowsPerColumn ? 2 : 1;
-    const perColumn = Math.ceil(Math.min(items.length, rowsPerColumn * columns) / columns);
-    const visible = Math.min(items.length, rowsPerColumn * columns);
-    const width = (PAGE_W - MARGIN * 2) / columns - 14;
-    for (let i = 0; i < visible; i += 1) {
-      const col = Math.floor(i / perColumn);
-      const x = MARGIN + col * ((PAGE_W - MARGIN * 2) / columns);
-      const rowY = y - (i % perColumn) * 15;
-      if (numbered) canvas.text(`${i + 1}.`, x, rowY, 8.5, { bold: true, color: C.cyan });
-      else page.drawCircle({ x: x + 3, y: rowY + 3, size: 2.4, color: C.cyan });
-      const text = items[i];
-      canvas.text(text, x + (numbered ? 16 : 12), rowY, canvas.fit(text, width - 14, 9, 7, false), { color: C.ink });
+  const blocks = langs.map((code, i) => ({ heading: COPY[code].about, lines: texts[i] ? canvas.wrap(texts[i], boxW - 28, size, allowed[i]) : [], size }));
+  if (blocks.some((b) => b.lines.length)) {
+    const boxH = blocks.reduce((h, b) => h + 14 + b.lines.length * (b.size + 4) + 6, 0) + 8;
+    page.drawRectangle({ x: MARGIN, y: y - boxH, width: boxW, height: boxH, color: C.white, borderColor: C.line, borderWidth: 1 });
+    page.drawRectangle({ x: MARGIN, y: y - boxH, width: 3, height: boxH, color: C.cyan });
+    let by = y - 15;
+    for (const b of blocks) {
+      canvas.text(b.heading.toUpperCase(), MARGIN + 14, by, 7.5, { bold: true, color: C.violet, spacing: 0.8 });
+      by -= 13;
+      for (const line of b.lines) { canvas.text(line, MARGIN + 14, by, b.size, { color: C.ink }); by -= b.size + 4; }
+      by -= 6;
     }
-    y -= perColumn * 15;
-    if (items.length > visible) { canvas.text(COPY[langs[0]].more(items.length - visible), MARGIN, y, 8, { color: C.slate }); y -= 14; }
-    y -= 14;
-  };
-  if (skills.length) list(COPY[langs[0]].skills + (lang === 'both' ? ` / ${COPY.en.skills}` : ''), lang === 'en' ? skills : skills, false);
-  if (modules.length) list(COPY[langs[0]].moduleList + (lang === 'both' ? ` / ${COPY.en.moduleList}` : ''), modules, true);
-  if (!skills.length && !modules.length) canvas.text(COPY[langs[0]].none, MARGIN, y, 10, { color: C.slate });
+  }
+
+  drawSignatures(canvas, data, lang, signTop);
 }
 
 export async function generateCertificateA4Pdf(data: CertificateA4Data, lang: CertificateLang = 'both'): Promise<Buffer> {
@@ -419,15 +236,13 @@ export async function generateCertificateA4Pdf(data: CertificateA4Data, lang: Ce
   const fonts = await loadFonts(doc);
   const logo = await doc.embedPng(fs.readFileSync(LOGO_PATH));
 
-  const first = doc.addPage([PAGE_W, PAGE_H]);
-  const c1 = new Canvas(first, fonts);
-  pageOne(doc, c1, logo, data, lang);
-  await drawFooter(doc, c1, data, lang, 1, 84);
+  const c1 = new Canvas(doc.addPage([PAGE_W, PAGE_H]), fonts);
+  const footer1 = await drawFooter(doc, c1, data, lang, 1, 84);
+  pageOne(c1, logo, data, lang, footer1);
 
-  const second = doc.addPage([PAGE_W, PAGE_H]);
-  const c2 = new Canvas(second, fonts);
-  pageTwo(c2, logo, data, lang);
-  await drawFooter(doc, c2, data, lang, 2, 70);
+  const c2 = new Canvas(doc.addPage([PAGE_W, PAGE_H]), fonts);
+  const footer2 = await drawFooter(doc, c2, data, lang, 2, 70);
+  pageTwo(c2, logo, data, lang, footer2);
 
   return Buffer.from(await doc.save());
 }

@@ -1,6 +1,7 @@
 // The 2-page A4 certificate: structure (2 pages, A4, QR image on both, fonts for Georgian + Latin), the language choice
 // (ka / en / both change the file, an unknown value falls back to both), the public download by code (course,
-// live-training-less data, unknown code) and the course facts of page 2. Real database for the route part.
+// live-training-less data, unknown code) and the course facts of page 2 (format, instructor, assessment: the best
+// passed exam attempt, or the completion rule when the course has no exam). Real database for the route part.
 import 'express-async-errors';
 import express from 'express';
 import { Server } from 'http';
@@ -20,7 +21,8 @@ const data: CertificateA4Data = {
   description: 'პრაქტიკული ბიზნეს ინგლისური სტარტაპებისთვის.', descriptionEn: 'Practical business English for startups.',
   skills: ['Business emails', 'Pitching', 'Negotiation'],
   modules: [{ title: 'მოდული 1', titleEn: 'Module 1' }, { title: 'მოდული 2', titleEn: null }],
-  lessonCount: 12, totalSeconds: 5 * 3600, courseLanguage: 'BOTH',
+  lessonCount: 12, totalSeconds: 5 * 3600, courseLanguage: 'BOTH', format: 'AI_SELF_PACED', instructorName: 'გიორგი მაისურაძე',
+  assessment: { kind: 'EXAM', score: 92, passingScore: 70, date: new Date('2026-11-29T09:00:00Z') },
   startDate: new Date('2026-11-02T09:00:00Z'), issueDate: new Date('2026-11-30T09:00:00Z'), verificationCode: 'CDC-CERT-20261130-A1B2C3D4E5',
 };
 
@@ -31,6 +33,8 @@ async function inspect(buffer: Buffer) {
     return { width: page.getWidth(), height: page.getHeight(), images: xobjects ? xobjects.keys().length : 0 };
   });
 }
+
+jest.setTimeout(60_000); // PDF rendering with embedded fonts is slow on a busy machine
 
 describe('generateCertificateA4Pdf', () => {
   it('is two A4 portrait pages, each with the logo and a QR code', async () => {
@@ -65,6 +69,8 @@ describe('generateCertificateA4Pdf', () => {
   it('copes with a bare certificate (no course details), a very long title and a long module list', async () => {
     const bare = await generateCertificateA4Pdf({ studentName: 'Nino Beridze', courseTitle: 'Live workshop', issueDate: new Date(), verificationCode: 'CDC-CERT-20261130-FFFFFFFFFF' }, 'both');
     expect(await inspect(bare)).toHaveLength(2);
+    const live = await generateCertificateA4Pdf({ studentName: 'Nino Beridze', courseTitle: 'Live workshop', instructorName: 'CDC Faculty', format: 'LIVE', assessment: { kind: 'LIVE_COMPLETION' }, issueDate: new Date(), verificationCode: 'CDC-CERT-20261130-EEEEEEEEEE' }, 'en');
+    expect(await inspect(live)).toHaveLength(2);
     const long = await generateCertificateA4Pdf({
       ...data,
       courseTitle: 'ძალიან გრძელი კურსის სახელი '.repeat(8), courseTitleEn: 'A very long course title '.repeat(8),
@@ -89,6 +95,7 @@ describe('certificate download by code', () => {
   afterAll(async () => {
     if (server) await new Promise<void>((resolve) => server.close(() => resolve()));
     await prisma.courseCertificate.deleteMany({ where: { userId: { in: users } } });
+    await prisma.examAttempt.deleteMany({ where: { userId: { in: users } } });
     await prisma.$disconnect();
   });
 
@@ -130,5 +137,26 @@ describe('certificate download by code', () => {
     expect(details).toMatchObject({ skills: ['Emails', 'Pitching'], lessonCount: 2, totalSeconds: 7200 });
     expect(details.modules).toEqual([{ title: 'მოდული 1', titleEn: 'Module 1' }]);
     expect(details.startDate).toBeInstanceOf(Date);
+    // no exam on the course: issued on its completion rule
+    expect(details).toMatchObject({ format: 'ONLINE', assessment: { kind: 'COURSE_COMPLETION' } });
+  });
+
+  it('prints the best passed exam attempt, the AI-course format and the instructor', async () => {
+    const { user, course } = await issued();
+    await prisma.course.update({ where: { id: course.id }, data: { deliveryMode: 'AI_AGENT_COURSE', mentorName: 'გიორგი მაისურაძე' } });
+    const exam = await prisma.exam.create({ data: { courseId: course.id, passingScore: 70 } });
+    await prisma.examAttempt.createMany({ data: [
+      { userId: user.id, examId: exam.id, score: 40, passed: false, questions: [] },
+      { userId: user.id, examId: exam.id, score: 80, passed: true, questions: [] },
+      { userId: user.id, examId: exam.id, score: 95, passed: true, questions: [] },
+    ] });
+    const details = await loadCourseCertificateDetails(course.id, user.id);
+    expect(details).toMatchObject({ format: 'AI_SELF_PACED', instructorName: 'გიორგი მაისურაძე', assessment: { kind: 'EXAM', score: 95, passingScore: 70 } });
+  });
+
+  it('prints no assessment for an exam course without a passed attempt on record', async () => {
+    const { user, course } = await issued();
+    await prisma.exam.create({ data: { courseId: course.id } });
+    expect((await loadCourseCertificateDetails(course.id, user.id)).assessment).toBeNull();
   });
 });
