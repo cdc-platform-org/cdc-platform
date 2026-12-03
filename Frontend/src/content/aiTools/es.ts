@@ -7,9 +7,9 @@ const es: AiToolsLocale = {
   currency: 'GEL',
   tools: {
     'english-tutor': {
-      name: 'IMIAKO — Tutor de inglés con IA',
+      name: 'Mentor de inglés',
       tagline: 'Un profesor de inglés personal que se adapta a tu nivel cada día.',
-      description: 'IMIAKO crea lecciones según tu nivel, tu objetivo y tu lengua materna, corrige tus respuestas y explica cada error con claridad. Practica gramática, vocabulario y conversación real de A1 a C2, a tu ritmo.',
+      description: 'Mentor de inglés crea lecciones según tu nivel, tu objetivo y tu lengua materna, corrige tus respuestas y explica cada error con claridad. Practica gramática, vocabulario y conversación real de A1 a C2, a tu ritmo.',
       features: ['Lecciones para tu nivel MCER y tu objetivo', 'Corrección inmediata con explicaciones claras', 'Diálogos de rol con un compañero de IA', 'Prueba de nivel y seguimiento del progreso'],
     },
     'smart-reader': {

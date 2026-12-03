@@ -22,8 +22,8 @@ interface TutorPaywallModalProps {
 
 const dict = {
   ka: {
-    title: 'IMIAKO PRO',
-    trialEnded: `თქვენი ${AI_TOOL_TRIAL_DAYS}-დღიანი ტესტ-ვერსია IMIAKO-სთან დასრულდა. გააგრძელეთ სწავლა წვდომის შეძენით (${IMIAKO_PRICE_GEL} ₾ / ${IMIAKO_ACCESS_PERIOD_DAYS} დღე).`,
+    title: 'ინგლისური ენის მენტორი PRO',
+    trialEnded: `თქვენი ${AI_TOOL_TRIAL_DAYS}-დღიანი ტესტ-ვერსია ინგლისური ენის მენტორთან დასრულდა. გააგრძელეთ სწავლა წვდომის შეძენით (${IMIAKO_PRICE_GEL} ₾ / ${IMIAKO_ACCESS_PERIOD_DAYS} დღე).`,
     upsell: 'გახსენით შეუზღუდავი გაკვეთილები, ყველა დონე (A1-C2) და შეუზღუდავი დიალოგი/როლური თამაში.',
     startTrial: `${AI_TOOL_TRIAL_DAYS}-დღიანი უფასო პერიოდის დაწყება (ბარათის გარეშე)`,
     startingTrial: 'იწყება…',
@@ -33,8 +33,8 @@ const dict = {
     close: 'დახურვა',
   },
   en: {
-    title: 'IMIAKO PRO',
-    trialEnded: `Your ${AI_TOOL_TRIAL_DAYS}-day trial with IMIAKO has ended. Buy access to keep learning (${IMIAKO_PRICE_GEL} GEL / ${IMIAKO_ACCESS_PERIOD_DAYS} days).`,
+    title: 'English Language Mentor PRO',
+    trialEnded: `Your ${AI_TOOL_TRIAL_DAYS}-day trial with English Language Mentor has ended. Buy access to keep learning (${IMIAKO_PRICE_GEL} GEL / ${IMIAKO_ACCESS_PERIOD_DAYS} days).`,
     upsell: 'Unlock unlimited lessons, every level (A1-C2), and unlimited Dialogue/Roleplay.',
     startTrial: `Start ${AI_TOOL_TRIAL_DAYS}-day free trial (no card required)`,
     startingTrial: 'Starting…',

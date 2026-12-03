@@ -12,26 +12,27 @@ import SEOHead from '../../../src/components/seo/SEOHead';
 import { resolveLocale, contentLocale } from '../../../src/utils/locale';
 import ToolMediaBanner from '../../../src/components/tools/ToolMediaBanner';
 import ToolShell, { ToolPageHeader } from '../../../src/components/tools/ToolShell';
+import { useEnglishMentorName } from '../../../src/hooks/useEnglishMentorName';
 
 const dict = {
   ka: {
-    title: 'IMIAKO — AI ინგლისურის რეპეტიტორი',
+    title: 'ინგლისური ენის მენტორი',
     subtitle: 'პრაქტიკა კითხვაში, წერაში, გრამატიკაში, ლექსიკაში, მოსმენასა და დიალოგში — თქვენს დონეზე, თქვენს ენაზე ახსნილი.',
   },
   en: {
-    title: 'IMIAKO — AI English Tutor',
+    title: 'English Language Mentor',
     subtitle: 'Practice Reading, Writing, Grammar, Vocabulary, Listening, and Dialogue — at your level, explained in your language.',
   },
 };
 
-function EnglishTutorContent() {
+function EnglishTutorContent({ title }: { title: string }) {
   const router = useRouter();
   const lang = contentLocale(resolveLocale(router.locale));
   const t = dict[lang];
 
   return (
     <ToolShell backHref="/dashboard/tools" width="narrow">
-      <ToolPageHeader icon={GraduationCap} accent="purple" title={t.title} subtitle={t.subtitle} actions={<ToolGuideButton guide="englishTutor" />} />
+      <ToolPageHeader icon={GraduationCap} accent="purple" title={title} subtitle={t.subtitle} actions={<ToolGuideButton guide="englishTutor" />} />
       <ToolUsageRules toolKey="english-tutor" variant="compact" className="mb-6" />
       <ToolMediaBanner slug="english-tutor" alt={t.title} />
       <EnglishTutorPanel lang={lang} />
@@ -40,6 +41,7 @@ function EnglishTutorContent() {
 }
 
 export default function EnglishTutorPage() {
+  const mentorName = useEnglishMentorName();
   const router = useRouter();
   const lang = contentLocale(resolveLocale(router.locale));
   const t = dict[lang];
@@ -53,9 +55,9 @@ export default function EnglishTutorPage() {
           nesting it inside the gated content would silently never render
           for exactly the audience (unauthenticated crawlers) it's meant
           for. Same fix applied to media-studio.tsx. */}
-      <SEOHead title={t.title} description={t.subtitle} noIndex />
+      <SEOHead title={mentorName} description={t.subtitle} noIndex />
       <ProtectedRoute>
-        <AdminOnlyToolGate slug="english-tutor"><DigitalToolAccessGate toolKey="english-tutor"><EnglishTutorContent /></DigitalToolAccessGate></AdminOnlyToolGate>
+        <AdminOnlyToolGate slug="english-tutor"><DigitalToolAccessGate toolKey="english-tutor"><EnglishTutorContent title={mentorName} /></DigitalToolAccessGate></AdminOnlyToolGate>
       </ProtectedRoute>
     </>
   );

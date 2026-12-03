@@ -7,9 +7,9 @@ const en: AiToolsLocale = {
   currency: 'GEL',
   tools: {
     'english-tutor': {
-      name: 'IMIAKO — AI English Tutor',
+      name: 'English Language Mentor',
       tagline: 'A personal English teacher that adapts to your level every day.',
-      description: 'IMIAKO builds lessons around your level, goal and native language, then checks your answers and explains every mistake. Practise grammar, vocabulary and real conversations from A1 to C2 at your own pace.',
+      description: 'English Language Mentor builds lessons around your level, goal and native language, then checks your answers and explains every mistake. Practise grammar, vocabulary and real conversations from A1 to C2 at your own pace.',
       features: ['Lessons generated for your CEFR level and goal', 'Instant feedback with clear explanations', 'Role-play dialogues with an AI partner', 'Placement test and progress tracking'],
     },
     'smart-reader': {

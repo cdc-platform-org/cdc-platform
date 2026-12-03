@@ -424,7 +424,7 @@ router.post('/checkout/english-tutor', checkoutRateLimit, authenticate, requireA
     externalOrderId: stripePayment.id,
     amount,
     currency: currency.toLowerCase() as 'usd' | 'eur',
-    productName: 'IMIAKO — AI English Tutor (1 month)',
+    productName: 'English Language Mentor (1 month)',
     successUrl,
     cancelUrl,
     customerEmail: req.user!.email,

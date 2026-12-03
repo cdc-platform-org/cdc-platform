@@ -58,8 +58,8 @@ const ka: GuideSet = {
     ],
   },
   englishTutor: {
-    title: 'როგორ ვისწავლოთ ინგლისური IMIAKO-სთან',
-    intro: 'IMIAKO თქვენს დონეზე აწყობს გაკვეთილებს და ყველაფერს ქართულად გიხსნით.',
+    title: 'როგორ ვისწავლოთ ინგლისური მენტორთან',
+    intro: 'ინგლისური ენის მენტორი თქვენს დონეზე აწყობს გაკვეთილებს და ყველაფერს ქართულად გიხსნით.',
     steps: [
       { t: 'დონის არჩევა', d: 'თუ ახლა იწყებთ, აირჩიეთ A1 კურსი. თუ რაღაც უკვე იცით, აირჩიეთ თქვენი დონე (A1-C2).' },
       { t: 'გაკვეთილი', d: 'დააჭირეთ გაკვეთილს. დავალებები ცვლის ერთმანეთს: კითხვა, მოსმენა, წინადადების აწყობა, წერა და ლაპარაკი.' },
@@ -166,8 +166,8 @@ const en: GuideSet = {
     ],
   },
   englishTutor: {
-    title: 'How to learn English with IMIAKO',
-    intro: 'IMIAKO builds lessons at your level and explains everything in your language.',
+    title: 'How to learn with your English mentor',
+    intro: 'Your English mentor builds lessons at your level and explains everything in your language.',
     steps: [
       { t: 'Pick a level', d: 'If you are just starting, choose the A1 course. If you already know some English, choose your level (A1-C2).' },
       { t: 'Lesson', d: 'Open a lesson. Tasks alternate: reading, listening, building sentences, writing and speaking.' },

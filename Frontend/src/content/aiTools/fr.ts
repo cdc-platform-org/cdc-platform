@@ -7,9 +7,9 @@ const fr: AiToolsLocale = {
   currency: 'GEL',
   tools: {
     'english-tutor': {
-      name: "IMIAKO — Professeur d'anglais IA",
+      name: "Mentor en anglais",
       tagline: "Un professeur d'anglais personnel qui s'adapte chaque jour à votre niveau.",
-      description: "IMIAKO crée des leçons selon votre niveau, votre objectif et votre langue maternelle, corrige vos réponses et explique clairement chaque erreur. Travaillez la grammaire, le vocabulaire et la conversation de A1 à C2, à votre rythme.",
+      description: "Mentor en anglais crée des leçons selon votre niveau, votre objectif et votre langue maternelle, corrige vos réponses et explique clairement chaque erreur. Travaillez la grammaire, le vocabulaire et la conversation de A1 à C2, à votre rythme.",
       features: ['Leçons adaptées à votre niveau CECRL et à votre objectif', 'Correction immédiate et explications claires', 'Dialogues de jeu de rôle avec un partenaire IA', 'Test de positionnement et suivi des progrès'],
     },
     'smart-reader': {

@@ -7,9 +7,9 @@ const de: AiToolsLocale = {
   currency: 'GEL',
   tools: {
     'english-tutor': {
-      name: 'IMIAKO — KI-Englischlehrer',
+      name: 'Englischmentor',
       tagline: 'Ein persönlicher Englischlehrer, der sich täglich an Ihr Niveau anpasst.',
-      description: 'IMIAKO erstellt Lektionen passend zu Ihrem Niveau, Ziel und Ihrer Muttersprache, prüft Ihre Antworten und erklärt jeden Fehler verständlich. Üben Sie Grammatik, Wortschatz und echte Gespräche von A1 bis C2 in Ihrem eigenen Tempo.',
+      description: 'Englischmentor erstellt Lektionen passend zu Ihrem Niveau, Ziel und Ihrer Muttersprache, prüft Ihre Antworten und erklärt jeden Fehler verständlich. Üben Sie Grammatik, Wortschatz und echte Gespräche von A1 bis C2 in Ihrem eigenen Tempo.',
       features: ['Lektionen für Ihr GER-Niveau und Ihr Ziel', 'Sofortiges Feedback mit klaren Erklärungen', 'Rollenspiel-Dialoge mit einem KI-Partner', 'Einstufungstest und Fortschrittsübersicht'],
     },
     'smart-reader': {
