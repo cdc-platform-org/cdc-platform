@@ -16,6 +16,34 @@ const ERRORS: Array<{ code: RegExp; ka: string; en: string }> = [
   { code: /^#+$/, ka: '#### ნიშნავს, რომ სვეტი ვიწროა. ორჯერ დააწკაპე სვეტის სათაურის მარჯვენა კიდეზე.', en: '#### means the column is too narrow. Double-click the right edge of the column header.' },
 ];
 
+const BEGINNER = /(^|\s)0(\s|-|$)|ნულ|დასაწყ|დამწყ|მარტივ|დავალებ|ვისწავლ|მასწავლ|from zero|scratch|beginner|basics|simple task|teach me/i;
+
+/** Ordered beginner lessons for the app the learner is in, with the first lesson's steps as "Show me". */
+function beginnerPath(req: ChatRequest, pool: typeof LESSONS): ChatResponse {
+  const lang = req.lang;
+  const path = pool
+    .filter((l) => l.level !== 'intermediate')
+    .sort((a, b) => (a.app === 'start' ? -1 : 0) - (b.app === 'start' ? -1 : 0) || a.order - b.order)
+    .slice(0, 6);
+  const first = path.find((l) => l.app !== 'start' && l.steps.some((s) => s.target)) ?? path[0];
+  const list = path.map((l, i) => `${i + 1}. ${t(l.title, lang)}`).join('\n');
+  const head =
+    lang === 'ka'
+      ? 'დავიწყოთ ნულიდან. ეს გაკვეთილები ამ თანმიმდევრობით გაიარე — თითოეულს ბოლოს მარტივი დავალება აქვს, რომელსაც თავად შევამოწმებ:'
+      : "Let's start from zero. Take these lessons in order — each ends with a simple task that I check for you:";
+  const tail =
+    lang === 'ka'
+      ? `
+
+დააჭირე „მაჩვენე“ და დავიწყოთ პირველით: „${t(first.title, lang)}“. სრული სია — ღილაკი „გაკვეთილები“ ზემოთ.`
+      : `
+
+Press "Show me" to start with "${t(first.title, lang)}". The full list is under the Lessons button above.`;
+  const showMe = first.steps.slice(0, 6);
+  return { answer: `${head}
+${list}${tail}`, showMe, mock: true };
+}
+
 export function mockRespond(req: ChatRequest): ChatResponse {
   const lang = req.lang;
   const errText = `${req.visibleError ?? ''} ${req.formulaBarText ?? ''} ${req.question}`;
@@ -31,15 +59,8 @@ export function mockRespond(req: ChatRequest): ChatResponse {
 
   const pool = req.app === 'other' ? LESSONS : LESSONS.filter((l) => l.app === req.app || l.app === 'start');
   const [best] = searchLessons(req.question, pool);
-  if (!best) {
-    return {
-      answer:
-        lang === 'ka'
-          ? 'ამაზე მზა პასუხი ჯერ არ მაქვს. სცადე სხვა სიტყვებით (მაგ. „ჯამი“, „დალაგება“, „დიაგრამა“) ან გახსენი გაკვეთილების სია.'
-          : 'I have no ready answer for that yet. Try other words (e.g. "sum", "sort", "chart") or open the lesson list.',
-      mock: true,
-    };
-  }
+  // "Teach me from zero / give me simple tasks": answer with the beginner path, not a miss.
+  if (!best || BEGINNER.test(req.question)) return beginnerPath(req, pool);
   const showMe = best.steps.filter((s) => s.target).slice(0, 6);
   const lead = lang === 'ka' ? `ამას გაკვეთილი „${t(best.title, lang)}“ გასწავლის.` : `The lesson "${t(best.title, lang)}" covers this.`;
   return {

@@ -29,7 +29,7 @@ describe('mockRespond', () => {
     expect(r.mock).toBe(true);
   });
   it('says so when nothing matches', () => {
-    expect(mockRespond({ app: 'word', lang: 'en', question: 'quantum physics' }).showMe).toBeUndefined();
+    expect(mockRespond({ app: 'word', lang: 'en', question: 'quantum physics' }).answer).toMatch(/start from zero/);
   });
 });
 
@@ -58,5 +58,14 @@ describe('chat client', () => {
     expect(await askTutor(req, settings, reply(401))).toEqual({ ok: false, error: 'auth' });
     const ok = await askTutor(req, settings, reply(200, { data: { answer: 'Use AutoSum', cached: false } }));
     expect(ok).toEqual({ ok: true, response: { answer: 'Use AutoSum' } });
+  });
+});
+
+describe('beginner path', () => {
+  it('"teach me from 0, simple tasks" gets an ordered path with Show me, not a miss', () => {
+    const r = mockRespond({ app: 'excel', lang: 'ka', question: 'მასწავლე 0 დან, მომეცი მარტივი დავალებები' });
+    expect(r.answer).toMatch(/1\. /);
+    expect(r.answer).toMatch(/AutoSum/);
+    expect(r.showMe?.length).toBeGreaterThan(0);
   });
 });
