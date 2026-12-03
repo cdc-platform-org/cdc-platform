@@ -155,7 +155,7 @@ export default function HeaderSearch({ darkMode, lang, prominent = false }: { da
 
       {open && (
         <SearchPortal><div
-          className="fixed inset-0 z-[200] bg-black/60 backdrop-blur-sm flex items-start justify-center pt-[10vh] px-4"
+          className="fixed inset-0 z-[200] bg-black/60 backdrop-blur-sm flex items-start justify-center pt-[10dvh] px-4"
           onClick={close}
         >
           <div
@@ -172,7 +172,7 @@ export default function HeaderSearch({ darkMode, lang, prominent = false }: { da
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && goToFullResults()}
                 placeholder={t.placeholder}
-                className={`flex-1 bg-transparent border-none py-4 text-sm focus:outline-none ${darkMode ? 'text-white placeholder:text-slate-500' : 'text-slate-900 placeholder:text-slate-400'}`}
+                className={`flex-1 min-w-0 bg-transparent border-none py-4 text-sm focus:outline-none ${darkMode ? 'text-white placeholder:text-slate-500' : 'text-slate-900 placeholder:text-slate-400'}`}
               />
               <button
                 type="button"
@@ -184,7 +184,7 @@ export default function HeaderSearch({ darkMode, lang, prominent = false }: { da
               </button>
             </div>
 
-            <div className="max-h-[60vh] overflow-y-auto p-2">
+            <div className="max-h-[60dvh] overflow-y-auto overscroll-contain p-2">
               {!query ? (
                 <p className={`text-sm text-center py-10 ${darkMode ? 'text-slate-500' : 'text-slate-400'}`}>{t.startTyping}</p>
               ) : loading ? (

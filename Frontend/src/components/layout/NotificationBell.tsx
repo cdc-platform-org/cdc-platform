@@ -87,7 +87,7 @@ export default function NotificationBell() {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 mt-2 w-80 max-h-96 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0e1422] shadow-xl py-1 z-50"
+          className="fixed inset-x-4 top-[calc(4rem+env(safe-area-inset-top,0px))] sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 mt-2 sm:w-80 max-h-[min(24rem,60dvh)] overflow-y-auto overscroll-contain break-words rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0e1422] shadow-xl py-1 z-50"
         >
           {notifications.length === 0 ? (
             <p className="px-4 py-6 text-xs text-slate-400 text-center">{EMPTY_LABEL.ka}</p>

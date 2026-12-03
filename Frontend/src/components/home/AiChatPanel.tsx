@@ -65,7 +65,7 @@ export default function AiChatPanel({ isChatOpen, chatPanelRef, t, setIsChatOpen
             w-full h-full inside the inset-0 wrapper above — full screen,
             nothing to bound. */}
         {isChatOpen && (
-          <div ref={chatPanelRef} className="w-full h-full rounded-none border-0 sm:w-[400px] sm:h-[700px] sm:max-w-full sm:max-h-[calc(100vh-16rem)] sm:rounded-2xl sm:border shadow-2xl overflow-hidden flex flex-col bg-white dark:bg-[#0e1422] text-slate-900 dark:text-white border-slate-200 dark:border-slate-800">
+          <div ref={chatPanelRef} className="w-full h-full rounded-none border-0 sm:w-[400px] sm:h-[700px] sm:max-w-full sm:max-h-[calc(100dvh-16rem)] sm:rounded-2xl sm:border shadow-2xl overflow-hidden flex flex-col bg-white dark:bg-[#0e1422] text-slate-900 dark:text-white border-slate-200 dark:border-slate-800">
             <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 dark:border-slate-800 bg-white dark:bg-[#0e1422] rounded-none sm:rounded-t-2xl">
               <div className="flex items-center gap-2 min-w-0">
                 <Image src="/images/cdc-logo.png" alt="CDC" width={28} height={28} className="w-7 h-7 rounded-full object-cover shrink-0" />

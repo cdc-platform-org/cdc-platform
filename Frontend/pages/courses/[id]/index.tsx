@@ -168,7 +168,7 @@ export default function CourseDetailPage({ initialCourse }: { initialCourse: Cou
   const allLessons = syllabus.flatMap((s) => s.lessons);
   const totalLessonCount = allLessons.length;
   const totalDurationSeconds = allLessons.reduce((sum, l) => sum + l.durationSeconds, 0);
-  const shell = 'learning-surface -mx-4 sm:-mx-6 px-4 sm:px-6 min-h-screen flex flex-col bg-cdc-bg text-cdc-ink';
+  const shell = 'learning-surface -mx-4 sm:-mx-6 px-4 sm:px-6 min-h-dvh flex flex-col bg-cdc-bg text-cdc-ink';
 
   if (loading) {
     return (
@@ -215,12 +215,12 @@ export default function CourseDetailPage({ initialCourse }: { initialCourse: Cou
         ogType="product"
       />
       <SiteHeader />
-      <div className="max-w-7xl mx-auto py-8 sm:py-12 pb-40 lg:pb-28 flex-1 w-full">
+      <div className="max-w-7xl mx-auto pt-2 sm:pt-12 pb-40 lg:pb-28 flex-1 w-full min-w-0 [overflow-wrap:anywhere]">
         <Link href="/courses" className="text-sm font-semibold text-cdc-muted hover:text-cdc-ink no-underline">
           {t('backToCourses')}
         </Link>
 
-        <div id="course" className="mt-6 grid grid-cols-1 lg:grid-cols-[minmax(0,65fr)_minmax(300px,35fr)] gap-8 xl:gap-12 items-start scroll-mt-28">
+        <div id="course" className="mt-3 sm:mt-6 grid grid-cols-1 lg:grid-cols-[minmax(0,65fr)_minmax(300px,35fr)] gap-5 lg:gap-8 xl:gap-12 items-start scroll-mt-28">
           <div className="min-w-0 lg:col-start-1 lg:row-start-1">
             <div id="trailer" className="relative aspect-video overflow-hidden rounded-xl bg-cdc-surface border border-cdc-border scroll-mt-28">
               {playingTrailer && course.introVideoUrl && parseVideoUrl(course.introVideoUrl) ? <CoursePreviewPlayer url={course.introVideoUrl} title={title} /> : <>
@@ -238,11 +238,12 @@ export default function CourseDetailPage({ initialCourse }: { initialCourse: Cou
             </div>
             {agentStatus && courseId && <AgentStatusBanner courseId={courseId} status={agentStatus} enrolled={enrolled} />}
           </div>
-          <aside className="lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-24 min-w-0">
+          <aside className="order-first lg:order-none lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-24 min-w-0">
             <CoursePurchaseCard {...ctaProps} lang={lang} appliedPromo={appliedPromo} promoInput={promoInput} setPromoInput={setPromoInput} applyingPromo={applyingPromo} promoError={promoError} onApplyPromo={handleApplyPromo} onRemovePromo={() => { setAppliedPromo(null); setPromoInput(''); }}
-              topSlot={<div className="mb-6"><span className="inline-flex rounded bg-cdc-primary-soft text-cdc-primary-ink px-2 py-1 text-[10px] font-bold">{t(isNew ? 'detailPage.new' : 'detailPage.courseAccess')}</span><h1 className="blog-heading-safe mt-3 text-2xl xl:text-3xl font-extrabold leading-tight">{title}</h1><LearningRatingSummary {...course} lang={lang} /><p className="mt-3 text-sm text-cdc-muted">{course.mentorName}<span className="block mt-1 text-xs">{course.mentorTitle}</span></p><p className="mt-3 inline-flex gap-2 text-xs text-cdc-muted"><Users className="h-3.5 w-3.5" />{t('detailPage.students', { count: course.enrolledCount })}</p></div>}
-              ctaSlot={!enrolled && !course.isFull && effectivePrice > 0 ? <><CheckoutGatewayPicker lang={lang} gateway={gateway} onChange={setGateway} stripeEnabled={stripeEnabled} disabled={processing} /><div className="mt-6"><LearningPassOffer courseId={courseId} stacked /></div></> : null}
-              bottomSlot={<><dl className="mt-6 grid grid-cols-2 gap-x-5 gap-y-4 border-t border-cdc-border pt-5 text-xs">{[[t('academy.duration'), formatTotalDuration(totalDurationSeconds, lang)], [t('academy.lessons'), String(totalLessonCount)], [t('academy.language'), courseLanguagesBadge(course, lang)], [t('academy.level'), t('academy.levelUnknown')]].map(([label, value]) => <div key={label}><dt className="text-cdc-muted">{label}</dt><dd className="mt-1 font-bold">{value}</dd></div>)}</dl><div className="mt-6 rounded-lg border border-cdc-primary/30 p-5"><p className="text-base font-extrabold text-cdc-primary-ink">{t('detailPage.subscription')}</p><p className="mt-2 text-xs text-cdc-muted">{t('academy.subscriptionNote')}</p><Link href={`/marketplace?category=${AI_TOOLS_FILTER}`} className="mt-4 flex justify-center rounded-md border border-cdc-primary px-5 py-3 text-sm font-bold text-cdc-primary-ink no-underline">{t('detailPage.subscribe')}</Link></div></>}
+              topSlot={<div className="mb-6"><span className="inline-flex rounded bg-cdc-primary-soft text-cdc-primary-ink px-2 py-1 text-[10px] font-bold">{t(isNew ? 'detailPage.new' : 'detailPage.courseAccess')}</span><h1 className="blog-heading-safe mt-3 text-2xl xl:text-3xl font-extrabold leading-tight">{title}</h1><LearningRatingSummary {...course} lang={lang} /><p className="hidden lg:block mt-3 text-sm text-cdc-muted">{course.mentorName}<span className="block mt-1 text-xs">{course.mentorTitle}</span></p><p className="mt-3 inline-flex gap-2 text-xs text-cdc-muted"><Users className="h-3.5 w-3.5" />{t('detailPage.students', { count: course.enrolledCount })}</p></div>}
+              ctaSlot={!enrolled && !course.isFull && effectivePrice > 0 ? <CheckoutGatewayPicker lang={lang} gateway={gateway} onChange={setGateway} stripeEnabled={stripeEnabled} disabled={processing} /> : null}
+              offerSlot={!enrolled && !course.isFull && effectivePrice > 0 ? <LearningPassOffer courseId={courseId} stacked /> : null}
+              bottomSlot={<><p className="lg:hidden mt-4 text-sm text-cdc-muted">{course.mentorName}<span className="block mt-1 text-xs">{course.mentorTitle}</span></p><dl className="mt-6 grid grid-cols-2 gap-x-5 gap-y-4 border-t border-cdc-border pt-5 text-xs">{[[t('academy.duration'), formatTotalDuration(totalDurationSeconds, lang)], [t('academy.lessons'), String(totalLessonCount)], [t('academy.language'), courseLanguagesBadge(course, lang)], [t('academy.level'), t('academy.levelUnknown')]].map(([label, value]) => <div key={label}><dt className="text-cdc-muted">{label}</dt><dd className="mt-1 font-bold">{value}</dd></div>)}</dl><div className="mt-6 rounded-lg border border-cdc-primary/30 p-5"><p className="text-base font-extrabold text-cdc-primary-ink">{t('detailPage.subscription')}</p><p className="mt-2 text-xs text-cdc-muted">{t('academy.subscriptionNote')}</p><Link href={`/marketplace?category=${AI_TOOLS_FILTER}`} className="mt-4 flex justify-center rounded-md border border-cdc-primary px-5 py-3 text-sm font-bold text-cdc-primary-ink no-underline">{t('detailPage.subscribe')}</Link></div></>}
 
             />
           </aside>
@@ -258,7 +259,7 @@ export default function CourseDetailPage({ initialCourse }: { initialCourse: Cou
             </section>
 
             <section id="instructor" className="scroll-mt-28 border-t border-cdc-border pt-8"><h2 className="text-2xl font-extrabold mb-5">{t('mentor')}</h2>
-              {course.mentorName ? <div className="flex items-center gap-5 rounded-xl bg-cdc-surface border border-cdc-border p-6">{course.mentorAvatarUrl && <img src={course.mentorAvatarUrl} alt={course.mentorName} className="h-24 w-24 rounded-2xl object-cover" />}<div><h3 className="text-xl font-bold">{course.mentorName}</h3><p className="mt-2 text-cdc-muted">{course.mentorTitle || t('mentor')}</p></div></div> : <p className="text-cdc-muted">{t('detailPage.instructorSoon')}</p>}
+              {course.mentorName ? <div className="flex items-center gap-5 rounded-xl bg-cdc-surface border border-cdc-border p-6">{course.mentorAvatarUrl && <img src={course.mentorAvatarUrl} alt={course.mentorName} className="h-16 w-16 sm:h-24 sm:w-24 shrink-0 rounded-2xl object-cover" />}<div className="min-w-0"><h3 className="text-xl font-bold">{course.mentorName}</h3><p className="mt-2 text-cdc-muted">{course.mentorTitle || t('mentor')}</p></div></div> : <p className="text-cdc-muted">{t('detailPage.instructorSoon')}</p>}
             </section>
 
             <section className="border-t border-cdc-border pt-8"><h2 className="text-2xl font-extrabold mb-5">{t('detailPage.faq')}</h2>{['access', 'preview', 'payment'].map(key => <details key={key} className="border-b border-cdc-border py-5"><summary className="cursor-pointer font-bold">{t(`detailPage.faqItems.${key}.question`)}</summary><p className="pt-3 text-sm leading-relaxed text-cdc-muted">{t(`detailPage.faqItems.${key}.answer`)}</p></details>)}</section>
@@ -310,7 +311,7 @@ export default function CourseDetailPage({ initialCourse }: { initialCourse: Cou
 
 
       <SiteFooter />
-      <nav aria-label={t('detailPage.navigation')} className="fixed inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-[min(760px,calc(100%-24px))] z-40 rounded-xl border border-white/10 bg-neutral-900/95 text-white backdrop-blur-xl shadow-xl" style={{ bottom: 'calc(var(--tabbar-h, 0px) + 12px)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
+      <nav aria-label={t('detailPage.navigation')} className="fixed inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-[min(760px,calc(100%-24px))] z-40 rounded-xl border border-white/10 bg-neutral-900/95 text-white backdrop-blur-xl shadow-xl" style={{ bottom: 'calc(var(--tabbar-h, 0px) + var(--adminbar-h, 0px) + 12px)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
         <div className="max-w-7xl mx-auto px-4 py-3 flex items-center gap-3 sm:gap-6">
           <div className="flex-1 min-w-0 flex items-center gap-5 overflow-x-auto whitespace-nowrap text-xs sm:text-sm font-bold">{['course', 'trailer', 'details', 'lessons', 'instructor'].map(id => <a key={id} href={`#${id}`} onClick={() => setDetailTab(id === 'lessons' ? 'curriculum' : 'overview')} className="py-2 text-white/70 hover:text-white no-underline">{t(`detailPage.nav.${id}`)}</a>)}</div>
           <CourseCtaButton {...ctaProps} showPrice className="shrink-0 text-xs sm:text-sm" />

@@ -1,6 +1,6 @@
 // Compact sticky "Buy" strip for the product page on phones (< md). It only
-// appears while the page's own price + Buy block is out of view, so the
-// two never show at once, and it sits just above the MobileTabBar (which
+// appears until the page's own Buy button is fully in view, and sits
+// just above the MobileTabBar (which
 // publishes its height as --tabbar-h). The page decides who sees it: it is
 // not rendered for admins (AdminModeBar owns the bottom edge for them) or
 // once the product is purchased.
@@ -8,7 +8,7 @@ import { useEffect, useState, type RefObject } from 'react';
 import { Sparkles } from 'lucide-react';
 
 interface MobileBuyBarProps {
-  // The in-page purchase block; the bar hides while any of it is on screen.
+  // The in-page Buy button; price/promo visibility alone is insufficient.
   targetRef: RefObject<HTMLElement>;
   priceLabel: string;
   oldPriceLabel?: string;
@@ -18,12 +18,25 @@ interface MobileBuyBarProps {
 }
 
 export default function MobileBuyBar({ targetRef, priceLabel, oldPriceLabel, buttonLabel, onClick, disabled }: MobileBuyBarProps) {
-  const [targetVisible, setTargetVisible] = useState(true);
+  const [targetVisible, setTargetVisible] = useState(false);
+  const [mobile, setMobile] = useState(false);
+
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 767px)');
+    const update = () => setMobile(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
 
   useEffect(() => {
     const el = targetRef.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(([entry]) => setTargetVisible(entry.isIntersecting), { threshold: 0 });
+    // Keep the CTA available until the entire real button clears the fixed
+    // bottom tabs and purchase strip, avoiding a hide/show feedback loop.
+    const observer = new IntersectionObserver(([entry]) => setTargetVisible(entry.isIntersecting && entry.intersectionRatio >= 1), {
+      threshold: 1, rootMargin: '0px 0px -144px 0px',
+    });
     observer.observe(el);
     return () => observer.disconnect();
   }, [targetRef]);
@@ -31,18 +44,18 @@ export default function MobileBuyBar({ targetRef, priceLabel, oldPriceLabel, but
   // Publish the bar's height while it shows so the ScrollToTop button
   // (_app.tsx) moves up instead of covering the Buy button.
   useEffect(() => {
-    if (targetVisible) return;
+    if (targetVisible || !mobile) return;
     const root = document.documentElement;
     root.style.setProperty('--buybar-h', '4rem');
     return () => {
       root.style.removeProperty('--buybar-h');
     };
-  }, [targetVisible]);
+  }, [targetVisible, mobile]);
 
-  if (targetVisible) return null;
+  if (targetVisible || !mobile) return null;
 
   return (
-    <div className="md:hidden fixed inset-x-0 z-50 bottom-[var(--tabbar-h,0px)] sm:bottom-0 border-t border-cdc-border bg-cdc-surface/95 backdrop-blur-xl shadow-[0_-4px_20px_rgba(15,23,42,0.08)] px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom,0px))]">
+    <div data-mobile-buy-bar className="md:hidden fixed inset-x-0 z-50 bottom-[var(--tabbar-h,0px)] sm:bottom-0 border-t border-cdc-border bg-cdc-surface/95 backdrop-blur-xl shadow-[0_-4px_20px_rgba(15,23,42,0.08)] px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom,0px))]">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0 flex items-baseline gap-2">
           {oldPriceLabel && <s className="text-xs text-slate-500 truncate">{oldPriceLabel}</s>}

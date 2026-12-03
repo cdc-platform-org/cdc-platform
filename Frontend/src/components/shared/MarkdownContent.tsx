@@ -21,6 +21,7 @@ const components: Components = {
     <blockquote className="border-l-4 border-slate-200 dark:border-slate-700 pl-4 italic text-slate-500 dark:text-slate-400 my-3" {...props} />
   ),
   hr: () => <hr className="my-4 border-slate-200 dark:border-slate-700" />,
+  pre: (props) => <pre className="max-w-full overflow-x-auto overscroll-x-contain rounded-lg bg-slate-100 dark:bg-slate-800 p-3" {...props} />,
 };
 
 // Some description fields were saved with literal backslash-n escape
@@ -38,7 +39,7 @@ function normalizeEscapedNewlines(raw: string): string {
 
 export default function MarkdownContent({ content, className = '' }: { content: string; className?: string }) {
   return (
-    <div className={`text-sm text-slate-600 dark:text-slate-300 leading-relaxed ${className}`}>
+    <div className={`min-w-0 [overflow-wrap:anywhere] text-sm text-slate-600 dark:text-slate-300 leading-relaxed ${className}`}>
       <ReactMarkdown components={components}>{normalizeEscapedNewlines(content)}</ReactMarkdown>
     </div>
   );
