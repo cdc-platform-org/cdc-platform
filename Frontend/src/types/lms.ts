@@ -1,5 +1,9 @@
 export type CourseLanguage = 'GEORGIAN' | 'ENGLISH' | 'BOTH';
 
+// How a course is delivered (Backend Course.deliveryMode): the original cohort/seat-based live workshop,
+// or an individual, self-paced course taught by the AI teacher with unlimited seats.
+export type CourseDeliveryMode = 'LIVE_WORKSHOP' | 'AI_AGENT_COURSE';
+
 export interface CourseLeaderboardEntry {
   rank: number;
   name: string;
@@ -95,6 +99,11 @@ export interface Course {
   enrolledCount: number;
   seatsRemaining: number | null;
   isFull: boolean;
+  // Absent on responses from an API that predates the field = a live workshop.
+  deliveryMode?: CourseDeliveryMode;
+  // Focus Guard (anti-cheat) for an AI_AGENT_COURSE; ignored for a live workshop.
+  proctoringEnabled?: boolean;
+  proctoringMaxWarnings?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -116,6 +125,7 @@ export interface CoursePayload {
   // '' clears it (see Backend's toPrismaDiscountBadgeText()).
   discountBadgeText?: string | null;
   published?: boolean;
+  status?: 'DRAFT' | 'PUBLISHED';
   mentorName?: string;
   mentorTitle?: string;
   thumbnailUrl?: string;
@@ -129,6 +139,10 @@ export interface CoursePayload {
   aiToolKeys?: string[];
   // Omit/null = unlimited seats.
   maxCapacity?: number | null;
+  // Live workshop (default) vs individual AI-agent course, and its Focus Guard setting.
+  deliveryMode?: CourseDeliveryMode;
+  proctoringEnabled?: boolean;
+  proctoringMaxWarnings?: number;
 }
 
 // --- Student-facing curriculum (learn page) ---

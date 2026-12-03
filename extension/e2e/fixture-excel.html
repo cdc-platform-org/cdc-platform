@@ -1,0 +1,63 @@
+<!doctype html>
+<!-- Test double of Excel for the web's ribbon / Name Box / formula bar, used ONLY by e2e/smoke.mjs.
+     It is served by Playwright on an Office host so the real content script runs on it.
+     Ids and labels copy the strategies the lessons use; it proves the engine, not Office's real DOM. -->
+<html lang="en"><head><meta charset="utf-8"><title>Book1 - Excel (test double)</title>
+<style>
+ body{margin:0;font:13px "Segoe UI",sans-serif;background:#f3f3f3}
+ .ribbon{background:#fff;border-bottom:1px solid #ddd;padding:6px 10px}
+ [role=tablist]{display:flex;gap:14px;margin-bottom:6px}
+ [role=tab]{padding:4px 2px;cursor:pointer}
+ [role=tab][aria-selected=true]{border-bottom:2px solid #107c41;font-weight:600}
+ .cmds{display:flex;gap:8px} .cmds button{padding:6px 10px;border:1px solid #ccc;background:#fafafa;border-radius:4px}
+ .cmds button[aria-pressed=true]{background:#dbe8ff}
+ .bar{display:flex;gap:8px;padding:6px 10px;background:#fff;border-bottom:1px solid #ddd}
+ #m_excelWebRenderer_ewaCtl_NameBox{width:70px}
+ #formulaBarTextDivId_textElement{flex:1;border:1px solid #ccc;padding:2px 6px;min-height:18px;background:#fff}
+ table{border-collapse:collapse;margin:10px} td{border:1px solid #ddd;width:90px;height:22px;padding:0}
+ td input{border:0;width:100%;height:100%;box-sizing:border-box;padding:0 4px;background:transparent}
+ th{background:#eee;font-weight:400;color:#555;width:30px}
+</style></head><body>
+<div class="ribbon">
+  <div role="tablist">
+    <div role="tab" aria-selected="false">File</div>
+    <div role="tab" aria-selected="true">Home</div>
+    <div role="tab" aria-selected="false">Insert</div>
+    <div role="tab" aria-selected="false">Data</div>
+  </div>
+  <div class="cmds">
+    <button id="Bold" aria-label="Bold" aria-pressed="false"><b>B</b></button>
+    <button aria-label="Fill Color">Fill</button>
+    <button data-unique-id="AutoSum" aria-label="AutoSum (Alt+=)">&Sigma; AutoSum</button>
+    <button aria-label="Sort &amp; Filter">Sort &amp; Filter</button>
+  </div>
+</div>
+<div class="bar">
+  <input id="m_excelWebRenderer_ewaCtl_NameBox" aria-label="Name Box" value="A1">
+  <div id="formulaBarTextDivId_textElement" contenteditable="true" role="textbox" aria-label="formula bar"></div>
+</div>
+<table id="grid"></table>
+<script>
+  const cols = ['A','B','C','D'];
+  const values = {}; const bold = {};
+  let sel = 'A1';
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '<tr><th></th>' + cols.map(c => '<th>' + c + '</th>').join('') + '</tr>' +
+    [1,2,3,4,5,6].map(r => '<tr><th>' + r + '</th>' + cols.map(c => '<td><input data-cell="' + c + r + '"></td>').join('') + '</tr>').join('');
+  const nameBox = document.getElementById('m_excelWebRenderer_ewaCtl_NameBox');
+  const fbar = document.getElementById('formulaBarTextDivId_textElement');
+  const boldBtn = document.getElementById('Bold');
+  function select(cell){ sel = cell; nameBox.value = cell; fbar.textContent = values[cell] || ''; boldBtn.setAttribute('aria-pressed', String(!!bold[cell])); }
+  grid.addEventListener('focusin', e => e.target.dataset.cell && select(e.target.dataset.cell));
+  grid.addEventListener('input', e => { values[e.target.dataset.cell] = e.target.value; fbar.textContent = e.target.value; });
+  document.querySelector('[data-unique-id=AutoSum]').addEventListener('click', () => {
+    const col = sel[0], row = +sel.slice(1); let first = row;
+    while (first > 1 && values[col + (first - 1)]) first--;
+    values[sel] = '=SUM(' + col + first + ':' + col + (row - 1) + ')'; select(sel);
+  });
+  boldBtn.addEventListener('click', () => { bold[sel] = !bold[sel]; select(sel); });
+  document.querySelectorAll('[role=tab]').forEach(t => t.addEventListener('click', () => {
+    document.querySelectorAll('[role=tab]').forEach(x => x.setAttribute('aria-selected', String(x === t)));
+  }));
+  window.__setCell = (cell, v) => { values[cell] = v; select(cell); };
+</script></body></html>

@@ -37,6 +37,7 @@ module.exports = {
   // listing happens to contain at runtime.
   ns: [
     'about',
+    'aiCredits',
     'aiaDemo',
     'auth',
     'billing',
@@ -47,9 +48,12 @@ module.exports = {
     'common',
     'courseAgent',
     'courseMentor',
+    'courseProctoring',
     'courses',
     'educatorHub',
+    'emailUpdates',
     'forum',
+    'giftCards',
     'home',
     'languageTeacher',
     'liveAvatar',
@@ -60,7 +64,9 @@ module.exports = {
     'personalCourses',
     'proctoredExam',
     'proposals',
+    'learningPass',
     'settings',
+    'skillTest',
     'trainer',
   ],
 };

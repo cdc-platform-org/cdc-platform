@@ -65,6 +65,7 @@ interface CardProps extends CtaProps {
   topSlot?: ReactNode;
   // Rendered right above the main button (e.g. the BOG/Stripe gateway picker).
   ctaSlot?: ReactNode;
+  offerSlot?: ReactNode;
   bottomSlot?: ReactNode;
 }
 
@@ -86,8 +87,12 @@ export default function CoursePurchaseCard(p: CardProps) {
       </div>
       {countdown && <p className="mt-2 text-xs font-bold text-rose-600 dark:text-rose-400">{t('academy.saleEndsIn')} {countdown}</p>}
 
-      {p.ctaSlot && <div className="mt-5">{p.ctaSlot}</div>}
-      <CourseCtaButton {...p} className="mt-5 w-full" />
+      <div className="flex flex-col">
+        {p.ctaSlot && <div className="mt-5">{p.ctaSlot}</div>}
+        {/* Keep the desktop offer position; phones reach the primary action first. */}
+        {p.offerSlot && <div className="order-1 lg:order-none mt-6">{p.offerSlot}</div>}
+        <CourseCtaButton {...p} className="mt-5 w-full" />
+      </div>
 
       {!enrolled && effectivePrice > 0 && (
         <p className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400" title={t('refundGuaranteeDetail') as string}>

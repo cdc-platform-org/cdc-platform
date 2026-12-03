@@ -1,6 +1,7 @@
 /** New delivery adapters. The existing Social Publisher and its approval flow are untouched. */
 import { GRAPH_VERSION, metaConfig } from '../social/meta';
 import type { Channel, Format, Market } from './schedule';
+import { pairedPrintCopy } from '../productAgent/formats/printCopy';
 
 export interface PublishPayload { caption: string; title: string; link: string; images: string[]; video?: string; boardId?: string }
 export type Delivery = { status: 'PUBLISHED'; id: string } | { status: 'SKIPPED'; reason: string };
@@ -52,8 +53,8 @@ export async function publishPin(payload: PublishPayload, fetchImpl: typeof fetc
   const response = await fetchImpl('https://api.pinterest.com/v5/pins', {
     method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     signal: AbortSignal.timeout(30_000), body: JSON.stringify({ board_id: payload.boardId,
-      title: payload.title.slice(0, 100), description: payload.caption.slice(0, 800), link: payload.link,
-      alt_text: payload.title.slice(0, 500), media_source: { source_type: 'image_url', url: payload.images[0] } }),
+      title: pairedPrintCopy(payload.title, 100), description: pairedPrintCopy(payload.caption, 800), link: payload.link,
+      alt_text: pairedPrintCopy(payload.title, 500), media_source: { source_type: 'image_url', url: payload.images[0] } }),
   });
   if (!response.ok) throw new ChannelError(`Pinterest request failed (HTTP ${response.status}).`, response.status);
   const data = await response.json() as { id: string };

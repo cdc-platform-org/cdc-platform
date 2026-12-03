@@ -12,6 +12,9 @@ import { isImageTooLarge, IMAGE_SIZE_ERROR } from '../../src/utils/imageUpload';
 import Toast from '../../src/components/shared/Toast';
 import SkillPicker from '../../src/components/shared/SkillPicker';
 import PaymentMethodsCard from '../../src/components/settings/PaymentMethodsCard';
+import EmailUpdatesCard from '../../src/components/settings/EmailUpdatesCard';
+import { GetStaticProps } from 'next';
+import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import { resolveLocale } from '@/src/utils/locale';
 
 const dict = {
@@ -813,6 +816,11 @@ function SettingsContent() {
           </button>
         </form>
 
+        {/* "Notifications and updates": opt-in toggle for e-mails about new courses and platform updates. */}
+        <div className="mt-10">
+          <EmailUpdatesCard />
+        </div>
+
         <div className="mt-10 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/60 backdrop-blur-md shadow-md shadow-slate-200/40 dark:shadow-none transition-all duration-300 hover:border-cyan-400/50 dark:hover:border-cyan-400/40 hover:shadow-lg hover:shadow-cyan-500/10 p-6 space-y-3">
           <h2 className="text-sm font-bold">{t.termsTitle}</h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -838,3 +846,8 @@ export default function SettingsPage() {
     </ProtectedRoute>
   );
 }
+
+// Only EmailUpdatesCard reads next-i18next; the rest of this page keeps its own inline ka/en dictionary.
+export const getStaticProps: GetStaticProps = async ({ locale }) => ({
+  props: { ...(await serverSideTranslations(locale ?? 'ka', ['emailUpdates'])) },
+});

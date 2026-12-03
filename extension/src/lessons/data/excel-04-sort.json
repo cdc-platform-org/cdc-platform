@@ -1,0 +1,80 @@
+{
+  "id": "excel-04-sort",
+  "app": "excel",
+  "level": "beginner",
+  "order": 4,
+  "title": { "ka": "სვეტის დალაგება", "en": "Sort a column" },
+  "summary": {
+    "ka": "დაალაგე სახელები ანბანის მიხედვით, სათაური კი ადგილზე დატოვე.",
+    "en": "Sort names alphabetically while the header stays in place."
+  },
+  "keywords": ["sort", "order", "alphabet", "a to z", "ascending", "დალაგება", "ანბანი", "დახარისხება"],
+  "startUrl": "https://excel.cloud.microsoft/",
+  "steps": [
+    {
+      "text": {
+        "ka": "A1-ში ჩაწერე Name, ქვემოთ კი: Nino, Ana, Giorgi. მერე მონიშნე ნებისმიერი სახელი სიაში.",
+        "en": "Type Name in A1 and below it: Nino, Ana, Giorgi. Then click any name in the list."
+      },
+      "advanceOn": { "type": "manual" }
+    },
+    {
+      "target": {
+        "strategies": [
+          { "kind": "ariaLabel", "value": { "en": "Sort & Filter", "ka": "დალაგება და ფილტრი" } },
+          { "kind": "roleText", "role": "button", "text": { "en": "Sort & Filter" } },
+          { "kind": "css", "value": "button[aria-label^='Sort']" }
+        ]
+      },
+      "text": {
+        "ka": "Home ჩანართზე დააჭირე „Sort & Filter“-ს.",
+        "en": "On the Home tab click Sort & Filter."
+      },
+      "buttonName": { "ka": "Sort & Filter", "en": "Sort & Filter" },
+      "advanceOn": { "type": "click" },
+      "fallback": {
+        "ka": "„Sort & Filter“ Home ჩანართის მარჯვენა ნაწილშია (A→Z ისრით). იგივეა Data ჩანართზეც.",
+        "en": "Sort & Filter is on the right side of the Home tab (A→Z with an arrow). It is also on the Data tab."
+      }
+    },
+    {
+      "target": {
+        "strategies": [
+          { "kind": "roleText", "role": "menuitem", "text": { "en": "Sort Ascending", "ka": "ზრდადობით დალაგება" } },
+          { "kind": "ariaLabel", "value": { "en": "Sort Ascending" } },
+          { "kind": "roleText", "role": "menuitem", "text": { "en": "Sort A to Z" } }
+        ]
+      },
+      "text": {
+        "ka": "აირჩიე „Sort Ascending“ (A-დან Z-მდე). Excel თავად ამოიცნობს, რომ პირველი ხაზი სათაურია.",
+        "en": "Choose Sort Ascending (A to Z). Excel detects that the first row is a header."
+      },
+      "buttonName": { "ka": "Sort Ascending", "en": "Sort Ascending" },
+      "advanceOn": { "type": "click" }
+    }
+  ],
+  "practice": {
+    "task": {
+      "ka": "დაალაგე სია A სვეტში A-დან Z-მდე (Name სათაური პირველ ხაზზე დარჩეს). მონიშნე A2 და დააჭირე „შემოწმებას“.",
+      "en": "Sort the list in column A from A to Z (the Name header stays in row 1). Select A2 and press Check."
+    },
+    "check": { "type": "cellValue", "cell": "A2", "expected": { "value": "Ana" } },
+    "hints": [
+      { "ka": "მონიშნე ერთ-ერთი სახელი და Home → Sort & Filter.", "en": "Click one of the names, then Home → Sort & Filter." },
+      { "ka": "აირჩიე Sort Ascending — ის A-დან იწყებს.", "en": "Pick Sort Ascending — it starts at A." }
+    ],
+    "commonMistakes": [
+      { "match": "^Giorgi$|^Nino$", "explain": { "ka": "ჩანს, რომ ან ჯერ არ დაგილაგებია, ან Z-დან A-მდე დაალაგე. აირჩიე Sort Ascending.", "en": "Looks like it is not sorted yet, or sorted Z to A. Choose Sort Ascending." } },
+      { "match": "^Name$", "explain": { "ka": "სათაური „Name“ სიაში ჩაერია. გააუქმე (Ctrl+Z) და დალაგებისას მონიშნე „My data has headers“.", "en": "The \"Name\" header got sorted into the list. Undo (Ctrl+Z) and tick \"My data has headers\" when sorting." } }
+    ],
+    "answer": { "ka": "A2-ში უნდა იყოს Ana, მერე Giorgi, მერე Nino.", "en": "A2 should be Ana, then Giorgi, then Nino." },
+    "explanation": {
+      "ka": "ზრდადობით (Ascending) დალაგება ტექსტს ანბანით აწყობს, რიცხვებს — პატარიდან დიდისკენ.",
+      "en": "Ascending puts text in alphabetical order and numbers from small to large."
+    },
+    "similarTask": {
+      "ka": "B სვეტში ჩაწერე ხუთი ფასი და დაალაგე დიდიდან პატარისკენ (Sort Descending).",
+      "en": "Type five prices in column B and sort them from largest to smallest (Sort Descending)."
+    }
+  }
+}

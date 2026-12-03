@@ -1,0 +1,71 @@
+{
+  "id": "word-02-insert-picture",
+  "app": "word",
+  "level": "beginner",
+  "order": 2,
+  "title": { "ka": "სურათის ჩასმა", "en": "Insert a picture" },
+  "summary": {
+    "ka": "ჩასვი სურათი კომპიუტერიდან დოკუმენტში.",
+    "en": "Put a picture from your computer into the document."
+  },
+  "keywords": ["picture", "image", "photo", "insert", "სურათი", "ფოტო", "ჩასმა", "გამოსახულება"],
+  "startUrl": "https://word.cloud.microsoft/",
+  "steps": [
+    {
+      "text": {
+        "ka": "დააწკაპე დოკუმენტში იქ, სადაც სურათი გინდა.",
+        "en": "Click in the document where you want the picture."
+      },
+      "advanceOn": { "type": "manual" }
+    },
+    {
+      "target": {
+        "strategies": [
+          { "kind": "roleText", "role": "tab", "text": { "en": "Insert", "ka": "ჩასმა" } },
+          { "kind": "css", "value": "[role='tab'][aria-label^='Insert']" }
+        ]
+      },
+      "text": { "ka": "გახსენი ჩანართი „Insert“.", "en": "Open the Insert tab." },
+      "buttonName": { "ka": "Insert", "en": "Insert" },
+      "advanceOn": { "type": "click" }
+    },
+    {
+      "target": {
+        "strategies": [
+          { "kind": "ariaLabel", "value": { "en": "Picture", "ka": "სურათი" } },
+          { "kind": "roleText", "role": "button", "text": { "en": "Picture" } },
+          { "kind": "css", "value": "button[aria-label^='Picture']" }
+        ]
+      },
+      "text": { "ka": "დააჭირე „Picture“-ს.", "en": "Click Picture." },
+      "buttonName": { "ka": "Picture", "en": "Picture" },
+      "advanceOn": { "type": "click" }
+    },
+    {
+      "target": {
+        "strategies": [
+          { "kind": "roleText", "role": "menuitem", "text": { "en": "This Device", "ka": "ეს მოწყობილობა" } },
+          { "kind": "ariaLabel", "value": { "en": "This Device" } }
+        ]
+      },
+      "text": {
+        "ka": "აირჩიე „This Device“ და გახსნილ ფანჯარაში მონიშნე სურათი.",
+        "en": "Choose This Device and pick a picture in the window that opens."
+      },
+      "buttonName": { "ka": "This Device", "en": "This Device" },
+      "advanceOn": { "type": "click" }
+    }
+  ],
+  "practice": {
+    "task": {
+      "ka": "ჩასვი ნებისმიერი სურათი და შეამცირე კუთხეზე გადათრევით. როცა მზად იქნები, დააჭირე „გავაკეთე“.",
+      "en": "Insert any picture and make it smaller by dragging a corner. When ready, press \"I did it\"."
+    },
+    "check": { "type": "manual" },
+    "hints": [
+      { "ka": "Insert → Picture → This Device.", "en": "Insert → Picture → This Device." },
+      { "ka": "ზომისთვის გადაათრიე კუთხის წრე — ასე პროპორცია შენარჩუნდება.", "en": "To resize, drag a corner circle — that keeps the proportions." }
+    ],
+    "commonMistakes": []
+  }
+}

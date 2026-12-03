@@ -27,13 +27,13 @@ import {
 
 // --- Course CRUD (admin) / listing (public) ---
 
-export async function getCourses(): Promise<Course[]> {
-  const response = await apiClient.get<{ data: Course[] }>('/courses');
+export async function getCourses(includeDrafts = false): Promise<Course[]> {
+  const response = await apiClient.get<{ data: Course[] }>('/courses', { params: includeDrafts ? { includeDrafts: true } : undefined });
   return response.data.data;
 }
 
-export async function getCourse(courseId: string): Promise<Course> {
-  const response = await apiClient.get<{ data: Course }>(`/courses/${courseId}`);
+export async function getCourse(courseId: string, learning = false): Promise<Course> {
+  const response = await apiClient.get<{ data: Course }>(`/courses/${courseId}`, { params: learning ? { learning: true } : undefined });
   return response.data.data;
 }
 
@@ -47,8 +47,8 @@ export async function updateCourse(courseId: string, payload: Partial<CoursePayl
   return response.data.data;
 }
 
-export async function deleteCourse(courseId: string): Promise<void> {
-  await apiClient.delete(`/courses/${courseId}`);
+export async function deleteCourse(courseId: string, force = false): Promise<void> {
+  await apiClient.delete(`/admin/courses/${courseId}`, { params: force ? { force: true } : undefined });
 }
 
 export async function uploadCourseThumbnail(courseId: string, file: File): Promise<Course> {

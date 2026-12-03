@@ -5,6 +5,7 @@
  * renderPdfPages, cmLabel, inchLabel.
  */
 import sharp from 'sharp';
+import { frameSizes } from './formats/measurements';
 import { PDFDocument } from 'pdf-lib';
 import { PDFParse } from 'pdf-parse';
 
@@ -24,18 +25,18 @@ export interface PrintSpec {
 // The standard set wall-art shops ship so one purchase fits almost every
 // ready-made frame. All crop from one portrait 2:3 artwork.
 export const PORTRAIT_PRINT_SPECS: PrintSpec[] = [
-  { ratioId: '2x3', ratioLabel: '2:3', widthPx: 4800, heightPx: 7200, fitsKa: '20×30, 40×60, 60×90 სმ; 4×6, 8×12, 16×24 დიუმი', fitsEn: '20×30, 40×60, 60×90 cm; 4×6, 8×12, 16×24 in' },
-  { ratioId: '3x4', ratioLabel: '3:4', widthPx: 5400, heightPx: 7200, fitsKa: '30×40, 45×60 სმ; 6×8, 9×12, 18×24 დიუმი', fitsEn: '30×40, 45×60 cm; 6×8, 9×12, 18×24 in' },
-  { ratioId: '4x5', ratioLabel: '4:5', widthPx: 4800, heightPx: 6000, fitsKa: '40×50 სმ; 8×10, 16×20 დიუმი', fitsEn: '40×50 cm; 8×10, 16×20 in' },
+  { ratioId: '2x3', ratioLabel: '2:3', widthPx: 4800, heightPx: 7200, ...frameSizes('20×30, 40×60', [[4, 6], [8, 12], [16, 24]], { ka: '60×90 სმ (~203 DPI)', en: '60×90 cm (~203 DPI)' }) },
+  { ratioId: '3x4', ratioLabel: '3:4', widthPx: 5400, heightPx: 7200, ...frameSizes('30×40, 45×60', [[6, 8], [9, 12], [18, 24]]) },
+  { ratioId: '4x5', ratioLabel: '4:5', widthPx: 4800, heightPx: 6000, ...frameSizes('40×50', [[8, 10], [16, 20]]) },
   // ISO master = A2 at 300 DPI; A1 prints from it at ~212 DPI (sharp at viewing distance).
   { ratioId: 'ISO', ratioLabel: 'A (ISO)', widthPx: 4961, heightPx: 7016, fitsKa: 'A5, A4, A3, A2 (300 DPI); A1 (~212 DPI)', fitsEn: 'A5, A4, A3, A2 (300 DPI); A1 (~212 DPI)' },
-  { ratioId: '11x14', ratioLabel: '11:14', widthPx: 3300, heightPx: 4200, fitsKa: '28×35.5 სმ; 11×14 დიუმი', fitsEn: '28×35.5 cm; 11×14 in' },
+  { ratioId: '11x14', ratioLabel: '11:14', widthPx: 3300, heightPx: 4200, ...frameSizes('28×35.5', [[11, 14]]) },
 ];
 
 // Square sets: same 4266 px file the admin's own floral set ships, plus a
 // larger one for big frames.
 export const SQUARE_PRINT_SPECS: PrintSpec[] = [
-  { ratioId: '1x1', ratioLabel: '1:1', widthPx: 6000, heightPx: 6000, fitsKa: '20×20, 30×30, 40×40, 50×50 სმ; 8×8, 12×12, 20×20 დიუმი', fitsEn: '20×20, 30×30, 40×40, 50×50 cm; 8×8, 12×12, 20×20 in' },
+  { ratioId: '1x1', ratioLabel: '1:1', widthPx: 6000, heightPx: 6000, ...frameSizes('20×20, 30×30, 40×40, 50×50', [[8, 8], [12, 12], [20, 20]]) },
 ];
 
 export const cmLabel = (px: number) => (Math.round((px / 300) * 2.54 * 100) / 100).toString();

@@ -17,6 +17,7 @@ import { openSecret, sealSecret } from '../../utils/secretBox';
 import { getPageForVisitor, hashToken, newSlug } from '../marketplace/etsyAccessService';
 import { resolveProductFileDeliveryUrl } from '../marketplace/productFileDelivery';
 import type { EtsyAssetManifest } from '../productAgent/publish';
+import { platformLabel } from './platforms';
 
 const SITE = (process.env.FRONTEND_URL || 'https://cdc.org.ge').replace(/\/+$/, '');
 export const portalUrl = (token: string) => `${SITE}/en/studio-download/${token}`;
@@ -34,7 +35,8 @@ export interface PortalFile {
 const newToken = () => crypto.randomBytes(32).toString('base64url');
 
 export async function ensureStudioPortal(product: { id: string; titleEn: string | null; title: string }): Promise<{ pageId: string; token: string; url: string }> {
-  const existing = await prisma.etsyAccessPage.findFirst({ where: { kind: 'STUDIO', studioProductId: product.id } });
+  // The Etsy page only (platform null/ETSY); other marketplaces: ./platformAccess.ts.
+  const existing = await prisma.etsyAccessPage.findFirst({ where: { kind: 'STUDIO', studioProductId: product.id, OR: [{ platform: null }, { platform: 'ETSY' }] } });
   if (existing?.studioTokenEnc) {
     const token = openSecret(existing.studioTokenEnc);
     return { pageId: existing.id, token, url: portalUrl(token) };
@@ -92,10 +94,15 @@ export async function portalView(token: string, deviceToken: string | undefined)
   const p = await prisma.digitalProduct.findUnique({ where: { id: page.studioProductId }, select: { titleEn: true, descriptionEn: true, imageUrl: true, etsyAssets: true } });
   if (!p) return null;
   const m = manifestOf(p);
-  const base = { title: p.titleEn || page.title, imageUrl: m?.images[0] ?? p.imageUrl, requireOrderUnlock: page.requireOrderUnlock, unlocked };
+  const base = { title: p.titleEn || page.title, imageUrl: m?.images[0] ?? p.imageUrl, requireOrderUnlock: page.requireOrderUnlock, unlocked, platformName: platformLabel(page) };
   if (!unlocked) return { page, view: base };
   const files = (await portalFiles(page.studioProductId)).map(({ url: _url, ...f }) => f);
   return { page, view: { ...base, description: p.descriptionEn ?? '', files, totalBytes: files.reduce((s, f) => s + (f.bytes ?? 0), 0) } };
+}
+
+/** Download counter of a portal page (file link or ZIP); never blocks a download. */
+export async function countDownload(pageId: string): Promise<void> {
+  await prisma.etsyAccessPage.update({ where: { id: pageId }, data: { downloadCount: { increment: 1 } } }).catch(() => undefined);
 }
 
 export async function signedFileUrl(productId: string, index: number): Promise<{ name: string; url: string } | null> {

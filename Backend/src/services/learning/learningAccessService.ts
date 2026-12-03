@@ -30,7 +30,9 @@ export async function resolveCourseAccess(userId: string, courseId: string, now 
   if (enrollment) return { allowed: true, kind: 'ENROLLMENT', endsAt: null };
 
   const pass = await prisma.learningPass.findFirst({
-    where: { userId, endsAt: { gt: now }, startsAt: { lte: now }, OR: [{ kind: 'MONTHLY_30_DAY' }, { kind: 'PAYG_7_DAY', courseId }] },
+    // No startsAt condition on purpose: a pass is active from the moment it is created, and startsAt is stamped by the database clock (rounded to the
+    // millisecond, possibly a little ahead of this server's clock), so comparing it with Date.now() could hide a pass that was just paid for.
+    where: { userId, endsAt: { gt: now }, OR: [{ kind: 'MONTHLY_30_DAY' }, { kind: 'PAYG_7_DAY', courseId }] },
     orderBy: { endsAt: 'desc' },
     select: { kind: true, endsAt: true },
   });
@@ -44,7 +46,7 @@ export async function resolveCourseAccess(userId: string, courseId: string, now 
 
 /** Which plan decides the AI mentor limits of a learner: a paid pass beats the trial. */
 export async function resolveLearningPlan(userId: string, now = new Date()): Promise<LearningPlan> {
-  const pass = await prisma.learningPass.findFirst({ where: { userId, endsAt: { gt: now }, startsAt: { lte: now } }, select: { id: true } });
+  const pass = await prisma.learningPass.findFirst({ where: { userId, endsAt: { gt: now } }, select: { id: true } });
   if (pass) return 'PASS';
   const trial = await prisma.learningTrial.findUnique({ where: { userId }, select: { endsAt: true } });
   return trial && trial.endsAt > now ? 'TRIAL' : 'NONE';

@@ -15,6 +15,7 @@ import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import { Plus, ShoppingBag } from 'lucide-react';
 import SiteHeader from '../../src/components/layout/SiteHeader';
 import SiteFooter from '../../src/components/layout/SiteFooter';
+import GiftCardCatalogCta from '../../src/components/giftCards/GiftCardCatalogCta';
 import BackButton from '../../src/components/common/BackButton';
 import { getProducts, productTitle, productDescription, DigitalProduct } from '../../src/services/productService';
 import { useAuth } from '../../src/context/AuthContext';
@@ -270,13 +271,13 @@ function MarketplaceContent() {
   }
 
   return (
-    <div className="-mx-4 sm:-mx-6 px-4 sm:px-6 min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col">
+    <div className="-mx-4 sm:-mx-6 px-4 sm:px-6 min-h-dvh bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col">
       <Head>
         <title>{`${t('title')} | CDC Platform`}</title>
       </Head>
       <SiteHeader />
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 md:py-10 flex-1 w-full">
+      <div className="max-w-6xl mx-auto sm:px-6 py-4 md:py-10 flex-1 w-full min-w-0">
         <div className="mb-4">
           <BackButton fallbackHref="/" className="dark:text-slate-400 dark:hover:text-slate-100" />
         </div>
@@ -299,6 +300,8 @@ function MarketplaceContent() {
             {t('uploadCta')}
           </button>
         </div>
+
+        <GiftCardCatalogCta />
 
         <StoreToolbar
           search={searchInput}
@@ -343,5 +346,5 @@ export default function MarketplacePage() {
 }
 
 export const getStaticProps: GetStaticProps = async ({ locale }) => ({
-  props: { ...(await serverSideTranslations(locale ?? 'ka', ['marketplace', 'educatorHub', 'mediaStudio', 'home', 'childrensBook'])) },
+  props: { ...(await serverSideTranslations(locale ?? 'ka', ['marketplace', 'educatorHub', 'mediaStudio', 'home', 'childrensBook', 'giftCards'])) },
 });

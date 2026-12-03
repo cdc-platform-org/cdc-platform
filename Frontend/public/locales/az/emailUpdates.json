@@ -1,0 +1,45 @@
+{
+  "settings": {
+    "title": "Bildirişlər və yeniliklər",
+    "description": "Yeni kurslar və platforma yenilikləri barədə məktub almaq istəyib-istəmədiyinizi seçin. Söndürmə dərhal qüvvəyə minir; yandırmaq üçün e-poçtla təsdiq istəyəcəyik.",
+    "toggleLabel": "Yeni kurslar və platforma yenilikləri haqqında e-poçtla məlumat almaq istəyirəm",
+    "stateOn": "Aktivdir",
+    "stateOff": "Deaktivdir",
+    "systemNote": "Ödəniş təsdiqi və sertifikatlar kimi sistem məktublarını bu seçimdən asılı olmayaraq almağa davam edəcəksiniz.",
+    "saved": "Yadda saxlanıldı",
+    "error": "Yadda saxlamaq alınmadı. Yenidən cəhd edin.",
+    "loading": "Yüklənir…",
+    "confirmSent": "Sizə təsdiq məktubu göndərdik. Yeniliklər içindəki keçidə kliklədikdə başlayır.",
+    "confirmThrottled": "Sizə bir az əvvəl təsdiq məktubu göndərdik. Poçt qutunuzu (və spam qovluğunu) yoxlayın.",
+    "confirmUnavailable": "Təsdiq məktubu hazırda göndərilə bilmədi. Bir az sonra yenidən cəhd edin."
+  },
+  "unsubscribe": {
+    "metaTitle": "Yeniliklərdən imtina",
+    "title": "Yeniliklərdən imtina etmək istəyirsiniz?",
+    "intro": "{{email}} ünvanına yeni kurslar və platforma yenilikləri haqqında məktublar göndərilməyəcək.",
+    "confirm": "Bəli, imtina et",
+    "confirming": "Zəhmət olmasa gözləyin…",
+    "doneTitle": "Yeniliklərə abunəlik ləğv edildi",
+    "doneBody": "Ödəniş təsdiqi və sertifikatlar kimi sistem məktublarını almağa davam edəcəksiniz.",
+    "resubscribe": "Səhvən basdım — yenidən aktiv et",
+    "resubscribing": "Zəhmət olmasa gözləyin…",
+    "resubscribedTitle": "Yeniliklər yenidən aktivdir",
+    "resubscribedBody": "Yeni kurslar və platforma yenilikləri haqqında yenidən məlumat alacaqsınız.",
+    "invalidTitle": "Bu keçid etibarlı deyil",
+    "invalidBody": "Keçid natamam, zədələnmiş və ya müddəti bitmişdir. Daxil olduqdan sonra yenilikləri istənilən vaxt parametrlərdən söndürə bilərsiniz.",
+    "error": "Xəta baş verdi. Yenidən cəhd edin.",
+    "home": "cdc.org.ge saytına keç"
+  },
+  "confirm": {
+    "metaTitle": "Yeniliklərə abunəliyi təsdiqləyin",
+    "title": "Yeniliklərə abunəliyi təsdiqləyirsiniz?",
+    "intro": "{{email}} ünvanına yeni kurslar, seminarlar və platforma yenilikləri barədə məktublar alacaqsınız. İstənilən vaxt abunəlikdən çıxa bilərsiniz.",
+    "button": "Bəli, yenilikləri göndərin",
+    "confirming": "Gözləyin…",
+    "doneTitle": "Abunəliyiniz təsdiqləndi",
+    "doneBody": "Bundan sonra yeni kurslar və platforma yenilikləri barədə xəbər alacaqsınız.",
+    "invalidTitle": "Bu keçid etibarlı deyil",
+    "invalidBody": "Keçid natamam, zədələnmiş və ya vaxtı keçmişdir (7 gün). Daxil olduqdan sonra parametrlərdən yenisini istəyə bilərsiniz.",
+    "supersededBody": "Bu keçid sonuncu abunəlikdən çıxmağınızdan köhnədir, ona görə artıq işləmir. Daxil olduqdan sonra parametrlərdən yenisini istəyə bilərsiniz."
+  }
+}

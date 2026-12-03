@@ -89,6 +89,7 @@ export const KA_FINANCE: Record<string, string> = {
   "Recipient name (optional)": "მიმღების სახელი (არასავალდებულო)",
   "Save": "შენახვა",
   "AI tool subscription": "AI ხელსაწყოს გამოწერა",
+  "Learning pass": "სასწავლო საშვი",
   "Mentorship": "მენტორობა",
   "Gig Escrow": "შეკვეთის ესქროუ",
   "Product": "პროდუქტი",
@@ -177,6 +178,7 @@ export const KA_FINANCE: Record<string, string> = {
 
   // refund dialog
   "Revoke this paid AI tool subscription period": "AI ხელსაწყოს ფასიანი პერიოდის გაუქმება",
+  "End this paid learning pass": "ფასიანი სასწავლო საშვის დასრულება",
   "Remove the student from the course": "სტუდენტის კურსიდან ამოშლა",
   "Cancel the live training seat": "ლაივ ტრენინგზე ადგილის გაუქმება",
   "Remove download access to the product": "პროდუქტის ჩამოტვირთვის წვდომის მოხსნა",

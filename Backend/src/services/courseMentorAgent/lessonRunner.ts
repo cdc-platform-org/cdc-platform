@@ -14,10 +14,13 @@ import { assertCourseServing, assertEnrolled } from './enrollmentService';
 import { chatWithMain, chatWithMini, jsonWithModel, shouldEscalate } from './mentorModels';
 import { buildEvaluationPrompt, buildTutorSystemPrompt, LessonContext, OPENING_INSTRUCTION } from './prompts/tutorPrompts';
 import { consumeUsage, tryConsumeUsage } from './usageLimits';
+import { CreditLimitError, refundCredits, spendCreditsIfMetered } from '../aiCredits/creditService';
 import { CourseMentorError, LessonBlueprint } from './types';
 import { z } from 'zod';
 import { loadKnowledgeForPrompt, renderKnowledgeBlock, languageRuleBlock } from '../courseAgent/knowledgeBlock';
 import { assertLessonPassed, assertLinkedCourseAccess, lessonPassBar, markCatalogLessonDone } from '../courseAgent/progressBridge';
+import { isGuardedCourse } from '../courseProctoring/policy';
+import { assertLessonNotPaused } from '../courseProctoring/eventLog';
 import { publicTask } from './taskView';
 
 export const SAFE_LOCALES = ['ka', 'en', 'de', 'es', 'fr', 'tr', 'uk', 'az', 'hy'];
@@ -49,7 +52,10 @@ export async function loadLessonContext(enrollmentId: string, lessonId: string, 
     .slice(0, 6);
 
   // AI-led course: weekly knowledge + practice-language rule (null for ordinary mentor courses).
-  const agentConfig = await prisma.courseAgentConfig.findFirst({ where: { mentorCourseId: lesson.courseId } });
+  const agentConfig = await prisma.courseAgentConfig.findFirst({
+    where: { mentorCourseId: lesson.courseId },
+    include: { course: { select: { deliveryMode: true, proctoringEnabled: true, proctoringMaxWarnings: true } } },
+  });
   const safeLocale = SAFE_LOCALES.includes(locale) ? locale : 'ka';
   const agent = agentConfig
     ? {
@@ -57,6 +63,8 @@ export async function loadLessonContext(enrollmentId: string, lessonId: string, 
         knowledgeBlock: renderKnowledgeBlock(await loadKnowledgeForPrompt(agentConfig.courseId), 24),
         languageRule: languageRuleBlock(agentConfig.targetLanguage, safeLocale),
         extra: agentConfig.systemPromptExtra,
+        // Focus Guard course: the teacher introduces the rules in the opening message (prompts/tutorPrompts.ts proctoringBlock).
+        proctoring: isGuardedCourse(agentConfig.course) ? { maxWarnings: Math.min(10, Math.max(1, agentConfig.course.proctoringMaxWarnings || 3)) } : undefined,
       }
     : undefined;
 
@@ -127,6 +135,7 @@ export async function startLessonSession(studentId: string, courseId: string, le
   const existing = await prisma.mentorLessonSession.findUnique({ where: { enrollmentId_lessonId: { enrollmentId: enrollment.id, lessonId } } });
   if (existing) return getLessonSession(studentId, existing.id);
 
+  await assertLessonNotPaused(studentId, courseId, lessonId); // Focus Guard: a lesson paused before its first open costs no opening AI call either
   await consumeUsage(studentId, 'messages');
   const safeLocale = SAFE_LOCALES.includes(locale) ? locale : 'ka';
   const ctx = await loadLessonContext(enrollment.id, lessonId, safeLocale);
@@ -147,29 +156,60 @@ export async function startLessonSession(studentId: string, courseId: string, le
 export async function sendStudentMessage(studentId: string, sessionId: string, text: string) {
   const session = await sessionForStudent(studentId, sessionId);
   if (session.status === 'COMPLETED') throw new CourseMentorError(409, 'This lesson is finished.', 'LESSON_DONE');
+  await assertLessonNotPaused(studentId, session.enrollment.courseId, session.lessonId); // Focus Guard: a paused lesson costs no AI call
   const message = text.trim().slice(0, MAX_MESSAGE_CHARS);
   if (!message) throw new CourseMentorError(400, 'Write a message.', 'EMPTY');
   await consumeUsage(studentId, 'messages');
+  // Holders of the paid AI tools pass spend credits on the conversation (lessons and quizzes stay open).
+  // Out of credits: the mentor stops answering until the next paid 30-day period (a fresh 80) or a top-up.
+  const credits: Array<string> = [];
+  const spendOrStop = async (action: 'mentor.message' | 'mentor.escalation') => {
+    try {
+      const spent = await spendCreditsIfMetered(studentId, action, 'course-mentor');
+      if (spent) credits.push(spent.ledgerId);
+    } catch (err) {
+      if (err instanceof CreditLimitError) throw new CourseMentorError(429, "This period's AI credits are used up.", 'CREDITS_EXHAUSTED');
+      throw err;
+    }
+  };
+  let escalate = false;
+  let reply: string;
+  try {
+    await spendOrStop('mentor.message');
 
-  const history = await prisma.mentorLessonSession.findUniqueOrThrow({
-    where: { id: sessionId },
-    select: { messages: { orderBy: { createdAt: 'desc' }, take: HISTORY_TURNS, select: { role: true, content: true } } },
-  });
-  const turns = history.messages.reverse();
-  // "Wrong answers" signal: recently graded tasks of this session below 50.
-  const recentWrong = await prisma.mentorTask.count({
-    where: { sessionId, gradedAt: { gte: new Date(Date.now() - 20 * 60_000) }, score: { lt: 50 } },
-  });
-  const escalate = shouldEscalate({ message, recentWrongAnswers: recentWrong }) && (await tryConsumeUsage(studentId, 'escalations'));
+    const history = await prisma.mentorLessonSession.findUniqueOrThrow({
+      where: { id: sessionId },
+      select: { messages: { orderBy: { createdAt: 'desc' }, take: HISTORY_TURNS, select: { role: true, content: true } } },
+    });
+    const turns = history.messages.reverse();
+    // "Wrong answers" signal: recently graded tasks of this session below 50.
+    const recentWrong = await prisma.mentorTask.count({
+      where: { sessionId, gradedAt: { gte: new Date(Date.now() - 20 * 60_000) }, score: { lt: 50 } },
+    });
+    escalate = shouldEscalate({ message, recentWrongAnswers: recentWrong }) && (await tryConsumeUsage(studentId, 'escalations'));
+    if (escalate) {
+      // The bigger model costs more credits; when they are short the mini model answers instead.
+      try {
+        await spendOrStop('mentor.escalation');
+      } catch (err) {
+        if (err instanceof CourseMentorError && err.code === 'CREDITS_EXHAUSTED') escalate = false;
+        else throw err;
+      }
+    }
 
-  const ctx = await loadLessonContext(session.enrollmentId, session.lessonId, session.locale, escalate ? 2 : 4);
-  const messages: AzureChatMessage[] = [
-    { role: 'system', content: buildTutorSystemPrompt(ctx) },
-    ...toChatHistory(escalate ? turns.slice(-ESCALATED_HISTORY_TURNS) : turns),
-    { role: 'user', content: message },
-  ];
-  const meter = { userId: studentId, kind: 'CHAT' as const };
-  const reply = escalate ? await chatWithMain(messages, 900, meter) : await chatWithMini(messages, 900, meter);
+    const ctx = await loadLessonContext(session.enrollmentId, session.lessonId, session.locale, escalate ? 2 : 4);
+    const messages: AzureChatMessage[] = [
+      { role: 'system', content: buildTutorSystemPrompt(ctx) },
+      ...toChatHistory(escalate ? turns.slice(-ESCALATED_HISTORY_TURNS) : turns),
+      { role: 'user', content: message },
+    ];
+    const meter = { userId: studentId, kind: 'CHAT' as const };
+    reply = escalate ? await chatWithMain(messages, 900, meter) : await chatWithMini(messages, 900, meter);
+  } catch (err) {
+    // No answer, no charge: whatever failed (the model, the lesson context, a second spend), every credit taken is given back.
+    await Promise.all(credits.map((id) => refundCredits(id).catch((e) => console.error('[ai-credits] refund failed:', e))));
+    throw err;
+  }
 
   await prisma.mentorAgentMessage.createMany({
     data: [
@@ -198,6 +238,7 @@ export async function finishLessonSession(studentId: string, sessionId: string) 
     await markCatalogLessonDone(studentId, session.lessonId).catch((err) => console.error('[courseMentor] could not mark the catalog lesson done:', err instanceof Error ? err.message : err));
     return getLessonSession(studentId, sessionId);
   }
+  await assertLessonNotPaused(studentId, session.enrollment.courseId, session.lessonId); // Focus Guard: finishing costs an AI evaluation
   // An AI-led course with a pass bar (CourseAgentConfig.lessonPassScore): the graded tasks must reach it - checked BEFORE the AI
   // evaluation is paid for, and the session stays open so the learner can practise more and try again. No bar = unchanged behaviour.
   await assertLessonPassed(sessionId, await lessonPassBar(session.enrollment.courseId));

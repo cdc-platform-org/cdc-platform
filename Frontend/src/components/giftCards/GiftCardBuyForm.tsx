@@ -9,6 +9,8 @@ import { GIFT_DESIGNS, GIFT_MAX_GEL, GIFT_MIN_GEL, GIFT_PRESETS_GEL, formatGiftA
 import { useAuth } from '../../context/AuthContext';
 import { useAuthModal } from '../../context/AuthModalContext';
 import { checkoutGiftCard, GiftCardDesign } from '../../services/giftCardService';
+import { checkoutGiftCardStripe, stripeWithBogFallback } from '../../services/stripePaymentService';
+import CheckoutGatewayPicker, { useCheckoutGateway } from '../payments/CheckoutGatewayPicker';
 import { resolveLocale } from '../../utils/locale';
 
 // The public purchase form on /gift-cards: amount, design, names, message and
@@ -38,6 +40,8 @@ export default function GiftCardBuyForm() {
   const cardLang = resolveLocale(router.locale) === 'ka' ? 'ka' : 'en';
   const { user, isAuthenticated } = useAuth();
   const { openAuthModal } = useAuthModal();
+  // BOG (GEL) or Stripe (USD); Stripe is offered only when the backend reports it ready.
+  const { gateway, setGateway, stripeEnabled } = useCheckoutGateway(cardLang);
 
   const [amount, setAmount] = useState<number>(GIFT_PRESETS_GEL[0]);
   const [customAmount, setCustomAmount] = useState('');
@@ -94,7 +98,7 @@ export default function GiftCardBuyForm() {
     const deliverAt = toRecipient && sendLater ? new Date(`${deliverDate}T05:00:00.000Z`).toISOString() : null;
     setSubmitting(true);
     try {
-      const res = await checkoutGiftCard({
+      const payload = {
         amountGel,
         senderName: senderName.trim(),
         recipientName: recipientName.trim(),
@@ -105,7 +109,11 @@ export default function GiftCardBuyForm() {
         suggestedItem,
         suggestedUrl,
         lang: cardLang,
-      });
+      };
+      const res =
+        gateway === 'stripe'
+          ? await stripeWithBogFallback(() => checkoutGiftCardStripe(payload, 'usd'), () => checkoutGiftCard(payload))
+          : await checkoutGiftCard(payload);
       window.location.href = res.redirectUrl;
     } catch (err: any) {
       setError(err?.response?.data?.message ?? t('errors.generic'));
@@ -237,6 +245,9 @@ export default function GiftCardBuyForm() {
                 {error}
               </p>
             )}
+            <div className="mt-4">
+              <CheckoutGatewayPicker lang={cardLang} gateway={gateway} onChange={setGateway} stripeEnabled={stripeEnabled} disabled={submitting} />
+            </div>
             <button
               type="submit"
               disabled={submitting}

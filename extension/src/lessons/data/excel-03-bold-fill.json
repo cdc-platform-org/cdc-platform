@@ -1,0 +1,101 @@
+{
+  "id": "excel-03-bold-fill",
+  "app": "excel",
+  "level": "beginner",
+  "order": 3,
+  "title": { "ka": "მუქი შრიფტი და ფონის ფერი", "en": "Bold and fill color" },
+  "summary": {
+    "ka": "გამოყავი სათაური მუქი შრიფტით და შეუცვალე უჯრას ფონი.",
+    "en": "Make a header stand out with bold text and a fill color."
+  },
+  "keywords": ["bold", "fill", "color", "colour", "format", "header", "highlight", "მუქი", "ფერი", "ფონი", "ფორმატი", "სათაური"],
+  "startUrl": "https://excel.cloud.microsoft/",
+  "steps": [
+    {
+      "text": {
+        "ka": "A1-ში ჩაწერე „სახელი“ და მონიშნე A1.",
+        "en": "Type \"Name\" in A1 and select A1."
+      },
+      "advanceOn": { "type": "manual" }
+    },
+    {
+      "target": {
+        "strategies": [
+          { "kind": "automationId", "value": "Bold" },
+          { "kind": "ariaLabel", "value": { "en": "Bold", "ka": "მუქი" } },
+          { "kind": "css", "value": "button[aria-label^='Bold']" }
+        ]
+      },
+      "text": {
+        "ka": "დააჭირე „Bold“-ს (B ასო) — ტექსტი გამუქდება.",
+        "en": "Click Bold (the letter B) — the text turns bold."
+      },
+      "buttonName": { "ka": "Bold", "en": "Bold" },
+      "shortcut": "Ctrl+B",
+      "advanceOn": { "type": "click" },
+      "fallback": {
+        "ka": "„Bold“ არის Home ჩანართზე, შრიფტის ზომის გვერდით: დიდი მუქი B.",
+        "en": "Bold is on the Home tab next to the font size: a big dark B."
+      }
+    },
+    {
+      "target": {
+        "strategies": [
+          { "kind": "automationId", "value": "FillColor" },
+          { "kind": "ariaLabel", "value": { "en": "Fill Color", "ka": "შევსების ფერი" } },
+          { "kind": "css", "value": "button[aria-label^='Fill Color']" }
+        ]
+      },
+      "text": {
+        "ka": "დააჭირე „Fill Color“-ის (საღებავის ვედრო) ისარს და აირჩიე ღია ფერი.",
+        "en": "Click the arrow of Fill Color (the paint bucket) and pick a light color."
+      },
+      "buttonName": { "ka": "Fill Color", "en": "Fill Color" },
+      "advanceOn": { "type": "click" },
+      "fallback": {
+        "ka": "„Fill Color“ — საღებავის ვედროს ხატულა Home ჩანართზე, Bold-ის მარჯვნივ.",
+        "en": "Fill Color — the paint-bucket icon on the Home tab, to the right of Bold."
+      }
+    },
+    {
+      "text": {
+        "ka": "მზადაა: სათაური ახლა მუქია და ფერადი ფონი აქვს.",
+        "en": "Done: the header is bold and has a colored background."
+      },
+      "advanceOn": { "type": "manual" }
+    }
+  ],
+  "practice": {
+    "task": {
+      "ka": "B1-ში ჩაწერე „ფასი“ და გახადე მუქი. მონიშნე B1 და დააჭირე „შემოწმებას“.",
+      "en": "Type \"Price\" in B1 and make it bold. Select B1 and press Check."
+    },
+    "check": {
+      "type": "buttonPressed",
+      "cell": "B1",
+      "button": { "strategies": [{ "kind": "automationId", "value": "Bold" }, { "kind": "ariaLabel", "value": { "en": "Bold", "ka": "მუქი" } }] }
+    },
+    "hints": [
+      { "ka": "ჯერ მონიშნე B1, მერე დააჭირე B ღილაკს.", "en": "Select B1 first, then press the B button." },
+      { "ka": "კლავიატურით: Ctrl+B.", "en": "With the keyboard: Ctrl+B." }
+    ],
+    "commonMistakes": [],
+    "showWhere": [
+      {
+        "target": { "strategies": [{ "kind": "automationId", "value": "Bold" }, { "kind": "ariaLabel", "value": { "en": "Bold", "ka": "მუქი" } }] },
+        "text": { "ka": "B1 მონიშნულია? დააჭირე აქ.", "en": "Is B1 selected? Click here." },
+        "shortcut": "Ctrl+B",
+        "advanceOn": { "type": "click" }
+      }
+    ],
+    "answer": { "ka": "მონიშნე B1 → Home → Bold (ან Ctrl+B).", "en": "Select B1 → Home → Bold (or Ctrl+B)." },
+    "explanation": {
+      "ka": "ფორმატი ეხება მონიშნულ უჯრას. ჯერ ირჩევ „სად“, მერე „რა“.",
+      "en": "Formatting applies to the selected cell. First choose \"where\", then \"what\"."
+    },
+    "similarTask": {
+      "ka": "C1-ში ჩაწერე „რაოდენობა“, გახადე მუქი და მიეცი ყვითელი ფონი.",
+      "en": "Type \"Quantity\" in C1, make it bold and give it a yellow fill."
+    }
+  }
+}

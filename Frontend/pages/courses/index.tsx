@@ -13,6 +13,7 @@ import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import { Search, SlidersHorizontal, GraduationCap } from 'lucide-react';
 import SiteHeader from '../../src/components/layout/SiteHeader';
 import SiteFooter from '../../src/components/layout/SiteFooter';
+import GiftCardCatalogCta from '../../src/components/giftCards/GiftCardCatalogCta';
 import BackButton from '../../src/components/common/BackButton';
 import { useAuth } from '../../src/context/AuthContext';
 import { useAuthModal } from '../../src/context/AuthModalContext';
@@ -301,7 +302,7 @@ export default function CoursesPage() {
     });
 
   return (
-    <div className="learning-surface -mx-4 sm:-mx-6 px-4 sm:px-6 min-h-screen bg-cdc-bg text-cdc-ink flex flex-col">
+    <div className="learning-surface -mx-4 sm:-mx-6 px-4 sm:px-6 min-h-dvh bg-cdc-bg text-cdc-ink flex flex-col">
       <Head>
         <title>{`${t('title')} | CDC`}</title>
       </Head>
@@ -321,8 +322,8 @@ export default function CoursesPage() {
           onClose={() => { setCheckoutCourseItem(null); setError(null); }}
         />
       )}
-      <div className="max-w-7xl mx-auto py-8 sm:py-12 flex-1 w-full">
-        <div className="mb-6">
+      <div className="max-w-7xl mx-auto py-4 sm:py-12 flex-1 w-full min-w-0">
+        <div className="mb-3 sm:mb-6">
           <BackButton fallbackHref="/" className="text-cdc-muted hover:text-cdc-ink" />
         </div>
 
@@ -330,11 +331,12 @@ export default function CoursesPage() {
             button (the button opens the filter drawer on mobile). */}
         <h1 style={{ lineHeight: 1.25 }} className="text-4xl sm:text-6xl font-extrabold tracking-tight text-cdc-ink">{t('academy.eyebrow')}</h1>
         <p className="mt-2 text-cdc-muted">{t('subtitle')}</p>
+        <GiftCardCatalogCta />
 
         {contentTab === 'all' && !search && !category && <FeaturedCourseRail courses={courses} loading={loading} lang={lang} />}
 
         <div className="mt-8 flex items-center gap-3">
-          <div className="relative flex-1">
+          <div className="relative flex-1 min-w-0">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-cdc-muted" aria-hidden="true" />
             <input
               type="search"
@@ -445,5 +447,5 @@ export default function CoursesPage() {
 }
 
 export const getStaticProps: GetStaticProps = async ({ locale }) => ({
-  props: { ...(await serverSideTranslations(locale ?? 'ka', ['courses', 'home', 'educatorHub'])) },
+  props: { ...(await serverSideTranslations(locale ?? 'ka', ['courses', 'home', 'educatorHub', 'giftCards'])) },
 });

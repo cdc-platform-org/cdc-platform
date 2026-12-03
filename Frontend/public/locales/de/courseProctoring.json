@@ -1,0 +1,31 @@
+{
+  "loading": "Lektionsschutz wird geprüft…",
+  "retryHint": "Der Lektionsschutz konnte nicht geprüft werden.",
+  "retry": "Erneut versuchen",
+  "rules": {
+    "title": "Regeln für die Lektion",
+    "intro": "Dieser Kurs schützt die akademische Integrität. Bitte lies die Regeln, bevor du beginnst:",
+    "noSwitch": "Wechsle während der Lektion und des Tests nicht zu einem anderen Tab oder Fenster, um Antworten zu suchen.",
+    "noScreenshot": "Mache keine Screenshots, kopiere keinen Text und füge keinen Text aus einer anderen Quelle ein.",
+    "logged": "Das System erfasst Verstöße automatisch.",
+    "consequence": "Nach {{max}} Warnungen wird die Lektion für einige Minuten angehalten und zur Prüfung durch die Lehrkraft markiert.",
+    "noCamera": "Kamera und Mikrofon werden nicht verwendet; gespeichert werden nur Art und Zeitpunkt eines Verstoßes.",
+    "confirm": "Ich habe die Regeln gelesen und halte sie ein",
+    "start": "Starten",
+    "error": "Deine Bestätigung konnte nicht gespeichert werden. Bitte versuche es erneut."
+  },
+  "warning": {
+    "focus": "Warnung {{count}}/{{max}} — bitte verlasse das Lektionsfenster nicht",
+    "screenshot": "Warnung {{count}}/{{max}} — Screenshots sind während der Lektion nicht erlaubt",
+    "clipboard": "Warnung {{count}}/{{max}} — Kopieren und Einfügen sind während der Lektion nicht erlaubt",
+    "limit": "Warnlimit erreicht ({{max}}/{{max}}) — der Vorfall wurde erfasst"
+  },
+  "pause": {
+    "title": "Die Lektion ist pausiert",
+    "body": "Das Warnlimit wurde erreicht. Die Lektion öffnet sich wieder in:",
+    "review": "Der Vorfall wurde gespeichert und zur Prüfung durch die Lehrkraft markiert."
+  },
+  "exam": {
+    "flagged": "Das Warnlimit wurde erreicht. Deine Prüfung wurde zur Überprüfung markiert; du kannst weitermachen."
+  }
+}

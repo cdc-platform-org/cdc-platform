@@ -25,7 +25,7 @@ export default function CourseSyllabus({ syllabus, enrolled, t, onPreview, onLoc
       {syllabus.map((section, sIdx) => (
         <details open={sIdx === 0} key={section.id} className="rounded-card border border-cdc-border bg-cdc-surface overflow-hidden">
           <summary className="cursor-pointer px-5 py-4 flex items-center justify-between gap-3">
-            <p className="text-sm font-bold text-cdc-ink">
+            <p className="min-w-0 [overflow-wrap:anywhere] text-sm font-bold text-cdc-ink">
               <span className="text-cdc-primary-ink">{sIdx + 1}.</span> {section.title}
             </p>
             <span className="text-xs font-semibold text-cdc-muted shrink-0">
@@ -41,7 +41,7 @@ export default function CourseSyllabus({ syllabus, enrolled, t, onPreview, onLoc
                     <span className="w-9 h-9 shrink-0 rounded-full bg-cdc-primary-soft text-cdc-primary-ink text-xs font-bold flex items-center justify-center">
                       {String(counter).padStart(2, '0')}
                     </span>
-                    <span className="flex-1 min-w-0 text-sm text-cdc-ink">
+                    <span className="flex-1 min-w-0 [overflow-wrap:anywhere] text-sm text-cdc-ink">
                       {lesson.title}
                       <span className="block text-xs text-cdc-muted">{formatLessonDuration(lesson.durationSeconds)}</span>
                     </span>

@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/router';
-import { Menu, X, LayoutDashboard, GraduationCap, LogOut, ShieldCheck, CalendarClock, Sun, Moon, ArrowRight, Sparkles, Gift } from 'lucide-react';
+import { Menu, X, LayoutDashboard, GraduationCap, LogOut, ShieldCheck, CalendarClock, Sun, Moon, ArrowRight, Sparkles } from 'lucide-react';
 import LanguageSwitcher from './LanguageSwitcher';
 import UserMenu from './UserMenu';
 import NotificationBell from './NotificationBell';
@@ -126,9 +126,12 @@ export default function SiteHeader({ darkMode: controlledDark, onToggleDarkMode 
     // wrapper padding) so the bar spans the true viewport width. 2026-11
     // redesign: a solid surface bar with a hairline border (cdc-* tokens from
     // tailwind.config.js, so dark mode follows automatically); a soft shadow
-    // appears only once the page is scrolled.
+    // appears only once the page is scrolled. The safe-area padding keeps the
+    // bar below the status bar / notch: the viewport meta sets
+    // viewport-fit=cover, so on such phones (and some in-app browsers) the
+    // page starts under the system bar unless the top element pads itself.
     <nav
-      className={`sticky top-0 z-50 -mx-4 sm:-mx-6 border-b border-cdc-border bg-cdc-surface/95 backdrop-blur-xl transition-shadow duration-300 ${
+      className={`sticky top-0 z-50 -mx-4 sm:-mx-6 pt-[env(safe-area-inset-top,0px)] border-b border-cdc-border bg-cdc-surface/95 backdrop-blur-xl transition-shadow duration-300 ${
         scrolled ? 'shadow-[0_8px_30px_-16px_rgba(21,19,43,0.22)]' : ''
       }`}
     >
@@ -147,14 +150,9 @@ export default function SiteHeader({ darkMode: controlledDark, onToggleDarkMode 
               <Link
                 key={entry.key}
                 href={entry.href}
-                className={
-                  entry.gift
-                    ? `${topLinkClass(isActive(asPath, entry.href))} !bg-pink-50 !text-pink-700 hover:!bg-pink-100 dark:!bg-pink-500/10 dark:!text-pink-300 dark:hover:!bg-pink-500/20`
-                    : topLinkClass(isActive(asPath, entry.href))
-                }
+                className={topLinkClass(isActive(asPath, entry.href))}
               >
                 {entry.highlight && <Sparkles className="w-3.5 h-3.5 text-cdc-accent" />}
-                {entry.gift && <Gift className="w-3.5 h-3.5" aria-hidden="true" />}
                 {nav.links[entry.key]}
               </Link>
             ) : (
@@ -176,7 +174,7 @@ export default function SiteHeader({ darkMode: controlledDark, onToggleDarkMode 
               type="button"
               onClick={toggleDarkMode}
               aria-label="Toggle dark mode"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full border-none bg-transparent cursor-pointer text-cdc-muted hover:text-cdc-ink hover:bg-cdc-bg transition-colors"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-none bg-transparent cursor-pointer text-cdc-muted hover:text-cdc-ink hover:bg-cdc-bg transition-colors"
             >
               {darkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
             </button>
@@ -207,7 +205,7 @@ export default function SiteHeader({ darkMode: controlledDark, onToggleDarkMode 
               onClick={() => setMobileMenuOpen((open) => !open)}
               aria-label="Toggle menu"
               aria-expanded={mobileMenuOpen}
-              className="min-[1280px]:hidden inline-flex h-11 w-11 items-center justify-center rounded-full border-none bg-transparent cursor-pointer text-cdc-ink hover:bg-cdc-bg"
+              className="min-[1280px]:hidden inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-none bg-transparent cursor-pointer text-cdc-ink hover:bg-cdc-bg"
             >
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
@@ -216,7 +214,7 @@ export default function SiteHeader({ darkMode: controlledDark, onToggleDarkMode 
       </div>
 
       {mobileMenuOpen && (
-        <div className="min-[1280px]:hidden border-t border-cdc-border px-4 sm:px-6 pb-[calc(var(--tabbar-h,0px)+1.5rem)] overflow-y-auto overscroll-contain max-h-[calc(100dvh-4rem)]">
+        <div className="min-[1280px]:hidden border-t border-cdc-border px-4 sm:px-6 pb-[calc(var(--tabbar-h,0px)+var(--adminbar-h,0px)+1.5rem)] overflow-y-auto overscroll-contain [overflow-wrap:anywhere] max-h-[calc(100dvh-4rem-env(safe-area-inset-top,0px))]">
           <div className="max-w-2xl mx-auto">
             {isAuthenticated && user ? (
               <Link href={dashboardHref} className="mt-4 flex items-center gap-3 rounded-2xl p-3 no-underline text-current bg-cdc-bg">
@@ -259,13 +257,10 @@ export default function SiteHeader({ darkMode: controlledDark, onToggleDarkMode 
                   className={`mt-3 flex items-center gap-2 rounded-xl px-3 py-3 text-base font-bold no-underline ${
                     entry.highlight
                       ? 'text-white bg-cdc-primary'
-                      : entry.gift
-                      ? 'text-pink-700 bg-pink-50 dark:text-pink-300 dark:bg-pink-500/10'
                       : 'text-slate-900 dark:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06]'
                   }`}
                 >
                   {entry.highlight && <Sparkles className="w-5 h-5" />}
-                  {entry.gift && <Gift className="w-5 h-5" aria-hidden="true" />}
                   {nav.links[entry.key]}
                 </Link>
               ) : (
