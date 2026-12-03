@@ -1,0 +1,112 @@
+{
+  "id": "excel-01-autosum",
+  "app": "excel",
+  "level": "beginner",
+  "order": 1,
+  "title": { "ka": "მონაცემები და AutoSum", "en": "Enter data and AutoSum" },
+  "summary": {
+    "ka": "ჩაწერე რიცხვები სვეტში და ერთი დაჭერით შეკრიბე.",
+    "en": "Type numbers in a column and add them up with one click."
+  },
+  "keywords": ["autosum", "sum", "total", "add", "numbers", "ჯამი", "შეკრება", "ავტოჯამი", "რიცხვები", "ჩაწერა"],
+  "startUrl": "https://excel.cloud.microsoft/",
+  "steps": [
+    {
+      "text": {
+        "ka": "დააჭირე უჯრას A1 და ჩაწერე 10, მერე Enter. ასევე A2-ში 20 და A3-ში 30.",
+        "en": "Click cell A1, type 10 and press Enter. Then 20 in A2 and 30 in A3."
+      },
+      "advanceOn": { "type": "manual" }
+    },
+    {
+      "target": {
+        "strategies": [
+          { "kind": "ariaLabel", "value": { "en": "Name Box", "ka": "სახელის ველი" } },
+          { "kind": "css", "value": "#m_excelWebRenderer_ewaCtl_NameBox" }
+        ]
+      },
+      "text": {
+        "ka": "ახლა მონიშნე A4 — უჯრა რიცხვების ქვემოთ. აქ, „Name Box“-ში, ჩანს რომელი უჯრაა მონიშნული.",
+        "en": "Now select A4 — the cell under the numbers. The Name Box here shows which cell is selected."
+      },
+      "advanceOn": { "type": "manual" }
+    },
+    {
+      "target": {
+        "strategies": [
+          { "kind": "roleText", "role": "tab", "text": { "en": "Home", "ka": "საწყისი" } },
+          { "kind": "css", "value": "[role='tab'][aria-label^='Home']" }
+        ]
+      },
+      "text": {
+        "ka": "გახსენი ჩანართი „Home“ ზედა ზოლზე (ლენტზე).",
+        "en": "Open the Home tab on the ribbon at the top."
+      },
+      "buttonName": { "ka": "Home", "en": "Home" },
+      "advanceOn": { "type": "click" }
+    },
+    {
+      "target": {
+        "strategies": [
+          { "kind": "automationId", "value": "AutoSum" },
+          { "kind": "ariaLabel", "value": { "en": "AutoSum", "ka": "ავტოჯამი" } },
+          { "kind": "roleText", "role": "button", "text": { "en": "AutoSum" } },
+          { "kind": "css", "value": "button[aria-label^='AutoSum']" }
+        ]
+      },
+      "text": {
+        "ka": "დააჭირე „AutoSum“-ს (Σ ნიშანი). Excel თავად შემოხაზავს რიცხვებს ზემოთ.",
+        "en": "Click AutoSum (the Σ sign). Excel outlines the numbers above by itself."
+      },
+      "buttonName": { "ka": "AutoSum", "en": "AutoSum" },
+      "shortcut": "Alt+=",
+      "advanceOn": { "type": "click" },
+      "fallback": {
+        "ka": "„AutoSum“ არის Home ჩანართის მარჯვენა ნაწილში, ბერძნული Σ ასოთი. ვიწრო ეკრანზე შეიძლება „...“ მენიუში იყოს დამალული.",
+        "en": "AutoSum is on the right side of the Home tab, with a Greek Σ. On a narrow screen it may hide under the \"...\" menu."
+      }
+    },
+    {
+      "text": {
+        "ka": "ფორმულის ზოლში უნდა ჩანდეს =SUM(A1:A3). დააჭირე Enter — A4-ში გამოჩნდება 60.",
+        "en": "The formula bar should show =SUM(A1:A3). Press Enter — A4 now shows 60."
+      },
+      "advanceOn": { "type": "formulaBarMatches", "regex": "^=SUM\\(A1:A3\\)$" }
+    }
+  ],
+  "practice": {
+    "task": {
+      "ka": "ჩაწერე B1-ში 5, B2-ში 15, B3-ში 25. B4-ში დაითვალე ჯამი AutoSum-ით. მერე მონიშნე B4 და დააჭირე „შემოწმებას“.",
+      "en": "Type 5 in B1, 15 in B2, 25 in B3. Total them in B4 with AutoSum. Then select B4 and press Check."
+    },
+    "check": { "type": "cellFormula", "cell": "B4", "expected": { "regex": "^=SUM\\(B1:B3\\)$" } },
+    "hints": [
+      { "ka": "ჯერ მონიშნე B4 — ცარიელი უჯრა რიცხვების ქვემოთ.", "en": "First select B4 — the empty cell under the numbers." },
+      { "ka": "Home ჩანართზე დააჭირე Σ AutoSum-ს და მერე Enter-ს.", "en": "On the Home tab click Σ AutoSum, then press Enter." }
+    ],
+    "commonMistakes": [
+      { "match": "^=SUM\\(B1:B4\\)$", "explain": { "ka": "დიაპაზონში თავად B4 მოხვდა — ფორმულა საკუთარ თავს ითვლის (წრიული მიმართვა). უნდა იყოს B1:B3.", "en": "The range includes B4 itself — the formula counts itself (circular reference). It should be B1:B3." } },
+      { "match": "^=B1\\+B2\\+B3$", "explain": { "ka": "შედეგი სწორია, მაგრამ ამ გაკვეთილში AutoSum (SUM) გვინდა — დიდ სიაში + ძალიან გრძელი იქნება.", "en": "The result is right, but this lesson wants AutoSum (SUM) — with a long list, + gets very long." } },
+      { "match": "^SUM", "explain": { "ka": "ფორმულა ყოველთვის „=“ ნიშნით იწყება. ასე Excel მას ჩვეულებრივ ტექსტად თვლის.", "en": "A formula always starts with \"=\". Without it Excel treats it as plain text." } },
+      { "match": "^=SUM\\(A", "explain": { "ka": "ფორმულა A სვეტს ითვლის. ამ დავალებაში რიცხვები B სვეტშია.", "en": "The formula adds column A. In this task the numbers are in column B." } }
+    ],
+    "showWhere": [
+      {
+        "target": { "strategies": [{ "kind": "automationId", "value": "AutoSum" }, { "kind": "ariaLabel", "value": { "en": "AutoSum", "ka": "ავტოჯამი" } }] },
+        "text": { "ka": "B4 მონიშნულია? მაშინ აქ დააჭირე.", "en": "Is B4 selected? Then click here." },
+        "buttonName": { "ka": "AutoSum", "en": "AutoSum" },
+        "shortcut": "Alt+=",
+        "advanceOn": { "type": "click" }
+      }
+    ],
+    "answer": { "ka": "=SUM(B1:B3)", "en": "=SUM(B1:B3)" },
+    "explanation": {
+      "ka": "SUM კრებს დიაპაზონს. B1:B3 ნიშნავს „B1-დან B3-მდე ყველა უჯრას“. ჯამი 45-ია.",
+      "en": "SUM adds a range. B1:B3 means \"every cell from B1 to B3\". The total is 45."
+    },
+    "similarTask": {
+      "ka": "სცადე კიდევ: C1:C4-ში ჩაწერე ოთხი ფასი და C5-ში AutoSum-ით დაითვალე.",
+      "en": "Try again: type four prices in C1:C4 and total them in C5 with AutoSum."
+    }
+  }
+}

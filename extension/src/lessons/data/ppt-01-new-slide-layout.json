@@ -1,0 +1,74 @@
+{
+  "id": "ppt-01-new-slide-layout",
+  "app": "powerpoint",
+  "level": "beginner",
+  "order": 1,
+  "title": { "ka": "ახალი სლაიდი და განლაგება", "en": "New slide and layout" },
+  "summary": {
+    "ka": "დაამატე სლაიდი და შეუცვალე განლაგება (Layout).",
+    "en": "Add a slide and change its layout."
+  },
+  "keywords": ["slide", "new slide", "layout", "presentation", "სლაიდი", "ახალი სლაიდი", "განლაგება", "პრეზენტაცია"],
+  "startUrl": "https://powerpoint.cloud.microsoft/",
+  "steps": [
+    {
+      "target": {
+        "strategies": [
+          { "kind": "automationId", "value": "NewSlide" },
+          { "kind": "ariaLabel", "value": { "en": "New Slide", "ka": "ახალი სლაიდი" } },
+          { "kind": "roleText", "role": "button", "text": { "en": "New Slide" } },
+          { "kind": "css", "value": "button[aria-label^='New Slide']" }
+        ]
+      },
+      "text": {
+        "ka": "Home ჩანართზე დააჭირე „New Slide“-ს. მარცხენა სიაში ახალი სლაიდი გამოჩნდება.",
+        "en": "On the Home tab click New Slide. A new slide appears in the list on the left."
+      },
+      "buttonName": { "ka": "New Slide", "en": "New Slide" },
+      "shortcut": "Ctrl+M",
+      "advanceOn": { "type": "click" }
+    },
+    {
+      "target": {
+        "strategies": [
+          { "kind": "ariaLabel", "value": { "en": "Layout", "ka": "განლაგება" } },
+          { "kind": "roleText", "role": "button", "text": { "en": "Layout" } },
+          { "kind": "css", "value": "button[aria-label^='Layout']" }
+        ]
+      },
+      "text": {
+        "ka": "დააჭირე „Layout“-ს — ესაა სლაიდის მზა „ჩონჩხი“: სად იქნება სათაური, ტექსტი, სურათი.",
+        "en": "Click Layout — the slide's ready-made skeleton: where the title, text and picture go."
+      },
+      "buttonName": { "ka": "Layout", "en": "Layout" },
+      "advanceOn": { "type": "click" }
+    },
+    {
+      "target": {
+        "strategies": [
+          { "kind": "roleText", "role": "option", "text": { "en": "Two Content" } },
+          { "kind": "roleText", "role": "menuitem", "text": { "en": "Two Content" } },
+          { "kind": "ariaLabel", "value": { "en": "Two Content" } }
+        ]
+      },
+      "text": {
+        "ka": "აირჩიე „Two Content“ — სათაური და ორი სვეტი გვერდიგვერდ.",
+        "en": "Choose Two Content — a title and two columns side by side."
+      },
+      "buttonName": { "ka": "Two Content", "en": "Two Content" },
+      "advanceOn": { "type": "click" }
+    }
+  ],
+  "practice": {
+    "task": {
+      "ka": "დაამატე კიდევ ერთი სლაიდი „Title Only“ განლაგებით და ჩაწერე სათაური. როცა მზად იქნები, დააჭირე „გავაკეთე“.",
+      "en": "Add one more slide with the Title Only layout and type a title. When ready, press \"I did it\"."
+    },
+    "check": { "type": "manual" },
+    "hints": [
+      { "ka": "New Slide-ის ისარი პირდაპირ განლაგების არჩევის საშუალებას გაძლევს.", "en": "The New Slide arrow lets you pick the layout straight away." },
+      { "ka": "ან: New Slide → Layout → Title Only.", "en": "Or: New Slide → Layout → Title Only." }
+    ],
+    "commonMistakes": []
+  }
+}

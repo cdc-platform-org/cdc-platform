@@ -92,6 +92,7 @@ import ttsRoutes from './routes/tts';
 import liveAvatarRoutes from './routes/liveAvatar';
 import aiaTeacherRoutes from './routes/aiaTeacher';
 import aiaDemoRoutes from './routes/aiaDemo';
+import officeTutorRoutes from './routes/officeTutor';
 import aiaPlanRoutes from './routes/aiaPlans';
 import { purgeOldChatMessages } from './services/aiaPlan/retention';
 import mediaStudioRoutes from './routes/mediaStudio';
@@ -398,6 +399,8 @@ app.use('/api/live-avatar', liveAvatarRoutes);
 app.use('/api/aia-teacher', aiaTeacherRoutes);
 // Aia "Lego architect" stage demo (voice orb + live course canvas; same gate, no Simli) — see routes/aiaDemo.ts.
 app.use('/api/aia-demo', aiaDemoRoutes);
+// CDC Office Tutor browser extension help chat — 503 unless OFFICE_TUTOR_CHAT_ENABLED=true; see routes/officeTutor.ts.
+app.use('/api/office-tutor', officeTutorRoutes);
 // Saved personal learning plans of that page (progress, pause/resume, conversation) - see routes/aiaPlans.ts.
 app.use('/api/aia-plan', aiaPlanRoutes);
 app.use('/api/media-studio', requireToolVisible('media-studio'), mediaStudioRoutes);

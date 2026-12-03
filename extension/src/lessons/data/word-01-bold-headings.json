@@ -1,0 +1,74 @@
+{
+  "id": "word-01-bold-headings",
+  "app": "word",
+  "level": "beginner",
+  "order": 1,
+  "title": { "ka": "მუქი ტექსტი და სათაურის სტილები", "en": "Bold text and heading styles" },
+  "summary": {
+    "ka": "გამოყავი სიტყვა მუქით და აქციე ხაზი სათაურად „Heading 1“ სტილით.",
+    "en": "Make a word bold and turn a line into a title with the Heading 1 style."
+  },
+  "keywords": ["bold", "heading", "title", "style", "heading 1", "მუქი", "სათაური", "სტილი"],
+  "startUrl": "https://word.cloud.microsoft/",
+  "steps": [
+    {
+      "text": {
+        "ka": "დაწერე ორი ხაზი: „ჩემი გეგმა“ და ქვემოთ ნებისმიერი წინადადება.",
+        "en": "Write two lines: \"My plan\" and any sentence below it."
+      },
+      "advanceOn": { "type": "manual" }
+    },
+    {
+      "target": {
+        "strategies": [
+          { "kind": "automationId", "value": "Bold" },
+          { "kind": "ariaLabel", "value": { "en": "Bold", "ka": "მუქი" } },
+          { "kind": "css", "value": "button[aria-label^='Bold']" }
+        ]
+      },
+      "text": {
+        "ka": "მონიშნე ერთი სიტყვა წინადადებაში (ორჯერ დააწკაპე) და დააჭირე „Bold“-ს.",
+        "en": "Select one word in the sentence (double-click it) and click Bold."
+      },
+      "buttonName": { "ka": "Bold", "en": "Bold" },
+      "shortcut": "Ctrl+B",
+      "advanceOn": { "type": "click" }
+    },
+    {
+      "target": {
+        "strategies": [
+          { "kind": "roleText", "role": "option", "text": { "en": "Heading 1", "ka": "სათაური 1" } },
+          { "kind": "ariaLabel", "value": { "en": "Heading 1" } },
+          { "kind": "roleText", "role": "button", "text": { "en": "Heading 1" } }
+        ]
+      },
+      "text": {
+        "ka": "დააწკაპე ხაზზე „ჩემი გეგმა“ და Home ჩანართის Styles ჯგუფში აირჩიე „Heading 1“.",
+        "en": "Click in the line \"My plan\" and, in the Styles group of the Home tab, choose Heading 1."
+      },
+      "buttonName": { "ka": "Heading 1", "en": "Heading 1" },
+      "shortcut": "Ctrl+Alt+1",
+      "advanceOn": { "type": "click" },
+      "fallback": {
+        "ka": "Styles Home ჩანართის მარჯვენა ნაწილშია. თუ „Heading 1“ არ ჩანს, გახსენი Styles-ის ისარი.",
+        "en": "Styles are on the right of the Home tab. If Heading 1 is not visible, open the Styles arrow."
+      }
+    }
+  ],
+  "practice": {
+    "task": {
+      "ka": "დაამატე ახალი ხაზი „ბიუჯეტი“, გახადე „Heading 2“ სტილის და მის ქვემოთ ერთი სიტყვა — მუქი. როცა მზად იქნები, დააჭირე „გავაკეთე“.",
+      "en": "Add a new line \"Budget\", give it the Heading 2 style and make one word below it bold. When ready, press \"I did it\"."
+    },
+    "check": { "type": "manual" },
+    "hints": [
+      { "ka": "სტილი მთელ ხაზს ეხება — საკმარისია კურსორი ხაზში იყოს.", "en": "A style applies to the whole line — it is enough to have the cursor in the line." },
+      { "ka": "Heading 2 იქვეა, სადაც Heading 1.", "en": "Heading 2 is right next to Heading 1." }
+    ],
+    "commonMistakes": [],
+    "explanation": {
+      "ka": "სათაურის სტილები მხოლოდ გარეგნობა არ არის: მათგან Word სარჩევს აწყობს.",
+      "en": "Heading styles are more than looks: Word builds the table of contents from them."
+    }
+  }
+}
