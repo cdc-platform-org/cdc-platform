@@ -6964,6 +6964,16 @@ model EtsyAccessPage {
   // PDF" backfill, services/etsy/listingsAudit.ts). Pipeline listings are
   // linked through DigitalProduct.etsyListingId instead.
   studioEtsyListingId  String?
+  // Marketplace of a STUDIO page (admin "წვდომის PDF-ის გენერატორი",
+  // services/etsy/platformAccess.ts): null or ETSY = the Etsy publisher's
+  // page; GUMROAD | CREATIVE_MARKET | SHOPIFY | PAYHIP | OTHER (+ platformName).
+  // One page (token) per product + platform, revoked/regenerated on its own.
+  platform             String?
+  platformName         String?
+  // Optional English thank-you line printed in the access PDF.
+  thankYouLine         String?
+  // File links + ZIP downloads served through the portal.
+  downloadCount        Int               @default(0)
   // ON = the buyer enters the Etsy order number + email once (device limit).
   requireOrderUnlock   Boolean           @default(true)
   createdAt            DateTime          @default(now())
