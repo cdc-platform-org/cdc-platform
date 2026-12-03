@@ -1,0 +1,51 @@
+{
+  "eyebrow": "À propos de CDC",
+  "whatTitle": "Qu’est-ce que CDC ?",
+  "whatText": "CDC est un écosystème d’apprentissage unique où vous pouvez étudier, vous entraîner et commencer à travailler au même endroit : cours en ligne, formations en direct, mentorat, examens, outils d’IA, forum communautaire et missions freelance, en neuf langues.",
+  "whatTextShort": "Un seul écosystème d’apprentissage : cours, formations en direct, mentorat, examens, outils d’IA, forum et missions, en neuf langues.",
+  "itemsLabel": "Ce que propose CDC",
+  "items": {
+    "courses": { "title": "Cours", "text": "Cours en ligne avec exercices pratiques et certificats." },
+    "live": { "title": "Formations en direct", "text": "Séances en temps réel avec des formateurs : vous posez vos questions et travaillez ensemble sur les exercices." },
+    "mentor": { "title": "Mentorat", "text": "Un accompagnement personnel par un mentor qui suit votre progression et vous aide avec votre matériel d’apprentissage." },
+    "exams": { "title": "Examens", "text": "Examens avec contrôle d’intégrité. Le certificat n’est délivré qu’après un examen réussi." },
+    "tools": { "title": "Outils d’IA", "text": "Un catalogue d’outils d’IA pour apprendre et travailler, dont notre enseignante de langues IA, Aia." },
+    "forum": { "title": "Forum et communauté", "text": "Posez des questions, répondez aux autres et partagez votre expérience avec les autres apprenants." },
+    "gigs": { "title": "Missions", "text": "Missions freelance et offres d’emploi où vous mettez en pratique ce que vous avez appris." }
+  },
+  "whyTitle": "Pourquoi apprendre avec nous ?",
+  "whyIntro": "Quatre choses qui distinguent l’apprentissage chez CDC.",
+  "advantages": {
+    "aiTeacher": {
+      "title": "Un enseignant IA qui ne se fatigue jamais",
+      "short": "Cours menés par une IA : un enseignant IA, des connaissances actualisées tous les 7 jours, dans l’une des neuf langues.",
+      "text": "Les cours menés par une IA sont animés par un enseignant IA qui explique, vous pose des questions et vérifie votre pratique. Ses connaissances sont actualisées tous les 7 jours, et chaque cours peut s’apprendre dans l’une des neuf langues du site."
+    },
+    "aia": {
+      "title": "Aia : les quatre compétences linguistiques",
+      "short": "Expression orale, compréhension orale, lecture et écriture, expliquées dans votre langue.",
+      "text": "Aia, notre enseignante de langues IA, entraîne les quatre compétences (expression orale, compréhension orale, lecture et écriture) en anglais, allemand, chinois, turc et français, et explique dans votre propre langue dès que quelque chose n’est pas clair."
+    },
+    "proof": {
+      "title": "Des connaissances que vous pouvez prouver",
+      "short": "Formations en direct, examens équitables et certificat uniquement après un examen réussi.",
+      "text": "Les formations en direct vous font pratiquer avec de vraies personnes. Les examens se déroulent avec un contrôle d’intégrité, et le certificat CDC n’est délivré qu’une fois le cours terminé et l’examen final réussi."
+    },
+    "work": {
+      "title": "De l’apprentissage au travail réel",
+      "short": "Cours, outils d’IA, communauté et missions dans un seul compte.",
+      "text": "Cours, outils d’IA, forum communautaire et missions freelance se trouvent dans un seul compte : vous passez de l’apprentissage à vos premiers vrais projets sans changer de plateforme."
+    }
+  },
+  "learnMore": "En savoir plus sur CDC",
+  "ctaCourses": "Découvrir les cours",
+  "ctaTools": "Voir les outils d’IA",
+  "video": {
+    "title": "Vidéo de présentation de CDC",
+    "play": "Regarder la présentation",
+    "placeholderTitle": "La présentation vidéo arrive bientôt",
+    "placeholderText": "Nous préparons une courte vidéo sur CDC. En attendant, l’aperçu de cette page vous donne l’essentiel.",
+    "error": "La vidéo n’a pas pu être chargée. Veuillez réessayer plus tard.",
+    "retry": "Réessayer"
+  }
+}

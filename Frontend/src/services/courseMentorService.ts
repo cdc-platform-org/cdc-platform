@@ -164,7 +164,9 @@ export async function updateLesson(id: string, lessonId: string, edit: LessonEdi
 
 // Backend errors carry a safe { message }; fall back to a generic text.
 export function apiErrorMessage(err: unknown, fallback: string): string {
-  const data = (err as { response?: { data?: { message?: string } } })?.response?.data;
+  const data = (err as { response?: { data?: { message?: string; code?: string } } })?.response?.data;
+  // A paused Focus Guard lesson answers 423: tell the guard its view is stale so the pause screen appears without a reload.
+  if (data?.code === 'PROCTORING_PAUSED' && typeof window !== 'undefined') window.dispatchEvent(new Event('cdc:focus-guard-refresh'));
   return data?.message || fallback;
 }
 
@@ -199,6 +201,8 @@ export interface StudentCourse {
   id: string;
   title: string;
   minutesPerLesson: number;
+  // Set for AI-led courses: the language students practise in (explanations follow the chosen language).
+  aiLed?: { targetLanguage: string } | null;
   modules: { id: string; position: number; title: string }[];
   lessons: StudentLesson[];
   currentLessonId: string | null;
@@ -217,6 +221,8 @@ export interface MentorTask {
   feedback: string | null;
   submittedAt: string | null;
   gradedAt: string | null;
+  // Answered QUIZ only: which option was right, read from the stored key (no AI call).
+  review?: { correctOption: number; chosenOption: number | null; correct: boolean } | null;
 }
 
 export interface LessonEvaluation {
@@ -229,6 +235,7 @@ export interface LessonEvaluation {
 
 export interface LessonSession {
   id: string;
+  locale?: string;
   status: 'IN_PROGRESS' | 'COMPLETED';
   score: number | null;
   evaluation: LessonEvaluation | null;

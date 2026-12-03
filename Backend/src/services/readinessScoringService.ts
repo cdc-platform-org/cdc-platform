@@ -30,6 +30,31 @@ export interface ReadinessEvaluationResult {
   courseTitle: string;
 }
 
+export const FACULTY_BOARD_LABEL = 'CDC AI & Faculty Board';
+
+/**
+ * Grader label that is safe to show to anyone. `lecturerName` used to be filled
+ * with the grading admin's e-mail, so rows written before that was fixed still
+ * hold one; those (and empty values) fall back to the generic board label.
+ */
+export function facultyDisplayName(lecturerName: string | null | undefined): string {
+  const name = lecturerName?.trim();
+  return !name || name.includes('@') ? FACULTY_BOARD_LABEL : name;
+}
+
+/**
+ * What a student may see of their own readiness result: staff identifiers
+ * (grader e-mail, grader user id) are replaced/removed. Admin-facing code keeps
+ * using the raw record.
+ */
+export function toStudentReadinessView<T extends { record: { lecturerName: string | null; lecturerEvaluatedById: string | null } }>(
+  result: T | null
+) {
+  if (!result) return null;
+  const { lecturerEvaluatedById: _grader, ...record } = result.record;
+  return { ...result, record: { ...record, lecturerName: record.lecturerName ? facultyDisplayName(record.lecturerName) : null } };
+}
+
 /**
  * Calculates the weighted average of the 4 equal 25% pillars.
  */
@@ -49,12 +74,11 @@ export function calculateWeightedReadiness(scores: {
 }
 
 /**
- * Synchronizes and retrieves the student's official 4-pillar Pre-Exam Readiness Dossier.
+ * Current 4-pillar scores for one student/course, computed from live progress, submissions and the
+ * stored AI/lecturer evaluations. Strictly read-only (no upsert), so anonymous views can use it.
+ * `getOrSyncCourseReadiness` persists exactly this result.
  */
-export async function getOrSyncCourseReadiness(
-  userId: string,
-  courseId: string
-): Promise<ReadinessEvaluationResult | null> {
+export async function computeCourseReadiness(userId: string, courseId: string) {
   const [course, lessons, progressRows, submissions, existing] = await Promise.all([
     prisma.course.findUnique({
       where: { id: courseId },
@@ -105,6 +129,21 @@ export async function getOrSyncCourseReadiness(
     assignmentsScore,
     lecturerScore,
   });
+
+  return { course, evidenceChanged, scores: { aiMentorScore, attendanceScore, assignmentsScore, lecturerScore, totalScore } };
+}
+
+/**
+ * Synchronizes and retrieves the student's official 4-pillar Pre-Exam Readiness Dossier.
+ */
+export async function getOrSyncCourseReadiness(
+  userId: string,
+  courseId: string
+): Promise<ReadinessEvaluationResult | null> {
+  const computed = await computeCourseReadiness(userId, courseId);
+  if (!computed) return null;
+  const { course, evidenceChanged } = computed;
+  const { aiMentorScore, attendanceScore, assignmentsScore, lecturerScore, totalScore } = computed.scores;
 
   const record = await prisma.courseReadinessRecord.upsert({
     where: { userId_courseId: { userId, courseId } },

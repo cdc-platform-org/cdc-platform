@@ -12,8 +12,11 @@ export async function getKnowledgeSources(): Promise<KnowledgeSource[]> {
   return response.data.data;
 }
 
-export async function uploadKnowledgeSource(file: File): Promise<{ sourceFilename: string; totalChunks: number }> {
+// `folderId` and `visibility` are optional: a re-upload of an existing file keeps what that document already has.
+export async function uploadKnowledgeSource(file: File, options: { folderId?: string; visibility?: KnowledgeVisibility } = {}): Promise<{ sourceFilename: string; totalChunks: number }> {
   const formData = new FormData();
+  if (options.folderId) formData.append('folderId', options.folderId); // text fields BEFORE the file, as multer reads them in order
+  if (options.visibility) formData.append('visibility', options.visibility);
   formData.append('file', file);
   const response = await apiClient.post<{ data: { sourceFilename: string; totalChunks: number } }>(
     '/admin/knowledge/upload',
@@ -24,4 +27,183 @@ export async function uploadKnowledgeSource(file: File): Promise<{ sourceFilenam
 
 export async function deleteKnowledgeSource(sourceFilename: string): Promise<void> {
   await apiClient.delete(`/admin/knowledge/sources/${encodeURIComponent(sourceFilename)}`);
+}
+
+// "Resources to add": topics Aia was asked to build a course on while the knowledge base held no material
+// (Backend services/aiaKnowledge, routes/admin/adminKnowledge.ts).
+export type KnowledgeGapStatus = 'OPEN' | 'ADDED' | 'DISMISSED';
+
+export interface KnowledgeGap {
+  id: string;
+  topic: string;
+  language: string;
+  /** Module titles Aia planned for the latest request: a hint of what material to look for. */
+  moduleHints: string[];
+  requestCount: number;
+  /** How many requests were really refused (only when AIA_REQUIRE_KNOWLEDGE is on). */
+  blockedCount: number;
+  status: KnowledgeGapStatus;
+  lastSeenAt: string;
+  note: string | null;
+  /** The base covers the topic right now (checked live, open rows only). */
+  coveredNow: boolean;
+  passagesNow: number;
+}
+
+export interface KnowledgeGapList {
+  items: KnowledgeGap[];
+  openCount: number;
+  /** Aia currently refuses such topics (true) or only records them (false). */
+  blocking: boolean;
+}
+
+export async function getKnowledgeGaps(status: KnowledgeGapStatus | 'ALL' = 'OPEN'): Promise<KnowledgeGapList> {
+  const response = await apiClient.get<{ data: KnowledgeGapList }>('/admin/knowledge/gaps', { params: { status } });
+  return response.data.data;
+}
+
+export async function updateKnowledgeGap(id: string, status: KnowledgeGapStatus): Promise<void> {
+  await apiClient.patch(`/admin/knowledge/gaps/${encodeURIComponent(id)}`, { status });
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The knowledge library: folders, documents with status / visibility, Publish + Reindex, the curator agent and the
+// freshness check (Backend routes/admin/adminKnowledgeLibrary.ts). Only PUBLISHED + PUBLIC documents are ever shown
+// to visitors, the homepage assistant or Aia; everything else is visible here only.
+// ---------------------------------------------------------------------------------------------------------------
+export type KnowledgeDocStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
+export type KnowledgeVisibility = 'PUBLIC' | 'INTERNAL';
+export type KnowledgeResourceType = 'OFFICIAL_INSTALL' | 'OFFICIAL_DOCS' | 'TUTORIAL' | 'AI_TOOL' | 'MANUAL_UPLOAD';
+export type KnowledgeLinkState = 'none' | 'unverified' | 'verified' | 'broken';
+
+export interface KnowledgeFolder {
+  id: string;
+  slug: string;
+  nameKa: string;
+  nameEn: string;
+  parentId: string | null;
+  description: string | null;
+  sortOrder: number;
+  counts: { published: number; draft: number; archived: number; internal: number };
+}
+
+export interface KnowledgeDocument {
+  sourceFilename: string;
+  title: string;
+  folderId: string | null;
+  folderSlug: string | null;
+  folderNameKa: string | null;
+  status: KnowledgeDocStatus;
+  visibility: KnowledgeVisibility;
+  resourceType: KnowledgeResourceType;
+  sourceUrl: string | null;
+  sourceDomain: string | null;
+  officialInstallUrl: string | null;
+  toolKey: string | null;
+  verifiedAt: string | null;
+  freshnessCheckedAt: string | null;
+  linkState: KnowledgeLinkState;
+  createdBy: 'ADMIN' | 'CURATOR_AGENT';
+  sourceGapId: string | null;
+  rows: number;
+  totalChars: number;
+  preview: string;
+  /** The full text of a single-part document within the editing limit; null otherwise. */
+  content: string | null;
+  editable: boolean;
+  chunks: { total: number; embedded: number };
+  updatedAt: string;
+}
+
+export interface KnowledgeDocumentFilter {
+  folderId?: string;
+  status?: KnowledgeDocStatus;
+  visibility?: KnowledgeVisibility;
+  type?: KnowledgeResourceType;
+  q?: string;
+}
+
+export interface KnowledgeDocumentPatch {
+  status?: KnowledgeDocStatus;
+  visibility?: KnowledgeVisibility;
+  folderId?: string;
+  title?: string | null;
+  resourceType?: KnowledgeResourceType;
+  toolKey?: string | null;
+  sourceUrl?: string | null;
+  officialInstallUrl?: string | null;
+  content?: string;
+}
+
+export interface CuratorStatus {
+  aiConfigured: boolean;
+  embeddingsConfigured: boolean;
+  searchProvider: 'brave' | 'tavily' | null;
+  registryEntries: number;
+  maxPagesPerRun: number;
+  runsLeftToday: number;
+}
+
+export interface CuratorRunResult {
+  topic: string;
+  created: Array<{ sourceFilename: string; title: string; folderSlug: string; resourceType: string }>;
+  skipped: Array<{ source: string; reason: string }>;
+  failed: Array<{ source: string; reason: string }>;
+  pagesFetched: number;
+  maxPages: number;
+  usedSearch: boolean;
+}
+
+export interface FreshnessResult {
+  checked: number;
+  ok: number;
+  broken: Array<{ sourceFilename: string; url: string; reason: string }>;
+  notDue: number;
+}
+
+export interface ReindexResult {
+  chunkedDocuments: number;
+  embedded: number;
+  remaining: number;
+  configured: boolean;
+  failed: boolean;
+}
+
+const KNOWLEDGE = '/admin/knowledge';
+
+export async function getKnowledgeFolders(): Promise<KnowledgeFolder[]> {
+  return (await apiClient.get<{ data: KnowledgeFolder[] }>(`${KNOWLEDGE}/folders`)).data.data;
+}
+
+export async function createKnowledgeFolder(input: { nameKa: string; nameEn?: string; parentId?: string | null }): Promise<KnowledgeFolder> {
+  return (await apiClient.post<{ data: KnowledgeFolder }>(`${KNOWLEDGE}/folders`, input)).data.data;
+}
+
+export async function updateKnowledgeFolder(id: string, patch: { nameKa?: string; nameEn?: string; description?: string | null }): Promise<void> {
+  await apiClient.patch(`${KNOWLEDGE}/folders/${encodeURIComponent(id)}`, patch);
+}
+
+export async function getKnowledgeDocuments(filter: KnowledgeDocumentFilter = {}): Promise<KnowledgeDocument[]> {
+  return (await apiClient.get<{ data: KnowledgeDocument[] }>(`${KNOWLEDGE}/documents`, { params: filter })).data.data;
+}
+
+export async function updateKnowledgeDocument(sourceFilename: string, patch: KnowledgeDocumentPatch): Promise<{ status: KnowledgeDocStatus; visibility: KnowledgeVisibility; indexing: { chunks: number; embedding: 'done' | 'pending' | 'unavailable' } | null }> {
+  return (await apiClient.patch<{ data: { status: KnowledgeDocStatus; visibility: KnowledgeVisibility; indexing: { chunks: number; embedding: 'done' | 'pending' | 'unavailable' } | null } }>(`${KNOWLEDGE}/documents`, { sourceFilename, ...patch })).data.data;
+}
+
+export async function reindexKnowledge(): Promise<ReindexResult> {
+  return (await apiClient.post<{ data: ReindexResult }>(`${KNOWLEDGE}/reindex`, {})).data.data;
+}
+
+export async function getCuratorStatus(): Promise<CuratorStatus> {
+  return (await apiClient.get<{ data: CuratorStatus }>(`${KNOWLEDGE}/curator/status`)).data.data;
+}
+
+// The curator reads official pages and writes DRAFTS only - nothing is published without an admin.
+export async function runKnowledgeCurator(target: { gapId: string } | { topic: string }): Promise<CuratorRunResult> {
+  return (await apiClient.post<{ data: CuratorRunResult }>(`${KNOWLEDGE}/curator/run`, target, { timeout: 120_000 })).data.data;
+}
+
+export async function checkKnowledgeFreshness(force = true): Promise<FreshnessResult> {
+  return (await apiClient.post<{ data: FreshnessResult }>(`${KNOWLEDGE}/curator/freshness`, { force }, { timeout: 120_000 })).data.data;
 }

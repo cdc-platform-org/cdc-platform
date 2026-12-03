@@ -1,0 +1,177 @@
+{
+  "pageTitle": "Aia — Lego mimarı",
+  "pageSubtitle": "Sesli sohbet ve canlı olarak kurulan kişisel kurs",
+  "adminOnly": "Bu sayfa yalnızca yöneticiler içindir.",
+  "state": {
+    "ready": "Hazır",
+    "listening": "Dinliyor",
+    "thinking": "Analiz ediyor",
+    "speaking": "Konuşuyor"
+  },
+  "voice": {
+    "speak": "Konuşun",
+    "stop": "Durdur",
+    "placeholder": "Bir soru veya hedef yazın…",
+    "send": "Gönder",
+    "interrupt": "Kes",
+    "reset": "Yeni demo",
+    "orbHint": "Mikrofon için tıklayın",
+    "micOn": "Mikrofon açık: konuşun, küre sesinize tepki verir"
+  },
+  "scenes": {
+    "label": "Hızlı sahneler",
+    "who": "Aia kim? (CDC mimarisi)",
+    "design": "Demo: grafik tasarım (Photoshop biliyorum)",
+    "free": "Serbest diyalog / jüri sorusu"
+  },
+  "subtitles": {
+    "empty": "Bir sahne seçin veya konuşmaya başlayın.",
+    "you": "Siz",
+    "aia": "Aia"
+  },
+  "notices": {
+    "micDenied": "Mikrofon erişimi yok. Metin kutusunu kullanın.",
+    "noSpeech": "Sizi duyamadım. Lütfen tekrar deneyin.",
+    "limit": "Günlük sınıra ulaşıldı. Metinle devam edebilirsiniz.",
+    "voiceOff": "Ses şu anda kullanılamıyor. Sohbet metinle devam ediyor.",
+    "error": "Olmadı. Lütfen tekrar deneyin.",
+    "turnLimit": "Günlük yanıt sınırına ulaşıldı.",
+    "saveFailed": "Planınız şu anda kaydedilemedi. Sohbet devam ediyor, bir sonraki yanıt yeniden deneyecek.",
+    "planChanged": "Bu plan başka bir pencerede değiştirildi, bu yüzden burada yeniden yüklendi."
+  },
+  "usage": {
+    "button": "Kullanım bilgisi",
+    "title": "Bugünkü kullanım",
+    "rounds": "Yanıtlar",
+    "voice": "Ses (karakter)",
+    "recognition": "Tanıma (saniye)",
+    "cost": "Tahmini maliyet",
+    "fallback": "Model kullanılamadı; hazırlanmış senaryo kullanıldı."
+  },
+  "canvas": {
+    "title": "Lego kurs oluşturucu",
+    "diagnostic": {
+      "title": "Giriş tanılaması",
+      "empty": "Aia iki yol sunar: hızlı başlangıç için hafif ve basit bir test ile hedefinizi söylemek ya da tam eksiklerinizi bulan ayrıntılı bir test (önerilir); böylece Lego kursunuz yalnızca eksik olanı içerir.",
+      "confirmed": "Doğrulandı",
+      "partial": "Kısmen",
+      "gap": "Kontrol edilecek",
+      "saved": "Zaman kazanıldı",
+      "mode": {
+        "thorough": "Ayrıntılı test (önerilir)",
+        "light": "Hafif test + hedef"
+      }
+    },
+    "profile": {
+      "title": "Profil ve takvim",
+      "empty": "Hedefiniz, boş günleriniz ve hesaplanan süre burada görünecek.",
+      "goal": "Hedef",
+      "adjacent": "Yakın yapay zekâ aracı",
+      "days": "Haftada gün",
+      "minutes": "Oturum başına dakika",
+      "duration": "Süre (gün)",
+      "total": "Toplam süre",
+      "sessions": "Oturum",
+      "package": "Önerilen paket"
+    },
+    "packages": {
+      "payg7": "Pay-as-you-go · 7 gün",
+      "payg14": "Pay-as-you-go · 14 gün",
+      "monthly": "Aylık abonelik"
+    },
+    "modules": {
+      "title": "Lego modülleri",
+      "empty": "Aia hedefinizi anlayınca modüller Lego gibi birbirine geçer.",
+      "day": "{{n}}. gün",
+      "days": "{{from}}–{{to}}. günler",
+      "video": "Video",
+      "text": "Metin",
+      "install": "Resmî kurulum sayfası",
+      "practice": "Uygulamalı görev",
+      "ask": "Aia'ya sor",
+      "askPlaceholder": "Bu modül hakkında bir soru…",
+      "askSend": "Gönder",
+      "askError": "Yanıt alamadım. Lütfen tekrar deneyin.",
+      "thinking": "Aia düşünüyor…",
+      "markDone": "“{{title}}” modülünü tamamlandı olarak işaretle",
+      "markUndone": "“{{title}}” modülünün tamamlandı işaretini kaldır"
+    },
+    "finale": {
+      "title": "Final",
+      "exam": "Gözetimli sınav",
+      "certificate": "QR sertifika",
+      "passport": "Dijital pasaport",
+      "empty": "Sonunda: bir sınav, bir sertifika ve bir pasaport."
+    }
+  },
+  "units": {
+    "h": "sa",
+    "min": "dk"
+  },
+  "header": {
+    "language": "Öğretim dili",
+    "back": "Panele dön",
+    "soundOff": "Sesi kapat",
+    "soundOn": "Sesi aç"
+  },
+  "preview": {
+    "badge": "Sonraki aşama · önizleme",
+    "note": "Örnek gösterimdir. Henüz e-posta gönderilmiyor.",
+    "mail": {
+      "title": "Otomatik e-postalar",
+      "items": {
+        "plan": {
+          "name": "Çalışma planınız",
+          "when": "Planı onayladıktan hemen sonra"
+        },
+        "reminder": {
+          "name": "Çalışma hatırlatmaları",
+          "when": "Her çalışma gününün bir önceki akşamı, ilki {{day}}. gün"
+        },
+        "progress": {
+          "name": "İlerleme özeti",
+          "when": "Kursun her haftası"
+        },
+        "exam": {
+          "name": "Sınav sonucu",
+          "when": "Gözetimli sınavdan hemen sonra"
+        },
+        "certificate": {
+          "name": "QR sertifika",
+          "when": "Geçtiğinizde: doğrulanabilir sertifikanız"
+        },
+        "expiry": {
+          "name": "Erişim yakında bitiyor",
+          "when": "Erişimin bitmesinden üç gün önce, {{day}}. gün"
+        }
+      }
+    }
+  },
+  "progress": {
+    "title": "İlerlemeniz",
+    "modules": "Tamamlanan modüller",
+    "of": "{{done}} / {{total}}",
+    "percent": "İlerleme",
+    "week": "Çalışma günleri, ilk hafta",
+    "status": {
+      "active": "Etkin",
+      "paused": "Duraklatıldı",
+      "completed": "Tamamlandı"
+    },
+    "pause": "Planı duraklat",
+    "resume": "Planı sürdür",
+    "pausedText": "Plan duraklatıldı. İlerlemeniz kaydedildi; hazır olduğunuzda sürdürün.",
+    "completedText": "Tüm modüller tamamlandı. Bir sonraki hedefiniz için yeni bir tanılama başlatın.",
+    "newDiagnostic": "Yeni tanılama"
+  },
+  "confirm": {
+    "title": "Kayıtlı planınız değiştirilsin mi?",
+    "language": "Öğretim dilini değiştirmek yeni bir plan başlatır. Mevcut planınız arşive taşınır.",
+    "reset": "Yeni bir demo bu ekranı temizler. Mevcut planınız arşive taşınır.",
+    "diagnostic": "Yeni bir tanılama yeni bir plan oluşturur. Mevcut planınız arşive taşınır.",
+    "design": "Tasarım demosu farklı bir kurs kurar. Mevcut planınız arşive taşınır.",
+    "yes": "Evet, yeniden başla",
+    "no": "Planımı koru",
+    "replace": "Hesabınızda zaten kayıtlı bir plan var. Bu yenisiyle değiştirilsin mi? Kayıtlı plan arşive taşınır."
+  }
+}

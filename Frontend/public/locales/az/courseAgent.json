@@ -1,0 +1,106 @@
+{
+  "status": {
+    "title": "Kursu süni intellekt müəllimi aparır",
+    "body": "Bu kursu əvvəldən sona qədər süni intellekt müəllim agenti aparır. Onun biliyi, bazar konteksti və real nümunələri hər {{days}} gündən bir avtomatik yenilənir və bu saytın istənilən dilində öyrənə bilərsiniz.",
+    "version": "Bilik versiyası {{version}}",
+    "lastUpdated": "Son yenilənmə: {{date}}",
+    "nextUpdate": "Növbəti yenilənmə: {{date}}",
+    "pending": "İlk bilik yenilənməsi hazırlanır",
+    "anyLanguage": "İstənilən dildə öyrənin",
+    "open": "Süni intellekt müəllimini aç",
+    "enrollToUse": "Süni intellekt müəllimi ilə başlamaq üçün qeydiyyatdan keçin"
+  },
+  "page": {
+    "title": "Süni intellekt müəllimi",
+    "subtitle": "Dərslər, pitch təcrübəsi və investor sualları, süni intellekt müəlliminizlə.",
+    "tabLessons": "Dərslər",
+    "tabPitch": "Pitch Studio",
+    "tabQa": "İnvestor Q&A",
+    "joining": "Süni intellekt müəllimi hazırlanır...",
+    "openLessons": "Dərsləri aç",
+    "lessonsHint": "Süni intellekt müəllimi hər dərsi izah edir, tapşırıqlar verir, cavablarınızı qiymətləndirir və irəliləyişinizi saxlayır.",
+    "back": "Kursa qayıt",
+    "notEnrolled": "Süni intellekt müəllimindən istifadə üçün bu kursa qeydiyyatdan keçin.",
+    "loadError": "Süni intellekt müəllimi yüklənmədi. Zəhmət olmasa yenidən cəhd edin."
+  },
+  "language": {
+    "label": "İzah dili",
+    "hint": "Müəllim bu dildə izah edir. Pitch-i həmişə {{target}} dilində məşq edirsiniz.",
+    "practice": "Məşq dili: {{target}}"
+  },
+  "studio": {
+    "intro": "Startapınızı bir dəfə təsvir edin, sonra pitch-in hər hissəsini ingiliscə yazın. Süni intellekt müəllimi onu qiymətləndirir, rəyi sizin dilinizdə izah edir və daha güclü variant göstərir.",
+    "startupName": "Startapın adı",
+    "oneLiner": "Bir cümləlik təsvir",
+    "idea": "İdeya",
+    "problem": "Problem",
+    "solution": "Həll",
+    "market": "Bazar",
+    "traction": "İndiyədək nailiyyətlər (traction)",
+    "businessModel": "Biznes modeli",
+    "ask": "Tələb (Ask)",
+    "saveProfile": "Startap profilini saxla",
+    "saved": "Saxlanıldı",
+    "needProfile": "Əvvəlcə startap profilinizi saxlayın.",
+    "sectionLabel": "Pitch hissəsi",
+    "section": {
+      "HOOK": "Hook",
+      "PROBLEM_SOLUTION": "Problem / Həll",
+      "MARKET": "TAM / SAM / SOM",
+      "TRACTION_MODEL": "Traction və biznes modeli",
+      "ASK": "The Ask",
+      "FULL": "Tam pitch"
+    },
+    "draftPlaceholder": "Pitch-in bu hissəsini ingiliscə yazın...",
+    "evaluate": "Rəy al",
+    "evaluating": "Süni intellekt müəllimi pitch-inizi oxuyur...",
+    "overall": "Ümumi bal",
+    "score": {
+      "hook": "Hook",
+      "clarity": "Aydınlıq",
+      "evidence": "Sübut",
+      "specificity": "Konkretlik",
+      "language": "Dil"
+    },
+    "strengths": "Nə yaxşı işləyir",
+    "issues": "Nəyi yaxşılaşdırmaq lazımdır",
+    "improved": "Daha güclü variant",
+    "languageNotes": "Dil qeydləri",
+    "history": "Versiyalarınız",
+    "version": "Versiya {{n}}",
+    "error": "Nəsə səhv getdi. Zəhmət olmasa yenidən cəhd edin.",
+    "tooShort": "Rəy istəməzdən əvvəl bir az daha yazın."
+  },
+  "qa": {
+    "intro": "Real investor suallarını ingiliscə cavablandırmağı məşq edin. Hər cavabdan sonra bal, öz dilinizdə rəy və daha güclü cavab alırsınız.",
+    "personaLabel": "İnvestorunuzu seçin",
+    "personas": {
+      "FRIENDLY": "Mehriban angel investor",
+      "SKEPTIC": "Skeptik seed investoru",
+      "VC_PARTNER": "Vaxtı az olan VC tərəfdaşı"
+    },
+    "personaHints": {
+      "FRIENDLY": "Maraqlı və həvəsləndirici",
+      "SKEPTIC": "Fərziyyələrinizi sorğulayır",
+      "VC_PARTNER": "Qısa, birbaşa, rəqəmlərə yönəlmiş"
+    },
+    "start": "Simulyasiyanı başlat",
+    "starting": "İnvestor ilk sualı hazırlayır...",
+    "question": "Sual {{n}} / {{max}}",
+    "yourAnswer": "Cavabınız (ingiliscə)",
+    "send": "Cavabı göndər",
+    "thinking": "İnvestor düşünür...",
+    "feedback": "Rəy",
+    "strengths": "Nə işlədi",
+    "weaknesses": "Nəyi yaxşılaşdırmaq lazımdır",
+    "betterAnswer": "Daha güclü cavab",
+    "languageNotes": "Dil qeydləri",
+    "score": "Bal: {{score}}",
+    "report": "Sessiya hesabatı",
+    "phrases": "İstifadə ediləcək ifadələr",
+    "nextSteps": "Növbəti addımlar",
+    "again": "Yeni simulyasiya başlat",
+    "needProfile": "Əvvəlcə Pitch Studio-da startap profilinizi saxlayın.",
+    "error": "Nəsə səhv getdi. Zəhmət olmasa yenidən cəhd edin."
+  }
+}

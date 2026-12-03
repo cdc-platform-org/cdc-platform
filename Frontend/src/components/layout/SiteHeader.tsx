@@ -144,7 +144,11 @@ export default function SiteHeader({ darkMode: controlledDark, onToggleDarkMode 
         <div className="hidden min-[1280px]:flex items-center gap-0.5 whitespace-nowrap">
           {entries.map((entry) =>
             entry.kind === 'link' ? (
-              <Link key={entry.key} href={entry.href} className={topLinkClass(isActive(asPath, entry.href))}>
+              <Link
+                key={entry.key}
+                href={entry.href}
+                className={topLinkClass(isActive(asPath, entry.href))}
+              >
                 {entry.highlight && <Sparkles className="w-3.5 h-3.5 text-cdc-accent" />}
                 {nav.links[entry.key]}
               </Link>

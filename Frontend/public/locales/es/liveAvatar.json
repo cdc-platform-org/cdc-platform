@@ -1,0 +1,40 @@
+{
+  "avatarName": "Aia",
+  "pageTitle": "Aia — avatar de vídeo en directo",
+  "pageSubtitle": "Página de prueba: Aia dice tu texto en georgiano o inglés en tiempo real.",
+  "adminOnly": "Esta página de prueba solo está disponible para administradores.",
+  "placeholder": "Aia aparece al enviar el primer mensaje.",
+  "modeLabel": "Modo",
+  "modeVideo": "Avatar de vídeo en directo",
+  "modeLight": "Modo ligero",
+  "languageLabel": "Idioma",
+  "langKa": "Georgiano",
+  "langEn": "Inglés",
+  "textLabel": "Texto",
+  "textPlaceholder": "Escribe el texto que debe decir Aia...",
+  "defaultText": "¡Hola! Soy Aia, tu profesora de IA. Hoy vamos a aprender algo nuevo juntos.",
+  "speak": "Hablar",
+  "stop": "Detener",
+  "errorVideo": "No se pudo iniciar el vídeo de Aia. Cambiamos al modo ligero: solo voz, sin vídeo.",
+  "errorSpeech": "No se pudo generar la voz. Inténtalo de nuevo.",
+  "status": {
+    "idle": "Listo",
+    "connecting": "Conectando...",
+    "live": "En directo",
+    "speaking": "Hablando",
+    "sleeping": "En pausa por inactividad",
+    "light": "Modo ligero",
+    "text": "Solo texto"
+  },
+  "tutorEnable": "Activar avatar en vivo (Aia)",
+  "tutorDisable": "Desactivar avatar en vivo",
+  "replay": "Repetir",
+  "limit": {
+    "VIDEO_LIMIT": "Se agotaron los minutos de vídeo de hoy. Aia continúa solo con voz.",
+    "TTS_LIMIT": "Se alcanzó el límite de voz de hoy. Aia continúa en modo texto.",
+    "ROUNDS_LIMIT": "Se agotaron las rondas de práctica de hoy. Vuelva mañana.",
+    "COST_CAP": "Se alcanzó el presupuesto de uso de hoy. Aia continúa en modo texto cuando es posible.",
+    "VIDEO_BUSY": "La sesión de vídeo anterior aún se está cerrando. Aia responde esta vez solo con voz; vuelva a probar el vídeo en un minuto."
+  },
+  "sleepIdle": "El vídeo se pausó por inactividad para ahorrar recursos. Envíe un mensaje para despertar a Aia."
+}

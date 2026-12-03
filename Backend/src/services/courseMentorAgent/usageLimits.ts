@@ -9,6 +9,9 @@
  */
 import { prisma } from '../../lib/prisma';
 import { CourseMentorError } from './types';
+import { assertWithinMonthlyBudget } from './aiCostLedger';
+import { resolveLearningPlan } from '../learning/learningAccessService';
+import { TRIAL_DAILY_MENTOR_LIMITS } from '../learning/learningTrialService';
 
 export const DAILY_LIMITS = {
   messages: 80, // tutor chat turns
@@ -26,14 +29,24 @@ export function utcDay(d = new Date()): string {
 // Atomically increments and checks; throws 429 once the cap is reached.
 export type UsageKind = keyof typeof DAILY_LIMITS;
 
+// The daily caps that apply to this learner today: the small trial caps while only the free trial is active, the normal ones otherwise
+// (a paid pass, a purchased course, a teacher's class).
+export async function dailyLimitsFor(studentId: string): Promise<Record<UsageKind, number>> {
+  return (await resolveLearningPlan(studentId)) === 'TRIAL' ? { ...TRIAL_DAILY_MENTOR_LIMITS } : { ...DAILY_LIMITS };
+}
+
 export async function consumeUsage(studentId: string, kind: UsageKind, amount = 1): Promise<void> {
+  // The month's AI budget (35 GEL per learner) is checked on every metered action, whatever the daily caps say.
+  await assertWithinMonthlyBudget(studentId);
+  const limits = await dailyLimitsFor(studentId);
+  if (limits[kind] < amount) throw new CourseMentorError(429, 'This feature is not part of your current plan.', 'NOT_IN_PLAN');
   const day = utcDay();
   const row = await prisma.mentorUsageDay.upsert({
     where: { studentId_day: { studentId, day } },
     create: { studentId, day, [kind]: amount },
     update: { [kind]: { increment: amount } },
   });
-  if (row[kind] > DAILY_LIMITS[kind]) {
+  if (row[kind] > limits[kind]) {
     // Give the unit back so the counter reflects real usage.
     await prisma.mentorUsageDay.update({ where: { studentId_day: { studentId, day } }, data: { [kind]: { decrement: amount } } });
     throw new CourseMentorError(429, 'Daily limit reached for today. Continue tomorrow or ask your teacher.', 'DAILY_LIMIT');

@@ -12,6 +12,7 @@ import { useAuth } from '../../../src/context/AuthContext';
 import { Course, ExamStatus, ExamQuestion, ExamSubmitResult, ExamAnswerLetter } from '../../../src/types/lms';
 import { getCourse, getExamStatus, startExam, submitExam } from '../../../src/services/courseService';
 import { resolveLocale } from '../../../src/utils/locale';
+import FocusGuardShell from '../../../src/components/courseProctoring/FocusGuardShell';
 
 function formatCountdown(seconds: number): string {
   const m = Math.floor(seconds / 60);
@@ -69,7 +70,7 @@ function ExamContent() {
     setPhase('loading');
     setError(null);
     try {
-      const [courseData, statusData] = await Promise.all([getCourse(courseId), getExamStatus(courseId)]);
+      const [courseData, statusData] = await Promise.all([getCourse(courseId, true), getExamStatus(courseId)]);
       setCourse(courseData);
       setStatus(statusData);
       setPhase(statusData.configured && statusData.canStart ? 'ready' : 'blocked');
@@ -149,6 +150,8 @@ function ExamContent() {
   };
 
   const answeredCount = useMemo(() => Object.keys(answers).length, [answers]);
+  // Focus Guard: only an individual AI-agent course with the guard on. Rules first (before the start button), watched while it runs.
+  const guarded = course?.deliveryMode === 'AI_AGENT_COURSE' && course.proctoringEnabled !== false;
 
   if (phase === 'loading') {
     return <div className="-mx-4 sm:-mx-6 px-4 sm:px-6 min-h-screen flex items-center justify-center bg-slate-950 text-slate-400 text-sm">{t('loading')}</div>;
@@ -161,6 +164,7 @@ function ExamContent() {
       </Head>
 
       <div className="max-w-3xl mx-auto">
+        <FocusGuardShell courseId={courseId} context="EXAM" enforce={guarded && (phase === 'ready' || phase === 'in-progress')} listening={phase === 'in-progress' && !submitting} failOpen={false}>
         {courseId && phase !== 'in-progress' && (
           <Link href={`/courses/${courseId}/learn`} className="text-xs text-cyan-400 hover:underline mb-6 inline-block">
             ← {t('back')}
@@ -382,6 +386,7 @@ function ExamContent() {
             </div>
           </div>
         )}
+        </FocusGuardShell>
       </div>
     </div>
   );
@@ -398,5 +403,5 @@ export default function ExamPage() {
 }
 
 export const getServerSideProps: GetServerSideProps = async ({ locale }) => ({
-  props: { ...(await serverSideTranslations(locale ?? 'ka', ['courses'])) },
+  props: { ...(await serverSideTranslations(locale ?? 'ka', ['courses', 'courseProctoring'])) },
 });

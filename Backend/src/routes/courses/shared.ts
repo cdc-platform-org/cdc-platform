@@ -7,6 +7,7 @@ import { Request, Response, NextFunction } from 'express';
 import { prisma } from '../../lib/prisma';
 import { requireNotBannedOrDeleted } from '../../middleware/auth';
 import { getBunnyEmbedUrl, getBunnyThumbnailUrl } from '../../services/integrations/bunnyStreamService';
+import { LearningAccessKind, accessIncludesCertification, resolveCourseAccess } from '../../services/learning/learningAccessService';
 
 // zod validates discountEndDate as an ISO string (or '' / null / undefined
 // for "no sale end date") — Prisma's DateTime field needs an actual Date or
@@ -23,6 +24,17 @@ export function toPrismaDiscountEndDate(value: string | null | undefined): Date 
 export function toPrismaDiscountBadgeText(value: string | null | undefined): string | null | undefined {
   if (value === undefined) return undefined;
   return value || null;
+}
+
+// An individual AI-agent course has no cohort, so its seats are always unlimited: whatever maxCapacity the request
+// carries (or the row already had) is cleared whenever the course ends up as AI_AGENT_COURSE. A live workshop is left
+// exactly as the request wrote it (the field stays undefined when the request did not touch it).
+export function withDeliveryModeRules<T extends { deliveryMode?: 'LIVE_WORKSHOP' | 'AI_AGENT_COURSE'; maxCapacity?: number | null }>(
+  data: T,
+  existingMode: 'LIVE_WORKSHOP' | 'AI_AGENT_COURSE' = 'LIVE_WORKSHOP'
+): T {
+  const mode = data.deliveryMode ?? existingMode;
+  return mode === 'AI_AGENT_COURSE' ? { ...data, maxCapacity: null } : data;
 }
 
 // enrolledCount is always the live CourseEnrollment count (via `_count`),
@@ -50,6 +62,7 @@ declare global {
   namespace Express {
     interface Request {
       isAdminTeamMember?: boolean;
+      courseAccessKind?: LearningAccessKind | 'ADMIN';
     }
   }
 }
@@ -62,14 +75,13 @@ declare global {
 export async function checkCourseAccess(
   userId: string,
   courseId: string
-): Promise<{ allowed: boolean; isAdminTeamMember: boolean }> {
+): Promise<{ allowed: boolean; isAdminTeamMember: boolean; accessKind: LearningAccessKind | 'ADMIN' }> {
   const admin = await prisma.user.findUnique({ where: { id: userId }, select: { adminRole: true } });
-  if (admin?.adminRole) return { allowed: true, isAdminTeamMember: true };
+  if (admin?.adminRole) return { allowed: true, isAdminTeamMember: true, accessKind: 'ADMIN' };
 
-  const enrollment = await prisma.courseEnrollment.findUnique({
-    where: { userId_courseId: { userId, courseId } },
-  });
-  return { allowed: !!enrollment, isAdminTeamMember: false };
+  // Enrollment, an active learning pass, or the free 7-day trial of this course (services/learning/learningAccessService.ts).
+  const access = await resolveCourseAccess(userId, courseId);
+  return { allowed: access.allowed, isAdminTeamMember: false, accessKind: access.kind };
 }
 
 // Attaches req.isAdminTeamMember so handlers can tell the two apart (e.g.
@@ -90,11 +102,20 @@ export async function requireCourseAccess(req: Request, res: Response, next: Nex
     const course = await prisma.course.findUnique({ where: { id: courseId } });
     if (!course) return res.status(404).json({ message: 'Course not found.' });
 
-    const { allowed, isAdminTeamMember } = await checkCourseAccess(req.user!.id, courseId);
+    const { allowed, isAdminTeamMember, accessKind } = await checkCourseAccess(req.user!.id, courseId);
     if (!allowed) return res.status(403).json({ message: 'You are not enrolled in this course.' });
     req.isAdminTeamMember = isAdminTeamMember;
+    req.courseAccessKind = accessKind;
     next();
   });
+}
+
+// For the exam and the certificate: they belong to a purchase or the monthly pass, not to the free trial or the 7-day pass.
+// Use right after requireCourseAccess.
+export function requireCertificationAccess(req: Request, res: Response, next: NextFunction) {
+  const kind = req.courseAccessKind;
+  if (kind === 'ADMIN' || (kind && accessIncludesCertification(kind))) return next();
+  return res.status(403).json({ message: 'Certification is not included in the trial or the 7-day pass. Enroll in the course or use the monthly pass.', code: 'CERTIFICATION_NOT_INCLUDED' });
 }
 
 export function lessonWithPlayback(lesson: { bunnyVideoId: string | null }) {

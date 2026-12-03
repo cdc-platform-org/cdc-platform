@@ -1,0 +1,132 @@
+{
+  "pageTitle": "Aia — profesora de idiomas",
+  "pageSubtitle": "Aprenda un idioma en cuatro habilidades: Aia explica en su idioma y enseña el nuevo con sus particularidades.",
+  "adminOnly": "Esta página solo está disponible para administradores durante la prueba cerrada.",
+  "sourceLabel": "Aia explica en",
+  "targetLabel": "Quiero aprender",
+  "levelLabel": "Nivel",
+  "skillsLabel": "Habilidades",
+  "close": "Cerrar",
+  "preparing": "Aia está preparando...",
+  "checking": "Comprobando...",
+  "check": "Comprobar respuestas",
+  "correct": "Correcto",
+  "incorrect": "Incorrecto",
+  "score": "Resultado: {{score}}%",
+  "skills": {
+    "speaking": "Hablar",
+    "listening": "Escuchar",
+    "reading": "Leer",
+    "writing": "Escribir"
+  },
+  "usage": {
+    "title": "Uso de hoy",
+    "video": "Vídeo en directo",
+    "voice": "Voz",
+    "rounds": "Rondas de práctica",
+    "cost": "Coste de hoy",
+    "minutes": "{{used}} / {{limit}} min",
+    "chars": "{{used}} / {{limit}} caracteres",
+    "breakdown": "Texto IA {{llm}} · Voz {{speech}} · Vídeo {{video}}"
+  },
+  "errors": {
+    "generic": "Algo salió mal. Inténtelo de nuevo.",
+    "incomplete": "Responda primero a todas las preguntas.",
+    "notConfigured": "La profesora de IA aún no está configurada."
+  },
+  "listening": {
+    "intro": "Escuche un diálogo breve y responda a las preguntas. Puede reproducirlo despacio.",
+    "start": "Empezar ejercicio de escucha",
+    "play": "Reproducir",
+    "playSlow": "Reproducir despacio",
+    "showText": "Mostrar el texto",
+    "audioFailed": "No se pudo generar la voz. Lea el texto.",
+    "another": "Otro ejercicio"
+  },
+  "reading": {
+    "intro": "Lea un texto breve adaptado, aprenda las palabras clave y responda a las preguntas.",
+    "start": "Empezar ejercicio de lectura",
+    "vocabulary": "Vocabulario",
+    "context": "Contexto",
+    "another": "Otro texto"
+  },
+  "writing": {
+    "intro": "Escriba un texto breve en el idioma que aprende y reciba comentarios estructurados.",
+    "start": "Recibir una tarea de escritura",
+    "hints": "Pistas",
+    "yourAnswer": "Su respuesta en {{language}}",
+    "words": "{{count}} palabras (mínimo {{min}})",
+    "submit": "Recibir comentarios",
+    "feedback": "Comentarios",
+    "corrected": "Texto corregido",
+    "grammar": "Gramática",
+    "style": "Estilo más natural",
+    "strengths": "Puntos fuertes",
+    "mistakes": "Errores",
+    "another": "Otra tarea"
+  },
+  "speaking": {
+    "intro": "Converse en directo con Aia. Ella corrige sus frases y explica en su idioma cuando no entiende algo.",
+    "start": "Empezar conversación",
+    "better": "Mejor",
+    "pronunciationTip": "Consejo de pronunciación",
+    "placeholder": "Escriba su respuesta...",
+    "send": "Enviar",
+    "didntUnderstand": "No he entendido",
+    "replay": "Repetir",
+    "replaySlow": "Repetir despacio",
+    "finish": "Terminar y ver el resultado",
+    "result": "Resultado de la conversación",
+    "noMistakes": "No hizo falta ninguna corrección. ¡Muy bien!",
+    "another": "Nueva conversación",
+    "avatarPlaceholder": "Aia aparece aquí cuando activa el vídeo.",
+    "sections": "Modo de conversación",
+    "section": {
+      "practice": "Práctica",
+      "demo": "Demo de presentación"
+    }
+  },
+  "mode": {
+    "label": "Modo de Aia",
+    "video": "Vídeo en directo",
+    "light": "Solo voz",
+    "text": "Solo texto",
+    "videoHint": "El vídeo solo funciona en Hablar y se apaga solo por inactividad o al salir de esta pestaña."
+  },
+  "mic": {
+    "speak": "Hablar",
+    "stop": "Parar",
+    "recognising": "Reconociendo...",
+    "denied": "El micrófono no está disponible. Permita el acceso en el navegador.",
+    "noSpeech": "No se reconoció nada. Inténtelo de nuevo.",
+    "failed": "Falló el reconocimiento. Inténtelo de nuevo."
+  },
+  "demo": {
+    "intro": "Aia se presenta, responde preguntas en su idioma, muestra ejemplos breves en el idioma que se aprende y da las gracias a los invitados al final.",
+    "introduce": "Aia se presenta",
+    "thank": "Agradecer al jurado",
+    "newDemo": "Nueva demo",
+    "suggestions": "Preguntas sugeridas",
+    "suggestWho": "¿Quién es usted y qué hace?",
+    "suggestExample": "Muéstreme un ejemplo breve en {{language}}",
+    "suggestCost": "¿Cómo controla los costes?",
+    "example": "Ejemplo en {{language}}",
+    "placeholder": "Haga una pregunta a Aia...",
+    "ask": "Preguntar",
+    "answerIn": "Responder en",
+    "oneShotHint": "Solo para la siguiente respuesta; después Aia vuelve a {{language}}.",
+    "humor": "Humor ligero",
+    "suggestJoke": "Cuénteme un chiste ligero sobre aprender idiomas"
+  },
+  "presentation": {
+    "button": "Modo presentación"
+  },
+  "progress": {
+    "title": "Su progreso",
+    "empty": "Aún no hay ejercicios terminados para este par de idiomas.",
+    "attempts": "{{count}} intentos",
+    "average": "media {{score}}%",
+    "best": "mejor {{score}}%",
+    "recentMistakes": "Últimos errores"
+  }
+}

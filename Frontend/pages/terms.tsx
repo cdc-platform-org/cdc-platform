@@ -1,8 +1,9 @@
 import { useRouter } from 'next/router';
 import SimpleSiteLayout from '@/src/components/layout/SimpleSiteLayout';
 import LegalSections from '@/src/components/layout/LegalSections';
-import { termsAndConditions, lastUpdated, FullLocale } from '@/src/data/legal';
+import { termsAndConditions, FullLocale } from '@/src/data/legal';
 import { merchantInfo } from '@/src/data/merchantInfo';
+import { analyticsSection } from '@/src/data/legal/analytics';
 
 const heading = { ka: 'წესები და პირობები', en: 'Terms & Conditions' };
 const updatedLabel = { ka: 'ბოლო განახლება', en: 'Last updated' };
@@ -45,7 +46,7 @@ const idCodeLabel: Record<FullLocale, string> = {
 
 // Only ka/en terms are maintained (see src/data/legal/index.ts); other
 // locales read the current English text instead of an outdated translation.
-const TRANSLATION_NOTICE = 'The Georgian and English versions are the official texts. The English version is shown below.';
+const TRANSLATION_NOTICE = 'The Georgian and English versions are the official texts. The existing terms are shown in English below; the analytics section is also provided in your selected language.';
 
 function isFullLocale(locale: string | undefined): locale is FullLocale {
   return !!locale && locale in pageHeading;
@@ -66,7 +67,7 @@ export default function TermsPage() {
         <>
           <h1 className="text-3xl font-black mb-2">{pageHeading[locale]}</h1>
           <p className="text-xs text-slate-500 mb-2">
-            {pageUpdatedLabel[locale]}: {lastUpdated}
+            {pageUpdatedLabel[locale]}: 2026-11-30
           </p>
           <p className="text-xs text-slate-500 mb-10">
             {merchantInfo.orgNameKa} / {merchantInfo.orgNameEn} — {idCodeLabel[locale]} {merchantInfo.identificationCode}
@@ -74,7 +75,7 @@ export default function TermsPage() {
           {locale !== 'ka' && locale !== 'en' && (
             <p className="text-xs text-amber-500 mb-8">{TRANSLATION_NOTICE}</p>
           )}
-          <LegalSections sections={locale === 'ka' ? termsAndConditions.ka : termsAndConditions.en} />
+          <LegalSections sections={[...(locale === 'ka' ? termsAndConditions.ka : termsAndConditions.en), analyticsSection[locale]]} />
         </>
       )}
     </SimpleSiteLayout>

@@ -134,7 +134,8 @@ export function htmlToText(html: string): string {
   $('h1, h2, h3, h4').each((_, el) => { $(el).replaceWith(`\n\n${'#'.repeat(Number(el.tagName[1]))} ${$(el).text().trim()}\n\n`); });
   $('p, li, tr, br, div, section, article, pre').each((_, el) => { $(el).append('\n'); });
   const root = $('main').length ? $('main') : $('article').length ? $('article') : $('body');
-  return root.text().replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  // Per-line trimEnd instead of /[ \t]+\n/: that regex is quadratic on a long run of spaces/tabs with no newline after it (ReDoS on hostile pages).
+  return root.text().split('\n').map((line) => line.trimEnd()).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
 function rtfToText(rtf: string): string {

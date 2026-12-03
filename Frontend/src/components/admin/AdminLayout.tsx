@@ -47,9 +47,14 @@ import {
   Search,
   CalendarDays,
   Workflow,
+  Nfc,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import AdminCopilotPanel from './AdminCopilotPanel';
 import { AdminLangProvider, useAdminLang } from '../../context/AdminLangContext';
+import { ADMIN_LANGS } from '../../i18n/admin';
+import type { AdminLang } from '../../i18n/admin';
+import { ADMIN_LANG_NAMES } from '../../i18n/admin/locales';
 import { adminDict } from '../../data/adminDict';
 import { getSidebarBadgeCounts, markSidebarSectionSeen, AdminSidebarBadgeCounts, AdminSeenSection } from '../../services/adminPanelService';
 
@@ -108,6 +113,8 @@ const NAV_ITEMS: NavItem[] = [
   { href: '/admin/tutor', labelKey: 'tutor', icon: BrainCircuit, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
   { href: '/admin/iako/profiles', labelKey: 'iakoProfiles', icon: Bot, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
   { href: '/admin/iako/usage', labelKey: 'iakoUsage', icon: Gauge, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
+  { href: '/admin/course-agent', labelKey: 'courseAgent', icon: Bot, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
+  { href: '/admin/course-updates', labelKey: 'courseUpdates', icon: Bot, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
 
   // Digital Market incl. AI tools (site: ციფრული მარკეტი)
   { href: '/admin/products', labelKey: 'products', icon: ShoppingBag, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'tools', badgeKey: 'pendingProducts' },
@@ -150,6 +157,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: '/admin/users', labelKey: 'users', icon: Users, section: 'people' },
   { href: '/admin/trainers', labelKey: 'trainers', icon: UserCog, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'people' },
   { href: '/admin/access-grants', labelKey: 'accessGrants', icon: KeyRound, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'people' },
+  { href: '/admin/nfc-cards', labelKey: 'nfcCards', icon: Nfc, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'people' },
 
   // Finance — SUPER_ADMIN only
   { href: '/admin/finance', labelKey: 'finance', icon: CreditCard, tiers: ['SUPER_ADMIN'], section: 'financial' },
@@ -203,8 +211,9 @@ function AdminLayoutInner({ children, responsive = false }: AdminLayoutProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const router = useRouter();
   const { user, logout } = useAuth();
-  const { lang, toggleLang } = useAdminLang();
-  const t = adminDict[lang];
+  const { lang, setLang } = useAdminLang();
+  // Menu vocabulary exists in KA/EN only; the other locales show the English menu.
+  const t = adminDict[lang === 'ka' ? 'ka' : 'en'];
 
   // Quick filter over the menu (matches the label in either language).
   const [navQuery, setNavQuery] = useState('');
@@ -394,7 +403,7 @@ function AdminLayoutInner({ children, responsive = false }: AdminLayoutProps) {
           <div className="flex items-center rounded-lg border border-gray-200 dark:border-slate-700 overflow-hidden text-xs font-bold">
             <button
               type="button"
-              onClick={() => lang !== 'ka' && toggleLang()}
+              onClick={() => setLang('ka')}
               className={`px-3 py-1.5 border-none cursor-pointer transition-colors ${
                 lang === 'ka' ? 'bg-slate-900 text-white' : 'bg-white dark:bg-slate-900/60 text-gray-500 dark:text-slate-400 hover:bg-gray-50 dark:hover:bg-slate-800'
               }`}
@@ -403,17 +412,32 @@ function AdminLayoutInner({ children, responsive = false }: AdminLayoutProps) {
             </button>
             <button
               type="button"
-              onClick={() => lang !== 'en' && toggleLang()}
+              onClick={() => setLang('en')}
               className={`px-3 py-1.5 border-none cursor-pointer transition-colors ${
                 lang === 'en' ? 'bg-slate-900 text-white' : 'bg-white dark:bg-slate-900/60 text-gray-500 dark:text-slate-400 hover:bg-gray-50 dark:hover:bg-slate-800'
               }`}
             >
               {at("EN")}
             </button>
+            <select
+              aria-label={at("More languages")}
+              value={lang === 'ka' || lang === 'en' ? '' : lang}
+              onChange={(e) => e.target.value && setLang(e.target.value as AdminLang)}
+              className={`px-2 py-1.5 border-none cursor-pointer text-xs font-bold ${
+                lang === 'ka' || lang === 'en' ? 'bg-white dark:bg-slate-900/60 text-gray-500 dark:text-slate-400' : 'bg-slate-900 text-white'
+              }`}
+            >
+              <option value="">{at("Other…")}</option>
+              {ADMIN_LANGS.filter((l) => l !== 'ka' && l !== 'en').map((l) => (
+                <option key={l} value={l}>{ADMIN_LANG_NAMES[l]}</option>
+              ))}
+            </select>
           </div>
         </header>
 
         <main className={`flex-1 min-w-0 ${responsive ? 'px-3 py-4 sm:px-8 sm:py-8' : 'px-8 py-8'}`}>{children}</main>
+        {/* Admin assistant "Iako": SUPER_ADMIN only (it reads money data and prepares price changes). */}
+        {user?.adminRole === 'SUPER_ADMIN' && <AdminCopilotPanel />}
       </div>
     </div>
   );

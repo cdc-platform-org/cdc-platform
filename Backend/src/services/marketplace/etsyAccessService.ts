@@ -1,9 +1,9 @@
-// Etsy buyer access — logic behind the hidden /etsy/<slug> pages.
+// Etsy buyer access \u2014 logic behind the hidden /etsy/<slug> pages.
 // Routes: routes/etsyAccess.ts (public unlock/download) and
 // routes/admin/adminEtsyAccess.ts (admin pages, orders, devices).
 //
 // Access model (simplest option that stays safe without the Etsy API):
-//   1. The page URL carries a long random slug — only people who got the
+//   1. The page URL carries a long random slug \u2014 only people who got the
 //      Etsy download PDF / order message know it.
 //   2. The buyer types their Etsy order number + email. In strict mode the
 //      number must be one the admin imported from Etsy's Orders CSV; in open
@@ -41,10 +41,39 @@ export function hashToken(token: string): string {
 }
 
 // Etsy order numbers are digits only (10 today). Buyers paste them with a
-// leading "#" or spaces, so strip everything else before checking length.
+// leading "#", spaces or dashes, or copy a whole line ("Order #3123456789").
+// KEEP IN SYNC with Frontend/src/utils/etsyOrderNumber.ts (the form cleans the
+// input the same way before sending); both tests share one case table.
+const INVISIBLE = /[\u00AD\u200B-\u200D\u2060\uFEFF]/g;
+const DECORATION = /[\s.,'\u2019\u2013\u2014_#\u2116:-]/g;
+const GROUPED_NUMBER = /\d+(?:[ .,'\u2019\u2013\u2014_-]\d+)*/g;
+const TYPICAL_ORDER = /(?:^|\D)(\d{9,10})(?!\d)/;
+
+function orderDigitsInRange(digits: string): boolean {
+  return digits.length >= 6 && digits.length <= 12;
+}
+
 export function normalizeOrderNumber(raw: unknown): string | null {
-  const digits = String(raw ?? '').replace(/\D/g, '');
-  return digits.length >= 6 && digits.length <= 12 ? digits : null;
+  const text = String(raw ?? '')
+    .slice(0, 500)
+    .normalize('NFKC')
+    .replace(INVISIBLE, '')
+    .trim();
+  if (!text) return null;
+
+  // Only a number plus decoration: every digit belongs to it, however grouped.
+  const bare = text.replace(DECORATION, '');
+  if (/^\d+$/.test(bare)) return orderDigitsInRange(bare) ? bare : null;
+
+  // Mixed with other text: a lone 9-10 digit run wins over dates and counts,
+  // otherwise the first grouped number that fits.
+  const typical = text.match(TYPICAL_ORDER);
+  if (typical) return typical[1];
+  for (const match of text.matchAll(GROUPED_NUMBER)) {
+    const digits = match[0].replace(/\D/g, '');
+    if (orderDigitsInRange(digits)) return digits;
+  }
+  return null;
 }
 
 export function normalizeEmail(raw: unknown): string | null {
@@ -124,7 +153,7 @@ export async function unlockPage(input: {
   return { token };
 }
 
-// Public product cards for an unlocked page — file names only, never URLs.
+// Public product cards for an unlocked page \u2014 file names only, never URLs.
 export async function listPageProducts(productIds: string[]) {
   if (productIds.length === 0) return [];
   const rows = await prisma.digitalProduct.findMany({

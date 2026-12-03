@@ -32,6 +32,10 @@
 - Code style: each non-trivial file starts with a short header comment (purpose + what lives elsewhere); comment the *why* of non-obvious logic. Keep files under ~400 lines; split big ones into a folder with `index.ts`.
 - Source control: Azure DevOps remote `azure` (`main` = live). Never push to GitHub. Deploy only via `scripts/deploy-prod.ps1` with explicit approval.
 
+## Brand name of the AI teacher / avatar
+- The user-facing name of the AI teacher and its live avatar is **აია / Aia** (not "Anna", not "IMIAKO"). In UI copy and the teacher's persona/system prompt: `ka` = აია, Latin-script locales (en, de, fr, es, tr, az) = Aia, other scripts = transliteration (hy = Այա, uk = Айя). It lives in the `avatarName` key of `Frontend/public/locales/*/liveAvatar.json`.
+- Internal identifiers stay unchanged: file/branch names, API routes, `SIMLI_FACE_ID`, `IMIAKO` code identifiers. Only what the user sees or hears changes.
+
 ## 7. Agent Harness (hooks, reviewers, skills) — details in `docs/AGENT_HARNESS.md`
 - Instructions are requests; hooks are enforced. `GUARD[Sx|Ex]` (PreToolUse, `.claude/hooks/guard.mjs`) refuses or asks before: reading/printing secrets, pushing to GitHub, force-push, `--no-verify`, deploys and production writes, pushing to `main`, discarding uncommitted work, npm/yarn in this pnpm repo, editing applied migrations or the harness itself. It is deterministic: change course or ask the owner — never work around it.
 - `STOP-VERIFY` (Stop hook) re-checks the TS/JSON/locale files you edited before you hand back; fix what it reports, or tell the owner plainly that an error is not yours. The pre-commit hook (`.githooks/`) scans staged changes for credentials and broken JSON.

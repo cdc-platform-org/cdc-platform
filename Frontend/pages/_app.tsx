@@ -11,6 +11,7 @@ import VerificationDrawer from '@/src/components/shared/VerificationDrawer';
 import ScrollToTop from '@/src/components/layout/ScrollToTop';
 import FloatingButtons from '@/src/components/layout/FloatingButtons';
 import CookieConsentBanner from '@/src/components/layout/CookieConsentBanner';
+import SiteTracker from '@/src/components/analytics/SiteTracker';
 import BetaModeBanner from '@/src/components/layout/BetaModeBanner';
 import TermsConsentModal from '@/src/components/auth/TermsConsentModal';
 import AdminModeBar from '@/src/components/layout/AdminModeBar';
@@ -82,6 +83,10 @@ function App({ Component, pageProps }: AppProps) {
   const router = useRouter();
   const adminLangVersion = useAdminLangVersion();
   const isAdminRoute = router.pathname.startsWith('/admin');
+  // Public NFC business card (pages/c/[secretToken].tsx): the URL is a secret, so this route gets none of the site chrome
+  // (banners, tab bar, floating buttons, consent/auth dialogs) and, above all, no SiteTracker - the page-view tracker
+  // would store the secret token in the analytics table. Only the fonts are kept.
+  const isBareRoute = router.pathname.startsWith('/c/');
 
   // FloatingButtons only renders on the homepage (see FloatingButtons.tsx) —
   // a fixed bottom-6 right-6 stack of two 48px pills (96px + 12px gap =
@@ -96,6 +101,19 @@ function App({ Component, pageProps }: AppProps) {
   const scrollToTopPosition = router.pathname === '/'
     ? 'bottom-[calc(11rem+var(--tabbar-h,0px))] sm:bottom-44 right-6'
     : 'bottom-[calc(1.5rem+var(--tabbar-h,0px))] sm:bottom-6 right-6';
+
+  if (isBareRoute) {
+    return (
+      <>
+        <Head>
+          <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        </Head>
+        <div className={`app-shell ${headingFont.variable} ${fallbackFont.variable} ${georgianSafeFont.variable}`}>
+          <Component {...pageProps} />
+        </div>
+      </>
+    );
+  }
 
   return (
     <>
@@ -181,6 +199,7 @@ function App({ Component, pageProps }: AppProps) {
               <AuthModal />
               <VerificationDrawer />
               <CookieConsentBanner />
+              <SiteTracker />
               <TermsConsentModal />
               <AdminModeBar />
             </VerificationDrawerProvider>

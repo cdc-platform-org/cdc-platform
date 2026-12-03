@@ -2,18 +2,24 @@
  * @fileoverview Student Digital Skill Passport & Public QR Verification Service.
  * Aggregates a student's verified courses, 4-pillar readiness records, live cohort
  * attendance, certificates, and skills into a portable digital credential.
+ *
+ * Two views of the same data: `getStudentDigitalPassport` is the full private view
+ * for the logged-in student; `getPublicDigitalPassportByCode` is what the QR/link
+ * shows to anyone holding the opaque code — a deliberately small, read-only subset
+ * (no per-pillar scores, no grader identity, no internal ids, no DB writes).
+ * Code format/crypto lives in `passportCode.ts`.
  */
 
 import { prisma } from '../lib/prisma';
-import { getOrSyncCourseReadiness } from './readinessScoringService';
+import {
+  EXAM_ELIGIBILITY_THRESHOLD,
+  computeCourseReadiness,
+  facultyDisplayName,
+  getOrSyncCourseReadiness,
+} from './readinessScoringService';
+import { buildPassportCode, resolveUserIdFromPassportCode } from './passportCode';
 
-export function buildPassportCode(userId: string): string {
-  return `CDC-PASS-${userId.replace(/-/g, '').toUpperCase()}`;
-}
-
-export function resolveUserIdPrefixFromCode(code: string): string {
-  return code.replace(/^CDC-PASS-/i, '').toLowerCase();
-}
+export { buildPassportCode };
 
 export async function getStudentDigitalPassport(userId: string) {
   const [user, storedRecords, enrollments, certificates] = await Promise.all([
@@ -86,7 +92,7 @@ export async function getStudentDigitalPassport(userId: string) {
       courseTitle: r.course.title,
       courseTitleEn: r.course.titleEn,
       category: r.course.category,
-      mentorOrLecturer: r.lecturerName || 'CDC AI & Faculty Board',
+      mentorOrLecturer: facultyDisplayName(r.lecturerName),
       evaluatedAt: r.evaluatedAt,
       totalScore: r.totalScore,
       breakdown: {
@@ -95,7 +101,7 @@ export async function getStudentDigitalPassport(userId: string) {
         assignments: r.assignmentsScore,
         lecturer: r.lecturerScore,
       },
-      passedThreshold: r.totalScore >= 90,
+      passedThreshold: r.totalScore >= EXAM_ELIGIBILITY_THRESHOLD,
     })),
     liveTrainingHistory: enrollments.map((e) => ({
       id: e.id,
@@ -114,20 +120,70 @@ export async function getStudentDigitalPassport(userId: string) {
   };
 }
 
+/**
+ * Public, unauthenticated view for a passport QR/link. Read-only on purpose: the
+ * private view re-syncs readiness records (upserts), which an anonymous request
+ * must never trigger. Scores are therefore recomputed with the same math but never
+ * persisted (`computeCourseReadiness`), so a "passed" mark can't outlive the
+ * student's actual progress just because they stopped logging in.
+ * Returns null for malformed codes, unknown codes (including the old
+ * user-id-derived ones) and banned / deletion-requested accounts alike.
+ */
 export async function getPublicDigitalPassportByCode(code: string) {
-  const prefix = resolveUserIdPrefixFromCode(code);
-  // Support legacy ten-hex links, but never guess between matching users.
-  if (!/^CDC-PASS-(?:[0-9a-f]{10}|[0-9a-f]{32})$/i.test(code)) return null;
-  const uuidPrefix = prefix.length === 32
-    ? `${prefix.slice(0, 8)}-${prefix.slice(8, 12)}-${prefix.slice(12, 16)}-${prefix.slice(16, 20)}-${prefix.slice(20)}`
-    : `${prefix.slice(0, 8)}-${prefix.slice(8)}`;
+  const userId = resolveUserIdFromPassportCode(code);
+  if (!userId) return null;
 
-  const users = await prisma.user.findMany({
-    where: { id: { startsWith: uuidPrefix }, isBanned: false, deletionRequestedAt: null },
-    select: { id: true },
-    take: 2,
-  });
+  const [user, records, liveTrainingsAttended, certificates] = await Promise.all([
+    prisma.user.findFirst({
+      where: { id: userId, isBanned: false, deletionRequestedAt: null },
+      select: { name: true, isVerifiedGraduate: true },
+    }),
+    prisma.courseReadinessRecord.findMany({
+      where: { userId },
+      select: {
+        courseId: true,
+        evaluatedAt: true,
+        course: { select: { title: true, titleEn: true, category: true } },
+      },
+      orderBy: { updatedAt: 'desc' },
+    }),
+    prisma.liveTrainingEnrollment.count({ where: { userId, status: 'COMPLETED' } }),
+    prisma.courseCertificate.findMany({
+      where: { userId },
+      select: { verificationCode: true, issuedAt: true, course: { select: { title: true, skillsTaught: true } } },
+      orderBy: { issuedAt: 'desc' },
+    }),
+  ]);
+  if (!user) return null;
 
-  if (users.length !== 1) return null;
-  return getStudentDigitalPassport(users[0].id);
+  const live = (
+    await Promise.all(records.map(async (r) => ({ record: r, readiness: await computeCourseReadiness(userId, r.courseId) })))
+  ).flatMap(({ record, readiness }) => (readiness ? [{ ...record, totalScore: readiness.scores.totalScore }] : []));
+
+  return {
+    passportCode: buildPassportCode(userId),
+    student: { name: user.name, isVerifiedGraduate: user.isVerifiedGraduate },
+    stats: {
+      coursesEvaluated: live.length,
+      liveTrainingsAttended,
+      certificatesIssued: certificates.length,
+      averageReadiness:
+        live.length > 0 ? Math.round(live.reduce((acc, r) => acc + r.totalScore, 0) / live.length) : 0,
+    },
+    skills: Array.from(new Set(certificates.flatMap((c) => c.course.skillsTaught ?? []))),
+    courseHistory: live.map((r) => ({
+      courseId: r.courseId,
+      courseTitle: r.course.title,
+      courseTitleEn: r.course.titleEn,
+      category: r.course.category,
+      evaluatedAt: r.evaluatedAt,
+      totalScore: r.totalScore,
+      passedThreshold: r.totalScore >= EXAM_ELIGIBILITY_THRESHOLD,
+    })),
+    certificates: certificates.map((c) => ({
+      code: c.verificationCode,
+      courseTitle: c.course.title,
+      issuedAt: c.issuedAt,
+    })),
+  };
 }

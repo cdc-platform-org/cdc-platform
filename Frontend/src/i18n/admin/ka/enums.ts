@@ -103,6 +103,7 @@ const E: Record<string, string> = {
   HR_SUPPORT: 'HR დახმარება',
   GIG_ESCROW_FUNDING: 'შეკვეთის ესქროუ',
   AI_TOOL_SUBSCRIPTION: 'AI ხელსაწყოს გამოწერა',
+  LEARNING_PASS: 'სასწავლო საშვი',
   ENGLISH_TUTOR_SUBSCRIPTION: 'AI ტუტორის გამოწერა',
   BOG: 'BOG',
   STRIPE: 'Stripe',

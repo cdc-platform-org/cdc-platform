@@ -1,0 +1,177 @@
+{
+  "pageTitle": "Aia — l'architecte Lego",
+  "pageSubtitle": "Une conversation vocale et un parcours personnel construit en direct",
+  "adminOnly": "Cette page est réservée aux administrateurs.",
+  "state": {
+    "ready": "Prête",
+    "listening": "À l'écoute",
+    "thinking": "Analyse",
+    "speaking": "Parle"
+  },
+  "voice": {
+    "speak": "Parler",
+    "stop": "Arrêter",
+    "placeholder": "Écrivez une question ou un objectif…",
+    "send": "Envoyer",
+    "interrupt": "Interrompre",
+    "reset": "Nouvelle démo",
+    "orbHint": "Cliquez pour le micro",
+    "micOn": "Le micro est actif : parlez, la sphère réagit à votre voix"
+  },
+  "scenes": {
+    "label": "Scènes rapides",
+    "who": "Qui est Aia ? (architecture de CDC)",
+    "design": "Démo : design graphique (je connais Photoshop)",
+    "free": "Dialogue libre / question du jury"
+  },
+  "subtitles": {
+    "empty": "Choisissez une scène ou commencez à parler.",
+    "you": "Vous",
+    "aia": "Aia"
+  },
+  "notices": {
+    "micDenied": "Pas d'accès au micro. Utilisez le champ de texte.",
+    "noSpeech": "Je n'ai pas entendu. Veuillez réessayer.",
+    "limit": "La limite quotidienne est atteinte. Vous pouvez continuer par écrit.",
+    "voiceOff": "La voix n'est pas disponible pour le moment. La conversation continue par écrit.",
+    "error": "Cela n'a pas fonctionné. Veuillez réessayer.",
+    "turnLimit": "La limite quotidienne de réponses est atteinte.",
+    "saveFailed": "Votre plan n'a pas pu être enregistré pour le moment. La conversation continue et la prochaine réponse réessaiera.",
+    "planChanged": "Ce plan a été modifié dans une autre fenêtre ; il a donc été rechargé ici."
+  },
+  "usage": {
+    "button": "Informations d'utilisation",
+    "title": "Utilisation du jour",
+    "rounds": "Réponses",
+    "voice": "Voix (caractères)",
+    "recognition": "Reconnaissance (secondes)",
+    "cost": "Coût estimé",
+    "fallback": "Le modèle était indisponible ; le scénario préparé a été utilisé."
+  },
+  "canvas": {
+    "title": "Constructeur de parcours Lego",
+    "diagnostic": {
+      "title": "Diagnostic d'entrée",
+      "empty": "Aia propose deux voies : un test léger et simple avec l'énoncé de votre objectif pour démarrer vite, ou un test détaillé (recommandé) qui repère vos lacunes exactes, pour que votre parcours Lego ne contienne que ce qui vous manque.",
+      "confirmed": "Confirmé",
+      "partial": "En partie",
+      "gap": "À vérifier",
+      "saved": "Temps gagné",
+      "mode": {
+        "thorough": "Test détaillé (recommandé)",
+        "light": "Test léger + objectif"
+      }
+    },
+    "profile": {
+      "title": "Profil et planning",
+      "empty": "Votre objectif, vos jours libres et la durée calculée apparaîtront ici.",
+      "goal": "Objectif",
+      "adjacent": "Outil d'IA voisin",
+      "days": "Jours par semaine",
+      "minutes": "Minutes par séance",
+      "duration": "Durée (jours)",
+      "total": "Temps total",
+      "sessions": "Séances",
+      "package": "Formule recommandée"
+    },
+    "packages": {
+      "payg7": "Pay-as-you-go · 7 jours",
+      "payg14": "Pay-as-you-go · 14 jours",
+      "monthly": "Abonnement mensuel"
+    },
+    "modules": {
+      "title": "Modules Lego",
+      "empty": "Les modules s'assemblent comme des Lego dès qu'Aia comprend votre objectif.",
+      "day": "Jour {{n}}",
+      "days": "Jours {{from}}–{{to}}",
+      "video": "Vidéo",
+      "text": "Texte",
+      "install": "Page d'installation officielle",
+      "practice": "Exercice pratique",
+      "ask": "Demander à Aia",
+      "askPlaceholder": "Une question sur ce module…",
+      "askSend": "Envoyer",
+      "askError": "Je n'ai pas pu obtenir de réponse. Veuillez réessayer.",
+      "thinking": "Aia réfléchit…",
+      "markDone": "Marquer « {{title}} » comme terminé",
+      "markUndone": "Marquer « {{title}} » comme non terminé"
+    },
+    "finale": {
+      "title": "Finale",
+      "exam": "Examen surveillé",
+      "certificate": "Certificat avec QR",
+      "passport": "Passeport numérique",
+      "empty": "À la fin : un examen, un certificat et un passeport."
+    }
+  },
+  "units": {
+    "h": "h",
+    "min": "min"
+  },
+  "header": {
+    "language": "Langue d'enseignement",
+    "back": "Retour au tableau de bord",
+    "soundOff": "Désactiver la voix",
+    "soundOn": "Activer la voix"
+  },
+  "preview": {
+    "badge": "Étape suivante · aperçu",
+    "note": "Illustratif. Aucun e-mail n'est encore envoyé.",
+    "mail": {
+      "title": "E-mails automatiques",
+      "items": {
+        "plan": {
+          "name": "Votre plan d'étude",
+          "when": "Juste après la confirmation du plan"
+        },
+        "reminder": {
+          "name": "Rappels d'étude",
+          "when": "La veille de chaque jour d'étude, le premier au jour {{day}}"
+        },
+        "progress": {
+          "name": "Récapitulatif de progression",
+          "when": "Chaque semaine du cours"
+        },
+        "exam": {
+          "name": "Résultat de l'examen",
+          "when": "Juste après l'examen surveillé"
+        },
+        "certificate": {
+          "name": "Certificat avec QR",
+          "when": "En cas de réussite : votre certificat vérifiable"
+        },
+        "expiry": {
+          "name": "L'accès se termine bientôt",
+          "when": "Trois jours avant la fin de l'accès, au jour {{day}}"
+        }
+      }
+    }
+  },
+  "progress": {
+    "title": "Votre progression",
+    "modules": "Modules terminés",
+    "of": "{{done}} sur {{total}}",
+    "percent": "Progression",
+    "week": "Jours d'étude, première semaine",
+    "status": {
+      "active": "Actif",
+      "paused": "En pause",
+      "completed": "Terminé"
+    },
+    "pause": "Mettre le plan en pause",
+    "resume": "Reprendre le plan",
+    "pausedText": "Le plan est en pause. Votre progression est enregistrée ; reprenez quand vous êtes prêt.",
+    "completedText": "Tous les modules sont terminés. Lancez un nouveau diagnostic pour votre prochain objectif.",
+    "newDiagnostic": "Nouveau diagnostic"
+  },
+  "confirm": {
+    "title": "Remplacer votre plan enregistré ?",
+    "language": "Changer la langue d'enseignement lance un nouveau plan. Votre plan actuel passe aux archives.",
+    "reset": "Une nouvelle démo efface cet écran. Votre plan actuel passe aux archives.",
+    "diagnostic": "Un nouveau diagnostic crée un nouveau plan. Votre plan actuel passe aux archives.",
+    "design": "La démo de design construit un autre parcours. Votre plan actuel passe aux archives.",
+    "yes": "Oui, recommencer",
+    "no": "Garder mon plan",
+    "replace": "Un plan enregistré existe déjà sur votre compte. Le remplacer par celui-ci ? Le plan enregistré passe aux archives."
+  }
+}

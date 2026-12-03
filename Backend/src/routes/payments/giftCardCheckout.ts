@@ -6,7 +6,7 @@ import crypto from 'crypto';
 import { prisma } from '../../lib/prisma';
 import { authenticate, requireApproved } from '../../middleware/auth';
 import { paymentModelForPurpose } from '../../services/payments/paymentModel';
-import { cancelGiftCardPurchase } from '../../services/payments/giftCardService';
+import { cancelGiftCardPurchase, createPendingGiftCard, giftCardAmountTetri } from '../../services/payments/giftCardService';
 import { checkoutGiftCardSchema } from '../../schemas/giftCardSchemas';
 import { checkoutRateLimit, CALLBACK_URL, checkoutLang, resultRedirects, createBogOrderOrRespond } from './shared';
 
@@ -27,24 +27,10 @@ router.post(
     const parsed = checkoutGiftCardSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ message: parsed.error.errors[0]?.message ?? 'Invalid gift card details.', errors: parsed.error.errors });
     const input = parsed.data;
-    const amount = Math.round(input.amountGel * 100);
-    const deliverAt = input.deliverAt ? new Date(input.deliverAt) : new Date();
+    const amount = giftCardAmountTetri(input.amountGel);
 
     const { giftCard, bogPayment } = await prisma.$transaction(async (tx) => {
-      const giftCard = await tx.giftCard.create({
-        data: {
-          purchaserId: req.user!.id,
-          amount,
-          senderName: input.senderName,
-          recipientName: input.recipientName,
-          recipientEmail: input.recipientEmail ?? null,
-          message: input.message ?? null,
-          design: input.design,
-          deliverAt,
-          suggestedItem: input.suggestedItem ?? null,
-          suggestedUrl: input.suggestedUrl ?? null,
-        },
-      });
+      const giftCard = await createPendingGiftCard(tx, req.user!.id, input);
       const bogPayment = await tx.bogPayment.create({
         data: {
           bogOrderId: `pending-${crypto.randomUUID()}`,

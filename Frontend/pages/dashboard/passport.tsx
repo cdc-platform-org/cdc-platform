@@ -36,6 +36,7 @@ export default function StudentDigitalPassportPage() {
   const [copied, setCopied] = useState(false);
   const { loading, isAuthenticated, user } = useAuth();
   const [failed, setFailed] = useState(false);
+  const [qrSvg, setQrSvg] = useState('');
 
   useEffect(() => {
     if (loading || !isAuthenticated) return;
@@ -51,9 +52,19 @@ export default function StudentDigitalPassportPage() {
       ? `${window.location.origin}/passport/${data.passportCode}`
       : '';
 
-  const qrImageUrl = publicUrl
-    ? `https://api.qrserver.com/v1/create-qr-code/?size=220x220&bgcolor=0f172a&color=38bdf8&data=${encodeURIComponent(publicUrl)}`
-    : '';
+  // The link is a secret, so its QR is drawn by our own API (GET /passport/me/qr) — never by a third-party
+  // QR service, which would receive every student's link each time this page opens.
+  useEffect(() => {
+    if (!publicUrl) return;
+    let active = true;
+    api
+      .get('/passport/me/qr', { params: { url: publicUrl } })
+      .then((res) => { if (active && typeof res.data?.svg === 'string') setQrSvg(res.data.svg); })
+      .catch(() => { if (active) setQrSvg(''); });
+    return () => { active = false; };
+  }, [publicUrl]);
+
+  const qrImageUrl = qrSvg ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(qrSvg)}` : '';
 
   const copyPassportLink = () => {
     if (!publicUrl) return;
@@ -79,6 +90,11 @@ export default function StudentDigitalPassportPage() {
               <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
                 {isKa ? 'სტუდენტის ციფრული პასპორტი' : 'Student Digital Skill Passport'}
               </h1>
+              <p className="mt-1.5 max-w-xl text-xs text-slate-400">
+                {isKa
+                  ? 'ბმულის ან QR-ის მქონე ნებისმიერ ადამიანს შეუძლია ნახოს შენი სახელი, კურსების შედეგები და სერტიფიკატები. გააზიარე მხოლოდ იმას, ვისაც ენდობი.'
+                  : 'Anyone with this link or QR can see your name, course results and certificates. Share it only with people you trust.'}
+              </p>
             </div>
             {data && (
               <div className="flex items-center gap-2">
@@ -155,9 +171,13 @@ export default function StudentDigitalPassportPage() {
                     )}
                   </div>
 
-                  {showQr && qrImageUrl && (
+                  {showQr && publicUrl && (
                     <div className="md:col-span-4 flex flex-col items-center justify-center rounded-2xl border border-cyan-500/30 bg-slate-900/90 p-4 text-center space-y-2.5">
-                      <img src={qrImageUrl} alt="Digital Passport QR" className="w-44 h-44 rounded-xl border border-cyan-400/30" />
+                      {qrImageUrl ? (
+                        <img src={qrImageUrl} alt="Digital Passport QR" className="w-44 h-44 rounded-xl border border-cyan-400/30" />
+                      ) : (
+                        <div className="w-44 h-44 rounded-xl border border-cyan-400/30 bg-slate-950/60" aria-hidden="true" />
+                      )}
                       <p className="text-[11px] text-slate-400">
                         {isKa ? 'დაასკანერე QR კოდი პასპორტის ვერიფიკაციისთვის' : 'Scan QR to verify authentic learning record'}
                       </p>

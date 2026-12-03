@@ -24,7 +24,7 @@ function itemClass(active: boolean) {
 export function EducatorHubSidebar({ t, active, onChange }: { t: T; active: TabId; onChange: (id: TabId) => void }) {
   return (
     <nav aria-label={t('pageTitle')} className="hidden lg:block no-print" data-testid="hub-sidebar">
-      <div className="sticky top-24 space-y-5 rounded-2xl border border-cdc-border bg-cdc-surface p-3">
+      <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto overscroll-contain space-y-5 rounded-2xl border border-cdc-border bg-cdc-surface p-3">
         <button type="button" onClick={() => onChange('home')} className={itemClass(active === 'home')} aria-current={active === 'home' ? 'page' : undefined}>
           <Home className="w-4 h-4 shrink-0" aria-hidden />{t('hubHome')}
         </button>
@@ -61,9 +61,18 @@ export function EducatorHubChips({ t, active, onChange }: { t: T; active: TabId;
     window.addEventListener('resize', update);
     return () => window.removeEventListener('resize', update);
   }, []);
-  // Keep the active chip in view after a change.
+  // Keep the active chip in view after a change. Scrolls ONLY the chip row
+  // horizontally: Element.scrollIntoView also scrolls every ancestor (the
+  // window), which yanked the page up to this row (at the top of the page)
+  // whenever a module was opened from a card/button lower down.
   useEffect(() => {
-    scroller.current?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+    const row = scroller.current;
+    const chip = row?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!row || !chip) return;
+    const rowBox = row.getBoundingClientRect();
+    const chipBox = chip.getBoundingClientRect();
+    const target = row.scrollLeft + (chipBox.left - rowBox.left) - (rowBox.width - chipBox.width) / 2;
+    row.scrollTo({ left: Math.max(0, target), behavior: 'smooth' });
   }, [active]);
   const ids: TabId[] = ['home', ...HUB_GROUPS.flatMap(g => g.items)];
   const scrollBy = (dx: number) => scroller.current?.scrollBy({ left: dx, behavior: 'smooth' });

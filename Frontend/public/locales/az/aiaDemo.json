@@ -1,0 +1,177 @@
+{
+  "pageTitle": "Aia — Lego memarı",
+  "pageSubtitle": "Səsli söhbət və canlı qurulan fərdi kurs",
+  "adminOnly": "Bu səhifə yalnız administratorlar üçündür.",
+  "state": {
+    "ready": "Hazırdır",
+    "listening": "Dinləyir",
+    "thinking": "Təhlil edir",
+    "speaking": "Danışır"
+  },
+  "voice": {
+    "speak": "Danışın",
+    "stop": "Dayandır",
+    "placeholder": "Sual və ya məqsəd yazın…",
+    "send": "Göndər",
+    "interrupt": "Kəs",
+    "reset": "Yeni demo",
+    "orbHint": "Mikrofon üçün klikləyin",
+    "micOn": "Mikrofon açıqdır: danışın, kürə səsinizə reaksiya verir"
+  },
+  "scenes": {
+    "label": "Sürətli səhnələr",
+    "who": "Aia kimdir? (CDC arxitekturası)",
+    "design": "Demo: qrafik dizayn (Photoshop bilirəm)",
+    "free": "Sərbəst dialoq / münsif sualı"
+  },
+  "subtitles": {
+    "empty": "Səhnə seçin və ya danışmağa başlayın.",
+    "you": "Siz",
+    "aia": "Aia"
+  },
+  "notices": {
+    "micDenied": "Mikrofona giriş yoxdur. Mətn xanasından istifadə edin.",
+    "noSpeech": "Eşitmədim. Zəhmət olmasa, yenidən cəhd edin.",
+    "limit": "Gündəlik limit bitdi. Mətnlə davam edə bilərsiniz.",
+    "voiceOff": "Səs hazırda əlçatan deyil. Söhbət mətnlə davam edir.",
+    "error": "Alınmadı. Zəhmət olmasa, yenidən cəhd edin.",
+    "turnLimit": "Cavabların gündəlik limiti bitdi.",
+    "saveFailed": "Planınızı indi saxlamaq mümkün olmadı. Söhbət davam edir, növbəti cavab yenidən cəhd edəcək.",
+    "planChanged": "Bu plan başqa pəncərədə dəyişdirilib, ona görə burada yenidən yükləndi."
+  },
+  "usage": {
+    "button": "İstifadə məlumatı",
+    "title": "Bugünkü istifadə",
+    "rounds": "Cavablar",
+    "voice": "Səs (simvol)",
+    "recognition": "Tanıma (saniyə)",
+    "cost": "Təxmini xərc",
+    "fallback": "Model əlçatan deyildi; hazırlanmış ssenari istifadə olundu."
+  },
+  "canvas": {
+    "title": "Lego kurs qurucusu",
+    "diagnostic": {
+      "title": "Giriş diaqnostikası",
+      "empty": "Aia iki yol təklif edir: sürətli başlanğıc üçün yüngül, sadə test və məqsədinizin adı, ya da dəqiq boşluqlarınızı tapan ətraflı test (tövsiyə olunur); beləliklə, Lego kursunuz yalnız çatışmayanı ehtiva edir.",
+      "confirmed": "Təsdiqlənib",
+      "partial": "Qismən",
+      "gap": "Yoxlanmalıdır",
+      "saved": "Vaxt qənaət olundu",
+      "mode": {
+        "thorough": "Ətraflı test (tövsiyə olunur)",
+        "light": "Yüngül test + məqsəd"
+      }
+    },
+    "profile": {
+      "title": "Profil və cədvəl",
+      "empty": "Məqsədiniz, boş günləriniz və hesablanmış müddət burada görünəcək.",
+      "goal": "Məqsəd",
+      "adjacent": "Yaxın süni intellekt aləti",
+      "days": "Həftədə gün",
+      "minutes": "Dərs başına dəqiqə",
+      "duration": "Müddət (gün)",
+      "total": "Ümumi vaxt",
+      "sessions": "Dərs",
+      "package": "Tövsiyə olunan paket"
+    },
+    "packages": {
+      "payg7": "Pay-as-you-go · 7 gün",
+      "payg14": "Pay-as-you-go · 14 gün",
+      "monthly": "Aylıq abunə"
+    },
+    "modules": {
+      "title": "Lego modulları",
+      "empty": "Aia məqsədinizi anlayan kimi modullar Lego kimi bir-birinə birləşir.",
+      "day": "{{n}}-ci gün",
+      "days": "{{from}}–{{to}}-ci günlər",
+      "video": "Video",
+      "text": "Mətn",
+      "install": "Rəsmi quraşdırma səhifəsi",
+      "practice": "Praktik tapşırıq",
+      "ask": "Aia-dan soruş",
+      "askPlaceholder": "Bu modul haqqında sual…",
+      "askSend": "Göndər",
+      "askError": "Cavab ala bilmədim. Zəhmət olmasa, yenidən cəhd edin.",
+      "thinking": "Aia düşünür…",
+      "markDone": "“{{title}}” modulunu tamamlanmış kimi qeyd et",
+      "markUndone": "“{{title}}” modulunun tamamlanma işarəsini sil"
+    },
+    "finale": {
+      "title": "Final",
+      "exam": "Proktorinqli imtahan",
+      "certificate": "QR sertifikat",
+      "passport": "Rəqəmsal pasport",
+      "empty": "Sonda: imtahan, sertifikat və pasport."
+    }
+  },
+  "units": {
+    "h": "saat",
+    "min": "dəq"
+  },
+  "header": {
+    "language": "Tədris dili",
+    "back": "İdarə panelinə qayıt",
+    "soundOff": "Səsi söndür",
+    "soundOn": "Səsi aç"
+  },
+  "preview": {
+    "badge": "Növbəti mərhələ · önbaxış",
+    "note": "Nümunəvidir. E-poçtlar hələ göndərilmir.",
+    "mail": {
+      "title": "Avtomatik məktublar",
+      "items": {
+        "plan": {
+          "name": "Dərs planınız",
+          "when": "Planı təsdiqləyən kimi"
+        },
+        "reminder": {
+          "name": "Dərs xatırlatmaları",
+          "when": "Hər dərs gününün əvvəlki axşamı, birincisi {{day}}-ci gün"
+        },
+        "progress": {
+          "name": "Tərəqqi xülasəsi",
+          "when": "Kursun hər həftəsi"
+        },
+        "exam": {
+          "name": "İmtahan nəticəsi",
+          "when": "Proktorinqli imtahandan dərhal sonra"
+        },
+        "certificate": {
+          "name": "QR sertifikat",
+          "when": "Keçdikdə: yoxlanıla bilən sertifikatınız"
+        },
+        "expiry": {
+          "name": "Giriş tezliklə bitir",
+          "when": "Girişin bitməsindən üç gün əvvəl, {{day}}-ci gün"
+        }
+      }
+    }
+  },
+  "progress": {
+    "title": "İrəliləyişiniz",
+    "modules": "Tamamlanmış modullar",
+    "of": "{{done}} / {{total}}",
+    "percent": "İrəliləyiş",
+    "week": "Dərs günləri, ilk həftə",
+    "status": {
+      "active": "Aktiv",
+      "paused": "Dayandırılıb",
+      "completed": "Tamamlanıb"
+    },
+    "pause": "Planı dayandır",
+    "resume": "Planı davam etdir",
+    "pausedText": "Plan dayandırılıb. İrəliləyişiniz saxlanılıb; hazır olduqda davam etdirin.",
+    "completedText": "Bütün modullar tamamlanıb. Növbəti məqsəd üçün yeni diaqnostika başladın.",
+    "newDiagnostic": "Yeni diaqnostika"
+  },
+  "confirm": {
+    "title": "Saxlanılmış plan əvəz olunsun?",
+    "language": "Tədris dilinin dəyişdirilməsi yeni plan başladır. Cari planınız arxivə köçürülür.",
+    "reset": "Yeni demo bu ekranı təmizləyir. Cari planınız arxivə köçürülür.",
+    "diagnostic": "Yeni diaqnostika yeni plan qurur. Cari planınız arxivə köçürülür.",
+    "design": "Dizayn demosu başqa kurs qurur. Cari planınız arxivə köçürülür.",
+    "yes": "Bəli, yenidən başla",
+    "no": "Planımı saxla",
+    "replace": "Hesabınızda artıq saxlanılmış plan var. Bu yenisi ilə əvəz edilsin? Saxlanılmış plan arxivə köçürülür."
+  }
+}

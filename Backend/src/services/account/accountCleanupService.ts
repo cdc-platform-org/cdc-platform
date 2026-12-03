@@ -62,6 +62,8 @@ export async function cleanupExpiredDeletedAccounts(): Promise<CleanupResult> {
       const tombstonePassword = await bcrypt.hash(crypto.randomUUID(), 12);
       await prisma.$transaction([
         prisma.paymentMethod.deleteMany({ where: { userId: id } }),
+        // Aia plans hold the goal and the conversation (personal data): gone with modules and chat lines (cascade).
+        prisma.aiaLearningPlan.deleteMany({ where: { userId: id } }),
         prisma.user.update({
           where: { id },
           data: {

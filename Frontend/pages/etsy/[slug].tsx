@@ -2,9 +2,9 @@
 // noindex (meta + X-Robots-Tag from the API), not in the sitemap. The buyer
 // unlocks it with their Etsy order number + email; this browser then keeps a
 // device token (src/services/etsyAccessService.ts). Admin: pages/admin/etsy-access.tsx.
-import { useCallback, useEffect, useState, FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, FormEvent } from 'react';
 import { useRouter } from 'next/router';
-import { Lock, Download, ExternalLink, FileText, ShieldCheck, Loader2, KeyRound } from 'lucide-react';
+import { Lock, Download, ExternalLink, FileText, ShieldCheck, Loader2, KeyRound, Mail, User, LifeBuoy } from 'lucide-react';
 import SiteHeader from '../../src/components/layout/SiteHeader';
 import SiteFooter from '../../src/components/layout/SiteFooter';
 import SEOHead from '../../src/components/seo/SEOHead';
@@ -18,9 +18,12 @@ import {
   readEtsyToken,
   saveEtsyToken,
 } from '../../src/services/etsyAccessService';
+import { cleanEtsyOrderInput, normalizeEtsyEmail, normalizeEtsyOrderNumber } from '../../src/utils/etsyOrderNumber';
 
 const inputClass =
-  'w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-3 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500';
+  'w-full rounded-xl border bg-white dark:bg-slate-900 px-4 py-3 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2';
+const inputOkClass = 'border-slate-300 dark:border-slate-700 focus:ring-indigo-500';
+const inputBadClass = 'border-rose-400 dark:border-rose-500 focus:ring-rose-400';
 
 function errorCode(err: any): string {
   const code = err?.response?.data?.code;
@@ -39,6 +42,8 @@ export default function EtsyAccessPage() {
   const [email, setEmail] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const orderRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
     if (!slug) return;
@@ -54,19 +59,43 @@ export default function EtsyAccessPage() {
     if (router.isReady) load();
   }, [router.isReady, load]);
 
+  const focusField = (code: string) => {
+    if (code === 'INVALID_ORDER' || code === 'ORDER_NOT_FOUND') orderRef.current?.focus();
+    else if (code === 'INVALID_EMAIL') emailRef.current?.focus();
+  };
+
   const onUnlock = async (e: FormEvent) => {
     e.preventDefault();
-    setBusy(true);
     setFormError(null);
+    // Checked here first (same rules as the API): a typo must not use up one of
+    // the 10 unlock attempts per 15 minutes, and the buyer sees the hint at once.
+    const cleanOrder = normalizeEtsyOrderNumber(orderNumber);
+    if (!cleanOrder) {
+      setFormError('INVALID_ORDER');
+      focusField('INVALID_ORDER');
+      return;
+    }
+    const cleanEmail = normalizeEtsyEmail(email);
+    if (!cleanEmail) {
+      setFormError('INVALID_EMAIL');
+      focusField('INVALID_EMAIL');
+      return;
+    }
+    setBusy(true);
     try {
-      saveEtsyToken(slug, await unlockEtsyPage(slug, orderNumber, email));
+      saveEtsyToken(slug, await unlockEtsyPage(slug, cleanOrder, cleanEmail));
       await load();
     } catch (err) {
-      setFormError(errorCode(err));
+      const code = errorCode(err);
+      setFormError(code);
+      focusField(code);
     } finally {
       setBusy(false);
     }
   };
+
+  const orderInvalid = formError === 'INVALID_ORDER' || formError === 'ORDER_NOT_FOUND';
+  const emailInvalid = formError === 'INVALID_EMAIL';
 
   const lang = router.locale === 'ka' ? 'ka' : 'en';
 
@@ -90,25 +119,86 @@ export default function EtsyAccessPage() {
             <div className="mx-auto max-w-md">
               <h1 className="text-center text-3xl font-black text-slate-900 dark:text-white">{view.title}</h1>
               <p className="mt-2 text-center text-sm text-slate-600 dark:text-slate-400">{t.subtitle}</p>
-              <form onSubmit={onUnlock} className="mt-8 space-y-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6 shadow-sm">
-                <label className="block">
-                  <span className="mb-1.5 block text-sm font-semibold text-slate-800 dark:text-slate-200">{t.orderLabel}</span>
+              <form onSubmit={onUnlock} noValidate className="mt-8 space-y-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6 shadow-sm">
+                <div>
+                  <label htmlFor="etsy-order" className="mb-1.5 block text-sm font-semibold text-slate-800 dark:text-slate-200">
+                    {t.orderLabel}
+                  </label>
+                  {/* No maxLength: it would cut a pasted "Order #..." line before onChange can clean it. */}
                   <input
+                    ref={orderRef}
+                    id="etsy-order"
+                    name="etsyOrder"
                     required
                     inputMode="numeric"
                     autoComplete="off"
-                    maxLength={20}
+                    autoCapitalize="off"
+                    spellCheck={false}
                     value={orderNumber}
-                    onChange={(e) => setOrderNumber(e.target.value)}
+                    onChange={(e) => setOrderNumber(cleanEtsyOrderInput(e.target.value))}
                     placeholder="3123456789"
-                    className={`${inputClass} font-mono tracking-wider`}
+                    aria-invalid={orderInvalid}
+                    aria-describedby="etsy-order-hint etsy-order-help"
+                    className={`${inputClass} ${orderInvalid ? inputBadClass : inputOkClass} font-mono tracking-wider`}
                   />
-                  <span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">{t.orderHint}</span>
-                </label>
-                <label className="block">
-                  <span className="mb-1.5 block text-sm font-semibold text-slate-800 dark:text-slate-200">{t.emailLabel}</span>
-                  <input required type="email" autoComplete="email" maxLength={200} value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} />
-                </label>
+                  <p id="etsy-order-hint" className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    {t.orderHint}
+                  </p>
+                </div>
+                <section
+                  id="etsy-order-help"
+                  aria-labelledby="etsy-order-help-title"
+                  className="rounded-xl border border-indigo-100 dark:border-indigo-900/60 bg-indigo-50/60 dark:bg-indigo-950/30 p-4"
+                >
+                  <h2 id="etsy-order-help-title" className="text-sm font-bold text-slate-900 dark:text-white">
+                    {t.findTitle}
+                  </h2>
+                  <ul className="mt-3 space-y-3">
+                    <li className="flex gap-3">
+                      <Mail className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-300" aria-hidden="true" />
+                      <div>
+                        <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">{t.findEmailTitle}</p>
+                        <p className="mt-0.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">{t.findEmailText}</p>
+                      </div>
+                    </li>
+                    <li className="flex gap-3">
+                      <User className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-300" aria-hidden="true" />
+                      <div>
+                        <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">{t.findAccountTitle}</p>
+                        <p className="mt-0.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">{t.findAccountText}</p>
+                      </div>
+                    </li>
+                  </ul>
+                  <p className="mt-3 flex items-start gap-1.5 text-xs text-slate-600 dark:text-slate-400">
+                    <LifeBuoy className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" /> {t.findStuck}
+                  </p>
+                </section>
+                <div>
+                  <label htmlFor="etsy-email" className="mb-1.5 block text-sm font-semibold text-slate-800 dark:text-slate-200">
+                    {t.emailLabel}
+                  </label>
+                  <input
+                    ref={emailRef}
+                    id="etsy-email"
+                    name="email"
+                    required
+                    type="email"
+                    inputMode="email"
+                    autoComplete="email"
+                    autoCapitalize="off"
+                    spellCheck={false}
+                    maxLength={200}
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="name@example.com"
+                    aria-invalid={emailInvalid}
+                    aria-describedby="etsy-email-hint"
+                    className={`${inputClass} ${emailInvalid ? inputBadClass : inputOkClass}`}
+                  />
+                  <p id="etsy-email-hint" className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    {t.emailHint}
+                  </p>
+                </div>
                 {formError && (
                   <p role="alert" className="rounded-lg bg-rose-50 dark:bg-rose-950/40 px-3 py-2 text-sm text-rose-700 dark:text-rose-300">
                     {t.errors[formError] ?? t.errors.GENERIC}

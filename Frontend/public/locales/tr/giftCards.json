@@ -1,0 +1,112 @@
+{
+  "seoTitle": "Hediye kartları",
+  "seoDesc": "Bilgiyi hediye edin: CDC hediye kartı tüm kurslarda, canlı eğitimlerde, dijital ürünlerde ve yapay zekâ çocuk kitabında geçerlidir. Bir dakikada satın alın veya bakiyenizi kontrol edin.",
+  "badge": "Hediye kartı",
+  "title": "Öğretmeye devam eden bir hediye",
+  "subtitle": "Her şey için tek kart: kurslar, canlı eğitimler, dijital ürünler ve yapay zekâ çocuk kitabı. Seçim alan kişinin.",
+  "perks": {
+    "validity": "1 yıl geçerli",
+    "balance": "Bakiye kaybolmaz",
+    "allProducts": "Tüm ürünlerde geçerli",
+    "printable": "Yazdırılabilir PDF kart"
+  },
+  "tabs": {
+    "label": "Hediye kartı işlemleri",
+    "buy": "Hediye kartı satın al",
+    "redeem": "Kartınız mı var? Bakiyeyi kontrol et / kullan"
+  },
+  "amount": {
+    "title": "Tutar",
+    "custom": "Başka tutar",
+    "range": "{{min}}–{{max}} ₾",
+    "popular": "Popüler",
+    "popularHint": "300 ₾ tam bir kursu karşılar"
+  },
+  "design": {
+    "title": "Tasarım",
+    "classic": "Klasik",
+    "birthday": "Doğum günü",
+    "celebration": "Kutlama",
+    "kids": "Çocuklar için"
+  },
+  "recipient": {
+    "title": "Kimin için?",
+    "recipientName": "Alıcının adı",
+    "senderName": "Adınız (kartta böyle yazacak)",
+    "message": "Kişisel mesaj (isteğe bağlı)",
+    "messagePlaceholder": "örn. Doğum günün kutlu olsun! Bu kursu çok seveceğini biliyorum",
+    "suggestion": "Öneriniz",
+    "suggestionNote": "Kart yine de tüm ürünlerde geçerlidir.",
+    "removeSuggestion": "Kaldır"
+  },
+  "delivery": {
+    "title": "Nasıl ulaşsın?",
+    "toRecipient": "Alıcıya e-postayla gönder",
+    "toMe": "Benim e-postama gönder, ben teslim ederim",
+    "toMeHint": "Kodlu hazır kart, ödemeden hemen sonra gelen kutunuza ({{email}}) ulaşır; iletmeye veya yazdırmaya hazırdır.",
+    "toMeHintNoEmail": "Kodlu hazır kart, ödemeden hemen sonra kendi gelen kutunuza ulaşır; iletmeye veya yazdırmaya hazırdır.",
+    "recipientEmail": "Alıcının e-postası",
+    "when": "Ne zaman gönderelim?",
+    "now": "Ödemeden hemen sonra",
+    "later": "Belirli bir günde",
+    "laterHint": "Tiflis saatiyle 09:00'da, örneğin doğum gününde."
+  },
+  "preview": {
+    "recipient": "Alıcı",
+    "sender": "Siz"
+  },
+  "pay": {
+    "total": "Toplam",
+    "button": "Öde ve kartı al",
+    "redirecting": "Bankaya yönlendiriliyor…",
+    "secure": "Bank of Georgia ile güvenli ödeme",
+    "guestHint": "Ödemeden önce giriş yapmanız veya kaydolmanız istenecek."
+  },
+  "errors": {
+    "amount": "Tutar {{min}} ile {{max}} ₾ arasında olmalıdır (en fazla iki ondalık).",
+    "names": "Alıcının adını ve kendi adınızı girin.",
+    "email": "Alıcının e-postasını girin.",
+    "date": "Bir gönderim günü seçin (bugün veya sonrası, en fazla 1 yıl ileri).",
+    "generic": "Ödeme başlatılamadı. Lütfen tekrar deneyin."
+  },
+  "how": {
+    "title": "Nasıl çalışır",
+    "step1Title": "Tutar ve tasarım seçin",
+    "step1Desc": "Bir mesaj yazın ve nasıl ulaşacağını seçin.",
+    "step2Title": "Güzel bir kart teslim edilir",
+    "step2Desc": "Benzersiz GIFT-XXXX-XXXX koduyla, alıcının e-postasına ya da elden vermeniz için sizin e-postanıza.",
+    "step3Title": "İstediği her şeyde kullanır",
+    "step3Desc": "Kod, ödeme sırasında promosyon alanına girilir. Kalan bakiye bir sonraki sefere saklanır."
+  },
+  "redeem": {
+    "title": "Bakiyenizi kontrol edin ve kartınızı kullanın",
+    "subtitle": "Ne kadar kaldığını ve ne zamana kadar geçerli olduğunu görmek için kodunuzu girin.",
+    "placeholder": "GIFT-XXXX-XXXX",
+    "inputLabel": "Hediye kartı kodu",
+    "check": "Kontrol et",
+    "checking": "Kontrol ediliyor…",
+    "enterCode": "Hediye kartı kodunuzu girin.",
+    "notFound": "Hediye kartı bulunamadı. Kodu kontrol edip tekrar deneyin.",
+    "balance": "Kalan bakiye",
+    "original": "İlk tutar",
+    "validUntil": "Son geçerlilik",
+    "inactive": "Bu kart artık aktif değil.",
+    "empty": "Bu kartın tamamı kullanıldı.",
+    "useNow": "Bir kursta kullan",
+    "useNowHint": "Bir kurs seçin, ardından ödeme sırasında bu kodu promosyon kodu alanına yapıştırın.",
+    "howTitle": "Nasıl kullanırım?",
+    "howText": "Bir ürün seçin ve ödeme sırasında kodu promosyon kodu alanına girin. Kalan bakiye bir sonraki sefere saklanır.",
+    "copy": "Kodu kopyala",
+    "copied": "Kopyalandı",
+    "suggested": "Size önerilen",
+    "open": "Aç",
+    "shopTitle": "Ya da hediyenizi seçin",
+    "courses": "Kurslar",
+    "trainings": "Canlı eğitimler",
+    "store": "Dijital ürünler",
+    "book": "Yapay zekâ çocuk kitabı",
+    "buyOne": "Siz de birine hediye etmek ister misiniz?",
+    "buyLink": "Hediye kartı satın al",
+    "myCards": "Satın aldığım hediye kartları"
+  }
+}

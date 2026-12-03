@@ -217,5 +217,25 @@
     "subscriptionNote": "Bütün alətləri və giriş seçimlərini bir yerdə tap.",
     "saleEndsIn": "Endirimin bitməsinə",
     "daysShort": "g"
+  },
+  "lessonFlow": {
+    "lessonOf": "Dərs {{current}} / {{total}}",
+    "lessonsTotal": "{{total}} dərs",
+    "percentDone": "Kurs {{percent}}% tamamlanıb",
+    "completeAndNext": "Bitir və növbəti dərsə keç",
+    "completeLesson": "Dərsi bitir",
+    "skipToNext": "Növbəti dərsə keç",
+    "lessonDone": "Dərs tamamlandı",
+    "courseProgress": "Kursun gedişi: {{total}} dərsdən {{done}} ({{percent}}%)",
+    "upNext": "Növbəti addım",
+    "nextLesson": "Növbəti dərs",
+    "courseDone": "Kursun bütün dərsləri tamamlanıb. Yan paneldə tapşırıqları və imtahana hazırlığını yoxla.",
+    "lastLessonDone": "Bu son dərs idi. Kursu bitirmək üçün qalan dərsləri tamamla."
+  },
+  "trialBanner": {
+    "active": "Pulsuz sınaq · {{days}} gün qalıb",
+    "lastDay": "Pulsuz sınaq · son gün",
+    "expired": "Pulsuz sınağın bitdi. İrəliləyişin saxlanılıb.",
+    "cta": "Tam girişlə davam et"
   }
 }

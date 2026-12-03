@@ -1,0 +1,31 @@
+{
+  "loading": "Comprobando la protección de la lección…",
+  "retryHint": "No se pudo comprobar la protección de la lección.",
+  "retry": "Intentar de nuevo",
+  "rules": {
+    "title": "Reglas de la lección",
+    "intro": "Este curso protege la integridad académica. Lee las reglas antes de empezar:",
+    "noSwitch": "Durante la lección y la prueba, no cambies a otra pestaña o ventana para buscar respuestas.",
+    "noScreenshot": "No hagas capturas de pantalla, no copies texto ni pegues texto de otra fuente.",
+    "logged": "El sistema registra las infracciones automáticamente.",
+    "consequence": "Tras {{max}} advertencias, la lección se pausa unos minutos y se marca para que el profesor la revise.",
+    "noCamera": "No se usa la cámara ni el micrófono; solo se guarda el tipo y la hora de una infracción.",
+    "confirm": "He leído las reglas y acepto cumplirlas",
+    "start": "Empezar",
+    "error": "No se pudo guardar tu confirmación. Inténtalo de nuevo."
+  },
+  "warning": {
+    "focus": "Advertencia {{count}}/{{max}} — no abandones la ventana de la lección",
+    "screenshot": "Advertencia {{count}}/{{max}} — no se permiten capturas de pantalla durante la lección",
+    "clipboard": "Advertencia {{count}}/{{max}} — copiar y pegar no está permitido durante la lección",
+    "limit": "Límite de advertencias alcanzado ({{max}}/{{max}}) — quedó registrado"
+  },
+  "pause": {
+    "title": "La lección está en pausa",
+    "body": "Se alcanzó el límite de advertencias. La lección se reabre en:",
+    "review": "El incidente se guardó y se marcó para la revisión del profesor."
+  },
+  "exam": {
+    "flagged": "Se alcanzó el límite de advertencias. Tu examen se marcó para revisión; puedes continuar."
+  }
+}
