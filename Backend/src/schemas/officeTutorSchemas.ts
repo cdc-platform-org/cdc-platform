@@ -36,5 +36,53 @@ export const showMeStepSchema = z.object({
 export const modelAnswerSchema = z.object({
   answer: z.string().min(1).max(2000),
   showMe: z.array(showMeStepSchema).max(8).optional(),
+  /** 1-based numbers of the knowledge excerpts the answer used (mapped to URLs server-side). */
+  sources: z.array(z.number().int().min(1).max(20)).max(6).optional(),
+  /** id of a lesson from the catalog given in the prompt; checked against the catalog. */
+  lessonId: z.string().max(80).optional(),
 });
-export type OfficeTutorAnswer = z.infer<typeof modelAnswerSchema>;
+export type ModelAnswer = z.infer<typeof modelAnswerSchema>;
+export type ShowMeStep = z.infer<typeof showMeStepSchema>;
+
+export interface OfficeTutorSource {
+  title: string;
+  url: string;
+}
+/** What the extension receives (besides usage/logId). */
+export interface OfficeTutorAnswer {
+  answer: string;
+  showMe?: ShowMeStep[];
+  lessonId?: string;
+  sources?: OfficeTutorSource[];
+}
+
+export const officeTutorRateSchema = z.object({
+  logId: z.string().uuid(),
+  rating: z.union([z.literal(1), z.literal(-1)]),
+});
+
+// ---- admin ----
+export const officeTutorSettingsPatchSchema = z
+  .object({
+    enabled: z.boolean(),
+    dailyFreeLimit: z.number().int().min(0).max(500),
+    kaModel: z.enum(['main', 'mini']),
+    mainDailyCap: z.number().int().min(0).max(5000),
+  })
+  .partial();
+
+export const officeTutorCuratedSchema = z.object({
+  app: officeAppSchema,
+  question: z.string().trim().min(2).max(600),
+  answerKa: z.string().trim().min(1).max(2000),
+  answerEn: z.string().trim().min(1).max(2000),
+  showMe: z.array(showMeStepSchema).max(8).nullable().optional(),
+  approved: z.boolean().optional(),
+  sourceLogId: z.string().uuid().nullable().optional(),
+});
+
+export const officeTutorQuestionsQuerySchema = z.object({
+  filter: z.enum(['attention', 'unanswered', 'down', 'up', 'all']).default('attention'),
+  app: officeAppSchema.optional(),
+  page: z.coerce.number().int().min(1).max(500).default(1),
+});

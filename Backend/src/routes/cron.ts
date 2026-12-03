@@ -37,7 +37,7 @@ import { scanAllActiveSources } from '../services/ai/grantScoutService';
 import { sweepExpiredTutorSubscriptions } from '../services/educator/englishTutorSubscriptionService';
 import { runDueRefreshes } from '../services/courseKnowledge';
 import { sweepUpdateNotifications } from '../services/updateNotifications';
-
+import { IngestBusyError, runIngest, startIngestRun } from '../services/officeTutor/ingest';
 const router = Router();
 const expectedSecretBuffer = Buffer.from(CRON_SECRET);
 
@@ -206,6 +206,20 @@ router.post('/sweep-expired-tutor-subscriptions', requireCronSecret, async (_req
 router.post('/refresh-course-knowledge', requireCronSecret, async (_req: Request, res: Response) => {
   const results = await runDueRefreshes();
   res.json({ message: `${results.length} course(s) processed.`, results });
+});
+
+// Monthly Office Tutor knowledge refresh (services/officeTutor/ingest.ts). NOT scheduled anywhere yet:
+// add a monthly job only after the owner approves. Unchanged pages are skipped, so a run is cheap.
+// Returns at once (202); the run continues in the background, its result shows on /admin/office-tutor.
+router.post('/refresh-office-tutor-knowledge', requireCronSecret, async (_req: Request, res: Response) => {
+  try {
+    const runId = await startIngestRun('cron');
+    runIngest(runId).catch((err) => console.error('[office-tutor] cron ingest failed', err));
+    res.status(202).json({ message: 'Office Tutor knowledge refresh started.', runId });
+  } catch (err) {
+    if (err instanceof IngestBusyError) return res.status(409).json({ message: err.message });
+    throw err;
+  }
 });
 
 // Retry sweep for update e-mails (new course / workshop / platform update): picks up rows left PENDING, FAILED or
