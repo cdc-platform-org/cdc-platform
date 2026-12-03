@@ -1,15 +1,16 @@
 {
   "title": "AI credits",
-  "dailyLabel": "Today's allowance",
-  "dailyUsed": "{{used}} / {{limit}} used",
+  "periodLabel": "This period's allowance",
+  "used": "{{used}} / {{limit}} used",
   "walletLabel": "Top-up balance",
-  "resetsIn": "Renews in {{hours}} h {{minutes}} min",
-  "exhausted": "The daily limit is used up. It renews in {{hours}} h {{minutes}} min.",
-  "topupTitle": "Need more today? Top up",
+  "periodEnds": "Period ends {{date}} · unused credits do not carry over",
+  "renews": "Renews {{date}} with {{limit}} fresh credits",
+  "exhausted": "This period's AI credits are used up. Top up to keep going, or a new 30-day pass brings {{limit}} fresh credits.",
+  "topupTitle": "Need more? One-time top-up (never expires)",
   "topupPack": "{{price}} ₾ → +{{credits}}",
   "topupError": "Could not start the payment. Please try again.",
   "mentorNote": "Credits are spent only when you chat with the AI mentor: 1 for a normal answer, 4 when the mentor uses the stronger model. Lessons and quizzes stay open and cost nothing.",
-  "mentorStopped": "The mentor is resting until your credits renew. Lessons and quizzes are still open.",
+  "mentorStopped": "The mentor is resting until you top up or start a new 30-day pass. Lessons and quizzes are still open.",
   "costOne": "({{count}} credit)",
   "costMany": "({{count}} credits)"
 }

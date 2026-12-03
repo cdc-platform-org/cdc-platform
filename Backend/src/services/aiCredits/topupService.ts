@@ -5,7 +5,7 @@
  */
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
-import { creditDayKey } from './creditClock';
+import { TOPUP_PERIOD_KEY } from './creditService';
 
 // Idempotent: only the PENDING -> COMPLETED winner adds the credits (the unique
 // (kind, refId) index on the ledger is the second lock). Pass `transaction` to run
@@ -23,7 +23,7 @@ export async function completeAiCreditTopup(topupId: string, transaction?: Prism
       update: { topupBalance: { increment: topup.credits } },
       create: { userId: topup.userId, topupBalance: topup.credits },
     });
-    await tx.aiCreditLedger.create({ data: { userId: topup.userId, kind: 'TOPUP', credits: topup.credits, dayKey: creditDayKey(), refId: topup.id } });
+    await tx.aiCreditLedger.create({ data: { userId: topup.userId, kind: 'TOPUP', credits: topup.credits, periodKey: TOPUP_PERIOD_KEY, refId: topup.id } });
     return true;
   };
   return transaction ? fulfill(transaction) : prisma.$transaction(fulfill);

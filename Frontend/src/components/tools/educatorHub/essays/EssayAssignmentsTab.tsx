@@ -22,7 +22,7 @@ import { useTranslation } from 'next-i18next';
 import CreditCost from '../../../aiCredits/CreditCost';
 import CreditMeter from '../../../aiCredits/CreditMeter';
 import { useAiCredits } from '../../../aiCredits/useAiCredits';
-import { splitCountdown } from '../../../aiCredits/aiCreditCosts';
+import { MONTHLY_CREDITS } from '../../../aiCredits/aiCreditCosts';
 import { isCreditsExhausted } from '../../../../services/aiCreditsService';
 import EssayAssignmentForm, { WORK_LIMITS, type EssayFormState } from './EssayAssignmentForm';
 import EssayGradePanel from './EssayGradePanel';
@@ -100,7 +100,7 @@ export default function EssayAssignmentsTab({ t, hasAccess, onAccessChange }: { 
       void credits.refresh();
     } catch (err) {
       if (isCreditsExhausted(err)) {
-        setError(tc('exhausted', splitCountdown((err as { response?: { data?: { resetsInSeconds?: number } } }).response?.data?.resetsInSeconds ?? credits.secondsLeft)));
+        setError(tc('exhausted', { limit: MONTHLY_CREDITS }));
         void credits.refresh();
         return;
       }
@@ -116,7 +116,7 @@ export default function EssayAssignmentsTab({ t, hasAccess, onAccessChange }: { 
 
   return (
     <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6" data-testid="essay-tab">
-      {credits.status?.metered && <div className="mb-5 no-print"><CreditMeter status={credits.status} secondsLeft={credits.secondsLeft} /></div>}
+      {credits.status?.metered && <div className="mb-5 no-print"><CreditMeter status={credits.status} /></div>}
       <EssayAssignmentForm t={t} profiles={profiles} profile={profile} form={form} disabled={!hasAccess || busy} onChange={patch}
         onProfileChange={id => { const next = profiles.find(p => p.id === id); if (next) setForm(formFor(next, form.type)); }} onTypeChange={changeType} />
       <div className="mt-6 no-print">

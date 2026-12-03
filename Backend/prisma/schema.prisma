@@ -8082,7 +8082,7 @@ model PersonalMentorMessage {
 // paid top-ups. 1 credit ~ 1 tetri of provider cost (services/aiCredits/).
 // ============================================================
 // Credits bought with a top-up; they never expire and are spent only after
-// the day's free allowance is used up.
+// the paid period's 80-credit allowance is used up.
 model AiCreditWallet {
   userId       String   @id
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -8096,29 +8096,30 @@ model AiCreditWallet {
 // daily allowance (fromDaily) and from the wallet (fromTopup); the day's used
 // allowance is the SUM of fromDaily for its dayKey (Asia/Tbilisi date).
 model AiCreditLedger {
-  id        String   @id @default(uuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  // SPEND | REFUND | TOPUP
-  kind      String
-  toolKey   String?
-  action    String?
-  // Positive size of the movement (a SPEND of 4, a TOPUP of 75, a REFUND of 4).
-  credits   Int
-  // SPEND: >0 each. REFUND: the negative of what is given back. TOPUP: both 0.
-  fromDaily Int      @default(0)
-  fromTopup Int      @default(0)
-  dayKey    String
-  // REFUND -> the SPEND row it reverses. TOPUP -> the AiCreditTopup id.
-  refId     String?
-  createdAt DateTime @default(now())
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // SPEND | SPEND_PART | REFUND | REFUND_PART | TOPUP | TOPUP_REVOKED
+  kind          String
+  toolKey       String?
+  action        String?
+  // Positive size of the movement (a SPEND of 4, a TOPUP of 75, a REFUND of 4). SPEND_PART rows carry 0.
+  credits       Int
+  // How much came out of the period allowance / the top-up wallet. REFUND rows hold the negatives.
+  fromAllowance Int      @default(0)
+  fromTopup     Int      @default(0)
+  // The paid 30-day pass period (AccessGrant id) whose 80-credit allowance this row draws on;
+  // "topup" for rows that touch only the wallet. Credits never roll over to the next period.
+  periodKey     String
+  // REFUND -> the SPEND row it reverses. SPEND_PART -> "<SPEND id>#<n>". TOPUP -> the AiCreditTopup id.
+  refId         String?
+  createdAt     DateTime @default(now())
 
   @@unique([kind, refId])
-  @@index([userId, dayKey])
+  @@index([userId, periodKey])
   @@index([userId, createdAt])
   @@map("ai_credit_ledger")
 }
-
 model AiCreditTopup {
   id          String    @id @default(uuid())
   userId      String

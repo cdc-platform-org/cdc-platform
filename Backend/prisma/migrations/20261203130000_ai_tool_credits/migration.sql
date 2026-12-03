@@ -1,3 +1,5 @@
+-- AI-tool credits (additive only: one enum value, three new tables).
+-- 80 credits per paid 30-day AI tool pass period (ledger periodKey = that AccessGrant id), plus one-time top-ups.
 -- AlterEnum
 ALTER TYPE "BogPaymentPurpose" ADD VALUE 'AI_CREDITS';
 
@@ -18,9 +20,9 @@ CREATE TABLE "ai_credit_ledger" (
     "toolKey" TEXT,
     "action" TEXT,
     "credits" INTEGER NOT NULL,
-    "fromDaily" INTEGER NOT NULL DEFAULT 0,
+    "fromAllowance" INTEGER NOT NULL DEFAULT 0,
     "fromTopup" INTEGER NOT NULL DEFAULT 0,
-    "dayKey" TEXT NOT NULL,
+    "periodKey" TEXT NOT NULL,
     "refId" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
@@ -42,7 +44,7 @@ CREATE TABLE "ai_credit_topups" (
 );
 
 -- CreateIndex
-CREATE INDEX "ai_credit_ledger_userId_dayKey_idx" ON "ai_credit_ledger"("userId", "dayKey");
+CREATE INDEX "ai_credit_ledger_userId_periodKey_idx" ON "ai_credit_ledger"("userId", "periodKey");
 
 -- CreateIndex
 CREATE INDEX "ai_credit_ledger_userId_createdAt_idx" ON "ai_credit_ledger"("userId", "createdAt");

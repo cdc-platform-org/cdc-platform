@@ -1,12 +1,14 @@
 /**
  * AI-tool credits: the price list. 1 credit ~ 1 tetri of provider cost.
- * Exports: DAILY_CREDITS, TOPUP_PACKS, findTopupPack, TOOL_CREDIT_COSTS, creditCostOf, CreditActionKey.
+ * Exports: MONTHLY_CREDITS, TOPUP_PACKS, findTopupPack, TOOL_CREDIT_COSTS, creditCostOf, CreditActionKey.
  *
- * Margin maths (owner decisions 2026-11-29):
- *   - The 29 GEL pass gives DAILY_CREDITS = 16 credits a day, i.e. at most 16 tetri (0.16 GEL) of provider cost
- *     a day = ~4.8 GEL a month = ~83% of 29 GEL left as margin even when every day is used up.
- *   - A top-up sells 15 credits per GEL (5 GEL = 75, 10 GEL = 150, 15 GEL = 225): each credit is paid with
- *     ~6.7 tetri and costs at most 1 tetri, so a top-up keeps ~85% margin.
+ * Plan (owner master plan, 2026-12-03; replaces the earlier 16-credits-a-day design):
+ *   - Every paid 29 GEL / 30-day AI tool pass period carries MONTHLY_CREDITS = 80 credits for that period only.
+ *     Nothing rolls over: when the period ends its unused credits are gone and the next paid period starts at 80.
+ *     80 credits ~ at most 0.80 GEL of provider cost per 29 GEL period.
+ *   - Top-up packs are one-time purchases on top of the period. Their credits never expire and are spent only
+ *     after the period's allowance. A new pack (for example +50 credits) is one more line in TOPUP_PACKS.
+ *     The current packs keep 15 credits per GEL (~85% margin at 1 tetri of cost per credit).
  * The costs below are ESTIMATES of the provider cost per action in tetri (Azure list prices); re-measure from
  * the AI cost ledgers before changing a number. The mentor's own ledger (courseMentorAgent/aiCostLedger.ts)
  * stays the source of truth for the monthly cost cap.
@@ -14,7 +16,7 @@
  * digital-tool access middleware and the course mentor.
  */
 
-export const DAILY_CREDITS = 16;
+export const MONTHLY_CREDITS = 80;
 
 export interface TopupPack {
   id: string;
@@ -43,8 +45,8 @@ export const TOOL_CREDIT_COSTS = {
   'educator.essay-grade': 6, // essay / project evaluation (gpt-4o, long answer)
   'educator.essay-generate': 5, // task sheet + teacher guide + rubric
   // Photo to CNC DXF (step 3 of the 2026-11-29 plan).
-  'cnc-dxf.vector': 1, // server-side vectorisation
-  'cnc-dxf.ai-portrait': 5, // portrait stencil with a vision model
+  'cnc-dxf.vector': 1, // "generate": server-side vectorisation
+  'cnc-dxf.ai-portrait': 5, // "generate-ai": portrait stencil with a vision model
 } as const;
 
 export type CreditActionKey = keyof typeof TOOL_CREDIT_COSTS;

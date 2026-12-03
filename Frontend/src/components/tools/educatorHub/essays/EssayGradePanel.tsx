@@ -13,7 +13,7 @@ import { ExportBar, extractErrorMessage, inputClass, labelClass } from '../educa
 import { useTranslation } from 'next-i18next';
 import CreditCost from '../../../aiCredits/CreditCost';
 import { useAiCredits } from '../../../aiCredits/useAiCredits';
-import { splitCountdown } from '../../../aiCredits/aiCreditCosts';
+import { MONTHLY_CREDITS } from '../../../aiCredits/aiCreditCosts';
 import { isCreditsExhausted } from '../../../../services/aiCreditsService';
 
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -57,7 +57,7 @@ export default function EssayGradePanel({ t, disabled, assignment, context, onAc
       void credits.refresh();
     } catch (err) {
       if (isCreditsExhausted(err)) {
-        setError(tc('exhausted', splitCountdown((err as { response?: { data?: { resetsInSeconds?: number } } }).response?.data?.resetsInSeconds ?? credits.secondsLeft)));
+        setError(tc('exhausted', { limit: MONTHLY_CREDITS }));
         void credits.refresh();
         return;
       }

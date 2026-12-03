@@ -71,7 +71,7 @@ async function student(withPass: boolean) {
   return u.id;
 }
 const hardQuestion = 'I do not understand this at all. '.repeat(30); // long enough to be answered by gpt-4o
-const used = async (id: string) => (await getCreditStatus(id)).dailyUsed;
+const used = async (id: string) => (await getCreditStatus(id)).monthlyUsed;
 
 it('a normal turn costs 1 credit, a gpt-4o turn 4, and a student without the pass is not metered', async () => {
   const paid = await student(true);
@@ -108,15 +108,16 @@ it('a failure after the escalation spend gives every credit taken back', async (
 it('out of credits: the mentor stops with CREDITS_EXHAUSTED; short only for the escalation: the small model answers', async () => {
   const paid = await student(true);
   const session = await sessionOf(paid);
-  await prisma.aiCreditLedger.create({ data: { userId: paid, kind: 'SPEND', credits: 14, fromDaily: 14, fromTopup: 0, dayKey: (await getCreditStatus(paid)).dayKey } }); // 2 credits left today
+  const period = await prisma.accessGrant.findFirstOrThrow({ where: { userId: paid } });
+  await prisma.aiCreditLedger.create({ data: { userId: paid, kind: 'SPEND', credits: 78, fromAllowance: 78, fromTopup: 0, periodKey: period.id } }); // 2 of 80 left this period
   const answered = await sendStudentMessage(paid, session, hardQuestion); // 1 for the message, 3 more for gpt-4o are not there
   expect(answered.escalated).toBe(false);
   expect(main).not.toHaveBeenCalled();
-  expect(await used(paid)).toBe(15);
+  expect(await used(paid)).toBe(79);
 
   await sendStudentMessage(paid, session, 'One more?'); // the last credit
   const err = await sendStudentMessage(paid, session, 'And another?').catch((e) => e);
   expect(err).toBeInstanceOf(CourseMentorError);
   expect(err).toMatchObject({ status: 429, code: 'CREDITS_EXHAUSTED' });
-  expect(await used(paid)).toBe(16);
+  expect(await used(paid)).toBe(80);
 });

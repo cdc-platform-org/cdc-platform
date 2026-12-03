@@ -1,8 +1,8 @@
 // What an action costs in AI credits, as shown on buttons. Mirror of TOOL_CREDIT_COSTS in
 // Backend/src/services/aiCredits/creditCosts.ts - the server charges the real amount, this only drives labels.
-// 1 credit ~ 1 tetri of provider cost; the 29 GEL pass gives 16 credits a day.
+// 1 credit ~ 1 tetri of provider cost; every paid 29 GEL / 30-day pass period gives 80 credits (no rollover).
 
-export const DAILY_CREDITS = 16;
+export const MONTHLY_CREDITS = 80;
 
 export const TOPUP_PACKS = [
   { id: 'credits-5', priceGel: 5, credits: 75 },
@@ -21,8 +21,7 @@ export const CREDIT_COSTS = {
 
 export type CreditAction = keyof typeof CREDIT_COSTS;
 
-/** Splits a countdown in seconds into whole hours and minutes (never shows 0 h 0 min while time is left). */
-export function splitCountdown(seconds: number): { hours: number; minutes: number } {
-  const total = Math.max(0, Math.ceil(seconds / 60));
-  return { hours: Math.floor(total / 60), minutes: total % 60 };
+/** "14 December" in the reader's language: the day the current pass period ends. */
+export function formatCreditDate(iso: string, locale: string | undefined): string {
+  return new Date(iso).toLocaleDateString(locale || 'ka', { day: 'numeric', month: 'long' });
 }

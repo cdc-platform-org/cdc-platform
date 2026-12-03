@@ -4,14 +4,18 @@ import apiClient from './apiClient';
 export interface CreditStatus {
   /** True for holders of a paid AI tools pass: only they spend credits. */
   metered: boolean;
-  dailyLimit: number;
-  dailyUsed: number;
-  dailyLeft: number;
+  /** 80 for each active paid 30-day period (no rollover between periods). */
+  monthlyLimit: number;
+  monthlyUsed: number;
+  monthlyLeft: number;
+  /** Bought top-ups: one-time, never expire, spent after the period's allowance. */
   topupBalance: number;
   totalAvailable: number;
-  /** Seconds until the daily allowance renews (00:00 Asia/Tbilisi). */
-  resetsInSeconds: number;
-  resetsAt: string;
+  /** When the current period ends (its unused credits are then gone); null without a paid period. */
+  periodEndsAt: string | null;
+  periodEndsInSeconds: number | null;
+  /** True when a next 30-day period is already paid (a fresh 80 then). */
+  renewsAtPeriodEnd: boolean;
 }
 
 export interface TopupPack { id: string; priceTetri: number; credits: number }

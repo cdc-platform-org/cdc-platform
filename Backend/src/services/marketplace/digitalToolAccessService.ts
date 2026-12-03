@@ -155,7 +155,7 @@ declare global {
  * put it on the endpoints that call a paid AI provider, never on reads.
  * `credits` names the action (services/aiCredits/creditCosts.ts) whose credits a holder of the PAID
  * 29 GEL pass spends per request; trials, admins, course-included access and admin grants are not metered.
- * When the day's allowance and the wallet are short the request ends with 429 CREDITS_EXHAUSTED.
+ * When the period's allowance (80 per paid 30-day period) and the wallet are short the request ends with 429 CREDITS_EXHAUSTED.
  */
 export function requireDigitalToolAccess(toolKey: string, options: { meter?: number; credits?: CreditActionKey } = {}) {
   if (!isDigitalToolKey(toolKey)) throw new Error(`Unknown Digital Tool key: ${toolKey}`);
@@ -182,7 +182,7 @@ export function requireDigitalToolAccess(toolKey: string, options: { meter?: num
           spent = await spendCredits(req.user!.id, options.credits, toolKey);
         } catch (err) {
           if (err instanceof CreditLimitError) {
-            return res.status(429).json({ code: err.code, message: err.message, needed: err.needed, available: err.available, resetsInSeconds: err.resetsInSeconds, resetsAt: err.resetsAt.toISOString() });
+            return res.status(429).json({ code: err.code, message: err.message, needed: err.needed, available: err.available, periodEndsAt: err.periodEndsAt?.toISOString() ?? null });
           }
           throw err;
         }

@@ -1,5 +1,6 @@
-// AI-tool credits: the Tbilisi day, spending order (daily allowance first, then the wallet), all-or-nothing
-// spends under concurrency, refunds, who is metered, top-up fulfilment, and the access middleware.
+// AI-tool credits: 80 credits per paid 30-day pass period (no rollover), spending order (period allowance
+// first, soonest-ending period first, then the wallet), all-or-nothing spends under concurrency, refunds,
+// who is metered, top-up fulfilment, and the access middleware.
 import 'express-async-errors';
 import express from 'express';
 import { Server } from 'http';
@@ -7,40 +8,34 @@ import { AddressInfo } from 'net';
 import { prisma } from '../../../lib/prisma';
 import { createUser } from '../../../test/factories';
 import { AI_TOOL_PAYMENT_NOTE } from '../../../config/aiToolSubscriptions';
-import { creditDayKey, creditResetAt, secondsUntilCreditReset } from '../creditClock';
-import { DAILY_CREDITS, TOOL_CREDIT_COSTS, TOPUP_PACKS, creditCostOf } from '../creditCosts';
+import { MONTHLY_CREDITS, TOOL_CREDIT_COSTS, TOPUP_PACKS, creditCostOf } from '../creditCosts';
 import { CreditLimitError, getCreditStatus, hasPaidToolPass, refundCredits, spendCredits, spendCreditsIfMetered } from '../creditService';
 import { completeAiCreditTopup } from '../topupService';
 import { requireDigitalToolAccess } from '../../marketplace/digitalToolAccessService';
 
-async function grantPaidPass(userId: string, toolKey = 'educator-hub', days = 30) {
-  const now = new Date();
-  await prisma.accessGrant.create({ data: { userId, resourceType: 'DIGITAL_TOOL', resourceId: toolKey, startsAt: new Date(now.getTime() - 1000), expiresAt: new Date(now.getTime() + days * 86_400_000), note: `${AI_TOOL_PAYMENT_NOTE}test-${userId}`, createdById: userId } });
+const DAY = 86_400_000;
+
+/** A paid 30-day period starting at `startsAt` (default: just now). Returns the grant id (the period key). */
+async function grantPaidPass(userId: string, toolKey = 'educator-hub', startsAt = new Date(Date.now() - 1000), days = 30) {
+  const grant = await prisma.accessGrant.create({ data: { userId, resourceType: 'DIGITAL_TOOL', resourceId: toolKey, startsAt, expiresAt: new Date(startsAt.getTime() + days * DAY), note: `${AI_TOOL_PAYMENT_NOTE}test-${userId}-${startsAt.getTime()}-${toolKey}`, createdById: userId } });
+  return grant.id;
+}
+
+/** Uses up `credits` of the user's current allowance without going through 80 tiny spends. */
+async function burn(userId: string, periodKey: string, credits: number) {
+  await prisma.aiCreditLedger.create({ data: { userId, kind: 'SPEND', credits, fromAllowance: credits, periodKey } });
 }
 
 afterAll(async () => { await prisma.$disconnect(); });
 
-describe('credit day (Asia/Tbilisi)', () => {
-  it('rolls over at 00:00 Tbilisi (UTC+4), not at UTC midnight', () => {
-    const lateEvening = new Date('2026-11-30T19:59:00Z'); // 23:59 in Tbilisi
-    expect(creditDayKey(lateEvening)).toBe('2026-11-30');
-    expect(secondsUntilCreditReset(lateEvening)).toBe(60);
-    const justAfter = new Date('2026-11-30T20:00:00Z'); // 00:00 next day
-    expect(creditDayKey(justAfter)).toBe('2026-12-01');
-    expect(secondsUntilCreditReset(justAfter)).toBe(86_400);
-    expect(creditDayKey(new Date('2026-11-30T00:30:00Z'))).toBe('2026-11-30'); // already 04:30 in Tbilisi
-    expect(creditResetAt(lateEvening).toISOString()).toBe('2026-11-30T20:00:00.000Z');
-  });
-});
-
 describe('price list', () => {
   it('has the approved numbers', () => {
-    expect(DAILY_CREDITS).toBe(16);
+    expect(MONTHLY_CREDITS).toBe(80);
     expect(TOPUP_PACKS.map((p) => [p.priceTetri, p.credits])).toEqual([[500, 75], [1000, 150], [1500, 225]]);
     expect(creditCostOf('mentor.message') + creditCostOf('mentor.escalation')).toBe(4); // a gpt-4o mentor message
     expect(creditCostOf('educator.essay-grade')).toBe(6);
-    expect(creditCostOf('cnc-dxf.vector')).toBe(1);
-    expect(creditCostOf('cnc-dxf.ai-portrait')).toBe(5);
+    expect(creditCostOf('cnc-dxf.vector')).toBe(1); // "generate"
+    expect(creditCostOf('cnc-dxf.ai-portrait')).toBe(5); // "generate-ai"
     expect(creditCostOf('mentor.opening')).toBe(0);
     for (const credits of Object.values(TOOL_CREDIT_COSTS)) expect(Number.isInteger(credits) && credits >= 0).toBe(true);
   });
@@ -51,51 +46,81 @@ describe('price list', () => {
 });
 
 describe('spending', () => {
-  it("uses the day's allowance first, then the wallet, and refuses a spend it cannot pay in full", async () => {
+  it("uses the period's allowance first, then the wallet, and refuses a spend it cannot pay in full", async () => {
     const user = await createUser();
+    const period = await grantPaidPass(user.id);
     await prisma.aiCreditWallet.create({ data: { userId: user.id, topupBalance: 10 } });
-    const now = new Date('2026-11-30T10:00:00Z');
+    await burn(user.id, period, 68); // 12 left
 
-    const a = await spendCredits(user.id, 'educator.essay-grade', 'educator-hub', now); // 6
-    const b = await spendCredits(user.id, 'educator.essay-grade', 'educator-hub', now); // 12
-    expect([a!.fromDaily, a!.fromTopup, b!.fromDaily, b!.fromTopup]).toEqual([6, 0, 6, 0]);
-    const c = await spendCredits(user.id, 'educator.essay-grade', 'educator-hub', now); // 4 left in the day, 2 from the wallet
-    expect([c!.fromDaily, c!.fromTopup]).toEqual([4, 2]);
-    expect(await getCreditStatus(user.id, now)).toMatchObject({ dailyUsed: 16, dailyLeft: 0, topupBalance: 8, totalAvailable: 8 });
+    const a = await spendCredits(user.id, 'educator.essay-grade', 'educator-hub'); // 6
+    expect([a!.fromAllowance, a!.fromTopup]).toEqual([6, 0]);
+    const c = await spendCredits(user.id, 'educator.essay-grade', 'educator-hub');
+    expect([c!.fromAllowance, c!.fromTopup]).toEqual([6, 0]);
+    const d = await spendCredits(user.id, 'cnc-dxf.ai-portrait', 'cnc-dxf'); // allowance gone: all 5 from the wallet
+    expect([d!.fromAllowance, d!.fromTopup]).toEqual([0, 5]);
+    expect(await getCreditStatus(user.id)).toMatchObject({ monthlyLimit: 80, monthlyUsed: 80, monthlyLeft: 0, topupBalance: 5, totalAvailable: 5 });
 
-    // 8 left in the wallet: a 6-credit spend works, then 2 are not enough for another 6 and nothing is taken.
-    await spendCredits(user.id, 'educator.essay-grade', 'educator-hub', now);
-    await expect(spendCredits(user.id, 'educator.essay-grade', 'educator-hub', now)).rejects.toBeInstanceOf(CreditLimitError);
-    expect((await getCreditStatus(user.id, now)).topupBalance).toBe(2);
+    // 5 left in the wallet: a 6-credit spend is refused and nothing is taken.
+    await expect(spendCredits(user.id, 'educator.essay-grade', 'educator-hub')).rejects.toBeInstanceOf(CreditLimitError);
+    expect((await getCreditStatus(user.id)).topupBalance).toBe(5);
   });
 
-  it('renews the allowance the next Tbilisi day but keeps the wallet', async () => {
+  it('splits one spend over the period and the wallet', async () => {
     const user = await createUser();
+    const period = await grantPaidPass(user.id);
+    await prisma.aiCreditWallet.create({ data: { userId: user.id, topupBalance: 10 } });
+    await burn(user.id, period, 78); // 2 left
+    await expect(spendCredits(user.id, 'cnc-dxf.ai-portrait', 'cnc-dxf')).resolves.toMatchObject({ fromAllowance: 2, fromTopup: 3 });
+  });
+
+  it('does not roll over: a renewal starts at 80 and the old period\'s leftovers are gone; the wallet stays', async () => {
+    const user = await createUser();
+    const start = new Date(Date.now() - 29 * DAY);
+    const first = await grantPaidPass(user.id, 'educator-hub', start);
+    await grantPaidPass(user.id, 'educator-hub', new Date(start.getTime() + 30 * DAY)); // renewal, queued after the first
     await prisma.aiCreditWallet.create({ data: { userId: user.id, topupBalance: 5 } });
-    const today = new Date('2026-11-30T10:00:00Z');
-    for (let i = 0; i < 16; i += 1) await spendCredits(user.id, 'cnc-dxf.vector', 'cnc-dxf', today);
-    await expect(spendCredits(user.id, 'cnc-dxf.ai-portrait', 'cnc-dxf', today)).resolves.toMatchObject({ fromDaily: 0, fromTopup: 5 }); // the wallet pays
-    await expect(spendCredits(user.id, 'cnc-dxf.vector', 'cnc-dxf', today)).rejects.toBeInstanceOf(CreditLimitError);
-    const tomorrow = new Date('2026-11-30T20:00:01Z');
-    expect(await getCreditStatus(user.id, tomorrow)).toMatchObject({ dailyUsed: 0, dailyLeft: 16, topupBalance: 0 });
-    await expect(spendCredits(user.id, 'cnc-dxf.ai-portrait', 'cnc-dxf', tomorrow)).resolves.toMatchObject({ fromDaily: 5, fromTopup: 0 });
+    await burn(user.id, first, 30); // 50 unused in the first period
+
+    const now = new Date();
+    expect(await getCreditStatus(user.id, now)).toMatchObject({ monthlyLimit: 80, monthlyLeft: 50, renewsAtPeriodEnd: true });
+    const afterRenewal = new Date(start.getTime() + 30 * DAY + 1000);
+    expect(await getCreditStatus(user.id, afterRenewal)).toMatchObject({ monthlyLimit: 80, monthlyUsed: 0, monthlyLeft: 80, topupBalance: 5, renewsAtPeriodEnd: false });
+    // After the last paid period: no allowance at all, only the wallet.
+    const afterAll = new Date(start.getTime() + 60 * DAY + 1000);
+    expect(await getCreditStatus(user.id, afterAll)).toMatchObject({ metered: false, monthlyLimit: 0, monthlyLeft: 0, topupBalance: 5, periodEndsAt: null });
   });
 
-  it('tells the caller how long until the renewal when the limit is hit', async () => {
+  it('two tool passes bring 80 each; the period ending soonest is spent first, and one spend can span both', async () => {
     const user = await createUser();
-    const now = new Date('2026-11-30T19:00:00Z'); // 23:00 Tbilisi
-    for (let i = 0; i < 16; i += 1) await spendCredits(user.id, 'cnc-dxf.vector', null, now);
-    const err = await spendCredits(user.id, 'cnc-dxf.vector', null, now).catch((e) => e);
+    const soon = await grantPaidPass(user.id, 'educator-hub', new Date(Date.now() - 20 * DAY));
+    const later = await grantPaidPass(user.id, 'english-tutor');
+    await burn(user.id, soon, 77); // 3 left in the soon-ending period
+    expect(await getCreditStatus(user.id)).toMatchObject({ monthlyLimit: 160, monthlyLeft: 83 });
+    const spend = (await spendCredits(user.id, 'cnc-dxf.ai-portrait', 'cnc-dxf'))!; // 3 from `soon`, 2 from `later`
+    expect([spend.fromAllowance, spend.fromTopup]).toEqual([5, 0]);
+    const rows = await prisma.aiCreditLedger.findMany({ where: { userId: user.id, kind: { in: ['SPEND', 'SPEND_PART'] }, action: 'cnc-dxf.ai-portrait' } });
+    expect(rows.map((r) => [r.periodKey, r.fromAllowance]).sort()).toEqual([[later, 2], [soon, 3]].sort());
+    expect(await refundCredits(spend.ledgerId)).toBe(true);
+    expect(await getCreditStatus(user.id)).toMatchObject({ monthlyLeft: 83 });
+  });
+
+  it('tells the caller when the period ends when the limit is hit', async () => {
+    const user = await createUser();
+    const period = await grantPaidPass(user.id);
+    await burn(user.id, period, 80);
+    const err = await spendCredits(user.id, 'cnc-dxf.vector', null).catch((e) => e);
     expect(err).toBeInstanceOf(CreditLimitError);
-    expect(err).toMatchObject({ code: 'CREDITS_EXHAUSTED', needed: 1, available: 0, resetsInSeconds: 3600 });
+    expect(err).toMatchObject({ code: 'CREDITS_EXHAUSTED', needed: 1, available: 0 });
+    expect(err.periodEndsAt.getTime()).toBeGreaterThan(Date.now() + 29 * DAY);
   });
 
   it('never lets parallel requests spend more than the allowance', async () => {
     const user = await createUser();
-    const now = new Date('2026-11-30T10:00:00Z');
-    const results = await Promise.allSettled(Array.from({ length: 10 }, () => spendCredits(user.id, 'mentor.escalation', 'course-mentor', now))); // 3 credits each
+    const period = await grantPaidPass(user.id);
+    await burn(user.id, period, 64); // 16 left
+    const results = await Promise.allSettled(Array.from({ length: 10 }, () => spendCredits(user.id, 'mentor.escalation', 'course-mentor'))); // 3 credits each
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(5); // 5 x 3 = 15 of 16
-    expect((await getCreditStatus(user.id, now)).dailyUsed).toBe(15);
+    expect((await getCreditStatus(user.id)).monthlyUsed).toBe(79);
   });
 
   it('a free action costs nothing and writes nothing', async () => {
@@ -108,13 +133,14 @@ describe('spending', () => {
 describe('refunds', () => {
   it('give the credits back to where they came from, once', async () => {
     const user = await createUser();
+    const period = await grantPaidPass(user.id);
     await prisma.aiCreditWallet.create({ data: { userId: user.id, topupBalance: 10 } });
-    const now = new Date();
-    for (let i = 0; i < 2; i += 1) await spendCredits(user.id, 'educator.essay-grade', 'educator-hub', now); // 12 daily
-    const mixed = (await spendCredits(user.id, 'educator.essay-grade', 'educator-hub', now))!; // 4 daily + 2 wallet
+    await burn(user.id, period, 76); // 4 left
+    const mixed = (await spendCredits(user.id, 'educator.essay-grade', 'educator-hub'))!; // 4 allowance + 2 wallet
+    expect([mixed.fromAllowance, mixed.fromTopup]).toEqual([4, 2]);
     expect(await refundCredits(mixed.ledgerId)).toBe(true);
     expect(await refundCredits(mixed.ledgerId)).toBe(false); // idempotent
-    expect(await getCreditStatus(user.id, now)).toMatchObject({ dailyUsed: 12, topupBalance: 10 });
+    expect(await getCreditStatus(user.id)).toMatchObject({ monthlyUsed: 76, topupBalance: 10 });
   });
 });
 
@@ -157,19 +183,22 @@ describe('access middleware', () => {
   });
   afterAll(async () => { await new Promise<void>((resolve) => server.close(() => resolve())); });
 
-  it('charges a pass holder, refunds a failed request and answers 429 with the renewal time when short', async () => {
+  it('charges a pass holder, refunds a failed request and answers 429 with the period end when short', async () => {
     const user = await createUser();
     await grantPaidPass(user.id);
     currentUserId = user.id;
     expect((await fetch(`${base}/grade`, { method: 'POST' })).status).toBe(200);
-    expect((await getCreditStatus(user.id)).dailyUsed).toBe(6);
+    expect((await getCreditStatus(user.id)).monthlyUsed).toBe(6);
     expect((await fetch(`${base}/grade?fail=1`, { method: 'POST' })).status).toBe(500);
     await new Promise((resolve) => setTimeout(resolve, 200)); // the refund runs after the response is sent
-    expect((await getCreditStatus(user.id)).dailyUsed).toBe(6);
+    expect((await getCreditStatus(user.id)).monthlyUsed).toBe(6);
 
-    await fetch(`${base}/grade`, { method: 'POST' }); // 12
+    const period = await prisma.accessGrant.findFirstOrThrow({ where: { userId: user.id } });
+    await burn(user.id, period.id, 70); // 76 used, 4 left
     const blocked = await fetch(`${base}/grade`, { method: 'POST' }); // 4 left + empty wallet
     expect(blocked.status).toBe(429);
-    expect(await blocked.json()).toMatchObject({ code: 'CREDITS_EXHAUSTED', needed: 6, available: 4 });
+    const body = await blocked.json() as { periodEndsAt: string };
+    expect(body).toMatchObject({ code: 'CREDITS_EXHAUSTED', needed: 6, available: 4 });
+    expect(new Date(body.periodEndsAt).getTime()).toBe(period.expiresAt!.getTime());
   });
 });

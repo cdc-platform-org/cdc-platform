@@ -1,15 +1,16 @@
 {
   "title": "Süni intellekt kreditləri",
-  "dailyLabel": "Bugünkü limit",
-  "dailyUsed": "{{used}} / {{limit}} istifadə olunub",
+  "periodLabel": "Bu dövrün limiti",
+  "used": "{{used}} / {{limit}} istifadə olunub",
   "walletLabel": "Artırılmış balans",
-  "resetsIn": "{{hours}} saat {{minutes}} dəqiqəyə yenilənir",
-  "exhausted": "Gündəlik limit bitdi. {{hours}} saat {{minutes}} dəqiqəyə yenilənir.",
-  "topupTitle": "Bu gün daha çox lazımdır? Artırın",
+  "periodEnds": "Dövr {{date}} tarixində bitir · istifadə olunmamış kreditlər keçmir",
+  "renews": "{{date}} tarixində {{limit}} yeni kreditlə yenilənir",
+  "exhausted": "Bu dövrün süni intellekt kreditləri bitdi. Davam etmək üçün balansı artırın və ya yeni 30 günlük paket {{limit}} yeni kredit verir.",
+  "topupTitle": "Daha çox lazımdır? Birdəfəlik artırma (müddəti bitmir)",
   "topupPack": "{{price}} ₾ → +{{credits}}",
   "topupError": "Ödənişi başlatmaq mümkün olmadı. Yenidən cəhd edin.",
   "mentorNote": "Kreditlər yalnız süni intellekt mentorla söhbət zamanı xərclənir: adi cavab üçün 1, mentor daha güclü modeldən istifadə edəndə 4. Dərslər və testlər açıq qalır və pulsuzdur.",
-  "mentorStopped": "Mentor kreditləriniz yenilənənə qədər istirahət edir. Dərslər və testlər hələ də açıqdır.",
+  "mentorStopped": "Balansı artırana və ya yeni 30 günlük paket başlayana qədər mentor istirahət edir. Dərslər və testlər açıqdır.",
   "costOne": "({{count}} kredit)",
   "costMany": "({{count}} kredit)"
 }

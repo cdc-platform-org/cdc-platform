@@ -1,30 +1,31 @@
-// Live AI-credit meter (Claude-style progress bar): today's allowance used, the top-up balance, the countdown
-// to the renewal at 00:00 Tbilisi time and the 5 / 10 / 15 GEL top-ups. Shown only for holders of the paid pass.
+// Live AI-credit meter (Claude-style progress bar): the paid 30-day period's 80-credit allowance used, the
+// top-up balance, the day the period ends (unused credits do not carry over) and the one-time top-up packs.
+// Shown only for holders of the paid pass.
 // `note` adds an explanation under the bar (the mentor panel says credits are spent only on the chat).
 import { useState } from 'react';
 import { useTranslation } from 'next-i18next';
 import { Coins, Loader2 } from 'lucide-react';
 import type { CreditStatus } from '../../services/aiCreditsService';
 import { startCreditTopup } from '../../services/aiCreditsService';
-import { TOPUP_PACKS, splitCountdown } from './aiCreditCosts';
+import { MONTHLY_CREDITS, TOPUP_PACKS, formatCreditDate } from './aiCreditCosts';
 
 interface Props {
   status: CreditStatus | null;
-  secondsLeft: number;
   note?: string;
   /** Hides the top-up buttons (used in tight spaces). */
   compact?: boolean;
 }
 
-export default function CreditMeter({ status, secondsLeft, note, compact = false }: Props) {
-  const { t } = useTranslation('aiCredits');
+export default function CreditMeter({ status, note, compact = false }: Props) {
+  const { t, i18n } = useTranslation('aiCredits');
   const [busyPack, setBusyPack] = useState<string | null>(null);
   const [error, setError] = useState(false);
   if (!status || !status.metered) return null;
 
-  const { hours, minutes } = splitCountdown(secondsLeft);
-  const usedPercent = Math.min(100, Math.round((status.dailyUsed / status.dailyLimit) * 100));
-  const outOfDaily = status.dailyLeft <= 0;
+  const limit = Math.max(1, status.monthlyLimit);
+  const usedPercent = Math.min(100, Math.round((status.monthlyUsed / limit) * 100));
+  const outOfPeriod = status.monthlyLeft <= 0;
+  const date = status.periodEndsAt ? formatCreditDate(status.periodEndsAt, i18n.language) : null;
   const outOfEverything = status.totalAvailable <= 0;
 
   const topUp = async (packId: string) => {
@@ -44,16 +45,16 @@ export default function CreditMeter({ status, secondsLeft, note, compact = false
     <div className="rounded-xl border border-cdc-border bg-cdc-surface p-3 text-sm" data-testid="credit-meter">
       <div className="flex items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 font-semibold text-cdc-ink"><Coins className="h-4 w-4 text-cdc-primary" aria-hidden />{t('title')}</span>
-        <span className="text-xs text-cdc-muted">{t('dailyUsed', { used: status.dailyUsed, limit: status.dailyLimit })}</span>
+        <span className="text-xs text-cdc-muted">{t('used', { used: status.monthlyUsed, limit: status.monthlyLimit })}</span>
       </div>
-      <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-cdc-bg" role="progressbar" aria-label={t('dailyLabel')} aria-valuemin={0} aria-valuemax={status.dailyLimit} aria-valuenow={status.dailyUsed}>
-        <div className={`h-full rounded-full transition-all ${outOfDaily ? 'bg-red-500' : usedPercent >= 75 ? 'bg-amber-500' : 'bg-cdc-primary'}`} style={{ width: `${usedPercent}%` }} />
+      <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-cdc-bg" role="progressbar" aria-label={t('periodLabel')} aria-valuemin={0} aria-valuemax={status.monthlyLimit} aria-valuenow={status.monthlyUsed}>
+        <div className={`h-full rounded-full transition-all ${outOfPeriod ? 'bg-red-500' : usedPercent >= 75 ? 'bg-amber-500' : 'bg-cdc-primary'}`} style={{ width: `${usedPercent}%` }} />
       </div>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-cdc-muted">
-        <span>{!outOfEverything && t('resetsIn', { hours, minutes })}</span>
+        <span>{date && t(status.renewsAtPeriodEnd ? 'renews' : 'periodEnds', { date, limit: MONTHLY_CREDITS })}</span>
         {status.topupBalance > 0 && <span>{t('walletLabel')}: <strong className="text-cdc-ink">{status.topupBalance}</strong></span>}
       </div>
-      {outOfEverything && <p role="alert" className="mt-2 text-xs font-semibold text-red-600">{t('exhausted', { hours, minutes })}</p>}
+      {outOfEverything && <p role="alert" className="mt-2 text-xs font-semibold text-red-600">{t('exhausted', { limit: MONTHLY_CREDITS })}</p>}
       {note && <p className="mt-2 text-xs leading-relaxed text-cdc-muted">{note}</p>}
       {!compact && (
         <div className="mt-3">

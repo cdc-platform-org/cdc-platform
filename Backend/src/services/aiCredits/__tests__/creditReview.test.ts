@@ -41,6 +41,8 @@ it('never meters the team, even with a pass', async () => {
 
 it('a top-up completing while the user spends does not deadlock and loses nothing', async () => {
   const user = await createUser();
+  await pass(user.id, 'educator-hub');
+  await prisma.aiCreditLedger.create({ data: { userId: user.id, kind: 'SPEND', credits: 64, fromAllowance: 64, periodKey: (await prisma.accessGrant.findFirstOrThrow({ where: { userId: user.id } })).id } }); // 16 of 80 left
   await prisma.aiCreditWallet.create({ data: { userId: user.id, topupBalance: 40 } });
   const { row } = await topup(user.id, 150);
   const now = new Date();
@@ -52,8 +54,8 @@ it('a top-up completing while the user spends does not deadlock and loses nothin
   const results = await Promise.allSettled(jobs);
   expect(results.filter((r) => r.status === 'rejected')).toHaveLength(0);
   const status = await getCreditStatus(user.id, now);
-  // 16 spends x 3 = 48 credits: 16 from the day, 32 from the wallet (40 + 150 - 32 = 158).
-  expect(status).toMatchObject({ dailyUsed: 16, topupBalance: 158 });
+  // 16 spends x 3 = 48 credits: 16 from the period, 32 from the wallet (40 + 150 - 32 = 158).
+  expect(status).toMatchObject({ monthlyUsed: 80, topupBalance: 158 });
 });
 
 it('the BOG callback credits a completed top-up once and a rejected one never', async () => {
@@ -75,8 +77,8 @@ it('an admin refund with access revocation takes back the unspent part of the to
   const user = await createUser();
   const { payment } = await topup(user.id, 150, 1000);
   await applyBogPaymentResult(payment.id, 'completed', {});
-  await spendCredits(user.id, 'educator.essay-grade', 'educator-hub'); // 6 from the day's allowance
-  await prisma.aiCreditWallet.update({ where: { userId: user.id }, data: { topupBalance: 100 } }); // 50 of the top-up already spent
+  await spendCredits(user.id, 'educator.essay-grade', 'educator-hub'); // no pass: 6 from the wallet
+  await prisma.aiCreditWallet.update({ where: { userId: user.id }, data: { topupBalance: 100 } }); // 50 of the top-up already spent (6 above + 44 more)
 
   const result = await refundBogPayment({ bogPaymentId: payment.id, revokeAccess: true, recordOnly: false, adminId: admin.id });
   expect(result.access.note).toContain('100 of 150');

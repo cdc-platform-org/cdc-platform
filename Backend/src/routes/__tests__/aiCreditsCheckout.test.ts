@@ -46,8 +46,8 @@ async function withPass(): Promise<User> {
 }
 
 test('the price list is public and the status needs a login', async () => {
-  const costs = await (await call('/api/ai-credits/costs')).json() as { data: { dailyCredits: number; costs: Record<string, number>; packs: { id: string; priceTetri: number; credits: number }[] } };
-  expect(costs.data.dailyCredits).toBe(16);
+  const costs = await (await call('/api/ai-credits/costs')).json() as { data: { monthlyCredits: number; costs: Record<string, number>; packs: { id: string; priceTetri: number; credits: number }[] } };
+  expect(costs.data.monthlyCredits).toBe(80);
   expect(costs.data.costs['educator.essay-grade']).toBe(6);
   expect(costs.data.packs.map(p => [p.priceTetri, p.credits])).toEqual([[500, 75], [1000, 150], [1500, 225]]);
   expect((await call('/api/ai-credits/status')).status).toBe(401);
@@ -55,12 +55,12 @@ test('the price list is public and the status needs a login', async () => {
 
 test('status says whether the caller is metered and how much is left today', async () => {
   const plain = await createUser();
-  expect((await (await call('/api/ai-credits/status', plain)).json() as any).data).toMatchObject({ metered: false, dailyLimit: 16, dailyLeft: 16, topupBalance: 0 });
+  expect((await (await call('/api/ai-credits/status', plain)).json() as any).data).toMatchObject({ metered: false, monthlyLimit: 0, monthlyLeft: 0, topupBalance: 0, periodEndsAt: null });
   const holder = await withPass();
   const status = (await (await call('/api/ai-credits/status', holder)).json() as any).data;
-  expect(status).toMatchObject({ metered: true, dailyLeft: 16 });
-  expect(status.resetsInSeconds).toBeGreaterThan(0);
-  expect(status.resetsInSeconds).toBeLessThanOrEqual(86_400);
+  expect(status).toMatchObject({ metered: true, monthlyLimit: 80, monthlyLeft: 80, renewsAtPeriodEnd: false });
+  expect(status.periodEndsInSeconds).toBeGreaterThan(29 * 86_400);
+  expect(status.periodEndsInSeconds).toBeLessThanOrEqual(30 * 86_400);
 });
 
 test('a top-up needs the paid pass, takes its price from the server and credits the wallet once', async () => {

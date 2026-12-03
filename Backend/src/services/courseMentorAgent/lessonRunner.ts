@@ -161,14 +161,14 @@ export async function sendStudentMessage(studentId: string, sessionId: string, t
   if (!message) throw new CourseMentorError(400, 'Write a message.', 'EMPTY');
   await consumeUsage(studentId, 'messages');
   // Holders of the paid AI tools pass spend credits on the conversation (lessons and quizzes stay open).
-  // Out of credits: the mentor stops answering until the daily allowance renews or a top-up is bought.
+  // Out of credits: the mentor stops answering until the next paid 30-day period (a fresh 80) or a top-up.
   const credits: Array<string> = [];
   const spendOrStop = async (action: 'mentor.message' | 'mentor.escalation') => {
     try {
       const spent = await spendCreditsIfMetered(studentId, action, 'course-mentor');
       if (spent) credits.push(spent.ledgerId);
     } catch (err) {
-      if (err instanceof CreditLimitError) throw new CourseMentorError(429, 'The daily AI credit limit is used up.', 'CREDITS_EXHAUSTED');
+      if (err instanceof CreditLimitError) throw new CourseMentorError(429, "This period's AI credits are used up.", 'CREDITS_EXHAUSTED');
       throw err;
     }
   };

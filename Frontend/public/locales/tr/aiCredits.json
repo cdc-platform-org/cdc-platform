@@ -1,15 +1,16 @@
 {
   "title": "Yapay zekâ kredileri",
-  "dailyLabel": "Bugünkü hak",
-  "dailyUsed": "{{used}} / {{limit}} kullanıldı",
+  "periodLabel": "Bu dönemin hakkı",
+  "used": "{{used}} / {{limit}} kullanıldı",
   "walletLabel": "Yüklenen bakiye",
-  "resetsIn": "{{hours}} sa {{minutes}} dk içinde yenilenir",
-  "exhausted": "Günlük limit doldu. {{hours}} sa {{minutes}} dk içinde yenilenir.",
-  "topupTitle": "Bugün daha fazlası mı lazım? Yükle",
+  "periodEnds": "Dönem {{date}} tarihinde biter · kullanılmayan krediler devretmez",
+  "renews": "{{date}} tarihinde {{limit}} yeni krediyle yenilenir",
+  "exhausted": "Bu dönemin yapay zekâ kredileri bitti. Devam etmek için bakiye yükleyin ya da yeni bir 30 günlük paket {{limit}} yeni kredi getirir.",
+  "topupTitle": "Daha fazla mı lazım? Tek seferlik yükleme (süresi dolmaz)",
   "topupPack": "{{price}} ₾ → +{{credits}}",
   "topupError": "Ödeme başlatılamadı. Lütfen tekrar deneyin.",
   "mentorNote": "Krediler yalnızca yapay zekâ mentorla sohbet ederken harcanır: normal bir yanıt için 1, mentor daha güçlü modeli kullandığında 4. Dersler ve sınavlar açık kalır ve ücretsizdir.",
-  "mentorStopped": "Mentor, kredileriniz yenilenene kadar dinleniyor. Dersler ve sınavlar hâlâ açık.",
+  "mentorStopped": "Bakiye yükleyene ya da yeni bir 30 günlük paket başlatana kadar mentor dinleniyor. Dersler ve sınavlar açık.",
   "costOne": "({{count}} kredi)",
   "costMany": "({{count}} kredi)"
 }

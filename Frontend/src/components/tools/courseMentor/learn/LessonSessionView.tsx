@@ -13,7 +13,7 @@ import {
 import TaskCard from './TaskCard';
 import CreditMeter from '../../../aiCredits/CreditMeter';
 import { useAiCredits } from '../../../aiCredits/useAiCredits';
-import { splitCountdown } from '../../../aiCredits/aiCreditCosts';
+import { MONTHLY_CREDITS } from '../../../aiCredits/aiCreditCosts';
 import { isCreditsExhausted } from '../../../../services/aiCreditsService';
 import { inputClass } from '../CourseForm';
 
@@ -48,8 +48,7 @@ export default function LessonSessionView({ initial }: { initial: LessonSession 
       void credits.refresh();
     } catch (err) {
       if (isCreditsExhausted(err)) {
-        const left = (err as { response?: { data?: { resetsInSeconds?: number } } }).response?.data?.resetsInSeconds ?? credits.secondsLeft;
-        setError(`${tc('exhausted', splitCountdown(left))} ${tc('mentorStopped')}`);
+        setError(`${tc('exhausted', { limit: MONTHLY_CREDITS })} ${tc('mentorStopped')}`);
         void credits.refresh();
       } else {
         setError(apiErrorMessage(err, t('errors.generic')));
@@ -110,7 +109,7 @@ export default function LessonSessionView({ initial }: { initial: LessonSession 
         </div>
         {!done && credits.status?.metered && (
           <div className="border-t border-cdc-border p-3 pb-0">
-            <CreditMeter status={credits.status} secondsLeft={credits.secondsLeft} note={tc('mentorNote')} compact />
+            <CreditMeter status={credits.status} note={tc('mentorNote')} compact />
           </div>
         )}
         {!done && (

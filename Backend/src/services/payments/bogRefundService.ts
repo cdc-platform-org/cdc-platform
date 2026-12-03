@@ -228,7 +228,7 @@ async function revokeAccess(tx: Tx, payment: BogPayment): Promise<AccessRevocati
       const takeBack = Math.min(wallet?.topupBalance ?? 0, topup.credits);
       if (takeBack > 0) await tx.aiCreditWallet.update({ where: { userId: topup.userId }, data: { topupBalance: { decrement: takeBack } } });
       try {
-        await tx.aiCreditLedger.create({ data: { userId: topup.userId, kind: 'TOPUP_REVOKED', credits: takeBack, dayKey: new Date().toISOString().slice(0, 10), refId: topup.id } });
+        await tx.aiCreditLedger.create({ data: { userId: topup.userId, kind: 'TOPUP_REVOKED', credits: takeBack, periodKey: 'topup', refId: topup.id } });
       } catch {
         return { revoked: false, note: 'This top-up was already taken back.' };
       }
