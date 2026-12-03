@@ -22,7 +22,7 @@ import { errorHandler } from '../../middleware/errorHandler';
 import { signUnsubscribeToken, verifyUnsubscribeToken } from '../../services/updateNotifications/unsubscribeToken';
 import { sendUpdateEmail } from '../../services/updateNotifications/sender';
 
-jest.mock('../../services/updateNotifications/sender', () => ({ sendUpdateEmail: jest.fn().mockResolvedValue(undefined) }));
+jest.mock('../../services/updateNotifications/sender', () => ({ sendUpdateEmail: jest.fn().mockResolvedValue(undefined), canSendUpdateEmails: jest.fn(() => true) }));
 
 type User = Awaited<ReturnType<typeof createUser>>;
 let server: Server;
@@ -187,6 +187,22 @@ describe('signed unsubscribe link and RFC 8058 one-click', () => {
     const row = await dbUser(user.id);
     expect(row.emailUpdatesOptIn).toBe(true);
     expect(row.emailUpdatesUnsubscribedAt).toBeNull();
+  });
+
+  test('the link only undoes a fresh unsubscribe: later, or without one, it never turns updates back on', async () => {
+    const user = await subscribed();
+    const token = signUnsubscribeToken(user.id);
+    const resubscribe = () => call(`/api/notifications/resubscribe?token=${encodeURIComponent(token)}`, { method: 'POST' });
+    // Off without an unsubscribe through the link: an old mail cannot be used to re-confirm consent.
+    await prisma.user.update({ where: { id: user.id }, data: { emailUpdatesOptIn: false, emailUpdatesUnsubscribedAt: null } });
+    expect((await resubscribe()).status).toBe(403);
+    expect((await dbUser(user.id)).emailUpdatesOptIn).toBe(false);
+    // Unsubscribed an hour ago: someone holding a forwarded mail cannot opt the user back in.
+    await prisma.user.update({ where: { id: user.id }, data: { emailUpdatesUnsubscribedAt: new Date(Date.now() - 60 * 60 * 1000) } });
+    const late = await resubscribe();
+    expect(late.status).toBe(403);
+    expect(((await late.json()) as { code: string }).code).toBe('RESUBSCRIBE_EXPIRED');
+    expect((await dbUser(user.id)).emailUpdatesOptIn).toBe(false);
   });
 
   test('a missing or garbled token is 400; a forged, foreign, expired or wrong-purpose token is 403 and changes nothing', async () => {
