@@ -109,13 +109,13 @@ describe('unlock', () => {
     const gum = await ensurePlatformPage({ productId: P, platform: 'GUMROAD' });
     await updatePlatformPage(gum.id, { requireOrderUnlock: true });
     db.pages.find((p) => p.id === gum.id)!.requireImportedOrder = true; // ignored off Etsy
-    await expect(unlockPage({ slug: gum.slug as string, orderNumber: 'gr-AB12#9', email: 'a@b.co' })).resolves.toHaveProperty('token');
+    await expect(unlockPage({ slug: (gum as Row).slug as string, orderNumber: 'gr-AB12#9', email: 'a@b.co' })).resolves.toHaveProperty('token');
     expect(db.claims[0].orderNumber).toBe('GR-AB12#9');
 
     const etsy = await ensurePlatformPage({ productId: P, platform: 'ETSY' });
-    await expect(unlockPage({ slug: etsy.slug as string, orderNumber: 'gr-AB12#9', email: 'a@b.co' })).rejects.toMatchObject({ code: 'INVALID_ORDER' });
+    await expect(unlockPage({ slug: (etsy as Row).slug as string, orderNumber: 'gr-AB12#9', email: 'a@b.co' })).rejects.toMatchObject({ code: 'INVALID_ORDER' });
     db.pages.find((p) => p.id === etsy.id)!.requireImportedOrder = true;
-    await expect(unlockPage({ slug: etsy.slug as string, orderNumber: '1234567890', email: 'a@b.co' })).rejects.toMatchObject({ code: 'ORDER_NOT_FOUND' });
+    await expect(unlockPage({ slug: (etsy as Row).slug as string, orderNumber: '1234567890', email: 'a@b.co' })).rejects.toMatchObject({ code: 'ORDER_NOT_FOUND' });
   });
 
   it('normalizeOrderRef', () => {

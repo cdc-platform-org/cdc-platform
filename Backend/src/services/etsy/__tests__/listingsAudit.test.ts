@@ -75,7 +75,7 @@ describe('planAccessPdfAttach', () => {
 
 describe('suggestProduct', () => {
   it('matches by English title words', () => {
-    expect(suggestProduct('Wall Art Poster, Abstract Fireworks & Gold', db.products)).toBe('p2');
+    expect(suggestProduct('Wall Art Poster, Abstract Fireworks & Gold', db.products as Array<{ id: string; titleEn: string | null; title: string }>)).toBe('p2');
     expect(suggestProduct('Set of 3 Tropical Botanical Wall Art Prints', [{ id: 'x', title: 't', titleEn: 'Kids Math Worksheets' }])).toBeNull();
   });
 });
