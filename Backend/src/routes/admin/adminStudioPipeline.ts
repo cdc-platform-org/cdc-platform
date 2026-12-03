@@ -19,6 +19,8 @@
  *   GET  /etsy/portal/:productId              portal page of a product (link, unlock toggle)
  *   POST /etsy/portal/:pageId/regenerate      new portal link (re-upload the Etsy draft afterwards)
  *   PUT  /etsy/portal/:pageId                 { requireOrderUnlock }
+ *   GET  /etsy/listings-audit                 read-only: shop listings, files, access PDF, product link, portal state
+ *   POST /etsy/listings/:listingId/access-pdf { productId?, apply?, removeFileId?, confirmActive? } dry-run unless apply
  *
  * Auth: admin session (SUPER_ADMIN / MANAGER) or the owner's CLI token —
  * middleware/studioCliAuth.ts. Logic: services/studioPipeline/.
@@ -37,6 +39,7 @@ import { getDayRow, getLatestBrief, runDailyTrends, utcDay } from '../../service
 import { disconnectEtsy, enqueueEtsyPublish, getEtsyConnection, startEtsyConnect } from '../../services/etsy';
 import { portalUrl, regenerateStudioToken } from '../../services/etsy/portal';
 import { openSecret } from '../../utils/secretBox';
+import { AttachError, attachAccessPdf, auditEtsyListings } from '../../services/etsy/listingsAudit';
 import { cancelJob, createJob, isJobActive, parseCommand, pipelinePlanSchema, PipelinePlan } from '../../services/studioPipeline';
 import { estimatePlan } from '../../services/studioPipeline/estimate';
 import { composeCommandFromTrend } from '../../services/studioPipeline/compose';
@@ -225,6 +228,32 @@ router.put('/etsy/portal/:pageId', async (req: Request, res: Response) => {
   const r = await prisma.etsyAccessPage.updateMany({ where: { id: req.params.pageId, kind: 'STUDIO' }, data: parsed.data });
   if (!r.count) return res.status(404).json({ message: 'Portal page not found.' });
   res.json({ data: { pageId: req.params.pageId, ...parsed.data } });
+});
+
+// "Etsy ლისტინგების შემოწმება": read-only, nothing on Etsy changes.
+router.get('/etsy/listings-audit', async (_req: Request, res: Response) => {
+  if (!(await prisma.etsyConnection.findFirst({ select: { id: true } }))) return res.status(409).json({ message: 'Connect the Etsy shop first.' });
+  try {
+    res.json({ data: await auditEtsyListings() });
+  } catch (err) {
+    res.status(502).json({ message: errorMessage(err, 'Could not read the Etsy listings.') });
+  }
+});
+
+// "Etsy-ზე წვდომის PDF-ის მიმაგრება": dry-run unless apply === true (the UI's second click).
+router.post('/etsy/listings/:listingId/access-pdf', async (req: Request, res: Response) => {
+  const listingId = req.params.listingId;
+  if (!/^\d{1,20}$/.test(listingId)) return res.status(400).json({ message: 'Invalid listing id.' });
+  const parsed = z
+    .object({ productId: z.string().uuid().optional(), apply: z.boolean().optional(), removeFileId: z.number().int().positive().optional(), confirmActive: z.boolean().optional() })
+    .safeParse(req.body ?? {});
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  try {
+    res.json({ data: await attachAccessPdf({ listingId, ...parsed.data }) });
+  } catch (err) {
+    if (err instanceof AttachError) return res.status(err.status).json({ message: err.message });
+    res.status(502).json({ message: errorMessage(err, 'Could not attach the access PDF.') });
+  }
 });
 
 export default router;

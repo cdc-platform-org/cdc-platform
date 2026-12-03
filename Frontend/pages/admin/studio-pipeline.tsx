@@ -14,6 +14,7 @@ import JobDetail from '../../src/components/admin/studioPipeline/JobDetail';
 import GatewayPanel from '../../src/components/admin/studioPipeline/GatewayPanel';
 import TrendsPanel from '../../src/components/admin/studioPipeline/TrendsPanel';
 import EtsyConnectCard from '../../src/components/admin/studioPipeline/EtsyConnectCard';
+import EtsyListingsAudit from '../../src/components/admin/studioPipeline/EtsyListingsAudit';
 import { isJobActive, JobStatusChip } from '../../src/components/admin/studioPipeline/StatusChip';
 import { useCanSeeMoney } from '../../src/components/admin/useCanSeeMoney';
 import { adminLocale, at, atf } from '../../src/i18n/admin';
@@ -181,6 +182,7 @@ function StudioPipelineAdmin() {
             {notice && <p className="text-sm text-emerald-700">{notice}</p>}
 
             <EtsyConnectCard />
+            <EtsyListingsAudit />
 
             <CommandCard categories={categories} onPreview={preview} onRun={run} seed={seed} />
 
