@@ -14,7 +14,7 @@ const ka: LegalSection[] = [
   {
     heading: '2. სერვისის აღწერა',
     paragraphs: [
-      'CDC პლატფორმა აერთიანებს: ონლაინ კურსებსა და ლაივ ტრენინგებს (სერტიფიკატებით), გამოცდებსა და უნარების ტესტებს, AI ხელსაწყოებს (AI ასისტენტი IAKO, ინგლისურის AI მასწავლებელი ინგლისური ენის მენტორი, AI აგენტები, მედია სტუდია), პერსონალიზებულ საბავშვო წიგნებს, ციფრულ მაღაზიას (მათ შორის რედაქტირებადი შაბლონები და დიზაინის რედაქტორი), სასაჩუქრე ბარათებს, ფრილანს ბირჟას (ესქროუ ანგარიშსწორებით), ვაკანსიების დაფას, მენტორობის სესიებს და ფორუმს.',
+      'CDC პლატფორმა აერთიანებს: ონლაინ კურსებსა და ლაივ ტრენინგებს (სერტიფიკატებით), გამოცდებსა და უნარების ტესტებს, AI ხელსაწყოებს (AI ასისტენტი IAKO, ინგლისური ენის მენტორი, AI აგენტები, მედია სტუდია), პერსონალიზებულ საბავშვო წიგნებს, ციფრულ მაღაზიას (მათ შორის რედაქტირებადი შაბლონები და დიზაინის რედაქტორი), სასაჩუქრე ბარათებს, ფრილანს ბირჟას (ესქროუ ანგარიშსწორებით), ვაკანსიების დაფას, მენტორობის სესიებს და ფორუმს.',
       'ფრილანს გარიგებებში, მენტორობასა და ვაკანსიებში CDC ცენტრი მოქმედებს როგორც შუამავალი პლატფორმა (ფრილანს გარიგებებში ასევე ესქროუ აგენტი). ის უზრუნველყოფს უსაფრთხო ტრანზაქციას, მაგრამ არ არის მხარე დამკვეთსა და შემსრულებელს, მენტორსა და სტუდენტს ან დამსაქმებელსა და კანდიდატს შორის ხელშეკრულებაში.',
     ],
   },
@@ -189,7 +189,7 @@ const en: LegalSection[] = [
   {
     heading: '2. Description of Service',
     paragraphs: [
-      "The CDC Platform combines: online courses and live trainings (with certificates), exams and skill tests, AI tools (the IAKO AI assistant, the English Language Mentor AI English tutor, AI agents, Media Studio), personalized children's books, a Digital Store (including editable templates and a design editor), gift cards, a freelance marketplace (with escrow), a job board, mentorship sessions, and a community forum.",
+      "The CDC Platform combines: online courses and live trainings (with certificates), exams and skill tests, AI tools (the IAKO AI assistant, the English Language Mentor, AI agents, Media Studio), personalized children's books, a Digital Store (including editable templates and a design editor), gift cards, a freelance marketplace (with escrow), a job board, mentorship sessions, and a community forum.",
       'For freelance deals, mentorship and vacancies, CDC Center acts as an intermediary platform (and, for freelance deals, as an escrow agent). It secures the transaction but is not a party to the agreement between client and freelancer, mentor and student, or employer and candidate.',
     ],
   },
