@@ -1,0 +1,23 @@
+{
+  "title": "Learning passes",
+  "subtitle": "Pick what suits you: 7 days on one course, or 30 days on every course.",
+  "metaDescription": "Learning passes: 7 days on one course or 30 days on every course, with the AI mentor.",
+  "price": "{{price}} GEL",
+  "perDays": "/ {{days}} days",
+  "payg": {
+    "title": "7-day pass",
+    "desc": "Full access to one chosen course and the AI mentor for 7 days. Certification is not included.",
+    "cta": "Get the 7-day pass — {{price}} GEL"
+  },
+  "monthly": {
+    "title": "Monthly pass",
+    "desc": "Access to every course on the platform, the AI mentor and certification for 30 days.",
+    "cta": "Get the monthly pass — {{price}} GEL"
+  },
+  "chooseCourse": "Course",
+  "pickCourse": "Choose a course",
+  "chooseCourseFirst": "First choose the course the 7-day pass is for.",
+  "manualNote": "One-time payment, no automatic renewal. A new pass continues after the one that is running.",
+  "errorLoad": "The prices could not be loaded. Please try again.",
+  "errorPay": "The payment page could not be opened. Please try again."
+}

@@ -36,6 +36,8 @@ export interface PortalView {
   imageUrl: string | null;
   requireOrderUnlock: boolean;
   unlocked: boolean;
+  /** Marketplace the buyer bought on (Etsy, Gumroad, ...). */
+  platformName?: string;
   description?: string;
   files?: PortalFile[];
   totalBytes?: number;

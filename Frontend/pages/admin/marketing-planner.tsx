@@ -4,10 +4,11 @@
 // an approved post into Meta Business Suite and marks it published.
 // UI pieces: src/components/admin/marketingPlanner/; API:
 // src/services/adminMarketingPlannerService.ts; backend:
-// Backend/src/services/marketingPlanner/.
+// Backend/src/services/marketingPlanner/. The "+ Facebook / + Instagram /
+// + both" buttons add single drafts to the week without replacing anything.
 import { useCallback, useEffect, useState } from 'react';
 import Head from 'next/head';
-import { CalendarDays, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Plus, Sparkles } from 'lucide-react';
 import AdminGuard from '../../src/components/admin/AdminGuard';
 import AdminLayout from '../../src/components/admin/AdminLayout';
 import PlannerSettingsCard from '../../src/components/admin/marketingPlanner/PlannerSettingsCard';
@@ -15,7 +16,9 @@ import PlannerPostCard from '../../src/components/admin/marketingPlanner/Planner
 import SocialConnectionCard from '../../src/components/admin/marketingPlanner/SocialConnectionCard';
 import { at } from '../../src/i18n/admin';
 import {
+  AddPostPlatform,
   PlannerOverview,
+  generatePlannerPost,
   PlannerSettings,
   deletePlannerPost,
   editPlannerPost,
@@ -87,7 +90,8 @@ function MarketingPlannerAdmin() {
 
   const plan = async () => {
     if (!data) return;
-    const hasDrafts = data.posts.some((p) => p.status === 'DRAFT');
+    // Only the planner's own drafts are replaced; CMO and studio posts stay.
+    const hasDrafts = data.posts.some((p) => p.status === 'DRAFT' && (p.source ?? 'PLANNER') === 'PLANNER');
     if (hasDrafts && !window.confirm('ამ კვირის დრაფტები ახლით ჩანაცვლდება (დადასტურებულები დარჩება). გავაგრძელო?')) return;
     try {
       await startPlanning(data.week, data.posts.length > 0);
@@ -97,6 +101,23 @@ function MarketingPlannerAdmin() {
       setError(errorText(err, 'დაგეგმვა ვერ დაიწყო.'));
     }
   };
+
+  const addPost = async (platform: AddPostPlatform) => {
+    if (!data) return;
+    setNotice(null);
+    try {
+      await generatePlannerPost(data.week, platform);
+      setNotice(at('The agent is writing the new post; it appears here in about a minute.'));
+      await load();
+    } catch (err) {
+      setError(errorText(err, at('Could not start the new post.')));
+    }
+  };
+  const addButtons: Array<[AddPostPlatform, string]> = [
+    ['facebook', at('Facebook post')],
+    ['instagram', at('Instagram post')],
+    ['both', at('Both (FB + IG)')],
+  ];
 
   const saveSettings = async (s: PlannerSettings) => {
     await savePlannerSettings(s);
@@ -145,6 +166,19 @@ function MarketingPlannerAdmin() {
                 </button>
                 <span className="text-xs text-gray-500 ml-2">{counts.map(([s, n]) => `${{ DRAFT: 'დრაფტი', APPROVED: 'დადასტ.', PUBLISHED: 'გამოქვ.' }[s]}: ${n}`).join(' · ')}</span>
               </div>
+              <div className="flex items-center gap-2 flex-wrap">
+              {addButtons.map(([platform, label]) => (
+                <button
+                  key={platform}
+                  type="button"
+                  disabled={busy || !data.status.configured}
+                  onClick={() => addPost(platform)}
+                  title={at('Adds a new draft to this week; existing posts stay.')}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-indigo-200 bg-white text-indigo-700 text-sm font-medium hover:bg-indigo-50 disabled:opacity-50"
+                >
+                  <Plus className="w-4 h-4" aria-hidden="true" /> {label}
+                </button>
+              ))}
               <button
                 type="button"
                 disabled={busy || !data.status.configured}
@@ -153,6 +187,7 @@ function MarketingPlannerAdmin() {
               >
                 <Sparkles className="w-4 h-4" /> {busy ? 'აგენტი წერს…' : data.posts.length ? 'კვირის თავიდან დაგეგმვა' : 'კვირის დაგეგმვა'}
               </button>
+              </div>
             </div>
             {data.status.lastError && !busy && <p className="text-sm text-red-600">ბოლო დაგეგმვა ვერ შესრულდა: {data.status.lastError}</p>}
 

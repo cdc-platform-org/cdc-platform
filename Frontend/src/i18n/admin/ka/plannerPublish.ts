@@ -1,5 +1,6 @@
 // KA strings — marketing planner publishing fixes: publish now, back to the
-// queue, Facebook native scheduling (Meta Planner) and the Instagram note.
+// queue, Facebook native scheduling (Meta Planner), the Instagram note and
+// the "+ Facebook / + Instagram / + both" buttons.
 // Used by src/components/admin/marketingPlanner/PlannerPostCard.tsx and pages/admin/marketing-planner.tsx.
 export const KA_PLANNER_PUBLISH: Record<string, string> = {
   "Scheduled in Meta (visible in Business Suite Planner):": "დაგეგმილია Meta-ში (ჩანს Business Suite Planner-ში):",
@@ -12,4 +13,10 @@ export const KA_PLANNER_PUBLISH: Record<string, string> = {
   "Back to the queue": "რიგში დაბრუნება",
   "The post goes out within 5 minutes.": "პოსტი 5 წუთში გამოქვეყნდება.",
   "The post is back in the publishing queue.": "პოსტი გამოქვეყნების რიგში დაბრუნდა.",
+  "Facebook post": "Facebook პოსტი",
+  "Instagram post": "Instagram პოსტი",
+  "Both (FB + IG)": "ორივე (FB + IG)",
+  "Adds a new draft to this week; existing posts stay.": "ამ კვირას ახალ დრაფტს ამატებს, არსებული პოსტები რჩება.",
+  "The agent is writing the new post; it appears here in about a minute.": "აგენტი წერს ახალ პოსტს, დაახლოებით 1 წუთში აქ გამოჩნდება.",
+  "Could not start the new post.": "ახალი პოსტის შექმნა ვერ დაიწყო.",
 };

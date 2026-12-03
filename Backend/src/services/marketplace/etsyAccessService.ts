@@ -11,6 +11,7 @@
 //   3. One order number unlocks at most `maxDevicesPerOrder` browsers, so a
 //      link posted publicly runs dry after a few people.
 // The raw device token stays in the buyer's browser; we store only its hash.
+import { isEtsyPage, normalizeOrderRef } from '../etsy/platforms';
 import crypto from 'crypto';
 import { prisma } from '../../lib/prisma';
 import { fileNameFromUrl, parseAdditionalFiles } from '../../utils/fileFormat';
@@ -121,14 +122,19 @@ export async function unlockPage(input: {
   userAgent?: string;
 }): Promise<{ token: string }> {
   const page = await findActivePage(input.slug);
-  const orderNumber = normalizeOrderNumber(input.orderNumber);
+  // Studio pages for other marketplaces (Gumroad, Shopify, ...): free-form
+  // order reference, never checked against the Etsy orders table / CSV.
+  const etsy = isEtsyPage(page);
+  const orderNumber = etsy ? normalizeOrderNumber(input.orderNumber) : normalizeOrderRef(input.orderNumber);
   if (!orderNumber) throw new EtsyAccessError('INVALID_ORDER', 400);
   const email = normalizeEmail(input.email);
   if (!email) throw new EtsyAccessError('INVALID_EMAIL', 400);
 
-  const order = await prisma.etsyOrder.findUnique({ where: { orderNumber } });
-  if (order?.blocked) throw new EtsyAccessError('ORDER_BLOCKED', 403);
-  if (page.requireImportedOrder && !order) throw new EtsyAccessError('ORDER_NOT_FOUND', 404);
+  if (etsy) {
+    const order = await prisma.etsyOrder.findUnique({ where: { orderNumber } });
+    if (order?.blocked) throw new EtsyAccessError('ORDER_BLOCKED', 403);
+    if (page.requireImportedOrder && !order) throw new EtsyAccessError('ORDER_NOT_FOUND', 404);
+  }
 
   const used = await prisma.etsyAccessClaim.count({ where: { pageId: page.id, orderNumber, revoked: false } });
   if (used >= page.maxDevicesPerOrder) throw new EtsyAccessError('DEVICE_LIMIT', 429);

@@ -189,6 +189,9 @@ export function toUserResponse(user: {
   aiTrialEndsAt?: Date | null;
   aiSubscriptionActive?: boolean;
   freelancerSkills?: string[];
+  emailUpdatesOptIn?: boolean;
+  emailUpdatesOptInAt?: Date | null;
+  emailUpdatesUnsubscribedAt?: Date | null;
 }) {
   return {
     id: user.id,
@@ -226,5 +229,8 @@ export function toUserResponse(user: {
     aiTrialEndsAt: user.aiTrialEndsAt ?? null,
     aiSubscriptionActive: user.aiSubscriptionActive ?? false,
     freelancerSkills: user.freelancerSkills ?? [],
+    emailUpdatesOptIn: user.emailUpdatesOptIn ?? false,
+    emailUpdatesOptInAt: user.emailUpdatesOptInAt ?? null,
+    emailUpdatesUnsubscribedAt: user.emailUpdatesUnsubscribedAt ?? null,
   };
 }

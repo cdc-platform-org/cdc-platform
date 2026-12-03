@@ -18,6 +18,7 @@ import ToolUsageRules from '../../../../../src/components/tools/ToolUsageRules';
 import LessonSessionView from '../../../../../src/components/tools/courseMentor/learn/LessonSessionView';
 import { KIND_TONE } from '../../../../../src/components/tools/courseMentor/LessonCard';
 import ExplanationLanguageSwitch from '../../../../../src/components/courseAgent/ExplanationLanguageSwitch';
+import FocusGuardShell from '../../../../../src/components/courseProctoring/FocusGuardShell';
 import { AgentLocale, LOCALE_NATIVE_NAMES, getPreferredExplanationLocale, setPreferredExplanationLocale, setSessionLocale } from '../../../../../src/services/courseAgentService';
 import { getStudentCourse, startLesson, StudentCourse, LessonSession, apiErrorMessage } from '../../../../../src/services/courseMentorService';
 
@@ -77,6 +78,8 @@ function StudentCourseView({ courseId }: { courseId: string }) {
       <ToolUsageRules toolKey="course-mentor" variant="compact" className="mb-4" />
       {error && <p role="alert" className="text-sm font-semibold text-red-600 mb-4">{error}</p>}
 
+      {/* Focus Guard: only an individual AI-agent course with the guard on is affected (rules first, then the watched lesson). */}
+      <FocusGuardShell courseId={courseId} lessonId={session ? selected : null} context="LESSON">
       <div className="grid lg:grid-cols-[280px_1fr] gap-6">
         <nav aria-label={t('learn.lessons')} className="rounded-2xl border border-cdc-border bg-cdc-surface p-3 max-h-[80vh] overflow-y-auto">
           {course.modules.map((m) => (
@@ -139,6 +142,7 @@ function StudentCourseView({ courseId }: { courseId: string }) {
           {!lesson && <p className="text-sm text-cdc-muted">{t('learn.allDone')}</p>}
         </div>
       </div>
+      </FocusGuardShell>
     </ToolShell>
   );
 }
@@ -158,5 +162,5 @@ export default function StudentCoursePage() {
 }
 
 export const getServerSideProps: GetServerSideProps = async ({ locale }) => ({
-  props: { ...(await serverSideTranslations(locale ?? 'ka', ['common', 'courseMentor', 'courseAgent', 'aiCredits'])) },
+  props: { ...(await serverSideTranslations(locale ?? 'ka', ['common', 'courseMentor', 'courseAgent', 'courseProctoring', 'aiCredits'])) },
 });

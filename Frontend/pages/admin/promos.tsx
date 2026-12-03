@@ -135,7 +135,7 @@ function AdminPromosDashboard() {
     setOptionsLoading(true);
     try {
       const [courses, trainings, products] = await Promise.all([
-        getCourses().catch(() => []),
+        getCourses(true).catch(() => []),
         getAdminLiveTrainings().catch(() => []),
         getAdminProducts().catch(() => []),
       ]);

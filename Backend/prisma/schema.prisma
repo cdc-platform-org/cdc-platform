@@ -282,6 +282,9 @@ enum BogPaymentPurpose {
   // ColoringCreditPurchase.id). DIRECT model. Fulfillment adds the pack's
   // credits to ColoringAccount.balance — see services/coloringPages/.
   COLORING_CREDITS
+  // A learning pass (referenceId = "PAYG_7_DAY:<courseId>" or "MONTHLY_30_DAY"), DIRECT model. Fulfilment creates a
+  // LearningPass row keyed by this payment (services/payments/learningPassFulfillment.ts); a refund ends it.
+  LEARNING_PASS
   // A top-up of AI-tool credits (referenceId -> AiCreditTopup.id). DIRECT.
   // Fulfillment adds the credits to AiCreditWallet.topupBalance, see services/aiCredits/.
   AI_CREDITS
@@ -809,6 +812,7 @@ model User {
   pitchProjects                 PitchProject[]
   investorQaSessions            InvestorQASession[]
   mentorEnrollments             MentorEnrollment[]
+  courseProctoringEvents        CourseProctoringEvent[]
   teacherQuizzes                TeacherQuiz[]
   blogComments                  BlogComment[]
   mentorshipRequestsMade        MentorshipRequest[]            @relation("MentorshipRequestsMade")
@@ -881,8 +885,24 @@ model User {
   // TrainerProfile's own comment for why this is deliberately NOT the
   // Mentor role, an AdminRole tier, or the marketing TeamMember model.
   trainerProfile                TrainerProfile?
+  // E-mail "news and platform updates" (services/updateNotifications/). Explicit
+  // opt-in only: false until the user ticks the box at registration or switches
+  // the toggle in /dashboard/settings. NEVER read by transactional mail
+  // (verification, password reset, payment receipts, certificates, exam notices).
+  emailUpdatesOptIn             Boolean                        @default(false)
+  // When the user last switched updates ON (consent record).
+  emailUpdatesOptInAt           DateTime?
+  // When the user last switched updates OFF (one-click link or settings).
+  emailUpdatesUnsubscribedAt    DateTime?
+  // Double opt-in: when the last "please confirm your subscription" mail was sent. Ticking the box (registration or
+  // settings) only sends that mail; updates switch on when the link in it is confirmed. Also throttles the mail.
+  emailUpdatesConfirmSentAt     DateTime?
+  // Language of the update e-mails: one of the nine site locale codes; null = Georgian.
+  preferredLocale               String?
+  updateNotificationLogs        UpdateNotificationLog[]
 
   @@index([status, createdAt])
+  @@index([emailUpdatesOptIn])
   @@map("users")
 }
 
@@ -1292,6 +1312,55 @@ enum CourseStatus {
   ARCHIVED
 }
 
+// See Course.deliveryMode.
+enum CourseDeliveryMode {
+  LIVE_WORKSHOP
+  AI_AGENT_COURSE
+}
+
+// What the Focus Guard (Frontend/src/components/courseProctoring) reports.
+// Browser-detectable signals only — nothing here involves a camera or an AI call.
+// RULES_ACCEPTED / LIMIT_REACHED are written by the server flow, not counted as warnings.
+enum CourseProctoringEventType {
+  RULES_ACCEPTED
+  TAB_HIDDEN
+  WINDOW_BLUR
+  SCREENSHOT_KEY
+  COPY_ATTEMPT
+  PASTE_ATTEMPT
+  CUT_ATTEMPT
+  CONTEXT_MENU
+  LIMIT_REACHED
+}
+
+enum CourseProctoringContext {
+  LESSON
+  EXAM
+}
+
+// One row per Focus Guard report on an AI_AGENT_COURSE lesson or exam. Unlike
+// the exam-submission ProctoringEvent (a candidate-token flow with no account),
+// this is tied to the logged-in learner. lessonId is a plain string on purpose:
+// it is a MentorLesson id (AI lessons) or null (the course exam) — no FK so
+// deleting a lesson never erases the integrity record. Warning counts are always
+// recomputed from these rows by the server (services/courseProctoring), never
+// taken from the client.
+model CourseProctoringEvent {
+  id         String                    @id @default(uuid())
+  userId     String
+  user       User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId   String
+  course     Course                    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessonId   String?
+  context    CourseProctoringContext   @default(LESSON)
+  eventType  CourseProctoringEventType
+  occurredAt DateTime                  @default(now())
+
+  @@index([userId, courseId, occurredAt])
+  @@index([courseId, occurredAt])
+  @@map("course_proctoring_events")
+}
+
 enum MentorApplicationStatus {
   PENDING
   APPROVED
@@ -1453,9 +1522,22 @@ model Course {
   // services/learning/collegeAiAccessService.ts. Admin-edited on the course
   // edit page; empty = the course includes no AI tools.
   aiToolKeys        String[]       @default([])
+  // How the course is delivered. LIVE_WORKSHOP (the default every existing row
+  // keeps) is the original cohort/seat-based course and is untouched by the
+  // fields below; AI_AGENT_COURSE is an individual, self-paced course taught by
+  // the AI teacher (see CourseAgentConfig) with unlimited seats.
+  deliveryMode          CourseDeliveryMode @default(LIVE_WORKSHOP)
+  // Academic-integrity guard (Focus Guard) for AI_AGENT_COURSE lessons and its
+  // exam: client-side detection + CourseProctoringEvent log, zero AI cost.
+  // Only takes effect when deliveryMode is AI_AGENT_COURSE — a live workshop
+  // ignores both fields, so the true default changes nothing for old rows.
+  proctoringEnabled     Boolean            @default(true)
+  // Violations tolerated before the lesson is paused / the exam is flagged.
+  proctoringMaxWarnings Int                @default(3)
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
 
+  courseProctoringEvents CourseProctoringEvent[]
   orders                 Order[]                    @relation("OrderCourses")
   enrollments            CourseEnrollment[]
   ratings                CourseRating[]
@@ -6887,6 +6969,20 @@ model EtsyAccessPage {
   studioTokenHash      String?           @unique
   studioTokenEnc       String?
   studioProductId      String?
+  // Etsy listing an admin linked to this product by hand ("attach access
+  // PDF" backfill, services/etsy/listingsAudit.ts). Pipeline listings are
+  // linked through DigitalProduct.etsyListingId instead.
+  studioEtsyListingId  String?
+  // Marketplace of a STUDIO page (admin "წვდომის PDF-ის გენერატორი",
+  // services/etsy/platformAccess.ts): null or ETSY = the Etsy publisher's
+  // page; GUMROAD | CREATIVE_MARKET | SHOPIFY | PAYHIP | OTHER (+ platformName).
+  // One page (token) per product + platform, revoked/regenerated on its own.
+  platform             String?
+  platformName         String?
+  // Optional English thank-you line printed in the access PDF.
+  thankYouLine         String?
+  // File links + ZIP downloads served through the portal.
+  downloadCount        Int               @default(0)
   // ON = the buyer enters the Etsy order number + email once (device limit).
   requireOrderUnlock   Boolean           @default(true)
   createdAt            DateTime          @default(now())
@@ -7731,6 +7827,60 @@ model AiaKnowledgeGap {
 
   @@index([status, lastSeenAt])
   @@map("aia_knowledge_gaps")
+}
+
+// ============================================================
+// E-mail update notifications (services/updateNotifications/)
+// ============================================================
+
+enum UpdateNotificationStatus {
+  PENDING
+  SENDING
+  SENT
+  FAILED
+  SKIPPED
+}
+
+// One row per (update, user). The UNIQUE (eventKey, userId) index is the dedup
+// guard: the same update can never be queued twice for one user, however many
+// times an admin re-saves a course or retries a request.
+model UpdateNotificationLog {
+  id           String                   @id @default(uuid())
+  // "course_published:<courseId>", "live_training_published:<id>", "platform_update:<announcementId>".
+  eventKey     String
+  eventType    String
+  userId       String
+  status       UpdateNotificationStatus @default(PENDING)
+  attempts     Int                      @default(0)
+  sentAt       DateTime?
+  errorMessage String?
+  createdAt    DateTime                 @default(now())
+  updatedAt    DateTime                 @updatedAt
+  user         User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventKey, userId])
+  @@index([status, updatedAt])
+  @@index([userId])
+  @@map("update_notification_logs")
+}
+
+// A "big platform update" an admin chooses to announce (title + short text, optional link).
+// Its id is the updateId in the eventKey "platform_update:<id>". contentHash is unique so
+// a double click or a re-submit of the same text can never notify everyone twice.
+model PlatformUpdateAnnouncement {
+  id          String   @id @default(uuid())
+  title       String
+  titleEn     String?
+  body        String
+  bodyEn      String?
+  // Site-relative path ("/courses/abc") or an https URL on the site's own host.
+  linkPath    String?
+  contentHash String   @unique
+  createdById String
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("platform_update_announcements")
 }
 
 // ============================================================

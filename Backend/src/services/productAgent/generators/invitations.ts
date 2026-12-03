@@ -63,7 +63,7 @@ ${themeNotes(ctx.theme)}`,
     l.text(18, 116, W - 36, 12, w.placeLine, { id: 'place', fontSizePt: 10, align: 'center', color, label: 'Place' });
     l.text(26, 132, W - 52, 12, w.rsvp, { id: 'rsvp', fontSizePt: 8.5, align: 'center', color, label: 'RSVP' });
     tpl.pages.push({ id: 'front', elements: l.elements });
-    return { template: tpl, fileBase: `${slug(brief.nameEn)}-${lang === 'ka' ? 'KA' : 'EN'}-5x7in` };
+    return { template: tpl, fileBase: `${slug(brief.nameEn)}-${lang === 'ka' ? 'KA' : 'EN'}-5x7in_${W / 10}x${H / 10}cm` };
   });
   const built = await buildDocumentProduct(ctx, specs, assets, { editable: true });
   return {

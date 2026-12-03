@@ -13,6 +13,7 @@ const ESCROW_PURPOSES: CoursePaymentRow['purpose'][] = ['MENTORSHIP', 'HR_SUPPOR
 
 const ACCESS_LABEL: Record<CoursePaymentRow['purpose'], string> = {
   get AI_TOOL_SUBSCRIPTION() { return at("Revoke this paid AI tool subscription period"); },
+  get LEARNING_PASS() { return at("End this paid learning pass"); },
   get COURSE() { return at("Remove the student from the course"); },
   get LIVE_TRAINING() { return at("Cancel the live training seat"); },
   get PRODUCT() { return at("Remove download access to the product"); },

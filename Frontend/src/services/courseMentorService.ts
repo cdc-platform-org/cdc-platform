@@ -164,7 +164,9 @@ export async function updateLesson(id: string, lessonId: string, edit: LessonEdi
 
 // Backend errors carry a safe { message }; fall back to a generic text.
 export function apiErrorMessage(err: unknown, fallback: string): string {
-  const data = (err as { response?: { data?: { message?: string } } })?.response?.data;
+  const data = (err as { response?: { data?: { message?: string; code?: string } } })?.response?.data;
+  // A paused Focus Guard lesson answers 423: tell the guard its view is stale so the pause screen appears without a reload.
+  if (data?.code === 'PROCTORING_PAUSED' && typeof window !== 'undefined') window.dispatchEvent(new Event('cdc:focus-guard-refresh'));
   return data?.message || fallback;
 }
 

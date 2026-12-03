@@ -51,12 +51,9 @@ export interface NavGroup {
 
 export interface NavLink {
   kind: 'link';
-  key: 'aiTools' | 'blog' | 'forum' | 'giftCards';
+  key: 'aiTools' | 'blog' | 'forum';
   href: string;
   highlight?: boolean;
-  // Soft pink pill (the gift colour used by the "Gift this" buttons) so the
-  // gift card entry stands out from the plain text links.
-  gift?: boolean;
 }
 
 export type NavEntry = NavGroup | NavLink;
@@ -100,13 +97,14 @@ export function getSiteNavigation(_locale: SupportedLocale): NavEntry[] {
       ],
     },
     { kind: 'link', key: 'forum', href: '/forum' },
-    { kind: 'link', key: 'giftCards', href: '/gift-cards', gift: true },
     {
       kind: 'group',
       key: 'about',
       href: '/about',
       items: [
         { key: 'aboutCenter', href: '/about', icon: Info },
+        // The team section of the About hub (id="team"; globals.css smooth-scrolls to it).
+        { key: 'team', href: '/about#team', icon: Users },
         { key: 'gallery', href: '/about/gallery', icon: GalleryHorizontal },
         { key: 'projects', href: '/about/projects', icon: FolderKanban },
         { key: 'successStories', href: '/about/success-stories', icon: Award },
@@ -126,7 +124,7 @@ export interface NavDict {
 
 const ka: NavDict = {
   groups: { learn: 'ციფრული კოლეჯი', shop: 'ციფრული მარკეტი', career: 'დასაქმება', about: 'ჩვენ შესახებ' },
-  links: { forum: 'ფორუმი', aiTools: 'AI ხელსაწყოები', blog: 'ბლოგი', giftCards: 'სასაჩუქრე ბარათი' },
+  links: { forum: 'ფორუმი', aiTools: 'AI ხელსაწყოები', blog: 'ბლოგი' },
   items: {
     projects: { title: 'პროექტები', desc: 'საგანმანათლებლო და საგრანტო ინიციატივები' },
     successStories: { title: 'წარმატებული ქეისები', desc: 'სტუდენტების კარიერული გზა და მიღწევები' },
@@ -148,7 +146,7 @@ const ka: NavDict = {
     forum: { title: 'ფორუმი', desc: 'კითხვები და განხილვები' },
     aboutCenter: { title: 'ცენტრის შესახებ', desc: 'მისია, ხედვა, გუნდი და ჩვენი ეკოსისტემა' },
     trainers: { title: 'ტრენერები', desc: 'ვინ გასწავლის' },
-    team: { title: 'გუნდი', desc: 'ადამიანები CDC-ის უკან' },
+    team: { title: 'გუნდი', desc: 'გაიცანი CDC-ის გუნდი და მენტორები' },
     gallery: { title: 'გალერეა', desc: 'ფოტოები ღონისძიებებიდან' },
     contact: { title: 'კონტაქტი', desc: 'დაგვიკავშირდი' },
   },
@@ -156,7 +154,7 @@ const ka: NavDict = {
 
 const en: NavDict = {
   groups: { learn: 'Digital College', shop: 'Digital Market', career: 'Employment', about: 'About' },
-  links: { forum: 'Forum', aiTools: 'AI Tools', blog: 'Blog', giftCards: 'Gift cards' },
+  links: { forum: 'Forum', aiTools: 'AI Tools', blog: 'Blog' },
   items: {
     projects: { title: 'Projects', desc: 'Educational, regional and grant initiatives' },
     successStories: { title: 'Success stories', desc: 'Student journeys and career milestones' },
@@ -178,7 +176,7 @@ const en: NavDict = {
     forum: { title: 'Forum', desc: 'Questions and discussions' },
     aboutCenter: { title: 'About the center', desc: 'Mission, vision, team and our ecosystem' },
     trainers: { title: 'Trainers', desc: 'Who teaches you' },
-    team: { title: 'Team', desc: 'The people behind CDC' },
+    team: { title: 'Team', desc: 'Meet the CDC team and mentors' },
     gallery: { title: 'Gallery', desc: 'Photos from our events' },
     contact: { title: 'Contact', desc: 'Get in touch' },
   },
@@ -186,7 +184,7 @@ const en: NavDict = {
 
 const de: NavDict = {
   groups: { learn: 'Digitales College', shop: 'Digitaler Markt', career: 'Beschäftigung', about: 'Über uns' },
-  links: { forum: 'Forum', aiTools: 'KI-Tools', blog: 'Blog', giftCards: 'Geschenkkarten' },
+  links: { forum: 'Forum', aiTools: 'KI-Tools', blog: 'Blog' },
   items: {
     projects: { title: 'Projects', desc: 'Educational, regional and grant initiatives' },
     successStories: { title: 'Success stories', desc: 'Student journeys and career milestones' },
@@ -208,7 +206,7 @@ const de: NavDict = {
     forum: { title: 'Forum', desc: 'Fragen und Diskussionen' },
     aboutCenter: { title: 'Über das Zentrum', desc: 'Unsere Mission und Geschichte' },
     trainers: { title: 'Trainer', desc: 'Wer dich unterrichtet' },
-    team: { title: 'Team', desc: 'Die Menschen hinter CDC' },
+    team: { title: 'Team', desc: 'Lerne das CDC-Team und die Mentoren kennen' },
     gallery: { title: 'Galerie', desc: 'Fotos von Veranstaltungen' },
     contact: { title: 'Kontakt', desc: 'Schreib uns' },
   },
@@ -216,7 +214,7 @@ const de: NavDict = {
 
 const es: NavDict = {
   groups: { learn: 'Colegio Digital', shop: 'Mercado Digital', career: 'Empleo', about: 'Nosotros' },
-  links: { forum: 'Foro', aiTools: 'Herramientas IA', blog: 'Blog', giftCards: 'Tarjetas regalo' },
+  links: { forum: 'Foro', aiTools: 'Herramientas IA', blog: 'Blog' },
   items: {
     projects: { title: 'Projects', desc: 'Educational, regional and grant initiatives' },
     successStories: { title: 'Success stories', desc: 'Student journeys and career milestones' },
@@ -238,7 +236,7 @@ const es: NavDict = {
     forum: { title: 'Foro', desc: 'Preguntas y debates' },
     aboutCenter: { title: 'Sobre el centro', desc: 'Nuestra misión e historia' },
     trainers: { title: 'Formadores', desc: 'Quién te enseña' },
-    team: { title: 'Equipo', desc: 'Las personas detrás de CDC' },
+    team: { title: 'Equipo', desc: 'Conoce al equipo y a los mentores de CDC' },
     gallery: { title: 'Galería', desc: 'Fotos de nuestros eventos' },
     contact: { title: 'Contacto', desc: 'Escríbenos' },
   },
@@ -246,7 +244,7 @@ const es: NavDict = {
 
 const fr: NavDict = {
   groups: { learn: 'Collège numérique', shop: 'Marché numérique', career: 'Emploi', about: 'À propos' },
-  links: { forum: 'Forum', aiTools: 'Outils IA', blog: 'Blog', giftCards: 'Cartes cadeaux' },
+  links: { forum: 'Forum', aiTools: 'Outils IA', blog: 'Blog' },
   items: {
     projects: { title: 'Projects', desc: 'Educational, regional and grant initiatives' },
     successStories: { title: 'Success stories', desc: 'Student journeys and career milestones' },
@@ -268,7 +266,7 @@ const fr: NavDict = {
     forum: { title: 'Forum', desc: 'Questions et discussions' },
     aboutCenter: { title: 'À propos du centre', desc: 'Notre mission et notre histoire' },
     trainers: { title: 'Formateurs', desc: 'Qui vous enseigne' },
-    team: { title: 'Équipe', desc: "L'équipe derrière CDC" },
+    team: { title: 'Équipe', desc: "Découvrez l'équipe et les mentors de CDC" },
     gallery: { title: 'Galerie', desc: 'Photos de nos événements' },
     contact: { title: 'Contact', desc: 'Écrivez-nous' },
   },
@@ -276,7 +274,7 @@ const fr: NavDict = {
 
 const uk: NavDict = {
   groups: { learn: 'Цифровий коледж', shop: 'Цифровий маркет', career: "Кар'єра", about: 'Про нас' },
-  links: { forum: 'Форум', aiTools: 'AI-інструменти', blog: 'Блог', giftCards: 'Подарункові картки' },
+  links: { forum: 'Форум', aiTools: 'AI-інструменти', blog: 'Блог' },
   items: {
     projects: { title: 'Projects', desc: 'Educational, regional and grant initiatives' },
     successStories: { title: 'Success stories', desc: 'Student journeys and career milestones' },
@@ -298,7 +296,7 @@ const uk: NavDict = {
     forum: { title: 'Форум', desc: 'Питання та обговорення' },
     aboutCenter: { title: 'Про центр', desc: 'Наша місія та історія' },
     trainers: { title: 'Тренери', desc: 'Хто тебе навчає' },
-    team: { title: 'Команда', desc: 'Люди, що стоять за CDC' },
+    team: { title: 'Команда', desc: 'Познайомся з командою та менторами CDC' },
     gallery: { title: 'Галерея', desc: 'Фото з наших подій' },
     contact: { title: 'Контакти', desc: 'Напиши нам' },
   },

@@ -1,0 +1,45 @@
+{
+  "settings": {
+    "title": "Notificaciones y novedades",
+    "description": "Elige si quieres recibir correos sobre nuevos cursos y novedades de la plataforma. Desactivarlo tiene efecto inmediato; para activarlo te pediremos que lo confirmes por correo.",
+    "toggleLabel": "Quiero recibir por correo electrónico información sobre nuevos cursos y actualizaciones de la plataforma",
+    "stateOn": "Activado",
+    "stateOff": "Desactivado",
+    "systemNote": "Los correos del sistema, como las confirmaciones de pago y los certificados, los recibirás siempre, con independencia de este ajuste.",
+    "saved": "Guardado",
+    "error": "No se pudo guardar. Inténtalo de nuevo.",
+    "loading": "Cargando…",
+    "confirmSent": "Te hemos enviado un correo de confirmación. Las novedades empiezan cuando hagas clic en su enlace.",
+    "confirmThrottled": "Te acabamos de enviar un correo de confirmación. Revisa tu bandeja de entrada (y la carpeta de spam).",
+    "confirmUnavailable": "No se ha podido enviar el correo de confirmación ahora. Inténtalo de nuevo más tarde."
+  },
+  "unsubscribe": {
+    "metaTitle": "Cancelar suscripción a las novedades",
+    "title": "¿Cancelar la suscripción a las novedades?",
+    "intro": "Dejarás de recibir en {{email}} correos sobre nuevos cursos y actualizaciones de la plataforma.",
+    "confirm": "Sí, cancelar suscripción",
+    "confirming": "Espera un momento…",
+    "doneTitle": "Suscripción a las novedades cancelada",
+    "doneBody": "Seguirás recibiendo los correos del sistema, como las confirmaciones de pago y los certificados.",
+    "resubscribe": "Hice clic por error: volver a activar",
+    "resubscribing": "Espera un momento…",
+    "resubscribedTitle": "Las novedades vuelven a estar activadas",
+    "resubscribedBody": "Volverás a recibir información sobre nuevos cursos y actualizaciones de la plataforma.",
+    "invalidTitle": "Este enlace no es válido",
+    "invalidBody": "El enlace está incompleto, dañado o ha caducado. Tras iniciar sesión puedes desactivar las novedades en cualquier momento en los ajustes.",
+    "error": "Algo salió mal. Inténtalo de nuevo.",
+    "home": "Ir a cdc.org.ge"
+  },
+  "confirm": {
+    "metaTitle": "Confirma tu suscripción a las novedades",
+    "title": "¿Confirmas tu suscripción a las novedades?",
+    "intro": "Recibirás en {{email}} correos sobre nuevos cursos, talleres y novedades de la plataforma. Puedes darte de baja cuando quieras.",
+    "button": "Sí, enviadme novedades",
+    "confirming": "Espera un momento…",
+    "doneTitle": "Tu suscripción está confirmada",
+    "doneBody": "A partir de ahora recibirás novedades sobre nuevos cursos y actualizaciones de la plataforma.",
+    "invalidTitle": "Este enlace no es válido",
+    "invalidBody": "El enlace está incompleto, dañado o caducado (7 días). Después de iniciar sesión puedes pedir uno nuevo en tus ajustes.",
+    "supersededBody": "Este enlace es anterior a tu última baja, así que ya no funciona. Después de iniciar sesión puedes pedir uno nuevo en tus ajustes."
+  }
+}

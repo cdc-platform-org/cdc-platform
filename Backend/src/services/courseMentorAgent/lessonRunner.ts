@@ -19,6 +19,8 @@ import { CourseMentorError, LessonBlueprint } from './types';
 import { z } from 'zod';
 import { loadKnowledgeForPrompt, renderKnowledgeBlock, languageRuleBlock } from '../courseAgent/knowledgeBlock';
 import { assertLessonPassed, assertLinkedCourseAccess, lessonPassBar, markCatalogLessonDone } from '../courseAgent/progressBridge';
+import { isGuardedCourse } from '../courseProctoring/policy';
+import { assertLessonNotPaused } from '../courseProctoring/eventLog';
 import { publicTask } from './taskView';
 
 export const SAFE_LOCALES = ['ka', 'en', 'de', 'es', 'fr', 'tr', 'uk', 'az', 'hy'];
@@ -50,7 +52,10 @@ export async function loadLessonContext(enrollmentId: string, lessonId: string, 
     .slice(0, 6);
 
   // AI-led course: weekly knowledge + practice-language rule (null for ordinary mentor courses).
-  const agentConfig = await prisma.courseAgentConfig.findFirst({ where: { mentorCourseId: lesson.courseId } });
+  const agentConfig = await prisma.courseAgentConfig.findFirst({
+    where: { mentorCourseId: lesson.courseId },
+    include: { course: { select: { deliveryMode: true, proctoringEnabled: true, proctoringMaxWarnings: true } } },
+  });
   const safeLocale = SAFE_LOCALES.includes(locale) ? locale : 'ka';
   const agent = agentConfig
     ? {
@@ -58,6 +63,8 @@ export async function loadLessonContext(enrollmentId: string, lessonId: string, 
         knowledgeBlock: renderKnowledgeBlock(await loadKnowledgeForPrompt(agentConfig.courseId), 24),
         languageRule: languageRuleBlock(agentConfig.targetLanguage, safeLocale),
         extra: agentConfig.systemPromptExtra,
+        // Focus Guard course: the teacher introduces the rules in the opening message (prompts/tutorPrompts.ts proctoringBlock).
+        proctoring: isGuardedCourse(agentConfig.course) ? { maxWarnings: Math.min(10, Math.max(1, agentConfig.course.proctoringMaxWarnings || 3)) } : undefined,
       }
     : undefined;
 
@@ -128,6 +135,7 @@ export async function startLessonSession(studentId: string, courseId: string, le
   const existing = await prisma.mentorLessonSession.findUnique({ where: { enrollmentId_lessonId: { enrollmentId: enrollment.id, lessonId } } });
   if (existing) return getLessonSession(studentId, existing.id);
 
+  await assertLessonNotPaused(studentId, courseId, lessonId); // Focus Guard: a lesson paused before its first open costs no opening AI call either
   await consumeUsage(studentId, 'messages');
   const safeLocale = SAFE_LOCALES.includes(locale) ? locale : 'ka';
   const ctx = await loadLessonContext(enrollment.id, lessonId, safeLocale);
@@ -148,6 +156,7 @@ export async function startLessonSession(studentId: string, courseId: string, le
 export async function sendStudentMessage(studentId: string, sessionId: string, text: string) {
   const session = await sessionForStudent(studentId, sessionId);
   if (session.status === 'COMPLETED') throw new CourseMentorError(409, 'This lesson is finished.', 'LESSON_DONE');
+  await assertLessonNotPaused(studentId, session.enrollment.courseId, session.lessonId); // Focus Guard: a paused lesson costs no AI call
   const message = text.trim().slice(0, MAX_MESSAGE_CHARS);
   if (!message) throw new CourseMentorError(400, 'Write a message.', 'EMPTY');
   await consumeUsage(studentId, 'messages');
@@ -229,6 +238,7 @@ export async function finishLessonSession(studentId: string, sessionId: string) 
     await markCatalogLessonDone(studentId, session.lessonId).catch((err) => console.error('[courseMentor] could not mark the catalog lesson done:', err instanceof Error ? err.message : err));
     return getLessonSession(studentId, sessionId);
   }
+  await assertLessonNotPaused(studentId, session.enrollment.courseId, session.lessonId); // Focus Guard: finishing costs an AI evaluation
   // An AI-led course with a pass bar (CourseAgentConfig.lessonPassScore): the graded tasks must reach it - checked BEFORE the AI
   // evaluation is paid for, and the session stays open so the learner can practise more and try again. No bar = unchanged behaviour.
   await assertLessonPassed(sessionId, await lessonPassBar(session.enrollment.courseId));

@@ -1,0 +1,23 @@
+{
+  "title": "Öğrenme geçişleri",
+  "subtitle": "Sana uyanı seç: bir kursta 7 gün ya da tüm kurslarda 30 gün.",
+  "metaDescription": "Öğrenme geçişleri: bir kursta 7 gün veya tüm kurslarda 30 gün, yapay zekâ mentoru ile.",
+  "price": "{{price}} GEL",
+  "perDays": "/ {{days}} gün",
+  "payg": {
+    "title": "7 günlük geçiş",
+    "desc": "Seçtiğin bir kursa ve yapay zekâ mentoruna 7 gün boyunca tam erişim. Sertifikasyon dahil değildir.",
+    "cta": "7 günlük geçişi al — {{price}} GEL"
+  },
+  "monthly": {
+    "title": "Aylık geçiş",
+    "desc": "Platformdaki tüm kurslara, yapay zekâ mentoruna ve sertifikasyona 30 gün boyunca erişim.",
+    "cta": "Aylık geçişi al — {{price}} GEL"
+  },
+  "chooseCourse": "Kurs",
+  "pickCourse": "Bir kurs seç",
+  "chooseCourseFirst": "Önce 7 günlük geçişin hangi kurs için olduğunu seç.",
+  "manualNote": "Tek seferlik ödeme, otomatik yenileme yok. Yeni geçiş, süren geçişin bitiminden sonra devam eder.",
+  "errorLoad": "Fiyatlar yüklenemedi. Lütfen tekrar dene.",
+  "errorPay": "Ödeme sayfası açılamadı. Lütfen tekrar dene."
+}

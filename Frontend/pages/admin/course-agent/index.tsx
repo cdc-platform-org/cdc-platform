@@ -14,7 +14,7 @@ function CourseAgentList() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    getCourses().then(setCourses).catch(() => setError('კურსები ვერ ჩაიტვირთა.'));
+    getCourses(true).then(setCourses).catch(() => setError('კურსები ვერ ჩაიტვირთა.'));
   }, []);
 
   return (
