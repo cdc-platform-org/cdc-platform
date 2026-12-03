@@ -70,9 +70,10 @@ export function getOverlay(): Overlay {
     },
     hand(rect, opts = {}) {
       if (!rect) return void hand.classList.remove('on', 'tap');
-      // The fingertip (glyph's top-left corner) lands a little inside the target's centre.
-      const x = Math.round(rect.left + rect.width / 2 - 4);
-      const y = Math.round(rect.top + rect.height / 2 - 2);
+      // The fingertip lands in the lower-right part of the target, so the button's own
+      // label stays readable (the first version covered "AutoSum" with the hand).
+      const x = Math.round(rect.left + Math.min(rect.width * 0.72, rect.width - 6));
+      const y = Math.round(rect.top + Math.min(rect.height * 0.7, rect.height - 4));
       hand.style.transform = `translate(${x}px, ${y}px)`;
       hand.classList.add('on');
       hand.classList.toggle('tap', !!opts.tap);

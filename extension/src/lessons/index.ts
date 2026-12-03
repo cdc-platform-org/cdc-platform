@@ -40,6 +40,10 @@ const norm = (s: string) =>
     .replace(/\s+/g, ' ')
     .trim();
 
+const GEORGIAN = /[ა-ჿ]/;
+/** Georgian nouns end in a case vowel that verb forms drop: "მუქი" -> "მუქ", "ჯამი" -> "ჯამ". */
+const stem = (word: string) => (GEORGIAN.test(word) ? word.replace(/[აეიოუ]$/, '') : word);
+
 /**
  * Rank lessons for a free-text query: each query word scores against keywords (3),
  * title (2) and summary (1) in both languages; prefix matches count so "დალაგ" finds "დალაგება".
@@ -51,7 +55,13 @@ export function searchLessons(query: string, lessons: Lesson[] = LESSONS): Lesso
     const kw = l.keywords.map(norm).join(' ').split(' ');
     const title = norm(`${l.title.ka} ${l.title.en}`).split(' ');
     const summary = norm(`${l.summary.ka} ${l.summary.en}`).split(' ');
-    const hit = (pool: string[], w: string) => pool.some((p) => p === w || (w.length >= 3 && p.startsWith(w)));
+    const hit = (pool: string[], w: string) =>
+      pool.some((p) => {
+        if (p === w || (w.length >= 3 && p.startsWith(w))) return true;
+        // Georgian verbs wrap the stem: "გავამუქო" contains "მუქ" (from "მუქი").
+        const st = stem(p);
+        return st.length >= (GEORGIAN.test(st) ? 3 : 4) && w.includes(st);
+      });
     let score = 0;
     for (const w of words) {
       if (hit(kw, w)) score += 3;

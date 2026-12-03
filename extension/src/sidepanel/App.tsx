@@ -64,9 +64,19 @@ export function App() {
 
       <nav className="tabs" role="tablist">
         {tabs.map(({ id, icon: Icon, label }) => (
-          <button key={id} role="tab" type="button" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>
+          <button
+            key={id}
+            role="tab"
+            type="button"
+            aria-selected={tab === id}
+            aria-label={label}
+            title={label}
+            className={`${tab === id ? 'on' : ''}${id === 'settings' ? ' iconOnly' : ''}`}
+            onClick={() => setTab(id)}
+          >
             <Icon size={16} aria-hidden="true" />
-            {label}
+            {/* Settings is icon-only: three Georgian labels do not fit a 360px panel. */}
+            {id === 'settings' ? null : label}
           </button>
         ))}
       </nav>

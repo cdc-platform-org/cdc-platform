@@ -77,6 +77,9 @@ async function playAudio(url: string): Promise<void> {
   await chrome.runtime.sendMessage({ type: 'offscreenPlay', url });
 }
 
+const fromExtensionPage = (sender: chrome.runtime.MessageSender) =>
+  sender.id === chrome.runtime.id && !!sender.url && sender.url.startsWith(chrome.runtime.getURL(''));
+
 chrome.runtime.onMessage.addListener((msg: Msg, sender, reply) => {
   switch (msg.type) {
     case 'frameHello': {
@@ -88,8 +91,9 @@ chrome.runtime.onMessage.addListener((msg: Msg, sender, reply) => {
     case 'startLesson':
     case 'playSteps':
     case 'getContext':
-      // Only the side panel (an extension page, no sender.tab) may drive a tab.
-      if (sender.tab) return false;
+      // Only our own extension pages (side panel) may drive a tab — never a content script,
+      // whose sender.url is the web page.
+      if (!fromExtensionPage(sender)) return false;
       void toPage(msg).then(reply);
       return true;
     case 'openSidePanel': {
