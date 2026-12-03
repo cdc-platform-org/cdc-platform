@@ -114,6 +114,13 @@ export async function startPlanning(week: string, replaceDrafts: boolean): Promi
   await apiClient.post(`${BASE}/plan`, { week, replaceDrafts });
 }
 
+export type AddPostPlatform = 'facebook' | 'instagram' | 'both';
+
+/** "+ post" buttons: adds one draft (or an FB + IG pair) to the week; nothing is replaced. Runs in the background (202). */
+export async function generatePlannerPost(week: string, platform: AddPostPlatform): Promise<void> {
+  await apiClient.post(`${BASE}/posts/generate`, { week, platform, mode: 'append' });
+}
+
 export async function editPlannerPost(id: string, patch: { caption?: string; hashtags?: string[]; scheduledAt?: string }): Promise<PlannerPost> {
   const { data } = await apiClient.patch(`${BASE}/posts/${id}`, patch);
   return data.data;

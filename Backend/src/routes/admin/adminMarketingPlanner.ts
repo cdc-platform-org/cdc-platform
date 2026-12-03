@@ -5,6 +5,8 @@
  *   GET    /overview?week=ISO           settings, status, the week's posts
  *   PUT    /settings
  *   POST   /plan            { week?, replaceDrafts? }   start planning (202)
+ *   POST   /posts/generate  { week?, platform: facebook|instagram|both, mode?: append }
+ *                           add 1 draft (or an FB+IG pair), nothing replaced (202)
  *   PATCH  /posts/:id       { caption?, hashtags?, scheduledAt? }
  *   POST   /posts/:id/rewrite   { feedback? }
  *   POST   /posts/:id/approve
@@ -37,6 +39,8 @@ import {
   getPlannerSettings,
   nextWeekStart,
   planWeekPosts,
+  addPosts,
+  firstOpenDay,
   plannerStatus,
   PlannerError,
   rewritePost,
@@ -89,12 +93,32 @@ router.post('/plan', async (req: Request, res: Response) => {
   const parsed = planSchema.safeParse(req.body ?? {});
   if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
   const week = parsed.data.week ? weekStartTbilisi(new Date(parsed.data.week)) : nextWeekStart();
-  // Planning a week that is already over makes no sense.
-  if (week.getTime() + 7 * 86_400_000 < Date.now()) return res.status(400).json({ message: 'That week is already over.' });
+  // Planning a week that is already over makes no sense; the running week is planned from tomorrow.
+  if (firstOpenDay(week) > 6) return res.status(400).json({ message: 'No days left in this week.' });
   try {
     // Fire and forget; errors land in plannerStatus().lastError.
     void planWeekPosts(week, parsed.data.replaceDrafts);
     res.status(202).json({ data: { week: week.toISOString() } });
+  } catch (err) {
+    handle(res, err);
+  }
+});
+
+const generateSchema = z.object({
+  week: z.string().datetime().optional(),
+  platform: z.enum(['facebook', 'instagram', 'both']),
+  // Only append exists: these buttons never touch the week's other posts.
+  mode: z.literal('append').optional().default('append'),
+});
+
+router.post('/posts/generate', async (req: Request, res: Response) => {
+  const parsed = generateSchema.safeParse(req.body ?? {});
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  const week = parsed.data.week ? weekStartTbilisi(new Date(parsed.data.week)) : nextWeekStart();
+  if (firstOpenDay(week) > 6) return res.status(400).json({ message: 'No days left in this week.' });
+  try {
+    void addPosts(week, parsed.data.platform);
+    res.status(202).json({ data: { week: week.toISOString(), platform: parsed.data.platform } });
   } catch (err) {
     handle(res, err);
   }
