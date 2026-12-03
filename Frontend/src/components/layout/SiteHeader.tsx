@@ -126,9 +126,12 @@ export default function SiteHeader({ darkMode: controlledDark, onToggleDarkMode 
     // wrapper padding) so the bar spans the true viewport width. 2026-11
     // redesign: a solid surface bar with a hairline border (cdc-* tokens from
     // tailwind.config.js, so dark mode follows automatically); a soft shadow
-    // appears only once the page is scrolled.
+    // appears only once the page is scrolled. The safe-area padding keeps the
+    // bar below the status bar / notch: the viewport meta sets
+    // viewport-fit=cover, so on such phones (and some in-app browsers) the
+    // page starts under the system bar unless the top element pads itself.
     <nav
-      className={`sticky top-0 z-50 -mx-4 sm:-mx-6 border-b border-cdc-border bg-cdc-surface/95 backdrop-blur-xl transition-shadow duration-300 ${
+      className={`sticky top-0 z-50 -mx-4 sm:-mx-6 pt-[env(safe-area-inset-top,0px)] border-b border-cdc-border bg-cdc-surface/95 backdrop-blur-xl transition-shadow duration-300 ${
         scrolled ? 'shadow-[0_8px_30px_-16px_rgba(21,19,43,0.22)]' : ''
       }`}
     >

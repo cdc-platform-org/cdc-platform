@@ -79,7 +79,8 @@ export default function BetaModeBanner() {
       // shift the box left without actually widening it to reach the real
       // right edge too — confirmed live as a real, screenshot-visible bug on
       // a sibling full-bleed element, not just a theoretical concern.
-      className="relative z-40 -mx-4 sm:-mx-6 border-b border-cdc-border bg-cdc-bg text-cdc-muted"
+      // pt safe-area: same reason as SiteHeader's <nav> (viewport-fit=cover).
+      className="relative z-40 -mx-4 sm:-mx-6 pt-[env(safe-area-inset-top,0px)] border-b border-cdc-border bg-cdc-bg text-cdc-muted"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-1.5 flex items-center justify-center gap-2 sm:gap-4">
         <p className="flex-1 text-center text-[10px] sm:text-[11px] font-normal leading-snug">

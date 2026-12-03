@@ -141,9 +141,16 @@ textarea:focus-visible,
   border-radius: 4px;
 }
 
-/* Horizontal-overflow guard, 320px and up. */
-html, body {
+/* Horizontal-overflow guard, 320px and up.
+   `clip` (not `hidden`) on purpose: overflow-x:hidden turns body and
+   .app-shell into scroll containers, and a position:sticky element then
+   sticks to that never-scrolling box instead of the viewport — the
+   SiteHeader scrolled away and sat half cut off at the top edge on phones
+   (2026-12-03). `clip` cuts the overflow without creating a scroll
+   container. Browsers without `clip` keep the `hidden` line. */
+html, body, .app-shell {
   overflow-x: hidden;
+  overflow-x: clip;
   max-width: 100%;
 }
 
