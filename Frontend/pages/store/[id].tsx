@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { GetServerSideProps } from 'next';
@@ -17,6 +17,7 @@ import VideoEmbed, { parseVideoUrl } from '../../src/components/shared/VideoEmbe
 import ProductPreviewVideo from '../../src/components/store/ProductPreviewVideo';
 import ProductReviewsSection from '../../src/components/store/ProductReviewsSection';
 import ProductDownloadList from '../../src/components/store/ProductDownloadList';
+import MobileBuyBar from '../../src/components/store/MobileBuyBar';
 import { useAuth } from '../../src/context/AuthContext';
 import { useAuthModal } from '../../src/context/AuthModalContext';
 import StarRating from '../../src/components/community/StarRating';
@@ -79,6 +80,8 @@ function StoreProductContent({ initialProduct }: { initialProduct: DigitalProduc
   const [appliedPromo, setAppliedPromo] = useState<PromoValidationResult | null>(null);
   const [promoError, setPromoError] = useState<string | null>(null);
   const [applyingPromo, setApplyingPromo] = useState(false);
+  // The price + Buy block; MobileBuyBar shows a compact copy while it is off screen.
+  const purchaseBlockRef = useRef<HTMLDivElement>(null);
   const isAiBusinessTrial = product?.id === AI_BUSINESS_TRIAL_PRODUCT_ID;
 
   useEffect(() => {
@@ -200,7 +203,7 @@ function StoreProductContent({ initialProduct }: { initialProduct: DigitalProduc
 
   if (loading) {
     return (
-      <div className="-mx-4 sm:-mx-6 px-4 sm:px-6 min-h-screen flex items-center justify-center bg-slate-100 dark:bg-slate-950">
+      <div className="-mx-4 sm:-mx-6 px-4 sm:px-6 min-h-dvh flex items-center justify-center bg-slate-100 dark:bg-slate-950">
         <p className="text-sm text-slate-400">…</p>
       </div>
     );
@@ -208,14 +211,18 @@ function StoreProductContent({ initialProduct }: { initialProduct: DigitalProduc
 
   if (notFound || !product) {
     return (
-      <div className="-mx-4 sm:-mx-6 px-4 sm:px-6 min-h-screen flex items-center justify-center bg-slate-100 dark:bg-slate-950">
+      <div className="-mx-4 sm:-mx-6 px-4 sm:px-6 min-h-dvh flex items-center justify-center bg-slate-100 dark:bg-slate-950">
         <p className="text-sm text-slate-500 dark:text-slate-400">{t('productNotFound')}</p>
       </div>
     );
   }
 
+  const displayPrice = appliedPromo ? appliedPromo.discountedAmount : product.currentPrice;
+  // Admins get AdminModeBar on the bottom edge instead; buyers who own it need no Buy bar.
+  const showMobileBuyBar = !product.purchased && !user?.adminRole;
+
   return (
-    <div className="-mx-4 sm:-mx-6 px-4 sm:px-6 min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col">
+    <div className={`-mx-4 sm:-mx-6 px-4 sm:px-6 min-h-dvh ${showMobileBuyBar ? 'pb-16 md:pb-0' : ''} bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col`}>
       <SEOHead
         title={productTitle(product, contentLang)}
         description={productDescription(product, contentLang).replace(/[#*`_>[\]()-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 200)}
@@ -224,13 +231,19 @@ function StoreProductContent({ initialProduct }: { initialProduct: DigitalProduc
       />
       <SiteHeader />
 
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 md:py-12 flex-1 w-full">
-        <div className="mb-6">
+      {/* Mobile: the app shell already pads 16px per side, so no extra inner
+          padding (it doubled the left gap), and a tight top so the gallery,
+          title and price reach the first screen. */}
+      <div className="max-w-4xl mx-auto sm:px-6 pt-2 pb-10 sm:pt-10 md:py-12 flex-1 w-full min-w-0">
+        <div className="mb-1 sm:mb-6">
           <BackButton fallbackHref="/marketplace" className="dark:text-slate-400 dark:hover:text-slate-100" />
         </div>
 
-        <div className="grid md:grid-cols-2 gap-8 mb-10">
-          <div>
+        {/* grid-cols-1 + min-w-0: an implicit `auto` track grows to its widest
+            child's min-content, so the thumbnail strip stretched the column
+            (and the main image) past the right edge on phones. */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-8 mb-10">
+          <div className="min-w-0">
             <ProductGallery images={[product.imageUrl, ...product.previewImages]} alt={productTitle(product, contentLang)} />
             {/* Direct MP4 previews (incl. the auto-made mockup video) play inline under the gallery. */}
             {product.previewVideoUrl && parseVideoUrl(product.previewVideoUrl)?.kind === 'file' && (
@@ -239,7 +252,7 @@ function StoreProductContent({ initialProduct }: { initialProduct: DigitalProduc
               </div>
             )}
           </div>
-          <div className="flex flex-col">
+          <div className="flex flex-col min-w-0">
             <div className="flex items-center gap-2 mb-2 flex-wrap">
               <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-cyan-600 dark:text-cyan-400 w-fit">
                 <ShoppingBag className="w-3 h-3" />
@@ -329,13 +342,11 @@ function StoreProductContent({ initialProduct }: { initialProduct: DigitalProduc
               </p>
             )}
             {product.purchased ? null : (
-              <div className="space-y-3">
+              <div ref={purchaseBlockRef} className="space-y-3">
                 <div className="flex items-baseline gap-2">
                   {(product.saleActive || appliedPromo) && <s className="text-base text-slate-500">{formatPrice(product.price)}</s>}
                   <span className="text-2xl font-black block">
-                    {(appliedPromo ? appliedPromo.discountedAmount : product.currentPrice) === 0
-                      ? t('free')
-                      : formatPrice(appliedPromo ? appliedPromo.discountedAmount : product.currentPrice)}
+                    {displayPrice === 0 ? t('free') : formatPrice(displayPrice)}
                   </span>
                 </div>
 
@@ -441,6 +452,16 @@ function StoreProductContent({ initialProduct }: { initialProduct: DigitalProduc
       </div>
 
       <SiteFooter />
+      {showMobileBuyBar && (
+        <MobileBuyBar
+          targetRef={purchaseBlockRef}
+          oldPriceLabel={product.saleActive || appliedPromo ? formatPrice(product.price) : undefined}
+          priceLabel={displayPrice === 0 ? t('free') : formatPrice(displayPrice)}
+          buttonLabel={submitting ? t('processing') : product.price === 0 ? t('claim') : t('buy')}
+          onClick={product.price === 0 ? handleClaim : handleBuy}
+          disabled={submitting}
+        />
+      )}
       {downloadList && (
         <ProductDownloadList
           files={downloadList.files}

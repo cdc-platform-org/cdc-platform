@@ -1,11 +1,13 @@
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { ShieldAlert } from 'lucide-react';
+import { ArrowLeft, ShieldAlert } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
+// Admin chrome is ka/en only (same as the admin panel's own KA/EN switch).
+// The short* pair is the phone (< 768px) version that fits on one line.
 const STRINGS = {
-  ka: { label: 'ადმინისტრატორის რეჟიმი', back: '↩ ადმინ პანელში დაბრუნება' },
-  en: { label: 'Admin Mode', back: '↩ Back to Admin Panel' },
+  ka: { label: 'ადმინისტრატორის რეჟიმი', back: 'ადმინ პანელში დაბრუნება', shortLabel: 'ადმინ რეჟიმი', shortBack: 'პანელი' },
+  en: { label: 'Admin Mode', back: 'Back to Admin Panel', shortLabel: 'Admin mode', shortBack: 'Panel' },
 };
 
 // Sticky reminder shown to any admin-team member browsing the public/
@@ -25,14 +27,21 @@ export default function AdminModeBar() {
   if (!user?.adminRole || router.pathname.startsWith('/admin') || CLEAN_STAGE_PAGES.includes(router.pathname)) return null;
 
   return (
-    <div className="fixed bottom-0 inset-x-0 z-[70] bg-slate-900 text-white border-t border-cyan-500/30 shadow-[0_-4px_20px_rgba(0,0,0,0.3)]">
-      <div className="max-w-7xl mx-auto px-4 py-2.5 flex items-center justify-center gap-3 text-xs sm:text-sm font-bold flex-wrap">
-        <span className="flex items-center gap-1.5 text-amber-400">
-          <ShieldAlert className="w-4 h-4" />
-          {t.label}
+    <div className="fixed bottom-0 inset-x-0 z-[70] bg-slate-900 text-white border-t border-cyan-500/30 shadow-[0_-4px_20px_rgba(0,0,0,0.3)] pb-[env(safe-area-inset-bottom,0px)]">
+      {/* Phones: one slim line (short label + small pill). md+: the full sentence. */}
+      <div className="max-w-7xl mx-auto px-4 h-10 md:h-auto md:py-2.5 flex items-center justify-between md:justify-center gap-3 text-xs md:text-sm font-bold whitespace-nowrap">
+        <span className="flex min-w-0 items-center gap-1.5 text-amber-400">
+          <ShieldAlert className="w-4 h-4 shrink-0" />
+          <span className="truncate md:hidden">{t.shortLabel}</span>
+          <span className="hidden md:inline">{t.label}</span>
         </span>
-        <Link href="/admin" className="text-cyan-400 hover:text-cyan-300 no-underline">
-          {t.back}
+        <Link
+          href="/admin"
+          className="shrink-0 inline-flex items-center gap-1 rounded-full bg-cyan-500/15 px-3 py-1 md:bg-transparent md:p-0 text-cyan-400 hover:text-cyan-300 no-underline"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span className="md:hidden">{t.shortBack}</span>
+          <span className="hidden md:inline">{t.back}</span>
         </Link>
       </div>
     </div>

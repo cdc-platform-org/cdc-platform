@@ -100,7 +100,8 @@ function App({ Component, pageProps }: AppProps) {
   // unchanged (the variable is unset there and the sm: values win anyway).
   const scrollToTopPosition = router.pathname === '/'
     ? 'bottom-[calc(11rem+var(--tabbar-h,0px))] sm:bottom-44 right-6'
-    : 'bottom-[calc(1.5rem+var(--tabbar-h,0px))] sm:bottom-6 right-6';
+    // --buybar-h: set by the product page's MobileBuyBar (< md) while it shows.
+    : 'bottom-[calc(1.5rem+var(--tabbar-h,0px)+var(--buybar-h,0px))] sm:bottom-[calc(1.5rem+var(--buybar-h,0px))] md:bottom-6 right-6';
 
   if (isBareRoute) {
     return (
@@ -184,7 +185,7 @@ function App({ Component, pageProps }: AppProps) {
         // script actually becomes available instead of silently giving up.
         onLoad={() => window.dispatchEvent(new Event('google-gsi-ready'))}
       />
-      <div className={`app-shell ${headingFont.variable} ${fallbackFont.variable} ${georgianSafeFont.variable} overflow-x-hidden px-4 sm:px-6`}>
+      <div className={`app-shell ${headingFont.variable} ${fallbackFont.variable} ${georgianSafeFont.variable} px-4 sm:px-6`}>
         <AuthProvider>
           <AuthModalProvider>
             <VerificationDrawerProvider>
