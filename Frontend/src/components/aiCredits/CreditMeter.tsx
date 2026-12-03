@@ -1,6 +1,7 @@
 // Live AI-credit meter (Claude-style progress bar): the paid 30-day period's 80-credit allowance used, the
-// top-up balance, the day the period ends (unused credits do not carry over) and the one-time top-up packs.
-// Shown only for holders of the paid pass.
+// top-up balance, the exact day (and days left) when the allowance renews, and the one-time top-up packs for
+// those who cannot wait. Compact meters (the mentor panel) show the packs only when credits run low (<= 20%)
+// or out. Shown only for holders of the paid pass.
 // `note` adds an explanation under the bar (the mentor panel says credits are spent only on the chat).
 import { useState } from 'react';
 import { useTranslation } from 'next-i18next';
@@ -27,6 +28,10 @@ export default function CreditMeter({ status, note, compact = false }: Props) {
   const outOfPeriod = status.monthlyLeft <= 0;
   const date = status.periodEndsAt ? formatCreditDate(status.periodEndsAt, i18n.language) : null;
   const outOfEverything = status.totalAvailable <= 0;
+  const daysLeft = status.periodEndsInSeconds != null ? Math.max(1, Math.ceil(status.periodEndsInSeconds / 86_400)) : null;
+  // "Running low": at most 20% of the period's allowance left (16 of 80).
+  const low = status.totalAvailable <= Math.ceil(status.monthlyLimit * 0.2);
+  const showPacks = !compact || low;
 
   const topUp = async (packId: string) => {
     setBusyPack(packId);
@@ -51,14 +56,14 @@ export default function CreditMeter({ status, note, compact = false }: Props) {
         <div className={`h-full rounded-full transition-all ${outOfPeriod ? 'bg-red-500' : usedPercent >= 75 ? 'bg-amber-500' : 'bg-cdc-primary'}`} style={{ width: `${usedPercent}%` }} />
       </div>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-cdc-muted">
-        <span>{date && t(status.renewsAtPeriodEnd ? 'renews' : 'periodEnds', { date, limit: MONTHLY_CREDITS })}</span>
+        <span>{date && t(status.renewsAtPeriodEnd ? 'renews' : 'periodEnds', { date, days: daysLeft, limit: MONTHLY_CREDITS })}</span>
         {status.topupBalance > 0 && <span>{t('walletLabel')}: <strong className="text-cdc-ink">{status.topupBalance}</strong></span>}
       </div>
       {outOfEverything && <p role="alert" className="mt-2 text-xs font-semibold text-red-600">{t('exhausted', { limit: MONTHLY_CREDITS })}</p>}
       {note && <p className="mt-2 text-xs leading-relaxed text-cdc-muted">{note}</p>}
-      {!compact && (
+      {showPacks && (
         <div className="mt-3">
-          <p className="text-xs font-semibold text-cdc-ink">{t('topupTitle')}</p>
+          <p className="text-xs font-semibold text-cdc-ink">{low ? t('topupOffer') : t('topupTitle')}</p>
           <div className="mt-1.5 flex flex-wrap gap-2">
             {TOPUP_PACKS.map((pack) => (
               <button key={pack.id} type="button" disabled={busyPack !== null} onClick={() => topUp(pack.id)}
