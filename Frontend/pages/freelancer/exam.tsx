@@ -480,7 +480,8 @@ function FreelancerExamContent() {
 
         {phase === 'in-progress' && currentQuestion && (
           <div>
-            <div className="sticky top-0 z-10 -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 mb-4 flex items-center justify-between bg-slate-100/95 dark:bg-[#0b0f19]/95 backdrop-blur-sm">
+            {/* top-16 = SiteHeader height: the timer sticks just under the sticky header, not behind it. */}
+            <div className="sticky top-16 z-10 -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 mb-4 flex items-center justify-between bg-slate-100/95 dark:bg-[#0b0f19]/95 backdrop-blur-sm">
               <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
                 კითხვა {currentIndex + 1} / {questions.length}
               </span>

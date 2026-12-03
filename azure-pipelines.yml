@@ -51,10 +51,10 @@ jobs:
     steps:
       - checkout: self
         fetchDepth: 1
-      - task: NodeTool@0
+      - task: UseNode@1
         displayName: Node $(NODE_VERSION)
         inputs:
-          versionSpec: $(NODE_VERSION)
+          version: $(NODE_VERSION)
       - script: corepack enable
         displayName: Enable pnpm (version from package.json via corepack)
       - script: pnpm install --frozen-lockfile
@@ -92,10 +92,10 @@ jobs:
     steps:
       - checkout: self
         fetchDepth: 1
-      - task: NodeTool@0
+      - task: UseNode@1
         displayName: Node $(NODE_VERSION)
         inputs:
-          versionSpec: $(NODE_VERSION)
+          version: $(NODE_VERSION)
       - script: corepack enable
         displayName: Enable pnpm (version from package.json via corepack)
       - script: pnpm install --frozen-lockfile

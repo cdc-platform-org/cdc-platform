@@ -450,7 +450,7 @@ export default function Home() {
   };
 
   return (
-    <div className="-mx-4 sm:-mx-6 px-4 sm:px-6 learning-surface min-h-screen font-sans antialiased transition-colors duration-300 relative text-cdc-ink bg-cdc-bg">
+    <div className="-mx-4 sm:-mx-6 px-4 sm:px-6 learning-surface min-h-dvh font-sans antialiased transition-colors duration-300 relative text-cdc-ink bg-cdc-bg">
       <SEOHead
         // Per-locale title from home.json (it used to be Georgian on every locale,
         // including the English homepage). The Georgian description keeps its

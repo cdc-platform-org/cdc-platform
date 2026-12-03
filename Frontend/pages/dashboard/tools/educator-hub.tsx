@@ -704,5 +704,5 @@ export default function EducatorHubPage() {
 }
 
 export const getServerSideProps: GetServerSideProps = async ({ locale }) => ({
-  props: { ...(await serverSideTranslations(locale ?? 'ka', ['common', 'educatorHub'])) },
+  props: { ...(await serverSideTranslations(locale ?? 'ka', ['common', 'educatorHub', 'aiCredits'])) },
 });
