@@ -1,0 +1,69 @@
+{
+  "id": "start-00-where-to-start",
+  "app": "start",
+  "level": "start",
+  "order": 0,
+  "title": { "ka": "საიდან დავიწყოთ", "en": "Where to start" },
+  "summary": {
+    "ka": "Microsoft-ის ანგარიში, Excel-ის ვებვერსია და პირველი ცარიელი სამუშაო წიგნი.",
+    "en": "A Microsoft account, Excel for the web and your first blank workbook."
+  },
+  "keywords": ["start", "account", "sign in", "microsoft account", "office.com", "blank workbook", "დაწყება", "ანგარიში", "შესვლა", "რეგისტრაცია", "ცარიელი"],
+  "startUrl": "https://excel.cloud.microsoft/",
+  "steps": [
+    {
+      "text": {
+        "ka": "Excel ბრაუზერშიც მუშაობს და უფასოა. გახსენი excel.cloud.microsoft — ქვემოთ ღილაკი თავად გახსნის.",
+        "en": "Excel works in the browser and is free. Open excel.cloud.microsoft — the button below opens it for you."
+      },
+      "advanceOn": { "type": "manual" }
+    },
+    {
+      "target": { "strategies": [{ "kind": "roleText", "role": "button", "text": { "en": "Sign in" } }], "verified": true },
+      "text": {
+        "ka": "თუ უკვე გაქვს Microsoft-ის ანგარიში (Outlook, Hotmail, Skype), დააჭირე „Sign in“-ს და შედი.",
+        "en": "If you already have a Microsoft account (Outlook, Hotmail, Skype), click \"Sign in\"."
+      },
+      "buttonName": { "ka": "Sign in", "en": "Sign in" },
+      "advanceOn": { "type": "click" },
+      "fallback": {
+        "ka": "„Sign in“ ზედა მარჯვენა კუთხეშია. თუ უკვე შესული ხარ, უბრალოდ დააჭირე „I did it“-ს.",
+        "en": "\"Sign in\" is in the top-right corner. If you are already signed in, just press \"I did it\"."
+      }
+    },
+    {
+      "text": {
+        "ka": "ანგარიში არ გაქვს? შესვლის გვერდზე დააჭირე „Create one!“, ჩაწერე შენი ელფოსტა (ან შექმენი ახალი Outlook მისამართი), მოიფიქრე პაროლი და დაადასტურე კოდით. პაროლს ჩვენ ვერ ვხედავთ და არც ვინახავთ.",
+        "en": "No account? On the sign-in page click \"Create one!\", enter your email (or make a new Outlook address), choose a password and confirm with the code. We never see or store your password."
+      },
+      "advanceOn": { "type": "manual" }
+    },
+    {
+      "target": {
+        "strategies": [
+          { "kind": "roleText", "role": "button", "text": { "en": "Create blank workbook" } },
+          { "kind": "roleText", "role": "button", "text": { "en": "Blank workbook" } },
+          { "kind": "ariaLabel", "value": { "en": "Blank workbook" } }
+        ],
+        "verified": true
+      },
+      "text": {
+        "ka": "ახლა შექმენი ცარიელი სამუშაო წიგნი (workbook) — ეს შენი პირველი ცხრილია.",
+        "en": "Now create a blank workbook — your first spreadsheet."
+      },
+      "buttonName": { "ka": "Create blank workbook", "en": "Create blank workbook" },
+      "advanceOn": { "type": "click" },
+      "fallback": {
+        "ka": "შესვლის შემდეგ ღილაკს შეიძლება ერქვას „Blank workbook“ — ის გვერდის ზედა ნაწილშია, დიდი თეთრი ფურცლის ხატულით.",
+        "en": "After signing in the button may be called \"Blank workbook\" — it is near the top, with a large white sheet icon."
+      }
+    },
+    {
+      "text": {
+        "ka": "მზადაა! ცარიელი ცხრილი ახალ ჩანართში გაიხსნა. გააგრძელე გაკვეთილით „მონაცემები და AutoSum“.",
+        "en": "Done! The blank spreadsheet opened in a new tab. Continue with the lesson \"Enter data and AutoSum\"."
+      },
+      "advanceOn": { "type": "manual" }
+    }
+  ]
+}

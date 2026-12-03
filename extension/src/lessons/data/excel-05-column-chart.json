@@ -1,0 +1,96 @@
+{
+  "id": "excel-05-column-chart",
+  "app": "excel",
+  "level": "beginner",
+  "order": 5,
+  "title": { "ka": "სვეტოვანი დიაგრამა", "en": "Create a column chart" },
+  "summary": {
+    "ka": "აქციე ცხრილი სვეტოვან დიაგრამად ორი დაჭერით.",
+    "en": "Turn a small table into a column chart in two clicks."
+  },
+  "keywords": ["chart", "graph", "column", "bar", "insert chart", "დიაგრამა", "გრაფიკი", "სვეტოვანი", "ჩასმა"],
+  "startUrl": "https://excel.cloud.microsoft/",
+  "steps": [
+    {
+      "text": {
+        "ka": "ჩაწერე A1:B4-ში: Month / Sales, მერე Jan 10, Feb 25, Mar 18. მონიშნე მთელი ცხრილი A1-დან B4-მდე.",
+        "en": "Type in A1:B4: Month / Sales, then Jan 10, Feb 25, Mar 18. Select the whole table from A1 to B4."
+      },
+      "advanceOn": { "type": "manual" }
+    },
+    {
+      "target": {
+        "strategies": [
+          { "kind": "roleText", "role": "tab", "text": { "en": "Insert", "ka": "ჩასმა" } },
+          { "kind": "css", "value": "[role='tab'][aria-label^='Insert']" }
+        ]
+      },
+      "text": { "ka": "გახსენი ჩანართი „Insert“.", "en": "Open the Insert tab." },
+      "buttonName": { "ka": "Insert", "en": "Insert" },
+      "advanceOn": { "type": "click" }
+    },
+    {
+      "target": {
+        "strategies": [
+          { "kind": "ariaLabel", "value": { "en": "Insert Column or Bar Chart" } },
+          { "kind": "roleText", "role": "button", "text": { "en": "Column" } },
+          { "kind": "css", "value": "button[aria-label*='Column']" }
+        ]
+      },
+      "text": {
+        "ka": "დააჭირე სვეტოვანი დიაგრამის ღილაკს („Column“).",
+        "en": "Click the column chart button (Column)."
+      },
+      "buttonName": { "ka": "Column", "en": "Column" },
+      "advanceOn": { "type": "click" },
+      "fallback": {
+        "ka": "Insert ჩანართზე, Charts ჯგუფში, პირველი ღილაკი — ვერტიკალური ზოლების ხატულა.",
+        "en": "On the Insert tab, in the Charts group, the first button — an icon with vertical bars."
+      }
+    },
+    {
+      "target": {
+        "strategies": [
+          { "kind": "roleText", "role": "menuitem", "text": { "en": "Clustered Column" } },
+          { "kind": "ariaLabel", "value": { "en": "Clustered Column" } },
+          { "kind": "roleText", "role": "option", "text": { "en": "Clustered Column" } }
+        ]
+      },
+      "text": {
+        "ka": "აირჩიე პირველი ვარიანტი — „Clustered Column“. დიაგრამა ფურცელზე გამოჩნდება.",
+        "en": "Pick the first option — Clustered Column. The chart appears on the sheet."
+      },
+      "buttonName": { "ka": "Clustered Column", "en": "Clustered Column" },
+      "advanceOn": { "type": "click" }
+    }
+  ],
+  "practice": {
+    "task": {
+      "ka": "ააწყე სვეტოვანი დიაგრამა შენი ცხრილიდან და დააჭირე „შემოწმებას“.",
+      "en": "Build a column chart from your table and press Check."
+    },
+    "check": {
+      "type": "elementExists",
+      "target": {
+        "strategies": [
+          { "kind": "css", "value": "[aria-label*='Chart'][role='img'], [aria-roledescription='chart'], [aria-label^='Chart']" },
+          { "kind": "roleText", "role": "tab", "text": { "en": "Chart" } }
+        ]
+      }
+    },
+    "hints": [
+      { "ka": "ჯერ მონიშნე ცხრილი სათაურებიანად (A1:B4).", "en": "First select the table with its headers (A1:B4)." },
+      { "ka": "Insert → Column → Clustered Column.", "en": "Insert → Column → Clustered Column." }
+    ],
+    "commonMistakes": [],
+    "answer": { "ka": "მონიშნე A1:B4 → Insert → Column → Clustered Column.", "en": "Select A1:B4 → Insert → Column → Clustered Column." },
+    "explanation": {
+      "ka": "დიაგრამა ხატავს მონიშნულ მონაცემებს: პირველი სვეტი ქვედა ღერძზე ხვდება, რიცხვები — სვეტების სიმაღლეში.",
+      "en": "A chart draws the selected data: the first column goes on the bottom axis, the numbers become bar heights."
+    },
+    "similarTask": {
+      "ka": "დაამატე Apr 30 მეხუთე ხაზზე და ააგე დიაგრამა ხელახლა A1:B5-დან.",
+      "en": "Add Apr 30 in row 5 and build the chart again from A1:B5."
+    }
+  }
+}

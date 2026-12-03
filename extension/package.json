@@ -1,0 +1,31 @@
+{
+  "name": "cdc-office-tutor-extension",
+  "private": true,
+  "version": "0.1.0",
+  "description": "CDC Office Tutor: guided lessons and help chat on Office for the web (Chrome/Edge, Manifest V3).",
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "icons": "node scripts/make-icons.mjs",
+    "smoke": "node e2e/smoke.mjs"
+  },
+  "dependencies": {
+    "lucide": "^1.86.0",
+    "lucide-react": "^1.86.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.3.9",
+    "@types/react": "^18.3.32",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^4.7.0",
+    "ajv": "^8.20.0",
+    "jsdom": "^31.0.1",
+    "typescript": "^5.9.3",
+    "vite": "^5.4.21",
+    "vitest": "^2.1.9"
+  }
+}
