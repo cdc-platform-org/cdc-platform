@@ -4,14 +4,16 @@ import { createUser, createCourse } from '../../test/factories';
 
 const mockSendGiftCardEmail = jest.fn();
 const mockSendBuyerEmail = jest.fn();
+const mockSendBuyerCopy = jest.fn();
 jest.mock('../integrations/emailService', () => ({
   ...jest.requireActual('../integrations/emailService'),
   sendGiftCardEmail: (...args: unknown[]) => mockSendGiftCardEmail(...args),
   sendGiftCardDeliveredToBuyerEmail: (...args: unknown[]) => mockSendBuyerEmail(...args),
+  sendGiftCardToBuyerEmail: (...args: unknown[]) => mockSendBuyerCopy(...args),
 }));
 
-import { fulfillGiftCardPurchase, sweepScheduledGiftCards, getGiftCardBalance, generateGiftCode, issueComplimentaryGiftCard } from '../payments/giftCardService';
-import { issueComplimentaryGiftCardSchema } from '../../schemas/giftCardSchemas';
+import { fulfillGiftCardPurchase, sweepScheduledGiftCards, getGiftCardBalance, generateGiftCode, issueComplimentaryGiftCard, GIFT_CARD_MIN_GEL, GIFT_CARD_MAX_GEL, GIFT_CARD_PRESETS_GEL } from '../payments/giftCardService';
+import { issueComplimentaryGiftCardSchema, checkoutGiftCardSchema } from '../../schemas/giftCardSchemas';
 import { computePromoPrice, quotePromoToCheckout, claimPromoRedemption, giftCardAmountOf, findValidPromoCode, PromoCodeError } from '../payments/couponService';
 import { applyBogPaymentResult } from '../../routes/payments';
 import { buildGiftCardEmailHtml } from '../integrations/emailService';
@@ -23,6 +25,7 @@ afterAll(async () => {
 beforeEach(() => {
   mockSendGiftCardEmail.mockReset();
   mockSendBuyerEmail.mockReset();
+  mockSendBuyerCopy.mockReset();
 });
 
 async function createPaidGiftCard(opts: { amount?: number; deliverAt?: Date; recipientEmail?: string | null } = {}) {
@@ -138,8 +141,48 @@ describe('gift cards', () => {
     const fresh = await prisma.giftCard.findUniqueOrThrow({ where: { id: card.id } });
     expect(fresh.status).toBe('DELIVERED');
     expect(fresh.promoCodeId).not.toBeNull();
-    // No recipient email (buyer prints it) → nothing sent.
+    // No recipient email ("send it to me") → the buyer gets the card in their own inbox, the recipient nothing.
     expect(mockSendGiftCardEmail).not.toHaveBeenCalled();
+    expect(mockSendBuyerEmail).not.toHaveBeenCalled();
+    expect(mockSendBuyerCopy).toHaveBeenCalledTimes(1);
+    expect(mockSendBuyerCopy.mock.calls[0][0]).toMatchObject({ to: buyer.email, code: (await prisma.promoCode.findUniqueOrThrow({ where: { id: fresh.promoCodeId! } })).code, amountTetri: 5000 });
+  });
+
+  it('the buyer-copy email is worded for the buyer and still carries the code', () => {
+    const html = buildGiftCardEmailHtml({
+      to: 'b@example.com', code: 'GIFT-ABCD-2345', amountTetri: 30000, senderName: 'ნინო', recipientName: 'გიორგი',
+      message: null, design: 'classic', expiresAt: null, suggestedItem: 'AI Business English', suggestedUrl: null, audience: 'buyer',
+    });
+    expect(html).toContain('GIFT-ABCD-2345');
+    expect(html).toContain('/dashboard/gift-cards');
+    expect(html).toContain('შენ ურჩევ');
+    expect(html).not.toContain('გიგზავნის საჩუქარს');
+  });
+
+  it('an admin card without a recipient email sends nothing to the admin', async () => {
+    const admin = await createUser();
+    await issueComplimentaryGiftCard({
+      issuedById: admin.id, amountTetri: 10000, senderName: 'CDC', recipientName: 'Org', recipientType: 'ORGANIZATION',
+      recipientEmail: null, message: null, design: 'classic', deliverAt: new Date(),
+    });
+    expect(mockSendBuyerCopy).not.toHaveBeenCalled();
+    expect(mockSendGiftCardEmail).not.toHaveBeenCalled();
+  });
+
+  it('public purchase accepts 20–5000 GEL, and every preset (incl. the 300 course card) is inside the range', () => {
+    const base = { senderName: 'A', recipientName: 'B' };
+    expect(GIFT_CARD_PRESETS_GEL).toEqual([50, 100, 200, 300, 500]);
+    for (const gel of GIFT_CARD_PRESETS_GEL) expect(checkoutGiftCardSchema.safeParse({ ...base, amountGel: gel }).success).toBe(true);
+    expect(GIFT_CARD_MIN_GEL).toBe(20);
+    expect(GIFT_CARD_MAX_GEL).toBe(5000);
+    expect(checkoutGiftCardSchema.safeParse({ ...base, amountGel: 20 }).success).toBe(true);
+    expect(checkoutGiftCardSchema.safeParse({ ...base, amountGel: 5000 }).success).toBe(true);
+    expect(checkoutGiftCardSchema.safeParse({ ...base, amountGel: 19.99 }).success).toBe(false);
+    expect(checkoutGiftCardSchema.safeParse({ ...base, amountGel: 5000.01 }).success).toBe(false);
+    expect(checkoutGiftCardSchema.safeParse({ ...base, amountGel: 50.123 }).success).toBe(false);
+    // Typed amounts with floating-point noise (20.1 * 100 = 2010.0000000000002) are ordinary prices.
+    expect(checkoutGiftCardSchema.safeParse({ ...base, amountGel: 20.1 }).success).toBe(true);
+    expect(checkoutGiftCardSchema.safeParse({ ...base, amountGel: 33.07 }).success).toBe(true);
   });
 
   it('escapes user text in the gift email', () => {

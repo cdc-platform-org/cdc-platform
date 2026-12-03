@@ -1,0 +1,23 @@
+{
+  "title": "Lernpässe",
+  "subtitle": "Wähle, was zu dir passt: 7 Tage für einen Kurs oder 30 Tage für alle Kurse.",
+  "metaDescription": "Lernpässe: 7 Tage für einen Kurs oder 30 Tage für alle Kurse, mit KI-Mentor.",
+  "price": "{{price}} GEL",
+  "perDays": "/ {{days}} Tage",
+  "payg": {
+    "title": "7-Tage-Pass",
+    "desc": "Voller Zugang zu einem gewählten Kurs und dem KI-Mentor für 7 Tage. Zertifizierung ist nicht enthalten.",
+    "cta": "7-Tage-Pass kaufen — {{price}} GEL"
+  },
+  "monthly": {
+    "title": "Monatspass",
+    "desc": "Zugang zu allen Kursen der Plattform, zum KI-Mentor und zur Zertifizierung für 30 Tage.",
+    "cta": "Monatspass kaufen — {{price}} GEL"
+  },
+  "chooseCourse": "Kurs",
+  "pickCourse": "Kurs wählen",
+  "chooseCourseFirst": "Wähle zuerst den Kurs, für den der 7-Tage-Pass gelten soll.",
+  "manualNote": "Einmalzahlung, keine automatische Verlängerung. Ein neuer Pass schließt an den laufenden an.",
+  "errorLoad": "Die Preise konnten nicht geladen werden. Bitte versuche es erneut.",
+  "errorPay": "Die Zahlungsseite konnte nicht geöffnet werden. Bitte versuche es erneut."
+}

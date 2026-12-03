@@ -62,7 +62,9 @@ export default function BetaModeBanner() {
     }
   };
 
-  if (!visible) return null;
+  // The Aia stage page is an immersive dark screen for presentations (like AdminModeBar's CLEAN_STAGE_PAGES):
+  // a white notice strip over it would break the picture, so it is not shown there.
+  if (!visible || router.pathname === '/dashboard/aia-demo') return null;
 
   return (
     <div

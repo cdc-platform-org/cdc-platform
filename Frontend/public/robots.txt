@@ -31,5 +31,8 @@ Disallow: /auth/oauth-callback
 Disallow: /auth/pending-approval
 Disallow: /etsy/
 Disallow: /*/etsy/
+# Digital NFC business cards: unlisted pages reached only by their secret link (also noindex in the page + X-Robots-Tag).
+Disallow: /c/
+Disallow: /*/c/
 
 Sitemap: https://cdc.org.ge/sitemap.xml

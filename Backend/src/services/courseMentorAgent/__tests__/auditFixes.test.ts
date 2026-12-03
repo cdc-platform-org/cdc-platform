@@ -30,8 +30,10 @@ describe('publicTask never leaks the answer key', () => {
   it('returns only the allow-listed fields', () => {
     const out = publicTask(row);
     expect(Object.keys(out).sort()).toEqual(
-      ['answer', 'attachment', 'content', 'difficulty', 'feedback', 'gradedAt', 'id', 'isHomework', 'score', 'submittedAt', 'type'].sort()
+      ['answer', 'attachment', 'content', 'difficulty', 'feedback', 'gradedAt', 'id', 'isHomework', 'review', 'score', 'submittedAt', 'type'].sort()
     );
+    // review (the right option) appears only once the quiz is answered and locked: quizReview.test.ts.
+    expect(out.review).toBeNull();
     const json = JSON.stringify(out);
     expect(json).not.toContain('answerKey');
     expect(json).not.toContain('SECRET');
@@ -57,7 +59,7 @@ describe('task generation accepts every catalogued type', () => {
 
 describe('SSRF guard', () => {
   it.each([
-    '127.0.0.1', '10.1.2.3', '169.254.169.254', '192.168.0.1', '172.16.5.5', '100.64.0.1', '0.0.0.0', '255.255.255.255',
+    '127.0.0.1', '10.1.2.3', '169.254.169.254', '168.63.129.16', '::ffff:a83f:8110', '192.168.0.1', '172.16.5.5', '100.64.0.1', '0.0.0.0', '255.255.255.255',
     '::1', '::', '::ffff:127.0.0.1', '::ffff:7f00:1', '::ffff:a9fe:a9fe', '0:0:0:0:0:ffff:10.0.0.1', '::127.0.0.1',
     '64:ff9b::7f00:1', '64:ff9b::a9fe:a9fe', '2002:7f00:1::', '2002:a9fe:a9fe::1', 'fc00::1', 'fd12:3456::1', 'fe80::1%eth0',
     'ff02::1', '2001:db8::1', '2001::1', 'not-an-ip',

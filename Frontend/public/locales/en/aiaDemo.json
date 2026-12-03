@@ -1,0 +1,177 @@
+{
+  "pageTitle": "Aia — the Lego architect",
+  "pageSubtitle": "A voice conversation and a personal course built live",
+  "adminOnly": "This page is for administrators only.",
+  "state": {
+    "ready": "Ready",
+    "listening": "Listening",
+    "thinking": "Analysing",
+    "speaking": "Speaking"
+  },
+  "voice": {
+    "speak": "Speak",
+    "stop": "Stop",
+    "placeholder": "Type a question or a goal…",
+    "send": "Send",
+    "interrupt": "Interrupt",
+    "reset": "New demo",
+    "orbHint": "Click for the microphone",
+    "micOn": "Live microphone is on: speak and the orb reacts to your voice"
+  },
+  "scenes": {
+    "label": "Quick scenes",
+    "who": "Who is Aia? (CDC architecture)",
+    "design": "Demo: graphic design (I know Photoshop)",
+    "free": "Free dialogue / jury question"
+  },
+  "subtitles": {
+    "empty": "Pick a scene or start talking.",
+    "you": "You",
+    "aia": "Aia"
+  },
+  "notices": {
+    "micDenied": "No microphone access. Use the text box instead.",
+    "noSpeech": "I could not hear you. Please try again.",
+    "limit": "The daily limit is reached. You can continue in text.",
+    "voiceOff": "The voice is unavailable right now. The conversation continues in text.",
+    "error": "That did not work. Please try again.",
+    "turnLimit": "Today's limit of answers is reached.",
+    "saveFailed": "Your plan could not be saved just now. The conversation continues and the next answer will try again.",
+    "planChanged": "This plan was changed in another window, so it has been reloaded here."
+  },
+  "usage": {
+    "button": "Usage information",
+    "title": "Today's usage",
+    "rounds": "Answers",
+    "voice": "Voice (characters)",
+    "recognition": "Recognition (seconds)",
+    "cost": "Estimated cost",
+    "fallback": "The model was unavailable; the prepared scenario was used."
+  },
+  "canvas": {
+    "title": "Lego course builder",
+    "diagnostic": {
+      "title": "Entry diagnostic",
+      "empty": "Aia offers two paths: a light, simple test plus naming your goal for a quick start, or a detailed test (recommended) that finds your exact gaps, so your Lego course contains only what you lack.",
+      "confirmed": "Confirmed",
+      "partial": "Partly",
+      "gap": "To be checked",
+      "saved": "Time saved",
+      "mode": {
+        "thorough": "Detailed test (recommended)",
+        "light": "Light test + goal"
+      }
+    },
+    "profile": {
+      "title": "Profile and schedule",
+      "empty": "Your goal, free days and the calculated duration will appear here.",
+      "goal": "Goal",
+      "adjacent": "Adjacent AI tool",
+      "days": "Days per week",
+      "minutes": "Minutes per session",
+      "duration": "Duration (days)",
+      "total": "Total time",
+      "sessions": "Sessions",
+      "package": "Recommended package"
+    },
+    "packages": {
+      "payg7": "Pay-as-you-go · 7 days",
+      "payg14": "Pay-as-you-go · 14 days",
+      "monthly": "Monthly subscription"
+    },
+    "modules": {
+      "title": "Lego modules",
+      "empty": "Modules snap together like Lego once Aia understands your goal.",
+      "day": "Day {{n}}",
+      "days": "Days {{from}}–{{to}}",
+      "video": "Video",
+      "text": "Text",
+      "install": "Official install page",
+      "practice": "Practical task",
+      "ask": "Ask Aia",
+      "askPlaceholder": "A question about this module…",
+      "askSend": "Send",
+      "askError": "I could not get an answer. Please try again.",
+      "thinking": "Aia is thinking…",
+      "markDone": "Mark “{{title}}” as completed",
+      "markUndone": "Mark “{{title}}” as not completed"
+    },
+    "finale": {
+      "title": "Finale",
+      "exam": "Proctored exam",
+      "certificate": "QR certificate",
+      "passport": "Digital passport",
+      "empty": "At the end: an exam, a certificate and a passport."
+    }
+  },
+  "units": {
+    "h": "h",
+    "min": "min"
+  },
+  "header": {
+    "language": "Teaching language",
+    "back": "Back to dashboard",
+    "soundOff": "Turn the voice off",
+    "soundOn": "Turn the voice on"
+  },
+  "preview": {
+    "badge": "Next stage · preview",
+    "note": "Illustrative. No e-mails are sent yet.",
+    "mail": {
+      "title": "Automatic e-mails",
+      "items": {
+        "plan": {
+          "name": "Your study plan",
+          "when": "Right after you confirm the plan"
+        },
+        "reminder": {
+          "name": "Study reminders",
+          "when": "The evening before each study day, the first on day {{day}}"
+        },
+        "progress": {
+          "name": "Progress summary",
+          "when": "Every week of the course"
+        },
+        "exam": {
+          "name": "Exam result",
+          "when": "Right after the proctored exam"
+        },
+        "certificate": {
+          "name": "QR certificate",
+          "when": "When you pass: your verifiable certificate"
+        },
+        "expiry": {
+          "name": "Access ending soon",
+          "when": "Three days before the access ends, on day {{day}}"
+        }
+      }
+    }
+  },
+  "progress": {
+    "title": "Your progress",
+    "modules": "Modules completed",
+    "of": "{{done}} of {{total}}",
+    "percent": "Progress",
+    "week": "Study days, first week",
+    "status": {
+      "active": "Active",
+      "paused": "Paused",
+      "completed": "Completed"
+    },
+    "pause": "Pause plan",
+    "resume": "Resume plan",
+    "pausedText": "The plan is paused. Your progress is saved; resume whenever you are ready.",
+    "completedText": "All modules are completed. Start a new diagnostic for your next goal.",
+    "newDiagnostic": "New diagnostic"
+  },
+  "confirm": {
+    "title": "Replace your saved plan?",
+    "language": "Changing the teaching language starts a new plan. Your current plan moves to the archive.",
+    "reset": "A new demo clears this screen. Your current plan moves to the archive.",
+    "diagnostic": "A new diagnostic builds a new plan. Your current plan moves to the archive.",
+    "design": "The design demo builds a different course. Your current plan moves to the archive.",
+    "yes": "Yes, start new",
+    "no": "Keep my plan",
+    "replace": "A saved plan already exists on your account. Replace it with this new one? The saved plan moves to the archive."
+  }
+}

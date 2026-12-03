@@ -81,6 +81,10 @@ export interface CallAzureChatOptions {
   // precedence over jsonMode. A deployment/api-version that does not
   // support it answers 400 — callers fall back to plain jsonMode.
   jsonSchema?: { name: string; schema: Record<string, unknown> };
+  // Called with the provider's token counts for EVERY response that reached us - also one that is then rejected (empty text) and
+  // retried on another region/round. Such a response was billed, so a metering caller (the mentor token ledger) must see it; the
+  // `usage` of the returned result only covers the one that finally succeeded.
+  onUsage?: (usage: { promptTokens: number; completionTokens: number }) => void;
 }
 
 const BASE_RETRY_DELAY_MS = 500;
@@ -148,6 +152,7 @@ export async function callAzureChatCompletionFull(options: CallAzureChatOptions)
       options.signal?.throwIfAborted();
       try {
         const result = await region.call();
+        if (result.usage) options.onUsage?.(result.usage); // before the empty check: an empty response is billed too
         if (!result.content) throw new Error('AI provider returned an empty response.');
         return result;
       } catch (err) {

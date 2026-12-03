@@ -21,6 +21,7 @@ async function mockApi(page: Page, access: boolean, signedIn = true) {
     if (path.endsWith('/digital-tools/catalog')) data = { data: ['design-studio', 'code-studio'].map((key) => ({ key, priceMinor: 2900, periodDays: 30 })) };
     if (/digital-tools\/.*\/access/.test(path)) data = { data: { allowed: access, collegeAccess: false, subscriptionEndsAt: null, priceMinor: 2900, periodDays: 30 } };
     if (path.includes('/passport/')) data = passport;
+    if (path.endsWith('/passport/me/qr')) data = { svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1"/></svg>' };
     if (path.includes('site-content')) data = { data: { content: {} } };
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) });
   });

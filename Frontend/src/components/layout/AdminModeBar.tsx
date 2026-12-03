@@ -13,13 +13,16 @@ const STRINGS = {
 // own chrome) — lets them jump back without hunting for a way in. Rendered
 // globally in _app.tsx rather than per-page, so it follows them regardless
 // of which public page they're on.
+// Stage pages stay clean for a presentation: no admin banner over the screen.
+const CLEAN_STAGE_PAGES = ['/dashboard/aia-demo'];
+
 export default function AdminModeBar() {
   const router = useRouter();
   const { user } = useAuth();
   const lang = router.locale === 'ka' ? 'ka' : 'en';
   const t = STRINGS[lang];
 
-  if (!user?.adminRole || router.pathname.startsWith('/admin')) return null;
+  if (!user?.adminRole || router.pathname.startsWith('/admin') || CLEAN_STAGE_PAGES.includes(router.pathname)) return null;
 
   return (
     <div className="fixed bottom-0 inset-x-0 z-[70] bg-slate-900 text-white border-t border-cyan-500/30 shadow-[0_-4px_20px_rgba(0,0,0,0.3)]">

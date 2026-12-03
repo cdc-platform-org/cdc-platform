@@ -7,7 +7,7 @@ import { Router, Request, Response, NextFunction } from 'express';
 import multer from 'multer';
 import path from 'path';
 import { prisma } from '../../lib/prisma';
-import { authenticate, requireAdminRole } from '../../middleware/auth';
+import { authenticate, optionalAuthenticate, requireAdminRole } from '../../middleware/auth';
 import { hideMoneyFromNonSuperAdmin } from '../../middleware/moneyVisibility';
 import { uploadImage, deleteManagedImage } from '../../services/integrations/imageStorage';
 import { BunnyStorageUploadError } from '../../services/integrations/bunnyStorage';
@@ -15,12 +15,16 @@ import { courseCreateSchema, courseUpdateSchema } from '../../schemas/courseSche
 import { getBunnyEmbedUrl } from '../../services/integrations/bunnyStreamService';
 import { withCurrentPrice, validateCourseDiscount } from '../../services/learning/coursePricing';
 import { withCourseRatings } from '../../services/learning/learningRatingService';
-import { toPrismaDiscountEndDate, toPrismaDiscountBadgeText, withCapacityInfo } from './shared';
+import { checkCourseAccess, toPrismaDiscountEndDate, toPrismaDiscountBadgeText, withCapacityInfo, withDeliveryModeRules } from './shared';
 
 const router = Router();
 
-router.get('/', async (req, res) => {
+router.get('/', optionalAuthenticate, async (req, res) => {
+  const admin = req.query.includeDrafts === 'true' && req.user
+    ? await prisma.user.findUnique({ where: { id: req.user.id }, select: { adminRole: true, role: true } }) : null;
+  const includeDrafts = admin?.role === 'SuperAdmin' || admin?.adminRole === 'SUPER_ADMIN' || admin?.adminRole === 'MANAGER';
   const courses = await prisma.course.findMany({
+    where: includeDrafts ? {} : { status: 'PUBLISHED' },
     orderBy: { createdAt: 'desc' },
     include: { _count: { select: { enrollments: true } } },
   });
@@ -87,9 +91,11 @@ router.get('/mine', authenticate, async (req: Request, res: Response) => {
   res.json({ data });
 });
 
-router.get('/:id', async (req, res) => {
-  const course = await prisma.course.findUnique({
-    where: { id: req.params.id },
+router.get('/:id', optionalAuthenticate, async (req, res) => {
+  const owned = req.query.learning === 'true' && req.user
+    ? (await checkCourseAccess(req.user.id, req.params.id)).allowed : false;
+  const course = await prisma.course.findFirst({
+    where: { id: req.params.id, ...(owned ? {} : { status: 'PUBLISHED' }) },
     include: { _count: { select: { enrollments: true } } },
   });
   if (!course) {
@@ -98,12 +104,40 @@ router.get('/:id', async (req, res) => {
   res.json({ data: (await withCourseRatings([withCurrentPrice(withCapacityInfo(course))]))[0] });
 });
 
+// Public status of an AI-led course's weekly-refreshed knowledge (shown in
+// the course hero). Returns { data: null } for courses without an agent.
+router.get('/:id/agent-status', async (req, res) => {
+  const config = await prisma.courseAgentConfig.findUnique({ where: { courseId: req.params.id } });
+  if (!config) return res.json({ data: null });
+  const active = config.activeKnowledgeVersionId
+    ? await prisma.courseKnowledgeVersion.findUnique({
+        where: { id: config.activeKnowledgeVersionId },
+        select: { version: true, publishedAt: true, _count: { select: { items: true } } },
+      })
+    : null;
+  res.json({
+    data: {
+      updateIntervalDays: config.updateIntervalDays,
+      targetLanguage: config.targetLanguage,
+      supportedLocales: config.supportedLocales,
+      descriptionByLocale: config.descriptionByLocale ?? null,
+      mentorCourseId: config.mentorCourseId,
+      knowledgeVersion: active?.version ?? null,
+      knowledgeItems: active?._count.items ?? 0,
+      lastUpdatedAt: active?.publishedAt ?? null,
+      nextUpdateAt: config.autoUpdateEnabled ? config.nextKnowledgeUpdateAt : null,
+    },
+  });
+});
+
 // Public curriculum outline (section/lesson titles + durations only — no
 // video embed URLs) for the course details page's syllabus preview, so a
 // visitor can see what they'd be buying before enrolling. Deliberately
 // separate from GET /:id/curriculum (authenticated, requires enrollment,
 // includes playable video embeds).
 router.get('/:id/syllabus', async (req, res) => {
+  const course = await prisma.course.findFirst({ where: { id: req.params.id, status: 'PUBLISHED' }, select: { id: true } });
+  if (!course) return res.status(404).json({ message: 'Course not found.' });
   const sections = await prisma.courseSection.findMany({
     where: { courseId: req.params.id },
     orderBy: { order: 'asc' },
@@ -149,7 +183,7 @@ router.post('/', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), hideM
 
   const course = await prisma.course.create({
     data: {
-      ...result.data,
+      ...withDeliveryModeRules(result.data),
       discountEndDate: toPrismaDiscountEndDate(result.data.discountEndDate),
       discountBadgeText: toPrismaDiscountBadgeText(result.data.discountBadgeText),
     },
@@ -193,7 +227,7 @@ router.put('/:id', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), hid
     const course = await prisma.course.update({
       where: { id: req.params.id },
       data: {
-        ...result.data,
+        ...withDeliveryModeRules(result.data, existing.deliveryMode),
         discountEndDate: toPrismaDiscountEndDate(result.data.discountEndDate),
         discountBadgeText: toPrismaDiscountBadgeText(result.data.discountBadgeText),
       },
@@ -207,9 +241,44 @@ router.put('/:id', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), hid
   }
 });
 
-router.delete('/:id', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), hideMoneyFromNonSuperAdmin, async (req, res) => {
+const deleteCourse = async (req: Request, res: Response) => {
+  const force = req.query.force === 'true';
+  if (force && req.adminRole !== 'SUPER_ADMIN') return res.status(403).json({ code: 'FORCE_FORBIDDEN', message: 'იძულებითი წაშლა მხოლოდ სუპერ ადმინისტრატორს შეუძლია.' });
   try {
-    await prisma.course.delete({ where: { id: req.params.id } });
+    const result = await prisma.$transaction(async (tx) => {
+      const id = req.params.id;
+      await tx.$queryRaw`SELECT id FROM courses WHERE id = ${id} FOR UPDATE`;
+      const course = await tx.course.findUnique({ where: { id }, select: { id: true, status: true } });
+      if (!course) return { code: 'NOT_FOUND', message: 'კურსი ვერ მოიძებნა.' };
+      if (force && course.status !== 'DRAFT') return { code: 'DRAFT_REQUIRED', message: 'იძულებითი წაშლა მხოლოდ მონახაზში მყოფი სატესტო კურსისთვის არის შესაძლებელი.' };
+      const [bog, stripe, enrollments, students, passes, orders, manualGrants] = await Promise.all([
+        tx.bogPayment.findMany({ where: { purpose: 'COURSE', referenceId: id }, select: { id: true, status: true, amount: true, giftCardAmount: true, _count: { select: { refunds: true } } } }),
+        tx.stripePayment.findMany({ where: { purpose: 'COURSE', referenceId: id }, select: { id: true, status: true, amount: true } }),
+        tx.courseEnrollment.count({ where: { courseId: id } }),
+        tx.courseEnrollment.count({ where: { courseId: id, user: { role: { not: 'SuperAdmin' }, adminRole: null } } }),
+        tx.learningPass.findMany({ where: { courseId: id }, select: { id: true, paymentRef: true } }),
+        tx.order.findMany({ where: { courses: { some: { id } } }, select: { id: true, status: true, courses: { select: { id: true } } } }),
+        tx.auditLog.count({ where: { action: 'finance.course.manual-grant', targetType: 'CourseEnrollment', targetId: { endsWith: `:${id}` } } }),
+      ]);
+      const reasons = [students && `სტუდენტის ჩარიცხვა: ${students}`, enrollments > students && `ადმინისტრატორის ჩარიცხვა: ${enrollments - students}`, passes.length && `სასწავლო წვდომა: ${passes.length}`, orders.length && `შეკვეთა: ${orders.length}`, (bog.length + stripe.length) && `გადახდის ჩანაწერი: ${bog.length + stripe.length}`, manualGrants && `ხელით მინიჭებული ფინანსური წვდომა: ${manualGrants}`].filter(Boolean);
+      if (!force && reasons.length) return { code: 'COURSE_HAS_RECORDS', message: `წაშლა დაბლოკილია. დაკავშირებულია: ${reasons.join('; ')}.` };
+      if (force && (bog.some(p => p.status === 'PENDING') || stripe.some(p => p.status === 'PENDING'))) return { code: 'PENDING_GATEWAY_PAYMENT', message: 'მიმდინარე საბანკო გადახდა შეიძლება მოგვიანებით დასრულდეს. ჯერ შეათანხმეთ და დაასრულეთ მისი ანგარიშსწორება.' };
+      if (force && (manualGrants || bog.some(p => p.amount > 0 || p.giftCardAmount > 0 || p._count.refunds > 0) || stripe.some(p => p.amount > 0) || passes.some(p => p.paymentRef))) return { code: 'PAID_RECORDS', message: 'კურსს უკავშირდება გადახდა, თანხის დაბრუნება ან ფასიანი წვდომა. მათი იძულებით წაშლა დაუშვებელია.' };
+      if (force && orders.some(o => o.status !== 'Pending' || o.courses.length !== 1)) return { code: 'PROTECTED_ORDER', message: 'კურსს უკავშირდება არასატესტო ან სხვა კურსებთან საერთო შეკვეთა; მისი წაშლა შეუძლებელია.' };
+      if (force) {
+        await tx.order.deleteMany({ where: { id: { in: orders.map(o => o.id) } } });
+        await tx.learningPass.deleteMany({ where: { courseId: id } });
+        await tx.bogPayment.deleteMany({ where: { id: { in: bog.map(p => p.id) } } });
+        await tx.stripePayment.deleteMany({ where: { id: { in: stripe.map(p => p.id) } } });
+      }
+      await tx.courseCertificate.deleteMany({ where: { courseId: id } });
+      await tx.courseEnrollment.deleteMany({ where: { courseId: id } });
+      await tx.learningTrial.updateMany({ where: { courseId: id }, data: { courseId: null } });
+      await tx.course.delete({ where: { id } });
+      if (force) await tx.auditLog.create({ data: { action: 'course.force-delete', targetType: 'Course', targetId: id, performedById: req.user!.id, metadata: { enrollments, passes: passes.length, orders: orders.length } } });
+      return { code: 'DELETED', message: '' };
+    }, { isolationLevel: 'Serializable' });
+    if (result.code !== 'DELETED') return res.status(result.code === 'NOT_FOUND' ? 404 : 409).json(result);
     res.status(204).send();
   } catch (err: any) {
     if (err.code === 'P2025') {
@@ -217,7 +286,11 @@ router.delete('/:id', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), 
     }
     throw err;
   }
-});
+};
+
+router.delete('/:id', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), hideMoneyFromNonSuperAdmin, deleteCourse);
+export const adminCourseDeletionRouter = Router();
+adminCourseDeletionRouter.delete('/:id', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), hideMoneyFromNonSuperAdmin, deleteCourse);
 
 const thumbnailUpload = multer({
   storage: multer.memoryStorage(),

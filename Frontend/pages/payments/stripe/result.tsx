@@ -28,6 +28,8 @@ const dict = {
     mentorship: 'მენტორის სესია',
     gig: 'გარიგების ესქროუ დაფინანსება',
     product: 'ციფრული პროდუქტი',
+    giftCard: 'სასაჩუქრე ბარათი',
+    redirectingToGift: 'საჩუქარი მზადაა! გადაგიყვანთ თქვენს სასაჩუქრე ბარათებზე…',
     backHome: 'მთავარ გვერდზე დაბრუნება',
     amount: 'თანხა',
     checkAgain: 'ხელახლა შემოწმება',
@@ -52,6 +54,8 @@ const dict = {
     mentorship: 'Mentorship session',
     gig: 'Gig escrow funding',
     product: 'Digital product',
+    giftCard: 'Gift card',
+    redirectingToGift: 'Your gift is ready! Taking you to your gift cards…',
     backHome: 'Back to home',
     amount: 'Amount',
     checkAgain: 'Check again',
@@ -68,6 +72,7 @@ const purposeKey: Record<string, keyof typeof dict.en> = {
   MENTORSHIP: 'mentorship',
   GIG_ESCROW_FUNDING: 'gig',
   PRODUCT: 'product',
+  GIFT_CARD: 'giftCard',
 };
 
 function StripeResultContent() {
@@ -109,6 +114,10 @@ function StripeResultContent() {
   useEffect(() => {
     if (status?.status === 'COMPLETED' && status.purpose === 'COURSE') {
       const redirect = setTimeout(() => router.push(`/courses/${status.referenceId}/learn`), 1800);
+      return () => clearTimeout(redirect);
+    }
+    if (status?.status === 'COMPLETED' && status.purpose === 'GIFT_CARD') {
+      const redirect = setTimeout(() => router.push({ pathname: '/dashboard/gift-cards', query: { new: status.referenceId } }), 1800);
       return () => clearTimeout(redirect);
     }
     if (status?.status === 'COMPLETED' && status.purpose === 'PRODUCT') {
@@ -175,6 +184,9 @@ function StripeResultContent() {
             )}
             {status.status === 'COMPLETED' && status.purpose === 'PRODUCT' && (
               <p className="text-xs text-gray-400 dark:text-slate-500">{t.redirectingToProduct}</p>
+            )}
+            {status.status === 'COMPLETED' && status.purpose === 'GIFT_CARD' && (
+              <p className="text-xs text-gray-400 dark:text-slate-500">{t.redirectingToGift}</p>
             )}
             {status.status === 'PENDING' && !polling && <p className="text-xs text-gray-400 dark:text-slate-500">{t.pendingLong}</p>}
             <div className="text-xs text-gray-500 dark:text-slate-400 border-t border-gray-100 dark:border-slate-800 pt-4 space-y-1">

@@ -80,6 +80,7 @@ function inV4(b: number[], net4: [number, number, number, number], bits: number)
 // IPv4 ranges that are not globally reachable (RFC 6890 / IANA special-purpose).
 const BLOCKED_V4: [[number, number, number, number], number][] = [
   [[0, 0, 0, 0], 8], [[10, 0, 0, 0], 8], [[100, 64, 0, 0], 10], [[127, 0, 0, 0], 8],
+  [[168, 63, 129, 16], 32], // Azure's virtual public IP (platform DNS / health probes / wire server): public-looking, but never a web page
   [[169, 254, 0, 0], 16], [[172, 16, 0, 0], 12], [[192, 0, 0, 0], 24], [[192, 0, 2, 0], 24],
   [[192, 88, 99, 0], 24], [[192, 168, 0, 0], 16], [[198, 18, 0, 0], 15], [[198, 51, 100, 0], 24],
   [[203, 0, 113, 0], 24], [[224, 0, 0, 0], 4], [[240, 0, 0, 0], 4],
@@ -193,7 +194,7 @@ function decoded(res: RawResponse): Readable {
   return res.body;
 }
 
-async function safeFetch(rawUrl: string): Promise<{ buffer: Buffer; contentType: string; finalUrl: URL; filename: string }> {
+export async function safeFetch(rawUrl: string): Promise<{ buffer: Buffer; contentType: string; finalUrl: URL; filename: string }> {
   let url = new URL(rawUrl);
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     checkUrlShape(url);

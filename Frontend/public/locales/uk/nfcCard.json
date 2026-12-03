@@ -1,0 +1,10 @@
+{
+  "saveToContacts": "Зберегти в контакти",
+  "saveToContactsAlt": "Save to Contacts",
+  "whatsapp": "WhatsApp",
+  "showQr": "Показати QR-код",
+  "qrTitle": "Скануйте, щоб відкрити цю картку",
+  "qrHint": "Для телефонів із вимкненим NFC: скануйте цей код камерою.",
+  "close": "Закрити",
+  "digitalCard": "Цифрова візитівка"
+}

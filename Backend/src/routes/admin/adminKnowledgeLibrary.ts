@@ -1,0 +1,134 @@
+/**
+ * Knowledge library admin API - mounted INSIDE routes/admin/adminKnowledge.ts, after its admin guard
+ * (`/api/admin/knowledge`, SUPER_ADMIN / MANAGER only). Endpoints:
+ *   GET   /folders                  the folder tree with PUBLISHED / DRAFT / ARCHIVED / INTERNAL counts
+ *   POST  /folders                  new folder            PATCH /folders/:id   rename / move / describe
+ *   GET   /documents?folderId&status&visibility&type&q   documents (all statuses: this is the admin side)
+ *   PATCH /documents                publish / archive / change folder / visibility / text / links (body has sourceFilename)
+ *   POST  /reindex                  chunk published documents that have no chunks yet and embed one batch
+ *   GET   /curator/status           what the curator can do right now (AI, embeddings, search layer, today's runs)
+ *   POST  /curator/run              the curator agent drafts entries for a gap or a topic (rate limited, daily cap)
+ *   POST  /curator/freshness        re-verify the links ("check for updates")
+ * The public read endpoint (GET /api/admin/knowledge) stays in adminKnowledge.ts and sees only PUBLISHED + PUBLIC.
+ * Thin: validation here, logic in services/knowledgeBase and services/knowledgeCurator.
+ */
+import { NextFunction, Request, Response, Router } from 'express';
+import { prisma } from '../../lib/prisma';
+import { rateLimit } from '../../middleware/rateLimit';
+import { logAdminAction } from '../../services/account/auditLogService';
+import { isAzureOpenAiConfigured } from '../../services/ai/azureOpenAiService';
+import { isEmbeddingConfigured } from '../../services/courseMentorAgent/embeddings';
+import { KnowledgeLibraryError, createFolder, listDocuments, listFolders, reindexPublished, updateDocument, updateFolder } from '../../services/knowledgeBase';
+import { DEFAULT_MAX_PAGES, SOURCE_REGISTRY, checkFreshness, curateTopic, getSearchProvider } from '../../services/knowledgeCurator';
+import { curatorRunSchema, documentListQuerySchema, documentPatchSchema, folderCreateSchema, folderUpdateSchema, freshnessSchema } from '../../schemas/knowledgeLibrarySchemas';
+
+const router = Router();
+
+/** Curator runs per day for the whole platform (each run is at most a few pages and model calls). */
+export const CURATOR_DAILY_RUN_CAP = 30;
+
+const curatorLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 6, message: 'Too many curator runs. Please wait a few minutes.', keyGenerator: (req) => req.user?.id ?? req.ip ?? 'unknown' });
+const reindexLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 10, message: 'Too many reindex requests. Please wait a few minutes.', keyGenerator: (req) => req.user?.id ?? req.ip ?? 'unknown' });
+
+type Handler = (req: Request, res: Response) => Promise<unknown>;
+// A library error carries its own HTTP status and a stable code the admin UI can show; anything else is a real bug.
+const handle = (fn: Handler) => (req: Request, res: Response, next: NextFunction) => {
+  fn(req, res).catch((err) => {
+    if (err instanceof KnowledgeLibraryError) return res.status(err.status).json({ message: err.message, code: err.code });
+    next(err);
+  });
+};
+
+const startOfToday = () => {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  return d;
+};
+const runsToday = () => prisma.auditLog.count({ where: { action: 'knowledge-curator.run', createdAt: { gte: startOfToday() } } });
+
+router.get('/folders', handle(async (req, res) => res.json({ data: await listFolders() })));
+
+router.post('/folders', handle(async (req, res) => {
+  const parsed = folderCreateSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  const folder = await createFolder(parsed.data);
+  await logAdminAction({ action: 'knowledge-folder.create', targetType: 'KnowledgeFolder', targetId: folder.id, performedById: req.user!.id });
+  res.status(201).json({ data: folder });
+}));
+
+router.patch('/folders/:id', handle(async (req, res) => {
+  const parsed = folderUpdateSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  await updateFolder(req.params.id, parsed.data);
+  await logAdminAction({ action: 'knowledge-folder.update', targetType: 'KnowledgeFolder', targetId: req.params.id, performedById: req.user!.id });
+  res.json({ data: { id: req.params.id } });
+}));
+
+router.get('/documents', handle(async (req, res) => {
+  const parsed = documentListQuerySchema.safeParse(req.query);
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  const { type, ...rest } = parsed.data;
+  res.json({ data: await listDocuments({ ...rest, resourceType: type }) });
+}));
+
+router.patch('/documents', handle(async (req, res) => {
+  const parsed = documentPatchSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  const { sourceFilename, ...patch } = parsed.data;
+  const result = await updateDocument(sourceFilename, patch);
+  await logAdminAction({ action: 'knowledge-document.update', targetType: 'CdcKnowledgeDocument', targetId: sourceFilename, performedById: req.user!.id, metadata: { fields: Object.keys(patch), status: result.status, visibility: result.visibility } });
+  res.json({ data: result });
+}));
+
+router.post('/reindex', reindexLimit, handle(async (req, res) => {
+  const result = await reindexPublished();
+  await logAdminAction({ action: 'knowledge-index.reindex', targetType: 'CdcKnowledgeChunk', targetId: 'all', performedById: req.user!.id, metadata: { chunkedDocuments: result.chunkedDocuments, embedded: result.embedded, remaining: result.remaining } });
+  res.json({ data: result });
+}));
+
+router.get('/curator/status', handle(async (req, res) => {
+  const used = await runsToday();
+  res.json({
+    data: {
+      aiConfigured: isAzureOpenAiConfigured(),
+      embeddingsConfigured: isEmbeddingConfigured(),
+      searchProvider: getSearchProvider()?.name ?? null,
+      registryEntries: SOURCE_REGISTRY.length,
+      maxPagesPerRun: Number(process.env.KNOWLEDGE_CURATOR_MAX_PAGES) || DEFAULT_MAX_PAGES,
+      runsLeftToday: Math.max(0, CURATOR_DAILY_RUN_CAP - used),
+    },
+  });
+}));
+
+router.post('/curator/run', curatorLimit, handle(async (req, res) => {
+  const parsed = curatorRunSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+
+  let topic = parsed.data.topic ?? '';
+  let moduleHints: string[] = [];
+  let gapId: string | null = null;
+  if (parsed.data.gapId) {
+    const gap = await prisma.aiaKnowledgeGap.findUnique({ where: { id: parsed.data.gapId }, select: { id: true, topic: true, moduleHints: true } });
+    if (!gap) return res.status(404).json({ message: 'No such topic.', code: 'GAP_NOT_FOUND' });
+    gapId = gap.id;
+    topic = topic || gap.topic;
+    moduleHints = Array.isArray(gap.moduleHints) ? gap.moduleHints.filter((hint): hint is string => typeof hint === 'string') : [];
+  }
+  // The run is booked BEFORE it starts (a crash or a timeout still counts) and the cap is checked AFTER booking, on the count that includes this
+  // run: check-then-book would let several parallel requests all see "29 of 30 used" and all start.
+  await prisma.auditLog.create({ data: { action: 'knowledge-curator.run', targetType: 'AiaKnowledgeGap', targetId: gapId ?? 'topic', performedById: req.user!.id } });
+  if ((await runsToday()) > CURATOR_DAILY_RUN_CAP) return res.status(429).json({ message: 'The daily limit of curator runs is used up.', code: 'DAILY_CAP' });
+  const result = await curateTopic({ topic, moduleHints, gapId });
+  await logAdminAction({ action: 'knowledge-curator.result', targetType: 'AiaKnowledgeGap', targetId: gapId ?? 'topic', performedById: req.user!.id, metadata: { created: result.created.length, skipped: result.skipped.length, failed: result.failed.length, pages: result.pagesFetched } });
+  res.json({ data: result });
+}));
+
+router.post('/curator/freshness', curatorLimit, handle(async (req, res) => {
+  const parsed = freshnessSchema.safeParse(req.body ?? {});
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  const result = await checkFreshness({ force: parsed.data.force });
+  await logAdminAction({ action: 'knowledge-curator.freshness', targetType: 'CdcKnowledgeDocument', targetId: 'all', performedById: req.user!.id, metadata: { checked: result.checked, broken: result.broken.length } });
+  res.json({ data: result });
+}));
+
+export default router;

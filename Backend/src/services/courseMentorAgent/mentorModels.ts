@@ -15,9 +15,10 @@
 import { AzureOpenAI } from 'openai';
 import { z } from 'zod';
 import { AZURE_OPENAI_API_KEY, AZURE_OPENAI_ENDPOINT, AZURE_OPENAI_API_VERSION } from '../../utils/env';
-import { callAzureChatCompletion, AzureChatMessage } from '../ai/azureChatCompletionService';
+import { callAzureChatCompletionFull, AzureChatMessage } from '../ai/azureChatCompletionService';
 import { callTextModel } from '../ai/aiAgentService';
 import { parseModelJson } from './curriculumPlanner';
+import { MentorMeter, TokenUsage, estimateTokens, recordMentorAiUsage } from './aiCostLedger';
 
 export type ModelTier = 'mini' | 'main';
 
@@ -39,7 +40,46 @@ function getMiniClient(): AzureOpenAI | null {
   return miniClient;
 }
 
-async function callMini(messages: AzureChatMessage[], opts: { json: boolean; maxTokens: number; temperature: number }): Promise<string> {
+interface ModelAnswer {
+  content: string;
+  usage?: TokenUsage;
+}
+
+// Meters one finished call (real provider token counts, or an estimate from the text length when the provider reports none).
+async function meterCall(meter: MentorMeter | undefined, tier: ModelTier, model: string, promptText: string, answer: ModelAnswer): Promise<void> {
+  if (!meter) return;
+  const usage = answer.usage ?? { promptTokens: estimateTokens(promptText), completionTokens: estimateTokens(answer.content) };
+  await recordMentorAiUsage(meter, tier, model, usage);
+}
+
+const promptTextOf = (messages: AzureChatMessage[]): string => messages.map((m) => String(m.content)).join('\n');
+
+/**
+ * Runs one model call and books what it cost in the token ledger. The call reports its token counts through `onUsage` ONCE PER PROVIDER
+ * RESPONSE that reached us - also a response that was then rejected (empty text, text that is not valid JSON) and retried on another
+ * region / attempt: every one of those was billed. They are added up, and booked even when the call finally throws, otherwise a call that
+ * keeps failing would cost money and show nowhere (and its daily unit would be refunded). Without any report the usage of the answer
+ * (or an estimate from the text length) is booked, as before.
+ */
+async function billedCall(meter: MentorMeter | undefined, tier: ModelTier, model: string, promptText: string, run: (onUsage: (u: TokenUsage) => void) => Promise<ModelAnswer>): Promise<ModelAnswer> {
+  const total: TokenUsage = { promptTokens: 0, completionTokens: 0 };
+  let reported = false;
+  const onUsage = (u: TokenUsage) => {
+    reported = true;
+    total.promptTokens += u.promptTokens;
+    total.completionTokens += u.completionTokens;
+  };
+  try {
+    const answer = await run(onUsage);
+    await meterCall(meter, tier, model, promptText, { content: answer.content, usage: reported ? total : answer.usage });
+    return answer;
+  } catch (err) {
+    if (reported) await meterCall(meter, tier, model, promptText, { content: '', usage: total });
+    throw err;
+  }
+}
+
+async function callMini(messages: AzureChatMessage[], opts: { json: boolean; maxTokens: number; temperature: number }, onUsage?: (u: TokenUsage) => void): Promise<ModelAnswer> {
   const client = getMiniClient();
   if (!client) throw new Error('Mini model not configured.');
   const res = await client.chat.completions.create({
@@ -49,25 +89,30 @@ async function callMini(messages: AzureChatMessage[], opts: { json: boolean; max
     max_tokens: opts.maxTokens,
     ...(opts.json ? { response_format: { type: 'json_object' as const } } : {}),
   });
+  const usage = res.usage ? { promptTokens: res.usage.prompt_tokens ?? 0, completionTokens: res.usage.completion_tokens ?? 0 } : undefined;
+  if (usage) onUsage?.(usage); // before the empty check: an empty response is billed too
   const content = res.choices[0]?.message?.content ?? '';
   if (!content) throw new Error('Empty response from mini model.');
-  return content;
+  return { content, usage };
 }
 
 // Conversational turn for the tutor chat (plain text / Markdown).
-export async function chatWithMini(messages: AzureChatMessage[], maxTokens = 900): Promise<string> {
+export async function chatWithMini(messages: AzureChatMessage[], maxTokens = 900, meter?: MentorMeter): Promise<string> {
   try {
-    return await callMini(messages, { json: false, maxTokens, temperature: 0.6 });
+    const answer = await billedCall(meter, 'mini', MINI_DEPLOYMENT, promptTextOf(messages), (onUsage) => callMini(messages, { json: false, maxTokens, temperature: 0.6 }, onUsage));
+    return answer.content;
   } catch (err) {
     console.warn('[courseMentor/models] mini chat failed, using main model:', (err as Error).message);
-    return callAzureChatCompletion({ messages, temperature: 0.6, maxOutputTokens: maxTokens });
+    const answer = await billedCall(meter, 'main', 'main', promptTextOf(messages), (onUsage) => callAzureChatCompletionFull({ messages, temperature: 0.6, maxOutputTokens: maxTokens, onUsage }));
+    return answer.content;
   }
 }
 
 // Escalated tutor turn on the main model (gpt-4o). Callers trim the context
 // first (fewer history turns / excerpts) since this is ~15x the mini price.
-export async function chatWithMain(messages: AzureChatMessage[], maxTokens = 900): Promise<string> {
-  return callAzureChatCompletion({ messages, temperature: 0.5, maxOutputTokens: maxTokens });
+export async function chatWithMain(messages: AzureChatMessage[], maxTokens = 900, meter?: MentorMeter): Promise<string> {
+  const answer = await billedCall(meter, 'main', 'main', promptTextOf(messages), (onUsage) => callAzureChatCompletionFull({ messages, temperature: 0.5, maxOutputTokens: maxTokens, onUsage }));
+  return answer.content;
 }
 
 const CONFUSION = /(ვერ\s*გავიგე|არ\s*მესმის|ვერ\s*ვხვდები|გაუგებარ|don'?t\s+(get|understand)|confus|lost|stuck|не\s+понима|не\s+розумі|anlamad|verstehe\s+nicht|no\s+entiendo|je\s+ne\s+comprends)/i;
@@ -93,21 +138,26 @@ export async function jsonWithModel<T>(
   tier: ModelTier,
   prompt: string,
   schema: z.ZodType<T, z.ZodTypeDef, unknown>,
-  maxTokens = 3000
+  maxTokens = 3000,
+  meter?: MentorMeter
 ): Promise<T> {
+  // callTextModel retries a response that is not valid JSON (up to 3 Azure attempts, then Gemini); billedCall adds all of them up.
+  const callMain = async (): Promise<string> =>
+    (await billedCall(meter, 'main', 'main', prompt, async (onUsage) => ({ content: await callTextModel(prompt, 0.3, undefined, { maxOutputTokens: maxTokens, timeoutMs: 120_000, onUsage }) }))).content;
+
   let lastErr: unknown;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       let raw: string;
       if (tier === 'mini') {
         try {
-          raw = await callMini([{ role: 'user', content: prompt }], { json: true, maxTokens, temperature: 0.4 });
+          raw = (await billedCall(meter, 'mini', MINI_DEPLOYMENT, prompt, (onUsage) => callMini([{ role: 'user', content: prompt }], { json: true, maxTokens, temperature: 0.4 }, onUsage))).content;
         } catch (err) {
           console.warn('[courseMentor/models] mini json failed, using main model:', (err as Error).message);
-          raw = await callTextModel(prompt, 0.3, undefined, { maxOutputTokens: maxTokens, timeoutMs: 120_000 });
+          raw = await callMain();
         }
       } else {
-        raw = await callTextModel(prompt, 0.3, undefined, { maxOutputTokens: maxTokens, timeoutMs: 120_000 });
+        raw = await callMain();
       }
       return parseModelJson(raw, schema);
     } catch (err) {

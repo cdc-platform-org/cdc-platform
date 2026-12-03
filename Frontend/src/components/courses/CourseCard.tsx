@@ -10,7 +10,7 @@ import { Bookmark, Play, ShoppingCart, Star, Users } from 'lucide-react';
 import { useTranslation } from 'next-i18next';
 import type { Course } from '../../types/lms';
 import { formatPrice } from '../../utils/coursePricing';
-import { courseLanguageBadge } from '../../utils/courseLanguage';
+import { courseLanguagesBadge } from '../../utils/courseLanguage';
 import { useCourseDisplayPrice } from '../../hooks/useCourseDisplayPrice';
 import { useCourseWishlist } from '../../hooks/useCourseWishlist';
 
@@ -36,7 +36,7 @@ export default function CourseCard({ course, lang, enrolling = false, onEnroll, 
       <div className="relative">
         <Link href={href} aria-label={title} className="relative block aspect-video overflow-hidden bg-cdc-primary-soft">
           {image ? <img src={image} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-500 motion-reduce:transition-none group-hover:scale-105" /> : <span className="flex h-full items-center justify-center text-cdc-primary-ink"><Play className="h-10 w-10" /></span>}
-          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-3 pb-2 pt-8 text-[11px] font-medium text-white flex justify-between gap-2"><span>{course.category}</span><span>{courseLanguageBadge(course.language, lang)}</span></div>
+          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-3 pb-2 pt-8 text-[11px] font-medium text-white flex justify-between gap-2"><span>{course.category}</span><span>{courseLanguagesBadge(course, lang)}</span></div>
           <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
             {bestseller && <span className="rounded-md bg-amber-400 px-2 py-1 text-[10px] font-extrabold text-amber-950 shadow-sm">{lang === 'ka' ? 'ბესტსელერი' : 'Bestseller'}</span>}
             {price.isNew && !bestseller && <span className="rounded-md bg-emerald-500 px-2 py-1 text-[10px] font-extrabold text-white shadow-sm">{t('detailPage.new')}</span>}

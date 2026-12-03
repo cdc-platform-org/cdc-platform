@@ -1,10 +1,15 @@
 /**
  * Express router mounted at `/api/admin/knowledge` (see server.ts).
  * Endpoints:
- *   GET /
+ *   GET /                                       - PUBLIC (no auth): only documents with status PUBLISHED and visibility PUBLIC
  *   GET /sources
- *   POST /upload
+ *   POST /upload                                - optional form fields folderId and visibility (PUBLIC | INTERNAL)
  *   DELETE /sources/:filename
+ *   GET /gaps?status=OPEN|ADDED|DISMISSED|ALL   - "resources to add": topics Aia found no material for (+ whether the base covers them now)
+ *   PATCH /gaps/:id                             - mark a topic added / dismissed / open again
+ *   ...everything of routes/admin/adminKnowledgeLibrary.ts (folders, documents, reindex, curator), mounted after the admin guard
+ * The gaps come from services/aiaKnowledge (the check Aia runs before showing a new course);
+ * uploading, deleting or publishing a document resets the knowledge index at once.
  */
 import { Router, Request, Response } from 'express';
 import multer from 'multer';
@@ -12,6 +17,10 @@ import { prisma } from '../../lib/prisma';
 import { authenticate, requireAdminRole } from '../../middleware/auth';
 import { parseDocumentToMarkdown, chunkMarkdown, DocumentParseError } from '../../services/ai/documentParserService';
 import { logAdminAction } from '../../services/account/auditLogService';
+import { listKnowledgeGaps, setKnowledgeGapStatus } from '../../services/aiaKnowledge';
+import { DEFAULT_FOLDER_SLUG, EMBED_BATCH_LIMIT, createDocumentRows, deleteDocument, embedPendingChunks, folderIdBySlug, indexDocument } from '../../services/knowledgeBase';
+import { gapListQuerySchema, gapUpdateSchema } from '../../schemas/aiaKnowledgeGapSchemas';
+import knowledgeLibraryRouter from './adminKnowledgeLibrary';
 
 const router = Router();
 
@@ -26,16 +35,21 @@ const upload = multer({
 });
 
 // Public — Frontend's pages/api/chat.ts fetches this at request time to
-// build the Gemini system prompt. No auth: this is the same content the
-// assistant already says out loud to any visitor, not a secret.
+// build the Gemini system prompt. No auth, so it serves ONLY what may be shown to any
+// visitor: status PUBLISHED and visibility PUBLIC. A DRAFT (e.g. from the curator agent), an
+// ARCHIVED or an INTERNAL document never leaves the admin panel, and only the fields the
+// assistant needs are selected - never the new library columns (creator, gap, links, folder).
 router.get('/', async (req: Request, res: Response) => {
   const documents = await prisma.cdcKnowledgeDocument.findMany({
+    where: { status: 'PUBLISHED', visibility: 'PUBLIC' },
+    select: { id: true, sourceFilename: true, chunkIndex: true, totalChunks: true, content: true, createdAt: true, updatedAt: true },
     orderBy: [{ sourceFilename: 'asc' }, { chunkIndex: 'asc' }],
   });
   res.json({ data: documents });
 });
 
 router.use(authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'));
+router.use(knowledgeLibraryRouter);
 
 // Grouped by source file, one row per uploaded document — the admin UI's
 // "list of active learned documents" view (not the raw per-chunk rows).
@@ -90,32 +104,55 @@ router.post(
     const chunks = chunkMarkdown(markdown);
     const sourceFilename = req.file.originalname;
 
-    const created = await prisma.$transaction(async (tx) => {
-      await tx.cdcKnowledgeDocument.deleteMany({ where: { sourceFilename } });
-      const rows = await Promise.all(
-        chunks.map((content, i) =>
-          tx.cdcKnowledgeDocument.create({
-            data: { sourceFilename, chunkIndex: i, totalChunks: chunks.length, content },
-          })
-        )
-      );
-      return rows;
-    });
+    // Optional form fields. A re-sync (same file name) keeps the folder / status / visibility the document already has
+    // unless the admin sets them again: re-uploading an INTERNAL document must never turn it public by accident.
+    const visibilityField = typeof req.body?.visibility === 'string' ? req.body.visibility : undefined;
+    if (visibilityField !== undefined && visibilityField !== 'PUBLIC' && visibilityField !== 'INTERNAL') return res.status(400).json({ message: 'visibility must be PUBLIC or INTERNAL.' });
+    const folderField = typeof req.body?.folderId === 'string' && req.body.folderId ? req.body.folderId : undefined;
+    if (folderField && !(await prisma.knowledgeFolder.findUnique({ where: { id: folderField }, select: { id: true } }))) return res.status(400).json({ message: 'No such folder.' });
+    const existing = await prisma.cdcKnowledgeDocument.findFirst({ where: { sourceFilename }, orderBy: { chunkIndex: 'asc' } });
+
+    const status = existing?.status ?? 'PUBLISHED';
+    const visibility = visibilityField ?? existing?.visibility ?? 'PUBLIC';
+    await createDocumentRows({
+      sourceFilename,
+      chunks,
+      folderId: folderField ?? existing?.folderId ?? (await folderIdBySlug(DEFAULT_FOLDER_SLUG)),
+      status,
+      visibility,
+      resourceType: existing?.resourceType ?? 'MANUAL_UPLOAD',
+      createdBy: existing?.createdBy ?? 'ADMIN',
+      title: existing?.title ?? null,
+      toolKey: existing?.toolKey ?? null,
+      sourceUrl: existing?.sourceUrl ?? null,
+      officialInstallUrl: existing?.officialInstallUrl ?? null,
+      sourceDomain: existing?.sourceDomain ?? null,
+      verifiedAt: existing?.verifiedAt ?? null,
+      freshnessCheckedAt: existing?.freshnessCheckedAt ?? null,
+      sourceGapId: existing?.sourceGapId ?? null,
+    }); // clears the knowledge index: Aia's next check sees the new passages at once
+
+    // A public document is searchable: cut it into chunks now; the embeddings are filled in right after the answer.
+    if (status === 'PUBLISHED' && visibility === 'PUBLIC') {
+      await indexDocument(sourceFilename, { embed: false });
+      void embedPendingChunks(EMBED_BATCH_LIMIT, sourceFilename).catch((err) => console.warn('[knowledgeBase] background embedding failed:', err instanceof Error ? err.message : err));
+    }
 
     await logAdminAction({
       action: 'cdc-knowledge.upload',
       targetType: 'CdcKnowledgeDocument',
       targetId: sourceFilename,
       performedById: req.user!.id,
+      metadata: { status, visibility },
     });
 
-    res.status(201).json({ data: { sourceFilename, totalChunks: chunks.length, chunks: created } });
+    res.status(201).json({ data: { sourceFilename, totalChunks: chunks.length, status, visibility } });
   }
 );
 
 router.delete('/sources/:filename', async (req: Request, res: Response) => {
   const sourceFilename = decodeURIComponent(req.params.filename);
-  const { count } = await prisma.cdcKnowledgeDocument.deleteMany({ where: { sourceFilename } });
+  const count = await deleteDocument(sourceFilename); // chunk rows go with it; the knowledge index is cleared
   if (count === 0) return res.status(404).json({ message: 'No document found with that filename.' });
 
   await logAdminAction({
@@ -126,6 +163,31 @@ router.delete('/sources/:filename', async (req: Request, res: Response) => {
   });
 
   res.status(204).send();
+});
+
+// The "resources to add" list: topics Aia was asked to build a course on while the base held no material.
+// `blocking` says whether Aia currently refuses such topics (AIA_REQUIRE_KNOWLEDGE) or only records them.
+router.get('/gaps', async (req: Request, res: Response) => {
+  const parsed = gapListQuerySchema.safeParse(req.query);
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  res.json({ data: await listKnowledgeGaps(parsed.data.status) });
+});
+
+router.patch('/gaps/:id', async (req: Request, res: Response) => {
+  const parsed = gapUpdateSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  const updated = await setKnowledgeGapStatus(req.params.id, parsed.data.status, req.user!.id, parsed.data.note);
+  if (!updated) return res.status(404).json({ message: 'No such topic.' });
+
+  await logAdminAction({
+    action: 'aia-knowledge-gap.update',
+    targetType: 'AiaKnowledgeGap',
+    targetId: updated.id,
+    performedById: req.user!.id,
+    metadata: { status: updated.status },
+  });
+
+  res.json({ data: updated });
 });
 
 export default router;

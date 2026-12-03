@@ -282,6 +282,9 @@ enum BogPaymentPurpose {
   // ColoringCreditPurchase.id). DIRECT model. Fulfillment adds the pack's
   // credits to ColoringAccount.balance — see services/coloringPages/.
   COLORING_CREDITS
+  // A learning pass (referenceId = "PAYG_7_DAY:<courseId>" or "MONTHLY_30_DAY"), DIRECT model. Fulfilment creates a
+  // LearningPass row keyed by this payment (services/payments/learningPassFulfillment.ts); a refund ends it.
+  LEARNING_PASS
 }
 
 // Whether a payment settles straight to its destination the moment it
@@ -788,6 +791,7 @@ model User {
   payoutRequests                PayoutRequest[]                @relation("PayoutRequests")
   payoutRequestsReviewed        PayoutRequest[]                @relation("PayoutRequestsReviewed")
   loginEvents                   LoginEvent[]
+  analyticsEvents               AnalyticsEvent[]
   auditLogs                     AuditLog[]
   siteContentUpdates            SiteContent[]
   studioInquiriesReviewed       StudioInquiry[]
@@ -802,7 +806,10 @@ model User {
   educatorGenerations           EducatorGeneration[]
   teacherMaterials              TeacherMaterial[]
   mentorCourses                 MentorCourse[]
+  pitchProjects                 PitchProject[]
+  investorQaSessions            InvestorQASession[]
   mentorEnrollments             MentorEnrollment[]
+  courseProctoringEvents        CourseProctoringEvent[]
   teacherQuizzes                TeacherQuiz[]
   blogComments                  BlogComment[]
   mentorshipRequestsMade        MentorshipRequest[]            @relation("MentorshipRequestsMade")
@@ -844,6 +851,10 @@ model User {
   tutorLessons                  TutorLesson[]
   tutorProgress                 UserTutorProgress[]
   tutorLessonGenerations        TutorLessonGeneration[]
+  avatarUsageDaily              AvatarUsageDaily[]
+  aiaLearningPlans              AiaLearningPlan[]
+  avatarVideoSessions           AvatarVideoSession[]
+  languageSkillAttempts         LanguageSkillAttempt[]
   tutorResumeState              UserTutorResumeState?
   tutorContentFlagsRaised       TutorContentFlag[]             @relation("TutorContentFlagsRaised")
   tutorContentFlagsReviewed     TutorContentFlag[]             @relation("TutorContentFlagsReviewed")
@@ -856,6 +867,12 @@ model User {
   accessGrantsReceived          AccessGrant[]                  @relation("AccessGrantsReceived")
   accessGrantsCreated           AccessGrant[]                  @relation("AccessGrantsCreated")
   aiToolTrials                  AiToolTrial[]
+  // Funnel: the one 7-day learning trial of this account, paid learning passes, and the mentor AI cost ledger.
+  learningTrial                 LearningTrial?
+  learningPasses                LearningPass[]
+  mentorAiUsage                 MentorAiUsage[]
+  // "Lego Aia": the learner's own AI-built courses with a priority (services/personalCourses).
+  personalCourses               PersonalCourse[]
   liveTrainingInvitesCreated    LiveTrainingInvite[]
   liveTrainingInviteRedemptions LiveTrainingInviteRedemption[]
   // A separate, opt-in capability layered on top of this account — see
@@ -1273,6 +1290,55 @@ enum CourseStatus {
   ARCHIVED
 }
 
+// See Course.deliveryMode.
+enum CourseDeliveryMode {
+  LIVE_WORKSHOP
+  AI_AGENT_COURSE
+}
+
+// What the Focus Guard (Frontend/src/components/courseProctoring) reports.
+// Browser-detectable signals only — nothing here involves a camera or an AI call.
+// RULES_ACCEPTED / LIMIT_REACHED are written by the server flow, not counted as warnings.
+enum CourseProctoringEventType {
+  RULES_ACCEPTED
+  TAB_HIDDEN
+  WINDOW_BLUR
+  SCREENSHOT_KEY
+  COPY_ATTEMPT
+  PASTE_ATTEMPT
+  CUT_ATTEMPT
+  CONTEXT_MENU
+  LIMIT_REACHED
+}
+
+enum CourseProctoringContext {
+  LESSON
+  EXAM
+}
+
+// One row per Focus Guard report on an AI_AGENT_COURSE lesson or exam. Unlike
+// the exam-submission ProctoringEvent (a candidate-token flow with no account),
+// this is tied to the logged-in learner. lessonId is a plain string on purpose:
+// it is a MentorLesson id (AI lessons) or null (the course exam) — no FK so
+// deleting a lesson never erases the integrity record. Warning counts are always
+// recomputed from these rows by the server (services/courseProctoring), never
+// taken from the client.
+model CourseProctoringEvent {
+  id         String                    @id @default(uuid())
+  userId     String
+  user       User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId   String
+  course     Course                    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessonId   String?
+  context    CourseProctoringContext   @default(LESSON)
+  eventType  CourseProctoringEventType
+  occurredAt DateTime                  @default(now())
+
+  @@index([userId, courseId, occurredAt])
+  @@index([courseId, occurredAt])
+  @@map("course_proctoring_events")
+}
+
 enum MentorApplicationStatus {
   PENDING
   APPROVED
@@ -1417,6 +1483,12 @@ model Course {
   // Instruction language, shown as a badge on course cards. Defaults to
   // GEORGIAN since every pre-existing course is Georgian-taught.
   language          CourseLanguage @default(GEORGIAN)
+  // Every language the course is taught in (site locale codes: ka, en, de, es, fr, uk, tr, hy, az).
+  // Empty = derive from `language` above (older courses). `language` stays for filters/compat.
+  teachingLanguages String[]       @default([])
+  // Studio tabs shown in the course player: ["auto"] = infer from category/skills (default),
+  // otherwise an explicit list of "design" / "code" (empty = none).
+  learnTools        String[]       @default(["auto"])
   // Null (the default/common case) = unlimited seats, same "absence means
   // no limit" posture as PromoCode.maxUses. Set for capacity-capped cohorts
   // (e.g. a live masterclass) — checked at checkout-initiation time in
@@ -1428,10 +1500,23 @@ model Course {
   // services/learning/collegeAiAccessService.ts. Admin-edited on the course
   // edit page; empty = the course includes no AI tools.
   aiToolKeys        String[]       @default([])
+  // How the course is delivered. LIVE_WORKSHOP (the default every existing row
+  // keeps) is the original cohort/seat-based course and is untouched by the
+  // fields below; AI_AGENT_COURSE is an individual, self-paced course taught by
+  // the AI teacher (see CourseAgentConfig) with unlimited seats.
+  deliveryMode          CourseDeliveryMode @default(LIVE_WORKSHOP)
+  // Academic-integrity guard (Focus Guard) for AI_AGENT_COURSE lessons and its
+  // exam: client-side detection + CourseProctoringEvent log, zero AI cost.
+  // Only takes effect when deliveryMode is AI_AGENT_COURSE — a live workshop
+  // ignores both fields, so the true default changes nothing for old rows.
+  proctoringEnabled     Boolean            @default(true)
+  // Violations tolerated before the lesson is paused / the exam is flagged.
+  proctoringMaxWarnings Int                @default(3)
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
 
-  orders                 Order[]                 @relation("OrderCourses")
+  courseProctoringEvents CourseProctoringEvent[]
+  orders                 Order[]                    @relation("OrderCourses")
   enrollments            CourseEnrollment[]
   ratings                CourseRating[]
   sections               CourseSection[]
@@ -1448,6 +1533,11 @@ model Course {
   launchKits             LaunchKit[]
   reviewHistory          CourseReviewHistory[]
   courseReadinessRecords CourseReadinessRecord[]
+  agentConfig            CourseAgentConfig?
+  pitchProjects          PitchProject[]
+  knowledgeVersions      CourseKnowledgeVersion[]
+  knowledgeSources       CourseKnowledgeSource[]
+  knowledgeRuns          CourseKnowledgeUpdateRun[]
 
   @@index([status])
   @@index([instructorId])
@@ -2054,18 +2144,18 @@ model VerifiedSkill {
 // Course.originalPrice/BogPayment.amount elsewhere — not Float, to avoid
 // floating-point rounding on money.
 model DigitalProduct {
-  id                 String             @id @default(uuid())
-  title              String
+  id                      String             @id @default(uuid())
+  title                   String
   // Auto-translated by Gemini at create/update time whenever left blank
   // (see aiTranslateService.ts's translateTitleAndDescription, wired into
   // routes/products.ts and routes/adminProducts.ts) — unlike Course/blog/
   // mentor's *En fields, which are deliberately never auto-fired and stay
   // opt-in via a manual "Auto-Translate" button.
-  titleEn            String?
-  description        String
-  descriptionEn      String?
+  titleEn                 String?
+  description             String
+  descriptionEn           String?
   // Minor units (tetri), matching every other money field in this schema.
-  price              Int
+  price                   Int
   // Absolute sale price, also minor units — NOT a percent, unlike
   // Course.discountPercent. Null (the common case) means no sale. Validated
   // against MIN_SALE_PRICE_MINOR/MAX_DISCOUNT_PERCENT (services/
@@ -2078,28 +2168,28 @@ model DigitalProduct {
   // percent-based one, since a seller here sets an absolute floor price,
   // not "X% off," and the two models' commission/ownership semantics
   // already differ (Course has no per-item creator split).
-  discountedPrice    Int?
+  discountedPrice         Int?
   // Null = sale never expires until discountedPrice is unset. Past this
   // moment, getCurrentProductPrice() reverts to `price` automatically — no
   // cron needed, same as Course.discountEndDate.
-  saleEndsAt         DateTime?
+  saleEndsAt              DateTime?
   // Null = the sale is live as soon as discountedPrice is set. Lets an admin
   // schedule a discount ahead of time (e.g. a weekend sale); before this
   // moment getCurrentProductPrice() still charges `price`.
-  saleStartsAt       DateTime?
+  saleStartsAt            DateTime?
   // One of the fixed keys in services/marketplace/productCategories.ts
   // (coloring, wall-art, ...). Older rows may still hold a free-text value;
   // reads normalize them with normalizeProductCategory().
-  category           String
+  category                String
   // Admin-only store flag: BESTSELLER | POPULAR | RECOMMENDED | NEW, or null.
   // Flagged products are listed first and get a badge on their card.
-  highlight          String?
-  imageUrl           String
+  highlight               String?
+  imageUrl                String
   // Up to 4 additional showcase screenshots shown alongside imageUrl (the
   // main cover) in the /store/[id] gallery/carousel — same array-of-URLs
   // pattern as StudioCaseStudy.galleryImages. Capped at 4 in the Zod schemas
   // (products.ts/adminProducts.ts), not here.
-  previewImages      String[]           @default([])
+  previewImages           String[]           @default([])
   // Optional demo/preview clip shown on /store/[id] alongside the gallery —
   // either an uploaded MP4/MOV (plain public Bunny CDN URL, same convention
   // as imageUrl/previewImages, capped at 50MB by videoUpload in
@@ -2107,18 +2197,18 @@ model DigitalProduct {
   // as a URL only, same posture as StudioCaseStudy.videoUrl). Rendering
   // (VideoEmbed.tsx) tells the two apart by parsing the URL shape, not by a
   // separate flag here.
-  previewVideoUrl    String?
+  previewVideoUrl         String?
   // Portrait (1080×1350) preview video made from the agent's mockups
   // (productAgent/video/); the square one goes into previewVideoUrl when empty.
   previewVideoPortraitUrl String?
   // Etsy draft listing made from this product (services/etsy/); re-publishing
   // updates the same draft instead of creating a new one.
-  etsyListingId      String?
+  etsyListingId           String?
   // English-only (locale en) Etsy asset set: { locale, images[], files[{url,name,bytes,format,widthPx,heightPx,dpi}], texts[], videoUrl }
   // (productAgent/formats/etsyAssets.ts). Only these may be uploaded to Etsy.
-  etsyAssets         Json?
-  etsySyncedAt       DateTime?
-  etsyError          String?
+  etsyAssets              Json?
+  etsySyncedAt            DateTime?
+  etsyError               String?
   // Optional admin-authored override for the "How it Works" 3-step panel on
   // /store/[id] — an array of exactly 3 { icon, titleKa, titleEn, bodyKa,
   // bodyEn } objects (validated in adminProducts.ts's zod schema, not here).
@@ -2126,7 +2216,7 @@ model DigitalProduct {
   // using its generic hardcoded copy — this only exists so an admin can
   // customize the panel for a specific listing (originally: the seeded AI
   // Business Assistant trial product) without a code change/deploy.
-  howItWorksSteps    Json?
+  howItWorksSteps         Json?
   // Marks this listing as a web tool/SaaS product rather than a downloadable
   // file — when set, /store/[id] renders a "Launch Tool" action (linking
   // straight to this in-app dashboard route) instead of the normal buy-then-
@@ -2134,7 +2224,7 @@ model DigitalProduct {
   // same "curated override, not seller-settable" posture as howItWorksSteps
   // above. Safe to expose to the public GET response unlike fileUrl — it's
   // just an internal route path, not a protected asset.
-  toolRoute          String?
+  toolRoute               String?
   // Never exposed directly to the client until a completed purchase is
   // verified server-side — see routes/products.ts's /:id/download. Uploads
   // made through /upload-file store a `cdcblob://<blobName>` marker here
@@ -2143,39 +2233,39 @@ model DigitalProduct {
   // Pre-migration rows (or an admin who pasted an external URL directly)
   // keep a plain URL, returned as-is — same protection level those had
   // before this existed, not a regression.
-  fileUrl            String
+  fileUrl                 String
   // Original filename of fileUrl as the uploader picked it (e.g.
   // "wall-art-prints.zip") — only for display in the admin editor and the
   // buyer's download list; the stored blob itself keeps its random name.
   // Null on rows uploaded before this existed.
-  fileName           String?
+  fileName                String?
   // Extra downloadable files beyond fileUrl (the main one) — an array of
   // { url, name } using the exact same url conventions as fileUrl
   // (cdcblob:// marker or a plain external URL). Same "never exposed until a
   // verified purchase" rule as fileUrl: only routes/products.ts's
   // GET /:id/download resolves these, all together. Validated (max count,
   // shape) in adminProducts.ts's zod schemas, not here.
-  additionalFiles    Json               @default("[]")
-  downloadsCount     Int                @default(0)
+  additionalFiles         Json               @default("[]")
+  downloadsCount          Int                @default(0)
   // Denormalized rollup of ProductPurchase rows that reached COMPLETED —
   // same "avoid an aggregate query on every list read" posture as
   // User.averageRating/reviewCount elsewhere in this schema. Incremented
   // exactly once per genuine new completion (productSaleService.ts's
   // completeProductPurchase and products.ts's free /:id/claim), never on a
   // retry of an already-COMPLETED purchase.
-  salesCount         Int                @default(0)
-  createdAt          DateTime           @default(now())
-  purchases          ProductPurchase[]
+  salesCount              Int                @default(0)
+  createdAt               DateTime           @default(now())
+  purchases               ProductPurchase[]
   // Editable "cdc-template/1" layout buyers open in the in-platform design
   // editor (routes/designs.ts). Kept in its own table so the public product
   // queries never select it by accident — it IS the paid product.
-  editableTemplate   ProductTemplate?
-  userDesigns        UserDesign[]
+  editableTemplate        ProductTemplate?
+  userDesigns             UserDesign[]
   // Usage terms attached to this listing — snapshotted onto ProductPurchase
   // at fulfillment time (see productSaleService.ts). Defaults to the most
   // restrictive option so an admin/submitter has to deliberately opt into a
   // broader license rather than one being granted by omission.
-  licenseType        ProductLicenseType @default(PERSONAL_USE)
+  licenseType             ProductLicenseType @default(PERSONAL_USE)
   // "PENDING" | "APPROVED" | "REJECTED" | "NEEDS_REVISION" | "ARCHIVED".
   // ARCHIVED = soft-deleted by an admin (adminProducts.ts /:id/archive): gone
   // from the public catalog and checkout, but every purchase, download and
@@ -2186,8 +2276,8 @@ model DigitalProduct {
   // productModerationService's AI review is confident enough — see
   // aiReview* fields below) and only show up in the public catalog once
   // APPROVED.
-  status             String             @default("PENDING")
-  rejectionReason    String?
+  status                  String             @default("PENDING")
+  rejectionReason         String?
   // AI moderation (services/productModerationService.ts), run once at
   // submission/resubmission time — never re-run automatically afterward, so
   // these reflect the review that actually decided (or informed) the
@@ -2196,24 +2286,24 @@ model DigitalProduct {
   // any submission made while GEMINI_API_KEY isn't configured or the
   // moderation call itself failed — both fall back to plain PENDING for a
   // human to review, exactly as if this feature didn't exist.
-  aiReviewScore      Int?
-  aiReviewConfidence Int?
-  aiReviewReasoning  String?
-  aiReviewedAt       DateTime?
-  submittedById      String?
-  submittedBy        User?              @relation("SubmittedProducts", fields: [submittedById], references: [id], onDelete: SetNull)
-  launchKits         LaunchKit[]
-  marketingPosts     MarketingPost[]
+  aiReviewScore           Int?
+  aiReviewConfidence      Int?
+  aiReviewReasoning       String?
+  aiReviewedAt            DateTime?
+  submittedById           String?
+  submittedBy             User?              @relation("SubmittedProducts", fields: [submittedById], references: [id], onDelete: SetNull)
+  launchKits              LaunchKit[]
+  marketingPosts          MarketingPost[]
   // True when the product agent (services/productAgent/) generated this
   // listing. Such rows are created PENDING so an admin reviews them first;
   // the admin products page shows an "AI agent" badge from this flag.
-  createdByAgent     Boolean            @default(false)
-  agentRuns          ProductAgentRun[]
+  createdByAgent          Boolean            @default(false)
+  agentRuns               ProductAgentRun[]
   // Denormalized rollup of `reviews` (ProductReview), same pattern as
   // User.averageRating/reviewCount — recomputed on every review create/delete.
-  averageRating      Float?
-  reviewCount        Int                @default(0)
-  reviews            ProductReview[]
+  averageRating           Float?
+  reviewCount             Int                @default(0)
+  reviews                 ProductReview[]
 
   // The public storefront (GET /products) filters status+category together,
   // and the admin dashboard's pending-review badge counts status alone on
@@ -4603,6 +4693,45 @@ model LoginEvent {
   @@map("login_events")
 }
 
+// Self-hosted site analytics (services/analytics/): page views and clicks
+// sent by the frontend tracker (src/utils/analyticsTracker.ts) to
+// POST /api/track, read by the admin "Traffic" tab. Privacy posture:
+// no IP and no raw User-Agent are stored. `dailyVisitor` is an HMAC of
+// (day, IP, UA) with a server secret, so it only counts unique visitors
+// within one UTC day and cannot be linked across days or reversed.
+// `visitorId` / `sessionId` / `userId` are set ONLY when the visitor accepted
+// analytics cookies in the cookie banner; without consent a row is a bare
+// anonymous count. Raw rows are purged after 180 days (scheduled in server.ts).
+model AnalyticsEvent {
+  id           String   @id @default(uuid())
+  // page_view | click (a course view/click is one of these with courseId set)
+  type         String
+  // Pathname only, query string and hash stripped by the tracker and again by the API.
+  path         String
+  // Link target path (for clicks on links), or a data-track / button label.
+  target       String?
+  // Course id when the event is about a course (course_view / course_click).
+  courseId     String?
+  dailyVisitor String
+  visitorId    String?
+  sessionId    String?
+  userId       String?
+  user         User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Referrer host only (e.g. "facebook.com"), never the full URL.
+  referrer     String?
+  // mobile | tablet | desktop
+  device       String?
+  locale       String?
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([type, createdAt])
+  @@index([courseId, createdAt])
+  @@index([sessionId, createdAt])
+  @@index([userId, createdAt])
+  @@map("analytics_events")
+}
+
 // ============================================================
 // AUDIT LOG — append-only record of sensitive admin actions (bans, role
 // changes, payout approvals, dispute resolutions, forum moderation, manual
@@ -4813,17 +4942,111 @@ model KnowledgeDocument {
 // Markdown (services/documentParserService.ts) before being split into
 // chunks here. Grouped by sourceFilename so the admin UI can list/delete/
 // re-sync a whole uploaded document at once instead of per-chunk.
+//
+// Knowledge-base library fields (services/knowledgeBase, services/knowledgeCurator): every row of one
+// sourceFilename carries the SAME folder / status / visibility / source fields (a "document" is its rows).
+// The public GET /api/admin/knowledge and everything Aia reads only see status PUBLISHED + visibility PUBLIC;
+// a document the curator agent creates is ALWAYS DRAFT until an admin publishes it. The retrieval units
+// (small chunks + embeddings) live in cdc_knowledge_chunks.
 model CdcKnowledgeDocument {
-  id             String   @id @default(uuid())
-  sourceFilename String
-  chunkIndex     Int
-  totalChunks    Int
-  content        String
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  id                  String                @id @default(uuid())
+  sourceFilename      String
+  chunkIndex          Int
+  totalChunks         Int
+  content             String
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+  folderId            String?
+  folder              KnowledgeFolder?      @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  status              KnowledgeDocStatus    @default(PUBLISHED)
+  visibility          KnowledgeVisibility   @default(PUBLIC)
+  resourceType        KnowledgeResourceType @default(MANUAL_UPLOAD)
+  // Display title (curator documents); uploads show their file name.
+  title               String?
+  // The Aia tool key (config of aiaDemo/canvas TOOL_LINKS) this document is the verified install page of.
+  toolKey             String?
+  sourceUrl           String?
+  officialInstallUrl  String?
+  sourceDomain        String?
+  // Last time sourceUrl / officialInstallUrl answered 200 over HTTPS on an allow-listed host.
+  verifiedAt          DateTime?
+  // Last time the links were checked at all (broken = checked after the last success).
+  freshnessCheckedAt  DateTime?
+  createdBy           KnowledgeCreator      @default(ADMIN)
+  sourceGapId         String?
+  sourceGap           AiaKnowledgeGap?      @relation(fields: [sourceGapId], references: [id], onDelete: SetNull)
+  chunks              CdcKnowledgeChunk[]
 
   @@index([sourceFilename])
+  @@index([status, visibility])
+  @@index([folderId])
+  @@index([sourceGapId])
   @@map("cdc_knowledge_documents")
+}
+
+// Retrieval units of the knowledge base (hybrid search + grounded Aia answers): a document row split into
+// ~1000-character chunks, each with its Azure OpenAI embedding (Float[], as in MentorSourceChunk - the project
+// has no pgvector; an empty array = not embedded yet, keyword search still finds it).
+model CdcKnowledgeChunk {
+  id             String               @id @default(uuid())
+  documentId     String
+  document       CdcKnowledgeDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  chunkIndex     Int
+  content        String
+  embedding      Float[]
+  // The embedding deployment that produced the vector (so a model change can be re-embedded).
+  embeddingModel String?
+  tokenCount     Int
+  createdAt      DateTime             @default(now())
+
+  @@unique([documentId, chunkIndex])
+  @@index([documentId])
+  @@map("cdc_knowledge_chunks")
+}
+
+// Folders of the knowledge base (admin -> bot knowledge). Six standard categories are seeded by the migration.
+model KnowledgeFolder {
+  id          String                 @id @default(uuid())
+  slug        String                 @unique
+  nameKa      String
+  nameEn      String
+  parentId    String?
+  parent      KnowledgeFolder?       @relation("KnowledgeFolderTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children    KnowledgeFolder[]      @relation("KnowledgeFolderTree")
+  description String?
+  sortOrder   Int                    @default(0)
+  createdAt   DateTime               @default(now())
+  updatedAt   DateTime               @updatedAt
+  documents   CdcKnowledgeDocument[]
+
+  @@index([parentId])
+  @@map("knowledge_folders")
+}
+
+enum KnowledgeDocStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+// PUBLIC = open introductory material that may be shown to any visitor (the homepage assistant embeds it);
+// INTERNAL = never leaves the admin panel (paid or closed material, for the future).
+enum KnowledgeVisibility {
+  PUBLIC
+  INTERNAL
+}
+
+enum KnowledgeResourceType {
+  OFFICIAL_INSTALL
+  OFFICIAL_DOCS
+  TUTORIAL
+  AI_TOOL
+  MANUAL_UPLOAD
+}
+
+enum KnowledgeCreator {
+  ADMIN
+  CURATOR_AGENT
 }
 
 // Deliberately separate from the platform's own User-to-User `Message`
@@ -6569,6 +6792,10 @@ model MentorLesson {
   plan           Json
   sourceChunkIds String[]
   teacherEdited  Boolean               @default(false)
+  // AI-led catalog course only: the catalog Lesson this lesson stands for. Finishing the lesson marks it done in LessonProgress,
+  // which is what the course completion / certificate gate counts (services/courseAgent/progressBridge.ts). A plain id, no relation:
+  // a deleted catalog lesson just stops the bridge, it never blocks the mentor lesson.
+  catalogLessonId String?
   createdAt      DateTime              @default(now())
   updatedAt      DateTime              @updatedAt
   sessions       MentorLessonSession[]
@@ -6937,15 +7164,15 @@ model EtsyOAuthState {
 
 // Autonomous CMO is additive: no relations or writes to existing pipeline rows.
 model CmoCampaign {
-  id          String   @id @default(uuid())
+  id          String    @id @default(uuid())
   productId   String
   market      String
-  status      String   @default("PREPARING")
+  status      String    @default("PREPARING")
   destination String
-  assets      Json     @default("{}")
+  assets      Json      @default("{}")
   error       String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
   tasks       CmoTask[]
 
   @@unique([productId, market])
@@ -6954,24 +7181,24 @@ model CmoCampaign {
 }
 
 model CmoTask {
-  id            String      @id @default(uuid())
-  campaignId    String
-  campaign      CmoCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  stage         String
-  channel       String
-  format        String
-  scheduledAt   DateTime
+  id              String         @id @default(uuid())
+  campaignId      String
+  campaign        CmoCampaign    @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  stage           String
+  channel         String
+  format          String
+  scheduledAt     DateTime
   // PENDING_APPROVAL until an admin approves the mirrored MarketingPost; only
   // SCHEDULED tasks whose post is APPROVED reach a provider (cmo/campaigns.ts).
-  status        String      @default("PENDING_APPROVAL")
-  marketingPostId String?   @unique
-  marketingPost MarketingPost? @relation(fields: [marketingPostId], references: [id], onDelete: SetNull)
-  payload       Json
-  externalId    String?
-  error         String?
-  startedAt     DateTime?
-  publishedAt   DateTime?
-  updatedAt     DateTime    @updatedAt
+  status          String         @default("PENDING_APPROVAL")
+  marketingPostId String?        @unique
+  marketingPost   MarketingPost? @relation(fields: [marketingPostId], references: [id], onDelete: SetNull)
+  payload         Json
+  externalId      String?
+  error           String?
+  startedAt       DateTime?
+  publishedAt     DateTime?
+  updatedAt       DateTime       @updatedAt
 
   @@unique([campaignId, stage, channel])
   @@index([status, scheduledAt])
@@ -6997,20 +7224,20 @@ model CmoLead {
 }
 
 model CmoWebhookEvent {
-  id          String   @id @default(uuid())
-  eventKey    String   @unique
-  channel     String
-  accountId   String
-  senderId    String
-  kind        String
-  objectId    String
-  mediaId     String?
-  text        String
-  occurredAt  DateTime
-  status      String   @default("QUEUED")
-  error       String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id         String   @id @default(uuid())
+  eventKey   String   @unique
+  channel    String
+  accountId  String
+  senderId   String
+  kind       String
+  objectId   String
+  mediaId    String?
+  text       String
+  occurredAt DateTime
+  status     String   @default("QUEUED")
+  error      String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   @@index([status, createdAt])
   @@index([senderId, createdAt])
@@ -7038,4 +7265,776 @@ model CmoJob {
   updatedAt DateTime @updatedAt
 
   @@map("cmo_jobs")
+}
+
+// ---- AI-led course: weekly knowledge refresh (Startup English etc.) ----
+// A course can be led by an AI teacher agent whose "market knowledge"
+// (tools, methods, real cases, phrase bank) is refreshed every
+// updateIntervalDays. Versions are append-only; the course structure and
+// student progress (MentorLesson / MentorLessonSession / MentorTask) are
+// never touched by a refresh.
+
+enum CourseKnowledgeStatus {
+  DRAFT
+  PUBLISHED
+  REJECTED
+  SUPERSEDED
+  ROLLED_BACK
+}
+
+model CourseAgentConfig {
+  id                       String    @id @default(uuid())
+  courseId                 String    @unique
+  course                   Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  // MentorCourse that holds the structure/lessons/sessions (stage 2).
+  mentorCourseId           String?
+  // Language students PRACTISE in (pitch / Q&A) vs the language the agent
+  // EXPLAINS in. Explanation language defaults to the student's UI locale
+  // and is switchable at any time (MentorLessonSession.locale).
+  targetLanguage           String    @default("en")
+  supportedLocales         String[]  @default(["ka", "en", "uk", "az", "hy", "de", "fr", "es", "tr"])
+  // Subject brief the collector/structurer works from.
+  topic                    String    @db.Text
+  persona                  Json?
+  // Course description per site locale { ka: "...", en: "...", ... } - the 9-language text that
+  // states the course is led by an AI teacher, refreshed weekly and learnable in any language.
+  descriptionByLocale      Json?
+  systemPromptExtra        String?   @db.Text
+  autoUpdateEnabled        Boolean   @default(true)
+  // false = every refresh stays DRAFT until an admin publishes it.
+  autoPublish              Boolean   @default(false)
+  updateIntervalDays       Int       @default(7)
+  lastKnowledgeUpdateAt    DateTime?
+  nextKnowledgeUpdateAt    DateTime?
+  activeKnowledgeVersionId String?
+  // Hard cap for one refresh run and minimum share of items that must pass validation.
+  maxCostUsdPerRun         Float     @default(1.5)
+  minValidRatio            Float     @default(0.7)
+  // Human-in-the-loop review cycle (services/courseKnowledge/review.ts): when an admin last published or rejected a proposed
+  // update, and when the next review is due (lastReviewedAt + updateIntervalDays). Null = this course has no review cycle yet.
+  lastReviewedAt           DateTime?
+  nextReviewDueAt          DateTime?
+  // true = a refresh reads ONLY sources on the curator's allow-list of official hosts (knowledgeCurator/sourceRegistry.ts).
+  officialSourcesOnly      Boolean   @default(false)
+  // A refresh keeps only news (CASE / MARKET items) dated within this many days; null = the older 12-month freshness limit.
+  newsWindowDays           Int?
+  // Minimum average score (0-100) of a lesson's graded tasks to finish the lesson; null = no bar (a lesson can always be finished).
+  lessonPassScore          Int?
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
+
+  @@index([autoUpdateEnabled, nextKnowledgeUpdateAt])
+  @@map("course_agent_configs")
+}
+
+// Curated links (RSS / pages) the collector reads. Admin-managed.
+model CourseKnowledgeSource {
+  id            String    @id @default(uuid())
+  courseId      String
+  course        Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  url           String
+  label         String
+  // "RSS" | "PAGE"
+  kind          String    @default("PAGE")
+  active        Boolean   @default(true)
+  lastFetchedAt DateTime?
+  lastError     String?
+  createdAt     DateTime  @default(now())
+
+  @@unique([courseId, url])
+  @@map("course_knowledge_sources")
+}
+
+model CourseKnowledgeVersion {
+  id               String                @id @default(uuid())
+  courseId         String
+  course           Course                @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  version          Int
+  status           CourseKnowledgeStatus @default(DRAFT)
+  // "CRON" | "ADMIN_MANUAL" | "SEED"
+  generatedBy      String
+  summary          String?               @db.Text
+  // Diff against the previously published version: { added, updated, expired, unchanged }.
+  diff             Json?
+  validationReport Json?
+  costUsd          Float                 @default(0)
+  publishedAt      DateTime?
+  publishedById    String?
+  rejectedReason   String?
+  // The admin decision that closed this proposal (publish or reject).
+  reviewedAt       DateTime?
+  reviewedById     String?
+  createdAt        DateTime              @default(now())
+
+  items CourseKnowledgeItem[]
+  runs  CourseKnowledgeUpdateRun[]
+
+  @@unique([courseId, version])
+  @@index([courseId, status])
+  @@map("course_knowledge_versions")
+}
+
+model CourseKnowledgeItem {
+  id         String                 @id @default(uuid())
+  versionId  String
+  version    CourseKnowledgeVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  // "CASE" | "TOOL" | "METHOD" | "PHRASE" | "MARKET"
+  kind       String
+  // Stable across versions (e.g. "tool:pitch-com") so refreshes can diff and
+  // exercises can reference an item without being invalidated.
+  stableKey  String
+  payload    Json
+  asOfDate   DateTime?
+  expiresAt  DateTime?
+  sourceUrl  String?
+  confidence Float                  @default(0)
+  verified   Boolean                @default(false)
+  // Admin edit of a DRAFT item before it is published: what the agent proposed is kept here, the edited text is in `payload`.
+  proposedPayload Json?
+  editedAt        DateTime?
+  editedById      String?
+
+  @@unique([versionId, stableKey])
+  @@index([stableKey])
+  @@map("course_knowledge_items")
+}
+
+model CourseKnowledgeUpdateRun {
+  id         String                  @id @default(uuid())
+  courseId   String
+  course     Course                  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  versionId  String?
+  version    CourseKnowledgeVersion? @relation(fields: [versionId], references: [id], onDelete: SetNull)
+  // "CRON" | "ADMIN_MANUAL"
+  trigger    String
+  // "RUNNING" | "SUCCEEDED" | "FAILED" | "SKIPPED"
+  status     String                  @default("RUNNING")
+  error      String?                 @db.Text
+  costUsd    Float                   @default(0)
+  startedAt  DateTime                @default(now())
+  finishedAt DateTime?
+
+  @@index([courseId, startedAt])
+  @@index([status, startedAt])
+  @@map("course_knowledge_update_runs")
+}
+
+// ---- AI-led course: Pitch Studio and Investor Q&A (text-only, stage 2) ----
+
+// One startup per student per course; the profile feeds every evaluation and Q&A.
+model PitchProject {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId    String
+  course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  startupName String
+  oneLiner    String?
+  // { idea, problem, solution, market, traction, businessModel, ask } free text
+  profile     Json
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  drafts   PitchDraftVersion[]
+  sessions InvestorQASession[]
+
+  @@unique([userId, courseId])
+  @@map("pitch_projects")
+}
+
+// Append-only history of the student's pitch text per section, each with its AI evaluation.
+model PitchDraftVersion {
+  id                 String       @id @default(uuid())
+  projectId          String
+  project            PitchProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  // HOOK | PROBLEM_SOLUTION | MARKET | TRACTION_MODEL | ASK | FULL
+  section            String
+  version            Int
+  text               String       @db.Text
+  // { scores: {...}, overall, strengths[], issues[], improvedText, languageNotes[] }
+  evaluation         Json?
+  overallScore       Float?
+  // Language the feedback was explained in (the pitch itself is always in the target language).
+  explanationLocale  String       @default("ka")
+  knowledgeVersionId String?
+  createdAt          DateTime     @default(now())
+
+  @@unique([projectId, section, version])
+  @@index([projectId, createdAt])
+  @@map("pitch_draft_versions")
+}
+
+model InvestorQASession {
+  id                 String       @id @default(uuid())
+  projectId          String
+  project            PitchProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId             String
+  user               User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // FRIENDLY | SKEPTIC | VC_PARTNER
+  persona            String
+  maxTurns           Int          @default(6)
+  explanationLocale  String       @default("ka")
+  knowledgeVersionId String?
+  // "IN_PROGRESS" | "COMPLETED"
+  status             String       @default("IN_PROGRESS")
+  score              Float?
+  // { summary, strengths[], weaknesses[], phrasesToUse[], nextSteps[] }
+  report             Json?
+  // Optional link to the mentor lesson session this simulation belongs to (teacher reports).
+  lessonSessionId    String?
+  createdAt          DateTime     @default(now())
+  completedAt        DateTime?
+
+  turns InvestorQATurn[]
+
+  @@index([projectId, createdAt])
+  @@index([userId])
+  @@map("investor_qa_sessions")
+}
+
+model InvestorQATurn {
+  id         String            @id @default(uuid())
+  sessionId  String
+  session    InvestorQASession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  position   Int
+  question   String            @db.Text
+  answer     String?           @db.Text
+  // { strengths[], weaknesses[], betterAnswer, languageNotes[] }
+  feedback   Json?
+  score      Float?
+  askedAt    DateTime          @default(now())
+  answeredAt DateTime?
+
+  @@unique([sessionId, position])
+  @@map("investor_qa_turns")
+}
+
+// ---- Admin copilot "Iako": every write is prepared as a preview, applied only after the admin confirms ----
+
+model AdminCopilotAction {
+  id        String    @id @default(uuid())
+  adminId   String
+  tool      String
+  // Arguments exactly as previewed (including any generated text); the confirm step applies these, never client-sent data.
+  args      Json
+  // { summary, target: { type, id, label }, changes: [{ field, from, to }] }
+  preview   Json
+  // "PENDING" | "APPLYING" | "APPLIED" | "CANCELLED" | "EXPIRED" | "FAILED"
+  status    String    @default("PENDING")
+  result    Json?
+  error     String?   @db.Text
+  expiresAt DateTime
+  createdAt DateTime  @default(now())
+  appliedAt DateTime?
+
+  @@index([adminId, createdAt])
+  @@index([status, expiresAt])
+  @@map("admin_copilot_actions")
+}
+
+// ============================================================
+// Aia language teacher + live-avatar cost accounting (services/liveAvatar/,
+// services/languageTeacher/). Money is stored as Int MICRO-USD (1e-6 USD):
+// the provider prices are fractions of a cent per token/char/second, so
+// whole cents would round every call to zero. Convert with
+// config/languageTeacher/pricing.ts only.
+// ============================================================
+
+// One row per user per calendar day (Asia/Tbilisi, see usageCost.usageDayKey)
+// holding the three cost components SEPARATELY (LLM tokens, Azure Speech
+// TTS/STT, Simli video seconds) plus their sum. Every counter is bumped with
+// an atomic increment, so concurrent requests cannot lose updates; the daily
+// limits (config/languageTeacher/limits.ts) are enforced against this row.
+model AvatarUsageDaily {
+  id     String   @id @default(uuid())
+  userId String
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  day    DateTime @db.Date
+
+  llmPromptTokens     Int @default(0)
+  llmCompletionTokens Int @default(0)
+  llmCostMicroUsd     Int @default(0)
+
+  ttsChars           Int @default(0)
+  sttSeconds         Int @default(0)
+  speechCostMicroUsd Int @default(0)
+
+  videoSeconds      Int @default(0)
+  videoCostMicroUsd Int @default(0)
+
+  // One practice step = an exercise generated, a dialogue turn, or a writing
+  // grading (the LLM-backed teaching calls) — see languageTeacher/attemptsService.
+  practiceRounds    Int @default(0)
+  totalCostMicroUsd Int @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, day])
+  @@map("avatar_usage_daily")
+}
+
+// One Simli WebRTC session. The browser sends heartbeats while the stream is
+// open; the server turns server-clock time between heartbeats into
+// `countedSeconds` (what was already added to AvatarUsageDaily.videoSeconds),
+// so billed video time never depends on a number the client reports.
+// `maxSeconds` is the maxSessionLength the Simli token was minted with — it
+// is also the capacity reserved against the daily video limit until the
+// session ends.
+model AvatarVideoSession {
+  id              String    @id @default(uuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  startedAt       DateTime  @default(now())
+  lastHeartbeatAt DateTime  @default(now())
+  endedAt         DateTime?
+  maxSeconds      Int
+  countedSeconds  Int       @default(0)
+  // "idle" | "tab_change" | "user" | "limit" | "error" | "stale" (no heartbeat)
+  endReason       String?
+
+  @@index([userId, endedAt])
+  @@index([userId, startedAt])
+  @@map("avatar_video_sessions")
+}
+
+enum LanguageSkill {
+  SPEAKING
+  LISTENING
+  READING
+  WRITING
+}
+
+enum LanguageAttemptStatus {
+  IN_PROGRESS
+  COMPLETED
+}
+
+// One practice attempt of one skill for one (sourceLanguage -> targetLanguage)
+// pair. `content` is the generated exercise INCLUDING the answer key and never
+// leaves the server; the client only receives the sanitized copy and sends its
+// answers back to /submit, so the stored score cannot be forged. Language
+// codes are free-text (not enums) so a new target language is a config entry
+// in config/languageTeacher/languages.ts, not a migration.
+model LanguageSkillAttempt {
+  id             String                @id @default(uuid())
+  userId         String
+  user           User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sourceLanguage String
+  targetLanguage String
+  skill          LanguageSkill
+  level          String?
+  topic          String?
+  status         LanguageAttemptStatus @default(IN_PROGRESS)
+  content        Json
+  response       Json?
+  feedback       Json?
+  // 0-100, null until completed.
+  score          Int?
+  // [{ category, original, correction }] — what the learner got wrong.
+  mistakes       Json?
+  createdAt      DateTime              @default(now())
+  completedAt    DateTime?
+
+  @@index([userId, createdAt])
+  @@index([userId, targetLanguage, skill])
+  @@map("language_skill_attempts")
+}
+
+// ============================================================
+// AIA PERSONAL LEARNING PLANS (routes/aiaPlans.ts, services/aiaPlan/) - the plan Aia builds with a
+// student in /dashboard/aia-demo, saved so it survives a reload: goal, entry-diagnostic path and
+// result, schedule, the Lego modules with their own progress, and the conversation history.
+// One OPEN plan (ACTIVE or PAUSED) per user: the migration adds a PARTIAL unique index on
+// "aia_learning_plans"("userId") WHERE status IN ('ACTIVE','PAUSED'), which Prisma cannot express
+// (do not let `migrate dev` drop it). A finished plan (COMPLETED) stays visible until a new
+// diagnostic archives it. progressPercent = completed modules / modules - NOT the exam-readiness
+// score of readinessScoringService (that one belongs to Courses).
+// ============================================================
+enum AiaPlanStatus {
+  ACTIVE
+  PAUSED
+  COMPLETED
+  ARCHIVED
+}
+
+enum AiaDiagnosticMode {
+  THOROUGH
+  LIGHT
+}
+
+enum AiaPackage {
+  PAYG7
+  PAYG14
+  MONTHLY
+}
+
+enum AiaModuleStatus {
+  LOCKED
+  IN_PROGRESS
+  COMPLETED
+}
+
+model AiaLearningPlan {
+  id                 String            @id @default(uuid())
+  userId             String
+  user               User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // One of the nine site locale codes (config/languageTeacher/languages.ts SOURCE_LANGUAGES).
+  teachingLanguage   String
+  goal               String?           @db.Text
+  adjacentTool       String?
+  diagnosticMode     AiaDiagnosticMode?
+  // [{ topic, status: confirmed|partial|gap, note }] - what the diagnostic found.
+  diagnosticSummary  Json              @default("[]")
+  weeklyDays         Int?
+  sessionMinutes     Int?
+  estimatedDays      Int?
+  recommendedPackage AiaPackage?
+  showFinale         Boolean           @default(false)
+  status             AiaPlanStatus     @default(ACTIVE)
+  // Completed modules / modules, recomputed on the server whenever a module is marked.
+  progressPercent    Int               @default(0)
+  pausedAt           DateTime?
+  completedAt        DateTime?
+  lastActivityAt     DateTime          @default(now())
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  modules  AiaPlanModule[]
+  messages AiaChatMessage[]
+
+  @@index([userId, status])
+  @@index([userId, createdAt])
+  @@map("aia_learning_plans")
+}
+
+model AiaPlanModule {
+  id            String          @id @default(uuid())
+  planId        String
+  plan          AiaLearningPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  orderIndex    Int
+  title         String
+  minutes       Int
+  // Study days (1-based) the schedule gives this module; computed by the server (aiaDemo/canvas.ts computePlan).
+  startDay      Int?
+  endDay        Int?
+  // { kind: 'video'|'text', title, toolKey: string|null } - descriptive titles; the install URL is derived
+  // from the fixed whitelist (aiaDemo/canvas.ts TOOL_LINKS) when the plan is read, never stored or taken from a client.
+  resources     Json            @default("{}")
+  practicalTask String          @default("") @db.Text
+  status        AiaModuleStatus @default(LOCKED)
+  completedAt   DateTime?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  messages AiaChatMessage[]
+
+  @@unique([planId, orderIndex])
+  @@index([planId])
+  @@map("aia_plan_modules")
+}
+
+// The conversation with Aia (moduleId null) and the mini chats about single modules. Personal data:
+// removed with the plan, purged for anonymised accounts (accountCleanupService.ts) and deleted after
+// 12 months by the retention job (services/aiaPlan/retention.ts).
+model AiaChatMessage {
+  id        String          @id @default(uuid())
+  planId    String
+  plan      AiaLearningPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  moduleId  String?
+  module    AiaPlanModule?  @relation(fields: [moduleId], references: [id], onDelete: SetNull)
+  role      String // 'USER' | 'AIA'
+  content   String          @db.Text
+  language  String
+  createdAt DateTime        @default(now())
+
+  @@index([planId, createdAt])
+  @@index([moduleId, createdAt])
+  @@index([createdAt])
+  @@map("aia_chat_messages")
+}
+
+// ============================================================
+// Aia knowledge gaps (services/aiaKnowledge): topics Aia was asked to build a course on while the platform
+// knowledge base (cdc_knowledge_documents, admin -> bot knowledge) held no matching material. ONE row per topic;
+// the admin panel lists the OPEN ones as "resources to add". No user is stored on purpose: the list is about
+// content, not about people.
+// ============================================================
+enum KnowledgeGapStatus {
+  OPEN
+  ADDED
+  DISMISSED
+}
+
+model AiaKnowledgeGap {
+  id              String             @id @default(uuid())
+  // Order-independent key built from the word stems of the topic, so "graphic design" asked in two spellings is one row.
+  topicKey        String             @unique
+  // The topic as it was first asked (the goal Aia understood), clipped.
+  topic           String
+  // Teaching language of the latest request (one of the nine site locale codes).
+  language        String
+  // Module titles Aia planned for the latest request (up to 8): a hint of what material to look for.
+  moduleHints     Json               @default("[]")
+  requestCount    Int                @default(1)
+  // How many of the requests were really refused (blocking is switched on by AIA_REQUIRE_KNOWLEDGE).
+  blockedCount    Int                @default(0)
+  // Matching passages found at the latest check (0 = nothing).
+  matchedPassages Int                @default(0)
+  status          KnowledgeGapStatus @default(OPEN)
+  firstSeenAt     DateTime           @default(now())
+  lastSeenAt      DateTime           @default(now())
+  resolvedAt      DateTime?
+  // The admin who closed it (a plain id, no relation: the row must outlive an account).
+  resolvedById    String?
+  note            String?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  // Documents the curator agent drafted for this topic (cdc_knowledge_documents.sourceGapId).
+  documents       CdcKnowledgeDocument[]
+
+  @@index([status, lastSeenAt])
+  @@map("aia_knowledge_gaps")
+}
+
+// ============================================================
+// FUNNEL: 7-day learning trial (one per account), paid learning passes, mentor AI cost ledger.
+// Course access for these is NOT a CourseEnrollment: services/learning/learningAccessService.ts answers
+// "may this user learn this course right now?" from enrollment OR an active trial OR an active pass, so a
+// purchase never collides with a trial row and progress (LessonProgress, mentor sessions) stays when access ends.
+// ============================================================
+
+enum LearningPassKind {
+  PAYG_7_DAY
+  MONTHLY_30_DAY
+}
+
+// userId is UNIQUE: the database itself guarantees that an account can start the free trial exactly once, whatever
+// the user clicks and whichever course they switch to afterwards.
+model LearningTrial {
+  id          String    @id @default(uuid())
+  userId      String    @unique
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // The one course the trial opens (null = only the AI mentor was started).
+  courseId    String?
+  startedAt   DateTime  @default(now())
+  endsAt      DateTime
+  // Where the trial was started from, e.g. "diagnostic".
+  source      String?
+  // Set when the learner bought a pass or enrolled after the trial.
+  convertedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([endsAt])
+  @@map("learning_trials")
+}
+
+// PAYG_7_DAY: full access to ONE chosen course + the AI mentor for 7 days. MONTHLY_30_DAY: every course + mentor + certification.
+model LearningPass {
+  id        String           @id @default(uuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      LearningPassKind
+  // PAYG: the chosen course. MONTHLY: null (all courses).
+  courseId  String?
+  startsAt  DateTime         @default(now())
+  endsAt    DateTime
+  // The BogPayment / Stripe order that paid for it: one payment can create one pass only.
+  paymentRef String?         @unique
+  createdAt DateTime         @default(now())
+
+  @@index([userId, endsAt])
+  @@map("learning_passes")
+}
+
+// One row per AI call of the personal mentor / AI teacher: real provider token counts and the cost at list prices,
+// summed per user and month against the monthly budget cap (config/aiCostBudget.ts).
+model MentorAiUsage {
+  id               String   @id @default(uuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // CHAT_MINI | CHAT_MAIN | TASK_MINI | TASK_MAIN
+  kind             String
+  model            String
+  promptTokens     Int      @default(0)
+  completionTokens Int      @default(0)
+  // Micro-USD (1 USD = 1 000 000): integer money, no floats.
+  costMicroUsd     Int      @default(0)
+  createdAt        DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@map("mentor_ai_usage")
+}
+
+// ============================================================
+// PERSONAL COURSES - "Lego Aia" (routes/personalCourses.ts, services/personalCourses/).
+// A learner describes a goal in a short screening; Aia builds a course for it from the platform knowledge
+// base: modules -> lessons (syllabus, cheap) and, only when a lesson is first opened, its content (explanation,
+// practice task, self-check quiz). Every course carries a PRIORITY chosen with the learner:
+//   FOCUS_NOW - the one course being worked on now (at most ONE per user: partial unique index below);
+//   ACTIVE    - parallel course (monthly pass only);
+//   BACKLOG   - saved idea / syllabus preview, offered for activation when the focus course is finished.
+// Separate from aia_learning_plans on purpose: that table is the storage of the closed-test stage demo and
+// keeps its own "one open plan per user" rule. Access (trial / passes) is derived from learning_trials and
+// learning_passes when a course is read (services/personalCourses/plan.ts): nothing here is changed or deleted
+// when a trial or pass ends, the course simply stops being learnable until access returns.
+// The migration adds a PARTIAL unique index on "personal_courses"("userId") WHERE "priority" = 'FOCUS_NOW'
+// AND "status" = 'ACTIVE', which Prisma cannot express (do not let `migrate dev` drop it).
+// Personal data: goal / experience / chat are the learner's own words; everything cascades with the user.
+// ============================================================
+enum PersonalCoursePriority {
+  FOCUS_NOW
+  ACTIVE
+  BACKLOG
+}
+
+enum PersonalCourseStatus {
+  ACTIVE
+  COMPLETED
+  ARCHIVED
+}
+
+model PersonalCourse {
+  id                  String                 @id @default(uuid())
+  userId              String
+  user                User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title               String
+  // Screening answers: what to learn / the wanted result, the starting point, the deadline.
+  goal                String                 @db.Text
+  // NONE | BASIC | INTERMEDIATE | ADVANCED (validated by schemas/personalCourseSchemas.ts)
+  experienceLevel     String
+  experienceNote      String?                @db.Text
+  deadlineAt          DateTime?              @db.Date
+  deadlineNote        String?
+  // Teaching language: one of the nine site locale codes.
+  language            String                 @default("ka")
+  priority            PersonalCoursePriority @default(BACKLOG)
+  // What Aia advised at screening (deterministic rule, services/personalCourses/priority.ts) and why (a code, not prose).
+  recommendedPriority PersonalCoursePriority?
+  priorityReason      String?
+  status              PersonalCourseStatus   @default(ACTIVE)
+  summary             String?                @db.Text
+  // The syllabus was written from passages of the knowledge base (true) or from general model knowledge only (false).
+  grounded            Boolean                @default(false)
+  // [{ source }] file names of the knowledge-base documents used.
+  sources             Json                   @default("[]")
+  // Completed lessons / lessons, recomputed on the server.
+  progressPercent     Int                    @default(0)
+  lastActivityAt      DateTime               @default(now())
+  completedAt         DateTime?
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @updatedAt
+
+  modules PersonalCourseModule[]
+  lessons PersonalCourseLesson[]
+
+  @@index([userId, status, priority])
+  @@index([userId, createdAt])
+  @@map("personal_courses")
+}
+
+model PersonalCourseModule {
+  id         String                 @id @default(uuid())
+  courseId   String
+  course     PersonalCourse         @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  orderIndex Int
+  title      String
+  summary    String                 @default("") @db.Text
+  lessons    PersonalCourseLesson[]
+
+  @@unique([courseId, orderIndex])
+  @@map("personal_course_modules")
+}
+
+model PersonalCourseLesson {
+  id                String                  @id @default(uuid())
+  courseId          String
+  course            PersonalCourse          @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  moduleId          String
+  module            PersonalCourseModule    @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  // 0-based order across the whole course.
+  orderIndex        Int
+  title             String
+  objective         String                  @default("") @db.Text
+  minutes           Int                     @default(30)
+  // { explanation, keyPoints[], practice{title,instructions,deliverable}, quiz[{question,options[],correctIndex,explanation}] }
+  // Filled when the lesson is first opened (one AI call), null in a syllabus preview. The answer key stays server-side.
+  content           Json?
+  contentAt         DateTime?
+  completedAt       DateTime?
+  // Best self-check score, 0-100.
+  quizScore         Int?
+  quizAttempts      Int                     @default(0)
+  // Sliding window of the mentor chat: the older turns, compressed into a short running summary.
+  mentorSummary     String?                 @db.Text
+  mentorSummaryUpTo DateTime?
+  createdAt         DateTime                @default(now())
+  updatedAt         DateTime                @updatedAt
+
+  messages PersonalMentorMessage[]
+
+  @@unique([courseId, orderIndex])
+  @@index([moduleId])
+  @@map("personal_course_lessons")
+}
+
+model PersonalMentorMessage {
+  id        String               @id @default(uuid())
+  lessonId  String
+  lesson    PersonalCourseLesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  // 'USER' | 'MENTOR'
+  role      String
+  content   String               @db.Text
+  createdAt DateTime             @default(now())
+
+  @@index([lessonId, createdAt])
+  @@map("personal_mentor_messages")
+}
+
+// Digital NFC business card of a team member. Reached ONLY through its secret
+// link (https://<site>/c/<secretToken>, written on an NTAG213 chip), never
+// listed or indexed anywhere. isActive=false (lost card, person left) makes the
+// link 404 at once; rotating the token kills the old link. Counters are plain
+// integers - the whole feature costs 0 AI. Managed by SUPER_ADMIN / MANAGER in
+// /admin/nfc-cards; services/nfcCards/ holds the logic.
+model NfcBusinessCard {
+  id          String  @id @default(uuid())
+  // "ia-" + 12 random chars (~59 bits), so the URL is 36 bytes - under the 45 bytes budgeted for an NTAG213 chip.
+  secretToken String  @unique
+  isActive    Boolean @default(true)
+
+  // Primary language is English (the printed card); the *Ka twins are optional and shown on the Georgian page.
+  fullName     String
+  fullNameKa   String?
+  jobTitle     String
+  jobTitleKa   String?
+  organization String  @default("Center of Digital Careers (CDC)")
+  bio          String? @db.Text
+  bioKa        String? @db.Text
+
+  // Display photo (managed storage URL, square-cropped) + the ~300x300 JPEG that is embedded in the .vcf.
+  // The JPEG lives in the row so the vCard needs no outbound fetch (no SSRF, no CDN dependency).
+  avatarUrl  String?
+  vcardPhoto Bytes?
+  // 'cdc-neon' | 'dark' | 'light' (validated in schemas/nfcCardSchemas.ts)
+  theme      String  @default("cdc-neon")
+
+  phone       String?
+  whatsapp    String?
+  email       String?
+  websiteUrl  String?
+  // [{ id, kind: facebook|linkedin|instagram|telegram|youtube|github|custom, url, title?, order }]
+  socialLinks Json    @default("[]")
+
+  // Plain counters: tapCount = page opened in a browser (not link-preview bots), contactSaveCount = .vcf downloaded.
+  tapCount         Int       @default(0)
+  contactSaveCount Int       @default(0)
+  lastTapAt        DateTime?
+
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([isActive])
+  @@map("nfc_business_cards")
 }

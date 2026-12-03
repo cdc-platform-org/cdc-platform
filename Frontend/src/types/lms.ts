@@ -1,8 +1,11 @@
 export type CourseLanguage = 'GEORGIAN' | 'ENGLISH' | 'BOTH';
 
+// How a course is delivered (Backend Course.deliveryMode): the original cohort/seat-based live workshop,
+// or an individual, self-paced course taught by the AI teacher with unlimited seats.
+export type CourseDeliveryMode = 'LIVE_WORKSHOP' | 'AI_AGENT_COURSE';
+
 export interface CourseLeaderboardEntry {
   rank: number;
-  userId: string;
   name: string;
   avatarUrl: string | null;
   completedLessons: number;
@@ -51,6 +54,10 @@ export interface Course {
   descriptionEn: string | null;
   category: string;
   language: CourseLanguage;
+  // Every language the course is taught in (site locale codes); empty/missing = derive from `language`.
+  teachingLanguages?: string[];
+  // Player studio tabs: ["auto"] (default, inferred), or explicit "design" / "code" list (empty = none).
+  learnTools?: string[];
   // originalPrice is the sticker price; currentPrice/saleActive are computed
   // server-side (see Backend's services/coursePricing.ts) — always use
   // currentPrice for anything charge-related, originalPrice only for the
@@ -92,6 +99,11 @@ export interface Course {
   enrolledCount: number;
   seatsRemaining: number | null;
   isFull: boolean;
+  // Absent on responses from an API that predates the field = a live workshop.
+  deliveryMode?: CourseDeliveryMode;
+  // Focus Guard (anti-cheat) for an AI_AGENT_COURSE; ignored for a live workshop.
+  proctoringEnabled?: boolean;
+  proctoringMaxWarnings?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -113,6 +125,7 @@ export interface CoursePayload {
   // '' clears it (see Backend's toPrismaDiscountBadgeText()).
   discountBadgeText?: string | null;
   published?: boolean;
+  status?: 'DRAFT' | 'PUBLISHED';
   mentorName?: string;
   mentorTitle?: string;
   thumbnailUrl?: string;
@@ -120,10 +133,16 @@ export interface CoursePayload {
   introVideoUrl?: string;
   mentorAvatarUrl?: string;
   language?: CourseLanguage;
+  teachingLanguages?: string[];
+  learnTools?: string[];
   skillsTaught?: string[];
   aiToolKeys?: string[];
   // Omit/null = unlimited seats.
   maxCapacity?: number | null;
+  // Live workshop (default) vs individual AI-agent course, and its Focus Guard setting.
+  deliveryMode?: CourseDeliveryMode;
+  proctoringEnabled?: boolean;
+  proctoringMaxWarnings?: number;
 }
 
 // --- Student-facing curriculum (learn page) ---

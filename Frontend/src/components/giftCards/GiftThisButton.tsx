@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { Gift } from 'lucide-react';
+import { clampGiftAmount } from './giftCardLimits';
 
-// "🎁 Gift this" — sends the visitor to /gift-cards with the amount set to
+// "Gift this" — sends the visitor to /gift-cards with the amount set to
 // this item's current price and the item named on the card as a suggestion.
 // The card itself still works on every product (it's an ALL-products code).
 interface Props {
@@ -16,7 +17,7 @@ interface Props {
 
 export default function GiftThisButton({ priceMinor, itemTitle, itemPath, lang, variant = 'light', design, className = '' }: Props) {
   if (!priceMinor || priceMinor <= 0) return null;
-  const gel = Math.min(1000, Math.max(5, Math.ceil(priceMinor / 100)));
+  const gel = clampGiftAmount(Math.ceil(priceMinor / 100));
   const href = { pathname: '/gift-cards', query: { amount: String(gel), item: itemTitle.slice(0, 150), url: itemPath, ...(design ? { design } : {}) } };
   const label = lang === 'ka' ? 'აჩუქე' : 'Gift this';
   const cls =

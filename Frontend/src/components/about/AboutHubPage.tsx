@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/router';
-import { ArrowDown, ArrowRight, ArrowUpRight, Building2, CalendarDays, FileText, GraduationCap, ImageIcon, Layers3, Quote, Sparkles, Target, Users } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Building2, CalendarDays, FileText, GraduationCap, ImageIcon, Layers3, Quote, Sparkles, Target, Users } from 'lucide-react';
 import SiteHeader from '../layout/SiteHeader';
 import SiteFooter from '../layout/SiteFooter';
 import SEOHead from '../seo/SEOHead';
@@ -13,6 +13,8 @@ import { ABOUT_CATEGORIES, ABOUT_COPY, ABOUT_PATHS } from '../../data/aboutHubCo
 import { ABOUT_SEED, aboutAssetUrl, isAboutHubContent } from '../../utils/aboutHubContent';
 import type { AboutCopy, AboutEntry, AboutHubContent, AboutSection } from '../../types/aboutHub';
 import AboutVideo from './AboutVideo';
+import CdcIntroSection from '../cdcIntro/CdcIntroSection';
+import { AboutEcosystemHero, CertificateSection, EcosystemSection, MentorSection, ProctoringSection } from './ecosystem';
 import styles from './AboutHubPage.module.css';
 
 const sections = Object.keys(ABOUT_PATHS) as AboutSection[];
@@ -77,11 +79,9 @@ export default function AboutHubPage({ section = 'overview' }: { section?: About
       {error && <div role="status" className="mb-5 flex flex-wrap items-center gap-3 rounded-lg border border-cdc-border p-3 text-sm text-cdc-muted"><span>{t.error}</span><button type="button" onClick={() => setReload(value => value + 1)} className="font-bold text-cdc-primary-ink">{t.retry}</button></div>}
       {section === 'overview' ? <>
         <section className="grid items-center gap-9 pb-12 lg:grid-cols-[1.05fr_1fr] lg:gap-14 lg:pb-16">
-          <div><p className="mb-5 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-cdc-primary-ink"><span className="h-2 w-2 rounded-full bg-cdc-primary" />{t.eyebrow}</p>
-            <h1 className="whitespace-pre-line text-[2.3rem] font-black sm:text-5xl lg:text-[3.35rem]">{text(content.overview.title)}</h1>
-            <p className="mt-6 max-w-xl text-base leading-relaxed text-cdc-muted">{text(content.overview.intro)}</p>
-            <a href="#mission" className="mt-7 inline-flex items-center gap-3 text-sm font-bold text-cdc-ink no-underline">{t.explore}<ArrowDown size={18} /></a>
-          </div>
+          {/* Hero copy comes from the `about` namespace (9 locales). The CMS
+              title/intro still feed the SEO description below. */}
+          <AboutEcosystemHero />
           {/* Cover: CDC students-at-work video (AboutVideo); the CMS hero image
               is no longer shown here but stays in content for other uses. */}
           <AboutVideo label={lang === 'ka' ? 'CDC — ვიდეო სრულად' : 'CDC — watch the full video'} caption={<>CDC <span className="mx-2 text-cdc-muted">/</span> {lang === 'ka' ? 'დაარსდა 2023' : 'Est. 2023'}</>} />
@@ -90,6 +90,11 @@ export default function AboutHubPage({ section = 'overview' }: { section?: About
         <section aria-label={t.impact} className="mb-16 grid gap-5 border-y border-cdc-border py-7 sm:grid-cols-3">
           {content.overview.stats.map((stat, index) => <div key={index} className="flex flex-col gap-2 sm:border-r sm:border-cdc-border sm:pr-5 last:border-0"><strong className="text-4xl font-black tabular-nums sm:text-5xl">{stat.value}</strong><span className="text-sm text-cdc-muted">{text(stat.label)}</span>{stat.isDemo && <span className="text-[10px] font-bold uppercase tracking-wide text-cdc-primary-ink">{t.demo}</span>}</div>)}
         </section>
+        <CdcIntroSection variant="full" />
+        <EcosystemSection />
+        <MentorSection />
+        <ProctoringSection />
+        <CertificateSection />
         <section id="mission" className="mb-16 grid scroll-mt-28 gap-5 md:grid-cols-2">{[['mission', Target], ['vision', Sparkles]].map(([key, Icon]) => {
           const field = key as 'mission' | 'vision'; const FieldIcon = Icon as typeof Target;
           return <article key={field} className={`${panel} p-7 sm:p-9`}><FieldIcon className="mb-6 h-7 w-7 text-cdc-primary-ink" /><h2 className="text-2xl font-black">{t[field]}</h2><p className="mt-4 text-sm leading-relaxed text-cdc-muted">{text(content.overview[field])}</p></article>;

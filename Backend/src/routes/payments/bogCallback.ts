@@ -5,6 +5,7 @@
  * (paymentReconciliationService, adminFinance).
  */
 import { completeAiToolSubscriptionPayment } from '../../services/payments/aiToolSubscriptionService';
+import { completeLearningPassPayment } from '../../services/payments/learningPassFulfillment';
 import { Router, Request, Response } from 'express';
 import { BogPayment, Prisma } from '@prisma/client';
 import * as Sentry from '@sentry/node';
@@ -103,6 +104,7 @@ export async function applyBogPaymentResult(
   // Course / live-training and AI-tool payments have their own atomic
   // completion (status + access in one transaction).
   if (await completeAiToolSubscriptionPayment(bogPaymentId, rawCallback)) return;
+  if (await completeLearningPassPayment(bogPaymentId, rawCallback)) return;
   if (await completeLearningPayment('BOG', bogPaymentId, rawCallback)) return;
 
   const completed = await completeBogPaymentAtomically(bogPaymentId, rawCallback);

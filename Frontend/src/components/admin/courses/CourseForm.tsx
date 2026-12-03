@@ -2,16 +2,19 @@
  * Admin create/edit form for a course: content (ka/en with AI translate),
  * pricing and discounts, media uploads, skills and mentor details.
  */
+import { AGENT_LOCALES, LOCALE_NATIVE_NAMES } from '../../../services/courseAgentService';
+import { effectiveTeachingLanguages, deriveLanguageEnum } from '../../../utils/courseLanguage';
 import { useState, useEffect, useRef, FormEvent, ChangeEvent } from 'react';
 import RichTextEditor from '../../shared/RichTextEditor';
 import Toast from '../../shared/Toast';
 import CourseHeroBanner from '../../shared/CourseHeroBanner';
-import { Course, CoursePayload, CourseLanguage } from '../../../types/lms';
+import { Course, CoursePayload, CourseDeliveryMode } from '../../../types/lms';
 import SkillPicker from '../../shared/SkillPicker';
 import CourseAiToolsPicker from './CourseAiToolsPicker';
 import AITranslateButton from '../AITranslateButton';
 import { createCourse, updateCourse, uploadCourseThumbnail, uploadCourseCoverImage, uploadCourseMentorAvatar, translateCourse } from '../../../services/courseService';
-import { DISCOUNT_PRESETS, emptyForm, formatGel, inputClass } from './courseAdminShared';
+import { AI_MENTOR_DEFAULTS, DEFAULT_PROCTORING_MAX_WARNINGS, DISCOUNT_PRESETS, emptyForm, formatGel, inputClass } from './courseAdminShared';
+import { AiAgentCourseSettings, DeliveryModeSwitch } from './CourseDeliveryModeFields';
 
 import { at } from '../../../i18n/admin';
 import { useCanSeeMoney } from '../useCanSeeMoney';
@@ -54,7 +57,10 @@ export function CourseForm({
         // Money fields are absent for non-SUPER_ADMIN tiers (API strips them).
         originalPrice: (editingCourse.originalPrice ?? 0) / 100,
         maxCapacity: editingCourse.maxCapacity != null ? String(editingCourse.maxCapacity) : '',
-        published: editingCourse.published,
+        deliveryMode: editingCourse.deliveryMode ?? 'LIVE_WORKSHOP',
+        proctoringEnabled: editingCourse.proctoringEnabled ?? true,
+        proctoringMaxWarnings: editingCourse.proctoringMaxWarnings ?? DEFAULT_PROCTORING_MAX_WARNINGS,
+        published: editingCourse.status ? editingCourse.status === 'PUBLISHED' : editingCourse.published,
         mentorName: editingCourse.mentorName ?? '',
         mentorTitle: editingCourse.mentorTitle ?? '',
         thumbnailUrl: editingCourse.thumbnailUrl ?? '',
@@ -62,6 +68,8 @@ export function CourseForm({
         introVideoUrl: editingCourse.introVideoUrl ?? '',
         mentorAvatarUrl: editingCourse.mentorAvatarUrl ?? '',
         language: editingCourse.language ?? 'GEORGIAN',
+        teachingLanguages: effectiveTeachingLanguages(editingCourse),
+        learnTools: editingCourse.learnTools && editingCourse.learnTools.length >= 0 && editingCourse.learnTools !== undefined ? editingCourse.learnTools : ['auto'],
         skillsTaught: editingCourse.skillsTaught ?? [],
         aiToolKeys: editingCourse.aiToolKeys ?? [],
         isOnSale: editingCourse.isOnSale ?? false,
@@ -106,6 +114,29 @@ export function CourseForm({
     }
   };
 
+  const isAiAgentCourse = form.deliveryMode === 'AI_AGENT_COURSE';
+
+  // Picking the AI-agent format fills the AI teacher's name/position when the admin has not typed their own;
+  // going back to a live workshop removes only those untouched defaults again (a mentor typed by hand stays).
+  const changeDeliveryMode = (mode: CourseDeliveryMode) => {
+    setForm((f) => {
+      if (mode === 'AI_AGENT_COURSE') {
+        return {
+          ...f,
+          deliveryMode: mode,
+          mentorName: f.mentorName.trim() ? f.mentorName : AI_MENTOR_DEFAULTS.name,
+          mentorTitle: f.mentorTitle.trim() ? f.mentorTitle : AI_MENTOR_DEFAULTS.title,
+        };
+      }
+      return {
+        ...f,
+        deliveryMode: mode,
+        mentorName: f.mentorName === AI_MENTOR_DEFAULTS.name ? '' : f.mentorName,
+        mentorTitle: f.mentorTitle === AI_MENTOR_DEFAULTS.title ? '' : f.mentorTitle,
+      };
+    });
+  };
+
   const effectiveDiscountPercent = form.useCustomDiscount ? Number(form.discountPercentCustom) || 0 : form.discountPercent;
   const previewPrice = form.isOnSale && effectiveDiscountPercent > 0
     ? Math.round(form.originalPrice * (1 - effectiveDiscountPercent / 100))
@@ -129,15 +160,21 @@ export function CourseForm({
         category: form.category.trim(),
         // Ignored by the API for non-SUPER_ADMIN tiers; sent as-is otherwise.
         originalPrice: Math.round((Number(form.originalPrice) || 0) * 100),
-        maxCapacity: form.maxCapacity.trim() ? Math.round(Number(form.maxCapacity)) : null,
-        published: form.published,
+        // An individual AI-agent course has no seats (the API clears it too); a live workshop sends what was typed.
+        maxCapacity: isAiAgentCourse ? null : form.maxCapacity.trim() ? Math.round(Number(form.maxCapacity)) : null,
+        deliveryMode: form.deliveryMode,
+        // The guard settings only exist for the AI-agent format; a live workshop leaves them untouched.
+        ...(isAiAgentCourse ? { proctoringEnabled: form.proctoringEnabled, proctoringMaxWarnings: form.proctoringMaxWarnings } : {}),
+        status: form.published ? 'PUBLISHED' : 'DRAFT',
         mentorName: form.mentorName.trim() || undefined,
         mentorTitle: form.mentorTitle.trim() || undefined,
         thumbnailUrl: form.thumbnailUrl.trim() || undefined,
         coverImageUrl: form.coverImageUrl.trim() || undefined,
         introVideoUrl: form.introVideoUrl.trim() || undefined,
         mentorAvatarUrl: form.mentorAvatarUrl.trim() || undefined,
-        language: form.language,
+        language: deriveLanguageEnum(form.teachingLanguages),
+        teachingLanguages: form.teachingLanguages,
+        learnTools: form.learnTools,
         skillsTaught: form.skillsTaught,
         // Only a SUPER_ADMIN may change included AI tools (backend enforces it too).
         ...(canSeeMoney ? { aiToolKeys: form.aiToolKeys } : {}),
@@ -214,6 +251,15 @@ export function CourseForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       {error && <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>}
+      <DeliveryModeSwitch value={form.deliveryMode} onChange={changeDeliveryMode} />
+      {isAiAgentCourse && (
+        <AiAgentCourseSettings
+          courseId={editingCourse?.id ?? null}
+          proctoringEnabled={form.proctoringEnabled}
+          maxWarnings={form.proctoringMaxWarnings}
+          onChange={(next) => setForm({ ...form, ...next })}
+        />
+      )}
       <div className="grid md:grid-cols-2 gap-5">
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5">{at("Title")}</label>
@@ -286,6 +332,8 @@ export function CourseForm({
         ) : (
           <p className="text-xs text-gray-500 dark:text-slate-400 self-center">{at("Price is set by a Super Admin. A new course stays a draft until it has a price.")}</p>
         )}
+        {/* Seats are a live-workshop idea: learning with the AI teacher is individual and unlimited. */}
+        {!isAiAgentCourse && (
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5">
             {at("Max Capacity")}{" "}<span className="text-gray-400 font-normal">{at("— blank = unlimited")}</span>
@@ -305,6 +353,7 @@ export function CourseForm({
             </p>
           )}
         </div>
+        )}
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5">{at("Mentor Name")}</label>
           <input value={form.mentorName} onChange={(e) => setForm({ ...form, mentorName: e.target.value })} className={inputClass} />
@@ -400,18 +449,43 @@ export function CourseForm({
             <p className="text-xs text-gray-400 dark:text-slate-500 mt-1">{at("Save the course first, then you can upload a mentor avatar directly.")}</p>
           )}
         </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5">{at("Instruction Language")}</label>
-          <select
-            value={form.language}
-            onChange={(e) => setForm({ ...form, language: e.target.value as CourseLanguage })}
-            className={inputClass}
-          >
-            <option value="GEORGIAN">{at("🇬🇪 Georgian")}</option>
-            <option value="ENGLISH">{at("🇬🇧 English")}</option>
-            <option value="BOTH">{at("🇬🇪🇬🇧 Both")}</option>
-          </select>
-        </div>
+        <fieldset>
+          <legend className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5">{at("Instruction Language")}</legend>
+          <div className="flex flex-wrap gap-2">
+            {AGENT_LOCALES.map((code) => {
+              const on = form.teachingLanguages.includes(code);
+              return (
+                <label key={code} className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm cursor-pointer ${on ? 'border-indigo-500 bg-indigo-50 text-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-200' : 'border-gray-300 dark:border-slate-700 text-gray-700 dark:text-slate-300'}`}>
+                  <input
+                    type="checkbox"
+                    checked={on}
+                    onChange={() => setForm({ ...form, teachingLanguages: on ? form.teachingLanguages.filter((c) => c !== code) : [...form.teachingLanguages, code] })}
+                  />
+                  {LOCALE_NATIVE_NAMES[code]}
+                </label>
+              );
+            })}
+          </div>
+          {form.teachingLanguages.length === 0 && <p className="text-xs text-red-600 mt-1">{at("Select at least one language")}</p>}
+        </fieldset>
+        <fieldset>
+          <legend className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5">{at("Learning studios in the course player")}</legend>
+          <label className="flex items-center gap-2 text-sm mb-2">
+            <input type="checkbox" checked={form.learnTools.includes('auto')} onChange={(e) => setForm({ ...form, learnTools: e.target.checked ? ['auto'] : [] })} />
+            {at("Automatic (by course category and skills)")}
+          </label>
+          {!form.learnTools.includes('auto') && (
+            <div className="flex flex-wrap gap-3">
+              {([['design', at("Design Studio (Ps / Ai)")], ['code', at("Code / SQL Studio")]] as const).map(([key, label]) => (
+                <label key={key} className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" checked={form.learnTools.includes(key)} onChange={() => setForm({ ...form, learnTools: form.learnTools.includes(key) ? form.learnTools.filter((k) => k !== key) : [...form.learnTools, key] })} />
+                  {label}
+                </label>
+              ))}
+              {form.learnTools.length === 0 && <span className="text-xs text-gray-500">{at("No studio tabs for this course")}</span>}
+            </div>
+          )}
+        </fieldset>
       </div>
 
       {canSeeMoney && (

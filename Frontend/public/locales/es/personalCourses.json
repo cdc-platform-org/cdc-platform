@@ -1,0 +1,205 @@
+{
+  "pageTitle": "Mis objetivos de aprendizaje",
+  "pageSubtitle": "Cuéntale a Aia qué quieres aprender. Ella construye un curso para ti y mantiene tus prioridades en orden.",
+  "newGoal": "+ Nuevo objetivo / idea de aprendizaje",
+  "back": "Atrás",
+  "loading": "Cargando…",
+  "loadFailed": "No se pudo cargar. Inténtalo de nuevo.",
+  "retry": "Reintentar",
+  "cancel": "Cancelar",
+  "close": "Cerrar",
+  "plan": {
+    "trial": "Prueba gratuita · quedan {{days}} día(s)",
+    "payg": "Pase de 7 días · quedan {{days}} día(s)",
+    "monthly": "Pase de 30 días · quedan {{days}} día(s)",
+    "none": "Sin prueba ni pase activos",
+    "singleHint": "Aprendes un curso a la vez. Las demás ideas se guardan como vista previa del temario.",
+    "monthlyHint": "Tu pase te permite aprender varios cursos en paralelo.",
+    "noneHint": "Inicia la prueba gratuita u obtén un pase para crear y estudiar un curso. Tus cursos guardados siguen disponibles para leer.",
+    "startTrial": "Iniciar la prueba gratuita de 7 días",
+    "trialStarting": "Iniciando…",
+    "trialUsed": "Esta cuenta ya usó su prueba gratuita.",
+    "upgrade": "Pasar al pase de 30 días · {{price}} ₾",
+    "upgradeNote": "Aprende varios cursos en paralelo. El pago en línea aún no está activado, así que contáctanos para activarlo.",
+    "contact": "Contáctanos"
+  },
+  "priority": {
+    "FOCUS_NOW": {
+      "label": "En foco ahora",
+      "badge": "🔥 En foco ahora",
+      "hint": "El único curso en el que trabajas ahora. Aia te propone su siguiente paso cada día."
+    },
+    "ACTIVE": {
+      "label": "En paralelo",
+      "badge": "⚡ En paralelo",
+      "hint": "Un segundo curso para tu tiempo libre."
+    },
+    "BACKLOG": {
+      "label": "Ideas guardadas",
+      "badge": "📌 Idea guardada",
+      "hint": "Un temario guardado. Aia lo ofrece cuando termines tu curso en foco."
+    }
+  },
+  "empty": {
+    "FOCUS_NOW": "Aún no hay nada en foco. Añade un objetivo o inicia una idea guardada.",
+    "ACTIVE": "No hay cursos en paralelo.",
+    "BACKLOG": "No hay ideas guardadas."
+  },
+  "course": {
+    "progress": "{{done}} de {{total}} lecciones",
+    "daysLeft": "quedan {{days}} día(s)",
+    "deadlineToday": "El plazo es hoy",
+    "deadlinePast": "El plazo ha vencido",
+    "open": "Abrir",
+    "syllabus": "Temario",
+    "start": "Empezar ahora",
+    "moveFocus": "Ponerlo en foco",
+    "moveActive": "Aprender en paralelo",
+    "moveBacklog": "Guardar para después",
+    "archive": "Archivar",
+    "confirmArchive": "¿Archivar este curso? Desaparece de tus listas, no se borra nada.",
+    "preview": "Vista previa del temario",
+    "completed": "Completado",
+    "grounded": "Creado a partir de la base de conocimiento de la plataforma",
+    "general": "Creado con conocimiento general: la base de conocimiento aún no tiene material sobre este tema",
+    "lock": {
+      "BACKLOG": "Una idea guardada: empiézala para aprender.",
+      "NO_PLAN": "Necesita una prueba o un pase activos.",
+      "NEEDS_MONTHLY": "Espera al pase de 30 días (aprendizaje en paralelo).",
+      "COMPLETED": "Completado",
+      "ARCHIVED": "Archivado"
+    }
+  },
+  "next": {
+    "title": "El paso de Aia para hoy",
+    "lesson": "{{lesson}} · {{course}}",
+    "pace": "Para llegar a tu plazo: unas {{n}} lección(es) al día.",
+    "behind": "El plazo ha llegado. Empieza por lo más importante.",
+    "continue": "Continuar"
+  },
+  "suggest": {
+    "title": "Tu curso en foco ha terminado. ¿Empezamos el siguiente?",
+    "start": "Empezarlo"
+  },
+  "screening": {
+    "title": "Nuevo objetivo de aprendizaje",
+    "intro": "Aia te hace unas preguntas breves para construir el curso adecuado para ti.",
+    "step": "Pregunta {{n}} de {{total}}",
+    "q1": {
+      "title": "¿Qué quieres aprender o qué resultado quieres lograr?",
+      "hint": "Basta con una o dos frases.",
+      "placeholder": "p. ej. Diseñar páginas web en Figma lo bastante bien como para conseguir un puesto junior"
+    },
+    "q2": {
+      "title": "¿Qué experiencia tienes ya?",
+      "notePlaceholder": "Opcional: ¿qué has hecho exactamente hasta ahora?",
+      "levels": {
+        "NONE": "Ninguna, empiezo desde cero",
+        "BASIC": "Básica: he probado un poco",
+        "INTERMEDIATE": "Intermedia: he hecho trabajo real",
+        "ADVANCED": "Avanzada: necesito profundidad"
+      }
+    },
+    "q3": {
+      "title": "¿Qué urgencia tiene y qué lugar ocupa junto a tus otros cursos?",
+      "urgency": {
+        "NOW": "Muy urgente: lo necesito en los próximos días",
+        "SOON": "Importante, pero no para ya",
+        "SOMEDAY": "Algún día, en mi tiempo libre"
+      },
+      "deadline": "Plazo (opcional)",
+      "deadlineNote": "¿Para qué lo necesitas? (opcional)",
+      "deadlineNotePlaceholder": "p. ej. entrevista de trabajo, proyecto"
+    },
+    "q4": {
+      "title": "El consejo de Aia sobre la prioridad",
+      "recommended": "Aia recomienda",
+      "choose": "Tu elección",
+      "swapNote": "Tu curso en foco actual «{{title}}» pasa a: {{target}}. Su progreso se conserva.",
+      "noRoom": "Has alcanzado el límite de cursos abiertos. Archiva uno primero.",
+      "reasons": {
+        "URGENT_DEADLINE": "Tu plazo está cerca, así que este debería ser tu foco ahora.",
+        "URGENT_REPLACES_FOCUS": "Es urgente, así que debería ocupar el lugar de foco. Tu curso actual espera con todo su progreso.",
+        "FIRST_COURSE": "Aún no tienes nada en foco, así que empieza por este.",
+        "PARALLEL": "Es importante pero no urgente: aprende junto a tu curso en foco.",
+        "SLOT_TAKEN": "Tu plan te deja aprender un curso a la vez y tu lugar de foco está ocupado. Aia lo guarda como vista previa del temario.",
+        "SAVE_FOR_LATER": "No es urgente: Aia lo guarda y te lo ofrece cuando termines tu curso en foco.",
+        "NO_PLAN": "Necesitas una prueba o un pase activos para crear un curso."
+      }
+    },
+    "next": "Siguiente",
+    "back": "Atrás",
+    "build": "Crear mi curso",
+    "building": "Aia está creando tu curso a partir de la base de conocimiento…",
+    "buildingHint": "Puede tardar unos treinta segundos. Mantén esta ventana abierta.",
+    "adjusted": "Otra solicitud ocupó el lugar de foco un momento antes, así que este curso se guardó como idea."
+  },
+  "occupied": {
+    "title": "Tu lugar de foco está ocupado",
+    "body": "Ahora estás aprendiendo «{{title}}».",
+    "finish": "Terminaré primero el curso actual",
+    "swap": "Cambiar a este curso",
+    "swapHint": "El curso actual conserva todo su progreso y baja en la lista.",
+    "upgrade": "Pase de 30 días · {{price}} ₾: aprende varios cursos en paralelo"
+  },
+  "errors": {
+    "PLAN_REQUIRED": "Inicia la prueba gratuita u obtén un pase para crear y estudiar un curso.",
+    "COURSE_LIMIT": "Has alcanzado el límite de cursos abiertos. Archiva uno primero.",
+    "BACKLOG_FULL": "La lista de ideas guardadas está llena. Archiva una primero.",
+    "ACTIVE_FULL": "La lista de cursos en paralelo está llena.",
+    "NEEDS_MONTHLY": "Aprender varios cursos en paralelo requiere el pase de 30 días.",
+    "DAILY_LIMIT": "Se alcanzó el límite de hoy. Sigue mañana.",
+    "NOT_IN_PLAN": "Esta función no forma parte de tu plan.",
+    "MONTHLY_AI_BUDGET": "El presupuesto mensual de IA de tu cuenta se agotó. Se renueva al inicio del próximo mes.",
+    "CHAT_FULL": "La conversación de esta lección está llena. Continúa en la siguiente lección.",
+    "LOCKED": "Este curso no está abierto para aprender ahora mismo.",
+    "COURSE_CLOSED": "Este curso ya no admite cambios.",
+    "AI_UNAVAILABLE": "El servicio de IA no pudo responder ahora. Inténtalo de nuevo.",
+    "generic": "Algo salió mal. Inténtalo de nuevo."
+  },
+  "overview": {
+    "modules": "Módulos y lecciones",
+    "minutes": "{{n}} min",
+    "openLesson": "Abrir lección",
+    "previewNote": "Esta es una vista previa del temario. Empieza el curso para abrir sus lecciones.",
+    "goal": "Tu objetivo",
+    "sources": "Fuentes",
+    "priorityTitle": "Prioridad",
+    "done": "Hecho"
+  },
+  "lesson": {
+    "of": "Lección {{n}} de {{total}}",
+    "start": "Empezar la lección",
+    "starting": "Aia está preparando la lección…",
+    "startingHint": "Esto tarda unos segundos.",
+    "keyPoints": "Puntos clave",
+    "practice": "Práctica",
+    "deliverable": "Resultado",
+    "quiz": "Autoevaluación",
+    "quizHint": "Responde para ver cuánto has entendido de la lección.",
+    "check": "Comprobar mis respuestas",
+    "score": "Tu resultado: {{score}}%",
+    "best": "Mejor: {{score}}%",
+    "markDone": "Marcar lección como hecha",
+    "markUndone": "Marcar como no hecha",
+    "next": "Lección siguiente",
+    "prev": "Lección anterior",
+    "backToCourse": "Volver al curso",
+    "courseDone": "¡Curso completado! Bien hecho.",
+    "readOnly": "Este curso está completado. Puedes leerlo, pero no cambiarlo.",
+    "lockedTitle": "Este curso no está abierto para aprender ahora mismo",
+    "answerCorrect": "Correcto",
+    "answerWrong": "No del todo",
+    "correctAnswer": "Respuesta correcta",
+    "explanationFree": "Las explicaciones se guardan con el curso y no gastan créditos de IA, así que siguen disponibles aunque se acaben tus créditos."
+  },
+  "mentor": {
+    "title": "Aia, tu mentora personal",
+    "subtitle": "Conoce tu objetivo, tu nivel, esta lección y tu progreso.",
+    "placeholder": "Haz una pregunta sobre esta lección…",
+    "send": "Enviar",
+    "thinking": "Aia está pensando…",
+    "empty": "Pregunta lo que quieras sobre esta lección o sobre qué hacer a continuación.",
+    "you": "Tú"
+  }
+}

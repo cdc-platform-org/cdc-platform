@@ -59,6 +59,7 @@ export async function describePurchase(
   let netAmount: number | null = null;
 
   if (purpose === 'AI_TOOL_SUBSCRIPTION') return { description: `CDC AI tool: ${referenceId} (30 days)`, platformFee: null, netAmount: null };
+  if (purpose === 'LEARNING_PASS') return { description: referenceId.startsWith('PAYG_7_DAY') ? 'CDC learning pass: 7 days, one course' : 'CDC learning pass: 30 days, all courses', platformFee: null, netAmount: null };
   if (purpose === 'COURSE') {
     const course = await prisma.course.findUnique({ where: { id: referenceId }, select: { title: true } });
     description = course ? `Course enrollment: ${course.title}` : 'Course enrollment';

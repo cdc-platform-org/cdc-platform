@@ -1,0 +1,31 @@
+{
+  "loading": "Checking lesson protection…",
+  "retryHint": "We could not check the lesson protection.",
+  "retry": "Try again",
+  "rules": {
+    "title": "Lesson rules",
+    "intro": "This course protects academic integrity. Please read the rules before you start:",
+    "noSwitch": "During the lesson and the test, do not switch to another tab or window to look up answers.",
+    "noScreenshot": "Do not take screenshots, and do not copy text or paste text from another source.",
+    "logged": "The system records violations automatically.",
+    "consequence": "After {{max}} warnings the lesson is paused for a few minutes and marked for the teacher's review.",
+    "noCamera": "No camera or microphone is used; only the type and time of a violation are saved.",
+    "confirm": "I have read the rules and agree to follow them",
+    "start": "Start",
+    "error": "Your confirmation could not be saved. Please try again."
+  },
+  "warning": {
+    "focus": "Warning {{count}}/{{max}} — please do not leave the lesson window",
+    "screenshot": "Warning {{count}}/{{max}} — screenshots are not allowed during the lesson",
+    "clipboard": "Warning {{count}}/{{max}} — copying and pasting are not allowed during the lesson",
+    "limit": "Warning limit reached ({{max}}/{{max}}) — this has been recorded"
+  },
+  "pause": {
+    "title": "The lesson is paused",
+    "body": "The warning limit was reached. The lesson reopens in:",
+    "review": "The incident was saved and marked for the teacher's review."
+  },
+  "exam": {
+    "flagged": "The warning limit was reached. Your exam is marked for review; you can keep going."
+  }
+}
