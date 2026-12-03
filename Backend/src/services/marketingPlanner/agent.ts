@@ -1,7 +1,8 @@
 /**
  * Marketing planner — the two AI steps: plan a week (which product, which
  * platform, which day/hour, what angle) and write one Georgian post.
- * Exports: PlannedSlot, planWeek, writePost, composeCaption.
+ * Exports: PlannedSlot, PlanWeekOptions, planWeek, writePost, composeCaption.
+ * Slot checks / top-up: ./slots.ts.
  *
  * Uses the product agent's Azure OpenAI helper (writeJson + RunCost) so all
  * spend stays on Azure. "Learning" = the admin's approved / edited posts and
@@ -21,6 +22,7 @@ import { upcomingOccasions } from '../productAgent/trends';
 import { ProductCandidate } from './candidates';
 import { MarketingPlannerSettingsView } from './settings';
 import { pairedPrintCopy } from '../productAgent/formats/printCopy';
+import { acceptSlots, SlotKey } from './slots';
 
 export type Platform = 'FACEBOOK' | 'INSTAGRAM';
 
@@ -87,13 +89,26 @@ const planSchema = z.object({
     .max(30),
 });
 
+export interface PlanWeekOptions {
+  // Platform-days that already hold a planner post (kept / existing posts).
+  taken?: Set<SlotKey>;
+  // First dayIndex still open (the running week skips past days).
+  minDay?: number;
+  // "+ both" button: one FB + one IG post about the same product.
+  pair?: boolean;
+}
+
 export async function planWeek(
   cost: RunCost,
   settings: MarketingPlannerSettingsView,
   candidates: ProductCandidate[],
-  weekStart: Date
+  weekStart: Date,
+  opts: PlanWeekOptions = {}
 ): Promise<PlannedSlot[]> {
   const want = { FACEBOOK: settings.facebookPerWeek, INSTAGRAM: settings.instagramPerWeek };
+  const taken = opts.taken ?? new Set<SlotKey>();
+  const minDay = opts.minDay ?? 0;
+  const takenText = [...taken].join(', ');
   const occasions = upcomingOccasions(weekStart, 2);
   const list = candidates
     .map(
@@ -105,6 +120,7 @@ export async function planWeek(
   const user = `${UNTRUSTED_NOTE}
 
 Plan next week's posts (Monday = dayIndex 0). Need exactly ${want.FACEBOOK} FACEBOOK and ${want.INSTAGRAM} INSTAGRAM posts.
+Allowed dayIndex: ${minDay}–6 only.${takenText ? ` Already taken (platform:dayIndex), do not use: ${takenText}.` : ''}${opts.pair ? ' The FACEBOOK and the INSTAGRAM post must promote the SAME product (a matched pair), each written for its platform.' : ''}
 Rules: spread posts over different days; at most one post per platform per day; prefer different products on FB and IG unless a product is very strong; mix categories; Instagram favours visual products (wall art, invitations, logos); Facebook works well for practical products (CV/business templates, planners, exam prep). Best hours: weekdays 12–13 or 19–21, weekends 11–13 or 20–21. Default hour if unsure: ${settings.postHourTbilisi}.
 Upcoming occasions in Georgia: ${occasions.length ? occasions.join('; ') : 'none'}.
 For each post give a short "angle" in Georgian (1–2 sentences: why this product, who it is for, what message).
@@ -116,20 +132,15 @@ Return JSON: {"posts":[{"productId":string,"platform":"FACEBOOK"|"INSTAGRAM","da
 
   const plan = await writeJson(cost, MARKETING_RULES, user, planSchema, MAIN);
 
-  // The model's choice is only trusted after code checks it: known ids, the
-  // requested count per platform, one post per platform per day.
-  const ids = new Set(candidates.map((c) => c.id));
-  const usedDays = new Set<string>();
-  const counts = { FACEBOOK: 0, INSTAGRAM: 0 };
-  const out: PlannedSlot[] = [];
-  for (const p of plan.posts) {
-    if (!ids.has(p.productId)) continue;
-    if (counts[p.platform] >= want[p.platform]) continue;
-    const key = `${p.platform}:${p.dayIndex}`;
-    if (usedDays.has(key)) continue;
-    usedDays.add(key);
-    counts[p.platform] += 1;
-    out.push(p);
+  // The model's choice is only trusted after code checks it (slots.ts):
+  // known ids, open days, the requested count per platform, one post per
+  // platform per day. Missing slots are topped up by the caller.
+  const out = acceptSlots(plan.posts, { want, taken, minDay, productIds: new Set(candidates.map((c) => c.id)) });
+  if (opts.pair) {
+    // A pair is one product: Instagram follows the Facebook pick.
+    const fb = out.find((s) => s.platform === 'FACEBOOK');
+    const ig = out.find((s) => s.platform === 'INSTAGRAM');
+    if (fb && ig) ig.productId = fb.productId;
   }
   return out;
 }
