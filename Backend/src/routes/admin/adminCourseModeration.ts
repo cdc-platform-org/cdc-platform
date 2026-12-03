@@ -13,6 +13,7 @@ import { authenticate, requireAdminRole } from '../../middleware/auth';
 import { hideMoneyFromNonSuperAdmin } from '../../middleware/moneyVisibility';
 import { courseRequestRevisionSchema, courseRejectSchema } from '../../schemas/courseReviewSchemas';
 import { logAdminAction } from '../../services/account/auditLogService';
+import { notifyCoursePublished } from '../../services/updateNotifications';
 import { getBunnyEmbedUrl, getBunnyThumbnailUrl } from '../../services/integrations/bunnyStreamService';
 
 // ============================================================
@@ -121,6 +122,8 @@ router.post('/:id/approve', async (req: Request, res: Response) => {
       targetId: updated.id,
       performedById: req.user!.id,
     });
+    // An instructor's course going live for the first time (only PENDING_REVIEW/APPROVED can be approved here).
+    notifyCoursePublished(updated.id);
     res.json({ data: updated });
   } catch (err) {
     if (err instanceof ClaimError) return res.status(err.status).json({ message: err.message });

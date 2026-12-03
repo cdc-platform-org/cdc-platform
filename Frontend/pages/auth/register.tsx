@@ -49,6 +49,8 @@ function RegisterPage() {
   // effect below) — never by an in-page choice anymore.
   const [role, setRole] = useState<'Student' | 'Client'>('Student');
   const [acceptedTerms, setAcceptedTerms] = useState(false);
+  // Optional news/updates consent — deliberately starts unchecked (explicit opt-in only, never pre-ticked).
+  const [emailUpdatesOptIn, setEmailUpdatesOptIn] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [darkMode, setDarkMode] = useState(false);
@@ -126,6 +128,9 @@ function RegisterPage() {
         role,
         acceptedTerms,
         primaryIntent: role === 'Client' ? 'EMPLOYER' : 'TALENT',
+        emailUpdatesOptIn,
+        // The language the visitor is browsing in: the update e-mails will be written in it.
+        locale: router.locale,
       });
       // Self-serve Student/Client signups are auto-approved (see backend's
       // POST /register) — pending-approval is now only reachable for a
@@ -254,6 +259,17 @@ function RegisterPage() {
                 {t('register.termsLink')}
               </Link>
             </span>
+          </label>
+
+          <label className="flex items-start gap-3 rounded-xl px-1 py-1 text-sm leading-6 text-slate-600 dark:text-slate-400 cursor-pointer">
+            <input
+              type="checkbox"
+              id="emailUpdatesOptIn"
+              checked={emailUpdatesOptIn}
+              onChange={(e) => setEmailUpdatesOptIn(e.target.checked)}
+              className="mt-0.5 w-4 h-4 rounded border-gray-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500 shrink-0"
+            />
+            <span>{t('register.updatesOptIn')}</span>
           </label>
 
           <button

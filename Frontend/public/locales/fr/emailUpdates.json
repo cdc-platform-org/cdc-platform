@@ -1,0 +1,30 @@
+{
+  "settings": {
+    "title": "Notifications et actualités",
+    "description": "Choisissez si vous souhaitez recevoir par e-mail des informations sur les nouveaux cours et les mises à jour de la plateforme. La modification est immédiate.",
+    "toggleLabel": "Je souhaite recevoir par e-mail des informations sur les nouveaux cours et les mises à jour de la plateforme",
+    "stateOn": "Activé",
+    "stateOff": "Désactivé",
+    "systemNote": "Vous recevrez toujours les e-mails système, tels que les confirmations de paiement et les certificats, quel que soit ce réglage.",
+    "saved": "Enregistré",
+    "error": "Échec de l’enregistrement. Veuillez réessayer.",
+    "loading": "Chargement…"
+  },
+  "unsubscribe": {
+    "metaTitle": "Se désabonner des actualités",
+    "title": "Se désabonner des actualités ?",
+    "intro": "Vous ne recevrez plus à l’adresse {{email}} d’e-mails sur les nouveaux cours et les mises à jour de la plateforme.",
+    "confirm": "Oui, me désabonner",
+    "confirming": "Veuillez patienter…",
+    "doneTitle": "Abonnement aux actualités annulé",
+    "doneBody": "Vous continuerez à recevoir les e-mails système, par exemple les confirmations de paiement et les certificats.",
+    "resubscribe": "J’ai cliqué par erreur – réactiver",
+    "resubscribing": "Veuillez patienter…",
+    "resubscribedTitle": "Les actualités sont de nouveau activées",
+    "resubscribedBody": "Vous recevrez de nouveau des informations sur les nouveaux cours et les mises à jour de la plateforme.",
+    "invalidTitle": "Ce lien n’est pas valide",
+    "invalidBody": "Le lien est incomplet, endommagé ou expiré. Après connexion, vous pouvez désactiver les actualités à tout moment dans les paramètres.",
+    "error": "Une erreur s’est produite. Veuillez réessayer.",
+    "home": "Aller sur cdc.org.ge"
+  }
+}

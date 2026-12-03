@@ -117,6 +117,8 @@ import freelancerExamRoutes from './routes/freelancerExam';
 import skillTestsRoutes from './routes/skillTests';
 import invoicesRoutes from './routes/invoices';
 import notificationRoutes from './routes/notifications';
+import updateEmailRoutes from './routes/updateEmails';
+import adminUpdateAnnouncementRoutes from './routes/admin/adminUpdateAnnouncements';
 import learningTrialRoutes from './routes/learningTrial';
 import skillDiagnosticRoutes from './routes/skillDiagnostic';
 import personalCoursesRoutes from './routes/personalCourses';
@@ -424,12 +426,16 @@ app.use('/api/admin/ai-agents', adminAiAgentsRoutes);
 app.use('/api/freelancer-exam', freelancerExamRoutes);
 app.use('/api/skill-tests', skillTestsRoutes);
 app.use('/api/invoices', invoicesRoutes);
+// Update-mail preferences + the public unsubscribe links are mounted FIRST: notificationRoutes below requires a
+// login for every path, and a mail client's one-click unsubscribe has none.
+app.use('/api/notifications', updateEmailRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/learning-trial', learningTrialRoutes);
 app.use('/api/skill-diagnostic', skillDiagnosticRoutes);
 // "Lego Aia": the learner's own AI-built courses with a priority (focus / active / backlog) + the in-lesson mentor - see routes/personalCourses.ts.
 app.use('/api/personal-courses', personalCoursesRoutes);
 app.use('/api/admin/notifications', adminNotificationRoutes);
+app.use('/api/admin/update-announcements', adminUpdateAnnouncementRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/admin/products', adminProductRoutes);
 app.use('/api/admin/product-templates', adminProductTemplateRoutes);

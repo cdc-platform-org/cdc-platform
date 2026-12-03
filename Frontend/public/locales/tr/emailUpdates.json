@@ -1,0 +1,30 @@
+{
+  "settings": {
+    "title": "Bildirimler ve güncellemeler",
+    "description": "Yeni kurslar ve platform güncellemeleri hakkında e-posta ile bilgi almak isteyip istemediğinizi seçin. Değişiklik hemen geçerli olur.",
+    "toggleLabel": "Yeni kurslar ve platform güncellemeleri hakkında e-posta ile bilgi almak istiyorum",
+    "stateOn": "Açık",
+    "stateOff": "Kapalı",
+    "systemNote": "Ödeme onayları ve sertifikalar gibi sistem e-postalarını bu ayardan bağımsız olarak almaya devam edersiniz.",
+    "saved": "Kaydedildi",
+    "error": "Kaydedilemedi. Lütfen tekrar deneyin.",
+    "loading": "Yükleniyor…"
+  },
+  "unsubscribe": {
+    "metaTitle": "Güncelleme aboneliğinden çık",
+    "title": "Güncelleme aboneliğinden çıkmak istiyor musunuz?",
+    "intro": "{{email}} adresine yeni kurslar ve platform güncellemeleri hakkında e-posta göndermeyeceğiz.",
+    "confirm": "Evet, abonelikten çık",
+    "confirming": "Lütfen bekleyin…",
+    "doneTitle": "Güncelleme aboneliği iptal edildi",
+    "doneBody": "Ödeme onayları ve sertifikalar gibi sistem e-postalarını almaya devam edeceksiniz.",
+    "resubscribe": "Yanlışlıkla tıkladım — tekrar aç",
+    "resubscribing": "Lütfen bekleyin…",
+    "resubscribedTitle": "Güncellemeler tekrar açıldı",
+    "resubscribedBody": "Yeni kurslar ve platform güncellemeleri hakkında yeniden bilgi alacaksınız.",
+    "invalidTitle": "Bu bağlantı geçerli değil",
+    "invalidBody": "Bağlantı eksik, bozuk veya süresi dolmuş. Giriş yaptıktan sonra güncellemeleri istediğiniz zaman ayarlardan kapatabilirsiniz.",
+    "error": "Bir şeyler ters gitti. Lütfen tekrar deneyin.",
+    "home": "cdc.org.ge sitesine git"
+  }
+}

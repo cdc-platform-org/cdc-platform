@@ -82,6 +82,11 @@ export interface User {
   // "Other" entries) — see SkillPicker.tsx. Only some are "Verified" (see
   // src/services/skillTestService.ts's GET /api/skill-tests/mine).
   freelancerSkills: string[];
+  // Consent to e-mails about new courses and platform updates (off until the
+  // user ticks it at registration or switches it on in /dashboard/settings).
+  emailUpdatesOptIn?: boolean;
+  emailUpdatesOptInAt?: string | null;
+  emailUpdatesUnsubscribedAt?: string | null;
 }
 
 export type VerificationStatus = 'unverified' | 'under_review' | 'verified';
@@ -151,6 +156,11 @@ export interface RegisterPayload {
   primaryIntent?: 'TALENT' | 'EMPLOYER';
   // Must be true — the backend rejects anything else (z.literal(true)).
   acceptedTerms: boolean;
+  // Optional "send me news about new courses and platform updates" checkbox —
+  // unchecked by default, false/absent means no update e-mails.
+  emailUpdatesOptIn?: boolean;
+  // Site language the visitor registered in, so those e-mails use it.
+  locale?: string;
 }
 
 export interface ForgotPasswordPayload {
