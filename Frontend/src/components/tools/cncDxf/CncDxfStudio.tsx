@@ -9,6 +9,7 @@
  * shows them; the pages wrap it in ProtectedRoute + DigitalToolAccessGate. Controls: src/components/tools/cncDxf/CncControls.tsx; Pre-Flight: PreFlightPanel.tsx; credits header:
  * src/components/aiCredits/CreditBalanceBar.tsx. Zoom/pan: ZoomPanViewport.tsx; progress: GenerateProgress.tsx; local file
  * history: CncHistory.tsx. The ecosystem auto-trial (ToolAccessGate) is a full studio whose actions spend wallet credits.
+ * Big photos are shrunk to 2048 px in the browser before any upload (utils/downscaleImage.ts).
  * Copy: public/locales/<lang>/cncDxf.json.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -34,6 +35,7 @@ import {
   DEFAULT_CNC_SETTINGS, applyPreset, cncErrorCode, downloadText, generateCnc, previewCnc, stencilToFile,
   isStencilOnly, type CncFiles, type CncPreset, type CncPreview, type CncSettings,
 } from '../../../services/cncDxfService';
+import { downscaleImage } from '../../../utils/downscaleImage';
 
 const PREVIEW_DELAY_MS = 450;
 const LOCKED = ['TOOL_LOCKED', 'TRIAL_LIMIT_REACHED', 'TRIAL_EXPIRED'];
@@ -60,6 +62,7 @@ export default function CncDxfStudio() {
   const [busy, setBusy] = useState<'dxf' | 'ai' | null>(null);
   const [files, setFiles] = useState<CncFiles | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [preparing, setPreparing] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   // Bumped on every new photo: a generate that returns after the user picked another photo is ignored.
   const photoToken = useRef(0);
@@ -87,8 +90,16 @@ export default function CncDxfStudio() {
       case 'TRIAL_NO_DOWNLOAD': return t('errorNoDownload');
       case 'VALIDATION': return t('errorValidation');
       case 'TOOL_LOCKED': case 'TRIAL_LIMIT_REACHED': case 'TRIAL_EXPIRED': return t('errorDemoUsed');
-      default: return t('errorGeneric');
+      default: break;
     }
+    // No code: say what actually happened instead of a bare "something went wrong".
+    const response = (err as { response?: { status?: number; data?: unknown } })?.response;
+    if (response?.status === 413) return t('errorTooLarge');
+    if (!response) return t('errorNetwork');
+    const data = response.data;
+    // express-rate-limit answers with a plain string; our routes answer { message }.
+    const reason = typeof data === 'string' ? data : (data as { message?: unknown } | undefined)?.message;
+    return typeof reason === 'string' && reason.trim() && reason.length < 300 ? t('errorReason', { reason: reason.trim() }) : t('errorGeneric');
   }, [t, tc]);
 
   const runPreview = useCallback(async (file: File, current: CncSettings) => {
@@ -116,12 +127,18 @@ export default function CncDxfStudio() {
     return () => clearTimeout(timer);
   }, [photo, settings, demo, runPreview]);
 
-  const onPick = (file: File | undefined) => {
-    if (!file) return;
+  const onPick = async (picked: File | undefined) => {
+    if (!picked) return;
     photoToken.current += 1;
+    const token = photoToken.current;
     setFiles(null);
     setPreview(null);
     setError(null);
+    setPreparing(true);
+    // Every later upload (previews, DXF, AI portrait) re-uses this smaller copy.
+    const file = await downscaleImage(picked);
+    setPreparing(false);
+    if (token !== photoToken.current) return;
     setOriginal(file);
     setPhoto(file);
     setUsingStencil(false);
@@ -182,9 +199,9 @@ export default function CncDxfStudio() {
           <div>
             <p className="mb-1 text-sm font-black text-slate-900 dark:text-white">{t('photoLabel')}</p>
             <p className="mb-3 text-xs text-slate-500">{t('photoHint')}</p>
-            <input ref={pickerRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => onPick(e.target.files?.[0])} data-testid="cnc-photo-input" />
-            <button type="button" onClick={() => pickerRef.current?.click()} disabled={busy !== null} className={`${toolSecondaryButton} w-full`}>
-              <ImagePlus className="w-4 h-4" aria-hidden />{photo ? t('changePhoto') : t('choosePhoto')}
+            <input ref={pickerRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => { void onPick(e.target.files?.[0]); e.target.value = ''; }} data-testid="cnc-photo-input" />
+            <button type="button" onClick={() => pickerRef.current?.click()} disabled={busy !== null || preparing} className={`${toolSecondaryButton} w-full`}>
+              {preparing ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <ImagePlus className="w-4 h-4" aria-hidden />}{preparing ? t('preparingPhoto') : photo ? t('changePhoto') : t('choosePhoto')}
             </button>
             {photoUrl && <img src={photoUrl} alt="" className="mt-3 max-h-40 rounded-xl border border-slate-200 dark:border-slate-700 object-contain" />}
             {usingStencil && (
@@ -200,16 +217,16 @@ export default function CncDxfStudio() {
         <section className="space-y-4">
           {geometry && stats ? (
             <div className="relative">
-              {previewBusy && <span className="absolute right-5 top-5 z-10 inline-flex items-center gap-1.5 rounded-full bg-white/90 dark:bg-slate-900/90 px-2 py-1 text-xs text-slate-500"><Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden />{t('previewBusy')}</span>}
+              {previewBusy && <PreviewSpinner label={t('previewBusy')} />}
               <PreFlightPanel geometry={geometry} stats={stats} preset={settings.preset} />
             </div>
           ) : (
             <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-5">
               <div className="mb-3 flex items-center justify-between gap-3">
                 <h2 className="text-sm font-black text-slate-900 dark:text-white">{t('previewTitle')}</h2>
-                {previewBusy && <span className="inline-flex items-center gap-1.5 text-xs text-slate-500"><Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden />{t('previewBusy')}</span>}
               </div>
-              <div className="flex min-h-[260px] items-center justify-center rounded-2xl bg-slate-50 dark:bg-slate-950 p-2">
+              <div className="relative flex min-h-[260px] items-center justify-center rounded-2xl bg-slate-50 dark:bg-slate-950 p-2">
+                {(previewBusy || preparing) && <PreviewSpinner label={preparing ? t('preparingPhoto') : t('previewBusy')} />}
                 {previewSrc ? (
                   <ZoomPanViewport className="w-full"><img src={previewSrc} alt={t('previewTitle')} className="max-h-[520px] w-full object-contain" data-testid="cnc-preview" draggable={false} /></ZoomPanViewport>
                 ) : <p className="px-6 text-center text-sm text-slate-500">{t('previewEmpty')}</p>}
@@ -272,3 +289,13 @@ export default function CncDxfStudio() {
   );
 }
 
+/** Centered "building contours" spinner over the preview while the server traces. */
+function PreviewSpinner({ label }: { label: string }) {
+  return (
+    <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-2xl bg-white/50 dark:bg-slate-950/50" role="status" aria-live="polite" data-testid="cnc-preview-spinner">
+      <span className="inline-flex items-center gap-2 rounded-full bg-white/95 dark:bg-slate-900/95 px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-200 shadow-lg">
+        <Loader2 className="h-5 w-5 animate-spin text-cyan-600" aria-hidden />{label}
+      </span>
+    </div>
+  );
+}

@@ -28,6 +28,13 @@ export default function CreditBalanceBar({ status }: { status: CreditStatus | nu
           </span>
         </>
       )}
+      {/* Without a paid pass (e.g. a tool's free trial, which credits the wallet) only the wallet balance applies. */}
+      {!status.metered && (
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-cdc-border bg-cdc-surface px-3 py-1.5 text-xs font-semibold text-cdc-ink" data-testid="credit-balance">
+          <Wallet className="h-3.5 w-3.5 text-cdc-primary" aria-hidden />
+          <span className="tabular-nums">{t('balance', { n: status.topupBalance })}</span>
+        </span>
+      )}
       <button type="button" onClick={() => setOpen(true)} data-testid="credit-add"
         className="inline-flex items-center gap-1 rounded-full bg-cdc-primary px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">
         <Plus className="h-3.5 w-3.5" aria-hidden />{t('addCredits')}

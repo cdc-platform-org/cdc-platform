@@ -174,3 +174,19 @@ test('an AI drawing that cannot be traced at these settings is still handed over
   await new Promise(resolve => setTimeout(resolve, 250));
   expect(await used(user)).toBe(5); // the provider was paid, so the credits stay spent
 });
+
+test('upload size: a 9 MB phone photo is accepted, more than 15 MB is refused with 413', async () => {
+  const user = await holder();
+  // Noise at JPEG quality 100 is large on purpose; above the old 8 MB limit, below the new 15 MB one.
+  const side = 2600;
+  const noise = Buffer.alloc(side * side * 3);
+  for (let i = 0; i < noise.length; i++) noise[i] = (i * 2654435761) >>> 24;
+  const big = await sharp(noise, { raw: { width: side, height: side, channels: 3 } }).jpeg({ quality: 100 }).toBuffer();
+  expect(big.length).toBeGreaterThan(8 * 1024 * 1024);
+  expect(big.length).toBeLessThan(15 * 1024 * 1024);
+  const accepted = await post('/api/cnc-dxf/preview', user, {}, big, 'image/jpeg');
+  expect(accepted.status).not.toBe(413); // traced (200) or "too detailed" (422), but never refused for its size
+
+  const tooBig = await post('/api/cnc-dxf/preview', user, {}, Buffer.alloc(15 * 1024 * 1024 + 1024, 1), 'image/png');
+  expect(tooBig.status).toBe(413);
+}, 60_000);

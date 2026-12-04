@@ -82,7 +82,8 @@ export const LIMITS = {
   offsetMm: { min: 0.5, max: 30 },
   minSpeckleMm2: { min: 0, max: 25 },
   toleranceMm: { min: 0.01, max: 0.5 },
-  maxUploadBytes: 8 * 1024 * 1024,
+  // 15 MB: phone photos are often 8-12 MB; the studio also downscales to 2048 px before sending (utils/downscaleImage.ts).
+  maxUploadBytes: 15 * 1024 * 1024,
   maxInputPixels: 40_000_000,
   /** Safety valve on the size of one drawing: a file larger than this would not open in a laser program. */
   maxPoints: 250_000,

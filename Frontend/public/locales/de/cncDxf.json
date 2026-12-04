@@ -2,7 +2,7 @@
   "title": "Foto zu CNC-DXF",
   "subtitle": "Laser-Schneid- und Gravurdateien aus einem Porträtfoto.",
   "photoLabel": "Foto",
-  "photoHint": "JPG, PNG oder WebP, bis 8 MB. Ein klares Porträt von vorne funktioniert am besten.",
+  "photoHint": "JPG, PNG oder WebP. Große Fotos werden automatisch auf 2048 px verkleinert, ohne Konturdetails zu verlieren. Ein klares Porträt von vorne funktioniert am besten.",
   "choosePhoto": "Foto wählen",
   "changePhoto": "Foto ändern",
   "materialLabel": "Material",
@@ -43,7 +43,7 @@
   "errorDemoUsed": "Deine kostenlose Vorschau ist verbraucht. Hole dir Zugang, um fortzufahren.",
   "errorNoDownload": "Die kostenlose Demo hat keinen Download.",
   "presetMetal": "Metall / Plasma",
-  "presetMetalHint": "Kräftige Formen, breite Stege, grober Staubfilter.",
+  "presetMetalHint": "Kräftige Formen, breite Stege, Feinpartikelfilter.",
   "presetRouter": "CNC-Fräse (V-Carve)",
   "presetRouterHint": "Konturen zum V-Carving, äußeres Profil zum Ausschneiden.",
   "shapeNone": "Keine",
@@ -94,5 +94,9 @@
   "progressExport": "DXF und SVG werden geschrieben",
   "historyTitle": "Deine Dateien",
   "historyHint": "Die letzten in diesem Browser erstellten Dateien. Sie bleiben auch nach Ende deines Zugangs hier.",
-  "historyClear": "Leeren"
+  "historyClear": "Leeren",
+  "errorTooLarge": "Das Foto ist zu groß. Wähle ein kleineres (bis 15 MB).",
+  "errorNetwork": "Keine Verbindung zum Server. Prüfe deine Internetverbindung und versuche es erneut.",
+  "errorReason": "Nicht abgeschlossen: {{reason}}",
+  "preparingPhoto": "Foto wird vorbereitet…"
 }

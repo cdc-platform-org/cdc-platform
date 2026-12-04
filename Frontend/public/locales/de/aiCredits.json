@@ -44,5 +44,6 @@
     "credits-5": "Starter",
     "credits-10": "Pro",
     "credits-15": "Studio"
-  }
+  },
+  "balance": "Guthaben: {{n}} Credits"
 }
