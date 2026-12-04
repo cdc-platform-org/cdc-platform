@@ -84,5 +84,15 @@
   "downloadDxf12": "DXF R12 yüklə",
   "formatsHint": "R2000: AutoCAD, Fusion 360, LightBurn. R12: RDWorks, VCarve, Aspire, ArtCAM. SVG: LightBurn, Inkscape, Glowforge.",
   "errorValidation": "Dəyərlərdən biri icazə verilən aralıqdan kənardadır.",
-  "aiTraceTooComplex": "AI portreti çəkdi, amma bu parametrlər üçün çox detallıdır. Rəsm saxlanılıb: detalı azalt və pulsuz önbaxışlarla tənzimlə."
+  "aiTraceTooComplex": "AI portreti çəkdi, amma bu parametrlər üçün çox detallıdır. Rəsm saxlanılıb: detalı azalt və pulsuz önbaxışlarla tənzimlə.",
+  "zoomIn": "Böyüt",
+  "zoomOut": "Kiçilt",
+  "zoomReset": "Pəncərəyə sığdır",
+  "progressAi": "AI portreti çəkir",
+  "progressTrace": "Konturlar qurulur",
+  "progressCam": "CUT və ENGRAVE qatları yaradılır",
+  "progressExport": "DXF və SVG yazılır",
+  "historyTitle": "Sənin faylların",
+  "historyHint": "Bu brauzerdə yaradılmış son fayllar. Girişin bitdikdən sonra da burada qalır.",
+  "historyClear": "Təmizlə"
 }

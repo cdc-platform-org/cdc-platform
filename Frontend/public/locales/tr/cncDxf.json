@@ -84,5 +84,15 @@
   "downloadDxf12": "DXF R12 indir",
   "formatsHint": "R2000: AutoCAD, Fusion 360, LightBurn. R12: RDWorks, VCarve, Aspire, ArtCAM. SVG: LightBurn, Inkscape, Glowforge.",
   "errorValidation": "Bir değer izin verilen aralığın dışında.",
-  "aiTraceTooComplex": "Yapay zekâ portreyi çizdi ama bu ayarlar için fazla detaylı. Çizim saklandı: detayı düşür ve ücretsiz önizlemelerle ayarla."
+  "aiTraceTooComplex": "Yapay zekâ portreyi çizdi ama bu ayarlar için fazla detaylı. Çizim saklandı: detayı düşür ve ücretsiz önizlemelerle ayarla.",
+  "zoomIn": "Yakınlaştır",
+  "zoomOut": "Uzaklaştır",
+  "zoomReset": "Sığdır",
+  "progressAi": "Yapay zekâ portreyi çiziyor",
+  "progressTrace": "Konturlar çıkarılıyor",
+  "progressCam": "CUT ve ENGRAVE katmanları oluşturuluyor",
+  "progressExport": "DXF ve SVG yazılıyor",
+  "historyTitle": "Dosyaların",
+  "historyHint": "Bu tarayıcıda oluşturulan son dosyalar. Erişimin bittikten sonra da burada kalır.",
+  "historyClear": "Temizle"
 }

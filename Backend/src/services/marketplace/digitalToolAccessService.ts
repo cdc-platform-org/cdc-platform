@@ -105,7 +105,11 @@ async function toolSpecificPaidAccess(userId: string, toolKey: string): Promise<
 }
 
 export async function resolveDigitalToolAccess(userId: string, email: string | null | undefined, toolKey: string): Promise<DigitalToolAccess> {
-  const [trial, ecosystem] = await Promise.all([getAiToolTrialStatus(userId, toolKey), isEcosystemToolKey(toolKey) ? checkToolAccess(userId, toolKey) : null]);
+  const [capped, ecosystem] = await Promise.all([getAiToolTrialStatus(userId, toolKey), isEcosystemToolKey(toolKey) ? checkToolAccess(userId, toolKey) : null]);
+  // An ecosystem tool's free trial is the universal auto-trial: once that row exists (used, expired or revoked)
+  // the older capped AiToolTrial is reported as over and never opens the tool, so the paywall offers no second trial.
+  const ecosystemTrialSpent = !!ecosystem && (ecosystem.trialUsed || ecosystem.status === 'revoked');
+  const trial: AiToolTrialStatus = ecosystemTrialSpent && ['AVAILABLE', 'ACTIVE'].includes(capped.state) ? { ...capped, state: 'EXPIRED', remaining: 0 } : capped;
   const deny: DigitalToolAccess = { allowed: false, source: 'NONE', endsAt: null, trial, ecosystem };
   if (!isDigitalToolKey(toolKey)) return deny;
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { role: true, adminRole: true } });
@@ -122,9 +126,7 @@ export async function resolveDigitalToolAccess(userId: string, email: string | n
   if (await hasAccessGrant('DIGITAL_TOOL', toolKey, { userId, email })) return { allowed: true, source: 'GRANT', endsAt: null, trial, ecosystem };
   if (ecosystem?.allowed) return { allowed: true, source: 'ECOSYSTEM', endsAt: ecosystem.expiresAt, trial, ecosystem };
   if (specific.legacyTrialEndsAt) return { allowed: true, source: 'LEGACY_TRIAL', endsAt: specific.legacyTrialEndsAt, trial, ecosystem };
-  // An ecosystem tool's free trial is the universal auto-trial: once that row exists (used, expired or revoked)
-  // the older capped AiToolTrial no longer opens the tool, so an expired trial is not reopened through the back door.
-  if (trial.state === 'ACTIVE' && !ecosystem?.trialUsed && ecosystem?.status !== 'revoked') return { allowed: true, source: 'TRIAL', endsAt: trial.endsAt, trial, ecosystem };
+  if (trial.state === 'ACTIVE') return { allowed: true, source: 'TRIAL', endsAt: trial.endsAt, trial, ecosystem };
   if (specific.free) return { allowed: true, source: 'FREE', endsAt: null, trial, ecosystem };
   return deny;
 }

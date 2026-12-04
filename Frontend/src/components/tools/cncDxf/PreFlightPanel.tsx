@@ -5,6 +5,7 @@
 // The geometry is numbers-only path data from our own API (Backend svgWriter.toLayerGeometry), drawn as <path d>.
 import { useState } from 'react';
 import { useTranslation } from 'next-i18next';
+import ZoomPanViewport from './ZoomPanViewport';
 import { ClipboardCheck, Gauge } from 'lucide-react';
 import type { CncGeometry, CncPreset, CncStats } from '../../../services/cncDxfService';
 
@@ -90,7 +91,7 @@ export default function PreFlightPanel({ geometry, stats, preset }: { geometry: 
           ))}
         </div>
       </div>
-      <div className="flex items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-950 p-2"><MaterialView geometry={geometry} material={material} /></div>
+      <ZoomPanViewport className="rounded-2xl bg-slate-100 dark:bg-slate-950 p-2"><MaterialView geometry={geometry} material={material} /></ZoomPanViewport>
 
       <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="cnc-stats">
         <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3"><dt className="text-[11px] text-slate-500">{t('statSize')}</dt><dd className="text-sm font-black tabular-nums text-slate-900 dark:text-white">{geometry.widthMm.toFixed(1)} × {geometry.heightMm.toFixed(1)} {t('mm')}</dd></div>

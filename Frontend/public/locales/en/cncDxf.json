@@ -84,5 +84,15 @@
   "downloadDxf12": "Download DXF R12",
   "formatsHint": "R2000: AutoCAD, Fusion 360, LightBurn. R12: RDWorks, VCarve, Aspire, ArtCAM. SVG: LightBurn, Inkscape, Glowforge.",
   "errorValidation": "A value is outside the allowed range.",
-  "aiTraceTooComplex": "The AI drew the portrait, but it is too detailed for these settings. The drawing is kept: lower the detail and tune it with free previews."
+  "aiTraceTooComplex": "The AI drew the portrait, but it is too detailed for these settings. The drawing is kept: lower the detail and tune it with free previews.",
+  "zoomIn": "Zoom in",
+  "zoomOut": "Zoom out",
+  "zoomReset": "Fit to view",
+  "progressAi": "AI draws the portrait",
+  "progressTrace": "Tracing contours",
+  "progressCam": "Building CUT and ENGRAVE layers",
+  "progressExport": "Writing DXF and SVG",
+  "historyTitle": "Your files",
+  "historyHint": "The last files made in this browser. They stay here even after your access ends.",
+  "historyClear": "Clear"
 }

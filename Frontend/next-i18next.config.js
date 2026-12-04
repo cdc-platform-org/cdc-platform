@@ -68,6 +68,7 @@ module.exports = {
     'proctoredExam',
     'proposals',
     'learningPass',
+    'toolAccess',
     'settings',
     'skillTest',
     'trainer',

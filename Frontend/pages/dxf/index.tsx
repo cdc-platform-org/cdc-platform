@@ -1,18 +1,22 @@
 /**
  * /dxf: Photo to CNC DXF as a standalone app. middleware.ts serves this page as "/" on dxf.cdc.org.ge (and any host in
- * NEXT_PUBLIC_CNC_DXF_HOSTS); on the main site it is reachable at /dxf too. Signed-out visitors get the landing
- * (DxfLanding), signed-in ones the studio (CncDxfStudio, same as /dashboard/tools/cnc-dxf) inside the app shell.
+ * NEXT_PUBLIC_CNC_DXF_HOSTS); on the main site it is reachable at /dxf too. <ToolAccessGate> decides: signed-out
+ * visitors get the landing (DxfLanding, whose buttons open sign-in / Google), a new account gets the free trial
+ * started automatically and lands in the studio (CncDxfStudio, same as /dashboard/tools/cnc-dxf), and after the
+ * trial ends new files are blocked while the local file history (CncHistory) stays.
  * Same account, pass and credit wallet as cdc.org.ge: it is the same Backend. SEO tags, favicon and manifest are this
  * app's own (public/dxf/); the canonical URL is the standalone domain.
  */
 import Head from 'next/head';
 import { GetStaticProps } from 'next';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import { useTranslation } from 'next-i18next';
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
-import { useAuth } from '../../src/context/AuthContext';
 import ToolErrorBoundary from '../../src/components/common/ToolErrorBoundary';
-import DigitalToolAccessGate from '../../src/components/tools/DigitalToolAccessGate';
+import ToolAccessGate from '../../src/components/tools/ToolAccessGate';
+import CncHistory from '../../src/components/tools/cncDxf/CncHistory';
+import { getEcosystemTools } from '../../src/services/toolAccessService';
 import CncDxfStudio from '../../src/components/tools/cncDxf/CncDxfStudio';
 import DxfAppShell, { DXF_BRAND } from '../../src/components/standalone/DxfAppShell';
 import DxfLanding from '../../src/components/standalone/DxfLanding';
@@ -21,12 +25,14 @@ import { cncDxfCanonicalOrigin } from '../../src/utils/standaloneHosts';
 export default function DxfAppPage() {
   const { t } = useTranslation('cncDxfApp');
   const { locale, defaultLocale } = useRouter();
-  const { user, isAuthenticated, loading } = useAuth();
+  // The trial length is an admin setting (/admin/ecosystem-tools); 7 until it is known.
+  const [trialDays, setTrialDays] = useState(7);
+  useEffect(() => {
+    getEcosystemTools().then((tools) => { const days = tools.find((tool) => tool.key === 'cnc-dxf')?.trialDays; if (days) setTrialDays(days); }).catch(() => undefined);
+  }, []);
   const origin = cncDxfCanonicalOrigin();
   const url = `${origin}${locale && locale !== defaultLocale ? `/${locale}` : ''}/`;
   const title = `${DXF_BRAND} · ${t('metaTitle')}`;
-  // Same gate as ProtectedRoute: accounts awaiting approval or rejected do not get the studio.
-  const canUseStudio = isAuthenticated && user?.status !== 'PENDING_APPROVAL' && user?.status !== 'REJECTED';
 
   return (
     <>
@@ -52,20 +58,20 @@ export default function DxfAppPage() {
         <meta key="apple-mobile-web-app-title" name="apple-mobile-web-app-title" content="CNC DXF" />
       </Head>
       <DxfAppShell>
-        {loading ? (
-          <div className="flex min-h-[50vh] items-center justify-center text-sm text-cdc-muted">…</div>
-        ) : canUseStudio ? (
-          <ToolErrorBoundary>
-            <DigitalToolAccessGate toolKey="cnc-dxf"><CncDxfStudio /></DigitalToolAccessGate>
-          </ToolErrorBoundary>
-        ) : (
-          <DxfLanding />
-        )}
+        <ToolErrorBoundary>
+          <ToolAccessGate
+            toolKey="cnc-dxf"
+            landing={(start) => <DxfLanding onStart={start} trialDays={trialDays} />}
+            history={<CncHistory />}
+          >
+            <CncDxfStudio />
+          </ToolAccessGate>
+        </ToolErrorBoundary>
       </DxfAppShell>
     </>
   );
 }
 
 export const getStaticProps: GetStaticProps = async ({ locale }) => ({
-  props: { ...(await serverSideTranslations(locale ?? 'ka', ['common', 'cncDxf', 'aiCredits', 'cncDxfApp'])) },
+  props: { ...(await serverSideTranslations(locale ?? 'ka', ['common', 'cncDxf', 'aiCredits', 'cncDxfApp', 'toolAccess'])) },
 });

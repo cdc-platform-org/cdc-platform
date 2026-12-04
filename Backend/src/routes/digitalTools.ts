@@ -95,6 +95,10 @@ router.post('/:key/trial', trialRateLimit, authenticate, requireApproved, async 
   if (current.allowed && current.source !== 'TRIAL') {
     return res.status(409).json({ code: 'ALREADY_HAS_ACCESS', message: 'You already have access to this tool.' });
   }
+  // The universal auto-trial of an ecosystem tool already counts as this tool's one free trial.
+  if (current.ecosystem && (current.ecosystem.trialUsed || current.ecosystem.status === 'revoked')) {
+    return res.status(409).json({ code: 'TRIAL_ALREADY_USED', message: 'You have already used the free trial for this tool.' });
+  }
   try {
     const trial = await startAiToolTrial(req.user!.id, key, { ip: req.ip });
     res.status(201).json({ data: { trial } });

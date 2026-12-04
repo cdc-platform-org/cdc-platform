@@ -7,7 +7,9 @@
  * statistics, and DXF R2000 + DXF R12 + SVG downloads. AI portrait mode redraws the photo first (credits).
  * Access, the free demo (one watermarked preview) and credits are enforced by Backend routes/cncDxf.ts; the UI only
  * shows them; the pages wrap it in ProtectedRoute + DigitalToolAccessGate. Controls: src/components/tools/cncDxf/CncControls.tsx; Pre-Flight: PreFlightPanel.tsx; credits header:
- * src/components/aiCredits/CreditBalanceBar.tsx. Copy: public/locales/<lang>/cncDxf.json.
+ * src/components/aiCredits/CreditBalanceBar.tsx. Zoom/pan: ZoomPanViewport.tsx; progress: GenerateProgress.tsx; local file
+ * history: CncHistory.tsx. The ecosystem auto-trial (ToolAccessGate) is a full studio whose actions spend wallet credits.
+ * Copy: public/locales/<lang>/cncDxf.json.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Head from 'next/head';
@@ -18,6 +20,9 @@ import ToolUsageRules from '../ToolUsageRules';
 import { useStandaloneChrome } from '../ToolChromeContext';
 import CncControls from './CncControls';
 import PreFlightPanel from './PreFlightPanel';
+import ZoomPanViewport from './ZoomPanViewport';
+import GenerateProgress from './GenerateProgress';
+import CncHistory, { rememberCncFiles } from './CncHistory';
 import CreditCost from '../../aiCredits/CreditCost';
 import CreditBalanceBar from '../../aiCredits/CreditBalanceBar';
 import ActionCostNote from '../../aiCredits/ActionCostNote';
@@ -48,6 +53,8 @@ export default function CncDxfStudio() {
   const [previewBusy, setPreviewBusy] = useState(false);
   // null until the access state is known: no automatic preview may spend the free demo's one preview before that.
   const [demo, setDemo] = useState<boolean | null>(null);
+  // The ecosystem auto-trial pays with wallet credits even without a paid pass, so its prices are shown too.
+  const [ecoTrial, setEcoTrial] = useState(false);
   const [demoUsed, setDemoUsed] = useState(false);
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState<'dxf' | 'ai' | null>(null);
@@ -60,7 +67,7 @@ export default function CncDxfStudio() {
 
   useEffect(() => {
     let active = true;
-    getAiToolSubscriptionState('cnc-dxf').then((s) => { if (active) setDemo(s.source === 'TRIAL'); }).catch(() => { if (active) setDemo(true); });
+    getAiToolSubscriptionState('cnc-dxf').then((s) => { if (active) { setDemo(s.source === 'TRIAL'); setEcoTrial(s.source === 'ECOSYSTEM' && s.ecosystem?.status === 'trial'); } }).catch(() => { if (active) setDemo(true); });
     return () => { active = false; };
   }, []);
   useEffect(() => {
@@ -142,6 +149,7 @@ export default function CncDxfStudio() {
         return;
       }
       setFiles(result);
+      rememberCncFiles(result);
       if (ai && result.stencilPng) { setPhoto(stencilToFile(result.stencilPng)); setUsingStencil(true); }
     } catch (err) {
       if (token === photoToken.current) setError(message(err));
@@ -160,7 +168,7 @@ export default function CncDxfStudio() {
   }, [preview]);
   const geometry = files?.geometry ?? preview?.geometry ?? null;
   const stats = files?.stats ?? preview?.stats ?? null;
-  const metered = !!credits.status?.metered;
+  const metered = !!credits.status?.metered || ecoTrial;
 
   return (
     <ToolShell>
@@ -202,7 +210,9 @@ export default function CncDxfStudio() {
                 {previewBusy && <span className="inline-flex items-center gap-1.5 text-xs text-slate-500"><Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden />{t('previewBusy')}</span>}
               </div>
               <div className="flex min-h-[260px] items-center justify-center rounded-2xl bg-slate-50 dark:bg-slate-950 p-2">
-                {previewSrc ? <img src={previewSrc} alt={t('previewTitle')} className="max-h-[520px] w-full object-contain" data-testid="cnc-preview" /> : <p className="px-6 text-center text-sm text-slate-500">{t('previewEmpty')}</p>}
+                {previewSrc ? (
+                  <ZoomPanViewport className="w-full"><img src={previewSrc} alt={t('previewTitle')} className="max-h-[520px] w-full object-contain" data-testid="cnc-preview" draggable={false} /></ZoomPanViewport>
+                ) : <p className="px-6 text-center text-sm text-slate-500">{t('previewEmpty')}</p>}
               </div>
               {preview?.watermarked && <p className="mt-2 text-xs font-semibold text-amber-700 dark:text-amber-400">{t('previewWatermark')}</p>}
               {demo && photo && (
@@ -238,6 +248,8 @@ export default function CncDxfStudio() {
             </div>
           )}
 
+          {busy && <GenerateProgress ai={busy === 'ai'} />}
+
           {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 dark:bg-red-950/40 dark:border-red-900 px-4 py-3 text-sm text-red-700 dark:text-red-300">{error}</div>}
 
           {files && (
@@ -245,7 +257,7 @@ export default function CncDxfStudio() {
               <h2 className="text-base font-black text-emerald-900 dark:text-emerald-200">{t('readyTitle')}</h2>
               <p className="mt-1 text-sm text-emerald-800 dark:text-emerald-300">{t('readyHint', { w: files.widthMm.toFixed(1), h: files.heightMm.toFixed(1) })}</p>
               <div className="mt-3 flex flex-wrap gap-3">
-                <button type="button" className={toolPrimaryButton} onClick={() => downloadText(files.dxf, files.filenames.dxf, 'application/dxf')} data-testid="cnc-download-r2000"><Download className="w-4 h-4" aria-hidden />{t('downloadDxf2000')}</button>
+                <button type="button" className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-600 to-emerald-600 px-6 py-3.5 text-base font-black text-white shadow-lg shadow-cyan-600/25 transition hover:brightness-110 focus:outline-none focus-visible:ring-4 focus-visible:ring-cyan-300" onClick={() => downloadText(files.dxf, files.filenames.dxf, 'application/dxf')} data-testid="cnc-download-r2000"><Download className="h-5 w-5" aria-hidden />{t('downloadDxf2000')}</button>
                 <button type="button" className={toolSecondaryButton} onClick={() => downloadText(files.dxfR12, files.filenames.dxfR12, 'application/dxf')} data-testid="cnc-download-r12"><Download className="w-4 h-4" aria-hidden />{t('downloadDxf12')}</button>
                 <button type="button" className={toolSecondaryButton} onClick={() => downloadText(files.svg, files.filenames.svg, 'image/svg+xml')}><Download className="w-4 h-4" aria-hidden />{t('downloadSvg')}</button>
               </div>
@@ -254,6 +266,7 @@ export default function CncDxfStudio() {
           )}
         </section>
       </div>
+      <CncHistory className="mt-6" />
       <ToolUsageRules toolKey="cnc-dxf" className="mt-8" />
     </ToolShell>
   );
