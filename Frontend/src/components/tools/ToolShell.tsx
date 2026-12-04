@@ -4,6 +4,7 @@ import type { LucideIcon } from 'lucide-react';
 import SiteHeader from '../layout/SiteHeader';
 import SiteFooter from '../layout/SiteFooter';
 import BackButton from '../common/BackButton';
+import { useStandaloneChrome } from './ToolChromeContext';
 
 // Shared frame for every digital tool page (/dashboard/tools/*,
 // /dashboard/english-tutor). Before this each tool hand-rolled its own
@@ -95,6 +96,11 @@ interface ToolShellProps {
 }
 
 export default function ToolShell({ children, backHref = '/dashboard/tools', width = 'default', hideBack = false }: ToolShellProps) {
+  // Inside a standalone app (ToolChromeContext) the app's own shell already draws the header and footer.
+  const standalone = useStandaloneChrome();
+  if (standalone) {
+    return <div className={`${width === 'narrow' ? 'max-w-4xl' : 'max-w-6xl'} mx-auto px-4 sm:px-6 pt-6 md:pt-8 pb-16 w-full`}>{children}</div>;
+  }
   return (
     <div className="min-h-screen bg-cdc-bg text-cdc-ink flex flex-col">
       <SiteHeader />

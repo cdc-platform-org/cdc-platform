@@ -28,6 +28,7 @@ export default class MyDocument extends Document {
     // for accessibility (screen readers) and SEO on every Georgian page,
     // which is most of the site's default traffic.
     const locale = (this.props as { locale?: string }).locale ?? 'ka';
+    const standaloneApp = this.props.__NEXT_DATA__.page === '/dxf';
     return (
       <Html lang={locale}>
         <Head>
@@ -35,11 +36,17 @@ export default class MyDocument extends Document {
               tags that used to render here on every route, overriding each page's own SEOHead tags.
               SEOHead (src/components/seo/SEOHead.tsx) is the single source of truth for these now. */}
           <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
-          <link rel="icon" href="/favicon.ico" />
-          <link rel="shortcut icon" href="/favicon.ico" />
-          <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-          <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
-          <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+          {/* The standalone Photo to CNC DXF app (pages/dxf, "/" on dxf.cdc.org.ge) sets its own icons in its page Head;
+              the CDC favicons are left out there so the browser tab does not show the CDC mark. */}
+          {!standaloneApp && (
+            <>
+              <link rel="icon" href="/favicon.ico" />
+              <link rel="shortcut icon" href="/favicon.ico" />
+              <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+              <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+              <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+            </>
+          )}
         </Head>
         <body>
           <Main />
