@@ -17,6 +17,7 @@ export const CREDIT_COSTS = {
   'educator.essay-generate': 5,
   'cnc-dxf.vector': 1,
   'cnc-dxf.ai-portrait': 5,
+  'cnc-dxf.ai-sketch': 5,
 } as const;
 
 export type CreditAction = keyof typeof CREDIT_COSTS;

@@ -1,26 +1,23 @@
 /**
  * Photo to CNC DXF: the pipeline entry points.
- * Exports: InvalidImageError, vectorizeImage, vectorizeGray, aiStencilImage, AiStencilUnavailableError, toDxf, toSvg, toLayerGeometry.
+ * Exports: InvalidImageError, vectorizeImage, vectorizeGray, aiStencilImage, aiSketchImage, AiStencilUnavailableError, toDxf, toSvg,
+ * toLayerGeometry, and from designs.ts vectorizeText / vectorizeDrawing / EmptyDesignError (the text and drawing tabs).
  * vectorizeImage(photo, params) -> VectorDrawing (mm, anchored at 0,0). toDxf (R12 / R2000) / toSvg write it out.
  * Steps and rules: trace.ts (pixels -> loops), layout.ts (CAM layers), optimize.ts (cleanup), presets.ts (materials).
  * Nothing here stores a photo: bytes live in memory for the length of one request.
  */
 import sharp from 'sharp';
 import { buildDrawing } from './layout';
-import { cleanMask, dilateMask, downsampleMask, fillHoles, grayToMask, groupLoops, padMask, traceLoops, type Gray, type Loop, type Mask } from './trace';
+import { cleanMask, grayToMask, groupLoops, silhouetteLoop, traceLoops, type Gray } from './trace';
 import { LIMITS, type CncParams, type VectorDrawing } from './types';
+import { InvalidImageError } from './errors';
 import { generateImage, isAzureImageConfigured } from '../ai/azureImageService';
 
 export { toDxf } from './dxfWriter';
 export { toSvg, toLayerGeometry } from './svgWriter';
 export { DrawingTooComplexError } from './layout';
-
-export class InvalidImageError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'InvalidImageError';
-  }
-}
+export { InvalidImageError } from './errors';
+export { EmptyDesignError, vectorizeText, vectorizeDrawing } from './designs';
 
 export class AiStencilUnavailableError extends Error {
   constructor(message = 'AI stencil generation is not configured.') {
@@ -54,24 +51,6 @@ async function decodeGray(photo: Buffer, params: CncParams, preview: boolean): P
     if (err instanceof InvalidImageError) throw err;
     throw new InvalidImageError('This file is not a picture we can read (use JPG, PNG or WebP).');
   }
-}
-
-/** Largest dilation radius (in working pixels) ever run: bigger offsets dilate a coarser copy of the mask. */
-const MAX_DILATE_PX = 24;
-
-/**
- * The outer edge of the whole subject grown by `radiusPx`: dilate the ink, fill it in, take the biggest outline.
- * The mask is padded first, so the outline also grows past the picture's edge (shoulders running off the photo),
- * and a big radius works on a downsampled copy, so the work stays bounded whatever offset and width are asked.
- */
-function silhouetteLoop(mask: Mask, radiusPx: number): Loop | null {
-  const factor = Math.max(1, Math.ceil(radiusPx / MAX_DILATE_PX));
-  const radius = Math.max(1, Math.round(radiusPx / factor));
-  const pad = radius + 1;
-  const solid = fillHoles(dilateMask(padMask(downsampleMask(mask, factor), pad), radius));
-  const loop = traceLoops(solid).filter((l) => l.area > 0).sort((a, b) => b.area - a.area)[0];
-  if (!loop) return null;
-  return { area: loop.area * factor * factor, points: loop.points.map(([x, y]) => [(x - pad) * factor, (y - pad) * factor]) };
 }
 
 /** Grey picture -> drawing in millimetres. */
@@ -111,5 +90,24 @@ export async function aiStencilImage(photo: Buffer, mimeType: string): Promise<B
   if (!isAzureImageConfigured()) throw new AiStencilUnavailableError();
   const result = await generateImage({ prompt: STENCIL_PROMPT, size: '1024x1024', quality: 'low', outputFormat: 'png', referenceImages: [{ buffer: photo, mimeType }] });
   if (!result.success) throw new AiStencilUnavailableError(result.errorClassification === 'CONTENT_FILTER' ? 'The picture was refused by the content filter.' : 'The AI service could not draw the stencil right now.');
+  return result.buffer;
+}
+
+/**
+ * "AI sketch" (drawing tab): a text description -> clean black-and-white stencil artwork, then the normal tracing.
+ * The user's words only say WHAT to draw; the style rules around them keep the result cuttable (bold connected
+ * shapes, no greys). Content the provider refuses comes back as AiStencilUnavailableError.
+ */
+export async function aiSketchImage(description: string): Promise<Buffer> {
+  if (!isAzureImageConfigured()) throw new AiStencilUnavailableError();
+  const prompt = [
+    'Design a simple, clean black-and-white stencil illustration for laser cutting and CNC engraving.',
+    `Subject (as described by the customer, may be in Georgian or English): "${description.replace(/["\r\n]+/g, ' ').trim()}".`,
+    'Style rules: bold flat pure-black shapes on a pure white background, thick even lines, no grey, no gradients, no shading,',
+    'no photo realism, no text or letters unless the subject asks for them, no frame, centred with white space around it,',
+    'shapes connected or clearly separated with gaps of at least the line width, suitable for cutting from plywood.',
+  ].join(' ');
+  const result = await generateImage({ prompt, size: '1024x1024', quality: 'low', outputFormat: 'png' });
+  if (!result.success) throw new AiStencilUnavailableError(result.errorClassification === 'CONTENT_FILTER' ? 'The description was refused by the content filter.' : 'The AI service could not draw the sketch right now.');
   return result.buffer;
 }

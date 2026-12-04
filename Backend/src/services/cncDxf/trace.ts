@@ -1,6 +1,7 @@
 /**
  * Photo to CNC DXF: from a grey photo to closed outlines.
- * Exports: Gray, Mask, Loop, grayToMask, cleanMask, dilateMask, downsampleMask, padMask, fillHoles, traceLoops, groupLoops.
+ * Exports: Gray, Mask, Loop, grayToMask, cleanMask, dilateMask, downsampleMask, padMask, fillHoles, traceLoops, groupLoops,
+ * silhouetteLoop (the outer edge of all ink grown by a radius: offset contours and backing plates).
  *
  * Pipeline: adaptive threshold (a pixel is "ink" when it is clearly darker than its neighbourhood, or very dark)
  * -> drop specks and tiny holes -> trace every boundary between ink and paper as a closed loop on the pixel
@@ -214,4 +215,22 @@ export function groupLoops(loops: Loop[]): LoopGroup[] {
     if (parent) parent.holes.push(hole);
   }
   return groups;
+}
+
+/** Largest dilation radius (in working pixels) ever run: bigger offsets dilate a coarser copy of the mask. */
+const MAX_DILATE_PX = 24;
+
+/**
+ * The outer edge of the whole subject grown by `radiusPx`: dilate the ink, fill it in, take the biggest outline.
+ * The mask is padded first, so the outline also grows past the picture's edge (shoulders running off the photo),
+ * and a big radius works on a downsampled copy, so the work stays bounded whatever offset and width are asked.
+ */
+export function silhouetteLoop(mask: Mask, radiusPx: number): Loop | null {
+  const factor = Math.max(1, Math.ceil(radiusPx / MAX_DILATE_PX));
+  const radius = Math.max(1, Math.round(radiusPx / factor));
+  const pad = radius + 1;
+  const solid = fillHoles(dilateMask(padMask(downsampleMask(mask, factor), pad), radius));
+  const loop = traceLoops(solid).filter((l) => l.area > 0).sort((a, b) => b.area - a.area)[0];
+  if (!loop) return null;
+  return { area: loop.area * factor * factor, points: loop.points.map(([x, y]) => [(x - pad) * factor, (y - pad) * factor]) };
 }
