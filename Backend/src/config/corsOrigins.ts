@@ -42,3 +42,23 @@ export function originMatches(origin: string, pattern: string): boolean {
     return false;
   }
 }
+
+/**
+ * Where a browser goes back to after an OAuth sign-in or a payment that started on a standalone app domain
+ * (dxf.cdc.org.ge). Only an exact standalone app origin is honoured (plus the local dxf.localhost outside
+ * production); anything else, including a missing or forged value, is null / the main site (FRONTEND_URL), so this
+ * can never become an open redirect.
+ */
+export function standaloneReturnOrigin(candidate: unknown, env: NodeJS.ProcessEnv = process.env): string | null {
+  if (typeof candidate !== 'string' || !candidate) return null;
+  const allowed = [
+    ...standaloneAppOrigins(env.CNC_DXF_HOSTS),
+    ...(env.NODE_ENV !== 'production' ? ['http://dxf.localhost:3000'] : []),
+  ];
+  const origin = candidate.trim().replace(/\/+$/, '').toLowerCase();
+  return allowed.includes(origin) ? origin : null;
+}
+
+export function pickReturnOrigin(candidate: unknown, env: NodeJS.ProcessEnv = process.env): string {
+  return standaloneReturnOrigin(candidate, env) ?? (env.FRONTEND_URL || 'https://cdc.org.ge');
+}

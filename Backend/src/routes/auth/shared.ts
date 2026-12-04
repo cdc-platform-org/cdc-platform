@@ -73,13 +73,15 @@ export const authRateLimit = rateLimit({
 // and it expires in 10 minutes. Also carries the student/business role
 // choice through the round trip, since GitHub/Facebook have no equivalent
 // of the request-body `role` field Google's client-side flow gets to use.
-export function signOauthState(role?: 'Student' | 'Client'): string {
-  return jwt.sign({ role, purpose: 'oauth-state' }, JWT_SECRET, { expiresIn: '10m' });
+// `returnOrigin` (validated by pickReturnOrigin before it is signed in) lets a sign-in that started on a standalone
+// app domain (dxf.cdc.org.ge) come back there instead of the main site; the state is signed, so it cannot be swapped.
+export function signOauthState(role?: 'Student' | 'Client', returnOrigin?: string): string {
+  return jwt.sign({ role, returnOrigin, purpose: 'oauth-state' }, JWT_SECRET, { expiresIn: '10m' });
 }
-export function verifyOauthState(state: string): { role?: 'Student' | 'Client' } {
-  const payload = jwt.verify(state, JWT_SECRET) as { role?: 'Student' | 'Client'; purpose?: string };
+export function verifyOauthState(state: string): { role?: 'Student' | 'Client'; returnOrigin?: string } {
+  const payload = jwt.verify(state, JWT_SECRET) as { role?: 'Student' | 'Client'; returnOrigin?: string; purpose?: string };
   if (payload.purpose !== 'oauth-state') throw new Error('Invalid state token.');
-  return { role: payload.role };
+  return { role: payload.role, returnOrigin: payload.returnOrigin };
 }
 
 // Only the SHA-256 hash of a password-reset token is ever persisted — the

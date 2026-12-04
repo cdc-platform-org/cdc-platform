@@ -1,4 +1,4 @@
-import { buildAllowedOriginPatterns, originMatches, standaloneAppOrigins } from '../corsOrigins';
+import { buildAllowedOriginPatterns, originMatches, pickReturnOrigin, standaloneAppOrigins, standaloneReturnOrigin } from '../corsOrigins';
 
 describe('CORS origins', () => {
   it('always allows the main site and, by default, the standalone CNC DXF app', () => {
@@ -24,5 +24,20 @@ describe('CORS origins', () => {
     expect(originMatches('https://dxf.cdc.org.ge.evil.com', 'https://dxf.cdc.org.ge')).toBe(false);
     expect(originMatches('https://a.vercel.app', '*.vercel.app')).toBe(true);
     expect(originMatches('http://a.vercel.app', '*.vercel.app')).toBe(false);
+  });
+
+  it('sends the browser back only to an exact standalone app origin, else to the main site', () => {
+    const env = { NODE_ENV: 'production', FRONTEND_URL: 'https://cdc.org.ge' } as NodeJS.ProcessEnv;
+    expect(standaloneReturnOrigin('https://dxf.cdc.org.ge', env)).toBe('https://dxf.cdc.org.ge');
+    expect(standaloneReturnOrigin('https://DXF.cdc.org.ge/', env)).toBe('https://dxf.cdc.org.ge');
+    expect(standaloneReturnOrigin('http://dxf.cdc.org.ge', env)).toBeNull();
+    expect(standaloneReturnOrigin('https://dxf.cdc.org.ge.evil.com', env)).toBeNull();
+    expect(standaloneReturnOrigin('https://evil.com', env)).toBeNull();
+    expect(standaloneReturnOrigin('https://www.cdc.org.ge', env)).toBeNull();
+    expect(standaloneReturnOrigin(['https://dxf.cdc.org.ge'], env)).toBeNull();
+    expect(standaloneReturnOrigin('http://dxf.localhost:3000', env)).toBeNull();
+    expect(pickReturnOrigin('https://evil.com', env)).toBe('https://cdc.org.ge');
+    expect(pickReturnOrigin(undefined, env)).toBe('https://cdc.org.ge');
+    expect(pickReturnOrigin('https://dxf.cdc.org.ge', env)).toBe('https://dxf.cdc.org.ge');
   });
 });

@@ -50,7 +50,7 @@ router.post('/checkout/ai-credits/:packId', checkoutRateLimit, authenticate, req
     });
   });
 
-  const { successRedirectUrl, failRedirectUrl } = resultRedirects(payment.id);
+  const { successRedirectUrl, failRedirectUrl } = resultRedirects(payment.id, req);
   const order = await createBogOrderOrRespond(res, {
     externalOrderId: payment.id,
     amount: pack.priceTetri,

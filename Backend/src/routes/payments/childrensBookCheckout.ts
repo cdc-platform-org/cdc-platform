@@ -167,7 +167,7 @@ router.post(
       return res.status(201).json({ paymentId: bogPayment.id, redirectUrl: null, purchased: true });
     }
 
-    const { successRedirectUrl, failRedirectUrl } = resultRedirects(bogPayment.id);
+    const { successRedirectUrl, failRedirectUrl } = resultRedirects(bogPayment.id, req);
     const order = await createBogOrderOrRespond(res, {
       externalOrderId: bogPayment.id,
       amount: chargeAmount,

@@ -112,7 +112,7 @@ router.post(
         giftCardAmount: giftCardAmountOf(appliedPromo),
       },
     });
-    const { successRedirectUrl, failRedirectUrl } = resultRedirects(bogPayment.id);
+    const { successRedirectUrl, failRedirectUrl } = resultRedirects(bogPayment.id, req);
     const order = await createBogOrderOrRespond(res, {
       externalOrderId: bogPayment.id,
       amount: chargeAmount,
@@ -208,7 +208,7 @@ async function flatAiToolCheckout(
       giftCardAmount: giftCardAmountOf(appliedPromo),
     },
   });
-  const { successRedirectUrl, failRedirectUrl } = resultRedirects(bogPayment.id);
+  const { successRedirectUrl, failRedirectUrl } = resultRedirects(bogPayment.id, req);
   const order = await createBogOrderOrRespond(res, {
     externalOrderId: bogPayment.id,
     amount: chargeAmount,
