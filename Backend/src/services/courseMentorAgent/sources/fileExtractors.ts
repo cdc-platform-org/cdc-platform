@@ -29,6 +29,8 @@ export interface ExtractedText {
   text: string;
   // Extra info for the teacher (e.g. "OCR: 120 pages").
   note?: string;
+  // Pages the OCR model transcribed (a free teacher's page budget counts them).
+  ocrPages?: number;
 }
 
 export function extensionOf(filename: string): string {
@@ -40,7 +42,7 @@ export function extensionOf(filename: string): string {
 // A PDF with less text than this per page is treated as a scan.
 const MIN_CHARS_PER_PAGE = 80;
 
-async function extractPdf(buffer: Buffer, allowOcr: boolean): Promise<ExtractedText> {
+async function extractPdf(buffer: Buffer, allowOcr: boolean, ocrPageLimit?: number): Promise<ExtractedText> {
   const parser = new PDFParse({ data: buffer });
   let text = '';
   let pages = 1;
@@ -52,9 +54,11 @@ async function extractPdf(buffer: Buffer, allowOcr: boolean): Promise<ExtractedT
     await parser.destroy();
   }
   const meaningful = text.replace(/--\s*\d+\s+of\s+\d+\s*--/g, '').replace(/\s+/g, '');
-  if (meaningful.length / pages >= MIN_CHARS_PER_PAGE || !allowOcr) return { text };
-  const ocr = await ocrScannedPdf(buffer);
-  return { text: ocr.text, note: `OCR: ${ocr.pages} pages${ocr.truncated ? ' (limit reached)' : ''}` };
+  const readable = meaningful.length / pages >= MIN_CHARS_PER_PAGE;
+  if (!readable && ocrPageLimit === 0) throw new Error("This PDF is a scan and the free plan's OCR page limit is used up.");
+  if (readable || !allowOcr) return { text };
+  const ocr = await ocrScannedPdf(buffer, ocrPageLimit);
+  return { text: ocr.text, note: `OCR: ${ocr.pages} pages${ocr.truncated ? ' (limit reached)' : ''}`, ocrPages: ocr.pages };
 }
 
 function xmlText($: cheerio.CheerioAPI, selector: string, sep = ' '): string {
@@ -152,14 +156,16 @@ export interface ExtractOptions {
   // false = never call the OCR model (scanned PDFs return only their text
   // layer, images throw). Used for files inside a student's ZIP, to bound cost.
   ocr?: boolean;
+  // Most pages the OCR model may transcribe for this file (a free teacher's remaining budget). undefined = MAX_OCR_PAGES.
+  ocrPageLimit?: number;
 }
 
 export async function extractTextFromFile(buffer: Buffer, filename: string, mimeType: string, opts: ExtractOptions = {}): Promise<ExtractedText> {
   const ext = extensionOf(filename);
-  const allowOcr = opts.ocr !== false;
+  const allowOcr = opts.ocr !== false && opts.ocrPageLimit !== 0;
   switch (ext) {
     case 'pdf':
-      return extractPdf(buffer, allowOcr);
+      return extractPdf(buffer, allowOcr, opts.ocrPageLimit);
     case 'docx':
       return { text: await parseDocumentToMarkdown(buffer, mimeType, filename) };
     case 'doc': {
@@ -179,8 +185,8 @@ export async function extractTextFromFile(buffer: Buffer, filename: string, mime
     case 'html': case 'htm':
       return { text: htmlToText(buffer.toString('utf8')) };
     case 'png': case 'jpg': case 'jpeg': case 'webp':
-      if (!allowOcr) throw new Error('OCR disabled for this file.');
-      return { text: await ocrImage(buffer, ext === 'jpg' ? 'image/jpeg' : `image/${ext}`), note: 'OCR: 1 image' };
+      if (!allowOcr) throw new Error(opts.ocrPageLimit === 0 ? "The free plan's OCR page limit is used up." : 'OCR disabled for this file.');
+      return { text: await ocrImage(buffer, ext === 'jpg' ? 'image/jpeg' : `image/${ext}`), note: 'OCR: 1 image', ocrPages: 1 };
     case 'txt': case 'md': case 'csv': case 'tsv': case 'json':
       return { text: buffer.toString('utf8') };
     default:

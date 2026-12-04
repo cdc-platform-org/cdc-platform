@@ -18,6 +18,7 @@ import { calculateTotalBookPrice } from '../childrensBook/bookNarrationService';
 import { ANIMATION_PRICE_TETRI } from '../childrensBook/bookAnimationPlan';
 import { findColoringPack } from '../coloringPages/coloringPacks';
 import { AI_SUBSCRIPTION_TOOLS, AI_TOOL_MONTHLY_PRICE_MINOR } from '../../config/aiToolSubscriptions';
+import { MENTOR_PASS_PRICE_MINOR, MENTOR_PASS_PROMO_TARGET, MENTOR_PASS_TIERS } from '../../config/courseMentorPricing';
 
 // ============================================================
 // Universal promo-code validation/pricing — the single place every checkout
@@ -156,6 +157,8 @@ export async function resolveTargetPrice(targetType: CouponTargetType, targetId:
         'english-tutor': TUTOR_SUBSCRIPTION_PRICE_GEL,
         'educator-hub': EDUCATOR_VIP_PRICE_GEL,
         'business-ai': BUSINESS_AI_PRICE_GEL,
+        // A student's own AI Course Mentor pass, per tier (routes/payments/mentorPassCheckout.ts).
+        ...Object.fromEntries(MENTOR_PASS_TIERS.map(tier => [MENTOR_PASS_PROMO_TARGET(tier), MENTOR_PASS_PRICE_MINOR[tier]])),
         // Children's book animated video add-on (bookAnimationPlan.ts).
         'book-animation': ANIMATION_PRICE_TETRI,
       };

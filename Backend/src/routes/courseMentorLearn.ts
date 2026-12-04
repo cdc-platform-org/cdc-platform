@@ -12,8 +12,9 @@
  *   POST /sessions/:sessionId/tasks              { homework?, difficulty? }
  *   POST /sessions/:sessionId/finish
  *   POST /tasks/:taskId/submit                   multipart: answer?, file?
- * Students don't buy anything: access follows the teacher's subscription
- * (checked per request in enrollmentService.assertCourseServing).
+ *   GET  /pass                                   my mentor passes + prices (checkout: routes/payments/mentorPassCheckout.ts)
+ * Learning needs a seat (services/courseMentorAgent/seats/seatAccess.ts): the teacher's school / pilot access, or the student's own
+ * BASIC / MENTOR pass; without one the AI endpoints answer 402 PASS_REQUIRED.
  */
 import { Router, Request, Response, NextFunction } from 'express';
 import multer from 'multer';
@@ -33,6 +34,8 @@ import {
   submitTask,
 } from '../services/courseMentorAgent';
 import { SUBMISSION_EXTENSIONS } from '../services/courseMentorAgent/submissionContent';
+import { activeMentorPasses } from '../services/courseMentorAgent/seats/passService';
+import { MENTOR_PASS_DAYS, MENTOR_PASS_PRICE_MINOR, MENTOR_TIER_LIMITS } from '../config/courseMentorPricing';
 
 const router = Router();
 router.use(authenticate, requireApproved);
@@ -82,6 +85,16 @@ const localeOf = (req: Request, bodyLocale?: unknown) =>
 router.post('/join', joinIpRateLimit, joinRateLimit, handle(async (req, res) => {
   const { code } = z.object({ code: z.string().trim().min(4).max(20) }).parse(req.body);
   res.json(await joinCourseByCode(req.user!.id, code));
+}));
+
+router.get('/pass', handle(async (req, res) => {
+  const passes = await activeMentorPasses(req.user!.id);
+  res.json({
+    passes: passes.map((p) => ({ tier: p.tier, expiresAt: p.expiresAt.toISOString() })),
+    prices: MENTOR_PASS_PRICE_MINOR,
+    days: MENTOR_PASS_DAYS,
+    basic: { chatPerDay: MENTOR_TIER_LIMITS.BASIC.daily.messages, aiGradesPerMonth: MENTOR_TIER_LIMITS.BASIC.aiGradesPerMonth },
+  });
 }));
 
 router.get('/courses', handle(async (req, res) => {

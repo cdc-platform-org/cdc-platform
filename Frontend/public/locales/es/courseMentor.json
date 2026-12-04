@@ -247,5 +247,59 @@
     "notSubmitted": "sin entregar",
     "studentAnswer": "Respuesta del estudiante",
     "openFile": "Archivo adjunto"
+  },
+  "pass": {
+    "title": "Elige tu pase de mentor",
+    "subtitle": "Tu profesor usa el mentor gratis; cada estudiante elige un pase de 30 días. Sin cobro automático: te avisamos por correo y notificación antes de que termine.",
+    "tier": {
+      "BASIC": "Básico",
+      "MENTOR": "Mentor"
+    },
+    "days": "{{n}} días",
+    "features": {
+      "BASIC": [
+        "Todas las lecciones del curso y la práctica y tareas comunes de la clase",
+        "Cuestionarios con respuesta y explicación al instante",
+        "{{grades}} respuestas abiertas calificadas por IA al mes (el resto las revisa el profesor)",
+        "{{chat}} mensajes de prueba al mentor por día"
+      ],
+      "MENTOR": [
+        "Todo lo del Básico",
+        "Chat personal con el mentor IA en cada lección",
+        "Tareas personales a tu nivel y calificación IA de cada respuesta",
+        "La evaluación del mentor al final de cada lección"
+      ]
+    },
+    "choose": "Elegir",
+    "renewThis": "Renovar 30 días",
+    "redirecting": "Abriendo el pago...",
+    "activeUntil": "activo hasta el {{date}} (quedan {{days}} días)",
+    "renew": "Renovar",
+    "upgradeOrRenew": "Renovar o cambiar",
+    "promoLabel": "Código promocional o de regalo",
+    "promoPlaceholder": "CÓDIGO",
+    "noAutoCharge": "Se paga una vez por 30 días. Un nuevo periodo empieza al terminar el actual; no se cobra nada automáticamente.",
+    "basicChatNote": "Pase Básico: algunos mensajes de prueba al mentor por día. El pase Mentor abre el chat completo.",
+    "basicNoEvaluation": "Lección terminada. La evaluación escrita del mentor viene con el pase Mentor.",
+    "keptForTeacher": "Tu respuesta está guardada. Las calificaciones IA del pase Básico de este mes se agotaron, así que la revisará tu profesor.",
+    "awaitingTeacher": "Esperando al profesor",
+    "classCovered": "Su plan cubre toda la clase: los estudiantes no necesitan pase propio.",
+    "studentsPay": "Plan gratuito: cada estudiante compra su propio pase (Básico o Mentor).",
+    "column": "Pase",
+    "none": "Sin pase"
+  },
+  "codes": {
+    "PASS_REQUIRED": "Elige un pase para abrir las lecciones de este curso.",
+    "BASIC_CHAT_LIMIT": "Los mensajes de prueba de hoy se agotaron. Vuelve mañana o cambia al pase Mentor para el chat completo.",
+    "BASIC_PRACTICE_DONE": "Ya tienes la práctica de esta lección. Más tareas personales vienen con el pase Mentor.",
+    "BASIC_REGRADE": "Esta respuesta ya está calificada. Volver a calificar viene con el pase Mentor.",
+    "MONTHLY_AI_BUDGET": "El límite de IA de este mes se agotó. Se renueva al inicio del próximo mes.",
+    "DAILY_LIMIT": "Se alcanzó el límite de hoy. Continúa mañana.",
+    "FREE_LIMIT_COURSES": "El plan gratuito permite 3 cursos. Borra uno o contáctanos para un plan escolar.",
+    "FREE_LIMIT_PLANS": "Las generaciones de plan del plan gratuito se agotaron. Contáctanos para un plan escolar."
+  },
+  "quota": {
+    "unlimited": "Su plan está activo: sin límites, y toda la clase aprende sin pases.",
+    "free": "Plan gratuito: cursos {{courses}}/{{coursesMax}} · generaciones de plan {{plans}}/{{plansMax}} · páginas escaneadas {{ocr}}/{{ocrMax}}. Los estudiantes compran su pase."
   }
 }

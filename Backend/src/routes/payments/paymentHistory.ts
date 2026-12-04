@@ -77,6 +77,8 @@ router.get('/my', authenticate, async (req: Request, res: Response) => {
           ? (p.referenceId.startsWith('PAYG_7_DAY') ? courseTitleById.get(p.referenceId.split(':')[1] ?? '') ?? null : null)
           : p.purpose === 'AI_TOOL_SUBSCRIPTION'
           ? DIGITAL_TOOLS.find(tool => tool.key === p.referenceId)?.label ?? p.referenceId
+          : p.purpose === 'MENTOR_STUDENT_PASS'
+          ? `AI Mentor ${p.referenceId === 'MENTOR' ? 'Mentor' : 'Basic'} (30 days)`
           : p.purpose === 'HR_SUPPORT'
           ? hrRequestTitleById.get(p.referenceId) ?? null
           : null,

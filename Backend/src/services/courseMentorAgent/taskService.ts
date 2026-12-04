@@ -7,6 +7,8 @@
  * never sent to the browser. Grading: QUIZ is checked deterministically
  * (no AI cost); everything else is graded by gpt-4o against the task's
  * rubric; images (design work) are passed to the model as vision input.
+ * BASIC pass (seats/): the class shares one practice set and one homework set per lesson (seats/basicTasks.ts), and AI grading
+ * of open answers stops at the tier's monthly count; later answers are kept for the teacher to check.
  */
 import { z } from 'zod';
 import { Prisma } from '@prisma/client';
@@ -26,6 +28,8 @@ import { CourseMentorError } from './types';
 import { TASK_TYPE_KEYS, TaskTypeKey, normalizeTaskType } from './taskTypes';
 import { readSubmissionFile } from './submissionContent';
 import { publicTask, type TaskAnswerKey } from './taskView';
+import { requireSeat } from './seats/seatAccess';
+import { basicGradesThisMonth, sharedTaskSet, StoredTask } from './seats/basicTasks';
 
 export const TASKS_PER_REQUEST = 4;
 const MAX_ANSWER_CHARS = 20_000;
@@ -75,7 +79,33 @@ async function ownedSession(studentId: string, sessionId: string) {
   await assertCourseServing(s.enrollment.courseId);
   await assertLinkedCourseAccess(studentId, s.enrollment.courseId); // AI-led course: an expired trial / pass stops the AI teacher
   await assertLessonNotPaused(studentId, s.enrollment.courseId, s.lessonId); // Focus Guard: a paused lesson costs no AI call
-  return s;
+  const seat = await requireSeat(studentId, s.enrollment.courseId); // no pass / school seat: no tasks, no grading
+  return { ...s, seat };
+}
+
+// Model output -> the rows we store. A quiz without valid options/answer can't be auto-graded: it is graded as text.
+function toStoredTasks(draft: z.infer<typeof generatedSchema>): StoredTask[] {
+  return draft.tasks.map((t) => {
+    const isQuiz = t.type === 'QUIZ' && t.options && t.options.length >= 2 && t.correctOption !== undefined && t.correctOption < t.options.length;
+    const content: TaskContent = { title: t.title, instructions: t.instructions, ...(isQuiz ? { options: t.options } : {}), ...(t.starterCode ? { starterCode: t.starterCode } : {}), ...(t.language ? { language: t.language } : {}) };
+    // Notes are kept only when there is exactly one per option (else they would point at the wrong option).
+    const notes = isQuiz && t.optionNotes?.length === t.options!.length ? { optionNotes: t.optionNotes } : {};
+    const answerKey: AnswerKey = { modelAnswer: t.modelAnswer, rubric: t.rubric, ...(isQuiz ? { correctOption: t.correctOption, ...notes } : {}) };
+    return {
+      type: isQuiz ? 'QUIZ' : t.type === 'QUIZ' ? 'SHORT_ANSWER' : t.type,
+      difficulty: t.difficulty,
+      content: content as unknown as Prisma.InputJsonValue,
+      answerKey: answerKey as unknown as Prisma.InputJsonValue,
+    };
+  });
+}
+
+async function createTasks(sessionId: string, homework: boolean, rows: StoredTask[]) {
+  const created = [];
+  for (const row of rows) {
+    created.push(await prisma.mentorTask.create({ data: { sessionId, type: row.type as TaskTypeKey, isHomework: homework, difficulty: row.difficulty, content: row.content, answerKey: row.answerKey } }));
+  }
+  return created.map(publicTask);
 }
 
 export async function generateTasks(studentId: string, sessionId: string, opts: { homework: boolean; difficulty?: 'easy' | 'medium' | 'hard' }) {
@@ -86,7 +116,32 @@ export async function generateTasks(studentId: string, sessionId: string, opts: 
   } else if (session.status === 'COMPLETED') {
     throw new CourseMentorError(409, 'This lesson is finished.', 'LESSON_DONE');
   }
-  await consumeUsage(studentId, 'aiCalls');
+  const usage = { tier: session.seat.limits };
+
+  if (session.seat.tier === 'BASIC') {
+    // One practice set per lesson for a BASIC student; more practice is the Mentor pass.
+    if (!opts.homework && (await prisma.mentorTask.count({ where: { sessionId, isHomework: false } })) > 0) {
+      throw new CourseMentorError(409, 'All practice of this lesson is given. The Mentor pass adds personal practice.', 'BASIC_PRACTICE_DONE');
+    }
+    const kind = opts.homework ? 'homework' : 'practice';
+    const rows = await sharedTaskSet(session.lessonId, kind, async () => {
+      await consumeUsage(studentId, 'aiCalls', usage);
+      // Shared by the whole class: built in the course's teaching language (not this student's UI language), with nobody's struggles.
+      const course = await prisma.mentorCourse.findUnique({ where: { id: session.enrollment.courseId }, select: { teachingLocale: true } });
+      const ctx = { ...(await loadLessonContext(session.enrollmentId, session.lessonId, course?.teachingLocale ?? session.locale, 3)), studentStruggles: [] };
+      const draft = await jsonWithModel(
+        opts.homework ? 'main' : 'mini',
+        buildTaskGenerationPrompt(ctx, { count: opts.homework ? 2 : TASKS_PER_REQUEST, homework: opts.homework, difficulty: 'medium', recentMistakes: [] }),
+        generatedSchema,
+        4000,
+        { userId: studentId, kind: 'TASK' }
+      );
+      return toStoredTasks(draft);
+    });
+    return createTasks(sessionId, opts.homework, rows);
+  }
+
+  await consumeUsage(studentId, 'aiCalls', usage);
 
   // Adaptive difficulty: recent results in this session steer the level.
   const graded = await prisma.mentorTask.findMany({ where: { sessionId, score: { not: null } }, select: { score: true, answerKey: true }, orderBy: { gradedAt: 'desc' }, take: 6 });
@@ -103,28 +158,7 @@ export async function generateTasks(studentId: string, sessionId: string, opts: 
     { userId: studentId, kind: 'TASK' }
   );
 
-  const created = [];
-  for (const t of draft.tasks) {
-    // A quiz without valid options/answer can't be auto-graded: grade it as text.
-    const isQuiz = t.type === 'QUIZ' && t.options && t.options.length >= 2 && t.correctOption !== undefined && t.correctOption < t.options.length;
-    const content: TaskContent = { title: t.title, instructions: t.instructions, ...(isQuiz ? { options: t.options } : {}), ...(t.starterCode ? { starterCode: t.starterCode } : {}), ...(t.language ? { language: t.language } : {}) };
-    // Notes are kept only when there is exactly one per option (else they would point at the wrong option).
-    const notes = isQuiz && t.optionNotes?.length === t.options!.length ? { optionNotes: t.optionNotes } : {};
-    const answerKey: AnswerKey = { modelAnswer: t.modelAnswer, rubric: t.rubric, ...(isQuiz ? { correctOption: t.correctOption, ...notes } : {}) };
-    created.push(
-      await prisma.mentorTask.create({
-        data: {
-          sessionId,
-          type: isQuiz ? 'QUIZ' : t.type === 'QUIZ' ? 'SHORT_ANSWER' : t.type,
-          isHomework: opts.homework,
-          difficulty: t.difficulty,
-          content: content as unknown as Prisma.InputJsonValue,
-          answerKey: answerKey as unknown as Prisma.InputJsonValue,
-        },
-      })
-    );
-  }
-  return created.map(publicTask);
+  return createTasks(sessionId, opts.homework, toStoredTasks(draft));
 }
 
 export async function submitTask(
@@ -136,6 +170,8 @@ export async function submitTask(
   if (!task) throw new CourseMentorError(404, 'Task not found.', 'NOT_FOUND');
   const session = await ownedSession(studentId, task.sessionId);
   if (task.gradedAt && task.type === 'QUIZ') throw new CourseMentorError(409, 'This question is already answered.', 'ALREADY_ANSWERED');
+  // BASIC: each open answer is graded once, so the 20 AI grades a month mean 20 gradings (re-grading is the Mentor pass).
+  if (task.gradedAt && session.seat.tier === 'BASIC') throw new CourseMentorError(409, 'This answer is already graded. Re-grading comes with the Mentor pass.', 'BASIC_REGRADE');
   if (!task.isHomework && session.status === 'COMPLETED') throw new CourseMentorError(409, 'This lesson is finished.', 'LESSON_DONE');
 
   const content = task.content as unknown as TaskContent;
@@ -146,7 +182,17 @@ export async function submitTask(
   // Read the file BEFORE spending usage or storing it: an unreadable file is
   // refused with a clear message instead of being graded blind.
   const isQuizCheck = task.type === 'QUIZ' && key.correctOption !== undefined;
-  const fileContent = input.file && !isQuizCheck ? await readSubmissionFile(input.file) : null;
+  // BASIC whose monthly AI checks are used up: the answer is only kept for the teacher, so the file is not read (no OCR cost either).
+  const gradeCap = session.seat.limits?.aiGradesPerMonth;
+  const keepForTeacher = !isQuizCheck && gradeCap != null && (await basicGradesThisMonth(studentId)) >= gradeCap;
+  const aiGrading = !isQuizCheck && !keepForTeacher;
+  // The usage unit and the monthly AI budget are checked BEFORE the file is read: reading a scan calls the OCR model.
+  if (aiGrading) await consumeUsage(studentId, 'aiCalls', { tier: session.seat.limits });
+  const meter = { userId: studentId, kind: 'TASK' as const };
+  let ocrPages = 0;
+  const fileContent = input.file && aiGrading ? await readSubmissionFile(input.file, (pages) => { ocrPages = pages; }) : null;
+  // OCR runs outside jsonWithModel: book it in the monthly ledger (~1 500 prompt + 800 completion tokens a page on the vision model).
+  if (ocrPages) await recordMentorAiUsage(meter, 'main', 'main-vision-ocr', { promptTokens: ocrPages * 1500, completionTokens: ocrPages * 800 });
 
   let attachment: string | null = task.attachment;
   if (input.file) {
@@ -172,8 +218,11 @@ export async function submitTask(
     const chosenNote = Number.isInteger(chosen) ? key.optionNotes?.[chosen] : undefined;
     feedback = [chosenNote, key.modelAnswer].filter(Boolean).join('\n\n');
     if (!correct) mistakes = [content.title];
+  } else if (keepForTeacher) {
+    // BASIC: this month's AI checks are used up. The answer is kept (with its file) for the teacher; no AI is called.
+    const kept = await prisma.mentorTask.update({ where: { id: taskId }, data: { answer: answer || null, attachment, submittedAt: new Date(), score: null, feedback: null, gradedAt: null } });
+    return publicTask(kept);
   } else {
-    await consumeUsage(studentId, 'aiCalls');
     const prompt = buildGradingPrompt({
       locale: session.locale,
       lessonTitle: task.session.lesson.title,
@@ -186,7 +235,6 @@ export async function submitTask(
       answer: [answer.trim(), fileContent?.text].filter(Boolean).join('\n\n') || '(see attached image)',
     });
     const image = fileContent?.image ? [fileContent.image] : undefined;
-    const meter = { userId: studentId, kind: 'TASK' as const };
     let visionUsage: { promptTokens: number; completionTokens: number } | undefined;
     const graded = image
       ? parseModelJson(await callTextModel(prompt, 0.2, image, { maxOutputTokens: 1500, timeoutMs: 120_000, onUsage: (u) => { visionUsage = u; } }), gradeSchema)

@@ -41,6 +41,9 @@ const AI_TOOL_OPTIONS: TargetOption[] = [
   { id: 'english-tutor', name: 'IMIAKO — AI English Tutor (1 month)' },
   { id: 'educator-hub', name: 'მასწავლებლის VIP — Educator VIP (30 days)' },
   { id: 'business-ai', name: 'ბიზნეს AI ჩატბოტი — Business AI agent (30 days)' },
+  // AI Course Mentor student passes (Backend config/courseMentorPricing.ts MENTOR_PASS_PROMO_TARGET); a 100% code = free test month.
+  { id: 'mentor-pass:BASIC', name: 'AI მენტორი — საბაზო პასი / Mentor BASIC pass (30 days)' },
+  { id: 'mentor-pass:MENTOR', name: 'AI მენტორი — მენტორის პასი / Mentor MENTOR pass (30 days)' },
 ];
 
 // Every Children's Book is a one-off per-buyer item, so a book code targets

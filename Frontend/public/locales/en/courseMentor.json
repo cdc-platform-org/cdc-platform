@@ -247,5 +247,59 @@
     "notSubmitted": "not submitted",
     "studentAnswer": "Student's answer",
     "openFile": "Attached file"
+  },
+  "pass": {
+    "title": "Choose your mentor pass",
+    "subtitle": "Your teacher uses the mentor for free; each student picks a 30-day pass. No automatic charge: we remind you by email and notification before it ends.",
+    "tier": {
+      "BASIC": "Basic",
+      "MENTOR": "Mentor"
+    },
+    "days": "{{n}} days",
+    "features": {
+      "BASIC": [
+        "Every lesson of the course and the class's shared practice and homework",
+        "Quizzes with instant answers and explanations",
+        "{{grades}} open answers graded by AI a month (the rest go to your teacher)",
+        "{{chat}} trial messages to the mentor a day"
+      ],
+      "MENTOR": [
+        "Everything in Basic",
+        "Personal AI mentor chat in every lesson",
+        "Personal tasks at your level and AI grading of every answer",
+        "The mentor's evaluation at the end of each lesson"
+      ]
+    },
+    "choose": "Choose",
+    "renewThis": "Renew for 30 days",
+    "redirecting": "Opening payment...",
+    "activeUntil": "active until {{date}} ({{days}} days left)",
+    "renew": "Renew",
+    "upgradeOrRenew": "Renew or upgrade",
+    "promoLabel": "Promo or gift code",
+    "promoPlaceholder": "CODE",
+    "noAutoCharge": "Paid once for 30 days. A new period starts after the current one ends; nothing is charged automatically.",
+    "basicChatNote": "Basic pass: a few trial messages to the mentor a day. The Mentor pass opens the full chat.",
+    "basicNoEvaluation": "Lesson finished. The mentor's written evaluation comes with the Mentor pass.",
+    "keptForTeacher": "Your answer is saved. This month's AI grading on the Basic pass is used up, so your teacher will check it.",
+    "awaitingTeacher": "Waiting for the teacher",
+    "classCovered": "Your plan covers the whole class: students need no pass of their own.",
+    "studentsPay": "Free plan: each student buys their own pass (Basic or Mentor).",
+    "column": "Pass",
+    "none": "No pass"
+  },
+  "codes": {
+    "PASS_REQUIRED": "Choose a pass to open the lessons of this course.",
+    "BASIC_CHAT_LIMIT": "Today's trial messages are used up. Come back tomorrow, or switch to the Mentor pass for the full chat.",
+    "BASIC_PRACTICE_DONE": "You already have this lesson's practice set. More personal tasks come with the Mentor pass.",
+    "BASIC_REGRADE": "This answer is already graded. Re-grading comes with the Mentor pass.",
+    "MONTHLY_AI_BUDGET": "This month's AI limit is used up. It renews at the start of next month.",
+    "DAILY_LIMIT": "Today's limit is reached. Continue tomorrow.",
+    "FREE_LIMIT_COURSES": "The free plan allows 3 courses. Delete one or contact us for a school plan.",
+    "FREE_LIMIT_PLANS": "The free plan's plan generations are used up. Contact us for a school plan."
+  },
+  "quota": {
+    "unlimited": "Your plan is active: no limits, and your whole class learns without passes.",
+    "free": "Free plan: courses {{courses}}/{{coursesMax}} · plan generations {{plans}}/{{plansMax}} · scanned pages {{ocr}}/{{ocrMax}}. Students buy their own passes."
   }
 }

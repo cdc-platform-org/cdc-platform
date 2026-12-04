@@ -622,6 +622,18 @@ export async function sendPreDebitReminderEmail(email: string): Promise<void> {
   await sendEmail(email, 'მოახლოებული გადახდა თქვენს ანგარიშზე — CDC', html, link);
 }
 
+// AI Course Mentor student pass (services/courseMentorAgent/seats/passReminders.ts): once 3 days before the pass ends and once on the
+// day it ended. No card is ever charged: renewing is the student's (or parent's) own payment on the course page the link opens.
+export async function sendMentorPassReminderEmail(email: string, kind: 'SOON' | 'ENDED', tierLabel: string, endsOn: string): Promise<void> {
+  const link = `${FRONTEND_URL}/dashboard/tools/course-mentor/learn`;
+  const title = kind === 'SOON' ? `AI მენტორის პასი (${tierLabel}) მალე იწურება` : `AI მენტორის პასს (${tierLabel}) ვადა გაუვიდა`;
+  const body = kind === 'SOON'
+    ? `თქვენს პასს ვადა ${endsOn}-ს ეწურება. სწავლის შესაჩერებლად არაფერი გჭირდებათ, ავტომატურად არაფერი ჩამოიჭრება. გაგრძელებისთვის გადაიხადეთ შემდეგი 30 დღე კურსის გვერდიდან.`
+    : `თქვენს პასს ვადა ${endsOn}-ს გაუვიდა. გაკვეთილების გასაგრძელებლად გადაიხადეთ შემდეგი 30 დღე კურსის გვერდიდან. ისტორია და შედეგები შენახულია.`;
+  const html = wrapTemplate(title, body, 'კურსზე გადასვლა', link);
+  await sendEmail(email, `${title} — CDC`, html, link);
+}
+
 // Fired once per cancellation (see billingService.revokeAccessAndNotify) —
 // covers both triggers, the user's own "გამოწერის გაუქმება" button and a
 // removed payment method that instantly cancels the subscription it was

@@ -17,6 +17,7 @@ import { cleanExtractedText, chunkWithHeadings, buildOutline } from './textProce
 import { repairLegacyGeorgianText } from './legacyGeorgianFont';
 import { embedTexts, isEmbeddingConfigured } from './embeddings';
 import { clearRetrievalCache } from './retrieval';
+import { reserveOcrPages } from './seats/teacherQuota';
 
 export const SUPPORTED_UPLOAD_EXTENSIONS = SUPPORTED_FILE_EXTENSIONS;
 export const MAX_UPLOAD_BYTES = 40 * 1024 * 1024;
@@ -84,18 +85,30 @@ export async function processDocument(documentId: string, courseId: string, sour
     let raw: string;
     let note: string | null = null;
     let title: string | null = null;
+    let ocrPages = 0;
     if (source.kind === 'text') {
       raw = source.text;
-    } else if (source.kind === 'url') {
-      const res = await extractTextFromUrl(source.url, source.locale);
-      raw = res.text;
-      note = res.note ?? null;
-      title = res.title;
     } else {
-      storageUrl = await storeOriginal(courseId, source);
-      const res = await extractTextFromFile(source.buffer, source.originalname, source.mimetype);
-      raw = res.text;
-      note = res.note ?? null;
+      // Free plan: pages are reserved before OCR and settled after it, so parallel uploads cannot overspend the budget.
+      // A failed extraction gives the whole reservation back (settle(0)); pages are paid even if the text later proves unusable.
+      const reservation = await reserveOcrPages(courseId);
+      try {
+        if (source.kind === 'url') {
+          const res = await extractTextFromUrl(source.url, source.locale, { ocrPageLimit: reservation.limit });
+          raw = res.text;
+          note = res.note ?? null;
+          title = res.title;
+          ocrPages = res.ocrPages ?? 0;
+        } else {
+          storageUrl = await storeOriginal(courseId, source);
+          const res = await extractTextFromFile(source.buffer, source.originalname, source.mimetype, { ocrPageLimit: reservation.limit });
+          raw = res.text;
+          note = res.note ?? null;
+          ocrPages = res.ocrPages ?? 0;
+        }
+      } finally {
+        await reservation.settle(ocrPages);
+      }
     }
     const { text } = repairLegacyGeorgianText(cleanExtractedText(raw).slice(0, MAX_TEXT_CHARS));
     const chunks = chunkWithHeadings(text);
@@ -136,6 +149,7 @@ export async function processDocument(documentId: string, courseId: string, sour
         chunkCount: chunks.length,
         outline: outline as unknown as object,
         note,
+        ocrPages,
         ...(title ? { filename: title.slice(0, 250) } : {}),
         error: null,
       },

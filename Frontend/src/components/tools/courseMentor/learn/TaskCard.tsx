@@ -2,7 +2,8 @@
  * Personal Mentor (student) — one practice task / test / homework item:
  * shows the instructions, takes the answer (option, text, code or a file),
  * submits it and shows the score + feedback from the mentor. An answered quiz
- * marks the right / chosen option and shows the stored explanation (0 AI cost).
+ * marks the right / chosen option and shows the stored explanation (0 AI cost). An answer sent but not graded (BASIC pass
+ * over its monthly AI grades) shows "waiting for the teacher".
  */
 import { useState } from 'react';
 import { useTranslation } from 'next-i18next';
@@ -10,6 +11,7 @@ import ReactMarkdown from 'react-markdown';
 import { CheckCircle2, XCircle, Loader2, Send, Paperclip, Home, Info } from 'lucide-react';
 import { MentorTask, submitMentorTask, apiErrorMessage } from '../../../../services/courseMentorService';
 import { inputClass } from '../CourseForm';
+import { mentorErrorKey } from '../../../../services/mentorPassService';
 
 const FILE_TYPES = new Set(['DESIGN', 'PROJECT', 'PRACTICAL']);
 const CODE_TYPES = new Set(['CODING', 'DEBUGGING']);
@@ -37,7 +39,8 @@ export default function TaskCard({ task, disabled, onUpdated }: { task: MentorTa
     try {
       onUpdated(await submitMentorTask(task.id, task.type === 'QUIZ' ? String(choice) : answer, file));
     } catch (err) {
-      setError(apiErrorMessage(err, t('errors.generic')));
+      const key = mentorErrorKey(err);
+      setError(key ? t(key) : apiErrorMessage(err, t('errors.generic')));
     } finally {
       setBusy(false);
     }
@@ -126,6 +129,9 @@ export default function TaskCard({ task, disabled, onUpdated }: { task: MentorTa
           <div className="prose prose-sm max-w-none dark:prose-invert"><ReactMarkdown>{task.feedback}</ReactMarkdown></div>
           {review && <p className="mt-2 text-xs text-cdc-muted">{t('learn.explanationFree')}</p>}
         </div>
+      )}
+      {!graded && task.submittedAt && task.type !== 'QUIZ' && (
+        <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 dark:border-amber-500/40 dark:bg-amber-500/10 p-3 text-sm text-amber-900 dark:text-amber-100">{t('pass.keptForTeacher')}</p>
       )}
       {error && <p role="alert" className="text-sm font-semibold text-red-600">{error}</p>}
       {!locked && (

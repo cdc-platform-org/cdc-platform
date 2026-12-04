@@ -190,6 +190,8 @@ export async function updateLesson(teacherId: string, courseId: string, lessonId
       ...(edit.topics !== undefined ? { topics: edit.topics } : {}),
       plan: plan as Prisma.InputJsonValue,
       teacherEdited: true,
+      // The class's shared BASIC practice / homework was built from the old plan: the next BASIC student gets a fresh set.
+      sharedTasks: Prisma.DbNull,
     },
   });
   return { ...updated, date: isoDate(updated.date) };

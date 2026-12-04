@@ -28,12 +28,13 @@ export async function ocrImage(data: Buffer, mimeType: string): Promise<string> 
 
 // Renders each page to PNG (pdf-parse/pdfjs) and transcribes it. Used only
 // when the PDF has (almost) no extractable text, i.e. it is a scan.
-export async function ocrScannedPdf(buffer: Buffer): Promise<{ text: string; pages: number; truncated: boolean }> {
+// maxPages: a smaller cap (a free teacher's remaining page budget); never above MAX_OCR_PAGES.
+export async function ocrScannedPdf(buffer: Buffer, maxPages = MAX_OCR_PAGES): Promise<{ text: string; pages: number; truncated: boolean }> {
   const parser = new PDFParse({ data: buffer });
   try {
     const info = await parser.getInfo();
     const total = info.total ?? 0;
-    const pages = Math.min(total, MAX_OCR_PAGES);
+    const pages = Math.min(total, MAX_OCR_PAGES, Math.max(0, maxPages));
     const out: string[] = new Array(pages).fill('');
     let next = 1;
     const worker = async () => {

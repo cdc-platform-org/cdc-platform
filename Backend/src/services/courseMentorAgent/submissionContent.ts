@@ -104,9 +104,14 @@ function detectExt(file: { mimetype: string; originalname: string }): string {
 // NUL bytes mean a binary file mislabelled as text.
 const looksBinary = (text: string) => text.includes('\u0000');
 
-async function readDocument(buffer: Buffer, ext: string, mime: string, ocr: boolean): Promise<string> {
+/** Scanned pages a student submission may send to the OCR model (~0.03 GEL a page); a longer scan is refused as unreadable. */
+export const SUBMISSION_OCR_PAGES = 8;
+
+async function readDocument(buffer: Buffer, ext: string, mime: string, ocr: boolean, onOcrPages?: (pages: number) => void): Promise<string> {
   try {
-    return (await extractTextFromFile(buffer, `submission.${ext}`, mime, { ocr })).text ?? '';
+    const res = await extractTextFromFile(buffer, `submission.${ext}`, mime, ocr ? { ocrPageLimit: SUBMISSION_OCR_PAGES } : { ocr: false });
+    if (res.ocrPages) onOcrPages?.(res.ocrPages);
+    return res.text ?? '';
   } catch {
     // Password-protected, DRM'd or corrupt files all land here.
     return '';
@@ -155,7 +160,7 @@ async function readZip(buffer: Buffer): Promise<string> {
   return parts.join('\n\n');
 }
 
-export async function readSubmissionFile(file: { buffer: Buffer; mimetype: string; originalname: string }): Promise<SubmissionContent> {
+export async function readSubmissionFile(file: { buffer: Buffer; mimetype: string; originalname: string }, onOcrPages?: (pages: number) => void): Promise<SubmissionContent> {
   const ext = detectExt(file);
   const mime = (file.mimetype || '').toLowerCase();
 
@@ -168,7 +173,7 @@ export async function readSubmissionFile(file: { buffer: Buffer; mimetype: strin
   if (ext === 'zip') {
     text = await readZip(file.buffer);
   } else if (DOCUMENT_EXTENSIONS.has(ext)) {
-    text = await readDocument(file.buffer, ext, mime, true);
+    text = await readDocument(file.buffer, ext, mime, true, onOcrPages);
   } else if (TEXT_EXTENSIONS.has(ext)) {
     text = file.buffer.toString('utf8');
     if (looksBinary(text)) throw unreadable();

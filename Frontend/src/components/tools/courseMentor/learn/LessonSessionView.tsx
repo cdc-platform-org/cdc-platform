@@ -1,7 +1,8 @@
 /**
  * Personal Mentor (student) — one lesson: the mentor chat (left), practice
  * tasks / homework (right on desktop, below on phones), and the "finish
- * lesson" step that shows the mentor's evaluation.
+ * lesson" step that shows the mentor's evaluation. On a BASIC pass the chat is a short daily trial and the lesson ends
+ * without an AI evaluation (Backend lessonRunner.ts); pass / limit errors show translated text (mentorErrorKey).
  */
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'next-i18next';
@@ -16,8 +17,9 @@ import { useAiCredits } from '../../../aiCredits/useAiCredits';
 import { MONTHLY_CREDITS } from '../../../aiCredits/aiCreditCosts';
 import { isCreditsExhausted } from '../../../../services/aiCreditsService';
 import { inputClass } from '../CourseForm';
+import { mentorErrorKey } from '../../../../services/mentorPassService';
 
-export default function LessonSessionView({ initial }: { initial: LessonSession }) {
+export default function LessonSessionView({ initial, basic = false }: { initial: LessonSession; basic?: boolean }) {
   const { t } = useTranslation('courseMentor');
   const { t: tc } = useTranslation('aiCredits');
   // Credits are spent on the chat only (holders of the paid AI tools pass); everyone else sees no meter.
@@ -28,6 +30,7 @@ export default function LessonSessionView({ initial }: { initial: LessonSession 
   const [error, setError] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const done = session.status === 'COMPLETED';
+  const errorText = (err: unknown) => { const key = mentorErrorKey(err); return key ? t(key) : apiErrorMessage(err, t('errors.generic')); };
 
   useEffect(() => setSession(initial), [initial]);
   // A block body on purpose: newer browsers return a Promise from scrollIntoView, and an effect must not return one.
@@ -51,7 +54,7 @@ export default function LessonSessionView({ initial }: { initial: LessonSession 
         setError(`${tc('exhausted', { limit: MONTHLY_CREDITS })} ${tc('mentorStopped')}`);
         void credits.refresh();
       } else {
-        setError(apiErrorMessage(err, t('errors.generic')));
+        setError(errorText(err));
       }
       setSession((s) => ({ ...s, messages: s.messages.filter((m) => m.createdAt !== now) }));
       setText(message);
@@ -67,7 +70,7 @@ export default function LessonSessionView({ initial }: { initial: LessonSession 
       const tasks = await requestTasks(session.id, homework);
       setSession((s) => ({ ...s, tasks: [...s.tasks, ...tasks] }));
     } catch (err) {
-      setError(apiErrorMessage(err, t('errors.generic')));
+      setError(errorText(err));
     } finally {
       setBusy(null);
     }
@@ -80,7 +83,7 @@ export default function LessonSessionView({ initial }: { initial: LessonSession 
     try {
       setSession(await finishLesson(session.id));
     } catch (err) {
-      setError(apiErrorMessage(err, t('errors.generic')));
+      setError(errorText(err));
     } finally {
       setBusy(null);
     }
@@ -112,9 +115,10 @@ export default function LessonSessionView({ initial }: { initial: LessonSession 
             <CreditMeter status={credits.status} note={tc('mentorNote')} compact />
           </div>
         )}
+        {!done && basic && <p className="border-t border-cdc-border px-3 pt-2 text-xs text-cdc-muted">{t('pass.basicChatNote')}</p>}
         {!done && (
           <form onSubmit={send} className="border-t border-cdc-border p-3 flex gap-2">
-            <textarea className={`${inputClass} resize-none`} rows={2} value={text} placeholder={t('learn.chatPlaceholder')} aria-label={t('learn.chatPlaceholder')}
+            <textarea className={`${inputClass} resize-none min-w-0`} rows={2} value={text} placeholder={t('learn.chatPlaceholder')} aria-label={t('learn.chatPlaceholder')}
               onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(e); } }} />
             <button type="submit" disabled={!!busy || !text.trim()} aria-label={t('learn.send')}
               className="shrink-0 rounded-xl bg-cdc-primary px-4 text-white border-none cursor-pointer disabled:opacity-60">
@@ -127,6 +131,7 @@ export default function LessonSessionView({ initial }: { initial: LessonSession 
       {/* Tasks + finish */}
       <section className="space-y-4">
         {error && <p role="alert" className="text-sm font-semibold text-red-600">{error}</p>}
+        {done && !session.evaluation && basic && <p className="text-sm text-cdc-muted">{t('pass.basicNoEvaluation')}</p>}
         {done && session.evaluation && (
           <div className="rounded-2xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 p-4 text-sm text-emerald-950 dark:text-emerald-100 space-y-2">
             <p className="inline-flex items-center gap-2 font-extrabold"><Award className="w-5 h-5" aria-hidden />{t('learn.lessonDone')}{session.score !== null && ` · ${Math.round(session.score)}/100`}</p>

@@ -1,12 +1,15 @@
 /**
  * Course Mentor Agent — running one lesson for one student.
  * Exports: loadLessonContext, startLessonSession, getLessonSession, sendStudentMessage,
- * finishLessonSession, SAFE_LOCALES.
+ * finishLessonSession, basicOpening, SAFE_LOCALES.
  *
  * Flow: start (mentor opens with explanation + first check question) ->
  * chat turns (gpt-4o-mini, escalated to gpt-4o when the student is stuck,
  * see mentorModels.ts) -> tasks (taskService.ts) -> finish (gpt-4o writes
  * the evaluation the teacher's report is built from).
+ * Every call first resolves the student's seat (seats/seatAccess.ts). BASIC pass: the lesson opens with the plan itself (no AI),
+ * the chat is a short daily trial on the mini model and the lesson ends without the AI evaluation; MENTOR / a teacher's school
+ * seat: the full mentor within the tier's limits (config/courseMentorPricing.ts).
  */
 import { prisma } from '../../lib/prisma';
 import { AzureChatMessage } from '../ai/azureChatCompletionService';
@@ -22,6 +25,7 @@ import { assertLessonPassed, assertLinkedCourseAccess, lessonPassBar, markCatalo
 import { isGuardedCourse } from '../courseProctoring/policy';
 import { assertLessonNotPaused } from '../courseProctoring/eventLog';
 import { publicTask } from './taskView';
+import { requireSeat, Seat } from './seats/seatAccess';
 
 export const SAFE_LOCALES = ['ka', 'en', 'de', 'es', 'fr', 'tr', 'uk', 'az', 'hy'];
 const HISTORY_TURNS = 16;
@@ -92,7 +96,8 @@ export async function loadLessonContext(enrollmentId: string, lessonId: string, 
   };
 }
 
-async function sessionForStudent(studentId: string, sessionId: string) {
+// needSeat=false only for reading a session (history stays visible after a pass ends; nothing costs money there).
+async function sessionForStudent(studentId: string, sessionId: string, needSeat = true) {
   const session = await prisma.mentorLessonSession.findUnique({
     where: { id: sessionId },
     include: { enrollment: { select: { studentId: true, courseId: true } } },
@@ -100,7 +105,16 @@ async function sessionForStudent(studentId: string, sessionId: string) {
   if (!session || session.enrollment.studentId !== studentId) throw new CourseMentorError(404, 'Lesson session not found.', 'NOT_FOUND');
   await assertCourseServing(session.enrollment.courseId);
   await assertLinkedCourseAccess(studentId, session.enrollment.courseId); // AI-led course: an expired trial / pass stops the AI teacher
-  return session;
+  const seat: Seat | null = needSeat ? await requireSeat(studentId, session.enrollment.courseId) : null; // no pass / school seat: no AI
+  return { ...session, seat: seat as Seat }; // seat is read only on the needSeat path, where it is never null
+}
+
+// BASIC pass: the lesson opens with its own plan (written in the teaching language by the planner), at no AI cost.
+export function basicOpening(ctx: LessonContext): string {
+  const lines = [`**${ctx.lessonNumber}. ${ctx.title}**`, '', ctx.summary];
+  if (ctx.objectives.length) lines.push('', ...ctx.objectives.map((o) => `- ${o}`));
+  if (ctx.realWorldExample) lines.push('', `> ${ctx.realWorldExample}`);
+  return lines.join('\n').trim();
 }
 
 function toChatHistory(rows: { role: string; content: string }[]): AzureChatMessage[] {
@@ -109,7 +123,7 @@ function toChatHistory(rows: { role: string; content: string }[]): AzureChatMess
 
 // Public shape of a session (answer keys are never sent to the browser).
 export async function getLessonSession(studentId: string, sessionId: string) {
-  await sessionForStudent(studentId, sessionId);
+  await sessionForStudent(studentId, sessionId, false);
   const s = await prisma.mentorLessonSession.findUniqueOrThrow({
     where: { id: sessionId },
     include: {
@@ -129,6 +143,7 @@ export async function startLessonSession(studentId: string, courseId: string, le
   const enrollment = await assertEnrolled(studentId, courseId);
   await assertCourseServing(courseId);
   await assertLinkedCourseAccess(studentId, courseId);
+  const seat = await requireSeat(studentId, courseId);
   const lesson = await prisma.mentorLesson.findFirst({ where: { id: lessonId, courseId }, select: { id: true } });
   if (!lesson) throw new CourseMentorError(404, 'Lesson not found.', 'NOT_FOUND');
 
@@ -136,17 +151,22 @@ export async function startLessonSession(studentId: string, courseId: string, le
   if (existing) return getLessonSession(studentId, existing.id);
 
   await assertLessonNotPaused(studentId, courseId, lessonId); // Focus Guard: a lesson paused before its first open costs no opening AI call either
-  await consumeUsage(studentId, 'messages');
   const safeLocale = SAFE_LOCALES.includes(locale) ? locale : 'ka';
-  const ctx = await loadLessonContext(enrollment.id, lessonId, safeLocale);
-  const opening = await chatWithMini(
-    [
-      { role: 'system', content: buildTutorSystemPrompt(ctx) },
-      { role: 'user', content: OPENING_INSTRUCTION },
-    ],
-    900,
-    { userId: studentId, kind: 'CHAT' }
-  );
+  let opening: string;
+  if (seat.tier === 'BASIC') {
+    opening = basicOpening(await loadLessonContext(enrollment.id, lessonId, safeLocale, 0));
+  } else {
+    await consumeUsage(studentId, 'messages', { tier: seat.limits });
+    const ctx = await loadLessonContext(enrollment.id, lessonId, safeLocale);
+    opening = await chatWithMini(
+      [
+        { role: 'system', content: buildTutorSystemPrompt(ctx) },
+        { role: 'user', content: OPENING_INSTRUCTION },
+      ],
+      900,
+      { userId: studentId, kind: 'CHAT' }
+    );
+  }
   const session = await prisma.mentorLessonSession.create({
     data: { enrollmentId: enrollment.id, lessonId, locale: safeLocale, messages: { create: { role: 'mentor', content: opening } } },
   });
@@ -159,11 +179,20 @@ export async function sendStudentMessage(studentId: string, sessionId: string, t
   await assertLessonNotPaused(studentId, session.enrollment.courseId, session.lessonId); // Focus Guard: a paused lesson costs no AI call
   const message = text.trim().slice(0, MAX_MESSAGE_CHARS);
   if (!message) throw new CourseMentorError(400, 'Write a message.', 'EMPTY');
-  await consumeUsage(studentId, 'messages');
+  const usage = { tier: session.seat.limits };
+  // BASIC: the daily trial (a few messages) is spent; the message says how to get the full mentor.
+  await consumeUsage(studentId, 'messages', usage).catch((err) => {
+    if (session.seat.tier === 'BASIC' && err instanceof CourseMentorError && err.code === 'DAILY_LIMIT') {
+      throw new CourseMentorError(429, "Today's trial messages are used up. The Mentor pass opens the full AI mentor.", 'BASIC_CHAT_LIMIT');
+    }
+    throw err;
+  });
   // Holders of the paid AI tools pass spend credits on the conversation (lessons and quizzes stay open).
   // Out of credits: the mentor stops answering until the next paid 30-day period (a fresh 80) or a top-up.
   const credits: Array<string> = [];
   const spendOrStop = async (action: 'mentor.message' | 'mentor.escalation') => {
+    // Only AI-led catalog courses spend the 29 GEL pass credits: a mentor pass or a school seat already paid for this chat.
+    if (session.seat.source !== 'AGENT_COURSE') return;
     try {
       const spent = await spendCreditsIfMetered(studentId, action, 'course-mentor');
       if (spent) credits.push(spent.ledgerId);
@@ -186,7 +215,7 @@ export async function sendStudentMessage(studentId: string, sessionId: string, t
     const recentWrong = await prisma.mentorTask.count({
       where: { sessionId, gradedAt: { gte: new Date(Date.now() - 20 * 60_000) }, score: { lt: 50 } },
     });
-    escalate = shouldEscalate({ message, recentWrongAnswers: recentWrong }) && (await tryConsumeUsage(studentId, 'escalations'));
+    escalate = shouldEscalate({ message, recentWrongAnswers: recentWrong }) && (await tryConsumeUsage(studentId, 'escalations', usage));
     if (escalate) {
       // The bigger model costs more credits; when they are short the mini model answers instead.
       try {
@@ -242,7 +271,9 @@ export async function finishLessonSession(studentId: string, sessionId: string) 
   // An AI-led course with a pass bar (CourseAgentConfig.lessonPassScore): the graded tasks must reach it - checked BEFORE the AI
   // evaluation is paid for, and the session stays open so the learner can practise more and try again. No bar = unchanged behaviour.
   await assertLessonPassed(sessionId, await lessonPassBar(session.enrollment.courseId));
-  await consumeUsage(studentId, 'aiCalls');
+  const basic = session.seat.tier === 'BASIC';
+  // BASIC ends without the AI evaluation (the score and the answers still reach the teacher).
+  if (!basic) await consumeUsage(studentId, 'aiCalls', { tier: session.seat.limits });
 
   const full = await prisma.mentorLessonSession.findUniqueOrThrow({
     where: { id: sessionId },
@@ -262,7 +293,7 @@ export async function finishLessonSession(studentId: string, sessionId: string) 
     score: t.score,
     mistakes: ((t.answerKey as { lastMistakes?: string[] }).lastMistakes ?? []).slice(0, 4),
   }));
-  const evaluation = await jsonWithModel(
+  const evaluation = basic ? null : await jsonWithModel(
     'main',
     buildEvaluationPrompt({ locale: full.locale, lessonTitle: full.lesson.title, objectives: full.lesson.objectives, chatExcerpt, taskResults }),
     evaluationSchema,
@@ -274,7 +305,7 @@ export async function finishLessonSession(studentId: string, sessionId: string) 
 
   await prisma.mentorLessonSession.update({
     where: { id: sessionId },
-    data: { status: 'COMPLETED', completedAt: new Date(), score, evaluation },
+    data: { status: 'COMPLETED', completedAt: new Date(), score, ...(evaluation ? { evaluation } : {}) },
   });
   // AI-led catalog course: the finished lesson counts towards the course completion / certificate (progressBridge.ts). Best effort.
   await markCatalogLessonDone(studentId, session.lessonId).catch((err) => console.error('[courseMentor] could not mark the catalog lesson done:', err instanceof Error ? err.message : err));

@@ -3,7 +3,8 @@
  * (completed lessons, how far behind the calendar, average score, last
  * activity) and, on click, a full report per student: each lesson's score
  * and the mentor's evaluation, every task with the student's answer,
- * score, feedback and uploaded file. Data: teacherReports.ts (Backend).
+ * score, feedback and uploaded file. Data: teacherReports.ts (Backend). The "pass" column shows each student's own pass
+ * (BASIC / MENTOR, end date), or a note that the teacher's plan covers the whole class.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'next-i18next';
@@ -87,7 +88,7 @@ function StudentReportView({ courseId, enrollmentId, onClose }: { courseId: stri
                               {task.isHomework && <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 dark:text-amber-300"><Home className="w-3 h-3" aria-hidden />{t('learn.homework')}</span>}
                               <span className="text-[11px] font-bold text-cdc-primary-ink">{t(`practiceType.${task.type}`, task.type)}</span>
                               <span className="flex-1 text-sm font-semibold truncate">{task.content.title}</span>
-                              <span className={`text-sm font-extrabold ${scoreTone(task.score)}`}>{task.score !== null ? `${Math.round(task.score)}/100` : t('reports.notSubmitted')}</span>
+                              <span className={`text-sm font-extrabold ${scoreTone(task.score)}`}>{task.score !== null ? `${Math.round(task.score)}/100` : task.submittedAt ? t('pass.awaitingTeacher') : t('reports.notSubmitted')}</span>
                             </div>
                             {task.answer && (
                               <details>
@@ -150,6 +151,7 @@ export default function StudentsPanel({ courseId }: { courseId: string }) {
         <div>
           <h2 className="inline-flex items-center gap-2 text-lg font-extrabold text-cdc-ink"><Users className="w-5 h-5 text-cdc-primary" aria-hidden />{t('reports.title')}</h2>
           {data && <p className="text-sm text-cdc-muted">{t('reports.subtitle', { count: data.students.length, due: data.dueLessons, total: data.totalLessons })}</p>}
+          {data && <p className="text-xs text-cdc-muted mt-1">{data.classCovered ? t('pass.classCovered') : t('pass.studentsPay')}</p>}
         </div>
         <button type="button" onClick={load} disabled={loading}
           className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold text-cdc-ink bg-cdc-bg border border-cdc-border cursor-pointer disabled:opacity-60">
@@ -168,6 +170,7 @@ export default function StudentsPanel({ courseId }: { courseId: string }) {
                 <th className="py-2 px-2 font-bold">{t('reports.average')}</th>
                 <th className="py-2 px-2 font-bold">{t('reports.tasksDone')}</th>
                 <th className="py-2 px-2 font-bold">{t('reports.lastActivity')}</th>
+                {!data.classCovered && <th className="py-2 px-2 font-bold">{t('pass.column')}</th>}
               </tr>
             </thead>
             <tbody>
@@ -187,6 +190,13 @@ export default function StudentsPanel({ courseId }: { courseId: string }) {
                   <td className={`py-2.5 px-2 font-extrabold ${scoreTone(s.averageScore)}`}>{s.averageScore ?? '—'}</td>
                   <td className="py-2.5 px-2">{s.tasksDone}</td>
                   <td className="py-2.5 px-2 text-xs text-cdc-muted">{fmt(s.lastActivity)}</td>
+                  {!data.classCovered && (
+                    <td className="py-2.5 px-2 text-xs">
+                      {s.pass
+                        ? <span className="font-bold text-cdc-ink">{t(`pass.tier.${s.pass.tier}`)} · {new Date(s.pass.expiresAt).toLocaleDateString()}</span>
+                        : <span className="font-bold text-amber-600">{t('pass.none')}</span>}
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
