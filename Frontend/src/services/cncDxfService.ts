@@ -1,6 +1,7 @@
 // Photo to CNC DXF API client (Backend routes/cncDxf.ts). A photo is sent for the request only; the server stores nothing.
 // Preset defaults mirror Backend services/cncDxf/presets.ts (the server re-validates every field).
 import apiClient from './apiClient';
+import { buildZip } from '../utils/zipStore';
 
 export type CncPreset = 'WOOD_CUT' | 'LEATHER_ACRYLIC' | 'METAL_PLASMA' | 'CNC_VCARVE';
 export type CncCutShape = 'NONE' | 'RECT' | 'OVAL' | 'SILHOUETTE';
@@ -21,11 +22,12 @@ export interface CncSettings {
 
 type PresetDefaults = Omit<CncSettings, 'preset' | 'widthMm' | 'mirror'>;
 
-export const CNC_PRESETS: Record<CncPreset, { mode: CncMode; defaults: PresetDefaults }> = {
-  WOOD_CUT: { mode: 'STENCIL', defaults: { detail: 6, smoothing: 4, bridgeMm: 1.2, cutShape: 'NONE', offsetMm: 3, minSpeckleMm2: 0.3, toleranceMm: 0.05 } },
-  LEATHER_ACRYLIC: { mode: 'ENGRAVE', defaults: { detail: 6, smoothing: 4, bridgeMm: 1.2, cutShape: 'RECT', offsetMm: 3, minSpeckleMm2: 0.3, toleranceMm: 0.04 } },
-  METAL_PLASMA: { mode: 'STENCIL', defaults: { detail: 4, smoothing: 6, bridgeMm: 3, cutShape: 'NONE', offsetMm: 6, minSpeckleMm2: 4, toleranceMm: 0.15 } },
-  CNC_VCARVE: { mode: 'ENGRAVE', defaults: { detail: 5, smoothing: 5, bridgeMm: 1.2, cutShape: 'RECT', offsetMm: 6, minSpeckleMm2: 1.5, toleranceMm: 0.08 } },
+/** minBridgeMm: through-cut materials never get a thinner bridge (the server applies the same floor). */
+export const CNC_PRESETS: Record<CncPreset, { mode: CncMode; minBridgeMm: number; defaults: PresetDefaults }> = {
+  WOOD_CUT: { mode: 'STENCIL', minBridgeMm: 2.5, defaults: { detail: 6, smoothing: 4, bridgeMm: 2.8, cutShape: 'NONE', offsetMm: 3, minSpeckleMm2: 0.3, toleranceMm: 0.05 } },
+  LEATHER_ACRYLIC: { mode: 'ENGRAVE', minBridgeMm: 0.6, defaults: { detail: 6, smoothing: 4, bridgeMm: 1.2, cutShape: 'RECT', offsetMm: 3, minSpeckleMm2: 0.3, toleranceMm: 0.04 } },
+  METAL_PLASMA: { mode: 'STENCIL', minBridgeMm: 2.5, defaults: { detail: 4, smoothing: 6, bridgeMm: 3, cutShape: 'NONE', offsetMm: 6, minSpeckleMm2: 4, toleranceMm: 0.15 } },
+  CNC_VCARVE: { mode: 'ENGRAVE', minBridgeMm: 0.6, defaults: { detail: 5, smoothing: 5, bridgeMm: 1.2, cutShape: 'RECT', offsetMm: 6, minSpeckleMm2: 1.5, toleranceMm: 0.08 } },
 };
 
 /** Switching material loads that preset's defaults but keeps the size and the mirror choice. */
@@ -124,8 +126,10 @@ export function cncErrorCode(err: unknown): string | null {
 }
 
 /** Saves text as a file in the browser (the DXF is plain text, the SVG too). */
-export function downloadText(content: string, filename: string, mime: string): void {
-  const url = URL.createObjectURL(new Blob([content], { type: mime }));
+export function downloadText(content: string | Uint8Array, filename: string, mime: string): void {
+  // A Uint8Array is copied into a plain ArrayBuffer-backed view so Blob accepts it under every TS lib setting.
+  const part: BlobPart = typeof content === 'string' ? content : new Uint8Array(content);
+  const url = URL.createObjectURL(new Blob([part], { type: mime }));
   const link = document.createElement('a');
   link.href = url;
   link.download = filename;
@@ -134,3 +138,17 @@ export function downloadText(content: string, filename: string, mime: string): v
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
+
+/** One .zip with DXF R2000, DXF R12, SVG and a short README (browsers often block three downloads at once). */
+export function downloadCncZip(files: CncFiles, readme: string): void {
+  const base = files.filenames.dxf.replace(/(-R2000)?\.dxf$/i, '');
+  const zip = buildZip([
+    { name: files.filenames.dxf, content: files.dxf },
+    { name: files.filenames.dxfR12, content: files.dxfR12 },
+    { name: files.filenames.svg, content: files.svg },
+    // CRLF so Windows Notepad shows the lines.
+    { name: 'README.txt', content: readme.replace(/\r?\n/g, '\r\n') },
+  ]);
+  downloadText(zip, `${base}.zip`, 'application/zip');
+}
+

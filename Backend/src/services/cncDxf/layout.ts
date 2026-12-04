@@ -86,7 +86,8 @@ function stencilPaths(groups: LoopGroup[], ctx: Ctx): { paths: VectorPath[]; bri
     const outerCentres: number[] = [];
     for (const island of islands) {
       const total = perimeter(island);
-      const count = Math.min(6, Math.max(2, Math.round(total / 25)));
+      // At least 2 bridges (one tab can snap or act as a hinge), one per ~20 mm of ring, at most 8.
+      const count = Math.min(8, Math.max(2, Math.round(total / 20)));
       const centres: number[] = [];
       for (let i = 0; i < count; i += 1) {
         const s = ((i + 0.5) * total) / count;
