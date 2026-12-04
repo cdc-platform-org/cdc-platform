@@ -4,6 +4,7 @@
 // header/footer. SEO tags for this app: pages/dxf/index.tsx. Copy: public/locales/<lang>/cncDxfApp.json.
 import type { ReactNode } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/router';
 import { useTranslation } from 'next-i18next';
 import { LogIn } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -21,10 +22,12 @@ export default function DxfAppShell({ children }: { children: ReactNode }) {
   const { t } = useTranslation('cncDxfApp');
   const { isAuthenticated, loading } = useAuth();
   const credits = useAiCredits(isAuthenticated);
+  // Georgian spacing fixes live in styles/globals.css (.dxf-ka).
+  const { locale } = useRouter();
 
   return (
     <ToolChromeContext.Provider value={{ standalone: true }}>
-      <div className="flex min-h-screen flex-col bg-cdc-bg text-cdc-ink">
+      <div className={`flex min-h-screen flex-col bg-cdc-bg text-cdc-ink ${locale === 'ka' ? 'dxf-ka' : ''}`}>
         <header className="sticky top-0 z-40 border-b border-cdc-border bg-cdc-surface/95 backdrop-blur">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:px-6">
             <Link href="/" className="flex min-w-0 items-center gap-2" aria-label={DXF_BRAND}>

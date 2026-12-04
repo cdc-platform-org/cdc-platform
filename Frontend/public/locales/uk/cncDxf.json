@@ -84,5 +84,15 @@
   "downloadDxf12": "Завантажити DXF R12",
   "formatsHint": "R2000: AutoCAD, Fusion 360, LightBurn. R12: RDWorks, VCarve, Aspire, ArtCAM. SVG: LightBurn, Inkscape, Glowforge.",
   "errorValidation": "Одне зі значень поза допустимими межами.",
-  "aiTraceTooComplex": "ШІ намалював портрет, але для цих налаштувань він надто деталізований. Малюнок збережено: зменш деталізацію й налаштуй його через безкоштовні перегляди."
+  "aiTraceTooComplex": "ШІ намалював портрет, але для цих налаштувань він надто деталізований. Малюнок збережено: зменш деталізацію й налаштуй його через безкоштовні перегляди.",
+  "zoomIn": "Збільшити",
+  "zoomOut": "Зменшити",
+  "zoomReset": "Вмістити",
+  "progressAi": "AI малює портрет",
+  "progressTrace": "Побудова контурів",
+  "progressCam": "Створення шарів CUT і ENGRAVE",
+  "progressExport": "Запис DXF і SVG",
+  "historyTitle": "Ваші файли",
+  "historyHint": "Останні файли, створені в цьому браузері. Вони лишаються тут і після завершення доступу.",
+  "historyClear": "Очистити"
 }

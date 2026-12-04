@@ -69,6 +69,8 @@ router.get('/:key/access', authenticate, requireNotBannedOrDeleted, async (req: 
     accessEndsAt: access.endsAt,
     lockedReason: access.allowed ? null : lockedCode(access),
     trial: access.trial,
+    // Universal ecosystem access row (tools in config/ecosystemTools.ts), null for other tools.
+    ecosystem: access.ecosystem ?? null,
     // Course-linked access (Course.aiToolKeys) for this specific tool.
     collegeAccess: access.source === 'COURSE',
     collegeAccessEndsAt: college.endsAt,
@@ -92,6 +94,10 @@ router.post('/:key/trial', trialRateLimit, authenticate, requireApproved, async 
   // trial for later instead of burning it on top of paid access.
   if (current.allowed && current.source !== 'TRIAL') {
     return res.status(409).json({ code: 'ALREADY_HAS_ACCESS', message: 'You already have access to this tool.' });
+  }
+  // The universal auto-trial of an ecosystem tool already counts as this tool's one free trial.
+  if (current.ecosystem && (current.ecosystem.trialUsed || current.ecosystem.status === 'revoked')) {
+    return res.status(409).json({ code: 'TRIAL_ALREADY_USED', message: 'You have already used the free trial for this tool.' });
   }
   try {
     const trial = await startAiToolTrial(req.user!.id, key, { ip: req.ip });

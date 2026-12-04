@@ -84,5 +84,15 @@
   "downloadDxf12": "DXF R12 ჩამოტვირთვა",
   "formatsHint": "R2000: AutoCAD, Fusion 360, LightBurn. R12: RDWorks, VCarve, Aspire, ArtCAM. SVG: LightBurn, Inkscape, Glowforge.",
   "errorValidation": "რომელიღაც მნიშვნელობა დასაშვებ ფარგლებს გარეთაა.",
-  "aiTraceTooComplex": "AI-მ პორტრეტი დახატა, მაგრამ ამ პარამეტრებით ძალიან დეტალურია. ნახატი შენახულია: შეამცირე დეტალიზაცია და ფაილი უფასო პრევიუთი მოარგე."
+  "aiTraceTooComplex": "AI-მ პორტრეტი დახატა, მაგრამ ამ პარამეტრებით ძალიან დეტალურია. ნახატი შენახულია: შეამცირე დეტალიზაცია და ფაილი უფასო პრევიუთი მოარგე.",
+  "zoomIn": "გადიდება",
+  "zoomOut": "დაპატარავება",
+  "zoomReset": "მთლიანად ჩვენება",
+  "progressAi": "AI ხატავს პორტრეტს",
+  "progressTrace": "კონტურების აგება",
+  "progressCam": "CUT და ENGRAVE ფენების აწყობა",
+  "progressExport": "DXF და SVG ფაილების ჩაწერა",
+  "historyTitle": "შენი ფაილები",
+  "historyHint": "ამ ბრაუზერში შექმნილი ბოლო ფაილები. აქ რჩება წვდომის ვადის გასვლის შემდეგაც.",
+  "historyClear": "გასუფთავება"
 }

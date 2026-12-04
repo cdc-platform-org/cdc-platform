@@ -873,6 +873,8 @@ model User {
   accessGrantsReceived          AccessGrant[]                  @relation("AccessGrantsReceived")
   accessGrantsCreated           AccessGrant[]                  @relation("AccessGrantsCreated")
   aiToolTrials                  AiToolTrial[]
+  // Universal ecosystem tool access (config/ecosystemTools.ts, services/toolAccess/).
+  toolAccess                    UserToolAccess[]
   // Funnel: the one 7-day learning trial of this account, paid learning passes, and the mentor AI cost ledger.
   learningTrial                 LearningTrial?
   learningPasses                LearningPass[]
@@ -3053,6 +3055,53 @@ model AccessGrant {
   @@index([userId])
   @@index([email])
   @@map("access_grants")
+}
+
+// ============================================================
+// UNIVERSAL ECOSYSTEM TOOL ACCESS (services/toolAccess/, registry config/ecosystemTools.ts)
+// One row per user per ecosystem tool: the self-started auto-trial or an admin grant (+N days, a date, unlimited),
+// and the admin's revoke. It is one more access source inside digitalToolAccessService (source ECOSYSTEM); paid
+// passes, courses and the capped AiToolTrial keep working as before.
+// ============================================================
+enum ToolAccessStatus {
+  trial
+  active
+  expired
+  revoked
+}
+
+model UserToolAccess {
+  id               String           @id @default(uuid())
+  userId           String
+  user             User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  toolKey          String
+  status           ToolAccessStatus
+  // null with isUnlimited=true; past = expired (written back lazily by checkToolAccess).
+  expiresAt        DateTime?
+  isUnlimited      Boolean          @default(false)
+  // Set once when the free auto-trial starts; never cleared, so the trial is once-only even after a revoke.
+  trialUsedAt      DateTime?
+  // The admin who last granted, extended or revoked (null = the user's own auto-trial).
+  grantedByAdminId String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  @@unique([userId, toolKey])
+  @@index([toolKey, status])
+  @@map("user_tool_access")
+}
+
+// Per-tool admin settings for the self-started trial. A tool without a row uses the registry default.
+model ToolAccessConfig {
+  toolKey          String   @id
+  autoTrialEnabled Boolean  @default(true)
+  defaultTrialDays Int      @default(7)
+  // AI credits put in the user's wallet once, when the auto-trial starts (the trial's AI actions are paid with credits).
+  trialCredits     Int      @default(0)
+  updatedByAdminId String?
+  updatedAt        DateTime @updatedAt
+
+  @@map("tool_access_configs")
 }
 
 // One free 3-day trial per user per AI tool (config/aiToolTrials.ts).

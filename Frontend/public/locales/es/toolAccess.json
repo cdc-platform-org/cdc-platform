@@ -1,0 +1,13 @@
+{
+  "checking": "Comprobando tu acceso…",
+  "starting": "Iniciando tu prueba gratis…",
+  "signInToStart": "Inicia sesión o crea una cuenta para empezar tu prueba gratis.",
+  "trialStarted": "Tu prueba gratis de {{days}} días ha empezado. Disfruta del estudio completo.",
+  "error": "No pudimos comprobar tu acceso. Inténtalo de nuevo.",
+  "retry": "Reintentar",
+  "expiredTitle": "Tu acceso ha terminado",
+  "expiredBody": "Los archivos nuevos están en pausa hasta que vuelvas a tener acceso. Todo lo que ya creaste está abajo y se puede descargar.",
+  "revokedTitle": "El acceso se detuvo",
+  "revokedBody": "El equipo de CDC detuvo el acceso a esta herramienta para tu cuenta. Tus archivos anteriores están abajo. Escríbenos si crees que es un error.",
+  "getAccess": "Obtener acceso"
+}

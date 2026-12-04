@@ -3,9 +3,10 @@
 // coloring credit packs, both with promo / gift card codes).
 // Backend: routes/digitalTools.ts, routes/payments/aiToolCheckout.ts.
 import apiClient from './apiClient';
+import type { ToolAccessCheck } from './toolAccessService';
 
 export type AiToolPricingModel = 'MONTHLY' | 'PER_BOOK' | 'CREDIT_PACKS';
-export type AiToolAccessSource = 'ADMIN' | 'PAID' | 'COURSE' | 'GRANT' | 'LEGACY_TRIAL' | 'TRIAL' | 'FREE' | 'NONE';
+export type AiToolAccessSource = 'ADMIN' | 'PAID' | 'COURSE' | 'GRANT' | 'ECOSYSTEM' | 'LEGACY_TRIAL' | 'TRIAL' | 'FREE' | 'NONE';
 export type AiToolLockedReason = 'TRIAL_LIMIT_REACHED' | 'TRIAL_EXPIRED' | 'TOOL_LOCKED';
 export type AiToolUnit = 'book' | 'request' | 'generation' | 'message' | 'exam' | 'page';
 
@@ -24,6 +25,8 @@ export interface AiToolSubscriptionState {
   accessEndsAt: string | null;
   lockedReason: AiToolLockedReason | null;
   trial: AiToolTrialState;
+  /** Universal ecosystem access row (services/toolAccessService.ts), null for tools outside the registry. */
+  ecosystem?: ToolAccessCheck | null;
   collegeAccess: boolean;
   collegeAccessEndsAt?: string | null;
   collegeAccessEnded?: boolean;

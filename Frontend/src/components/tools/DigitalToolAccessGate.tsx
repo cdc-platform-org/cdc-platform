@@ -93,7 +93,8 @@ export default function DigitalToolAccessGate({ toolKey, children, toolTitle, to
   const perItem = access.pricing.model === 'PER_BOOK';
   const enterAnyway = perItem && continued && access.lockedReason !== 'TRIAL_LIMIT_REACHED';
   if ((access.allowed || enterAnyway) && !showPaywall) {
-    const onTrial = access.source === 'TRIAL' || access.source === 'LEGACY_TRIAL';
+    // The ecosystem auto-trial (ToolAccessGate) shows the same countdown banner.
+    const onTrial = access.source === 'TRIAL' || access.source === 'LEGACY_TRIAL' || (access.source === 'ECOSYSTEM' && access.ecosystem?.status === 'trial');
     const t = copy.ui;
     const remaining = access.trial.unit && access.source === 'TRIAL' ? copy.units[access.trial.unit](access.trial.remaining) : '';
     return (
