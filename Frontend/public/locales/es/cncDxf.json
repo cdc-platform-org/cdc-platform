@@ -2,7 +2,7 @@
   "title": "Foto a DXF para CNC",
   "subtitle": "Archivos de corte y grabado láser a partir de un retrato.",
   "photoLabel": "Foto",
-  "photoHint": "JPG, PNG o WebP, hasta 8 MB. Un retrato claro y de frente funciona mejor.",
+  "photoHint": "JPG, PNG o WebP. Las fotos grandes se reducen automáticamente a 2048 px sin perder detalle en los contornos. Un retrato claro y de frente funciona mejor.",
   "choosePhoto": "Elegir una foto",
   "changePhoto": "Cambiar foto",
   "materialLabel": "Material",
@@ -43,7 +43,7 @@
   "errorDemoUsed": "Tu vista previa gratis ya se usó. Obtén acceso para continuar.",
   "errorNoDownload": "La demo gratis no tiene descarga.",
   "presetMetal": "Metal / plasma",
-  "presetMetalHint": "Formas gruesas, puentes anchos, filtro de polvo grueso.",
+  "presetMetalHint": "Formas gruesas, puentes anchos, filtro de partículas finas.",
   "presetRouter": "Fresadora CNC (V-Carve)",
   "presetRouterHint": "Contornos para V-carving, perfil exterior para cortar.",
   "shapeNone": "Ninguno",
@@ -94,5 +94,9 @@
   "progressExport": "Escribiendo DXF y SVG",
   "historyTitle": "Tus archivos",
   "historyHint": "Los últimos archivos creados en este navegador. Siguen aquí incluso cuando termina tu acceso.",
-  "historyClear": "Borrar"
+  "historyClear": "Borrar",
+  "errorTooLarge": "La foto es demasiado grande. Elige una más pequeña (hasta 15 MB).",
+  "errorNetwork": "No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo.",
+  "errorReason": "No se pudo completar: {{reason}}",
+  "preparingPhoto": "Preparando la foto…"
 }

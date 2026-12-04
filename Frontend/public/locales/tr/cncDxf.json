@@ -2,7 +2,7 @@
   "title": "Fotoğraftan CNC DXF",
   "subtitle": "Portre fotoğrafından lazer kesim ve kazıma dosyaları.",
   "photoLabel": "Fotoğraf",
-  "photoHint": "JPG, PNG veya WebP, 8 MB’a kadar. Net ve önden çekilmiş bir portre en iyi sonucu verir.",
+  "photoHint": "JPG, PNG veya WebP. Büyük fotoğraflar kontur ayrıntısı kaybolmadan otomatik olarak 2048 px'e küçültülür. Net ve önden çekilmiş bir portre en iyi sonucu verir.",
   "choosePhoto": "Fotoğraf seç",
   "changePhoto": "Fotoğrafı değiştir",
   "materialLabel": "Malzeme",
@@ -43,7 +43,7 @@
   "errorDemoUsed": "Ücretsiz önizlemeniz kullanıldı. Devam etmek için erişim alın.",
   "errorNoDownload": "Ücretsiz demoda indirme yoktur.",
   "presetMetal": "Metal / plazma",
-  "presetMetalHint": "Kalın şekiller, geniş köprüler, kaba toz filtresi.",
+  "presetMetalHint": "Kalın şekiller, geniş köprüler, ince partikül filtresi.",
   "presetRouter": "CNC router (V-Carve)",
   "presetRouterHint": "V-carving için konturlar, kesim için dış profil.",
   "shapeNone": "Yok",
@@ -94,5 +94,9 @@
   "progressExport": "DXF ve SVG yazılıyor",
   "historyTitle": "Dosyaların",
   "historyHint": "Bu tarayıcıda oluşturulan son dosyalar. Erişimin bittikten sonra da burada kalır.",
-  "historyClear": "Temizle"
+  "historyClear": "Temizle",
+  "errorTooLarge": "Fotoğraf çok büyük. Daha küçük bir dosya seçin (en fazla 15 MB).",
+  "errorNetwork": "Sunucuya bağlanılamadı. İnternetinizi kontrol edip tekrar deneyin.",
+  "errorReason": "Tamamlanamadı: {{reason}}",
+  "preparingPhoto": "Fotoğraf hazırlanıyor…"
 }

@@ -2,7 +2,7 @@
   "title": "Photo to CNC DXF",
   "subtitle": "Laser cutting and engraving files from a portrait photo.",
   "photoLabel": "Photo",
-  "photoHint": "JPG, PNG or WebP, up to 8 MB. A clear, front-facing portrait works best.",
+  "photoHint": "JPG, PNG or WebP. Large photos are reduced to 2048 px automatically, without losing contour detail. A clear, front-facing portrait works best.",
   "choosePhoto": "Choose a photo",
   "changePhoto": "Change photo",
   "materialLabel": "Material",
@@ -43,7 +43,7 @@
   "errorDemoUsed": "Your free preview is used. Get access to continue.",
   "errorNoDownload": "The free demo has no download.",
   "presetMetal": "Metal / plasma",
-  "presetMetalHint": "Bold shapes, wide bridges, a coarse dust filter.",
+  "presetMetalHint": "Bold shapes, wide bridges, a fine-particle filter.",
   "presetRouter": "CNC router (V-Carve)",
   "presetRouterHint": "Outlines for V-carving, an outer profile for cutting.",
   "shapeNone": "None",
@@ -94,5 +94,9 @@
   "progressExport": "Writing DXF and SVG",
   "historyTitle": "Your files",
   "historyHint": "The last files made in this browser. They stay here even after your access ends.",
-  "historyClear": "Clear"
+  "historyClear": "Clear",
+  "errorTooLarge": "The photo is too large. Choose a smaller one (up to 15 MB).",
+  "errorNetwork": "No connection to the server. Check your internet and try again.",
+  "errorReason": "Could not finish: {{reason}}",
+  "preparingPhoto": "Preparing the photo…"
 }

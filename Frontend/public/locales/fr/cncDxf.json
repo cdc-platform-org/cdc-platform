@@ -2,7 +2,7 @@
   "title": "Photo en DXF pour CNC",
   "subtitle": "Fichiers de découpe et de gravure laser à partir d’un portrait.",
   "photoLabel": "Photo",
-  "photoHint": "JPG, PNG ou WebP, jusqu’à 8 Mo. Un portrait net et de face donne les meilleurs résultats.",
+  "photoHint": "JPG, PNG ou WebP. Les grandes photos sont réduites automatiquement à 2048 px, sans perte de détail des contours. Un portrait net et de face donne les meilleurs résultats.",
   "choosePhoto": "Choisir une photo",
   "changePhoto": "Changer de photo",
   "materialLabel": "Matière",
@@ -43,7 +43,7 @@
   "errorDemoUsed": "Votre aperçu gratuit est utilisé. Obtenez un accès pour continuer.",
   "errorNoDownload": "La démo gratuite n’a pas de téléchargement.",
   "presetMetal": "Métal / plasma",
-  "presetMetalHint": "Formes épaisses, ponts larges, filtre anti-poussière grossier.",
+  "presetMetalHint": "Formes épaisses, ponts larges, filtre à particules fines.",
   "presetRouter": "Fraiseuse CNC (V-Carve)",
   "presetRouterHint": "Contours pour le V-carving, profil extérieur pour la découpe.",
   "shapeNone": "Aucun",
@@ -94,5 +94,9 @@
   "progressExport": "Écriture des fichiers DXF et SVG",
   "historyTitle": "Vos fichiers",
   "historyHint": "Les derniers fichiers créés dans ce navigateur. Ils restent ici même après la fin de votre accès.",
-  "historyClear": "Effacer"
+  "historyClear": "Effacer",
+  "errorTooLarge": "La photo est trop volumineuse. Choisissez-en une plus petite (15 Mo max.).",
+  "errorNetwork": "Pas de connexion au serveur. Vérifiez votre connexion Internet et réessayez.",
+  "errorReason": "Impossible de terminer : {{reason}}",
+  "preparingPhoto": "Préparation de la photo…"
 }
