@@ -69,6 +69,8 @@ router.get('/:key/access', authenticate, requireNotBannedOrDeleted, async (req: 
     accessEndsAt: access.endsAt,
     lockedReason: access.allowed ? null : lockedCode(access),
     trial: access.trial,
+    // Universal ecosystem access row (tools in config/ecosystemTools.ts), null for other tools.
+    ecosystem: access.ecosystem ?? null,
     // Course-linked access (Course.aiToolKeys) for this specific tool.
     collegeAccess: access.source === 'COURSE',
     collegeAccessEndsAt: college.endsAt,

@@ -1,6 +1,7 @@
 /**
  * Abuse checks that run before any free trial starts (AI tool trials in
- * aiToolTrialService.ts, the learning trial in learning/learningTrialService.ts).
+ * aiToolTrialService.ts, the learning trial in learning/learningTrialService.ts,
+ * the universal ecosystem auto-trial in toolAccess/toolAccessService.ts).
  * Exports: TRIAL_NETWORK_LIMIT, TRIAL_NETWORK_WINDOW_DAYS, canonicalEmail,
  * checkTrialAbuse, TrialAbuseCode.
  *
@@ -36,7 +37,8 @@ export const TRIAL_NETWORK_WINDOW_DAYS = 30;
 
 export type TrialAbuseCode = 'TRIAL_EMAIL_UNVERIFIED' | 'TRIAL_ALREADY_USED' | 'TRIAL_NETWORK_LIMIT';
 
-export type TrialProduct = { kind: 'ai-tool'; toolKey: string } | { kind: 'learning' };
+// 'ecosystem' = the universal auto-trial of services/toolAccess/ (user_tool_access rows that used their trial).
+export type TrialProduct = { kind: 'ai-tool'; toolKey: string } | { kind: 'ecosystem'; toolKey: string } | { kind: 'learning' };
 
 // userAgent value of the login_events rows written by recordTrialNetwork.
 const TRIAL_START_MARK = 'trial-start';
@@ -67,9 +69,9 @@ const CANONICAL_EMAIL_SQL = Prisma.sql`
 // Rows of this product's trials, as (userId, startedAt). Fixed fragments
 // only: the product kind never reaches the SQL as text.
 function trialRows(product: TrialProduct): Prisma.Sql {
-  return product.kind === 'ai-tool'
-    ? Prisma.sql`SELECT t."userId" AS "userId", t."startedAt" AS "startedAt" FROM ai_tool_trials t WHERE t."toolKey" = ${product.toolKey}`
-    : Prisma.sql`SELECT t."userId" AS "userId", t."startedAt" AS "startedAt" FROM learning_trials t`;
+  if (product.kind === 'ai-tool') return Prisma.sql`SELECT t."userId" AS "userId", t."startedAt" AS "startedAt" FROM ai_tool_trials t WHERE t."toolKey" = ${product.toolKey}`;
+  if (product.kind === 'ecosystem') return Prisma.sql`SELECT t."userId" AS "userId", t."trialUsedAt" AS "startedAt" FROM user_tool_access t WHERE t."toolKey" = ${product.toolKey} AND t."trialUsedAt" IS NOT NULL`;
+  return Prisma.sql`SELECT t."userId" AS "userId", t."startedAt" AS "startedAt" FROM learning_trials t`;
 }
 
 function usableIp(ip: string | null | undefined): string | null {
