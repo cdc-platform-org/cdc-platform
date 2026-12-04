@@ -32,5 +32,17 @@
     "essayGrade": "Corrección de ensayo",
     "dxfGenerate": "Generación de DXF",
     "dxfGenerateAi": "Generación de DXF con IA"
+  },
+  "monthlyCredits": "Créditos mensuales",
+  "extraCredits": "Créditos adicionales",
+  "addCredits": "Añadir créditos",
+  "subscriptionTitle": "Suscripción mensual: 29 ₾ / 30 días",
+  "subscriptionBody": "Cada periodo pagado de 30 días incluye {{credits}} créditos mensuales. Los créditos mensuales no usados no se acumulan. Con la suscripción puedes comprar créditos adicionales que nunca caducan.",
+  "actionCost": "Esta acción cuesta {{count}} créditos: {{monthly}} de los mensuales, {{extra}} de los adicionales.",
+  "actionCostShort": "Esta acción cuesta {{count}} créditos y tu saldo no alcanza. Añade créditos.",
+  "packNames": {
+    "credits-5": "Starter",
+    "credits-10": "Pro",
+    "credits-15": "Studio"
   }
 }
