@@ -10,6 +10,7 @@ import 'express-async-errors';
 import express from 'express';
 import languageTeacherRoutes from './routes/languageTeacher'; // Add this import
 import cors from 'cors';
+import { buildAllowedOriginPatterns, originMatches } from './config/corsOrigins';
 import path from 'path';
 import swaggerUi from 'swagger-ui-express';
 import * as Sentry from '@sentry/node';
@@ -253,29 +254,9 @@ app.set('trust proxy', 1);
 // 'https://cdc.org.ge'), since it's also read elsewhere (auth.ts's email
 // links, payments.ts's redirect URLs) where only one canonical host makes
 // sense.
-const allowedOriginPatterns = [
-  process.env.FRONTEND_URL || 'https://cdc.org.ge',
-  'https://cdc.org.ge',
-  'https://www.cdc.org.ge',
-  ...(process.env.ADDITIONAL_CORS_ORIGINS?.split(',').map((o) => o.trim()).filter(Boolean) ?? []),
-  ...(process.env.NODE_ENV !== 'production' ? ['http://localhost:3000'] : []),
-];
-
-// A pattern is either an exact origin ("https://staging.cdc.org.ge") or a
-// `*.` wildcard ("*.vercel.app") matching any https subdomain of the rest —
-// deliberately https-only and requires at least one label before the
-// suffix, so `*.vercel.app` matches `https://cdc-platform-git-foo.vercel.app`
-// but not `http://vercel.app` or `https://vercel.app` itself.
-function originMatches(origin: string, pattern: string): boolean {
-  if (!pattern.startsWith('*.')) return origin === pattern;
-  const suffix = pattern.slice(1); // ".vercel.app"
-  try {
-    const { protocol, hostname } = new URL(origin);
-    return protocol === 'https:' && hostname.endsWith(suffix) && hostname.length > suffix.length;
-  } catch {
-    return false;
-  }
-}
+// The list itself (plus CNC_DXF_HOSTS for standalone app domains) and the
+// origin matcher live in config/corsOrigins.ts.
+const allowedOriginPatterns = buildAllowedOriginPatterns();
 
 app.use(
   cors({
