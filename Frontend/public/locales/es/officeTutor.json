@@ -1,0 +1,14 @@
+{
+  "connect": {
+    "title": "Conectar la extensión Office Tutor",
+    "intro": "Pulsa «Conectar» para que la extensión CDC Office Tutor de este navegador responda a tus preguntas sobre Excel, Word y PowerPoint con tu cuenta de CDC.",
+    "privacy": "La extensión recibe su propia clave, que solo sirve para el chat de ayuda de Office Tutor, no para el resto de tu cuenta. Puedes cerrar su sesión cuando quieras.",
+    "button": "Conectar",
+    "connecting": "Conectando…",
+    "connected": "Conectada. Puedes cerrar esta pestaña y volver a la extensión.",
+    "noExtension": "La extensión no respondió. Comprueba que CDC Office Tutor está instalada y activada en este navegador, recarga la página e inténtalo de nuevo.",
+    "error": "Algo salió mal. Inténtalo de nuevo.",
+    "signOutAll": "Cerrar la sesión de la extensión en todas partes",
+    "signedOut": "Listo: la extensión ha cerrado sesión en todos los dispositivos."
+  }
+}

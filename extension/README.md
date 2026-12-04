@@ -49,7 +49,7 @@ Adding a lesson: copy a JSON file in `src/lessons/data/`, list it in `src/lesson
 
 ### Checks
 
-- `pnpm typecheck`, `pnpm test` (vitest: resolver, schema, checker, mistakes, player, chat/search)
+- `pnpm typecheck`, `pnpm test` (vitest: resolver, schema, checker, mistakes, player, chat/search, CDC connect, catalog sync)
 - `pnpm build && PW_FROM=<folder with playwright> pnpm smoke` — loads `dist/` in real Chromium and plays the
   AutoSum lesson on an Excel test double, plus Lesson 0 on the live excel.cloud.microsoft page.
 
@@ -57,7 +57,19 @@ Adding a lesson: copy a JSON file in `src/lessons/data/`, list it in `src/lesson
 
 Content scripts run only on Office web hosts (no sign-in pages). The extension never reads passwords or
 file contents; for Excel help it reads the selected cell address, the formula-bar text and a visible error.
-Network access to a CDC API is requested for that one address only when it is saved in Settings.
+The extension may call the production CDC API host only (manifest `host_permissions`); a custom API address
+(Settings > Advanced) asks the browser for access to that one address.
+
+### CDC sign-in, knowledge and admin (phase 1b)
+
+- Settings > "Sign in with CDC" opens `www.cdc.org.ge/office-tutor/connect`; the learner presses Connect and the
+  page hands an extension-only token (`ot_…`) to `src/connect/index.ts` by same-origin `postMessage`. The token is
+  accepted only from that page's top frame and only together with the production API address (`src/shared/cdc.ts`);
+  on the server it works for `/api/office-tutor` chat + rating only. Without sign-in the chat stays on offline answers.
+- Server answers carry sources (Microsoft Learn links, CC BY 4.0), an optional lesson to open, and thumbs up/down.
+- The knowledge base, curated answers, limits and the on/off switch live on the admin page `/admin/office-tutor`
+  (Backend `routes/admin/adminOfficeTutor.ts`). After changing lessons run `pnpm sync-lessons` so the backend
+  catalog (`Backend/src/config/officeTutorLessons.json`) matches; a test fails when it does not.
 Voice plays pre-recorded audio files only (no browser speech synthesis); the button is hidden when a step has none.
 Google Docs is prepared behind `FLAGS.googleDocs` (off).
 

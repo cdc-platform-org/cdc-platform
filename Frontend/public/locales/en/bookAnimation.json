@@ -21,5 +21,6 @@
   "retry": "Try again",
   "error": "Something went wrong. Please try again.",
   "sharedTitle": "Watch the animated story",
-  "prepaidStarting": "The animation was paid together with the book and is starting automatically…"
+  "prepaidStarting": "The animation was paid together with the book and is starting automatically…",
+  "outdatedAfterEdit": "The book's text changed after this video was made, so the video still shows the old text."
 }

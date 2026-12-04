@@ -1,0 +1,14 @@
+{
+  "connect": {
+    "title": "Office Tutor uzantısını bağla",
+    "intro": "Bu tarayıcıdaki CDC Office Tutor uzantısının Excel, Word ve PowerPoint sorularını CDC hesabınla yanıtlayabilmesi için “Bağla”ya bas.",
+    "privacy": "Uzantı yalnızca Office Tutor yardım sohbetinde çalışan kendi anahtarını alır; hesabının geri kalanına erişemez. Oturumunu istediğin zaman kapatabilirsin.",
+    "button": "Bağla",
+    "connecting": "Bağlanıyor…",
+    "connected": "Bağlandı. Bu sekmeyi kapatıp uzantıya dönebilirsin.",
+    "noExtension": "Uzantı yanıt vermedi. CDC Office Tutor’ın bu tarayıcıda yüklü ve açık olduğundan emin ol, sayfayı yenile ve tekrar dene.",
+    "error": "Bir şeyler ters gitti. Lütfen tekrar dene.",
+    "signOutAll": "Uzantının oturumunu her yerde kapat",
+    "signedOut": "Tamam: uzantının oturumu tüm cihazlarda kapatıldı."
+  }
+}

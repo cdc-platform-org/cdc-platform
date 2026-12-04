@@ -3,12 +3,15 @@
  * - Remembers which frame of each tab hosts the Office editor (content 'frameHello') and routes
  *   side-panel requests (startLesson / playSteps / getContext) to that frame.
  * - Help chat transport: holds the API settings and calls the CDC backend or the mock (chat/client.ts).
+ * - CDC sign-in: stores the extension token handed over by the connect content script, but only
+ *   from the top frame of the CDC /office-tutor/connect page and only with an allowed API address.
  * - Opens the side panel; plays pre-generated lesson audio in an offscreen document.
  * - Google Docs support is behind FLAGS.googleDocs (off): only then a content script is registered there.
  */
-import { askTutor } from '../chat/client';
+import { askTutor, rateAnswer } from '../chat/client';
+import { allowedApiBase, isConnectPage, isDeviceToken } from '../shared/cdc';
 import type { Msg, PageContext, StartResult } from '../shared/messages';
-import { getSettings } from '../shared/storage';
+import { getSettings, saveSettings } from '../shared/storage';
 import { FLAGS } from '../shared/flags';
 
 // Frame map lives in storage.session: MV3 workers are stopped when idle and lose memory.
@@ -108,6 +111,28 @@ chrome.runtime.onMessage.addListener((msg: Msg, sender, reply) => {
       void getSettings()
         .then((s) => askTutor(msg.request, s))
         .then(reply, () => reply({ ok: false, error: 'network' }));
+      return true;
+    case 'rate':
+      if (msg.rating !== 1 && msg.rating !== -1) return false;
+      void getSettings()
+        .then((s) => rateAnswer(msg.logId, msg.rating, s))
+        .then(reply, () => reply(false));
+      return true;
+    case 'connectToken': {
+      // Re-checked here: the sender must be the connect page itself (top frame), not any page.
+      const pageUrl = sender.tab?.url ?? sender.url;
+      if (sender.id !== chrome.runtime.id || sender.frameId !== 0 || !isConnectPage(pageUrl)) return false;
+      const apiBaseUrl = allowedApiBase(msg.apiBaseUrl, new URL(pageUrl!).origin);
+      if (!apiBaseUrl || !isDeviceToken(msg.token)) return false;
+      void saveSettings({ apiBaseUrl, apiToken: msg.token }).then(
+        () => reply({ ok: true }),
+        () => reply({ ok: false }),
+      );
+      return true;
+    }
+    case 'signOut':
+      if (!fromExtensionPage(sender)) return false;
+      void saveSettings({ apiToken: '', apiBaseUrl: '' }).then(() => reply({ ok: true }));
       return true;
   }
   return false;

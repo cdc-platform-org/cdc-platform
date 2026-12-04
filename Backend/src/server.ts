@@ -107,6 +107,7 @@ import teamRoutes from './routes/team';
 import trainersRoutes from './routes/trainers';
 import adminTeamRoutes from './routes/admin/adminTeam';
 import adminNfcCardRoutes from './routes/admin/adminNfcCards';
+import adminOfficeTutorRoutes from './routes/admin/adminOfficeTutor';
 import publicNfcCardRoutes from './routes/publicNfcCards';
 import studioCasesRoutes from './routes/studioCases';
 import adminStudioCasesRoutes from './routes/admin/adminStudioCases';
@@ -155,6 +156,7 @@ import courseMentorRoutes from './routes/courseMentor';
 import courseMentorLearnRoutes from './routes/courseMentorLearn';
 import teacherQuizRoutes from './routes/teacherQuiz';
 import childrensBookRoutes from './routes/childrensBook';
+import childrensBookEditRoutes from './routes/childrensBookEdit';
 import coloringPageRoutes from './routes/coloringPages';
 import aiCreditsRoutes from './routes/aiCredits';
 import bookAnimationRoutes from './routes/bookAnimation';
@@ -400,7 +402,7 @@ app.use('/api/live-avatar', liveAvatarRoutes);
 app.use('/api/aia-teacher', aiaTeacherRoutes);
 // Aia "Lego architect" stage demo (voice orb + live course canvas; same gate, no Simli) — see routes/aiaDemo.ts.
 app.use('/api/aia-demo', aiaDemoRoutes);
-// CDC Office Tutor browser extension help chat — 503 unless OFFICE_TUTOR_CHAT_ENABLED=true; see routes/officeTutor.ts.
+// CDC Office Tutor browser extension help chat — 503 unless OFFICE_TUTOR_CHAT_ENABLED=true AND the admin switch is on; see routes/officeTutor.ts.
 app.use('/api/office-tutor', officeTutorRoutes);
 // Saved personal learning plans of that page (progress, pause/resume, conversation) - see routes/aiaPlans.ts.
 app.use('/api/aia-plan', aiaPlanRoutes);
@@ -425,6 +427,7 @@ app.use('/api/admin/team', adminTeamRoutes);
 // Digital NFC business cards: public + unlisted card data / vCard by secret token, and the admin manager - see routes/publicNfcCards.ts.
 app.use('/api/public/nfc-cards', publicNfcCardRoutes);
 app.use('/api/admin/nfc-cards', adminNfcCardRoutes);
+app.use('/api/admin/office-tutor', adminOfficeTutorRoutes);
 app.use('/api/studio/cases', studioCasesRoutes);
 app.use('/api/admin/studio/cases', adminStudioCasesRoutes);
 app.use('/api/admin/knowledge', adminKnowledgeRoutes);
@@ -485,6 +488,7 @@ app.use('/api/quiz', teacherQuizRoutes);
 // requireToolVisible: blocks writes when an admin set the tool to "Admin only" (middleware/toolVisibility.ts).
 app.use('/api/childrens-books', requireToolVisible('childrens-book'), bookAnimationRoutes);
 app.use('/api/childrens-books', childrensBookRoutes);
+app.use('/api/childrens-books', requireToolVisible('childrens-book'), childrensBookEditRoutes);
 app.use('/api/coloring-pages', coloringPageRoutes);
 app.use('/api/ai-credits', aiCreditsRoutes);
 app.use('/api/mentor-applications', mentorApplicationRoutes);

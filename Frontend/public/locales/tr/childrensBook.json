@@ -282,5 +282,42 @@
   "animationAddonHint": "Kitabınız seslendirme, müzik ve hareketli sahnelerle canlanır. Kitap bittikten hemen sonra hazırlanır.",
   "removeAnimation": "Animasyonu kaldır",
   "addAnimationFor": "Ekle +{{amount}} GEL",
-  "animationPriceLine": "Animasyon: {{amount}} GEL (toplama dahil)"
+  "animationPriceLine": "Animasyon: {{amount}} GEL (toplama dahil)",
+  "edit": {
+    "editButton": "Düzenle",
+    "backButton": "Geri dön",
+    "editorTitle": "Kitabı düzenle",
+    "editorHint": "Değişiklikler otomatik olarak kaydedilir. Başlığı, ithafı ve metni değiştirmek ücretsizdir; resimler aynı kalır.",
+    "bookTitleLabel": "Kitap başlığı",
+    "dedicationLabel": "İthaf",
+    "blurbLabel": "Kısa giriş",
+    "blurbHint": "Başlık sayfasında ve arka kapakta görünür.",
+    "saving": "Kaydediliyor…",
+    "saved": "Kaydedildi",
+    "saveRetrying": "Henüz kaydedilmedi, birazdan tekrar denenecek…",
+    "empty": "Bu alan boş olamaz.",
+    "tooLong": "Çok uzun (en fazla {{max}} karakter).",
+    "editPageAria": "Sayfa {{number}}: metni düzenle",
+    "pictureMayNotMatch": "Metin değişti, resim artık uymayabilir.",
+    "redrawFree": "Resmi yeniden çiz (ücretsiz)",
+    "redrawUsed": "Ücretsiz yeniden çizim zaten kullanıldı.",
+    "pdfOutdated": "PDF henüz son değişikliklerinizi içermiyor. “Güncelle ve indir”e basın.",
+    "updateAndDownload": "Güncelle ve indir",
+    "audioOutdated": "Bu sayfaların metni değişti, ses hâlâ eski metni okuyor: {{pages}}.",
+    "refreshAudio": "Değişen sayfaların sesini güncelle (ücretsiz)",
+    "audioLimit": "Bugünkü sınıra ulaşıldı. Lütfen yarın tekrar deneyin.",
+    "nav": {
+      "aria": "Kitap adımları",
+      "text": "Metin",
+      "hero": "Kahraman",
+      "payment": "Ödeme",
+      "drawing": "Çizim",
+      "done": "Bitmiş kitap",
+      "sectionText": "Metin ve başlık",
+      "sectionPages": "Sayfalar",
+      "sectionDownloads": "PDF ve ses",
+      "sectionVideo": "Video",
+      "sectionPrint": "Baskı"
+    }
+  }
 }

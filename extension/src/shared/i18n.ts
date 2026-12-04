@@ -35,6 +35,11 @@ const STRINGS = {
   limitReached: { ka: 'დღევანდელი უფასო კითხვები ამოიწურა.', en: "Today's free questions are used up." },
   thinking: { ka: 'ვფიქრობ…', en: 'Thinking…' },
   openLessons: { ka: 'გაკვეთილები', en: 'Lessons' },
+  sources: { ka: 'წყაროები', en: 'Sources' },
+  helpful: { ka: 'დამეხმარა', en: 'Helpful' },
+  notHelpful: { ka: 'არ დამეხმარა', en: 'Not helpful' },
+  thanks: { ka: 'მადლობა შეფასებისთვის!', en: 'Thanks for the feedback!' },
+  authError: { ka: 'CDC-ში შესვლა ამოიწურა. შედი თავიდან პარამეტრებში.', en: 'Your CDC sign-in expired. Sign in again in Settings.' },
 } as const;
 
 export type StringKey = keyof typeof STRINGS;
