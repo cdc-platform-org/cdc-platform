@@ -3,6 +3,17 @@
 import { z } from 'zod';
 import { TOOL_ACCESS_LIMITS } from '../config/ecosystemTools';
 
+const VIDEO_HOSTS = new Set(['youtube.com', 'm.youtube.com', 'youtu.be', 'youtube-nocookie.com', 'vimeo.com', 'player.vimeo.com', 'iframe.mediadelivery.net', 'player.mediadelivery.net']);
+
+/** https only; a host the site's player embeds (Frontend shared/VideoEmbed.tsx) or a direct .mp4 file. */
+export function isTutorialVideoUrl(value: string): boolean {
+  let url: URL;
+  try { url = new URL(value); } catch { return false; }
+  if (url.protocol !== 'https:' || url.username || url.password) return false;
+  const host = url.hostname.replace(/^www\./, '');
+  return VIDEO_HOSTS.has(host) || /\.mp4$/i.test(url.pathname);
+}
+
 // Exactly one of: +N days, an end date, or unlimited.
 export const extendToolAccessSchema = z.union([
   z.object({ days: z.number().int().min(TOOL_ACCESS_LIMITS.minDays).max(TOOL_ACCESS_LIMITS.maxDays) }).strict(),
@@ -14,6 +25,7 @@ export const toolAccessConfigSchema = z.object({
   autoTrialEnabled: z.boolean(),
   defaultTrialDays: z.number().int().min(TOOL_ACCESS_LIMITS.minDays).max(TOOL_ACCESS_LIMITS.maxTrialDays),
   trialCredits: z.number().int().min(0).max(TOOL_ACCESS_LIMITS.maxTrialCredits),
+  tutorialVideoUrl: z.union([z.literal(''), z.null(), z.string().trim().max(500).refine(isTutorialVideoUrl, 'Use an https YouTube, Vimeo, Bunny Stream or .mp4 link.')]).optional(),
 }).strict();
 
 export const testCreditsSchema = z.object({

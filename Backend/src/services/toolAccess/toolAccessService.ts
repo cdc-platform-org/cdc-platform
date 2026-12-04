@@ -35,6 +35,8 @@ export interface ToolAccessSettings {
   autoTrialEnabled: boolean;
   defaultTrialDays: number;
   trialCredits: number;
+  /** Admin-set tutorial video (validated https URL), null when none. */
+  tutorialVideoUrl: string | null;
   /** false = the registry default, no admin has saved settings yet. */
   saved: boolean;
 }
@@ -80,8 +82,8 @@ export async function getToolAccessConfig(toolKey: string): Promise<ToolAccessSe
   const tool = ecosystemTool(toolKey);
   if (!tool) throw new ToolAccessError('UNKNOWN_TOOL', 'Unknown ecosystem tool.', 404);
   const row = await prisma.toolAccessConfig.findUnique({ where: { toolKey } });
-  if (!row) return { toolKey, ...tool.defaults, saved: false };
-  return { toolKey, autoTrialEnabled: row.autoTrialEnabled, defaultTrialDays: row.defaultTrialDays, trialCredits: row.trialCredits, saved: true };
+  if (!row) return { toolKey, ...tool.defaults, tutorialVideoUrl: null, saved: false };
+  return { toolKey, autoTrialEnabled: row.autoTrialEnabled, defaultTrialDays: row.defaultTrialDays, trialCredits: row.trialCredits, tutorialVideoUrl: row.tutorialVideoUrl, saved: true };
 }
 
 const ABUSE_MESSAGES: Record<TrialAbuseCode, string> = {

@@ -3,7 +3,7 @@
  * tool access. SUPER_ADMIN and MANAGER only; every change is written to the audit log.
  * Endpoints:
  *   GET   /configs                          - trial settings of every ecosystem tool
- *   PUT   /configs/:toolKey                 - { autoTrialEnabled, defaultTrialDays, trialCredits }
+ *   PUT   /configs/:toolKey                 - { autoTrialEnabled, defaultTrialDays, trialCredits, tutorialVideoUrl? }
  *   GET   /users/:userId                    - the user's state for every ecosystem tool + wallet credits
  *   POST  /users/:userId/:toolKey/extend    - { days } | { until } | { unlimited: true }
  *   POST  /users/:userId/:toolKey/revoke    - stop the ecosystem access at once

@@ -117,5 +117,6 @@
   "downloadZip": "Descargar todo (.zip)",
   "zipContents": "Dentro: DXF R2000, DXF R12, SVG y un README breve. El archivo también se descarga solo tras cada generación.",
   "separateFiles": "O un archivo a la vez",
-  "zipReadme": "Photo to CNC DXF - CDC (dxf.cdc.org.ge)\n\nTamaño: {{w}} x {{h}} mm\n\nArchivos:\n- {{r2000}}  DXF R2000: AutoCAD, Fusion 360, LightBurn\n- {{r12}}  DXF R12: RDWorks, VCarve, Aspire, ArtCAM\n- {{svg}}  SVG: LightBurn, Inkscape, Glowforge\n\nCapas: CUT (rojo) se corta, ENGRAVE (azul) se graba.\nImporta a escala 1:1 en milímetros. Haz primero un pequeño corte de prueba y ajusta velocidad y potencia a tu material."
+  "zipReadme": "Photo to CNC DXF - CDC (dxf.cdc.org.ge)\n\nTamaño: {{w}} x {{h}} mm\n\nArchivos:\n- {{r2000}}  DXF R2000: AutoCAD, Fusion 360, LightBurn\n- {{r12}}  DXF R12: RDWorks, VCarve, Aspire, ArtCAM\n- {{svg}}  SVG: LightBurn, Inkscape, Glowforge\n\nCapas: CUT (rojo) se corta, ENGRAVE (azul) se graba.\nImporta a escala 1:1 en milímetros. Haz primero un pequeño corte de prueba y ajusta velocidad y potencia a tu material.",
+  "videoTitle": "Cómo usarlo bien (1 minuto)"
 }

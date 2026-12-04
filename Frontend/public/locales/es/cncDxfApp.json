@@ -43,5 +43,16 @@
   "trialPoint2": "Archivos DXF R2000, DXF R12 y SVG para tu máquina",
   "trialPoint3": "Créditos de prueba incluidos para archivos y retratos con IA",
   "trialPoint4": "Sin tarjeta y nada que cancelar: la prueba simplemente termina",
-  "trialCta": "Empezar mi prueba gratis"
+  "trialCta": "Empezar mi prueba gratis",
+  "videoButton": "Videotutorial",
+  "videoButtonShort": "Vídeo",
+  "tutorialTitle": "Cómo usarlo bien (1 minuto)",
+  "tutorialClose": "Cerrar",
+  "tutorialStep1": "Sube un retrato claro y de frente (JPG, PNG o WebP).",
+  "tutorialStep2": "Recorta a la cara y los hombros y deja activado \"Fondo blanco automático\".",
+  "tutorialStep3": "Elige el material y el tamaño en mm, y ajusta el detalle y los puentes en la vista previa.",
+  "tutorialStep4": "Pulsa \"Generar DXF\": se descarga un .zip con DXF R2000, R12 y SVG. Ábrelo en LightBurn, RDWorks o VCarve a escala 1:1.",
+  "videoKicker": "¿Primera vez?",
+  "videoTitle": "Cómo usarlo bien (1 minuto)",
+  "videoLandingBody": "Un recorrido de un minuto: de una foto del móvil a un DXF que tu láser o CNC abre sin arreglos."
 }

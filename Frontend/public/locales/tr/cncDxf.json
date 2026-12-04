@@ -117,5 +117,6 @@
   "downloadZip": "Tümünü indir (.zip)",
   "zipContents": "İçinde: DXF R2000, DXF R12, SVG ve kısa bir README. Arşiv her oluşturmadan sonra kendiliğinden de iner.",
   "separateFiles": "Ya da tek tek",
-  "zipReadme": "Photo to CNC DXF - CDC (dxf.cdc.org.ge)\n\nBoyut: {{w}} x {{h}} mm\n\nDosyalar:\n- {{r2000}}  DXF R2000: AutoCAD, Fusion 360, LightBurn\n- {{r12}}  DXF R12: RDWorks, VCarve, Aspire, ArtCAM\n- {{svg}}  SVG: LightBurn, Inkscape, Glowforge\n\nKatmanlar: CUT (kırmızı) kesilir, ENGRAVE (mavi) kazınır.\n1:1 ölçekte, milimetre olarak içe aktarın. Önce küçük bir deneme kesimi yapın, hız ve gücü malzemenize göre ayarlayın."
+  "zipReadme": "Photo to CNC DXF - CDC (dxf.cdc.org.ge)\n\nBoyut: {{w}} x {{h}} mm\n\nDosyalar:\n- {{r2000}}  DXF R2000: AutoCAD, Fusion 360, LightBurn\n- {{r12}}  DXF R12: RDWorks, VCarve, Aspire, ArtCAM\n- {{svg}}  SVG: LightBurn, Inkscape, Glowforge\n\nKatmanlar: CUT (kırmızı) kesilir, ENGRAVE (mavi) kazınır.\n1:1 ölçekte, milimetre olarak içe aktarın. Önce küçük bir deneme kesimi yapın, hız ve gücü malzemenize göre ayarlayın.",
+  "videoTitle": "Doğru kullanım (1 dakika)"
 }

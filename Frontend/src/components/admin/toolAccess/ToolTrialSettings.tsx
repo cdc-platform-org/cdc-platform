@@ -1,9 +1,10 @@
 // Admin "Tool trial settings" (pages/admin/ecosystem-tools.tsx): per ecosystem tool, switch the automatic trial
-// on/off and set its days and the credits it puts in the wallet once.
+// on/off, set its days and the credits it puts in the wallet once, and the tool's tutorial video link.
 // API: src/services/toolAccessService.ts -> Backend PUT /api/admin/tool-access/configs/:toolKey (audited).
 import { useCallback, useEffect, useState } from 'react';
 import { Loader2, Save, SlidersHorizontal } from 'lucide-react';
 import { getToolAccessConfigs, saveToolAccessConfig, type ToolAccessSettings } from '../../../services/toolAccessService';
+import { playableInstructionVideo } from '../../tools/ToolUsageRules';
 import { TOOL_ACCESS_DICT } from './toolAccessDict';
 
 const input = 'w-24 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-sm text-slate-800 dark:text-slate-100';
@@ -24,7 +25,10 @@ export default function ToolTrialSettings({ lang }: { lang: 'ka' | 'en' }) {
   const save = async (row: ToolAccessSettings) => {
     setBusy(row.toolKey); setMessage(null);
     try {
-      await saveToolAccessConfig(row.toolKey, { autoTrialEnabled: row.autoTrialEnabled, defaultTrialDays: row.defaultTrialDays, trialCredits: row.trialCredits });
+      const video = row.tutorialVideoUrl?.trim() || null;
+      // Same rule as the Backend (https + a host the player embeds or .mp4): say it here instead of a bare error.
+      if (video && !playableInstructionVideo(video)) { setMessage({ ok: false, text: d.videoInvalid }); return; }
+      await saveToolAccessConfig(row.toolKey, { autoTrialEnabled: row.autoTrialEnabled, defaultTrialDays: row.defaultTrialDays, trialCredits: row.trialCredits, tutorialVideoUrl: video });
       await load();
       setMessage({ ok: true, text: d.saved });
     } catch { setMessage({ ok: false, text: d.error }); } finally { setBusy(null); }
@@ -50,6 +54,10 @@ export default function ToolTrialSettings({ lang }: { lang: 'ka' | 'en' }) {
           </label>
           <label className="flex flex-col gap-1 text-xs text-slate-500">{d.trialCredits}
             <input type="number" min={0} max={500} className={input} value={row.trialCredits} onChange={(e) => patch(row.toolKey, { trialCredits: Number.parseInt(e.target.value, 10) || 0 })} />
+          </label>
+          <label className="flex w-full flex-col gap-1 text-xs text-slate-500">{d.videoUrl}
+            <input type="url" inputMode="url" placeholder="https://www.youtube.com/watch?v=..." className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm text-slate-800 dark:text-slate-100" value={row.tutorialVideoUrl ?? ''} onChange={(e) => patch(row.toolKey, { tutorialVideoUrl: e.target.value })} data-testid={`tool-video-${row.toolKey}`} />
+            <span>{d.videoHint}</span>
           </label>
           <button type="button" disabled={busy !== null} onClick={() => save(row)} className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-50">
             {busy === row.toolKey ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Save className="h-4 w-4" aria-hidden />}{d.save}

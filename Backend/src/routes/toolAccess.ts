@@ -19,7 +19,7 @@ const router = Router();
 router.get('/tools', async (_req: Request, res: Response) => {
   const tools = await Promise.all(ECOSYSTEM_TOOLS.map(async (tool) => {
     const config = await getToolAccessConfig(tool.key);
-    return { key: tool.key, name: tool.name, path: tool.path, standaloneHost: tool.standaloneHost, autoTrialEnabled: config.autoTrialEnabled, trialDays: config.defaultTrialDays, trialCredits: config.trialCredits };
+    return { key: tool.key, name: tool.name, path: tool.path, standaloneHost: tool.standaloneHost, autoTrialEnabled: config.autoTrialEnabled, trialDays: config.defaultTrialDays, trialCredits: config.trialCredits, tutorialVideoUrl: config.tutorialVideoUrl };
   }));
   res.json({ data: tools });
 });

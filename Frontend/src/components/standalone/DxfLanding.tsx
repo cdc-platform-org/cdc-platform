@@ -4,9 +4,11 @@
 // Every "start" button calls `onStart` (sign-in / Google modal; the gate then starts the free trial).
 // Copy: public/locales/<lang>/cncDxfApp.json (+ preset names from cncDxf.json).
 import { useTranslation } from 'next-i18next';
-import { Anvil, ArrowRight, Check, Drill, FileCheck2, Gift, Layers, Ruler, ScanFace, SlidersHorizontal, TreePine, Upload } from 'lucide-react';
+import { Anvil, ArrowRight, Check, Drill, FileCheck2, Gift, Layers, PlayCircle, Ruler, ScanFace, SlidersHorizontal, TreePine, Upload } from 'lucide-react';
 import DxfBeforeAfter from './DxfBeforeAfter';
 import ToolUsageRules from '../tools/ToolUsageRules';
+import VideoEmbed from '../shared/VideoEmbed';
+import { useToolTutorialVideo } from '../tools/useToolTutorialVideo';
 
 const FEATURES = [
   { key: 'Layers', icon: Layers },
@@ -33,6 +35,7 @@ const TRIAL_POINTS = ['trialPoint1', 'trialPoint2', 'trialPoint3', 'trialPoint4'
 export default function DxfLanding({ onStart, trialDays = 7 }: { onStart: () => void; trialDays?: number }) {
   const { t } = useTranslation('cncDxfApp');
   const { t: tc } = useTranslation('cncDxf');
+  const video = useToolTutorialVideo('cnc-dxf');
   const primary = 'inline-flex items-center justify-center gap-2 rounded-full bg-cyan-400 px-7 py-3.5 text-sm font-black text-slate-950 shadow-lg shadow-cyan-500/30 transition hover:bg-cyan-300 focus:outline-none focus-visible:ring-4 focus-visible:ring-cyan-200';
 
   return (
@@ -74,6 +77,16 @@ export default function DxfLanding({ onStart, trialDays = 7 }: { onStart: () => 
               </li>
             ))}
           </ol>
+          {video && (
+            <div className="mt-6 grid items-center gap-6 rounded-3xl border border-cdc-border bg-cdc-surface p-5 md:grid-cols-[1fr_1.4fr] md:p-6" data-testid="dxf-landing-video">
+              <div>
+                <p className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-cyan-700 dark:text-cyan-300"><PlayCircle className="h-4 w-4" aria-hidden />{t('videoKicker')}</p>
+                <h3 className="dxf-heading mt-2 text-lg font-black">{t('videoTitle')}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-cdc-muted">{t('videoLandingBody')}</p>
+              </div>
+              <VideoEmbed url={video} title={t('videoTitle')} />
+            </div>
+          )}
         </section>
 
         <section className="pb-14">

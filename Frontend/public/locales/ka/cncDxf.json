@@ -117,5 +117,6 @@
   "downloadZip": "ყველაფრის ჩამოტვირთვა (.zip)",
   "zipContents": "შიგნით: DXF R2000, DXF R12, SVG და მოკლე README. არქივი ყოველი გენერაციის შემდეგ თავისით იწერება.",
   "separateFiles": "ან თითო ფაილი ცალკე",
-  "zipReadme": "Photo to CNC DXF - CDC (dxf.cdc.org.ge)\n\nზომა: {{w}} x {{h}} მმ\n\nფაილები:\n- {{r2000}}  DXF R2000: AutoCAD, Fusion 360, LightBurn\n- {{r12}}  DXF R12: RDWorks, VCarve, Aspire, ArtCAM\n- {{svg}}  SVG: LightBurn, Inkscape, Glowforge\n\nშრეები: CUT (წითელი) იჭრება ბოლომდე, ENGRAVE (ლურჯი) გრავირდება.\nშემოიტანე 1:1 მასშტაბით, მილიმეტრებში. ჯერ პატარა სატესტო ჭრა გააკეთე და სიჩქარე და სიმძლავრე შენს მასალაზე მოარგე."
+  "zipReadme": "Photo to CNC DXF - CDC (dxf.cdc.org.ge)\n\nზომა: {{w}} x {{h}} მმ\n\nფაილები:\n- {{r2000}}  DXF R2000: AutoCAD, Fusion 360, LightBurn\n- {{r12}}  DXF R12: RDWorks, VCarve, Aspire, ArtCAM\n- {{svg}}  SVG: LightBurn, Inkscape, Glowforge\n\nშრეები: CUT (წითელი) იჭრება ბოლომდე, ENGRAVE (ლურჯი) გრავირდება.\nშემოიტანე 1:1 მასშტაბით, მილიმეტრებში. ჯერ პატარა სატესტო ჭრა გააკეთე და სიჩქარე და სიმძლავრე შენს მასალაზე მოარგე.",
+  "videoTitle": "როგორ გამოვიყენოთ სწორად (1 წუთი)"
 }

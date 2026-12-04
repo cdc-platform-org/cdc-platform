@@ -117,5 +117,6 @@
   "downloadZip": "Ներբեռնել բոլորը (.zip)",
   "zipContents": "Ներսում՝ DXF R2000, DXF R12, SVG և կարճ README։ Արխիվն ինքնաբերաբար ներբեռնվում է յուրաքանչյուր ստեղծումից հետո։",
   "separateFiles": "Կամ մեկ առ մեկ",
-  "zipReadme": "Photo to CNC DXF - CDC (dxf.cdc.org.ge)\n\nՉափ՝ {{w}} x {{h}} մմ\n\nՖայլեր՝\n- {{r2000}}  DXF R2000: AutoCAD, Fusion 360, LightBurn\n- {{r12}}  DXF R12: RDWorks, VCarve, Aspire, ArtCAM\n- {{svg}}  SVG: LightBurn, Inkscape, Glowforge\n\nՇերտեր՝ CUT (կարմիր) կտրվում է, ENGRAVE (կապույտ) փորագրվում է։\nՆերմուծեք 1:1 մասշտաբով՝ միլիմետրերով։ Նախ արեք փոքր փորձնական կտրում և հարմարեցրեք արագությունն ու հզորությունը ձեր նյութին։"
+  "zipReadme": "Photo to CNC DXF - CDC (dxf.cdc.org.ge)\n\nՉափ՝ {{w}} x {{h}} մմ\n\nՖայլեր՝\n- {{r2000}}  DXF R2000: AutoCAD, Fusion 360, LightBurn\n- {{r12}}  DXF R12: RDWorks, VCarve, Aspire, ArtCAM\n- {{svg}}  SVG: LightBurn, Inkscape, Glowforge\n\nՇերտեր՝ CUT (կարմիր) կտրվում է, ENGRAVE (կապույտ) փորագրվում է։\nՆերմուծեք 1:1 մասշտաբով՝ միլիմետրերով։ Նախ արեք փոքր փորձնական կտրում և հարմարեցրեք արագությունն ու հզորությունը ձեր նյութին։",
+  "videoTitle": "Ինչպես ճիշտ օգտագործել (1 րոպե)"
 }

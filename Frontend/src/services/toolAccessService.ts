@@ -29,10 +29,19 @@ export interface MyToolAccess {
 export interface EcosystemToolInfo {
   key: string; name: string; path: string; standaloneHost: string | null;
   autoTrialEnabled: boolean; trialDays: number; trialCredits: number;
+  /** Admin-set "how to use" video (https YouTube / Vimeo / Bunny / .mp4), null when none. */
+  tutorialVideoUrl: string | null;
 }
 
 export async function getEcosystemTools(): Promise<EcosystemToolInfo[]> {
   return (await apiClient.get<{ data: EcosystemToolInfo[] }>('/tool-access/tools')).data.data;
+}
+
+// One public fetch per page load, shared by every place that shows the tool's video.
+let toolsPromise: Promise<EcosystemToolInfo[]> | null = null;
+export function getEcosystemToolsCached(): Promise<EcosystemToolInfo[]> {
+  if (!toolsPromise) toolsPromise = getEcosystemTools().catch((err) => { toolsPromise = null; throw err; });
+  return toolsPromise;
 }
 
 export async function getMyToolAccess(toolKey: string): Promise<MyToolAccess> {
@@ -48,6 +57,7 @@ export async function startToolTrial(toolKey: string): Promise<ToolAccessCheck> 
 export interface ToolAccessSettings {
   toolKey: string; name?: string; path?: string; standaloneHost?: string | null;
   autoTrialEnabled: boolean; defaultTrialDays: number; trialCredits: number; saved: boolean;
+  tutorialVideoUrl: string | null;
 }
 
 export interface AdminToolAccessRow extends ToolAccessCheck {
@@ -89,6 +99,6 @@ export async function getToolAccessConfigs(): Promise<ToolAccessSettings[]> {
   return (await apiClient.get<{ data: ToolAccessSettings[] }>(`${adminBase}/configs`)).data.data;
 }
 
-export async function saveToolAccessConfig(toolKey: string, input: { autoTrialEnabled: boolean; defaultTrialDays: number; trialCredits: number }): Promise<ToolAccessSettings> {
+export async function saveToolAccessConfig(toolKey: string, input: { autoTrialEnabled: boolean; defaultTrialDays: number; trialCredits: number; tutorialVideoUrl: string | null }): Promise<ToolAccessSettings> {
   return (await apiClient.put<{ data: ToolAccessSettings }>(`${adminBase}/configs/${encodeURIComponent(toolKey)}`, input)).data.data;
 }
