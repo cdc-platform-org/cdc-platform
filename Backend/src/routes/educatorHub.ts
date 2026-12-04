@@ -43,7 +43,7 @@ const router = Router();
 router.use(authenticate, requireApproved);
 
 // ---- Access gate — one decision for the whole tool (VIP, 30-day purchase,
-// course, admin grant, legacy or unified 3-day trial; see
+// course, admin grant, legacy or unified 7-day trial; see
 // digitalToolAccessService.ts). Generation/grading routes spend one trial
 // generation; reads don't. /state and /trial/start stay open so a visitor
 // without access can still see the paywall and start the trial. ----
@@ -87,11 +87,11 @@ router.get('/state', async (req: Request, res: Response) => {
   });
 });
 
-// Cardless 3-day trial — POST-only, one-time, capped in generations
+// Cardless 7-day trial — POST-only, one-time, capped in generations
 // (config/aiToolTrials.ts). Same as POST /digital-tools/educator-hub/trial.
 router.post('/trial/start', async (req: Request, res: Response) => {
   try {
-    const trial = await startAiToolTrial(req.user!.id, 'educator-hub');
+    const trial = await startAiToolTrial(req.user!.id, 'educator-hub', { ip: req.ip });
     res.status(201).json({ data: { educatorVipTrialEndDate: trial.endsAt, trialDays: trial.days, trial } });
   } catch (err) {
     if (err instanceof AiToolTrialError) return res.status(400).json({ code: err.code, message: err.message });

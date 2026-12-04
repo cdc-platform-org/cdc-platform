@@ -12,7 +12,7 @@ import type { LucideIcon } from 'lucide-react';
 import ToolShell, { ToolPageHeader, ToolAccent, toolPrimaryButton } from './ToolShell';
 import AiToolPaywall from './paywall/AiToolPaywall';
 import { isAiToolKey } from './paywall/toolMeta';
-import { useAiToolsCopy, formatDate } from '../../content/aiTools';
+import { useAiToolsCopy, formatDate, formatTimeLeft } from '../../content/aiTools';
 import {
   getAiToolSubscriptionState, TOOL_PAYWALL_EVENT,
   type AiToolSubscriptionState, type ToolPaywallEventDetail,
@@ -45,6 +45,9 @@ export default function DigitalToolAccessGate({ toolKey, children, toolTitle, to
   const [failed, setFailed] = useState(false);
   const [showPaywall, setShowPaywall] = useState(false);
   const [continued, setContinued] = useState(false);
+  // Re-render once a minute so the trial countdown in the banner stays true.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const id = window.setInterval(() => setNow(Date.now()), 60_000); return () => window.clearInterval(id); }, []);
 
   const load = useCallback(() => {
     let cancelled = false;
@@ -101,6 +104,9 @@ export default function DigitalToolAccessGate({ toolKey, children, toolTitle, to
               <p className="flex items-center gap-2 text-sm font-semibold text-cdc-ink">
                 <Gift className="w-4 h-4 text-cdc-primary-ink" aria-hidden />
                 {remaining ? t.trialActive(remaining, formatDate(copy, access.accessEndsAt)) : `${t.trialActiveShort} · ${formatDate(copy, access.accessEndsAt)}`}
+                {formatTimeLeft(copy, access.accessEndsAt, now) && (
+                  <span className="rounded-full bg-white/70 px-2 py-0.5 text-xs font-bold text-cdc-primary-ink" data-testid="trial-countdown">{formatTimeLeft(copy, access.accessEndsAt, now)}</span>
+                )}
               </p>
               <button type="button" onClick={() => setShowPaywall(true)} className="rounded-lg bg-cdc-primary px-3 py-1.5 text-xs font-bold text-white hover:bg-cdc-primary-hover">{t.buyNow}</button>
             </div>

@@ -29,7 +29,7 @@ export interface ToolRulesUi {
   hideRules: string;
   watchVideo: string;
   closeVideo: string;
-  /** e.g. "Free trial: 3 days, up to 3 books" — amount is already formatted. */
+  /** e.g. "Free trial: 7 days, up to 3 books" — amount is already formatted. */
   trialLine: (days: number, amount: string) => string;
 }
 

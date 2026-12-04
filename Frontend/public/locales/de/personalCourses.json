@@ -155,7 +155,10 @@
     "LOCKED": "Dieser Kurs ist derzeit nicht zum Lernen geöffnet.",
     "COURSE_CLOSED": "Dieser Kurs kann nicht mehr geändert werden.",
     "AI_UNAVAILABLE": "Der KI-Dienst konnte gerade nicht antworten. Bitte versuche es erneut.",
-    "generic": "Etwas ist schiefgelaufen. Bitte versuche es erneut."
+    "generic": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
+    "TRIAL_EMAIL_UNVERIFIED": "Bitte bestätige zuerst deine E-Mail-Adresse: Der Link ist in deinem Postfach. Dann startet die Testphase mit einem Klick.",
+    "TRIAL_ALREADY_USED": "Die kostenlose Testphase wurde mit dieser E-Mail-Adresse bereits genutzt.",
+    "TRIAL_NETWORK_LIMIT": "Aus deinem Netzwerk wurden zu viele Testphasen gestartet. Du kannst sofort einen Pass kaufen."
   },
   "overview": {
     "modules": "Module und Lektionen",

@@ -12,7 +12,7 @@
  *   GRANT        — any other admin AccessGrant.
  *   LEGACY_TRIAL — a 5-day trial started before trials were unified (uncapped,
  *                  expires on its own).
- *   TRIAL        — the unified 3-day trial with a usage cap (aiToolTrialService).
+ *   TRIAL        — the unified 7-day trial with a usage cap (aiToolTrialService).
  * Trial start / checkout routes: routes/digitalTools.ts, routes/payments/aiToolCheckout.ts.
  */
 import { Request, Response, NextFunction } from 'express';
@@ -151,7 +151,7 @@ declare global {
 
 /**
  * Express middleware for a Digital Tool's own backend routes. `meter` spends
- * that many trial units when the caller's ONLY access is the 3-day trial —
+ * that many trial units when the caller's ONLY access is the 7-day trial —
  * put it on the endpoints that call a paid AI provider, never on reads.
  * `credits` names the action (services/aiCredits/creditCosts.ts) whose credits a holder of the PAID
  * 29 GEL pass spends per request; trials, admins, course-included access and admin grants are not metered.

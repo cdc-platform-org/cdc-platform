@@ -87,7 +87,10 @@ export default function SkillTestFlow() {
       } catch (err) {
         const code = (err as ApiFailure).response?.data?.code;
         if (code === 'ALREADY_ENROLLED' && courseId) await router.push(`/courses/${courseId}/learn`);
-        else setTrialMessage(code === 'TRIAL_ALREADY_USED' ? t('trialUsed') : t('errorSubmit'));
+        else if (code === 'TRIAL_ALREADY_USED') setTrialMessage(t('trialUsed'));
+        else if (code === 'TRIAL_EMAIL_UNVERIFIED') setTrialMessage(t('trialEmailUnverified'));
+        else if (code === 'TRIAL_NETWORK_LIMIT') setTrialMessage(t('trialNetworkLimit'));
+        else setTrialMessage(t('errorSubmit'));
       } finally {
         setBusy(false);
       }

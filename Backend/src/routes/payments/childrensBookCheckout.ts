@@ -1,6 +1,6 @@
 /**
  * BOG checkout for a personalised children's book (plus optional audio /
- * animation add-ons). An active 3-day trial (aiToolTrialService, max 3
+ * animation add-ons). An active 7-day trial (aiToolTrialService, max 3
  * books) makes a book without the animation add-on free.
  */
 import { hasIncludedAiToolAccess } from '../../services/payments/aiToolSubscriptionService';

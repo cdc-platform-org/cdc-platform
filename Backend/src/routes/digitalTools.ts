@@ -3,7 +3,7 @@
  * Endpoints:
  *   GET  /catalog          — price + trial rules for every AI tool (public)
  *   GET  /:key/access      — the caller's access source, trial state, price
- *   POST /:key/trial       — start the one free 3-day trial for this tool
+ *   POST /:key/trial       — start the one free 7-day trial for this tool
  * The real enforcement is each tool's own backend routes
  * (requireDigitalToolAccess in services/marketplace/digitalToolAccessService.ts);
  * these endpoints only drive the Frontend paywall (DigitalToolAccessGate).
@@ -94,11 +94,11 @@ router.post('/:key/trial', trialRateLimit, authenticate, requireApproved, async 
     return res.status(409).json({ code: 'ALREADY_HAS_ACCESS', message: 'You already have access to this tool.' });
   }
   try {
-    const trial = await startAiToolTrial(req.user!.id, key);
+    const trial = await startAiToolTrial(req.user!.id, key, { ip: req.ip });
     res.status(201).json({ data: { trial } });
   } catch (err) {
     if (err instanceof AiToolTrialError) {
-      return res.status(err.code === 'TRIAL_NOT_OFFERED' ? 404 : 409).json({ code: err.code, message: err.message });
+      return res.status(err.code === 'TRIAL_NOT_OFFERED' ? 404 : err.code === 'TRIAL_EMAIL_UNVERIFIED' ? 403 : 409).json({ code: err.code, message: err.message });
     }
     throw err;
   }

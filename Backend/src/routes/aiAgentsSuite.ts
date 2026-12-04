@@ -17,7 +17,7 @@ const router = Router();
 router.use(authenticate, requireApproved);
 
 // Same response shape as before (hasAccess/source/trialEndsAt), but the
-// decision is the shared one (paid, course, admin grant, 3-day trial).
+// decision is the shared one (paid, course, admin grant, 7-day trial).
 router.get('/state', async (req: Request, res: Response) => {
   const [state, access] = await Promise.all([getSubscriptionState(req.user!.id), resolveDigitalToolAccess(req.user!.id, req.user!.email, 'ai-agents')]);
   const trial = access.source === 'TRIAL' || access.source === 'LEGACY_TRIAL';

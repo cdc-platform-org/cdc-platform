@@ -42,14 +42,14 @@ afterAll(async () => {
  await prisma.$disconnect();
 });
 
-test('monthly AI tools share the 29 GEL price; pay-per-use tools keep their own pricing; all offer a 3-day trial', async () => {
+test('monthly AI tools share the 29 GEL price; pay-per-use tools keep their own pricing; all offer a 7-day trial', async () => {
  const response = await api(null, '/api/digital-tools/catalog'); expect(response.status).toBe(200);
  const { data } = await response.json() as { data: { key: string; model: string; priceMinor: number; periodDays: number | null; trial: { days: number; cap: number } | null }[] };
  const monthly = data.filter(tool => tool.model === 'MONTHLY');
  expect(monthly.length).toBeGreaterThanOrEqual(8); expect(monthly.every(tool => tool.priceMinor === 2900 && tool.periodDays === 30)).toBe(true);
- expect(data.find(tool => tool.key === 'childrens-book')).toMatchObject({ model: 'PER_BOOK', trial: { days: 3, cap: 3 } });
- // Every sold tool offers the 3-day trial (tools with their own model, e.g. course-mentor, are excluded).
- expect(data.filter(tool => tool.model).every(tool => tool.trial?.days === 3)).toBe(true);
+ expect(data.find(tool => tool.key === 'childrens-book')).toMatchObject({ model: 'PER_BOOK', trial: { days: 7, cap: 3 } });
+ // Every sold tool offers the 7-day trial (tools with their own model, e.g. course-mentor, are excluded).
+ expect(data.filter(tool => tool.model).every(tool => tool.trial?.days === 7)).toBe(true);
 });
 test('checkout ignores a forged price and does not grant access before payment', async () => {
  const user = await buyer(); const response = await api(user, '/api/payments/checkout/ai-tool/media-studio', { price: 1, periodDays: 99999 }); expect(response.status).toBe(201);

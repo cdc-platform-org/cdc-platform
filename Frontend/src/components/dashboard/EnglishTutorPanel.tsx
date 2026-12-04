@@ -176,7 +176,7 @@ const dict = {
     audioLockedReason: 'Upgrade to Premium to unlock AI Voice Pronunciation & Audio Tools.',
     imiakoGreeting: 'Learn English with IMIAKO, at your own pace.',
     trialActive: (days: number) => `PRO trial active — ${days} day${days === 1 ? '' : 's'} left`,
-    trialCta: 'Start 3-day free trial',
+    trialCta: 'Start 7-day free trial',
     upgradeCta: 'Upgrade to PRO',
     proActive: 'PRO active',
     proUntil: (date: string) => `until ${date}`,
@@ -441,7 +441,7 @@ export default function EnglishTutorPanel({ lang }: EnglishTutorPanelProps) {
           </h2>
           {tutorState && (
             <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              {/* On the 3-day trial the real limit is the trial cap, not "unlimited". */}
+              {/* On the 7-day trial the real limit is the trial cap, not "unlimited". */}
               {tutorState.trial?.state === 'ACTIVE' && tutorState.trial.cap ? t.trialRemaining(tutorState.trial.remaining, tutorState.trial.cap) : isPro || tutorState.dailyGenerationLimit === null ? t.unlimited : t.dailyLimit(tutorState.dailyGenerationUsed, tutorState.dailyGenerationLimit as number)}
             </div>
           )}
@@ -640,7 +640,7 @@ interface LessonViewProps {
   grading: TutorGradingResult | null;
   onGraded: (g: TutorGradingResult) => void;
   // Gates the audio narration controls (VIPAudioNarrator) below — active
-  // 3-day trial OR paid subscription, per EnglishTutorPanel's own `isPro`
+  // 7-day trial OR paid subscription, per EnglishTutorPanel's own `isPro`
   // (already SuperAdmin/PRO-tier/trial-active combined server-side, see
   // Backend's hasEnglishTutorProAccess). Text-to-speech synthesis is a
   // real per-call cost (native browser TTS is free, but the Georgian

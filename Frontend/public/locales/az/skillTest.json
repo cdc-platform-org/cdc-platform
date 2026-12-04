@@ -33,5 +33,7 @@
   "ctaTrial": "7 günlük pulsuz öyrənmə sınağını aktivləşdir (kart tələb olunmur)",
   "ctaNote": "Hər hesaba bir pulsuz sınaq. Tövsiyə olunan kurs dərhal açılır.",
   "trialUsed": "Bu hesabın pulsuz sınağı artıq istifadə olunub. Kurs seç və davam et.",
-  "retake": "Testi yenidən keç"
+  "retake": "Testi yenidən keç",
+  "trialEmailUnverified": "Əvvəlcə e-poçt ünvanını təsdiqlə: keçid poçt qutundadır. Sonra sınaq bir kliklə başlayır.",
+  "trialNetworkLimit": "Şəbəkəndən çox sayda pulsuz sınaq başladılıb. Keçidi dərhal ala bilərsən."
 }

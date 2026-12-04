@@ -1,5 +1,5 @@
 // Paywall shown when a logged-in user opens an AI tool without access:
-// tool name + rich description, the free 3-day trial (if unused) and a
+// tool name + rich description, the free 7-day trial (if unused) and a
 // direct purchase with promo / gift card code. Never asks for admin approval.
 // Pricing models: MONTHLY (30-day purchase), PER_BOOK (children's book, paid
 // at the book's own checkout) and CREDIT_PACKS (coloring pages).
@@ -67,7 +67,12 @@ export default function AiToolPaywall({ toolKey, copy, access, onRefresh, onCont
   const start = async () => {
     setBusy('trial'); setError(null);
     try { await startAiToolTrial(toolKey); onRefresh(); }
-    catch (err) { setError(errorMessage(err, t.error)); setBusy(null); }
+    catch (err) {
+      // Abuse-check refusals get a translated sentence; anything else keeps the server text.
+      const code = (err as { response?: { data?: { code?: string } } })?.response?.data?.code;
+      setError(code && code in t.trialErrors ? t.trialErrors[code as keyof typeof t.trialErrors] : errorMessage(err, t.error));
+      setBusy(null);
+    }
   };
 
   const buy = async () => {
