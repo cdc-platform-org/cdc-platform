@@ -1,15 +1,25 @@
 /**
  * Photo to CNC DXF: shared types, limits and request validation.
- * Exports: CncPreset, CutShape, CncParams, Pt, VectorPath, VectorDrawing, LAYER_CUT, LAYER_ENGRAVE, LIMITS, normalizeParams.
- * Geometry helpers live in geometry.ts, tracing in trace.ts, the two presets in layout.ts, file writers in dxfWriter.ts / svgWriter.ts.
+ * Exports: CncPreset, CutShape, CncParams, Pt, VectorPath, VectorDrawing, CamStats, LAYER_CUT, LAYER_ENGRAVE,
+ * LAYER_COLORS, LIMITS, DEFAULT_PARAMS, normalizeParams.
+ * The four material presets and their defaults live in presets.ts; geometry in geometry.ts, tracing in trace.ts,
+ * the CAM layout in layout.ts, cleanup in optimize.ts, file writers in dxfWriter.ts / svgWriter.ts.
  */
-export type CncPreset = 'WOOD_CUT' | 'LEATHER_ACRYLIC';
-export type CutShape = 'RECT' | 'OVAL' | 'SILHOUETTE';
+import { PRESET_IDS, presetProfile, type CncPreset } from './presets';
+
+export type { CncPreset } from './presets';
+/** Outer cut contour: none, a rounded rectangle, an oval, or the subject's own outline grown by offsetMm. */
+export type CutShape = 'NONE' | 'RECT' | 'OVAL' | 'SILHOUETTE';
 export type Pt = [number, number];
 
-export const LAYER_CUT = 'LAYER_CUT';
-export const LAYER_ENGRAVE = 'LAYER_ENGRAVE';
+// Standard CAM layer names and colours (LightBurn / RDWorks / VCarve pick the operation by layer or colour).
+export const LAYER_CUT = 'CUT';
+export const LAYER_ENGRAVE = 'ENGRAVE';
 export type Layer = typeof LAYER_CUT | typeof LAYER_ENGRAVE;
+export const LAYER_COLORS: Record<Layer, { hex: string; rgb: number; aci: number }> = {
+  CUT: { hex: '#FF0000', rgb: 0xff0000, aci: 1 },
+  ENGRAVE: { hex: '#0000FF', rgb: 0x0000ff, aci: 5 },
+};
 
 export interface CncParams {
   preset: CncPreset;
@@ -19,10 +29,17 @@ export interface CncParams {
   detail: number;
   /** 0 (as traced) .. 10 (very smooth lines). */
   smoothing: number;
-  /** Width of a bridge that keeps an island attached in the wood preset. */
+  /** Width of a bridge that keeps an island attached in the stencil presets. */
   bridgeMm: number;
-  /** Outer cut line of the leather / acrylic preset. */
   cutShape: CutShape;
+  /** Distance of the outer cut contour from the artwork (medallions, keychains, stands). */
+  offsetMm: number;
+  /** Flip left-right (rear-engraved acrylic, leather stamps). */
+  mirror: boolean;
+  /** Dust filter: ink specks and shapes smaller than this area (mm²) are dropped. */
+  minSpeckleMm2: number;
+  /** Node optimisation: Ramer-Douglas-Peucker tolerance in mm (larger = fewer nodes). */
+  toleranceMm: number;
 }
 
 export interface VectorPath {
@@ -31,27 +48,49 @@ export interface VectorPath {
   points: Pt[];
 }
 
+export interface LayerStats { paths: number; nodes: number; lengthMm: number }
+
+export interface CamStats {
+  contours: number;
+  bridges: number;
+  /** Nodes written to the file, and the pixel-staircase nodes they replace (node optimisation). */
+  points: number;
+  rawPoints: number;
+  cutLengthMm: number;
+  engraveLengthMm: number;
+  specksRemoved: number;
+  duplicatesRemoved: number;
+  joinedSegments: number;
+  layers: Record<Layer, LayerStats>;
+}
+
 export interface VectorDrawing {
+  /** Overall size of everything in the file (artwork + outer cut), anchored at (0,0). */
   widthMm: number;
   heightMm: number;
+  /** Size of the traced artwork itself (the width the user asked for). */
+  artworkWidthMm: number;
+  artworkHeightMm: number;
   paths: VectorPath[];
-  stats: { contours: number; bridges: number; points: number; cutLengthMm: number; engraveLengthMm: number };
+  stats: CamStats;
 }
 
 export const LIMITS = {
   widthMm: { min: 20, max: 600 },
   heightMmMax: 900,
-  bridgeMm: { min: 0.6, max: 3 },
+  bridgeMm: { min: 0.6, max: 5 },
+  offsetMm: { min: 0.5, max: 30 },
+  minSpeckleMm2: { min: 0, max: 25 },
+  toleranceMm: { min: 0.01, max: 0.5 },
   maxUploadBytes: 8 * 1024 * 1024,
   maxInputPixels: 40_000_000,
   /** Safety valve on the size of one drawing: a file larger than this would not open in a laser program. */
   maxPoints: 250_000,
 } as const;
 
-export const DEFAULT_PARAMS: CncParams = { preset: 'WOOD_CUT', widthMm: 150, detail: 6, smoothing: 4, bridgeMm: 1.2, cutShape: 'RECT' };
+export const DEFAULT_PARAMS: CncParams = { preset: 'WOOD_CUT', widthMm: 150, ...presetProfile('WOOD_CUT').defaults, mirror: false };
 
-const PRESETS: readonly CncPreset[] = ['WOOD_CUT', 'LEATHER_ACRYLIC'];
-const SHAPES: readonly CutShape[] = ['RECT', 'OVAL', 'SILHOUETTE'];
+const SHAPES: readonly CutShape[] = ['NONE', 'RECT', 'OVAL', 'SILHOUETTE'];
 
 function num(raw: unknown, fallback: number): number | null {
   if (raw === undefined || raw === null || raw === '') return fallback;
@@ -59,28 +98,47 @@ function num(raw: unknown, fallback: number): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
-/** Validates the form fields (multipart strings or JSON numbers); never trusts a client-sent size or layer. */
+const round1 = (v: number) => Math.round(v * 10) / 10;
+
+/**
+ * Validates the form fields (multipart strings or JSON numbers); never trusts a client-sent size or layer.
+ * A field that is left out takes the chosen preset's default.
+ */
 export function normalizeParams(raw: Record<string, unknown>): { ok: true; value: CncParams } | { ok: false; message: string } {
   const preset = raw.preset === undefined || raw.preset === '' ? DEFAULT_PARAMS.preset : String(raw.preset);
-  if (!PRESETS.includes(preset as CncPreset)) return { ok: false, message: 'Unknown material preset.' };
-  const cutShape = raw.cutShape === undefined || raw.cutShape === '' ? DEFAULT_PARAMS.cutShape : String(raw.cutShape);
+  if (!PRESET_IDS.includes(preset as CncPreset)) return { ok: false, message: 'Unknown material preset.' };
+  const d = presetProfile(preset as CncPreset).defaults;
+  const cutShape = raw.cutShape === undefined || raw.cutShape === '' ? d.cutShape : String(raw.cutShape);
   if (!SHAPES.includes(cutShape as CutShape)) return { ok: false, message: 'Unknown cut shape.' };
+  const mirrorRaw = raw.mirror === undefined || raw.mirror === '' ? 'false' : String(raw.mirror);
+  if (mirrorRaw !== 'true' && mirrorRaw !== 'false') return { ok: false, message: 'Mirror must be true or false.' };
   const widthMm = num(raw.widthMm, DEFAULT_PARAMS.widthMm);
-  const detail = num(raw.detail, DEFAULT_PARAMS.detail);
-  const smoothing = num(raw.smoothing, DEFAULT_PARAMS.smoothing);
-  const bridgeMm = num(raw.bridgeMm, DEFAULT_PARAMS.bridgeMm);
-  if (widthMm === null || detail === null || smoothing === null || bridgeMm === null) return { ok: false, message: 'Size, detail, smoothing and bridge must be numbers.' };
-  if (widthMm < LIMITS.widthMm.min || widthMm > LIMITS.widthMm.max) return { ok: false, message: `Width must be ${LIMITS.widthMm.min}-${LIMITS.widthMm.max} mm.` };
-  if (bridgeMm < LIMITS.bridgeMm.min || bridgeMm > LIMITS.bridgeMm.max) return { ok: false, message: `Bridge must be ${LIMITS.bridgeMm.min}-${LIMITS.bridgeMm.max} mm.` };
+  const detail = num(raw.detail, d.detail);
+  const smoothing = num(raw.smoothing, d.smoothing);
+  const bridgeMm = num(raw.bridgeMm, d.bridgeMm);
+  const offsetMm = num(raw.offsetMm, d.offsetMm);
+  const minSpeckleMm2 = num(raw.minSpeckleMm2, d.minSpeckleMm2);
+  const toleranceMm = num(raw.toleranceMm, d.toleranceMm);
+  if ([widthMm, detail, smoothing, bridgeMm, offsetMm, minSpeckleMm2, toleranceMm].some((v) => v === null)) return { ok: false, message: 'Size, detail, smoothing, bridge, offset, dust filter and tolerance must be numbers.' };
+  const inRange = (v: number, r: { min: number; max: number }) => v >= r.min && v <= r.max;
+  if (!inRange(widthMm!, LIMITS.widthMm)) return { ok: false, message: `Width must be ${LIMITS.widthMm.min}-${LIMITS.widthMm.max} mm.` };
+  if (!inRange(bridgeMm!, LIMITS.bridgeMm)) return { ok: false, message: `Bridge must be ${LIMITS.bridgeMm.min}-${LIMITS.bridgeMm.max} mm.` };
+  if (!inRange(offsetMm!, LIMITS.offsetMm)) return { ok: false, message: `Offset must be ${LIMITS.offsetMm.min}-${LIMITS.offsetMm.max} mm.` };
+  if (!inRange(minSpeckleMm2!, LIMITS.minSpeckleMm2)) return { ok: false, message: `Dust filter must be ${LIMITS.minSpeckleMm2.min}-${LIMITS.minSpeckleMm2.max} mm².` };
+  if (!inRange(toleranceMm!, LIMITS.toleranceMm)) return { ok: false, message: `Tolerance must be ${LIMITS.toleranceMm.min}-${LIMITS.toleranceMm.max} mm.` };
   return {
     ok: true,
     value: {
       preset: preset as CncPreset,
       cutShape: cutShape as CutShape,
-      widthMm: Math.round(widthMm * 10) / 10,
-      detail: Math.min(10, Math.max(1, Math.round(detail))),
-      smoothing: Math.min(10, Math.max(0, Math.round(smoothing))),
-      bridgeMm: Math.round(bridgeMm * 10) / 10,
+      widthMm: round1(widthMm!),
+      detail: Math.min(10, Math.max(1, Math.round(detail!))),
+      smoothing: Math.min(10, Math.max(0, Math.round(smoothing!))),
+      bridgeMm: round1(bridgeMm!),
+      offsetMm: round1(offsetMm!),
+      mirror: mirrorRaw === 'true',
+      minSpeckleMm2: Math.round(minSpeckleMm2! * 100) / 100,
+      toleranceMm: Math.round(toleranceMm! * 1000) / 1000,
     },
   };
 }

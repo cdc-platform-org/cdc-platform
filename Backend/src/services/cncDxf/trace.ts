@@ -1,6 +1,6 @@
 /**
  * Photo to CNC DXF: from a grey photo to closed outlines.
- * Exports: Gray, Mask, Loop, grayToMask, cleanMask, dilateMask, fillHoles, traceLoops, groupLoops.
+ * Exports: Gray, Mask, Loop, grayToMask, cleanMask, dilateMask, downsampleMask, padMask, fillHoles, traceLoops, groupLoops.
  *
  * Pipeline: adaptive threshold (a pixel is "ink" when it is clearly darker than its neighbourhood, or very dark)
  * -> drop specks and tiny holes -> trace every boundary between ink and paper as a closed loop on the pixel
@@ -86,11 +86,18 @@ function eachRegion(mask: Mask, target: number, visit: (pixels: number[], touche
   }
 }
 
-/** Drops ink specks smaller than `minInk` pixels and fills paper holes (not touching the border) smaller than `minHole`. */
-export function cleanMask(mask: Mask, minInk: number, minHole: number): Mask {
+/**
+ * Drops ink specks smaller than `minInk` pixels (the dust filter) and fills paper holes (not touching the border)
+ * smaller than `minHole`. `stats.specks` counts the dropped specks.
+ */
+export function cleanMask(mask: Mask, minInk: number, minHole: number, stats?: { specks: number }): Mask {
   const data = Uint8Array.from(mask.data);
   const cleaned: Mask = { width: mask.width, height: mask.height, data };
-  eachRegion(cleaned, 1, (pixels) => { if (pixels.length < minInk) for (const p of pixels) data[p] = 0; });
+  eachRegion(cleaned, 1, (pixels) => {
+    if (pixels.length >= minInk) return;
+    for (const p of pixels) data[p] = 0;
+    if (stats) stats.specks += 1;
+  });
   eachRegion(cleaned, 0, (pixels, border) => { if (!border && pixels.length < minHole) for (const p of pixels) data[p] = 1; });
   return cleaned;
 }
@@ -100,6 +107,25 @@ export function fillHoles(mask: Mask): Mask {
   const data = Uint8Array.from(mask.data);
   eachRegion({ ...mask, data }, 0, (pixels, border) => { if (!border) for (const p of pixels) data[p] = 1; });
   return { width: mask.width, height: mask.height, data };
+}
+
+/** Shrinks a mask by an integer factor; a cell is ink when any of its pixels is (keeps thin strokes). */
+export function downsampleMask(mask: Mask, factor: number): Mask {
+  if (factor <= 1) return mask;
+  const w = Math.ceil(mask.width / factor); const h = Math.ceil(mask.height / factor);
+  const data = new Uint8Array(w * h);
+  for (let y = 0; y < mask.height; y += 1) for (let x = 0; x < mask.width; x += 1) {
+    if (mask.data[y * mask.width + x]) data[Math.floor(y / factor) * w + Math.floor(x / factor)] = 1;
+  }
+  return { width: w, height: h, data };
+}
+
+/** Adds `pad` empty pixels on every side, so a dilation can grow past the picture's edge. */
+export function padMask(mask: Mask, pad: number): Mask {
+  const w = mask.width + pad * 2; const h = mask.height + pad * 2;
+  const data = new Uint8Array(w * h);
+  for (let y = 0; y < mask.height; y += 1) data.set(mask.data.subarray(y * mask.width, (y + 1) * mask.width), (y + pad) * w + pad);
+  return { width: w, height: h, data };
 }
 
 /** Grows the ink by `radius` pixels (square structuring element, separable). */

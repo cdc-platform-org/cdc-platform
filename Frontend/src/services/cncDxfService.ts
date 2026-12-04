@@ -1,8 +1,10 @@
 // Photo to CNC DXF API client (Backend routes/cncDxf.ts). A photo is sent for the request only; the server stores nothing.
+// Preset defaults mirror Backend services/cncDxf/presets.ts (the server re-validates every field).
 import apiClient from './apiClient';
 
-export type CncPreset = 'WOOD_CUT' | 'LEATHER_ACRYLIC';
-export type CncCutShape = 'RECT' | 'OVAL' | 'SILHOUETTE';
+export type CncPreset = 'WOOD_CUT' | 'LEATHER_ACRYLIC' | 'METAL_PLASMA' | 'CNC_VCARVE';
+export type CncCutShape = 'NONE' | 'RECT' | 'OVAL' | 'SILHOUETTE';
+export type CncMode = 'STENCIL' | 'ENGRAVE';
 
 export interface CncSettings {
   preset: CncPreset;
@@ -11,22 +13,81 @@ export interface CncSettings {
   smoothing: number;
   bridgeMm: number;
   cutShape: CncCutShape;
+  offsetMm: number;
+  mirror: boolean;
+  minSpeckleMm2: number;
+  toleranceMm: number;
 }
 
-export const DEFAULT_CNC_SETTINGS: CncSettings = { preset: 'WOOD_CUT', widthMm: 150, detail: 6, smoothing: 4, bridgeMm: 1.2, cutShape: 'RECT' };
+type PresetDefaults = Omit<CncSettings, 'preset' | 'widthMm' | 'mirror'>;
 
-export interface CncStats { contours: number; bridges: number; points: number; cutLengthMm: number; engraveLengthMm: number }
+export const CNC_PRESETS: Record<CncPreset, { mode: CncMode; defaults: PresetDefaults }> = {
+  WOOD_CUT: { mode: 'STENCIL', defaults: { detail: 6, smoothing: 4, bridgeMm: 1.2, cutShape: 'NONE', offsetMm: 3, minSpeckleMm2: 0.3, toleranceMm: 0.05 } },
+  LEATHER_ACRYLIC: { mode: 'ENGRAVE', defaults: { detail: 6, smoothing: 4, bridgeMm: 1.2, cutShape: 'RECT', offsetMm: 3, minSpeckleMm2: 0.3, toleranceMm: 0.04 } },
+  METAL_PLASMA: { mode: 'STENCIL', defaults: { detail: 4, smoothing: 6, bridgeMm: 3, cutShape: 'NONE', offsetMm: 6, minSpeckleMm2: 4, toleranceMm: 0.15 } },
+  CNC_VCARVE: { mode: 'ENGRAVE', defaults: { detail: 5, smoothing: 5, bridgeMm: 1.2, cutShape: 'RECT', offsetMm: 6, minSpeckleMm2: 1.5, toleranceMm: 0.08 } },
+};
 
-export interface CncPreview { svg: string; widthMm: number; heightMm: number; stats: CncStats; watermarked: boolean }
+/** Switching material loads that preset's defaults but keeps the size and the mirror choice. */
+export function applyPreset(current: CncSettings, preset: CncPreset): CncSettings {
+  return { ...current, preset, ...CNC_PRESETS[preset].defaults };
+}
+
+export const DEFAULT_CNC_SETTINGS: CncSettings = { preset: 'WOOD_CUT', widthMm: 150, mirror: false, ...CNC_PRESETS.WOOD_CUT.defaults };
+
+export interface CncLayerStats { paths: number; nodes: number; lengthMm: number }
+
+export interface CncStats {
+  contours: number;
+  bridges: number;
+  points: number;
+  rawPoints: number;
+  cutLengthMm: number;
+  engraveLengthMm: number;
+  specksRemoved: number;
+  duplicatesRemoved: number;
+  joinedSegments: number;
+  layers: { CUT: CncLayerStats; ENGRAVE: CncLayerStats };
+}
+
+/** Path data per CAM layer in millimetres, y up. */
+export interface CncGeometry { widthMm: number; heightMm: number; cut: string; engrave: string }
+
+export interface CncPreview {
+  /** Vector preview for real access; null for the free demo, which gets `image` (a watermarked PNG) instead. */
+  svg: string | null;
+  image: string | null;
+  geometry: CncGeometry | null;
+  widthMm: number;
+  heightMm: number;
+  artworkWidthMm: number;
+  artworkHeightMm: number;
+  stats: CncStats;
+  watermarked: boolean;
+}
+
+/** generate-ai when the AI drawing was made but could not be traced at these settings: no files, the stencil only. */
+export interface CncAiStencilOnly { ai: true; stencilPng: string; traceError: 'TOO_COMPLEX' | 'INVALID_IMAGE' }
+
+export function isStencilOnly(result: CncFiles | CncAiStencilOnly): result is CncAiStencilOnly {
+  return 'traceError' in result;
+}
 
 export interface CncFiles {
   dxf: string;
+  dxfR12: string;
   svg: string;
+  previewSvg: string;
+  geometry: CncGeometry;
   widthMm: number;
   heightMm: number;
+  artworkWidthMm: number;
+  artworkHeightMm: number;
   stats: CncStats;
-  filenames: { dxf: string; svg: string };
+  filenames: { dxf: string; dxfR12: string; svg: string };
   ai?: boolean;
+  /** AI mode only: the stencil the AI drew (data URL), re-usable as the picture for free previews. */
+  stencilPng?: string;
 }
 
 function form(photo: File, settings: CncSettings, extra: Record<string, string> = {}): FormData {
@@ -41,9 +102,19 @@ export async function previewCnc(photo: File, settings: CncSettings, signal?: Ab
   return response.data.data;
 }
 
-export async function generateCnc(photo: File, settings: CncSettings, ai: boolean): Promise<CncFiles> {
-  const response = await apiClient.post<{ data: CncFiles }>(ai ? '/cnc-dxf/generate-ai' : '/cnc-dxf/generate', form(photo, settings, ai ? { consent: 'true' } : {}));
+export async function generateCnc(photo: File, settings: CncSettings, ai: boolean): Promise<CncFiles | CncAiStencilOnly> {
+  const response = await apiClient.post<{ data: CncFiles | CncAiStencilOnly }>(ai ? '/cnc-dxf/generate-ai' : '/cnc-dxf/generate', form(photo, settings, ai ? { consent: 'true' } : {}));
   return response.data.data;
+}
+
+/** Turns the AI stencil (data URL from the server) back into a File for the next previews. */
+// Decoded by hand rather than fetch(dataUrl), which a strict connect-src Content-Security-Policy may refuse.
+export function stencilToFile(dataUrl: string): File {
+  const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  return new File([bytes], 'ai-stencil.png', { type: 'image/png' });
 }
 
 /** The API's answer code (INVALID_IMAGE, TOO_COMPLEX, AI_UNAVAILABLE, TRIAL_NO_DOWNLOAD, ...) or null. */

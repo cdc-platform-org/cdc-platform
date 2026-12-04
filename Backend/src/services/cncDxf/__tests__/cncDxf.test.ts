@@ -1,8 +1,8 @@
-// Photo to CNC DXF: the pipeline on a synthetic portrait (a dark ring face with eyes and a mouth), the two
-// material presets, the DXF / SVG files, and parameter validation. No database, no network.
+// Photo to CNC DXF: the pipeline on a synthetic portrait (a dark ring face with eyes and a mouth), the stencil and
+// engrave presets, the DXF / SVG files, and parameter validation. No database, no network.
 import sharp from 'sharp';
 import { vectorizeImage, toDxf, toSvg, InvalidImageError } from '../index';
-import { normalizeParams, LAYER_CUT, LAYER_ENGRAVE, type CncParams, type VectorDrawing } from '../types';
+import { normalizeParams, DEFAULT_PARAMS, LAYER_CUT, LAYER_ENGRAVE, type CncParams, type VectorDrawing } from '../types';
 import { carveGaps, signedArea, simplifyClosed, resampleClosed, perimeter } from '../geometry';
 import { cleanMask, groupLoops, traceLoops, type Mask } from '../trace';
 
@@ -13,7 +13,7 @@ const FACE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="50
   <path d="M140 300 Q200 360 260 300" fill="none" stroke="#000" stroke-width="16" stroke-linecap="round"/>
 </svg>`;
 
-const base: CncParams = { preset: 'WOOD_CUT', widthMm: 100, detail: 6, smoothing: 4, bridgeMm: 1.2, cutShape: 'RECT' };
+const base: CncParams = { ...DEFAULT_PARAMS, widthMm: 100 }; // wood / plywood stencil, no outer frame
 let photo: Buffer;
 beforeAll(async () => { photo = await sharp(Buffer.from(FACE_SVG)).png().toBuffer(); });
 
@@ -83,7 +83,7 @@ describe('wood / plywood cut preset', () => {
 
   it('writes a DXF with one LWPOLYLINE per path, the CUT layer defined, and closed flags that match', () => {
     const dxf = fileFacts(drawing);
-    expect(dxf.layerDefs).toBe(3); // 0, LAYER_CUT, LAYER_ENGRAVE
+    expect(dxf.layerDefs).toBe(3); // 0, CUT, ENGRAVE
     expect(dxf.entities.filter((e) => e.closed)).toHaveLength(drawing.paths.filter((p) => p.closed).length);
     expect(dxf.entities.every((e) => e.layer === LAYER_CUT)).toBe(true);
     const text = toDxf(drawing);
@@ -111,7 +111,7 @@ describe('wood / plywood cut preset', () => {
 
 describe('leather / acrylic preset', () => {
   it('engraves the details on LAYER_ENGRAVE and cuts one outer contour on LAYER_CUT', async () => {
-    const drawing = await vectorizeImage(photo, { ...base, preset: 'LEATHER_ACRYLIC' });
+    const drawing = await vectorizeImage(photo, { ...base, preset: 'LEATHER_ACRYLIC', cutShape: 'RECT' });
     const layers = drawing.paths.reduce<Record<string, number>>((acc, p) => ({ ...acc, [p.layer]: (acc[p.layer] ?? 0) + 1 }), {});
     expect(layers[LAYER_CUT]).toBe(1);
     expect(layers[LAYER_ENGRAVE]).toBeGreaterThanOrEqual(4); // ring outer + inner, two eyes, mouth
@@ -142,9 +142,13 @@ describe('files', () => {
     const drawing = await vectorizeImage(photo, base);
     const clean = toSvg(drawing);
     expect(clean).toContain('mm"');
-    expect((clean.match(/<path /g) ?? []).length).toBe(drawing.paths.length);
+    expect((clean.match(/<path /g) ?? []).length).toBe(1); // one path element per CAM layer (wood: CUT only)
+    expect((clean.match(/M/g) ?? []).length).toBe(drawing.paths.length);
+    expect(clean).toContain('viewBox="0 0 100.000');
+    expect(clean).toContain('id="CUT"');
+    expect(clean).toContain('#FF0000');
     expect(clean).not.toContain('PREVIEW');
-    expect(toSvg(drawing, { watermark: true })).toContain('PREVIEW');
+    expect(toSvg(drawing, { preview: true, watermark: true })).toContain('PREVIEW');
   });
 });
 
@@ -159,8 +163,15 @@ describe('input checks', () => {
   });
 
   it('validates the form fields and ignores nothing silently', () => {
-    expect(normalizeParams({})).toMatchObject({ ok: true, value: { preset: 'WOOD_CUT', widthMm: 150, detail: 6, smoothing: 4, bridgeMm: 1.2, cutShape: 'RECT' } });
-    expect(normalizeParams({ preset: 'LEATHER_ACRYLIC', widthMm: '80.55', detail: '99', smoothing: '-3', cutShape: 'OVAL' })).toMatchObject({ ok: true, value: { preset: 'LEATHER_ACRYLIC', widthMm: 80.6, detail: 10, smoothing: 0, cutShape: 'OVAL' } });
+    expect(normalizeParams({})).toMatchObject({ ok: true, value: { preset: 'WOOD_CUT', widthMm: 150, detail: 6, smoothing: 4, bridgeMm: 1.2, cutShape: 'NONE', mirror: false, toleranceMm: 0.05 } });
+    expect(normalizeParams({ preset: 'LEATHER_ACRYLIC', widthMm: '80.55', detail: '99', smoothing: '-3', cutShape: 'OVAL', mirror: 'true' })).toMatchObject({ ok: true, value: { preset: 'LEATHER_ACRYLIC', widthMm: 80.6, detail: 10, smoothing: 0, cutShape: 'OVAL', mirror: true } });
+    // A field left out takes the chosen preset's default (plasma: wide bridges, coarse dust filter).
+    expect(normalizeParams({ preset: 'METAL_PLASMA' })).toMatchObject({ ok: true, value: { bridgeMm: 3, minSpeckleMm2: 4, toleranceMm: 0.15 } });
+    expect(normalizeParams({ preset: 'CNC_VCARVE' })).toMatchObject({ ok: true, value: { cutShape: 'RECT', offsetMm: 6 } });
+    expect(normalizeParams({ mirror: 'yes' }).ok).toBe(false);
+    expect(normalizeParams({ offsetMm: 0 }).ok).toBe(false);
+    expect(normalizeParams({ toleranceMm: 2 }).ok).toBe(false);
+    expect(normalizeParams({ minSpeckleMm2: -1 }).ok).toBe(false);
     expect(normalizeParams({ preset: 'STEEL' }).ok).toBe(false);
     expect(normalizeParams({ widthMm: 5 }).ok).toBe(false);
     expect(normalizeParams({ widthMm: 5000 }).ok).toBe(false);
