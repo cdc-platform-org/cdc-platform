@@ -41,6 +41,7 @@ import {
   uploadSubmissionFile,
 } from '../../../src/services/courseService';
 import { resolveLocale } from '@/src/utils/locale';
+import CertificateLanguagePicker, { type CertificateLang } from '../../../src/components/certificates/CertificateLanguagePicker';
 
 // Loaded client-side only. CourseTutorPanel pulls in react-syntax-highlighter
 // (for code blocks in the AI tutor's markdown replies), whose refractor
@@ -210,6 +211,7 @@ function LearnContent() {
   const [error, setError] = useState<string | null>(null);
   const [downloadingCert, setDownloadingCert] = useState(false);
   const [showDownloadConfirm, setShowDownloadConfirm] = useState(false);
+  const [certLang, setCertLang] = useState<CertificateLang>('both');
   const [certLimitReached, setCertLimitReached] = useState(false);
 
   useEscapeToClose(showDownloadConfirm, () => setShowDownloadConfirm(false));
@@ -354,7 +356,7 @@ function LearnContent() {
     if (!courseId) return;
     setDownloadingCert(true);
     try {
-      const blob = await downloadCertificate(courseId);
+      const blob = await downloadCertificate(courseId, certLang);
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -716,7 +718,8 @@ function LearnContent() {
             <p className="text-sm text-slate-300 mb-2">{t('confirmBody')}</p>
             <p className="text-lg font-bold text-cyan-300 mb-1">{certificateNameKa}</p>
             {certificateNameEn && <p className="text-sm text-slate-400 mb-3">{certificateNameEn}</p>}
-            <p className="text-xs text-slate-500 mb-6">{t('confirmChangeHint')}</p>
+            <p className="text-xs text-slate-500 mb-4">{t('confirmChangeHint')}</p>
+            <CertificateLanguagePicker value={certLang} onChange={setCertLang} hasEnglishName={!!certificateNameEn} />
             <div className="flex flex-col gap-2">
               <button
                 type="button"

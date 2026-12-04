@@ -7,10 +7,11 @@ import { prisma } from '../../lib/prisma';
 import { authenticate, requireAdminRole } from '../../middleware/auth';
 import { examSettingsSchema, examSubmitSchema } from '../../schemas/courseSchemas';
 import {
-  generateCertificatePdf,
   generateVerificationCode,
   CertificateTemplateMissingError,
 } from '../../services/learning/certificateService';
+import { generateCertificateA4Pdf, parseCertificateLang } from '../../services/learning/certificateA4Service';
+import { loadCourseCertificateDetails } from '../../services/learning/certificateCourseDetails';
 import {
   generateExamQuestions,
   isAiExamConfigured,
@@ -395,15 +396,16 @@ router.get('/:id/certificate', authenticate, requireCourseAccess, requireCertifi
   }
 
   try {
-    const pdfBuffer = await generateCertificatePdf({
+    // The student chooses the language (?lang=ka|en|both) before the one allowed download; both is the default.
+    const pdfBuffer = await generateCertificateA4Pdf({
       studentName: legalNameKa || student.name,
-      studentNameSecondary: legalNameEn,
+      studentNameEn: legalNameEn,
       courseTitle: course.title,
       courseTitleEn: course.titleEn,
-      instructorName: course.mentorName || 'CDC Faculty',
+      ...(await loadCourseCertificateDetails(courseId, req.user!.id)),
       issueDate: certificate.issuedAt,
       verificationCode: certificate.verificationCode,
-    });
+    }, parseCertificateLang(req.query.lang));
     await prisma.courseCertificate.update({
       where: { id: certificate.id },
       data: { downloadCount: { increment: 1 }, firstDownloadedAt: certificate.firstDownloadedAt ?? new Date() },
@@ -526,6 +528,7 @@ router.get('/verify/:code', async (req: Request, res: Response) => {
 
 router.get('/certificates/download/:code', async (req: Request, res: Response) => {
   const code = req.params.code;
+  const lang = parseCertificateLang(req.query.lang); // ?lang=ka|en|both, both by default (the e-mail link carries none)
 
   const certificate = await prisma.courseCertificate.findUnique({
     where: { verificationCode: code },
@@ -546,39 +549,41 @@ router.get('/certificates/download/:code', async (req: Request, res: Response) =
       certificate.user.legalFirstNameEn && certificate.user.legalLastNameEn
         ? `${certificate.user.legalFirstNameEn} ${certificate.user.legalLastNameEn}`
         : null;
-    pdfPromise = generateCertificatePdf({
+    pdfPromise = loadCourseCertificateDetails(certificate.courseId, certificate.userId).then((details) => generateCertificateA4Pdf({
       studentName: legalNameKa || certificate.user.name,
-      studentNameSecondary: legalNameEn,
+      studentNameEn: legalNameEn,
       courseTitle: certificate.course.title,
       courseTitleEn: certificate.course.titleEn,
-      instructorName: certificate.course.mentorName || 'CDC Faculty',
+      ...details,
       issueDate: certificate.issuedAt,
       verificationCode: certificate.verificationCode,
-    });
+    }, lang));
   } else if (live) {
-    pdfPromise = generateCertificatePdf({
+    pdfPromise = generateCertificateA4Pdf({
       studentName: live.studentName,
-      studentNameSecondary: live.studentNameEn,
+      studentNameEn: live.studentNameEn,
       courseTitle: live.courseTitle,
       courseTitleEn: live.courseTitleEn,
       instructorName: live.instructorName,
+      format: 'LIVE',
+      assessment: { kind: 'LIVE_COMPLETION' },
       issueDate: live.issuedAt,
       verificationCode: live.verificationCode,
-    });
+    }, lang);
   } else {
     const manual = await prisma.manualCertificate.findUnique({ where: { verificationCode: code } });
     if (!manual) {
       return res.status(404).json({ message: 'No certificate found for this verification code.' });
     }
-    pdfPromise = generateCertificatePdf({
+    pdfPromise = generateCertificateA4Pdf({
       studentName: manual.studentNameKa,
-      studentNameSecondary: manual.studentNameEn,
+      studentNameEn: manual.studentNameEn,
       courseTitle: manual.courseTitleKa,
       courseTitleEn: manual.courseTitleEn,
       instructorName: manual.instructorName,
       issueDate: manual.issueDate,
       verificationCode: manual.verificationCode,
-    });
+    }, lang);
   }
 
   try {
