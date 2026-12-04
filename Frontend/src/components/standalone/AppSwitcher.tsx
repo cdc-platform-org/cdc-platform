@@ -3,15 +3,16 @@
 // Absolute URLs: the apps live on different hosts (dxf.cdc.org.ge vs www.cdc.org.ge).
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'next-i18next';
-import { GraduationCap, LayoutGrid, Languages, Scissors, type LucideIcon } from 'lucide-react';
+import { GraduationCap, LayoutGrid, Scissors, type LucideIcon } from 'lucide-react';
 import { CDC_MAIN_ORIGIN, cncDxfCanonicalOrigin } from '../../utils/standaloneHosts';
 
 interface AppLink { id: string; href: string; icon: LucideIcon; tile: string }
 
+// Only standalone apps belong here. Courses (including the English AI mentor) live in the main platform's
+// courses section, not in this switcher.
 const APPS: AppLink[] = [
-  { id: 'Dxf', href: '/', icon: Scissors, tile: 'from-cyan-500 to-blue-600' },
   { id: 'Cdc', href: `${CDC_MAIN_ORIGIN}/`, icon: GraduationCap, tile: 'from-violet-500 to-indigo-600' },
-  { id: 'Mentor', href: `${CDC_MAIN_ORIGIN}/dashboard/english-tutor`, icon: Languages, tile: 'from-emerald-500 to-teal-600' },
+  { id: 'Dxf', href: '/', icon: Scissors, tile: 'from-cyan-500 to-blue-600' },
 ];
 
 export default function AppSwitcher({ current = 'Dxf' }: { current?: string }) {
