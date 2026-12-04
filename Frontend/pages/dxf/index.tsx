@@ -1,5 +1,5 @@
 /**
- * /dxf: Photo to CNC DXF as a standalone app. middleware.ts serves this page as "/" on dxf.cdc.org.ge (and any host in
+ * /dxf: the All-in-One CNC & laser studio (text, drawing, portrait / logo) as a standalone app. middleware.ts serves this page as "/" on dxf.cdc.org.ge (and any host in
  * NEXT_PUBLIC_CNC_DXF_HOSTS); on the main site it is reachable at /dxf too. <ToolAccessGate> decides: signed-out
  * visitors get the landing (DxfLanding, whose buttons open sign-in / Google), a new account gets the free trial
  * started automatically and lands in the studio (CncDxfStudio, same as /dashboard/tools/cnc-dxf), and after the

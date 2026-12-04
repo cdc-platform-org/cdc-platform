@@ -3,13 +3,14 @@
 // Choosing a material loads its defaults (cncDxfService.applyPreset); every value is re-validated by the server.
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'next-i18next';
-import { Anvil, ChevronDown, Drill, FlipHorizontal2, Layers, TreePine } from 'lucide-react';
+import { ChevronDown, FlipHorizontal2 } from 'lucide-react';
+import CncMaterialPicker from './CncMaterialPicker';
 import { CNC_PRESETS, type CncSettings, type CncCutShape, type CncPreset } from '../../../services/cncDxfService';
 
 const rangeClass = 'w-full accent-cyan-600';
 const labelClass = 'mb-1 flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-200';
 
-function Slider({ id, label, value, min, max, step = 1, onChange, suffix = '', hint }: { id: string; label: string; value: number; min: number; max: number; step?: number; onChange: (v: number) => void; suffix?: string; hint?: string }) {
+export function Slider({ id, label, value, min, max, step = 1, onChange, suffix = '', hint }: { id: string; label: string; value: number; min: number; max: number; step?: number; onChange: (v: number) => void; suffix?: string; hint?: string }) {
   return (
     <div>
       <label htmlFor={id} className={labelClass}><span>{label}</span><span className="font-black tabular-nums">{value}{suffix}</span></label>
@@ -18,9 +19,6 @@ function Slider({ id, label, value, min, max, step = 1, onChange, suffix = '', h
     </div>
   );
 }
-
-const PRESET_ICONS: Record<CncPreset, typeof TreePine> = { WOOD_CUT: TreePine, LEATHER_ACRYLIC: Layers, METAL_PLASMA: Anvil, CNC_VCARVE: Drill };
-const PRESET_KEYS: Record<CncPreset, string> = { WOOD_CUT: 'Wood', LEATHER_ACRYLIC: 'Leather', METAL_PLASMA: 'Metal', CNC_VCARVE: 'Router' };
 
 interface Props {
   settings: CncSettings;
@@ -50,21 +48,7 @@ export default function CncControls({ settings, onChange, onPreset, artworkHeigh
 
   return (
     <fieldset disabled={disabled} className="space-y-5 border-0 p-0 m-0">
-      <div>
-        <legend className="mb-2 text-sm font-black text-slate-900 dark:text-white">{t('materialLabel')}</legend>
-        <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={t('materialLabel')}>
-          {(Object.keys(CNC_PRESETS) as CncPreset[]).map((id) => {
-            const Icon = PRESET_ICONS[id];
-            return (
-              <button key={id} type="button" role="radio" aria-checked={settings.preset === id} onClick={() => onPreset(id)} data-testid={`cnc-preset-${id}`}
-                className={`rounded-xl border-2 p-3 text-left transition ${settings.preset === id ? 'border-cyan-500 bg-cyan-50 dark:bg-cyan-950/30' : 'border-slate-200 dark:border-slate-700 hover:border-cyan-300'}`}>
-                <span className="flex items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-white"><Icon className="h-4 w-4 text-cyan-600" aria-hidden />{t(`preset${PRESET_KEYS[id]}`)}</span>
-                <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{t(`preset${PRESET_KEYS[id]}Hint`)}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      <CncMaterialPicker value={settings.preset} onChange={onPreset} />
 
       <div>
         <label htmlFor="cnc-width" className={labelClass}><span>{t('widthLabel')}</span>{artworkHeightMm !== null && <span className="font-normal text-slate-500">{t('heightLabel', { mm: Math.round(artworkHeightMm) })}</span>}</label>
