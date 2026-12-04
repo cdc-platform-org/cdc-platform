@@ -71,7 +71,7 @@ router.post(
         status: 'PENDING',
       },
     });
-    const { successRedirectUrl, failRedirectUrl } = resultRedirects(bogPayment.id);
+    const { successRedirectUrl, failRedirectUrl } = resultRedirects(bogPayment.id, req);
     const order = await createBogOrderOrRespond(res, {
       externalOrderId: bogPayment.id,
       amount: application.bidAmount,
@@ -147,7 +147,7 @@ router.post(
         status: 'PENDING',
       },
     });
-    const { successRedirectUrl, failRedirectUrl } = resultRedirects(bogPayment.id);
+    const { successRedirectUrl, failRedirectUrl } = resultRedirects(bogPayment.id, req);
     const order = await createBogOrderOrRespond(res, {
       externalOrderId: bogPayment.id,
       amount: grossAmount,
@@ -270,7 +270,7 @@ router.post(
         giftCardAmount: giftCardAmountOf(appliedPromo),
       },
     });
-    const { successRedirectUrl, failRedirectUrl } = resultRedirects(bogPayment.id);
+    const { successRedirectUrl, failRedirectUrl } = resultRedirects(bogPayment.id, req);
     const order = await createBogOrderOrRespond(res, {
       externalOrderId: bogPayment.id,
       amount: chargeAmount,

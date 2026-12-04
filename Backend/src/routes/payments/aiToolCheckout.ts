@@ -75,7 +75,7 @@ router.post('/checkout/ai-tool/:key', checkoutRateLimit, authenticate, requireAp
     referenceId: key, amount, currency: 'GEL', status: 'PENDING',
     promoCodeId: appliedPromo?.id ?? null, giftCardAmount: giftCardAmountOf(appliedPromo),
   } });
-  const { successRedirectUrl, failRedirectUrl } = resultRedirects(payment.id);
+  const { successRedirectUrl, failRedirectUrl } = resultRedirects(payment.id, req);
   const order = await createBogOrderOrRespond(res, { externalOrderId: payment.id, amount, currency: 'GEL', basketItemName: `CDC ${key} — 30 days`, callbackUrl: CALLBACK_URL, successRedirectUrl, failRedirectUrl, lang: checkoutLang(req) });
   if (!order) return;
   await prisma.bogPayment.update({ where: { id: payment.id }, data: { bogOrderId: order.bogOrderId, redirectUrl: order.redirectUrl } });

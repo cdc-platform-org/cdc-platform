@@ -50,7 +50,7 @@ router.post('/checkout/learning-pass', checkoutRateLimit, authenticate, requireA
     bogOrderId: `pending-${crypto.randomUUID()}`, userId: req.user!.id, purpose: 'LEARNING_PASS', paymentModel: paymentModelForPurpose('LEARNING_PASS'),
     referenceId: reference, amount, currency: 'GEL', status: 'PENDING',
   } });
-  const { successRedirectUrl, failRedirectUrl } = resultRedirects(payment.id);
+  const { successRedirectUrl, failRedirectUrl } = resultRedirects(payment.id, req);
   const order = await createBogOrderOrRespond(res, { externalOrderId: payment.id, amount, currency: 'GEL', basketItemName: `CDC learning pass — ${entry.days} days`, callbackUrl: CALLBACK_URL, successRedirectUrl, failRedirectUrl, lang: checkoutLang(req) });
   if (!order) return;
   await prisma.bogPayment.update({ where: { id: payment.id }, data: { bogOrderId: order.bogOrderId, redirectUrl: order.redirectUrl } });
