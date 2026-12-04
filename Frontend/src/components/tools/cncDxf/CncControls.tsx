@@ -74,7 +74,12 @@ export default function CncControls({ settings, onChange, onPreset, artworkHeigh
 
       <Slider id="cnc-detail" label={t('detailLabel')} value={settings.detail} min={1} max={10} onChange={(detail) => onChange({ detail })} />
       <Slider id="cnc-smooth" label={t('smoothingLabel')} value={settings.smoothing} min={0} max={10} onChange={(smoothing) => onChange({ smoothing })} />
-      {stencil && <Slider id="cnc-bridge" label={t('bridgeLabel')} value={settings.bridgeMm} min={0.6} max={5} step={0.1} onChange={(v) => onChange({ bridgeMm: round(v, 0.1) })} />}
+      {stencil && (
+        <div>
+          <Slider id="cnc-bridge" label={t('bridgeLabel')} value={settings.bridgeMm} min={CNC_PRESETS[settings.preset].minBridgeMm} max={5} step={0.1} onChange={(v) => onChange({ bridgeMm: round(v, 0.1) })} />
+          <p className="mt-1 text-xs text-slate-500">{t('bridgeHint', { mm: CNC_PRESETS[settings.preset].minBridgeMm })}</p>
+        </div>
+      )}
 
       <div>
         <p className={labelClass}>{t('cutShapeLabel')}</p>

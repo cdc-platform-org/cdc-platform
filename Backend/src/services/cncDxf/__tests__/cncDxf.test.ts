@@ -81,6 +81,17 @@ describe('wood / plywood cut preset', () => {
     expect(drawing.paths.filter((p) => p.closed).length).toBeGreaterThanOrEqual(2);
   });
 
+  it('through-cut wood: every bridge gap is at least 2.5 mm of uncut material (it does not snap on 3 mm plywood)', () => {
+    const open = drawing.paths.filter((p) => !p.closed);
+    expect(open.length).toBeGreaterThanOrEqual(4); // >= 2 bridges on the island ring and on the outer ring
+    const starts = open.map((p) => p.points[0]);
+    for (const p of open) {
+      const end = p.points[p.points.length - 1];
+      const gap = Math.min(...starts.map(([x, y]) => Math.hypot(x - end[0], y - end[1])));
+      expect(gap).toBeGreaterThanOrEqual(2.3); // 2.8 mm bridge minus the chord / resampling slack
+    }
+  });
+
   it('writes a DXF with one LWPOLYLINE per path, the CUT layer defined, and closed flags that match', () => {
     const dxf = fileFacts(drawing);
     expect(dxf.layerDefs).toBe(3); // 0, CUT, ENGRAVE
@@ -92,7 +103,7 @@ describe('wood / plywood cut preset', () => {
   });
 
   it('a larger bridge leaves bigger gaps (less cut length) and a smaller size scales the whole drawing', async () => {
-    const wide = await vectorizeImage(photo, { ...base, bridgeMm: 3 });
+    const wide = await vectorizeImage(photo, { ...base, bridgeMm: 4.5 });
     expect(wide.stats.cutLengthMm).toBeLessThan(drawing.stats.cutLengthMm);
     const small = await vectorizeImage(photo, { ...base, widthMm: 50 });
     expect(small.heightMm).toBeCloseTo(62.5, 0);
@@ -163,7 +174,7 @@ describe('input checks', () => {
   });
 
   it('validates the form fields and ignores nothing silently', () => {
-    expect(normalizeParams({})).toMatchObject({ ok: true, value: { preset: 'WOOD_CUT', widthMm: 150, detail: 6, smoothing: 4, bridgeMm: 1.2, cutShape: 'NONE', mirror: false, toleranceMm: 0.05 } });
+    expect(normalizeParams({})).toMatchObject({ ok: true, value: { preset: 'WOOD_CUT', widthMm: 150, detail: 6, smoothing: 4, bridgeMm: 2.8, cutShape: 'NONE', mirror: false, toleranceMm: 0.05 } });
     expect(normalizeParams({ preset: 'LEATHER_ACRYLIC', widthMm: '80.55', detail: '99', smoothing: '-3', cutShape: 'OVAL', mirror: 'true' })).toMatchObject({ ok: true, value: { preset: 'LEATHER_ACRYLIC', widthMm: 80.6, detail: 10, smoothing: 0, cutShape: 'OVAL', mirror: true } });
     // A field left out takes the chosen preset's default (plasma: wide bridges, coarse dust filter).
     expect(normalizeParams({ preset: 'METAL_PLASMA' })).toMatchObject({ ok: true, value: { bridgeMm: 3, minSpeckleMm2: 4, toleranceMm: 0.15 } });
@@ -176,6 +187,10 @@ describe('input checks', () => {
     expect(normalizeParams({ widthMm: 5 }).ok).toBe(false);
     expect(normalizeParams({ widthMm: 5000 }).ok).toBe(false);
     expect(normalizeParams({ bridgeMm: 0.1 }).ok).toBe(false);
+    // Through-cut wood and plasma never go below a 2.5 mm bridge; engraving presets keep the thin value.
+    expect(normalizeParams({ preset: 'WOOD_CUT', bridgeMm: '1' })).toMatchObject({ ok: true, value: { bridgeMm: 2.5 } });
+    expect(normalizeParams({ preset: 'WOOD_CUT', bridgeMm: '3.4' })).toMatchObject({ ok: true, value: { bridgeMm: 3.4 } });
+    expect(normalizeParams({ preset: 'LEATHER_ACRYLIC', bridgeMm: '1' })).toMatchObject({ ok: true, value: { bridgeMm: 1 } });
     expect(normalizeParams({ widthMm: 'abc' }).ok).toBe(false);
     expect(normalizeParams({ cutShape: 'STAR' }).ok).toBe(false);
   });

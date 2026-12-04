@@ -108,7 +108,8 @@ const round1 = (v: number) => Math.round(v * 10) / 10;
 export function normalizeParams(raw: Record<string, unknown>): { ok: true; value: CncParams } | { ok: false; message: string } {
   const preset = raw.preset === undefined || raw.preset === '' ? DEFAULT_PARAMS.preset : String(raw.preset);
   if (!PRESET_IDS.includes(preset as CncPreset)) return { ok: false, message: 'Unknown material preset.' };
-  const d = presetProfile(preset as CncPreset).defaults;
+  const profile = presetProfile(preset as CncPreset);
+  const d = profile.defaults;
   const cutShape = raw.cutShape === undefined || raw.cutShape === '' ? d.cutShape : String(raw.cutShape);
   if (!SHAPES.includes(cutShape as CutShape)) return { ok: false, message: 'Unknown cut shape.' };
   const mirrorRaw = raw.mirror === undefined || raw.mirror === '' ? 'false' : String(raw.mirror);
@@ -135,7 +136,8 @@ export function normalizeParams(raw: Record<string, unknown>): { ok: true; value
       widthMm: round1(widthMm!),
       detail: Math.min(10, Math.max(1, Math.round(detail!))),
       smoothing: Math.min(10, Math.max(0, Math.round(smoothing!))),
-      bridgeMm: round1(bridgeMm!),
+      // Never thinner than the material survives (presets.ts minBridgeMm), whatever the form sent.
+      bridgeMm: round1(Math.max(bridgeMm!, profile.minBridgeMm)),
       offsetMm: round1(offsetMm!),
       mirror: mirrorRaw === 'true',
       minSpeckleMm2: Math.round(minSpeckleMm2! * 100) / 100,

@@ -9,13 +9,15 @@
  * shows them; the pages wrap it in ProtectedRoute + DigitalToolAccessGate. Controls: src/components/tools/cncDxf/CncControls.tsx; Pre-Flight: PreFlightPanel.tsx; credits header:
  * src/components/aiCredits/CreditBalanceBar.tsx. Zoom/pan: ZoomPanViewport.tsx; progress: GenerateProgress.tsx; local file
  * history: CncHistory.tsx. The ecosystem auto-trial (ToolAccessGate) is a full studio whose actions spend wallet credits.
- * Big photos are shrunk to 2048 px in the browser before any upload (utils/downscaleImage.ts).
+ * Big photos are shrunk to 2048 px in the browser before any upload (utils/downscaleImage.ts), then cropped / turned
+ * (PhotoCropper.tsx) and, unless switched off, get a white background in the browser (utils/removeBackground.ts).
+ * Ready files: CncReadyFiles.tsx (one .zip, started automatically after a generate, plus single files).
  * Copy: public/locales/<lang>/cncDxf.json.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Head from 'next/head';
 import { useTranslation } from 'next-i18next';
-import { Download, FileCheck2, ImagePlus, Loader2, RotateCcw, Scissors, Sparkles } from 'lucide-react';
+import { Crop, FileCheck2, ImagePlus, Loader2, RotateCcw, Scissors, Sparkles } from 'lucide-react';
 import ToolShell, { ToolPageHeader, toolPrimaryButton, toolSecondaryButton } from '../ToolShell';
 import ToolUsageRules from '../ToolUsageRules';
 import { useStandaloneChrome } from '../ToolChromeContext';
@@ -32,10 +34,13 @@ import { MONTHLY_CREDITS } from '../../aiCredits/aiCreditCosts';
 import { isCreditsExhausted } from '../../../services/aiCreditsService';
 import { getAiToolSubscriptionState } from '../../../services/aiToolSubscriptionService';
 import {
-  DEFAULT_CNC_SETTINGS, applyPreset, cncErrorCode, downloadText, generateCnc, previewCnc, stencilToFile,
+  DEFAULT_CNC_SETTINGS, applyPreset, cncErrorCode, generateCnc, previewCnc, stencilToFile,
   isStencilOnly, type CncFiles, type CncPreset, type CncPreview, type CncSettings,
 } from '../../../services/cncDxfService';
 import { downscaleImage } from '../../../utils/downscaleImage';
+import { whitenBackground } from '../../../utils/removeBackground';
+import PhotoCropper, { type CropState } from './PhotoCropper';
+import CncReadyFiles, { downloadZip } from './CncReadyFiles';
 
 const PREVIEW_DELAY_MS = 450;
 const LOCKED = ['TOOL_LOCKED', 'TRIAL_LIMIT_REACHED', 'TRIAL_EXPIRED'];
@@ -63,6 +68,13 @@ export default function CncDxfStudio() {
   const [files, setFiles] = useState<CncFiles | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [preparing, setPreparing] = useState(false);
+  // Photo flow: picked (resized) -> cropped (PhotoCropper) -> photo (white background when whiteBg is on).
+  const [picked, setPicked] = useState<File | null>(null);
+  const [cropped, setCropped] = useState<File | null>(null);
+  const [cropState, setCropState] = useState<CropState | null>(null);
+  const [cropOpen, setCropOpen] = useState(false);
+  const [whiteBg, setWhiteBg] = useState(true);
+  const [bgNote, setBgNote] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   // Bumped on every new photo: a generate that returns after the user picked another photo is ignored.
   const photoToken = useRef(0);
@@ -74,7 +86,7 @@ export default function CncDxfStudio() {
     return () => { active = false; };
   }, []);
   useEffect(() => {
-    if (!photo) return undefined;
+    if (!photo) { setPhotoUrl(null); return undefined; }
     const url = URL.createObjectURL(photo);
     setPhotoUrl(url);
     return () => URL.revokeObjectURL(url);
@@ -139,10 +151,38 @@ export default function CncDxfStudio() {
     const file = await downscaleImage(picked);
     setPreparing(false);
     if (token !== photoToken.current) return;
-    setOriginal(file);
-    setPhoto(file);
-    setUsingStencil(false);
+    // A new picture starts a new crop: the previous one (and its traced copy) no longer applies.
+    setCropped(null);
+    setPhoto(null);
+    setOriginal(null);
+    setPicked(file);
+    setCropState(null);
+    setCropOpen(true);
   };
+
+  // Closing the crop dialog without cropping keeps the whole picture (only the first time; later it keeps the last crop).
+  const cancelCrop = () => { setCropOpen(false); if (!cropped && picked) setCropped(picked); };
+  const applyCrop = (file: File, state: CropState) => { setCropOpen(false); setCropState(state); setCropped(file); };
+
+  // The traced picture: the cropped photo, with a white background unless the user switched that off.
+  useEffect(() => {
+    if (!cropped) return undefined;
+    photoToken.current += 1;
+    const token = photoToken.current;
+    let active = true;
+    setFiles(null);
+    setPreview(null);
+    setUsingStencil(false);
+    setBgNote(null);
+    const use = (file: File) => { if (active && token === photoToken.current) { setOriginal(file); setPhoto(file); } };
+    if (!whiteBg) { use(cropped); return () => { active = false; }; }
+    setPreparing(true);
+    whitenBackground(cropped)
+      .then(({ file, found }) => { use(file); if (active && !found) setBgNote(t('bgNotFound')); })
+      .catch(() => { use(cropped); if (active) setBgNote(t('bgFailed')); })
+      .finally(() => { if (active) setPreparing(false); });
+    return () => { active = false; };
+  }, [cropped, whiteBg, t]);
 
   // Files describe the settings they were made with: a change makes them stale, so they are cleared.
   const change = (patch: Partial<CncSettings>) => { setFiles(null); setSettings((s) => ({ ...s, ...patch })); };
@@ -167,6 +207,8 @@ export default function CncDxfStudio() {
       }
       setFiles(result);
       rememberCncFiles(result);
+      // One archive instead of three downloads the browser may block.
+      downloadZip(t, result);
       if (ai && result.stencilPng) { setPhoto(stencilToFile(result.stencilPng)); setUsingStencil(true); }
     } catch (err) {
       if (token === photoToken.current) setError(message(err));
@@ -203,6 +245,18 @@ export default function CncDxfStudio() {
             <button type="button" onClick={() => pickerRef.current?.click()} disabled={busy !== null || preparing} className={`${toolSecondaryButton} w-full`}>
               {preparing ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <ImagePlus className="w-4 h-4" aria-hidden />}{preparing ? t('preparingPhoto') : photo ? t('changePhoto') : t('choosePhoto')}
             </button>
+            {photo && (
+              <div className="mt-2 flex flex-wrap items-center gap-3">
+                <button type="button" onClick={() => setCropOpen(true)} disabled={busy !== null || preparing || !picked} className="inline-flex items-center gap-1.5 text-xs font-bold text-cyan-700 underline-offset-2 hover:underline disabled:opacity-50 dark:text-cyan-300" data-testid="cnc-crop-open">
+                  <Crop className="h-3.5 w-3.5" aria-hidden />{t('cropButton')}
+                </button>
+              </div>
+            )}
+            <label className="mt-3 flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300">
+              <input type="checkbox" className="mt-0.5" checked={whiteBg} onChange={(e) => setWhiteBg(e.target.checked)} disabled={preparing} data-testid="cnc-white-bg" />
+              <span><span className="font-bold">{t('bgToggle')}</span><span className="block text-slate-500">{t('bgToggleHint')}</span></span>
+            </label>
+            {bgNote && <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">{bgNote}</p>}
             {photoUrl && <img src={photoUrl} alt="" className="mt-3 max-h-40 rounded-xl border border-slate-200 dark:border-slate-700 object-contain" />}
             {usingStencil && (
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-violet-50 dark:bg-violet-950/30 px-3 py-2 text-xs text-violet-900 dark:text-violet-200">
@@ -269,20 +323,10 @@ export default function CncDxfStudio() {
 
           {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 dark:bg-red-950/40 dark:border-red-900 px-4 py-3 text-sm text-red-700 dark:text-red-300">{error}</div>}
 
-          {files && (
-            <div className="rounded-3xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/30 p-5" data-testid="cnc-ready">
-              <h2 className="text-base font-black text-emerald-900 dark:text-emerald-200">{t('readyTitle')}</h2>
-              <p className="mt-1 text-sm text-emerald-800 dark:text-emerald-300">{t('readyHint', { w: files.widthMm.toFixed(1), h: files.heightMm.toFixed(1) })}</p>
-              <div className="mt-3 flex flex-wrap gap-3">
-                <button type="button" className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-600 to-emerald-600 px-6 py-3.5 text-base font-black text-white shadow-lg shadow-cyan-600/25 transition hover:brightness-110 focus:outline-none focus-visible:ring-4 focus-visible:ring-cyan-300" onClick={() => downloadText(files.dxf, files.filenames.dxf, 'application/dxf')} data-testid="cnc-download-r2000"><Download className="h-5 w-5" aria-hidden />{t('downloadDxf2000')}</button>
-                <button type="button" className={toolSecondaryButton} onClick={() => downloadText(files.dxfR12, files.filenames.dxfR12, 'application/dxf')} data-testid="cnc-download-r12"><Download className="w-4 h-4" aria-hidden />{t('downloadDxf12')}</button>
-                <button type="button" className={toolSecondaryButton} onClick={() => downloadText(files.svg, files.filenames.svg, 'image/svg+xml')}><Download className="w-4 h-4" aria-hidden />{t('downloadSvg')}</button>
-              </div>
-              <p className="mt-3 text-xs text-emerald-800/80 dark:text-emerald-300/80">{t('formatsHint')}</p>
-            </div>
-          )}
+          {files && <CncReadyFiles files={files} />}
         </section>
       </div>
+      {cropOpen && picked && <PhotoCropper file={picked} initial={cropState} onCancel={cancelCrop} onApply={applyCrop} />}
       <CncHistory className="mt-6" />
       <ToolUsageRules toolKey="cnc-dxf" className="mt-8" />
     </ToolShell>
