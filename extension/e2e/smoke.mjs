@@ -174,6 +174,54 @@ await sp.locator('.tabs button').nth(0).click();
 await sleep(300);
 check('language switch to en', /Lessons/.test((await sp.locator('.tabs').textContent()) || ''));
 
+// ---------- 4. CDC sign-in hand-over + server answer (both faked here; no real network) ----------
+const PROD = 'https://cdc-api-prod-ffd3e9cma2a4a3f9.westeurope-01.azurewebsites.net';
+const TOKEN = `ot_${'A'.repeat(43)}`;
+const connectPage = (apiBaseUrl) => `<!doctype html><title>connect</title><body><script>
+  addEventListener('message', (e) => { if (e.data && e.data.type === 'cdc-office-tutor-connected') document.title = 'connected'; });
+  setTimeout(() => postMessage({ type: 'cdc-office-tutor-token', token: '${TOKEN}', apiBaseUrl: '${apiBaseUrl}' }, location.origin), 800);
+</script></body>`;
+await ctx.route('https://www.cdc.org.ge/office-tutor/connect?evil*', (r) => r.fulfill({ contentType: 'text/html', body: connectPage('https://evil.example/api') }));
+await ctx.route('https://www.cdc.org.ge/office-tutor/connect?ok*', (r) => r.fulfill({ contentType: 'text/html', body: connectPage(`${PROD}/api`) }));
+let rated = null;
+await ctx.route(`${PROD}/api/office-tutor/chat`, (r) =>
+  r.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: { answer: 'Use "AutoSum".', sources: [{ title: 'Excel: SUM', url: 'https://learn.microsoft.com/office/vba/api/excel.worksheetfunction.sum' }], lessonId: 'excel-01-autosum', logId: '0b0e6a52-2f3c-4a7e-9a55-6d1c1f9c2b11', usage: { used: 1, limit: 20 } } }) }),
+);
+await ctx.route(`${PROD}/api/office-tutor/rate`, (r) => {
+  rated = r.request().postDataJSON();
+  return r.fulfill({ contentType: 'application/json', body: '{"data":{"ok":true}}' });
+});
+const settingsNow = async () => (await sp.evaluate(() => chrome.storage.local.get('settings'))).settings ?? {};
+
+const evil = await ctx.newPage();
+await evil.goto('https://www.cdc.org.ge/office-tutor/connect?evil=1');
+await sleep(2000);
+check('connect: foreign API address refused', (await evil.title()) !== 'connected' && !(await settingsNow()).apiToken);
+await evil.close();
+
+const good = await ctx.newPage();
+await good.goto('https://www.cdc.org.ge/office-tutor/connect?ok=1');
+await sleep(2000);
+const st = await settingsNow();
+check('connect: token stored, page told', (await good.title()) === 'connected' && st.apiToken === TOKEN && st.apiBaseUrl === PROD, st.apiBaseUrl);
+await good.close();
+
+await sp.bringToFront();
+await sp.locator('.tabs button').nth(1).click();
+await sp.locator('.ask input').fill('how do I add up a column?');
+await sp.locator('.ask input').press('Enter');
+await sleep(1500);
+const srcCount = await sp.locator('.msg.bot .sources a').count();
+check('server answer shows sources + lesson + rating', srcCount === 1 && (await sp.locator('.msg.bot .rate button').count()) === 2, `sources ${srcCount}`);
+await sp.screenshot({ path: resolve(out, '9-panel-chat-server.png') });
+await sp.locator('.msg.bot .rate button').last().click();
+await sleep(800);
+check('thumbs down sent to /rate', rated?.rating === -1 && rated?.logId?.length === 36, JSON.stringify(rated));
+await sp.locator('.tabs button').nth(2).click();
+await sleep(300);
+check('settings shows signed in', (await sp.locator('.note.ok').count()) === 1);
+await sp.screenshot({ path: resolve(out, '10-panel-settings-signed-in.png') });
+
 await ctx.close();
 const failed = results.filter((r) => !r.ok);
 console.log(`\n${results.length - failed.length}/${results.length} checks passed; screenshots in ${out}`);

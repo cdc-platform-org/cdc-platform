@@ -3,6 +3,7 @@ import { useRouter } from 'next/router';
 import Link from 'next/link';
 import {
   LayoutDashboard,
+  Sheet,
   Users,
   Briefcase,
   Scale,
@@ -115,6 +116,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: '/admin/iako/profiles', labelKey: 'iakoProfiles', icon: Bot, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
   { href: '/admin/iako/usage', labelKey: 'iakoUsage', icon: Gauge, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
   { href: '/admin/course-agent', labelKey: 'courseAgent', icon: Bot, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
+  { href: '/admin/office-tutor', labelKey: 'officeTutor', icon: Sheet, tiers: ['SUPER_ADMIN'], section: 'learning' },
   { href: '/admin/course-updates', labelKey: 'courseUpdates', icon: Bot, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
 
   // Digital Market incl. AI tools (site: ციფრული მარკეტი)

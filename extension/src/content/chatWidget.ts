@@ -2,9 +2,11 @@
  * Always-visible corner help button + mini chat on the Office page.
  * Sends {app, selectedCell, formulaBarText, visibleError, question, lang} through the
  * background worker (shared/messages.ts 'chat'); answers with "Show me" steps are played by
- * the same guidance engine. Model/user text is rendered with textContent only.
+ * the same guidance engine. Model/user text is rendered with textContent only; source links are
+ * Microsoft Learn URLs only (checked in chat/client.ts toResponse). Thumbs up/down -> 'rate'.
  */
-import { GraduationCap, LibraryBig, Pointer, Send, Sparkles, X } from 'lucide';
+import { ExternalLink, GraduationCap, LibraryBig, Pointer, Send, Sparkles, ThumbsDown, ThumbsUp, X } from 'lucide';
+import type { ChatResponse } from '../chat/types';
 import type { Lang, LessonStep } from '../lessons/types';
 import { tr } from '../shared/i18n';
 import { send, type ChatResult, type PageContext } from '../shared/messages';
@@ -37,10 +39,29 @@ export function mountChatWidget(deps: ChatWidgetDeps): void {
     const input = h('input', { type: 'text', placeholder: tr('askPlaceholder', lang), 'aria-label': tr('askTutor', lang), maxlength: '600' });
     const note = h('div', { class: 'note' });
 
-    const add = (who: 'me' | 'bot', text: string, showMe?: LessonStep[]) => {
+    const add = (who: 'me' | 'bot', text: string, res?: ChatResponse) => {
       const m = h('div', { class: `msg ${who}` }, text);
-      if (showMe?.length) {
-        m.append(h('br'), h('button', { class: 'btn', type: 'button', onclick: () => deps.playSteps(showMe) }, icon(Pointer), tr('showMe', lang)));
+      if (res?.showMe?.length) {
+        const steps: LessonStep[] = res.showMe;
+        m.append(h('br'), h('button', { class: 'btn', type: 'button', onclick: () => deps.playSteps(steps) }, icon(Pointer), tr('showMe', lang)));
+      }
+      if (res?.sources?.length) {
+        const box = h('div', { class: 'sources' }, `${tr('sources', lang)}: `);
+        for (const src of res.sources) box.append(h('a', { href: src.url, target: '_blank', rel: 'noopener noreferrer' }, src.title, icon(ExternalLink)));
+        m.append(box);
+      }
+      if (res?.logId) {
+        const logId = res.logId;
+        const row = h('div', { class: 'rate' });
+        const rate = (rating: 1 | -1) => {
+          row.textContent = tr('thanks', lang);
+          void send({ type: 'rate', logId, rating }).catch(() => {});
+        };
+        row.append(
+          h('button', { class: 'btn icon', type: 'button', title: tr('helpful', lang), 'aria-label': tr('helpful', lang), onclick: () => rate(1) }, icon(ThumbsUp)),
+          h('button', { class: 'btn icon', type: 'button', title: tr('notHelpful', lang), 'aria-label': tr('notHelpful', lang), onclick: () => rate(-1) }, icon(ThumbsDown)),
+        );
+        m.append(row);
       }
       msgs.append(m);
       msgs.scrollTop = msgs.scrollHeight;
@@ -63,9 +84,9 @@ export function mountChatWidget(deps: ChatWidgetDeps): void {
       }
       pending.remove();
       if (res.ok) {
-        add('bot', res.response.answer, res.response.showMe);
+        add('bot', res.response.answer, res.response);
         note.textContent = res.response.mock ? tr('mockNote', lang) : '';
-      } else add('bot', res.error === 'limit' ? tr('limitReached', lang) : tr('chatError', lang));
+      } else add('bot', res.error === 'limit' ? tr('limitReached', lang) : res.error === 'auth' ? tr('authError', lang) : tr('chatError', lang));
     };
 
     panel = h(

@@ -88,7 +88,15 @@ export function App() {
           ) : (
             <Catalog lang={lang} progress={progress} onOpen={setOpenId} />
           ))}
-        {tab === 'chat' && <ChatTab lang={lang} />}
+        {tab === 'chat' && (
+          <ChatTab
+            lang={lang}
+            onOpenLesson={(id) => {
+              setOpenId(id);
+              setTab('lessons');
+            }}
+          />
+        )}
         {tab === 'settings' && <SettingsView settings={settings} lang={lang} />}
       </main>
     </div>

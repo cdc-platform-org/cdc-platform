@@ -24,7 +24,12 @@ export type Msg =
   | { type: 'openSidePanel' }
   | { type: 'playAudio'; url: string }
   /** content / side panel -> background (which holds the API token and does the fetch) */
-  | { type: 'chat'; request: ChatRequest };
+  | { type: 'chat'; request: ChatRequest }
+  | { type: 'rate'; logId: string; rating: 1 | -1 }
+  /** connect content script (CDC website /office-tutor/connect only) -> background */
+  | { type: 'connectToken'; token: string; apiBaseUrl: string }
+  /** side panel -> background: forget the CDC sign-in on this browser */
+  | { type: 'signOut' };
 
 export type StartResult = { ok: true } | { ok: false; reason: 'noContentScript' | 'noTab' };
 export type ChatResult = { ok: true; response: ChatResponse } | { ok: false; error: 'disabled' | 'limit' | 'auth' | 'network' };
