@@ -161,6 +161,26 @@ test('admin: trial settings switch the auto-trial off and change its length; tes
   expect((await api(admin, `/api/admin/tool-access/configs/${TOOL}`, { autoTrialEnabled: true, defaultTrialDays: 0, trialCredits: 0 }, 'PUT')).status).toBe(400);
 });
 
+test('admin: tutorial video link is saved, shown publicly, kept when left out, removed with "", and only https video links pass', async () => {
+  const admin = await user({ adminRole: 'SUPER_ADMIN' });
+  const put = (body: Record<string, unknown>) => api(admin, `/api/admin/tool-access/configs/${TOOL}`, { autoTrialEnabled: true, defaultTrialDays: 7, trialCredits: 10, ...body }, 'PUT');
+  const publicVideo = async () => ((await (await api(null, '/api/tool-access/tools')).json()) as { data: { key: string; tutorialVideoUrl: string | null }[] }).data.find((t) => t.key === TOOL)?.tutorialVideoUrl;
+
+  expect(await publicVideo()).toBeNull();
+  expect((await put({ tutorialVideoUrl: 'https://youtu.be/dQw4w9WgXcQ' })).status).toBe(200);
+  expect(await publicVideo()).toBe('https://youtu.be/dQw4w9WgXcQ');
+  expect((await put({})).status).toBe(200); // left out = keep
+  expect(await publicVideo()).toBe('https://youtu.be/dQw4w9WgXcQ');
+  expect((await put({ tutorialVideoUrl: 'https://cdn.example.com/guide/dxf.mp4' })).status).toBe(200);
+  expect(await publicVideo()).toBe('https://cdn.example.com/guide/dxf.mp4');
+  for (const bad of ['http://youtu.be/dQw4w9WgXcQ', 'javascript:alert(1)', 'https://evil.example.com/page', 'https://someone@youtube.com/watch?v=dQw4w9WgXcQ']) {
+    expect((await put({ tutorialVideoUrl: bad })).status).toBe(400);
+  }
+  expect((await put({ tutorialVideoUrl: '' })).status).toBe(200);
+  expect(await publicVideo()).toBeNull();
+  await prisma.toolAccessConfig.deleteMany({ where: { toolKey: TOOL } });
+});
+
 test('admin endpoints refuse a normal user and a visitor', async () => {
   const u = await user();
   const other = await user();

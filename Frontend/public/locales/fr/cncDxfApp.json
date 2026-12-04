@@ -43,5 +43,16 @@
   "trialPoint2": "Fichiers DXF R2000, DXF R12 et SVG pour votre machine",
   "trialPoint3": "Crédits d’essai inclus pour les fichiers et les portraits IA",
   "trialPoint4": "Aucune carte, rien à résilier : l’essai se termine simplement",
-  "trialCta": "Démarrer mon essai gratuit"
+  "trialCta": "Démarrer mon essai gratuit",
+  "videoButton": "Tutoriel vidéo",
+  "videoButtonShort": "Vidéo",
+  "tutorialTitle": "Bien l’utiliser (1 minute)",
+  "tutorialClose": "Fermer",
+  "tutorialStep1": "Importez un portrait net et de face (JPG, PNG ou WebP).",
+  "tutorialStep2": "Recadrez sur le visage et les épaules et laissez « Fond blanc automatique » activé.",
+  "tutorialStep3": "Choisissez le matériau et la taille en mm, puis réglez le détail et les ponts dans l’aperçu en direct.",
+  "tutorialStep4": "Cliquez sur « Générer le DXF » : une archive .zip avec DXF R2000, R12 et SVG se télécharge. Ouvrez-la dans LightBurn, RDWorks ou VCarve à l’échelle 1:1.",
+  "videoKicker": "Nouveau ici ?",
+  "videoTitle": "Bien l’utiliser (1 minute)",
+  "videoLandingBody": "Une démonstration d’une minute : d’une photo de téléphone à un DXF que votre laser ou CNC ouvre sans retouche."
 }

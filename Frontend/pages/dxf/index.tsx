@@ -16,7 +16,7 @@ import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import ToolErrorBoundary from '../../src/components/common/ToolErrorBoundary';
 import ToolAccessGate from '../../src/components/tools/ToolAccessGate';
 import CncHistory from '../../src/components/tools/cncDxf/CncHistory';
-import { getEcosystemTools } from '../../src/services/toolAccessService';
+import { getEcosystemToolsCached } from '../../src/services/toolAccessService';
 import CncDxfStudio from '../../src/components/tools/cncDxf/CncDxfStudio';
 import DxfAppShell, { DXF_BRAND } from '../../src/components/standalone/DxfAppShell';
 import DxfLanding from '../../src/components/standalone/DxfLanding';
@@ -28,7 +28,7 @@ export default function DxfAppPage() {
   // The trial length is an admin setting (/admin/ecosystem-tools); 7 until it is known.
   const [trialDays, setTrialDays] = useState(7);
   useEffect(() => {
-    getEcosystemTools().then((tools) => { const days = tools.find((tool) => tool.key === 'cnc-dxf')?.trialDays; if (days) setTrialDays(days); }).catch(() => undefined);
+    getEcosystemToolsCached().then((tools) => { const days = tools.find((tool) => tool.key === 'cnc-dxf')?.trialDays; if (days) setTrialDays(days); }).catch(() => undefined);
   }, []);
   const origin = cncDxfCanonicalOrigin();
   const url = `${origin}${locale && locale !== defaultLocale ? `/${locale}` : ''}/`;

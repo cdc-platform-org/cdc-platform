@@ -17,7 +17,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Head from 'next/head';
 import { useTranslation } from 'next-i18next';
-import { Crop, FileCheck2, ImagePlus, Loader2, RotateCcw, Scissors, Sparkles } from 'lucide-react';
+import { Crop, FileCheck2, ImagePlus, Loader2, PlayCircle, RotateCcw, Scissors, Sparkles } from 'lucide-react';
 import ToolShell, { ToolPageHeader, toolPrimaryButton, toolSecondaryButton } from '../ToolShell';
 import ToolUsageRules from '../ToolUsageRules';
 import { useStandaloneChrome } from '../ToolChromeContext';
@@ -41,6 +41,8 @@ import { downscaleImage } from '../../../utils/downscaleImage';
 import { whitenBackground } from '../../../utils/removeBackground';
 import PhotoCropper, { type CropState } from './PhotoCropper';
 import CncReadyFiles, { downloadZip } from './CncReadyFiles';
+import VideoEmbed from '../../shared/VideoEmbed';
+import { useToolTutorialVideo } from '../useToolTutorialVideo';
 
 const PREVIEW_DELAY_MS = 450;
 const LOCKED = ['TOOL_LOCKED', 'TRIAL_LIMIT_REACHED', 'TRIAL_EXPIRED'];
@@ -49,6 +51,7 @@ export default function CncDxfStudio() {
   const { t } = useTranslation('cncDxf');
   const { t: tc } = useTranslation('aiCredits');
   const credits = useAiCredits();
+  const tutorialVideo = useToolTutorialVideo('cnc-dxf');
   // In the standalone app the shell shows the title and the credit balance (one copy each).
   const standalone = useStandaloneChrome();
   const [original, setOriginal] = useState<File | null>(null);
@@ -283,7 +286,18 @@ export default function CncDxfStudio() {
                 {(previewBusy || preparing) && <PreviewSpinner label={preparing ? t('preparingPhoto') : t('previewBusy')} />}
                 {previewSrc ? (
                   <ZoomPanViewport className="w-full"><img src={previewSrc} alt={t('previewTitle')} className="max-h-[520px] w-full object-contain" data-testid="cnc-preview" draggable={false} /></ZoomPanViewport>
-                ) : <p className="px-6 text-center text-sm text-slate-500">{t('previewEmpty')}</p>}
+                ) : (
+                  <div className="w-full px-2 py-4 text-center">
+                    <p className="px-6 text-sm text-slate-500">{t('previewEmpty')}</p>
+                    {/* Before the first photo the empty preview shows the admin's how-to video; a photo replaces it. */}
+                    {!photo && tutorialVideo && (
+                      <div className="mx-auto mt-4 max-w-xl text-left" data-testid="cnc-empty-video">
+                        <p className="mb-2 flex items-center gap-1.5 text-sm font-black text-slate-900 dark:text-white"><PlayCircle className="h-4 w-4 text-cyan-600" aria-hidden />{t('videoTitle')}</p>
+                        <VideoEmbed url={tutorialVideo} title={t('videoTitle')} />
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
               {preview?.watermarked && <p className="mt-2 text-xs font-semibold text-amber-700 dark:text-amber-400">{t('previewWatermark')}</p>}
               {demo && photo && (

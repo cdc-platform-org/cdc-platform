@@ -43,5 +43,16 @@
   "trialPoint2": "DXF R2000, DXF R12 und SVG für deine Maschine",
   "trialPoint3": "Test-Credits für Dateien und KI-Porträts inklusive",
   "trialPoint4": "Keine Karte, nichts zu kündigen: der Test endet einfach",
-  "trialCta": "Kostenlosen Test starten"
+  "trialCta": "Kostenlosen Test starten",
+  "videoButton": "Video-Anleitung",
+  "videoButtonShort": "Video",
+  "tutorialTitle": "So nutzt du es richtig (1 Minute)",
+  "tutorialClose": "Schließen",
+  "tutorialStep1": "Lade ein klares Porträt von vorne hoch (JPG, PNG oder WebP).",
+  "tutorialStep2": "Auf Gesicht und Schultern zuschneiden und \"Hintergrund automatisch weiß\" eingeschaltet lassen.",
+  "tutorialStep3": "Material und Größe in mm wählen, dann Detail und Stege in der Live-Vorschau anpassen.",
+  "tutorialStep4": "\"DXF erstellen\" drücken: eine .zip mit DXF R2000, R12 und SVG wird geladen. In LightBurn, RDWorks oder VCarve im Maßstab 1:1 öffnen.",
+  "videoKicker": "Neu hier?",
+  "videoTitle": "So nutzt du es richtig (1 Minute)",
+  "videoLandingBody": "Ein Rundgang in einer Minute: vom Handyfoto zur DXF, die dein Laser oder deine CNC ohne Nacharbeit öffnet."
 }

@@ -3098,6 +3098,8 @@ model ToolAccessConfig {
   defaultTrialDays Int      @default(7)
   // AI credits put in the user's wallet once, when the auto-trial starts (the trial's AI actions are paid with credits).
   trialCredits     Int      @default(0)
+  // Admin-set "how to use" video (YouTube / Vimeo / Bunny / .mp4, https only) shown in the tool's studio, header and landing.
+  tutorialVideoUrl String?
   updatedByAdminId String?
   updatedAt        DateTime @updatedAt
 

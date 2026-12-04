@@ -111,9 +111,13 @@ export async function listToolAccessConfigs() {
   return Promise.all(ECOSYSTEM_TOOLS.map(async (tool) => ({ name: tool.name, path: tool.path, standaloneHost: tool.standaloneHost, ...(await getToolAccessConfig(tool.key)) })));
 }
 
-export async function saveToolAccessConfig(adminId: string, toolKey: string, input: { autoTrialEnabled: boolean; defaultTrialDays: number; trialCredits: number }) {
+export async function saveToolAccessConfig(adminId: string, toolKey: string, input: { autoTrialEnabled: boolean; defaultTrialDays: number; trialCredits: number; tutorialVideoUrl?: string | null }) {
   assertTool(toolKey);
-  const data = { autoTrialEnabled: input.autoTrialEnabled, defaultTrialDays: input.defaultTrialDays, trialCredits: input.trialCredits, updatedByAdminId: adminId };
+  const data = {
+    autoTrialEnabled: input.autoTrialEnabled, defaultTrialDays: input.defaultTrialDays, trialCredits: input.trialCredits, updatedByAdminId: adminId,
+    // Left out = keep the saved video; null or "" = remove it.
+    ...(input.tutorialVideoUrl !== undefined ? { tutorialVideoUrl: input.tutorialVideoUrl || null } : {}),
+  };
   await prisma.toolAccessConfig.upsert({ where: { toolKey }, update: data, create: { toolKey, ...data } });
   return getToolAccessConfig(toolKey);
 }

@@ -43,5 +43,16 @@
   "trialPoint2": "Maşının üçün DXF R2000, DXF R12 və SVG faylları",
   "trialPoint3": "Fayllar və AI portretlər üçün sınaq kreditləri daxildir",
   "trialPoint4": "Kart yoxdur, ləğv etməyə ehtiyac yoxdur: sınaq sadəcə bitir",
-  "trialCta": "Pulsuz sınağımı başlat"
+  "trialCta": "Pulsuz sınağımı başlat",
+  "videoButton": "Video təlimat",
+  "videoButtonShort": "Video",
+  "tutorialTitle": "Düzgün necə istifadə etməli (1 dəqiqə)",
+  "tutorialClose": "Bağla",
+  "tutorialStep1": "Aydın, qarşıdan çəkilmiş portret yükləyin (JPG, PNG və ya WebP).",
+  "tutorialStep2": "Üz və çiyinlərə qədər kəsin, \"Avtomatik ağ fon\" açıq qalsın.",
+  "tutorialStep3": "Materialı və ölçünü mm ilə seçin, sonra canlı önizləmədə detal və körpüləri tənzimləyin.",
+  "tutorialStep4": "\"DXF yarat\" düyməsini basın: DXF R2000, R12 və SVG olan bir .zip yüklənir. LightBurn, RDWorks və ya VCarve-da 1:1 miqyasda açın.",
+  "videoKicker": "İlk dəfədir?",
+  "videoTitle": "Düzgün necə istifadə etməli (1 dəqiqə)",
+  "videoLandingBody": "Bir dəqiqəlik izah: telefon fotosundan lazerinizin və ya CNC-nizin düzəlişsiz açdığı DXF-ə qədər."
 }

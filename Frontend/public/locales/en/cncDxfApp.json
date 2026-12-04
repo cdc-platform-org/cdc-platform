@@ -43,5 +43,16 @@
   "trialPoint2": "DXF R2000, DXF R12 and SVG files for your machine",
   "trialPoint3": "Trial credits for files and AI portraits included",
   "trialPoint4": "No card needed, cancel nothing: it simply ends",
-  "trialCta": "Start my free trial"
+  "trialCta": "Start my free trial",
+  "videoButton": "Video guide",
+  "videoButtonShort": "Video",
+  "tutorialTitle": "How to use it right (1 minute)",
+  "tutorialClose": "Close",
+  "tutorialStep1": "Upload a clear, front-facing portrait (JPG, PNG or WebP).",
+  "tutorialStep2": "Crop to the face and shoulders and keep \"Automatic white background\" on.",
+  "tutorialStep3": "Pick the material and size in mm, then tune detail and bridges in the live preview.",
+  "tutorialStep4": "Press \"Generate DXF\": one .zip with DXF R2000, R12 and SVG downloads. Open it in LightBurn, RDWorks or VCarve at 1:1.",
+  "videoKicker": "New here?",
+  "videoTitle": "How to use it right (1 minute)",
+  "videoLandingBody": "A one-minute walk-through: from a phone photo to a DXF your laser or CNC opens without fixes."
 }
