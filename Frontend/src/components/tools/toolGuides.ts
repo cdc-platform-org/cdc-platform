@@ -202,7 +202,7 @@ const en: GuideSet = {
     title: 'How to use the Educator hub',
     intro: 'An AI assistant for a teacher’s everyday work: tests, rubrics, grading, lesson plans and documents.',
     steps: [
-      { t: 'Trial', d: 'Click “Start trial”. Free for 3 days, with a generation limit.' },
+      { t: 'Trial', d: 'Click “Start trial”. Free for 7 days, with a generation limit.' },
       { t: 'Pick a tab', d: 'At the top, choose what you need: tests, rubrics, grading, differentiation, lesson plans, documents, parent reports or certificates.' },
       { t: 'Details', d: 'Enter the grade, subject and topic. The more precise, the better the result.' },
       { t: 'Result', d: 'Click generate, review the result, edit it if needed, then download or print it.' },
@@ -222,7 +222,7 @@ const en: GuideSet = {
       { t: 'Result', d: 'You get a word-for-word transcript and a short summary. Copy or download them.' },
     ],
     tips: ['Long videos take a few minutes. Keep the page open while it processes.'],
-    faq: [{ q: 'How do I get access?', a: 'If the page is locked, start the free 3-day trial or buy access right there — no approval needed.' }],
+    faq: [{ q: 'How do I get access?', a: 'If the page is locked, start the free 7-day trial or buy access right there — no approval needed.' }],
   },
 };
 

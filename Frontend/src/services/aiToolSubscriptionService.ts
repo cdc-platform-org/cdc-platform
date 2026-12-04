@@ -1,5 +1,5 @@
 // API client for AI tool access: catalog (prices + trial rules), the caller's
-// access state, starting the 3-day trial, and checkout (30-day purchase or
+// access state, starting the 7-day trial, and checkout (30-day purchase or
 // coloring credit packs, both with promo / gift card codes).
 // Backend: routes/digitalTools.ts, routes/payments/aiToolCheckout.ts.
 import apiClient from './apiClient';

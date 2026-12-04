@@ -155,7 +155,10 @@
     "LOCKED": "Ce cours n'est pas ouvert à l'apprentissage pour le moment.",
     "COURSE_CLOSED": "Ce cours n'est plus modifiable.",
     "AI_UNAVAILABLE": "Le service d'IA n'a pas pu répondre pour le moment. Réessaie.",
-    "generic": "Une erreur s'est produite. Réessaie."
+    "generic": "Une erreur s'est produite. Réessaie.",
+    "TRIAL_EMAIL_UNVERIFIED": "Confirme d’abord ton adresse e-mail : le lien est dans ta boîte de réception. Ensuite, l’essai démarre en un clic.",
+    "TRIAL_ALREADY_USED": "L’essai gratuit a déjà été utilisé avec cette adresse e-mail.",
+    "TRIAL_NETWORK_LIMIT": "Trop d’essais gratuits ont été lancés depuis ton réseau. Tu peux acheter un pass dès maintenant."
   },
   "overview": {
     "modules": "Modules et leçons",

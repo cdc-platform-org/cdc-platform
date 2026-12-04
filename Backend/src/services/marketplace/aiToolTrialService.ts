@@ -1,5 +1,5 @@
 /**
- * One free 3-day trial per user per AI tool, capped in the tool's cost unit
+ * One free 7-day trial per user per AI tool, capped in the tool's cost unit
  * (rules: config/aiToolTrials.ts, row: prisma AiToolTrial).
  * Exports: getAiToolTrialStatus, startAiToolTrial, consumeAiToolTrialUnits,
  * AiToolTrialError. Access resolution that decides WHEN a trial is the
@@ -8,10 +8,11 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { AI_TOOL_TRIAL_DAYS, aiToolTrialRule, type AiToolTrialUnit } from '../../config/aiToolTrials';
+import { checkTrialAbuse, type TrialAbuseCode } from './trialAbuseGuard';
 
 const DAY_MS = 86_400_000;
 
-export type AiToolTrialErrorCode = 'TRIAL_NOT_OFFERED' | 'TRIAL_ALREADY_USED';
+export type AiToolTrialErrorCode = 'TRIAL_NOT_OFFERED' | TrialAbuseCode;
 export class AiToolTrialError extends Error {
   constructor(public code: AiToolTrialErrorCode, message: string) { super(message); }
 }
@@ -57,11 +58,22 @@ export async function getAiToolTrialStatus(userId: string, toolKey: string, now 
   return { ...base, cap: trial.capUnits, state, used: trial.usedUnits, remaining, endsAt: trial.endsAt };
 }
 
-/** Starts the user's one trial for this tool. Never extends or restarts an existing one. */
-export async function startAiToolTrial(userId: string, toolKey: string): Promise<AiToolTrialStatus> {
+const ABUSE_MESSAGES: Record<TrialAbuseCode, string> = {
+  TRIAL_EMAIL_UNVERIFIED: 'Please confirm your email address before starting a free trial.',
+  TRIAL_ALREADY_USED: 'You have already used the free trial for this tool.',
+  TRIAL_NETWORK_LIMIT: 'Too many free trials of this tool were started from your network. You can buy access right away.',
+};
+
+/**
+ * Starts the user's one trial for this tool. Never extends or restarts an
+ * existing one. `ip` (the request IP) feeds the network check in trialAbuseGuard.
+ */
+export async function startAiToolTrial(userId: string, toolKey: string, opts: { ip?: string | null } = {}): Promise<AiToolTrialStatus> {
   const rule = aiToolTrialRule(toolKey);
   if (!rule) throw new AiToolTrialError('TRIAL_NOT_OFFERED', 'This tool has no free trial.');
-  if (await usedLegacyTrial(userId, toolKey)) throw new AiToolTrialError('TRIAL_ALREADY_USED', 'You have already used the free trial for this tool.');
+  if (await usedLegacyTrial(userId, toolKey)) throw new AiToolTrialError('TRIAL_ALREADY_USED', ABUSE_MESSAGES.TRIAL_ALREADY_USED);
+  const abuse = await checkTrialAbuse({ userId, product: { kind: 'ai-tool', toolKey }, ip: opts.ip });
+  if (abuse) throw new AiToolTrialError(abuse, ABUSE_MESSAGES[abuse]);
   const now = new Date();
   try {
     await prisma.aiToolTrial.create({

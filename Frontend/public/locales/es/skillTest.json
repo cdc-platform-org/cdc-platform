@@ -33,5 +33,7 @@
   "ctaTrial": "Activa la prueba de aprendizaje gratuita de 7 días (sin tarjeta)",
   "ctaNote": "Una prueba gratuita por cuenta. El curso recomendado se abre al instante.",
   "trialUsed": "La prueba gratuita de esta cuenta ya se usó. Elige un curso y continúa.",
-  "retake": "Repetir la prueba"
+  "retake": "Repetir la prueba",
+  "trialEmailUnverified": "Primero confirma tu correo electrónico: el enlace está en tu bandeja de entrada. Luego la prueba empieza con un clic.",
+  "trialNetworkLimit": "Se iniciaron demasiadas pruebas gratuitas desde tu red. Puedes comprar un pase ahora mismo."
 }

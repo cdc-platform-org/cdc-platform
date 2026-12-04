@@ -23,7 +23,7 @@ export interface AiToolsUi {
   checking: string;
   whatYouGet: string;
   trialTitle: string;
-  /** e.g. "3 days free · up to 3 books" */
+  /** e.g. "7 days free · up to 3 books" */
   trialIncludes: (days: number, amount: string) => string;
   trialNoCard: string;
   startTrial: string;
@@ -55,6 +55,10 @@ export interface AiToolsUi {
   trialActive: (remaining: string, date: string) => string;
   trialActiveShort: string;
   buyNow: string;
+  /** Trial countdown, e.g. "6 d 23 h left". */
+  timeLeft: (days: number, hours: number) => string;
+  /** Why a trial could not start (Backend trialAbuseGuard codes). */
+  trialErrors: Record<'TRIAL_EMAIL_UNVERIFIED' | 'TRIAL_ALREADY_USED' | 'TRIAL_NETWORK_LIMIT', string>;
   includedByCourse: (date: string) => string;
   paidUntil: (date: string) => string;
   error: string;

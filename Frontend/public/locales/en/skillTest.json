@@ -33,5 +33,7 @@
   "ctaTrial": "Activate the 7-day free learning trial (no card needed)",
   "ctaNote": "One free trial per account. The recommended course opens right away.",
   "trialUsed": "The free trial of this account was already used. Choose a course and continue.",
-  "retake": "Take the test again"
+  "retake": "Take the test again",
+  "trialEmailUnverified": "Please confirm your email address first: the link is in your inbox. Then the trial starts in one click.",
+  "trialNetworkLimit": "Too many free trials were started from your network. You can buy a pass right away."
 }

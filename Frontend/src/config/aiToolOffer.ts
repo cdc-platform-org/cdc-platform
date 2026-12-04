@@ -10,7 +10,7 @@
 //   IMIAKO_ACCESS_PERIOD_DAYS <- Backend englishTutorSubscriptionService.ts (TUTOR_SUBSCRIPTION_PERIOD_DAYS)
 // Backend/src/config/__tests__/aiToolOfferSync.test.ts fails if they drift.
 
-export const AI_TOOL_TRIAL_DAYS = 3;
+export const AI_TOOL_TRIAL_DAYS = 7;
 export const IMIAKO_PRICE_MINOR = 2900;
 export const IMIAKO_PRICE_GEL = IMIAKO_PRICE_MINOR / 100;
 export const IMIAKO_ACCESS_PERIOD_DAYS = 30;

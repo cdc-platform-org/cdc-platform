@@ -155,7 +155,10 @@
     "LOCKED": "Este curso no está abierto para aprender ahora mismo.",
     "COURSE_CLOSED": "Este curso ya no admite cambios.",
     "AI_UNAVAILABLE": "El servicio de IA no pudo responder ahora. Inténtalo de nuevo.",
-    "generic": "Algo salió mal. Inténtalo de nuevo."
+    "generic": "Algo salió mal. Inténtalo de nuevo.",
+    "TRIAL_EMAIL_UNVERIFIED": "Primero confirma tu correo electrónico: el enlace está en tu bandeja de entrada. Luego la prueba empieza con un clic.",
+    "TRIAL_ALREADY_USED": "La prueba gratuita ya se usó con este correo electrónico.",
+    "TRIAL_NETWORK_LIMIT": "Se iniciaron demasiadas pruebas gratuitas desde tu red. Puedes comprar un pase ahora mismo."
   },
   "overview": {
     "modules": "Módulos y lecciones",

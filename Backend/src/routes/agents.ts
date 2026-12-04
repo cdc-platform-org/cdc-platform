@@ -35,7 +35,7 @@ router.use(authenticate, requireApproved, requireDigitalToolAccess('chatbot-buil
 
 // Starter Plan limits — see Frontend's data/productOverviews.ts (the
 // Product Overview tab this backs) for the exact copy shown to admins.
-// The 3-day trial uses the same 1-agent limit;
+// The 7-day trial uses the same 1-agent limit;
 // its replies are capped in chatApi.ts.
 // Only a TRIAL/ACTIVE agent counts against this — a PAUSED one (expired
 // trial or manually paused) doesn't block creating a fresh replacement,

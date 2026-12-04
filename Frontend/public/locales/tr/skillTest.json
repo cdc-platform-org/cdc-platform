@@ -33,5 +33,7 @@
   "ctaTrial": "7 günlük ücretsiz öğrenme denemesini başlat (kart gerekmez)",
   "ctaNote": "Hesap başına bir ücretsiz deneme. Önerilen kurs hemen açılır.",
   "trialUsed": "Bu hesabın ücretsiz denemesi zaten kullanıldı. Bir kurs seç ve devam et.",
-  "retake": "Testi yeniden çöz"
+  "retake": "Testi yeniden çöz",
+  "trialEmailUnverified": "Önce e-posta adresini doğrula: bağlantı gelen kutunda. Ardından deneme tek tıkla başlar.",
+  "trialNetworkLimit": "Ağından çok fazla ücretsiz deneme başlatıldı. Hemen bir geçiş satın alabilirsin."
 }

@@ -1,4 +1,4 @@
-// Children's book + the 3-day trial: max 3 free books, never the animation
+// Children's book + the 7-day trial: max 3 free books, never the animation
 // add-on, and a normal paid checkout (exact page/add-on price) afterwards.
 import 'express-async-errors';
 import express from 'express';

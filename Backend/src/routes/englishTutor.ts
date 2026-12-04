@@ -115,7 +115,7 @@ router.get('/state', async (req: Request, res: Response) => {
   const user = await loadAccessUser(req.user!.id);
   if (!user) return res.status(404).json({ message: 'User not found.' });
   // One access decision for the whole tool (paid, course, admin grant,
-  // legacy trial or the unified 3-day trial) — digitalToolAccessService.ts.
+  // legacy trial or the unified 7-day trial) — digitalToolAccessService.ts.
   const access = await resolveDigitalToolAccess(req.user!.id, req.user!.email, 'english-tutor');
   const collegeAccess = access.source === 'COURSE';
   const isPro = access.allowed;
@@ -140,12 +140,12 @@ router.get('/state', async (req: Request, res: Response) => {
   });
 });
 
-// Cardless 3-day trial — POST-only, one-time per tool, capped in AI
+// Cardless 7-day trial — POST-only, one-time per tool, capped in AI
 // requests (config/aiToolTrials.ts). Same as POST /digital-tools/english-tutor/trial.
 router.post('/trial/start', async (req: Request, res: Response) => {
   try {
-    // Starts the unified 3-day, request-capped trial (aiToolTrialService).
-    const trial = await startAiToolTrial(req.user!.id, 'english-tutor');
+    // Starts the unified 7-day, request-capped trial (aiToolTrialService).
+    const trial = await startAiToolTrial(req.user!.id, 'english-tutor', { ip: req.ip });
     res.status(201).json({ data: { tutorTrialEndDate: trial.endsAt, trialDays: trial.days, trial } });
   } catch (err) {
     if (err instanceof AiToolTrialError) return res.status(400).json({ code: err.code, message: err.message });

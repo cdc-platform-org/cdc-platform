@@ -125,7 +125,7 @@ function GenerationProgress({ accepted, total }: { accepted: number; total: numb
 
 function ChildrensBookContent() {
   // Books are free with included access (course / admin / grant) or, while a
-  // 3-day trial has books left, for any book without the animation add-on —
+  // 7-day trial has books left, for any book without the animation add-on —
   // the same rule the checkout route applies server-side.
   const [accessState, setAccessState] = useState<{ included: boolean; trial: boolean }>({ included: false, trial: false });
   useEffect(() => { let active = true; getAiToolSubscriptionState('childrens-book').then(state => { if (active) setAccessState({ included: ['ADMIN', 'COURSE', 'GRANT', 'PAID'].includes(state.source), trial: state.trial.state === 'ACTIVE' }); }).catch(() => {}); return () => { active = false; }; }, []);

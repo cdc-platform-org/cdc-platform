@@ -1,11 +1,11 @@
 /**
- * Free trial rules for every AI tool: one 3-day trial per user per tool,
+ * Free trial rules for every AI tool: one 7-day trial per user per tool,
  * capped in the tool's real cost unit. The counter lives in AiToolTrial
  * (prisma) and is spent by services/marketplace/aiToolTrialService.ts — the
  * tool routes pass `meter` to requireDigitalToolAccess on the endpoints that
  * actually call a paid AI provider.
  */
-export const AI_TOOL_TRIAL_DAYS = 3;
+export const AI_TOOL_TRIAL_DAYS = 7;
 
 export type AiToolTrialUnit = 'book' | 'request' | 'generation' | 'message' | 'exam' | 'page';
 

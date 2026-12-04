@@ -6,7 +6,7 @@ import { Bot, Bug, Sparkles, Calendar, LayoutGrid, Loader2 } from 'lucide-react'
 import ProtectedRoute from '../../../src/components/auth/ProtectedRoute';
 import { useAuth } from '../../../src/context/AuthContext';
 import { getAiToolSubscriptionState, AI_TOOL_DESTINATIONS, type AiToolSubscriptionState } from '../../../src/services/aiToolSubscriptionService';
-import { useAiToolsCopy, formatDate, type AiToolKey } from '../../../src/content/aiTools';
+import { useAiToolsCopy, formatDate, formatTimeLeft, type AiToolKey } from '../../../src/content/aiTools';
 import { AI_TOOL_META, TIME_ONLY_TRIAL_TOOLS } from '../../../src/components/tools/paywall/toolMeta';
 import { resolveLocale } from '@/src/utils/locale';
 import ToolShell, { ToolPageHeader, ToolIconTile, ToolChip, ToolLinkButton, toolPrimaryButton, toolSecondaryButton, type ToolAccent, type ToolChipTone } from '@/src/components/tools/ToolShell';
@@ -184,7 +184,10 @@ function MyToolsContent() {
       if (state?.allowed && state.source !== 'FREE') {
         badge = state.source === 'TRIAL' || state.source === 'LEGACY_TRIAL' ? 'TRIAL' : state.source === 'COURSE' ? 'INCLUDED' : 'ACTIVE';
         const ends = state.source === 'COURSE' ? state.collegeAccessEndsAt : state.accessEndsAt;
-        if (ends) dateLine = `${t.expires}: ${formatDate(copy, ends)}`;
+        // A trial shows a live-feeling countdown instead of a bare end date.
+        const trialLeft = badge === 'TRIAL' ? formatTimeLeft(copy, ends) : '';
+        if (trialLeft) dateLine = trialLeft;
+        else if (ends) dateLine = `${t.expires}: ${formatDate(copy, ends)}`;
         if (state.source === 'TRIAL' && state.trial.unit && !TIME_ONLY_TRIAL_TOOLS.has(key)) usageLine = copy.units[state.trial.unit](state.trial.remaining);
       } else if (state && (state.trial.state === 'EXHAUSTED' || state.trial.state === 'EXPIRED')) {
         badge = 'EXPIRED';

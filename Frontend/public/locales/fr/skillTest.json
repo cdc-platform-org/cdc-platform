@@ -33,5 +33,7 @@
   "ctaTrial": "Activez l'essai d'apprentissage gratuit de 7 jours (sans carte)",
   "ctaNote": "Un essai gratuit par compte. Le cours recommandé s'ouvre tout de suite.",
   "trialUsed": "L'essai gratuit de ce compte a déjà été utilisé. Choisissez un cours et continuez.",
-  "retake": "Refaire le test"
+  "retake": "Refaire le test",
+  "trialEmailUnverified": "Confirme d’abord ton adresse e-mail : le lien est dans ta boîte de réception. Ensuite, l’essai démarre en un clic.",
+  "trialNetworkLimit": "Trop d’essais gratuits ont été lancés depuis ton réseau. Tu peux acheter un pass dès maintenant."
 }

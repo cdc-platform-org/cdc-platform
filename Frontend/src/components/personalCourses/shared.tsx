@@ -20,7 +20,7 @@ export function PriorityBadge({ priority, t }: { priority: Priority; t: TFunctio
   return <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold ${BADGE_CLASS[priority]}`}>{t(`priority.${priority}.badge`)}</span>;
 }
 
-const KNOWN_ERRORS = new Set(['PLAN_REQUIRED', 'COURSE_LIMIT', 'BACKLOG_FULL', 'ACTIVE_FULL', 'NEEDS_MONTHLY', 'COURSE_CLOSED', 'AI_UNAVAILABLE', 'DAILY_LIMIT', 'NOT_IN_PLAN', 'MONTHLY_AI_BUDGET', 'CHAT_FULL', 'LOCKED']);
+const KNOWN_ERRORS = new Set(['PLAN_REQUIRED', 'COURSE_LIMIT', 'BACKLOG_FULL', 'ACTIVE_FULL', 'NEEDS_MONTHLY', 'COURSE_CLOSED', 'AI_UNAVAILABLE', 'DAILY_LIMIT', 'NOT_IN_PLAN', 'MONTHLY_AI_BUDGET', 'CHAT_FULL', 'LOCKED', 'TRIAL_EMAIL_UNVERIFIED', 'TRIAL_ALREADY_USED', 'TRIAL_NETWORK_LIMIT']);
 
 /** The learner-facing text of a failed call: a known code gets its own sentence, anything else the generic one (no raw server text). */
 export function errorText(t: TFunction, err: unknown): string {

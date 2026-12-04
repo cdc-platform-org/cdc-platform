@@ -10,6 +10,7 @@
  */
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
+import { checkTrialAbuse } from '../marketplace/trialAbuseGuard';
 
 export const LEARNING_TRIAL_DAYS = 7;
 
@@ -52,9 +53,15 @@ export async function getLearningTrialStatus(userId: string, now = new Date()): 
   };
 }
 
-export async function activateLearningTrial(userId: string, input: { courseId?: string | null; source?: string | null }, now = new Date()): Promise<LearningTrialStatus> {
+export async function activateLearningTrial(userId: string, input: { courseId?: string | null; source?: string | null; ip?: string | null }, now = new Date()): Promise<LearningTrialStatus> {
   const existing = await prisma.learningTrial.findUnique({ where: { userId }, select: { id: true } });
   if (existing) throw new LearningTrialError(409, 'The free trial of this account was already used.', 'TRIAL_ALREADY_USED');
+
+  // Same abuse checks as the AI tool trials (verified email, +tag/dot aliases, network limit).
+  const abuse = await checkTrialAbuse({ userId, product: { kind: 'learning' }, ip: input.ip, now });
+  if (abuse === 'TRIAL_EMAIL_UNVERIFIED') throw new LearningTrialError(403, 'Please confirm your email address before starting the free trial.', abuse);
+  if (abuse === 'TRIAL_ALREADY_USED') throw new LearningTrialError(409, 'The free trial of this account was already used.', abuse);
+  if (abuse === 'TRIAL_NETWORK_LIMIT') throw new LearningTrialError(409, 'Too many free trials were started from your network. You can buy a pass right away.', abuse);
 
   const courseId = input.courseId ?? null;
   if (courseId) {
