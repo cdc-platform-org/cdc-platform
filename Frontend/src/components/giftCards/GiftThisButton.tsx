@@ -13,13 +13,15 @@ interface Props {
   variant?: 'light' | 'dark';
   design?: 'classic' | 'birthday' | 'celebration' | 'kids';
   className?: string;
+  /** Overrides the built-in ka/en label (the AI tools paywall passes its own translation). */
+  label?: string;
 }
 
-export default function GiftThisButton({ priceMinor, itemTitle, itemPath, lang, variant = 'light', design, className = '' }: Props) {
+export default function GiftThisButton({ priceMinor, itemTitle, itemPath, lang, variant = 'light', design, className = '', label: labelOverride }: Props) {
   if (!priceMinor || priceMinor <= 0) return null;
   const gel = clampGiftAmount(Math.ceil(priceMinor / 100));
   const href = { pathname: '/gift-cards', query: { amount: String(gel), item: itemTitle.slice(0, 150), url: itemPath, ...(design ? { design } : {}) } };
-  const label = lang === 'ka' ? 'აჩუქე' : 'Gift this';
+  const label = labelOverride ?? (lang === 'ka' ? 'აჩუქე' : 'Gift this');
   const cls =
     variant === 'dark'
       ? 'border-white/20 bg-white/10 text-white hover:bg-white/20'

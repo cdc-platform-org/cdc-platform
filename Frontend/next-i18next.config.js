@@ -45,6 +45,7 @@ module.exports = {
     'cdcIntro',
     'childrensBook',
     'classroom',
+    'cncDxf',
     'common',
     'courseAgent',
     'courseMentor',

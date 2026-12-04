@@ -30,6 +30,12 @@ const fr: AiToolsLocale = {
       description: "Trois agents spécialisés font gagner du temps aux petites équipes : l'un rédige du contenu marketing, l'autre analyse chiffres et tendances, le troisième prépare e-mails, offres et réponses.",
       features: ['Textes marketing et publications', 'Synthèses d’analyses de ventes et de marché', 'E-mails et propositions commerciales', 'Réponses en géorgien ou en anglais'],
     },
+    'cnc-dxf': {
+      name: 'Photo en DXF pour CNC',
+      tagline: 'Transformez un portrait en DXF prêt pour le laser : bois, cuir et acrylique.',
+      description: 'Importez une photo, choisissez la matière et la taille, puis obtenez des contours propres en .dxf (et .svg) pour LightBurn, RDWorks ou AutoCAD. Les pochoirs bois et contreplaqué reçoivent des ponts pour que les détails ne tombent pas ; le cuir et l’acrylique ont des calques de gravure et de découpe séparés.',
+      features: ['Aperçu vectoriel en direct avec curseurs de détail et de lissage', 'Pochoir bois / contreplaqué avec ponts', 'Calques gravure et découpe pour cuir / acrylique', 'DXF (LWPOLYLINE) et SVG en millimètres'],
+    },
     'chatbot-builder': {
       name: 'Créateur de chatbot IA',
       tagline: 'Un chatbot pour votre site qui répond à vos clients 24 h/24.',
@@ -100,6 +106,7 @@ const fr: AiToolsLocale = {
     addOnNarration: 'Narration',
     addOnAnimation: 'Vidéo animée',
     createBook: 'Créer un livre',
+    giftSend: 'Envoyer en cadeau',
     bookNote: 'Vous payez chaque livre au moment du paiement, après avoir validé l’aperçu. Codes promo et cartes cadeaux y sont acceptés.',
     packsTitle: 'Packs de crédits',
     buyPack: 'Acheter',

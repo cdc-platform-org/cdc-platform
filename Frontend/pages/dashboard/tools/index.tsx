@@ -142,7 +142,7 @@ function ToolSection({ title, cards, manageLabel, learnMoreLabel, empty }: { tit
 // tool page and its backend decide.
 const AI_TOOL_ORDER: AiToolKey[] = [
   'childrens-book', 'english-tutor', 'educator-hub', 'chatbot-builder', 'ai-agents',
-  'media-studio', 'design-studio', 'code-studio', 'proctoring', 'coloring-pages',
+  'media-studio', 'design-studio', 'code-studio', 'proctoring', 'coloring-pages', 'cnc-dxf',
 ];
 
 function MyToolsContent() {

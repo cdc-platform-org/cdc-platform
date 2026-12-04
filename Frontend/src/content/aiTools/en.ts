@@ -30,6 +30,12 @@ const en: AiToolsLocale = {
       description: 'Three specialised agents help a small team move faster: one writes marketing content, one analyses numbers and trends, and one drafts emails, offers and replies for you.',
       features: ['Marketing copy and social posts', 'Sales and market analysis summaries', 'Business emails and proposals', 'Answers in Georgian or English'],
     },
+    'cnc-dxf': {
+      name: 'Photo to CNC DXF',
+      tagline: 'Turn a portrait photo into a laser-ready DXF for wood, leather and acrylic.',
+      description: 'Upload a photo, pick the material and size, and get clean contours as a .dxf (plus .svg) for LightBurn, RDWorks or AutoCAD. Wood and plywood stencils get bridges so details do not fall out; leather and acrylic get separate engrave and cut layers.',
+      features: ['Live vector preview with detail and smoothing sliders', 'Wood / plywood stencil with bridges', 'Leather / acrylic engrave and cut layers', 'DXF (LWPOLYLINE) and SVG in millimetres'],
+    },
     'chatbot-builder': {
       name: 'AI Chatbot Builder',
       tagline: 'A chatbot for your website that answers customers around the clock.',
@@ -100,6 +106,7 @@ const en: AiToolsLocale = {
     addOnNarration: 'Narration',
     addOnAnimation: 'Animated video',
     createBook: 'Create a book',
+    giftSend: 'Send as a gift',
     bookNote: 'You pay for each book at checkout, after you approve the preview. Promo codes and gift cards are accepted there.',
     packsTitle: 'Credit packs',
     buyPack: 'Buy',

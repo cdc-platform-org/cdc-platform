@@ -22,6 +22,8 @@ export const AI_TOOL_TRIAL_RULES: Record<string, AiToolTrialRule> = {
   'educator-hub': { cap: 15, unit: 'generation' },
   'ai-agents': { cap: 30, unit: 'request' },
   'chatbot-builder': { cap: 100, unit: 'message' },
+  // The free demo: ONE watermarked preview, no file to download (routes/cncDxf.ts).
+  'cnc-dxf': { cap: 1, unit: 'generation' },
   'media-studio': { cap: 10, unit: 'generation' },
   'design-studio': { cap: 30, unit: 'request' },
   'code-studio': { cap: 30, unit: 'request' },

@@ -20,6 +20,7 @@ export const COURSE_AI_TOOL_OPTIONS: { key: string; label: string }[] = [
   { key: 'proctoring', label: 'AI-Proctored Exam' },
   { key: 'childrens-book', label: "AI Children's Book" },
   { key: 'coloring-pages', label: 'AI Coloring Pages' },
+  { key: 'cnc-dxf', label: 'Photo to CNC DXF' },
 ];
 
 const SUGGESTIONS: { pattern: RegExp; keys: string[] }[] = [

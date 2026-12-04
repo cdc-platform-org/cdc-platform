@@ -26,6 +26,7 @@ const KNOWN_TOOLS: { slug: string; route: string; name: string; statusWired: boo
   { slug: 'english-tutor', route: '/dashboard/english-tutor', name: 'AI ინგლისურის რეპეტიტორი', statusWired: true },
   { slug: 'smart-reader', route: '/#ai-tools', name: 'AI ჭკვიანი წამკითხველი (მაღაზიის ბარათი)', statusWired: true },
   { slug: 'coloring-pages', route: '/dashboard/tools/coloring-pages', name: 'AI გასაფერადებელი გვერდები', statusWired: true },
+  { slug: 'cnc-dxf', route: '/dashboard/tools/cnc-dxf', name: 'ფოტო → CNC DXF', statusWired: true },
   { slug: 'design-studio', route: '/dashboard/tools/design-studio', name: 'Ps + Ai დიზაინის სტუდია', statusWired: true },
   // Listed so each AI tool gets its own instruction video (their card
   // text/status still comes from the 'enterprise-ai' entry / code).

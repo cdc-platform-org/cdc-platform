@@ -30,6 +30,12 @@ const es: AiToolsLocale = {
       description: 'Tres agentes especializados aceleran el trabajo de un equipo pequeño: uno redacta contenido de marketing, otro analiza cifras y tendencias y otro prepara correos, ofertas y respuestas.',
       features: ['Textos de marketing y publicaciones', 'Resúmenes de análisis de ventas y mercado', 'Correos y propuestas comerciales', 'Respuestas en georgiano o inglés'],
     },
+    'cnc-dxf': {
+      name: 'Foto a DXF para CNC',
+      tagline: 'Convierte un retrato en un DXF listo para láser en madera, cuero y acrílico.',
+      description: 'Sube una foto, elige el material y el tamaño y obtén contornos limpios en .dxf (y .svg) para LightBurn, RDWorks o AutoCAD. Las plantillas de madera y contrachapado llevan puentes para que los detalles no se caigan; el cuero y el acrílico tienen capas separadas de grabado y corte.',
+      features: ['Vista previa vectorial en vivo con controles de detalle y suavizado', 'Plantilla para madera / contrachapado con puentes', 'Capas de grabado y corte para cuero / acrílico', 'DXF (LWPOLYLINE) y SVG en milímetros'],
+    },
     'chatbot-builder': {
       name: 'Creador de chatbots con IA',
       tagline: 'Un chatbot para tu web que atiende a tus clientes las 24 horas.',
@@ -100,6 +106,7 @@ const es: AiToolsLocale = {
     addOnNarration: 'Narración',
     addOnAnimation: 'Vídeo animado',
     createBook: 'Crear un libro',
+    giftSend: 'Enviar como regalo',
     bookNote: 'Pagas cada libro en el checkout, después de aprobar la vista previa. Allí puedes usar códigos promocionales y tarjetas regalo.',
     packsTitle: 'Paquetes de créditos',
     buyPack: 'Comprar',
