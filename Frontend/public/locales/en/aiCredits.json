@@ -32,5 +32,17 @@
     "essayGrade": "Essay grading",
     "dxfGenerate": "DXF generation",
     "dxfGenerateAi": "DXF generation with AI"
+  },
+  "monthlyCredits": "Monthly credits",
+  "extraCredits": "Extra credits",
+  "addCredits": "Add credits",
+  "subscriptionTitle": "Monthly subscription: 29 ₾ / 30 days",
+  "subscriptionBody": "Every paid 30-day period comes with {{credits}} monthly credits. Unused monthly credits do not roll over. Once subscribed you can buy extra credits, which never expire.",
+  "actionCost": "This action costs {{count}} credits: {{monthly}} from monthly, {{extra}} from extra.",
+  "actionCostShort": "This action costs {{count}} credits and your balance is too low. Add credits.",
+  "packNames": {
+    "credits-5": "Starter",
+    "credits-10": "Pro",
+    "credits-15": "Studio"
   }
 }

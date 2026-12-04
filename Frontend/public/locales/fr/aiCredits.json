@@ -32,5 +32,17 @@
     "essayGrade": "Correction de dissertation",
     "dxfGenerate": "Génération DXF",
     "dxfGenerateAi": "Génération DXF avec l'IA"
+  },
+  "monthlyCredits": "Crédits mensuels",
+  "extraCredits": "Crédits supplémentaires",
+  "addCredits": "Ajouter des crédits",
+  "subscriptionTitle": "Abonnement mensuel : 29 ₾ / 30 jours",
+  "subscriptionBody": "Chaque période payée de 30 jours inclut {{credits}} crédits mensuels. Les crédits mensuels non utilisés ne sont pas reportés. Une fois abonné, tu peux acheter des crédits supplémentaires qui n'expirent jamais.",
+  "actionCost": "Cette action coûte {{count}} crédits : {{monthly}} des mensuels, {{extra}} des supplémentaires.",
+  "actionCostShort": "Cette action coûte {{count}} crédits et ton solde est insuffisant. Ajoute des crédits.",
+  "packNames": {
+    "credits-5": "Starter",
+    "credits-10": "Pro",
+    "credits-15": "Studio"
   }
 }

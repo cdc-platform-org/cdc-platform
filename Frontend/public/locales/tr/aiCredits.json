@@ -32,5 +32,17 @@
     "essayGrade": "Kompozisyon değerlendirme",
     "dxfGenerate": "DXF oluşturma",
     "dxfGenerateAi": "Yapay zekâ ile DXF oluşturma"
+  },
+  "monthlyCredits": "Aylık krediler",
+  "extraCredits": "Ek krediler",
+  "addCredits": "Kredi ekle",
+  "subscriptionTitle": "Aylık abonelik: 29 ₾ / 30 gün",
+  "subscriptionBody": "Ödenen her 30 günlük dönem {{credits}} aylık kredi içerir. Kullanılmayan aylık krediler devretmez. Abone olduktan sonra süresi hiç dolmayan ek krediler alabilirsin.",
+  "actionCost": "Bu işlem {{count}} kredi tutar: {{monthly}} aylıktan, {{extra}} ekten.",
+  "actionCostShort": "Bu işlem {{count}} kredi tutar ve bakiyen yetmiyor. Kredi ekle.",
+  "packNames": {
+    "credits-5": "Starter",
+    "credits-10": "Pro",
+    "credits-15": "Studio"
   }
 }

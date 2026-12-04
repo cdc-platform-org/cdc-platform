@@ -32,5 +32,17 @@
     "essayGrade": "Aufsatzbewertung",
     "dxfGenerate": "DXF-Erstellung",
     "dxfGenerateAi": "DXF-Erstellung mit KI"
+  },
+  "monthlyCredits": "Monatliche Credits",
+  "extraCredits": "Zusätzliche Credits",
+  "addCredits": "Credits hinzufügen",
+  "subscriptionTitle": "Monatsabo: 29 ₾ / 30 Tage",
+  "subscriptionBody": "Jeder bezahlte 30-Tage-Zeitraum enthält {{credits}} monatliche Credits. Nicht genutzte monatliche Credits verfallen. Mit Abo kannst du zusätzliche Credits kaufen, die nie verfallen.",
+  "actionCost": "Diese Aktion kostet {{count}} Credits: {{monthly}} aus den monatlichen, {{extra}} aus den zusätzlichen.",
+  "actionCostShort": "Diese Aktion kostet {{count}} Credits und dein Guthaben reicht nicht. Füge Credits hinzu.",
+  "packNames": {
+    "credits-5": "Starter",
+    "credits-10": "Pro",
+    "credits-15": "Studio"
   }
 }
