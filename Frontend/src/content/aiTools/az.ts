@@ -8,9 +8,9 @@ const az: AiToolsLocale = {
   currency: 'GEL',
   tools: {
     'english-tutor': {
-      name: 'IMIAKO — Süni intellektli ingilis dili müəllimi',
+      name: 'İngilis dili mentoru',
       tagline: 'Hər gün səviyyənizə uyğunlaşan şəxsi ingilis dili müəllimi.',
-      description: 'IMIAKO dərsləri səviyyənizə, məqsədinizə və ana dilinizə görə hazırlayır, cavablarınızı yoxlayır və hər səhvi aydın izah edir. A1-dən C2-yə qədər qrammatika, söz ehtiyatı və canlı danışıq üzərində öz tempinizlə çalışın.',
+      description: 'İngilis dili mentoru dərsləri səviyyənizə, məqsədinizə və ana dilinizə görə hazırlayır, cavablarınızı yoxlayır və hər səhvi aydın izah edir. A1-dən C2-yə qədər qrammatika, söz ehtiyatı və canlı danışıq üzərində öz tempinizlə çalışın.',
       features: ['CEFR səviyyənizə və məqsədinizə uyğun dərslər', 'Aydın izahla dərhal rəy', 'Süni intellekt tərəfdaşı ilə rol dialoqları', 'Səviyyə testi və irəliləyişin izlənməsi'],
     },
     'smart-reader': {

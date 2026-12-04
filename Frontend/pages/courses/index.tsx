@@ -286,11 +286,13 @@ export default function CoursesPage() {
   const aiTeacherCards = (list: readonly (typeof AI_TEACHERS)[number][]) =>
     list.map(({ id, href, icon }) => {
       const copy = aiTeacherCopy[id];
-      const cmsImageUrl = findToolEntry(toolCatalog?.tools, id)?.imageUrl;
+      const cms = findToolEntry(toolCatalog?.tools, id);
+      const cmsImageUrl = cms?.imageUrl;
+      const cardTitle = id === 'english-tutor' ? (lang === 'ka' ? cms?.titleKa : cms?.titleEn) || copy.title : copy.title;
       return (
         <CatalogAiTeacherCard
           key={id}
-          title={copy.title}
+          title={cardTitle}
           desc={copy.desc}
           badge={copy.badge}
           imageUrl={cmsImageUrl ? resolveBlogImageUrl(cmsImageUrl) : null}

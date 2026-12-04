@@ -7,6 +7,7 @@ import SectionHeader from './SectionHeader';
 import { Course } from '../../types/lms';
 import type { TFunction } from 'i18next';
 import { IMIAKO_OFFER_VARS } from '@/src/config/aiToolOffer';
+import { useEnglishMentorName } from '@/src/hooks/useEnglishMentorName';
 
 interface CoursesSectionProps {
   t: TFunction<"home", undefined>;
@@ -20,6 +21,7 @@ interface CoursesSectionProps {
 }
 
 export default function CoursesSection({ t, coursesLoading, courses, contentLang, handleEnroll, enrollingId }: CoursesSectionProps) {
+  const mentorName = useEnglishMentorName();
   const topId = bestsellerId(courses);
   const categories = Array.from(new Set(courses.map((c) => c.category))).filter(Boolean).sort();
   return (
@@ -53,7 +55,7 @@ export default function CoursesSection({ t, coursesLoading, courses, contentLang
             </span>
             <h3 className="text-xl font-extrabold mt-5 mb-4 flex items-center gap-2">
               <Sparkles className="w-5 h-5 text-cyan-300 shrink-0" aria-hidden="true" />
-              {t('imiakoCardTitle')}
+              {mentorName}
             </h3>
             <ul className="text-sm leading-relaxed text-white/75 mb-6 space-y-2 list-none pl-0">
               {(['imiakoFeature1', 'imiakoFeature2', 'imiakoFeature3'] as const).map((key) => (

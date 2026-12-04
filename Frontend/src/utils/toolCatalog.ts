@@ -1,4 +1,5 @@
 import { ToolCatalogEntry } from '../types/siteContent';
+import { englishMentorName } from './englishMentor';
 
 // Shared by /tools, /marketplace, and any future page that renders one of
 // the admin-editable SaaS tool cards (see pages/admin/tools.tsx) — a field
@@ -6,7 +7,9 @@ import { ToolCatalogEntry } from '../types/siteContent';
 // been set to a non-empty value, so an admin can edit just e.g. the badge
 // without having to also fill in every other field.
 export function findToolEntry(tools: ToolCatalogEntry[] | undefined, slug: string): ToolCatalogEntry | undefined {
-  return tools?.find((t) => t.slug === slug);
+  const entry = tools?.find((t) => t.slug === slug);
+  if (!entry || slug !== 'english-tutor') return entry;
+  return { ...entry, titleKa: englishMentorName('ka', entry.titleKa), titleEn: englishMentorName('en', entry.titleEn) };
 }
 
 export function overrideText(fallback: string, override?: string): string {

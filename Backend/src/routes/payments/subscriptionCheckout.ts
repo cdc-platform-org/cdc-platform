@@ -117,7 +117,7 @@ router.post(
       externalOrderId: bogPayment.id,
       amount: chargeAmount,
       currency: 'GEL',
-      basketItemName: 'IMIAKO — AI English Tutor (1 month)',
+      basketItemName: 'English Language Mentor (1 month)',
       callbackUrl: CALLBACK_URL,
       successRedirectUrl,
       failRedirectUrl,

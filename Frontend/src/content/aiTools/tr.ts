@@ -8,9 +8,9 @@ const tr: AiToolsLocale = {
   currency: 'GEL',
   tools: {
     'english-tutor': {
-      name: 'IMIAKO — Yapay Zekâ İngilizce Öğretmeni',
+      name: 'İngilizce Mentoru',
       tagline: 'Her gün seviyenize uyum sağlayan kişisel İngilizce öğretmeniniz.',
-      description: 'IMIAKO derslerinizi seviyenize, hedefinize ve ana dilinize göre hazırlar, cevaplarınızı kontrol eder ve her hatayı anlaşılır şekilde açıklar. A1’den C2’ye kadar dilbilgisi, kelime ve gerçek konuşma pratiğini kendi hızınızda yapın.',
+      description: 'İngilizce Mentoru derslerinizi seviyenize, hedefinize ve ana dilinize göre hazırlar, cevaplarınızı kontrol eder ve her hatayı anlaşılır şekilde açıklar. A1’den C2’ye kadar dilbilgisi, kelime ve gerçek konuşma pratiğini kendi hızınızda yapın.',
       features: ['CEFR seviyenize ve hedefinize göre dersler', 'Net açıklamalarla anında geri bildirim', 'Yapay zekâ ortağıyla rol yapma diyalogları', 'Seviye tespit sınavı ve ilerleme takibi'],
     },
     'smart-reader': {
