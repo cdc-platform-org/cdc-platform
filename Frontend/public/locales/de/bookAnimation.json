@@ -21,5 +21,6 @@
   "retry": "Erneut versuchen",
   "error": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
   "sharedTitle": "Die animierte Geschichte ansehen",
-  "prepaidStarting": "Die Animation wurde mit dem Buch bezahlt und startet automatisch…"
+  "prepaidStarting": "Die Animation wurde mit dem Buch bezahlt und startet automatisch…",
+  "outdatedAfterEdit": "Der Text des Buches wurde nach dem Erstellen dieses Videos geändert, das Video zeigt noch den alten Text."
 }

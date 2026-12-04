@@ -21,5 +21,6 @@
   "retry": "Tekrar dene",
   "error": "Bir şeyler ters gitti. Lütfen tekrar dene.",
   "sharedTitle": "Animasyonlu masalı izle",
-  "prepaidStarting": "Animasyon kitapla birlikte ödendi ve otomatik olarak başlıyor…"
+  "prepaidStarting": "Animasyon kitapla birlikte ödendi ve otomatik olarak başlıyor…",
+  "outdatedAfterEdit": "Bu video yapıldıktan sonra kitabın metni değişti, bu yüzden video hâlâ eski metni gösteriyor."
 }

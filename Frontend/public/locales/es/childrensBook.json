@@ -282,5 +282,42 @@
   "animationAddonHint": "Tu libro cobra vida con narración, música y escenas en movimiento. Se crea justo después de terminar el libro.",
   "removeAnimation": "Quitar animación",
   "addAnimationFor": "Añadir +{{amount}} GEL",
-  "animationPriceLine": "Animación: {{amount}} GEL (incluida en el total)"
+  "animationPriceLine": "Animación: {{amount}} GEL (incluida en el total)",
+  "edit": {
+    "editButton": "Editar",
+    "backButton": "Volver",
+    "editorTitle": "Editar el libro",
+    "editorHint": "Los cambios se guardan automáticamente. Cambiar el título, la dedicatoria y el texto es gratis; las imágenes no cambian.",
+    "bookTitleLabel": "Título del libro",
+    "dedicationLabel": "Dedicatoria",
+    "blurbLabel": "Introducción breve",
+    "blurbHint": "Aparece en la portadilla y en la contraportada.",
+    "saving": "Guardando…",
+    "saved": "Guardado",
+    "saveRetrying": "Aún no se guardó, lo intentamos de nuevo en un momento…",
+    "empty": "Este campo no puede estar vacío.",
+    "tooLong": "Demasiado largo (máximo {{max}} caracteres).",
+    "editPageAria": "Página {{number}}: editar texto",
+    "pictureMayNotMatch": "El texto cambió, puede que la imagen ya no coincida.",
+    "redrawFree": "Volver a dibujar la imagen (gratis)",
+    "redrawUsed": "El redibujo gratuito ya se utilizó.",
+    "pdfOutdated": "El PDF aún no incluye tus últimos cambios. Pulsa «Actualizar y descargar».",
+    "updateAndDownload": "Actualizar y descargar",
+    "audioOutdated": "El texto de estas páginas cambió y el audio todavía lee el texto anterior: {{pages}}.",
+    "refreshAudio": "Actualizar el audio de las páginas modificadas (gratis)",
+    "audioLimit": "Se alcanzó el límite de hoy. Inténtalo de nuevo mañana.",
+    "nav": {
+      "aria": "Pasos del libro",
+      "text": "Texto",
+      "hero": "Protagonista",
+      "payment": "Pago",
+      "drawing": "Dibujo",
+      "done": "Libro terminado",
+      "sectionText": "Texto y título",
+      "sectionPages": "Páginas",
+      "sectionDownloads": "PDF y audio",
+      "sectionVideo": "Vídeo",
+      "sectionPrint": "Impresión"
+    }
+  }
 }

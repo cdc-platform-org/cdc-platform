@@ -21,5 +21,6 @@
   "retry": "Yenidən cəhd et",
   "error": "Nəsə alınmadı. Zəhmət olmasa yenidən cəhd edin.",
   "sharedTitle": "Animasiyalı nağılı izlə",
-  "prepaidStarting": "Animasiya kitabla birlikdə ödənilib və avtomatik başlayır…"
+  "prepaidStarting": "Animasiya kitabla birlikdə ödənilib və avtomatik başlayır…",
+  "outdatedAfterEdit": "Bu video hazırlandıqdan sonra kitabın mətni dəyişdi, ona görə videoda hələ köhnə mətn var."
 }

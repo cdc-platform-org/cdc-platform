@@ -282,5 +282,42 @@
   "animationAddonHint": "Ihr Buch wird mit Erzählung, Musik und bewegten Szenen lebendig. Es entsteht direkt nach Fertigstellung des Buches.",
   "removeAnimation": "Animation entfernen",
   "addAnimationFor": "Hinzufügen +{{amount}} GEL",
-  "animationPriceLine": "Animation: {{amount}} GEL (im Gesamtbetrag enthalten)"
+  "animationPriceLine": "Animation: {{amount}} GEL (im Gesamtbetrag enthalten)",
+  "edit": {
+    "editButton": "Bearbeiten",
+    "backButton": "Zurück",
+    "editorTitle": "Buch bearbeiten",
+    "editorHint": "Änderungen werden automatisch gespeichert. Titel, Widmung und Text zu ändern ist kostenlos; die Bilder bleiben unverändert.",
+    "bookTitleLabel": "Buchtitel",
+    "dedicationLabel": "Widmung",
+    "blurbLabel": "Kurze Einleitung",
+    "blurbHint": "Erscheint auf der Titelseite und auf der Rückseite.",
+    "saving": "Wird gespeichert…",
+    "saved": "Gespeichert",
+    "saveRetrying": "Noch nicht gespeichert, neuer Versuch gleich…",
+    "empty": "Dieses Feld darf nicht leer sein.",
+    "tooLong": "Zu lang (höchstens {{max}} Zeichen).",
+    "editPageAria": "Seite {{number}}: Text bearbeiten",
+    "pictureMayNotMatch": "Der Text hat sich geändert, das Bild passt eventuell nicht mehr.",
+    "redrawFree": "Bild neu zeichnen (kostenlos)",
+    "redrawUsed": "Das kostenlose Neuzeichnen wurde bereits genutzt.",
+    "pdfOutdated": "Das PDF enthält deine letzten Änderungen noch nicht. Klicke auf „Aktualisieren und herunterladen“.",
+    "updateAndDownload": "Aktualisieren und herunterladen",
+    "audioOutdated": "Der Text dieser Seiten wurde geändert, das Audio liest noch den alten Text: {{pages}}.",
+    "refreshAudio": "Audio der geänderten Seiten aktualisieren (kostenlos)",
+    "audioLimit": "Das heutige Limit ist erreicht. Bitte versuche es morgen erneut.",
+    "nav": {
+      "aria": "Buchschritte",
+      "text": "Text",
+      "hero": "Held",
+      "payment": "Bezahlung",
+      "drawing": "Zeichnen",
+      "done": "Fertiges Buch",
+      "sectionText": "Text und Titel",
+      "sectionPages": "Seiten",
+      "sectionDownloads": "PDF und Audio",
+      "sectionVideo": "Video",
+      "sectionPrint": "Druck"
+    }
+  }
 }

@@ -156,6 +156,7 @@ import courseMentorRoutes from './routes/courseMentor';
 import courseMentorLearnRoutes from './routes/courseMentorLearn';
 import teacherQuizRoutes from './routes/teacherQuiz';
 import childrensBookRoutes from './routes/childrensBook';
+import childrensBookEditRoutes from './routes/childrensBookEdit';
 import coloringPageRoutes from './routes/coloringPages';
 import aiCreditsRoutes from './routes/aiCredits';
 import bookAnimationRoutes from './routes/bookAnimation';
@@ -487,6 +488,7 @@ app.use('/api/quiz', teacherQuizRoutes);
 // requireToolVisible: blocks writes when an admin set the tool to "Admin only" (middleware/toolVisibility.ts).
 app.use('/api/childrens-books', requireToolVisible('childrens-book'), bookAnimationRoutes);
 app.use('/api/childrens-books', childrensBookRoutes);
+app.use('/api/childrens-books', requireToolVisible('childrens-book'), childrensBookEditRoutes);
 app.use('/api/coloring-pages', coloringPageRoutes);
 app.use('/api/ai-credits', aiCreditsRoutes);
 app.use('/api/mentor-applications', mentorApplicationRoutes);

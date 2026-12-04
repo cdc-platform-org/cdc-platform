@@ -53,6 +53,8 @@ export interface AudioNarrationStatus {
   audioPriceGel: number;
   totalPriceGel: number;
   eligible: boolean;
+  // Pages whose text changed after their narration was recorded (older servers omit it).
+  stalePages?: number[];
   artifacts: BookNarrationArtifact[];
 }
 
@@ -62,6 +64,10 @@ export interface BookExtras {
   coverKey?: string | null;
   shareToken?: string | null;
   shareDisabled?: boolean;
+  // Set by edits to a finished book (bookFinishedEditService.ts): when each
+  // page's words / anything in the book last changed.
+  textEditedAt?: Record<string, string>;
+  contentEditedAt?: string;
 }
 
 export interface BookProject {
@@ -246,6 +252,26 @@ export async function updateAudioUpgrade(id: string, audioAddOnPurchased: boolea
 export async function getNarrationStatus(id: string): Promise<AudioNarrationStatus> {
   const response = await apiClient.get<{ data: AudioNarrationStatus }>(`/childrens-books/${id}/audio/status`);
   return response.data.data;
+}
+
+// Edits a finished book (title, dedication, introduction, page text). Free:
+// no AI is called; a stored PDF just goes STALE.
+export interface FinishedBookContentEdit {
+  title?: string;
+  dedication?: string | null;
+  blurb?: string;
+  pages?: StoryTextEdit[];
+}
+
+export async function updateFinishedBookContent(id: string, edit: FinishedBookContentEdit): Promise<BookProject> {
+  const response = await apiClient.put<{ data: BookProject }>(`/childrens-books/${id}/content`, edit);
+  return response.data.data;
+}
+
+// Re-narrates only the pages whose text changed after they were narrated
+// (free for the parent, capped per day on the server).
+export async function refreshEditedNarration(id: string): Promise<void> {
+  await apiClient.post(`/childrens-books/${id}/audio/revision`, { onlyEdited: true });
 }
 
 export async function generateNarration(id: string): Promise<AudioNarrationStatus> {

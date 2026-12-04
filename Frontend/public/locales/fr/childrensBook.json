@@ -282,5 +282,42 @@
   "animationAddonHint": "Votre livre prend vie avec narration, musique et scènes animées. Elle est créée juste après la fin du livre.",
   "removeAnimation": "Retirer l'animation",
   "addAnimationFor": "Ajouter +{{amount}} GEL",
-  "animationPriceLine": "Animation : {{amount}} GEL (incluse dans le total)"
+  "animationPriceLine": "Animation : {{amount}} GEL (incluse dans le total)",
+  "edit": {
+    "editButton": "Modifier",
+    "backButton": "Retour",
+    "editorTitle": "Modifier le livre",
+    "editorHint": "Les modifications sont enregistrées automatiquement. Modifier le titre, la dédicace et le texte est gratuit ; les images restent inchangées.",
+    "bookTitleLabel": "Titre du livre",
+    "dedicationLabel": "Dédicace",
+    "blurbLabel": "Courte introduction",
+    "blurbHint": "Affichée sur la page de titre et en quatrième de couverture.",
+    "saving": "Enregistrement…",
+    "saved": "Enregistré",
+    "saveRetrying": "Pas encore enregistré, nouvel essai dans un instant…",
+    "empty": "Ce champ ne peut pas être vide.",
+    "tooLong": "Trop long ({{max}} caractères maximum).",
+    "editPageAria": "Page {{number}} : modifier le texte",
+    "pictureMayNotMatch": "Le texte a changé, l’image ne correspond peut-être plus.",
+    "redrawFree": "Redessiner l’image (gratuit)",
+    "redrawUsed": "Le redessin gratuit a déjà été utilisé.",
+    "pdfOutdated": "Le PDF ne contient pas encore vos dernières modifications. Cliquez sur « Mettre à jour et télécharger ».",
+    "updateAndDownload": "Mettre à jour et télécharger",
+    "audioOutdated": "Le texte de ces pages a changé et l’audio lit encore l’ancien texte : {{pages}}.",
+    "refreshAudio": "Mettre à jour l’audio des pages modifiées (gratuit)",
+    "audioLimit": "La limite du jour est atteinte. Réessayez demain.",
+    "nav": {
+      "aria": "Étapes du livre",
+      "text": "Texte",
+      "hero": "Héros",
+      "payment": "Paiement",
+      "drawing": "Dessin",
+      "done": "Livre terminé",
+      "sectionText": "Texte et titre",
+      "sectionPages": "Pages",
+      "sectionDownloads": "PDF et audio",
+      "sectionVideo": "Vidéo",
+      "sectionPrint": "Impression"
+    }
+  }
 }
