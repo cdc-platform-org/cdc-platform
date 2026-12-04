@@ -8,7 +8,7 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { AI_TOOL_TRIAL_DAYS, aiToolTrialRule, type AiToolTrialUnit } from '../../config/aiToolTrials';
-import { checkTrialAbuse, type TrialAbuseCode } from './trialAbuseGuard';
+import { checkTrialAbuse, recordTrialNetwork, type TrialAbuseCode } from './trialAbuseGuard';
 
 const DAY_MS = 86_400_000;
 
@@ -87,6 +87,7 @@ export async function startAiToolTrial(userId: string, toolKey: string, opts: { 
     }
     throw err;
   }
+  await recordTrialNetwork(userId, opts.ip);
   return getAiToolTrialStatus(userId, toolKey, now);
 }
 

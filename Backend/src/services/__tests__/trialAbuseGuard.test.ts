@@ -54,16 +54,34 @@ test('a dot / +tag alias of an address that used the trial gets no second one; a
   expect(await codeOf(startAiToolTrial(alias.id, 'design-studio'))).toBe('OK');
 });
 
-test(`one network may start at most ${TRIAL_NETWORK_LIMIT} trials of one tool; other networks and tools are not affected`, async () => {
+test(`one network address may start at most ${TRIAL_NETWORK_LIMIT} trials of one tool; other networks and tools are not affected`, async () => {
+  const shared = `${net}.20`;
+  // A plain login from the shared address does not count; only trial starts do.
+  const bystander = await person();
+  await prisma.loginEvent.create({ data: { userId: bystander.id, ip: shared } });
+  await prisma.aiToolTrial.create({ data: { userId: bystander.id, toolKey: 'code-studio', endsAt: new Date(Date.now() + 86_400_000), capUnits: 1 } });
   for (let i = 0; i < TRIAL_NETWORK_LIMIT; i++) {
+    // These accounts never logged in from here: the trial start itself must be remembered.
     const u = await person();
-    await prisma.loginEvent.create({ data: { userId: u.id, ip: `${net}.${10 + i}` } });
-    expect(await codeOf(startAiToolTrial(u.id, 'code-studio', { ip: `${net}.${10 + i}` }))).toBe('OK');
+    expect(await codeOf(startAiToolTrial(u.id, 'code-studio', { ip: shared }))).toBe('OK');
   }
   const next = await person();
-  expect(await codeOf(startAiToolTrial(next.id, 'code-studio', { ip: `${net}.200` }))).toBe('TRIAL_NETWORK_LIMIT');
-  expect(await checkTrialAbuse({ userId: next.id, product: { kind: 'ai-tool', toolKey: 'educator-hub' }, ip: `${net}.200` })).toBeNull();
+  expect(await codeOf(startAiToolTrial(next.id, 'code-studio', { ip: shared }))).toBe('TRIAL_NETWORK_LIMIT');
+  expect(await checkTrialAbuse({ userId: next.id, product: { kind: 'ai-tool', toolKey: 'educator-hub' }, ip: shared })).toBeNull();
+  // IPv4 is matched exactly: a neighbour in the same /24 (e.g. a mobile carrier range) is not blocked.
+  expect(await checkTrialAbuse({ userId: next.id, product: { kind: 'ai-tool', toolKey: 'code-studio' }, ip: `${net}.21` })).toBeNull();
+  // Carrier-grade NAT addresses are never used as a signal.
+  expect(await checkTrialAbuse({ userId: next.id, product: { kind: 'ai-tool', toolKey: 'code-studio' }, ip: '100.64.1.1' })).toBeNull();
   expect(await codeOf(startAiToolTrial(next.id, 'code-studio', { ip: '198.19.7.7' }))).toBe('OK');
   // A local / unknown address skips the network check instead of blocking.
   expect(await checkTrialAbuse({ userId: next.id, product: { kind: 'ai-tool', toolKey: 'media-studio' }, ip: '127.0.0.1' })).toBeNull();
+});
+
+test('the learning trial shares the alias and network checks', async () => {
+  const id = randomUUID().replace(/-/g, '').slice(0, 10);
+  const first = await person({ email: `lt${id}@gmail.com` });
+  const alias = await person({ email: `l.t${id}+2@gmail.com` });
+  expect(await codeOf(activateLearningTrial(first.id, { ip: `${net}.90` }))).toBe('OK');
+  expect(await codeOf(activateLearningTrial(alias.id, {}))).toBe('TRIAL_ALREADY_USED');
+  expect(await prisma.loginEvent.count({ where: { userId: first.id, ip: `${net}.90`, userAgent: 'trial-start' } })).toBe(1);
 });

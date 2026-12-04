@@ -10,7 +10,7 @@
  */
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
-import { checkTrialAbuse } from '../marketplace/trialAbuseGuard';
+import { checkTrialAbuse, recordTrialNetwork } from '../marketplace/trialAbuseGuard';
 
 export const LEARNING_TRIAL_DAYS = 7;
 
@@ -82,5 +82,6 @@ export async function activateLearningTrial(userId: string, input: { courseId?: 
     }
     throw err;
   }
+  await recordTrialNetwork(userId, input.ip);
   return getLearningTrialStatus(userId, now);
 }
