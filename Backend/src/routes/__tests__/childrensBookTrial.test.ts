@@ -1,4 +1,4 @@
-// Children's book + the 7-day trial: max 3 free books, never the animation
+// Children's book + the 7-day trial: max 1 free book, never the animation
 // add-on, and a normal paid checkout (exact page/add-on price) afterwards.
 import 'express-async-errors';
 import express from 'express';
@@ -48,10 +48,10 @@ async function approvedBook(user: User, pageCount = 5): Promise<string> {
   return data.id;
 }
 
-test('trial gives exactly 3 free books, then books are paid at 1 GEL per page', async () => {
+test('trial gives exactly 1 free book, then books are paid at 1 GEL per page', async () => {
   const user = await createUser(); users.push(user.id);
   expect((await call('/api/digital-tools/childrens-book/trial', user, 'POST', {})).status).toBe(201);
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 1; i++) {
     const bookId = await approvedBook(user);
     const res = await call(`/api/payments/checkout/childrens-book/${bookId}`, user, 'POST', {});
     expect(res.status).toBe(201);
@@ -59,8 +59,8 @@ test('trial gives exactly 3 free books, then books are paid at 1 GEL per page', 
   }
   expect(createBogOrder).not.toHaveBeenCalled();
   const trial = await prisma.aiToolTrial.findUnique({ where: { userId_toolKey: { userId: user.id, toolKey: 'childrens-book' } } });
-  expect(trial?.usedUnits).toBe(3);
-  // Fourth book: a normal paid checkout, 10 pages = 10 GEL.
+  expect(trial?.usedUnits).toBe(1);
+  // Second book: a normal paid checkout, 10 pages = 10 GEL.
   const fourth = await approvedBook(user, 10);
   const res = await call(`/api/payments/checkout/childrens-book/${fourth}`, user, 'POST', {});
   expect(res.status).toBe(201);

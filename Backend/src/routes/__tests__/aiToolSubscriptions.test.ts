@@ -47,7 +47,7 @@ test('monthly AI tools share the 29 GEL price; pay-per-use tools keep their own 
  const { data } = await response.json() as { data: { key: string; model: string; priceMinor: number; periodDays: number | null; trial: { days: number; cap: number } | null }[] };
  const monthly = data.filter(tool => tool.model === 'MONTHLY');
  expect(monthly.length).toBeGreaterThanOrEqual(8); expect(monthly.every(tool => tool.priceMinor === 2900 && tool.periodDays === 30)).toBe(true);
- expect(data.find(tool => tool.key === 'childrens-book')).toMatchObject({ model: 'PER_BOOK', trial: { days: 7, cap: 3 } });
+ expect(data.find(tool => tool.key === 'childrens-book')).toMatchObject({ model: 'PER_BOOK', trial: { days: 7, cap: 1 } });
  // Every sold tool offers the 7-day trial (tools with their own model, e.g. course-mentor, are excluded).
  expect(data.filter(tool => tool.model).every(tool => tool.trial?.days === 7)).toBe(true);
 });
