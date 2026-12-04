@@ -23,7 +23,7 @@ export interface AiToolsUi {
   checking: string;
   whatYouGet: string;
   trialTitle: string;
-  /** e.g. "7 days free · up to 3 books" */
+  /** e.g. "7 days free · up to 1 book" */
   trialIncludes: (days: number, amount: string) => string;
   trialNoCard: string;
   startTrial: string;

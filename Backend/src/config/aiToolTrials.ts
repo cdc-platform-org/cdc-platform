@@ -17,7 +17,8 @@ export interface AiToolTrialRule {
 // Caps are sized so a trial shows the tool's full value while keeping the
 // worst-case provider cost of one trial in the low single-digit GEL range.
 export const AI_TOOL_TRIAL_RULES: Record<string, AiToolTrialRule> = {
-  'childrens-book': { cap: 3, unit: 'book' },
+  // One book: a book costs 2.3-6.8 GEL of AI, so 3 free books could cost ~20 GEL (owner decision 2026-12-04).
+  'childrens-book': { cap: 1, unit: 'book' },
   'english-tutor': { cap: 30, unit: 'request' },
   'educator-hub': { cap: 15, unit: 'generation' },
   'ai-agents': { cap: 30, unit: 'request' },
