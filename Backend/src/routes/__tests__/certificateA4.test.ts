@@ -1,5 +1,5 @@
 // The 2-page A4 certificate: structure (2 pages, A4, QR image on both, fonts for Georgian + Latin), the language choice
-// (ka / en / both change the file, an unknown value falls back to both), the public download by code (course,
+// (ka / en change the file, an unknown value falls back to Georgian), the public download by code (course,
 // live-training-less data, unknown code) and the course facts of page 2 (format, instructor, assessment: the best
 // passed exam attempt, or the completion rule when the course has no exam). Real database for the route part.
 import 'express-async-errors';
@@ -13,6 +13,7 @@ import { createUser, createCourse } from '../../test/factories';
 import courseRoutes from '../courses';
 import { errorHandler } from '../../middleware/errorHandler';
 import { CERT_SIGNER, generateCertificateA4Pdf, parseCertificateLang, type CertificateA4Data } from '../../services/learning/certificateA4Service';
+import { sanitizeEnglishName, transliterateGeorgian } from '../../utils/georgianTransliteration';
 import { loadCourseCertificateDetails } from '../../services/learning/certificateCourseDetails';
 
 const data: CertificateA4Data = {
@@ -54,11 +55,20 @@ describe('generateCertificateA4Pdf', () => {
     for (const file of [ka, en, both]) expect(file.subarray(0, 5).toString()).toBe('%PDF-');
   });
 
-  it('parses the language: anything unknown means both', () => {
+  it('parses the language: only en is English, everything else (incl. the retired both) is Georgian', () => {
     expect(parseCertificateLang('ka')).toBe('ka');
     expect(parseCertificateLang('en')).toBe('en');
-    expect(parseCertificateLang('both')).toBe('both');
-    for (const odd of [undefined, '', 'KA', 'de', ['ka'], 1]) expect(parseCertificateLang(odd)).toBe('both');
+    for (const odd of [undefined, '', 'both', 'KA', 'de', ['en'], 1]) expect(parseCertificateLang(odd)).toBe('ka');
+  });
+
+  it('transliterates a Georgian name for the English version when no English name is stored', async () => {
+    expect(transliterateGeorgian('ია თავდიშვილი')).toBe('Ia Tavdishvili');
+    expect(transliterateGeorgian('შოთა ჩხეიძე-წერეთელი ღვინაძე ჯაფარიძე ხარაიშვილი')).toBe('Shota Chkheidze-Tsereteli Ghvinadze Japaridze Kharaishvili');
+    expect(sanitizeEnglishName('  Nino   Beridze ')).toBe('Nino Beridze');
+    for (const bad of ['', 'ნინო', '<b>x</b>', 'A'.repeat(90), 42, undefined]) expect(sanitizeEnglishName(bad)).toBeNull();
+    const { studentNameEn: _drop, ...bare } = data;
+    const pdf = await generateCertificateA4Pdf({ ...bare, studentName: 'ნინო ბერიძე' }, 'en');
+    expect((await inspect(pdf))).toHaveLength(2);
   });
 
   it('prints the director as agreed, in Georgian and English', () => {
@@ -111,7 +121,7 @@ describe('certificate download by code', () => {
     return { user, course, code };
   }
 
-  it('serves a 2-page A4 PDF in the chosen language, both by default', async () => {
+  it('serves a 2-page A4 PDF in the chosen language, Georgian by default', async () => {
     const { code } = await issued();
     const sizes: Record<string, number> = {};
     for (const lang of ['ka', 'en', 'both', '']) {
@@ -123,8 +133,10 @@ describe('certificate download by code', () => {
       expect(pages).toHaveLength(2);
       sizes[lang || 'default'] = buffer.length;
     }
-    expect(Math.abs(sizes.default - sizes.both)).toBeLessThan(200); // no ?lang means both (only the creation timestamp differs)
-    expect(new Set([sizes.ka, sizes.en, sizes.both]).size).toBe(3);
+    // no ?lang (and the retired ?lang=both) mean Georgian; only the creation timestamp differs
+    expect(Math.abs(sizes.default - sizes.ka)).toBeLessThan(200);
+    expect(Math.abs(sizes.both - sizes.ka)).toBeLessThan(200);
+    expect(sizes.ka).not.toBe(sizes.en);
   });
 
   it('404s an unknown code', async () => {

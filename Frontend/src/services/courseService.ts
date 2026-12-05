@@ -100,9 +100,10 @@ export async function setLessonProgress(lessonId: string, completed: boolean): P
   await apiClient.post(`/courses/lessons/${lessonId}/progress`, { completed });
 }
 
-// `lang` is what the student chose in the confirm dialog; the server prints exactly that (ka / en / both).
-export async function downloadCertificate(courseId: string, lang: 'ka' | 'en' | 'both' = 'both'): Promise<Blob> {
-  const response = await apiClient.get(`/courses/${courseId}/certificate`, { params: { lang }, responseType: 'blob' });
+// `lang` is what the student chose in the confirm dialog; the server prints exactly that (ka / en). `nameEn` is the
+// English spelling confirmed for the English version (ignored for ka).
+export async function downloadCertificate(courseId: string, lang: 'ka' | 'en' = 'ka', nameEn?: string): Promise<Blob> {
+  const response = await apiClient.get(`/courses/${courseId}/certificate`, { params: { lang, ...(lang === 'en' && nameEn ? { nameEn } : {}) }, responseType: 'blob' });
   return response.data;
 }
 

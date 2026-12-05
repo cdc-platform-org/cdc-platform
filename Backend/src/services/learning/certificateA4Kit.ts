@@ -85,7 +85,7 @@ export type Copy = {
 export const COPY: Record<'ka' | 'en', Copy> = {
   ka: {
     certificate: 'სერტიფიკატი', certifies: 'ამით დასტურდება, რომ', completed: 'წარმატებით დაასრულა კურსი', about: 'კურსის შესახებ',
-    platform: 'ციფრული კარიერის ცენტრი (CDC) არის ქართული ონლაინ პლატფორმა პრაქტიკული ციფრული უნარებისა და AI ინსტრუმენტებისთვის.',
+    platform: 'ციფრული პროფესიების ცენტრი (CDC) არის ქართული ონლაინ პლატფორმა პრაქტიკული ციფრული უნარებისა და თანამედროვე ციფრული პროფესიებისთვის.',
     started: 'კურსის დაწყება', finished: 'დასრულება', signedOn: 'ელექტრონულად ხელმოწერილია', certId: 'სერტიფიკატის ID', verify: 'გადამოწმება',
     scan: 'დაასკანერე გადასამოწმებლად', page: 'გვერდი', instructor: 'ლექტორი / ტრენერი', sealText: 'ციფრული კარიერის ცენტრი',
     p2Title: 'კურსის დეტალები და განვითარებული კომპეტენციები', details: 'კურსის დეტალები', format: 'ფორმატი',
@@ -103,7 +103,7 @@ export const COPY: Record<'ka' | 'en', Copy> = {
   },
   en: {
     certificate: 'Certificate of Completion', certifies: 'This is to certify that', completed: 'has successfully completed the course', about: 'About the course',
-    platform: 'The Center of Digital Careers (CDC) is a Georgian online platform for practical digital skills and AI tools.',
+    platform: 'The Center of Digital Careers (CDC) is a Georgian online platform for practical digital skills and modern digital professions.',
     started: 'Course started', finished: 'Completed', signedOn: 'Electronically signed on', certId: 'Certificate ID', verify: 'Verify',
     scan: 'Scan to verify', page: 'Page', instructor: 'Instructor / Trainer', sealText: 'CENTER OF DIGITAL CAREERS',
     p2Title: 'Course details and competences developed', details: 'Course details', format: 'Format',

@@ -624,7 +624,7 @@ router.post('/certificates/preview', requireAdminRole('SUPER_ADMIN', 'MANAGER'),
       // Preview only — a real, unique code is minted (and persisted) in
       // /certificates/issue-manual below, never here.
       verificationCode: generateVerificationCode(issueDate),
-    }, 'both');
+    }, 'ka');
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', 'inline; filename="certificate-preview.pdf"');
     res.send(pdfBuffer);
@@ -653,7 +653,7 @@ router.post('/certificates/issue-manual', requireAdminRole('SUPER_ADMIN', 'MANAG
       instructorName: data.instructorName,
       issueDate,
       verificationCode,
-    }, 'both');
+    }, 'ka');
   } catch (err) {
     if (err instanceof CertificateTemplateMissingError) {
       return res.status(503).json({ message: 'Certificate template is not configured yet.' });

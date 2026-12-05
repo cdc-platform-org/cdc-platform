@@ -8,14 +8,14 @@ import { User } from '../../../types/auth';
 import { downloadCertificate } from '../../../services/courseService';
 import { useEscapeToClose } from '../../../hooks/useEscapeToClose';
 import { DashboardStrings } from './dashboardDict';
-import type { CertificateLang } from '../../certificates/CertificateLanguagePicker';
+import { useCertificateNameEn, type CertificateLang } from '../../certificates/CertificateLanguagePicker';
 
 export function useCertificateDownload({ user, t }: { user: User | null | undefined; t: DashboardStrings }) {
   const [downloadingCourseId, setDownloadingCourseId] = useState<string | null>(null);
   const [confirmCourseId, setConfirmCourseId] = useState<string | null>(null);
   const [certDownloadError, setCertDownloadError] = useState<string | null>(null);
   const [certLimitMessage, setCertLimitMessage] = useState<string | null>(null);
-  const [certLang, setCertLang] = useState<CertificateLang>('both');
+  const [certLang, setCertLang] = useState<CertificateLang>('ka');
 
   useEscapeToClose(confirmCourseId !== null, () => setConfirmCourseId(null));
   useEscapeToClose(certLimitMessage !== null, () => setCertLimitMessage(null));
@@ -27,6 +27,8 @@ export function useCertificateDownload({ user, t }: { user: User | null | undefi
     user?.legalFirstNameKa && user?.legalLastNameKa ? `${user.legalFirstNameKa} ${user.legalLastNameKa}` : user?.name ?? '';
   const certificateNameEn =
     user?.legalFirstNameEn && user?.legalLastNameEn ? `${user.legalFirstNameEn} ${user.legalLastNameEn}` : null;
+  // English spelling for the English version: profile name, else transliteration, correctable before the download.
+  const englishName = useCertificateNameEn(certificateNameKa, certificateNameEn);
 
   /** Course card button: opens the confirm modal, or the limit modal if already downloaded once. */
   const requestCertificate = (courseId: string, certificateDownloadCount: number) => {
@@ -42,7 +44,7 @@ export function useCertificateDownload({ user, t }: { user: User | null | undefi
     setDownloadingCourseId(courseId);
     setCertDownloadError(null);
     try {
-      const blob = await downloadCertificate(courseId, certLang);
+      const blob = await downloadCertificate(courseId, certLang, englishName.nameEn);
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -92,6 +94,7 @@ export function useCertificateDownload({ user, t }: { user: User | null | undefi
     setCertLang,
     certificateNameKa,
     certificateNameEn,
+    englishName,
     requestCertificate,
     handleDownloadCertificate,
   };
