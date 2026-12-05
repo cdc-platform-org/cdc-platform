@@ -3,6 +3,7 @@
  * and how stem file names are matched to tracks. The browser behaviour is in audio-studio-stems.spec.ts.
  */
 import { expect, test } from '@playwright/test';
+import { chordAt, chordName, detectChords, prefersFlats } from '../../src/components/audioStudio/engine/chords';
 import { PRESET_IDS, applyPreset, detectPreset, presetIsEmpty } from '../../src/components/audioStudio/stems/presets';
 import { assignFiles, guessTrackKey, songNameOf } from '../../src/components/audioStudio/stems/stemNames';
 import { GAIN_MAX, STEM_KEYS, defaultMix, effectiveGain, isAudible, isHarmonic, type MixState, type TrackKey } from '../../src/components/audioStudio/stems/types';
@@ -128,5 +129,49 @@ test.describe('stem file names', () => {
     expect(songNameOf('My Song (Drums).wav')).toBe('My Song');
     expect(songNameOf('My Song - Bass.mp3')).toBe('My Song');
     expect(songNameOf('drums.wav')).toBe('drums');
+  });
+});
+
+test.describe('chord recognition', () => {
+  const RATE = 44100;
+  const note = (hz: number, t: number) => [1, 2, 3, 4].reduce((sum, k) => sum + Math.sin(2 * Math.PI * hz * k * t) / k, 0) * 0.12;
+  /** Four chords of 2.5 s each: Am, F, C, G. */
+  const progression = [[220, 261.63, 329.63], [174.61, 220, 261.63], [261.63, 329.63, 392], [196, 246.94, 293.66]];
+  const song = (() => {
+    const data = new Float32Array(RATE * 10);
+    for (let i = 0; i < data.length; i += 1) {
+      const t = i / RATE;
+      data[i] = progression[Math.min(3, Math.floor(t / 2.5))].reduce((sum, hz) => sum + note(hz, t), 0);
+    }
+    return data;
+  })();
+
+  test('reads Am - F - C - G with boundaries near the real changes', () => {
+    const { segments, key } = detectChords(song, RATE);
+    expect(segments.map((s) => chordName(s.root, s.quality))).toEqual(['Am', 'F', 'C', 'G']);
+    [0, 2.5, 5, 7.5].forEach((expected, i) => expect(Math.abs(segments[i].start - expected)).toBeLessThan(0.45));
+    expect(key).not.toBeNull();
+  });
+
+  test('silence has no chords', () => {
+    expect(detectChords(new Float32Array(RATE * 5), RATE).segments).toEqual([]);
+  });
+
+  test('names are transposed with the key change and spelled for the new key', () => {
+    expect(chordName(9, 'min', 2)).toBe('Bm'); // Am up two semitones
+    expect(chordName(5, 'maj', 0)).toBe('F');
+    expect(chordName(0, 'maj', -2, true)).toBe('Bb'); // C down two, in a flat key
+    expect(chordName(0, 'maj', -2, false)).toBe('A#');
+    expect(chordName(11, 'maj', 1)).toBe('C'); // wraps round the octave
+    expect(prefersFlats({ pitchClass: 5, mode: 'major' })).toBe(true); // F major
+    expect(prefersFlats({ pitchClass: 2, mode: 'minor' })).toBe(true); // D minor (relative of F)
+    expect(prefersFlats({ pitchClass: 7, mode: 'major' })).toBe(false); // G major
+  });
+
+  test('chordAt finds the chord playing at a time', () => {
+    const segs = [{ start: 0, end: 2, root: 0, quality: 'maj' as const }, { start: 2, end: 4, root: 7, quality: 'maj' as const }];
+    expect(chordAt(segs, 1)?.root).toBe(0);
+    expect(chordAt(segs, 2)?.root).toBe(7);
+    expect(chordAt(segs, 4.5)).toBeNull();
   });
 });

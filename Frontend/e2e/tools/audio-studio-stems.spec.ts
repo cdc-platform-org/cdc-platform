@@ -177,6 +177,37 @@ test.describe('Pro stem mixer', () => {
   });
 });
 
+test.describe('chords', () => {
+  test.beforeEach(async ({ page }) => { await mockTools(page); });
+  const progression = [[220, 261.63, 329.63], [174.61, 220, 261.63], [261.63, 329.63, 392], [196, 246.94, 293.66]];
+  const roots = [55, 43.65, 65.41, 49];
+  const note = (hz: number, t: number) => [1, 2, 3, 4].reduce((sum, k) => sum + Math.sin(2 * Math.PI * hz * k * t) / k, 0) * 0.1;
+  const chordStems = [
+    { name: 'Chords (Keys).wav', mimeType: 'audio/wav', buffer: makeWav(10, (t) => progression[Math.min(3, Math.floor(t / 2.5))].reduce((sum, hz) => sum + note(hz, t), 0), RATE, 1) },
+    { name: 'Chords (Bass).wav', mimeType: 'audio/wav', buffer: makeWav(10, (t) => 0.4 * Math.sin(2 * Math.PI * roots[Math.min(3, Math.floor(t / 2.5))] * t), RATE, 1) },
+  ];
+
+  test('shows the chord lane, follows the playhead and transposes the names with the key change', async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.goto('/en/dashboard/tools/audio-studio');
+    await page.getByRole('radio', { name: 'Pro stem mixer' }).click();
+    await page.getByTestId('stem-files').setInputFiles(chordStems);
+    await page.getByTestId('stem-open').click();
+    await expect(page.getByTestId('chord-block')).toHaveCount(4, { timeout: 30_000 });
+    await expect(page.getByTestId('chord-now')).toHaveText('Am');
+    await expect(page.getByTestId('chord-next')).toHaveText('F');
+    // Click the lane's neighbour waveform at 60 %: 6 s is inside the C chord.
+    await page.getByTestId('wave-keys').click({ position: { x: (await page.getByTestId('wave-keys').boundingBox())!.width * 0.6, y: 10 } });
+    await expect(page.getByTestId('chord-now')).toHaveText('C');
+    // Key +2: the lane reads Bm, Gb... spelled for the new key: A minor -> B minor, F -> G, C -> D, G -> A.
+    await setRange(page.getByTestId('stem-key'), 2);
+    await expect(page.getByTestId('pitch-status')).not.toContainText('Rendering', { timeout: 60_000 });
+    await expect(page.getByTestId('chord-now')).toHaveText('D');
+    await page.getByTestId('wave-keys').click({ position: { x: 5, y: 10 } });
+    await expect(page.getByTestId('chord-now')).toHaveText('Bm');
+  });
+});
+
 /** Solos exactly one stem (turns the other solos off). */
 async function soloOnly(page: Page, key: string): Promise<void> {
   for (const other of ['drums', 'bass', 'keys']) {

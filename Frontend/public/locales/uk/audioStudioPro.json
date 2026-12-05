@@ -73,5 +73,13 @@
     "loading": "Opening stems… {{done}} of {{total}}",
     "privacy": "Your files are opened in this browser tab and are not uploaded.",
     "limits": "All stems must be from the same song and the same length. Songs up to {{minutes}} minutes."
+  },
+  "chords": {
+    "title": "Chords",
+    "next": "next",
+    "aria": "{{count}} chords recognised over the song",
+    "analyzing": "Recognising chords…",
+    "none": "No clear chords found in this song",
+    "note": "Chords are estimated from the harmonic stems (triads only) and may be wrong in places."
   }
 }

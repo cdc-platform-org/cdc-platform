@@ -14,6 +14,7 @@ import type { StemStudio } from '../hooks/useStemStudio';
 import MixExportPanel from '../panels/MixExportPanel';
 import { Panel, SliderRow } from '../ui';
 import { PRESET_IDS, detectPreset, presetIsEmpty } from './presets';
+import ChordStrip from './ChordStrip';
 import StemWaveRow from './StemWaveRow';
 import { TRACK_KEYS, isAudible } from './types';
 
@@ -67,6 +68,7 @@ export default function StemMixerPanel({ stems, baseName }: { stems: StemStudio;
       <div className="rounded-card border border-cdc-border bg-cdc-surface shadow-card p-3 md:p-4 my-4">
         <fieldset disabled={busy} className="min-w-0">
           <div ref={rows}>
+            <ChordStrip analysis={stems.chords} analyzing={stems.chordsAnalyzing} semitones={stems.applied.semitones} speed={stems.applied.speed} duration={stems.duration} position={stems.position} />
             {TRACK_KEYS.filter((key) => stems.available.includes(key)).map((key) => (
               <StemWaveRow
                 key={key}

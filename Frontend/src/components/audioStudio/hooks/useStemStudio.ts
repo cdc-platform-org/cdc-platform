@@ -6,6 +6,8 @@
  * playback paused meanwhile, so the stems always stay sample-locked.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { analyzeChords } from '../engine/chordAnalysis';
+import type { ChordAnalysis } from '../engine/chords';
 import { DecodeError, decodeFile } from '../engine/decode';
 import { finishExport, type ExportResult } from '../engine/exporter';
 import { computePeaks } from '../engine/peaks';
@@ -15,7 +17,7 @@ import { StemMixer } from '../stems/mixer';
 import { songNameOf } from '../stems/stemNames';
 import { renderStemMix } from '../stems/mixRender';
 import { applyPreset, type PresetId } from '../stems/presets';
-import { defaultMix, TRACK_KEYS, type MixState, type TrackKey, type TrackMix } from '../stems/types';
+import { defaultMix, isHarmonic, TRACK_KEYS, type MixState, type TrackKey, type TrackMix } from '../stems/types';
 import { IDENTITY, renderVariant, sameSpec, specFor, toAudioBuffer, type PitchSpeed } from '../stems/variants';
 
 export type StemStatus = 'empty' | 'loading' | 'ready' | 'rendering';
@@ -45,6 +47,9 @@ export interface StemStudio {
   position: number;
   playing: boolean;
   sampleRate: number;
+  /** Chords recognised from the harmonic stems (original key and speed); null until analysed or when none were found. */
+  chords: ChordAnalysis | null;
+  chordsAnalyzing: boolean;
   /** Project name for exported files, from the first stem's file name. */
   songName: string;
   /** The stem buffers currently loaded (for the chord detector, karaoke and the Vocal Booth). */
@@ -77,6 +82,8 @@ export function useStemStudio(): StemStudio {
   const [playing, setPlaying] = useState(false);
   const [sampleRate, setSampleRate] = useState(48000);
   const [songName, setSongName] = useState('stems');
+  const [chords, setChords] = useState<ChordAnalysis | null>(null);
+  const [chordsAnalyzing, setChordsAnalyzing] = useState(false);
 
   const mixerRef = useRef<StemMixer | null>(null);
   const slotsRef = useRef(new Map<TrackKey, TrackSlot>());
@@ -119,6 +126,8 @@ export function useStemStudio(): StemStudio {
     setMixState(defaultMix());
     setRequestedState(IDENTITY);
     setApplied(IDENTITY);
+    setChords(null);
+    setChordsAnalyzing(false);
     appliedRef.current = IDENTITY;
     requestedRef.current = IDENTITY;
   }, [teardown]);
@@ -142,6 +151,14 @@ export function useStemStudio(): StemStudio {
       mixer.setMix(mixRef.current);
       setSampleRate(rate);
       setSongName(songNameOf(assignments[0].file.name));
+      // Chords come from the harmonic stems without voices (they blur the chroma); a song with only voices or drums gets a best-effort mix.
+      const chordStems = stems.filter((s) => isHarmonic(s.key) && s.key !== 'leadVocals' && s.key !== 'backingVocals');
+      const source = chordStems.length > 0 ? chordStems : stems.filter((s) => s.key !== 'drums');
+      setChords(null);
+      setChordsAnalyzing(source.length > 0);
+      void analyzeChords(source.map((s) => ({ channels: s.channels, sampleRate: s.sampleRate }))).then((analysis) => {
+        if (generationRef.current === generation) { setChords(analysis); setChordsAnalyzing(false); }
+      });
       setAvailable(TRACK_KEYS.filter((key) => slotsRef.current.has(key)));
       setApplied(IDENTITY);
       appliedRef.current = IDENTITY;
@@ -270,7 +287,7 @@ export function useStemStudio(): StemStudio {
   }, []);
 
   return {
-    status, errorCode, progress, available, mix, requested, applied, peaks, duration, position, playing, sampleRate, songName,
+    status, errorCode, progress, available, mix, requested, applied, peaks, duration, position, playing, sampleRate, songName, chords, chordsAnalyzing,
     getBuffers: () => [...slotsRef.current.entries()].map(([key, slot]) => ({ key, buffer: slot.buffer })),
     getMixer: () => mixerRef.current,
     getPosition: () => mixerRef.current?.getPosition() ?? 0,
