@@ -581,6 +581,7 @@ router.get('/certificates/download/:code', async (req: Request, res: Response) =
       courseTitle: manual.courseTitleKa,
       courseTitleEn: manual.courseTitleEn,
       instructorName: manual.instructorName,
+      skills: manual.skills,
       issueDate: manual.issueDate,
       verificationCode: manual.verificationCode,
     }, lang);

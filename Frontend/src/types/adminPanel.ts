@@ -97,6 +97,8 @@ export interface ManualCertificatePayload {
   courseTitleKa: string;
   courseTitleEn?: string;
   instructorName: string;
+  /** Skills and tools listed on page 2 of the certificate. */
+  skills?: string[];
   // ISO datetime string.
   issueDate: string;
 }
@@ -110,6 +112,7 @@ export interface ManualCertificate {
   courseTitleKa: string;
   courseTitleEn: string | null;
   instructorName: string;
+  skills: string[];
   issueDate: string;
   issuedByAdminId: string;
   emailSentAt: string | null;

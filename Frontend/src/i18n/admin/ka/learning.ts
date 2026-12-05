@@ -31,6 +31,8 @@ export const KA_LEARNING: Record<string, string> = {
   "Course Title (Georgian)": "კურსის სახელი (ქართულად)",
   "Course Title (English) — optional": "კურსის სახელი (ინგლისურად) — არასავალდებულო",
   "Instructor Name": "ინსტრუქტორის სახელი",
+  "Skills and tools (one per line) — optional": "უნარები და ინსტრუმენტები (თითო ხაზზე ერთი) — არასავალდებულო",
+  "Printed on page 2 of the certificate under “Competences developed”. Leave empty to omit the section.": "იბეჭდება სერტიფიკატის მე-2 გვერდზე „განვითარებული კომპეტენციები“-ის ქვეშ. დატოვე ცარიელი, თუ განყოფილება არ გჭირდება.",
   "Completion / Issue Date": "დასრულების / გაცემის თარიღი",
   "Generating…": "იქმნება…",
   "Preview Certificate (PDF)": "სერტიფიკატის გადახედვა (PDF)",

@@ -28,7 +28,7 @@ export function parseCertificateLang(raw: unknown): CertificateLang {
 
 /** The signatory printed on the certificate (owner decision 2026-11-29). */
 export const CERT_SIGNER = {
-  ka: { name: 'ია თავდიშვილი', role: 'დირექტორი, ციფრული კარიერის ცენტრი (CDC)' },
+  ka: { name: 'ია თავდიშვილი', role: 'დირექტორი, ციფრული პროფესიების ცენტრი (CDC)' },
   en: { name: 'Ia Tavdishvili', role: 'Director, Center of Digital Careers (CDC)' },
 } as const;
 

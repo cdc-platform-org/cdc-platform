@@ -123,6 +123,8 @@ export const manualCertificateSchema = z.object({
   courseTitleKa: z.string().trim().min(2).max(300),
   courseTitleEn: z.string().trim().max(300).optional(),
   instructorName: z.string().trim().min(2).max(200),
+  // Skills / tools the graduate worked with, printed on page 2 of the certificate.
+  skills: z.array(z.string().trim().min(1).max(120)).max(30).optional().default([]),
   // ISO date string — deliberately z.string().datetime() with no minimum, so
   // past dates (retroactive issuance) are always valid.
   issueDate: z.string().datetime(),

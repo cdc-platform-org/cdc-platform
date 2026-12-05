@@ -62,7 +62,7 @@ describe('generateCertificateA4Pdf', () => {
   });
 
   it('prints the director as agreed, in Georgian and English', () => {
-    expect(CERT_SIGNER.ka).toEqual({ name: 'ია თავდიშვილი', role: 'დირექტორი, ციფრული კარიერის ცენტრი (CDC)' });
+    expect(CERT_SIGNER.ka).toEqual({ name: 'ია თავდიშვილი', role: 'დირექტორი, ციფრული პროფესიების ცენტრი (CDC)' });
     expect(CERT_SIGNER.en).toEqual({ name: 'Ia Tavdishvili', role: 'Director, Center of Digital Careers (CDC)' });
   });
 
