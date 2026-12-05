@@ -85,16 +85,16 @@ export type Copy = {
 export const COPY: Record<'ka' | 'en', Copy> = {
   ka: {
     certificate: 'სერტიფიკატი', certifies: 'ამით დასტურდება, რომ', completed: 'წარმატებით დაასრულა კურსი', about: 'კურსის შესახებ',
-    platform: 'ციფრული კარიერის ცენტრი (CDC) არის ქართული ონლაინ პლატფორმა პრაქტიკული ციფრული უნარებისა და AI ინსტრუმენტებისთვის.',
+    platform: 'ციფრული პროფესიების ცენტრი (CDC) არის ქართული ონლაინ პლატფორმა პრაქტიკული ციფრული უნარებისა და თანამედროვე ციფრული პროფესიებისთვის.',
     started: 'კურსის დაწყება', finished: 'დასრულება', signedOn: 'ელექტრონულად ხელმოწერილია', certId: 'სერტიფიკატის ID', verify: 'გადამოწმება',
-    scan: 'დაასკანერე გადასამოწმებლად', page: 'გვერდი', instructor: 'ლექტორი / ტრენერი', sealText: 'ციფრული კარიერის ცენტრი',
+    scan: 'დაასკანერე გადასამოწმებლად', page: 'გვერდი', instructor: 'ლექტორი / ტრენერი', sealText: 'ციფრული პროფესიების ცენტრი',
     p2Title: 'კურსის დეტალები და განვითარებული კომპეტენციები', details: 'კურსის დეტალები', format: 'ფორმატი',
     formats: { ONLINE: 'ონლაინ კურსი', AI_SELF_PACED: 'ონლაინ კურსი AI მასწავლებელთან, საკუთარი ტემპით', LIVE: 'ცოცხალი ტრენინგი ტრენერთან' },
     volume: 'სასწავლო მასალა', videoHours: (h) => `${h} სთ ვიდეო`, videoMinutes: (m) => `${m} წთ ვიდეო`,
     modules: 'მოდულები', lessons: 'გაკვეთილები', language: 'სწავლების ენა', period: 'სწავლის პერიოდი',
     skills: 'განვითარებული კომპეტენციები', skillsIntro: 'კურსის განმავლობაში სერტიფიკატის მფლობელმა იმუშავა და ივარჯიშა შემდეგ უნარებზე:',
     moduleList: 'გავლილი მოდულები', assessment: 'შეფასება', issuer: 'გამცემი და სერტიფიკატის სტატუსი',
-    issuerText: 'გამცემი: ციფრული კარიერის ცენტრი (CDC), cdc.org.ge. ეს არის არაფორმალური განათლების სერტიფიკატი: ის არ არის აკრედიტებული აკადემიური კვალიფიკაცია და არ ანიჭებს ECTS კრედიტებს. ნამდვილობა მოწმდება QR კოდით ან ქვემოთ მოცემული ბმულით.',
+    issuerText: 'გამცემი: ციფრული პროფესიების ცენტრი (CDC), cdc.org.ge. ეს არის არაფორმალური განათლების სერტიფიკატი: ის არ არის აკრედიტებული აკადემიური კვალიფიკაცია და არ ანიჭებს ECTS კრედიტებს. ნამდვილობა მოწმდება QR კოდით ან ქვემოთ მოცემული ბმულით.',
     examPassed: (s, p, d) => `საბოლოო გამოცდა ჩაბარებულია: ${s}% (გამსვლელი ზღვარი ${p}%), ${d}.`,
     courseCompletion: 'ყველა გაკვეთილი გავლილია და კურსის მოთხოვნები შესრულებულია.',
     liveCompletion: 'ცოცხალი ტრენინგი დასრულებულია; დასრულება დაადასტურა ტრენერმა ან CDC-ის ადმინისტრაციამ.',
@@ -103,7 +103,7 @@ export const COPY: Record<'ka' | 'en', Copy> = {
   },
   en: {
     certificate: 'Certificate of Completion', certifies: 'This is to certify that', completed: 'has successfully completed the course', about: 'About the course',
-    platform: 'The Center of Digital Careers (CDC) is a Georgian online platform for practical digital skills and AI tools.',
+    platform: 'The Center of Digital Careers (CDC) is a Georgian online platform for practical digital skills and modern digital professions.',
     started: 'Course started', finished: 'Completed', signedOn: 'Electronically signed on', certId: 'Certificate ID', verify: 'Verify',
     scan: 'Scan to verify', page: 'Page', instructor: 'Instructor / Trainer', sealText: 'CENTER OF DIGITAL CAREERS',
     p2Title: 'Course details and competences developed', details: 'Course details', format: 'Format',

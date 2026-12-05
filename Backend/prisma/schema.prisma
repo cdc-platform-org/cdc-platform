@@ -2016,6 +2016,8 @@ model ManualCertificate {
   courseTitleKa    String
   courseTitleEn    String?
   instructorName   String
+  // Skills and tools listed on page 2 of the certificate (one entry each); empty = section omitted.
+  skills           String[]  @default([])
   issueDate        DateTime
   issuedByAdminId  String
   emailSentAt      DateTime?
