@@ -1,10 +1,10 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import Head from 'next/head';
-import Link from 'next/link';
 import { Users as UsersIcon, Clock, GraduationCap, Ban } from 'lucide-react';
 import AdminGuard from '../../src/components/admin/AdminGuard';
 import AdminLayout from '../../src/components/admin/AdminLayout';
 import Toast from '../../src/components/shared/Toast';
+import RowActionsMenu, { RowActionItem } from '../../src/components/admin/users/RowActionsMenu';
 import { useAuth } from '../../src/context/AuthContext';
 import { useAdminLang } from '../../src/context/AdminLangContext';
 import { adminDict } from '../../src/data/adminDict';
@@ -92,6 +92,7 @@ const PAGE_DICT = {
     grantEducatorVip: '👑 Educator VIP მინიჭება',
     revokeEducatorVip: 'Educator VIP-ის მოხსნა',
     educatorVipBadge: 'Educator VIP',
+    actionsMenu: 'მოქმედებები',
   },
   en: {
     get title() { return at("User Management"); },
@@ -136,6 +137,7 @@ const PAGE_DICT = {
     grantEducatorVip: '👑 Grant Educator VIP',
     revokeEducatorVip: 'Revoke Educator VIP',
     educatorVipBadge: 'Educator VIP',
+    actionsMenu: 'Actions',
   },
 } as const;
 
@@ -343,6 +345,50 @@ function UserManagement() {
     }
   };
 
+  // Everything that used to be a separate inline button, now one menu per row.
+  // Permission conditions are unchanged from the old buttons.
+  const buildActionItems = (u: AdminUser): RowActionItem[] => {
+    const items: RowActionItem[] = [];
+    if (canManageContent && u.role === 'Student') {
+      items.push({
+        key: 'graduate',
+        label: u.isVerifiedGraduate ? p.removeBadge : p.assignBadge,
+        onSelect: () => runAction(u.id, () => (u.isVerifiedGraduate ? unverifyGraduate(u.id) : verifyGraduate(u.id))),
+      });
+    }
+    if (canManageContent) {
+      items.push({
+        key: 'hr',
+        label: u.isHrSpecialist ? p.removeHrSpecialist : p.assignHrSpecialist,
+        onSelect: () => runAction(u.id, () => (u.isHrSpecialist ? unsetHrSpecialist(u.id) : setHrSpecialist(u.id))),
+      });
+    }
+    if (canPromoteToMentor && (u.role === 'Student' || u.role === 'Client' || u.role === 'Mentor')) {
+      items.push({
+        key: 'mentor',
+        label: u.role === 'Mentor' ? p.removeMentor : p.promoteToMentor,
+        onSelect: () => (u.role === 'Mentor' ? handleDemote(u) : handlePromote(u)),
+      });
+    }
+    items.push({
+      key: 'vip',
+      label: u.educatorVipActive ? p.revokeEducatorVip : p.grantEducatorVip,
+      tone: u.educatorVipActive ? 'danger' : 'default',
+      onSelect: () => handleToggleEducatorVip(u),
+    });
+    items.push({ key: 'tools', label: p.toolAccess, href: `/admin/users/${u.id}`, testId: 'user-tool-access-link' });
+    items.push({ key: 'reset', label: p.resetPassword, onSelect: () => handleResetPassword(u) });
+    if (u.id !== viewer?.id) {
+      items.push({
+        key: 'ban',
+        label: u.isBanned ? p.unban : p.ban,
+        tone: u.isBanned ? 'success' : 'danger',
+        onSelect: () => runAction(u.id, () => (u.isBanned ? unbanUser(u.id) : banUser(u.id))),
+      });
+    }
+    return items;
+  };
+
   return (
     <>
       <Head>
@@ -509,84 +555,8 @@ function UserManagement() {
                             )}
                           </div>
                         </td>
-                        <td className="px-4 py-3">
-                          <div className="flex flex-wrap gap-2 justify-end">
-                            {canManageContent && u.role === 'Student' && (
-                              <button
-                                disabled={isActioning}
-                                onClick={() =>
-                                  runAction(u.id, () =>
-                                    u.isVerifiedGraduate ? unverifyGraduate(u.id) : verifyGraduate(u.id)
-                                  )
-                                }
-                                className="text-xs font-medium text-indigo-700 dark:text-indigo-300 hover:text-indigo-800 dark:hover:text-indigo-200 bg-indigo-50 dark:bg-indigo-500/10 hover:bg-indigo-100 dark:hover:bg-indigo-500/20 px-2.5 py-1 rounded-lg disabled:opacity-50"
-                              >
-                                {u.isVerifiedGraduate ? p.removeBadge : p.assignBadge}
-                              </button>
-                            )}
-                            {canManageContent && (
-                              <button
-                                disabled={isActioning}
-                                onClick={() =>
-                                  runAction(u.id, () =>
-                                    u.isHrSpecialist ? unsetHrSpecialist(u.id) : setHrSpecialist(u.id)
-                                  )
-                                }
-                                className="text-xs font-medium text-teal-700 dark:text-teal-300 hover:text-teal-800 dark:hover:text-teal-200 bg-teal-50 dark:bg-teal-500/10 hover:bg-teal-100 dark:hover:bg-teal-500/20 px-2.5 py-1 rounded-lg disabled:opacity-50"
-                              >
-                                {u.isHrSpecialist ? p.removeHrSpecialist : p.assignHrSpecialist}
-                              </button>
-                            )}
-                            {canPromoteToMentor && (u.role === 'Student' || u.role === 'Client' || u.role === 'Mentor') && (
-                              <button
-                                disabled={isActioning}
-                                onClick={() => (u.role === 'Mentor' ? handleDemote(u) : handlePromote(u))}
-                                className="text-xs font-medium text-purple-700 dark:text-purple-300 hover:text-purple-800 dark:hover:text-purple-200 bg-purple-50 dark:bg-purple-500/10 hover:bg-purple-100 dark:hover:bg-purple-500/20 px-2.5 py-1 rounded-lg disabled:opacity-50"
-                              >
-                                {u.role === 'Mentor' ? p.removeMentor : p.promoteToMentor}
-                              </button>
-                            )}
-                            {u.id !== viewer?.id && (
-                              <button
-                                disabled={isActioning}
-                                onClick={() =>
-                                  runAction(u.id, () => (u.isBanned ? unbanUser(u.id) : banUser(u.id)))
-                                }
-                                className={`text-xs font-medium px-2.5 py-1 rounded-lg disabled:opacity-50 ${
-                                  u.isBanned
-                                    ? 'text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/10 hover:bg-emerald-100 dark:hover:bg-emerald-500/20'
-                                    : 'text-rose-700 dark:text-rose-400 hover:text-rose-800 dark:hover:text-rose-300 bg-rose-50 dark:bg-rose-500/10 hover:bg-rose-100 dark:hover:bg-rose-500/20'
-                                }`}
-                              >
-                                {u.isBanned ? p.unban : p.ban}
-                              </button>
-                            )}
-                            <button
-                              disabled={isActioning}
-                              onClick={() => handleToggleEducatorVip(u)}
-                              className={`text-xs font-medium px-2.5 py-1 rounded-lg disabled:opacity-50 ${
-                                u.educatorVipActive
-                                  ? 'text-rose-700 dark:text-rose-400 hover:text-rose-800 dark:hover:text-rose-300 bg-rose-50 dark:bg-rose-500/10 hover:bg-rose-100 dark:hover:bg-rose-500/20'
-                                  : 'text-amber-700 dark:text-amber-400 hover:text-amber-800 dark:hover:text-amber-300 bg-amber-50 dark:bg-amber-500/10 hover:bg-amber-100 dark:hover:bg-amber-500/20'
-                              }`}
-                            >
-                              {u.educatorVipActive ? p.revokeEducatorVip : p.grantEducatorVip}
-                            </button>
-                            <Link
-                              href={`/admin/users/${u.id}`}
-                              className="text-xs font-medium text-cyan-700 dark:text-cyan-300 hover:text-cyan-800 dark:hover:text-cyan-200 bg-cyan-50 dark:bg-cyan-500/10 hover:bg-cyan-100 dark:hover:bg-cyan-500/20 px-2.5 py-1 rounded-lg"
-                              data-testid="user-tool-access-link"
-                            >
-                              {p.toolAccess}
-                            </Link>
-                            <button
-                              disabled={isActioning}
-                              onClick={() => handleResetPassword(u)}
-                              className="text-xs font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 px-2.5 py-1 rounded-lg disabled:opacity-50"
-                            >
-                              {p.resetPassword}
-                            </button>
-                          </div>
+                        <td className="px-4 py-3 text-right">
+                          <RowActionsMenu label={p.actionsMenu} disabled={isActioning} items={buildActionItems(u)} />
                         </td>
                       </tr>
                     );
