@@ -1,22 +1,18 @@
 /**
  * Helpers shared by the auth routers: rate limits, OAuth state signing,
- * JWT issuing, login tracking, super-admin promotion and toUserResponse()
- * (the single shape every endpoint returns a user in).
+ * JWT issuing, login tracking and toUserResponse() (the single shape every
+ * endpoint returns a user in). Admin rights are NEVER granted by anything in
+ * here — see the note above signToken.
  */
 import { Request } from 'express';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import { OAuth2Client } from 'google-auth-library';
-import { User } from '@prisma/client';
-import { prisma } from '../../lib/prisma';
 import { rateLimit } from '../../middleware/rateLimit';
 import { issueSessionId } from '../../services/educator/educatorVipService';
 import { currentSessionVersion } from '../../services/account/sessionRevocation';
-import {
-  JWT_SECRET,
-  GOOGLE_CLIENT_ID,
-  SUPER_ADMIN_EMAILS,
-} from '../../utils/env';
+import { JWT_SECRET, GOOGLE_CLIENT_ID } from '../../utils/env';
+import { SESSION_TOKEN_PURPOSE } from '../../services/account/sessionClaims';
 import { recordLoginEvent } from '../../services/account/sessionAnomalyService';
 
 export const googleClient = new OAuth2Client(GOOGLE_CLIENT_ID);
@@ -75,13 +71,20 @@ export const authRateLimit = rateLimit({
 // of the request-body `role` field Google's client-side flow gets to use.
 // `returnOrigin` (validated by pickReturnOrigin before it is signed in) lets a sign-in that started on a standalone
 // app domain (dxf.cdc.org.ge) come back there instead of the main site; the state is signed, so it cannot be swapped.
+// The state is signed with a key DERIVED from JWT_SECRET (nothing new to configure or rotate) instead of JWT_SECRET
+// itself: anyone can request a state token (GET /auth/github), so it must never verify as a login token even if a
+// claim check regressed (security audit F1). In-flight sign-ins started before this deploy fail once (10-minute TTL).
+const OAUTH_STATE_KEY = crypto.createHmac('sha256', JWT_SECRET).update('cdc-oauth-state-v1').digest();
 export function signOauthState(role?: 'Student' | 'Client', returnOrigin?: string): string {
-  return jwt.sign({ role, returnOrigin, purpose: 'oauth-state' }, JWT_SECRET, { expiresIn: '10m' });
+  return jwt.sign({ role, returnOrigin, purpose: 'oauth-state' }, OAUTH_STATE_KEY, { algorithm: 'HS256', expiresIn: '10m' });
 }
 export function verifyOauthState(state: string): { role?: 'Student' | 'Client'; returnOrigin?: string } {
-  const payload = jwt.verify(state, JWT_SECRET) as { role?: 'Student' | 'Client'; returnOrigin?: string; purpose?: string };
+  const payload = jwt.verify(state, OAUTH_STATE_KEY, { algorithms: ['HS256'] }) as { role?: string; returnOrigin?: string; purpose?: string };
   if (payload.purpose !== 'oauth-state') throw new Error('Invalid state token.');
-  return { role: payload.role, returnOrigin: payload.returnOrigin };
+  return {
+    role: payload.role === 'Client' || payload.role === 'Student' ? payload.role : undefined,
+    returnOrigin: typeof payload.returnOrigin === 'string' ? payload.returnOrigin : undefined,
+  };
 }
 
 // Only the SHA-256 hash of a password-reset token is ever persisted — the
@@ -95,36 +98,12 @@ export function hashResetToken(token: string): string {
 
 export const EMAIL_VERIFICATION_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 
-// Auto-promotes accounts on the SUPER_ADMIN_EMAILS allow-list (see
-// utils/env.ts) — checked on every register/login/Google sign-in so it takes
-// effect immediately whichever path the account first appears through, and
-// keeps re-asserting it (idempotent) in case admin rights were ever revoked
-// by mistake. Also auto-verifies their email — SUPER_ADMIN_EMAILS is an
-// explicit allow-list the operator controls, so there's no one else's inbox
-// this could leak access to; the point of email verification (proving you
-// own the address) is moot for an address that's already hardcoded as
-// trusted. No-op (returns the user unchanged) if the email isn't listed or
-// the account already has everything applied.
-export async function maybePromoteSuperAdmin(user: User): Promise<User> {
-  if (!SUPER_ADMIN_EMAILS.includes(user.email.toLowerCase())) return user;
-  if (
-    user.adminRole === 'SUPER_ADMIN' &&
-    user.role === 'SuperAdmin' &&
-    user.status === 'APPROVED' &&
-    user.emailVerifiedAt
-  ) {
-    return user;
-  }
-  return prisma.user.update({
-    where: { id: user.id },
-    data: {
-      adminRole: 'SUPER_ADMIN',
-      role: 'SuperAdmin',
-      status: 'APPROVED',
-      emailVerifiedAt: user.emailVerifiedAt ?? new Date(),
-    },
-  });
-}
+// Admin rights are never granted from here (security audit F2, 2026-12-05). This file used to auto-promote any
+// account whose e-mail was on the SUPER_ADMIN_EMAILS list on register, login and social sign-in — but registration
+// accepts any address without proving ownership, so whoever registered a listed, not-yet-registered address first
+// became SUPER_ADMIN. SUPER_ADMIN_EMAILS now only decides who is NOTIFIED (services/integrations/emailService.ts).
+// Admin tiers are granted by an existing SUPER_ADMIN (POST /api/admin/team in routes/admin/adminPanel.ts) or, for
+// the very first account, by the owner running prisma/seed.ts.
 
 // Rotates the caller's currentSessionId (services/educatorVipService.ts's
 // issueSessionId) and embeds it as the `sid` claim — see
@@ -134,10 +113,14 @@ export async function maybePromoteSuperAdmin(user: User): Promise<User> {
 // `sv` is the session version (services/account/sessionRevocation.ts): read
 // AFTER any password update has been written, so the token a password change
 // hands back carries the new version and every older token stops working.
-export async function signToken(user: { id: string; role: string; email: string }) {
+// A password login passes the version of the row whose password it just checked
+// (`sessionVersion`): bcrypt takes ~200 ms, and a revocation committed in that
+// window (the F3 wipe, a reset) must not hand the old password a token that
+// carries the NEW version.
+export async function signToken(user: { id: string; role: string; email: string }, sessionVersion?: number) {
   const sid = await issueSessionId(user.id);
-  const sv = await currentSessionVersion(user.id);
-  return jwt.sign({ userId: user.id, role: user.role, email: user.email, sid, sv }, JWT_SECRET, { expiresIn: '7d' });
+  const sv = sessionVersion ?? (await currentSessionVersion(user.id));
+  return jwt.sign({ userId: user.id, role: user.role, email: user.email, sid, sv, purpose: SESSION_TOKEN_PURPOSE }, JWT_SECRET, { expiresIn: '7d' });
 }
 
 // Called at every one of this file's five successful-authentication points
