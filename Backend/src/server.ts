@@ -297,8 +297,8 @@ app.use(
 // Design documents (editor saves, admin template uploads) can exceed the
 // default 100 KB JSON limit — a multi-page planner is a few hundred KB. The
 // services cap them at MAX_DESIGN_JSON_BYTES; this parser runs first so the
-// global one below skips already-parsed bodies.
-app.use(['/api/designs', '/api/admin/product-templates', '/api/live-classroom'], express.json({ limit: '2mb' }));
+// global one below skips already-parsed bodies. The CNC studio's drawing board sends its strokes as JSON too.
+app.use(['/api/designs', '/api/admin/product-templates', '/api/live-classroom', '/api/cnc-dxf'], express.json({ limit: '2mb' }));
 // Personal Mentor: teachers may paste whole transcripts / articles as material.
 app.use('/api/course-mentor/courses', express.json({ limit: '3mb' }));
 app.use(express.json({ verify: (req, _res, buf) => { (req as express.Request).rawBody = buf; } }));

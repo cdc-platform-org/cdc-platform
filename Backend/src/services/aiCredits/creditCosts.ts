@@ -47,6 +47,7 @@ export const TOOL_CREDIT_COSTS = {
   // Photo to CNC DXF (step 3 of the 2026-11-29 plan).
   'cnc-dxf.vector': 1, // "generate": server-side vectorisation
   'cnc-dxf.ai-portrait': 5, // "generate-ai": portrait stencil with a vision model
+  'cnc-dxf.ai-sketch': 5, // "sketch-ai": a stencil drawn from a text description (same image model and price)
 } as const;
 
 export type CreditActionKey = keyof typeof TOOL_CREDIT_COSTS;

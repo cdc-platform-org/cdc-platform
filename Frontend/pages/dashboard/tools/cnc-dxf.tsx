@@ -1,10 +1,9 @@
 /**
- * /dashboard/tools/cnc-dxf: Photo to CNC DXF (CAM tool).
- * A portrait photo becomes CAM-ready vectors on the CUT (red) and ENGRAVE (blue) layers for four materials (wood /
- * plywood, leather / acrylic, metal / plasma, CNC V-carve), with outer cut offset, mirror mode, dust filter and node
- * optimisation; live server-traced preview, a Pre-Flight view over plywood / walnut / black acrylic with CAM
- * statistics, and DXF R2000 + DXF R12 + SVG downloads. AI portrait mode redraws the photo first (credits).
- * The UI is src/components/tools/cncDxf/CncDxfStudio.tsx (also used by the standalone app, pages/dxf/index.tsx).
+ * /dashboard/tools/cnc-dxf: the All-in-One CNC & laser studio (CAM tool). Three tabs on one CAM engine: text & signs
+ * (font library, curved text, plate / keychain ring / cake topper, letter bridges, Auto-Weld), drawing & AI sketch,
+ * and portrait & logo (AI stencil or direct trace). Shared: four material presets, CUT (red) / ENGRAVE (blue) layers,
+ * the Pre-Flight check (CAM lines or a realistic material mockup) and one .zip (DXF R2000 + R12 + SVG + README).
+ * The UI is src/components/tools/cncDxf/CncDxfStudio.tsx (tab in ?tab=text|draw|portrait) (also used by the standalone app, pages/dxf/index.tsx).
  * Access, the free trial and credits are enforced by Backend routes/cncDxf.ts; ToolAccessGate starts the ecosystem
  * auto-trial (services/toolAccess) and keeps the local file history usable after it ends.
  */

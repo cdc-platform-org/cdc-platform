@@ -154,9 +154,12 @@ export function cleanupPaths(paths: VectorPath[], toleranceMm: number): { paths:
   return { paths: ordered, duplicatesRemoved, joinedSegments: joined };
 }
 
-/** Optional mirror, then a shift so the drawing's lower-left corner is exactly (0,0). Returns the overall size. */
-export function mirrorAndAnchor(paths: VectorPath[], artworkW: number, artworkH: number, mirror: boolean): { paths: VectorPath[]; width: number; height: number } {
-  const ext = drawingExtents(paths, artworkW, artworkH);
+/**
+ * Optional mirror, then a shift so the drawing's lower-left corner is exactly (0,0). Returns the overall size.
+ * `tight`: measure the paths only (text and drawings sit on a canvas with spare margin), not the picture rectangle.
+ */
+export function mirrorAndAnchor(paths: VectorPath[], artworkW: number, artworkH: number, mirror: boolean, tight = false): { paths: VectorPath[]; width: number; height: number } {
+  const ext = tight && paths.length ? bbox(paths.flatMap((p) => p.points)) : drawingExtents(paths, artworkW, artworkH);
   const flipX = (x: number) => (mirror ? ext.maxX + ext.minX - x : x);
   const r = (v: number) => Math.round(v * 10000) / 10000;
   const moved = paths.map((p) => {
