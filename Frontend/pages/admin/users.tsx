@@ -21,6 +21,7 @@ import {
   updateUserRole,
   updateUserStatus,
   updateEducatorVip,
+  setStudentBadge,
 } from '../../src/services/adminService';
 import { promoteToMentor, demoteFromMentor } from '../../src/services/adminMentorshipService';
 
@@ -52,6 +53,7 @@ const PAGE_DICT = {
     totalUsers: 'სულ მომხმარებელი',
     bannedAccounts: 'დაბლოკილი ანგარიშები',
     tabAll: 'ყველა',
+    tabUsers: 'მომხმარებლები',
     tabStudents: 'სტუდენტები',
     tabClients: 'კლიენტები',
     tabAdmins: 'ადმინები',
@@ -93,6 +95,10 @@ const PAGE_DICT = {
     revokeEducatorVip: 'Educator VIP-ის მოხსნა',
     educatorVipBadge: 'Educator VIP',
     actionsMenu: 'მოქმედებები',
+    roleUser: 'მომხმარებელი',
+    studentBadge: 'სტუდენტი',
+    grantStudentBadge: '🎒 „სტუდენტი“-ს მინიჭება',
+    revokeStudentBadge: '„სტუდენტი“-ს მოხსნა',
   },
   en: {
     get title() { return at("User Management"); },
@@ -100,6 +106,7 @@ const PAGE_DICT = {
     totalUsers: 'Total Users',
     bannedAccounts: 'Banned Accounts',
     tabAll: 'All',
+    tabUsers: 'Users',
     tabStudents: 'Students',
     tabClients: 'Clients',
     tabAdmins: 'Admins',
@@ -138,8 +145,16 @@ const PAGE_DICT = {
     revokeEducatorVip: 'Revoke Educator VIP',
     educatorVipBadge: 'Educator VIP',
     actionsMenu: 'Actions',
+    roleUser: 'User',
+    studentBadge: 'Student',
+    grantStudentBadge: '🎒 Grant Student badge',
+    revokeStudentBadge: 'Remove Student badge',
   },
 } as const;
+
+// The stored role value 'Student' is the default account type and keeps gating
+// the freelancer features; admins see it as "User". "Student" is a badge.
+const roleLabel = (role: AdminUser['role'], userLabel: string) => (role === 'Student' ? userLabel : atEnum(role));
 
 function UserManagement() {
   const { user: viewer } = useAuth();
@@ -151,7 +166,7 @@ function UserManagement() {
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<AdminUser['status'] | ''>('');
-  const [roleTab, setRoleTab] = useState<'all' | 'Student' | 'Client' | 'Admin'>('all');
+  const [roleTab, setRoleTab] = useState<'all' | 'Student' | 'StudentBadge' | 'Client' | 'Admin'>('all');
   const [actioningId, setActioningId] = useState<string | null>(null);
   // Generalized from the password-reset-only toast this replaced — any
   // action that wants a brief confirmation (reset link sent, role/status
@@ -211,6 +226,7 @@ function UserManagement() {
     () => ({
       all: users.length,
       Student: users.filter((u) => u.role === 'Student').length,
+      StudentBadge: users.filter((u) => u.isStudentBadge).length,
       Client: users.filter((u) => u.role === 'Client').length,
       Admin: users.filter((u) => !!u.adminRole).length,
     }),
@@ -220,6 +236,7 @@ function UserManagement() {
   const filteredUsers = useMemo(() => {
     let result = users;
     if (roleTab === 'Student') result = result.filter((u) => u.role === 'Student');
+    else if (roleTab === 'StudentBadge') result = result.filter((u) => u.isStudentBadge);
     else if (roleTab === 'Client') result = result.filter((u) => u.role === 'Client');
     else if (roleTab === 'Admin') result = result.filter((u) => !!u.adminRole);
 
@@ -315,7 +332,7 @@ function UserManagement() {
   // raw role write here would silently lose.
   const handleRoleChange = async (u: AdminUser, role: AdminUser['role']) => {
     if (role === u.role) return;
-    if (!window.confirm(p.roleChangeConfirm(u.name, role))) return;
+    if (!window.confirm(p.roleChangeConfirm(u.name, roleLabel(role, p.roleUser)))) return;
     setActioningId(u.id);
     setError(null);
     try {
@@ -354,6 +371,13 @@ function UserManagement() {
         key: 'graduate',
         label: u.isVerifiedGraduate ? p.removeBadge : p.assignBadge,
         onSelect: () => runAction(u.id, () => (u.isVerifiedGraduate ? unverifyGraduate(u.id) : verifyGraduate(u.id))),
+      });
+    }
+    if (canManageContent) {
+      items.push({
+        key: 'student',
+        label: u.isStudentBadge ? p.revokeStudentBadge : p.grantStudentBadge,
+        onSelect: () => runAction(u.id, () => setStudentBadge(u.id, !u.isStudentBadge)),
       });
     }
     if (canManageContent) {
@@ -410,7 +434,8 @@ function UserManagement() {
         <div className="flex gap-1.5 mb-5 border-b border-gray-200 dark:border-slate-800">
           {([
             ['all', p.tabAll],
-            ['Student', p.tabStudents],
+            ['Student', p.tabUsers],
+            ['StudentBadge', p.tabStudents],
             ['Client', p.tabClients],
             ['Admin', p.tabAdmins],
           ] as const).map(([tab, label]) => (
@@ -493,13 +518,13 @@ function UserManagement() {
                               onChange={(e) => handleRoleChange(u, e.target.value as AdminUser['role'])}
                               className="rounded-lg border border-gray-300 dark:border-slate-700 dark:bg-slate-900/60 dark:text-white px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-cyan-500 disabled:opacity-50"
                             >
-                              <option value="Student">{at("Student")}</option>
+                              <option value="Student">{p.roleUser}</option>
                               <option value="Client">{at("Client")}</option>
                               {viewer?.adminRole === 'SUPER_ADMIN' && <option value="SuperAdmin">{at("SuperAdmin")}</option>}
                             </select>
                           ) : (
                             <>
-                              {atEnum(u.role)}
+                              {roleLabel(u.role, p.roleUser)}
                               {canManageContent && u.role === 'Mentor' && (
                                 <p className="text-[10px] text-gray-400 dark:text-slate-500 mt-0.5">{p.roleMentorNote}</p>
                               )}
@@ -531,6 +556,11 @@ function UserManagement() {
                             {u.isVerifiedGraduate && (
                               <span className="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-50 to-blue-50 dark:from-amber-500/10 dark:to-blue-500/10 border border-amber-300 dark:border-amber-500/30 text-blue-900 dark:text-amber-300">
                                 🎓 {p.graduate}
+                              </span>
+                            )}
+                            {u.isStudentBadge && (
+                              <span className="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-sky-50 dark:bg-sky-500/10 border border-sky-200 dark:border-sky-500/20 text-sky-700 dark:text-sky-300">
+                                🎒 {p.studentBadge}
                               </span>
                             )}
                             {u.isBanned && (
