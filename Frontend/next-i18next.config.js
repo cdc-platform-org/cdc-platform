@@ -38,6 +38,7 @@ module.exports = {
   ns: [
     'about',
     'aiaDemo',
+    'audioStudio',
     'auth',
     'billing',
     'bookAnimation',
