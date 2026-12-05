@@ -3,10 +3,10 @@
  * file name from the original one. Not here: encoding (wav.ts, mp3.ts), rendering (exporter.ts).
  */
 
-/** "My Song (live).mp3" -> "My Song (live)-cdc.wav". Path characters and control characters are removed. */
-export function exportFileName(originalName: string, extension: string): string {
+/** "My Song (live).mp3" -> "My Song (live)-cdc.wav" (or "-mix", "-karaoke" with `suffix`). Path characters and control characters are removed. */
+export function exportFileName(originalName: string, extension: string, suffix = 'cdc'): string {
   const base = originalName.replace(/\.[^./\\]+$/, '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').trim().slice(0, 80) || 'audio';
-  return `${base}-cdc.${extension}`;
+  return `${base}-${suffix}.${extension}`;
 }
 
 export function saveBytes(data: ArrayBuffer, fileName: string, mime: string): void {

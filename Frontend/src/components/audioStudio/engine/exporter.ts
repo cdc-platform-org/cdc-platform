@@ -87,18 +87,24 @@ async function gainAndLimit(buffer: AudioBuffer, gain: number): Promise<Float32A
   return Array.from({ length: out.numberOfChannels }, (_, c) => out.getChannelData(c).subarray(latency, latency + buffer.length));
 }
 
-export async function exportAudio(options: ExportOptions): Promise<ExportResult> {
-  const { source, sampleRate, segments, params, format, onProgress, signal } = options;
-  const working = buildWorkingChannels(source, segments);
-  if (!working[0]?.length) throw new Error('There is nothing to export.');
+/** What the shared tail of every export needs (the editor's and the stem mixer's): loudness, limiter and the file encoder. */
+export interface FinishOptions {
+  sampleRate: number;
+  /** The -1 dB limiter at the end; always on when normalising, because a gain lift needs it. */
+  limiter: boolean;
+  format: ExportFormat;
+  wavBits: WavBits;
+  mp3Kbps: Mp3Bitrate;
+  normalizeLufs: number | null;
+  onProgress?: (stage: ExportStage, fraction: number | null) => void;
+  signal?: AbortSignal;
+}
 
-  onProgress?.('render', null);
-  const rendered = await renderChain(working, sampleRate, params);
-  throwIfAborted(signal);
-
-  // The limiter is a safety net (-1 dB sample peak). Normalising always uses it, because a gain lift needs it.
-  const useLimiter = params.limiter || options.normalizeLufs !== null;
-  const renderedChannels = [rendered.getChannelData(0), rendered.getChannelData(1)];
+/** Everything after the render: optional loudness gain, the limiter, then the WAV / MP3 file. Shared by every export in the studio. */
+export async function finishExport(rendered: AudioBuffer, options: FinishOptions): Promise<ExportResult> {
+  const { sampleRate, onProgress, signal } = options;
+  const useLimiter = options.limiter || options.normalizeLufs !== null;
+  const renderedChannels = Array.from({ length: rendered.numberOfChannels }, (_, c) => rendered.getChannelData(c));
   let gainDb = 0;
   let lufsBefore: number | null = null;
   if (options.normalizeLufs !== null) {
@@ -123,7 +129,7 @@ export async function exportAudio(options: ExportOptions): Promise<ExportResult>
     targetLufs: options.normalizeLufs,
   };
 
-  if (format === 'wav') {
+  if (options.format === 'wav') {
     onProgress?.('encode', null);
     return { data: encodeWav(finalChannels, sampleRate, options.wavBits), mime: 'audio/wav', extension: 'wav', stats };
   }
@@ -132,4 +138,18 @@ export async function exportAudio(options: ExportOptions): Promise<ExportResult>
     onProgress?.('encode', fraction);
   });
   return { data, mime: 'audio/mpeg', extension: 'mp3', stats };
+}
+
+export async function exportAudio(options: ExportOptions): Promise<ExportResult> {
+  const { source, sampleRate, segments, params, signal } = options;
+  const working = buildWorkingChannels(source, segments);
+  if (!working[0]?.length) throw new Error('There is nothing to export.');
+
+  options.onProgress?.('render', null);
+  const rendered = await renderChain(working, sampleRate, params);
+  throwIfAborted(signal);
+  return finishExport(rendered, {
+    sampleRate, limiter: params.limiter, format: options.format, wavBits: options.wavBits, mp3Kbps: options.mp3Kbps,
+    normalizeLufs: options.normalizeLufs, onProgress: options.onProgress, signal,
+  });
 }

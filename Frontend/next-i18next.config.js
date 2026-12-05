@@ -40,6 +40,7 @@ module.exports = {
     'aiCredits',
     'aiaDemo',
     'audioStudio',
+    'audioStudioPro',
     'auth',
     'billing',
     'bookAnimation',
