@@ -15,6 +15,7 @@ import express from 'express';
 import { Server } from 'http';
 import { AddressInfo } from 'net';
 import bcrypt from 'bcryptjs';
+import { createHash } from 'crypto';
 import jwt from 'jsonwebtoken';
 import { prisma } from '../../lib/prisma';
 import { createUser } from '../../test/factories';
@@ -80,8 +81,8 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-function call(path: string, opts: { token?: string | null; method?: string; body?: unknown; manualRedirect?: boolean } = {}) {
-  const { token, method = 'GET', body, manualRedirect } = opts;
+function call(path: string, opts: { token?: string | null; method?: string; body?: unknown; manualRedirect?: boolean; cookie?: string } = {}) {
+  const { token, method = 'GET', body, manualRedirect, cookie } = opts;
   requestNumber += 1;
   return realFetch(`${baseUrl}${path}`, {
     method,
@@ -90,6 +91,7 @@ function call(path: string, opts: { token?: string | null; method?: string; body
       'Content-Type': 'application/json',
       'X-Forwarded-For': `198.19.${Math.floor(requestNumber / 250) % 250}.${requestNumber % 250}`,
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(cookie ? { Cookie: cookie } : {}),
     },
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
@@ -120,12 +122,25 @@ async function socialSignIn(provider: Provider, email: string, providerUserId: s
     if (url.startsWith('https://graph.facebook.com/me')) return json({ id: providerUserId, name: 'Real Owner', email });
     throw new Error(`unexpected outbound request in test: ${url}`);
   });
-  const state = encodeURIComponent(signOauthState('Student'));
-  const res = await call(`/auth/${provider}/callback?code=stub&state=${state}`, { manualRedirect: true });
+  const { location } = await finishRedirectFlow(provider);
+  expect(location).toContain('/auth/oauth-callback?code=');
+  expect(location).not.toContain('token=');
+  const exchanged = await call('/auth/oauth/exchange', { method: 'POST', body: { code: new URL(location).searchParams.get('code'), verifier: VERIFIER } });
+  expect(exchanged.status).toBe(200);
+  return ((await exchanged.json()) as { token: string }).token;
+}
+
+const VERIFIER = 'v'.repeat(43);
+const CHALLENGE = createHash('sha256').update(VERIFIER).digest('hex');
+
+/** Runs the provider callback as the browser that started the flow (nonce cookie + matching state). */
+async function finishRedirectFlow(provider: Provider, opts: { cookie?: string | null; nonce?: string } = {}) {
+  const nonce = opts.nonce ?? `nonce-${RUN}-${++providerIdCounter}`;
+  const state = encodeURIComponent(signOauthState('Student', undefined, nonce, CHALLENGE));
+  const cookie = opts.cookie === undefined ? `cdc_oauth_nonce=${nonce}` : opts.cookie ?? undefined;
+  const res = await call(`/auth/${provider}/callback?code=stub&state=${state}`, { manualRedirect: true, cookie });
   expect(res.status).toBe(302);
-  const location = res.headers.get('location') ?? '';
-  expect(location).toContain('/auth/oauth-callback?token=');
-  return new URL(location).searchParams.get('token') as string;
+  return { location: res.headers.get('location') ?? '', headers: res.headers };
 }
 
 // A fresh provider-side id per sign-in (googleId/githubId/facebookId are unique columns). GitHub ids are numbers,
@@ -181,7 +196,7 @@ describe('F2 — an address on SUPER_ADMIN_EMAILS grants no admin rights', () =>
 describe('F3 — an address is verified only by proving it', () => {
   it('register leaves the address unverified and mails the verification link, which then verifies it', async () => {
     const email = `fresh-${RUN}@cdc.test`;
-    await register(email);
+    const { token } = await register(email);
 
     const stored = await prisma.user.findUniqueOrThrow({ where: { email } });
     expect(stored.emailVerifiedAt).toBeNull();
@@ -189,11 +204,33 @@ describe('F3 — an address is verified only by proving it', () => {
     expect(stored.emailVerificationTokenExpires!.getTime()).toBeGreaterThan(Date.now());
     expect(sendVerificationEmail).toHaveBeenCalledWith(email, stored.emailVerificationToken);
 
-    const res = await call('/auth/verify-email', { method: 'POST', body: { token: stored.emailVerificationToken } });
+    const res = await call('/auth/verify-email', { method: 'POST', token, body: { token: stored.emailVerificationToken } });
     expect(res.status).toBe(200);
     const after = await prisma.user.findUniqueOrThrow({ where: { email } });
     expect(after.emailVerifiedAt).not.toBeNull();
     expect(after.emailVerificationToken).toBeNull();
+  });
+
+  it('variant A: a bare link (no session, or someone else\'s session) does not verify and keeps the link usable', async () => {
+    const email = `variant-a-${RUN}@cdc.test`;
+    const owner = await register(email);
+    const other = await register(`variant-a-other-${RUN}@cdc.test`);
+    const stored = await prisma.user.findUniqueOrThrow({ where: { email } });
+    const body = { token: stored.emailVerificationToken };
+
+    for (const token of [null, other.token]) {
+      const res = await call('/auth/verify-email', { method: 'POST', token, body });
+      expect(res.status).toBe(token ? 403 : 401); // 403 keeps the web client from signing a foreign session out
+      expect(((await res.json()) as { code: string }).code).toBe('LOGIN_REQUIRED');
+    }
+    const untouched = await prisma.user.findUniqueOrThrow({ where: { email } });
+    expect(untouched.emailVerifiedAt).toBeNull();
+    expect(untouched.emailVerificationToken).toBe(stored.emailVerificationToken);
+
+    // Signed in as the account itself (knows the password): verified, and a second click is a harmless 400.
+    expect((await call('/auth/verify-email', { method: 'POST', token: owner.token, body })).status).toBe(200);
+    expect((await prisma.user.findUniqueOrThrow({ where: { email } })).emailVerifiedAt).not.toBeNull();
+    expect((await call('/auth/verify-email', { method: 'POST', token: owner.token, body })).status).toBe(400);
   });
 
   it.each(PROVIDERS)(
@@ -290,5 +327,77 @@ describe('F3 — an address is verified only by proving it', () => {
     const { token } = (await res.json()) as { token: string };
     clearRevocationCache();
     expect((await call('/probe', { token })).status).toBe(401); // but the token it got is already revoked
+  });
+});
+
+describe('F9 — redirect sign-in hands the page a one-time code, not a session', () => {
+  const REDIRECT_PROVIDERS = ['github', 'facebook'] as const;
+
+  async function stubProvider(provider: Provider, email: string) {
+    const id = nextProviderId(provider);
+    jest.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : (input as Request).url;
+      if (url.startsWith(baseUrl)) return realFetch(input as never, init);
+      const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      if (url.includes('/oauth/access_token')) return json({ access_token: 'stub-access-token' });
+      if (url.startsWith('https://api.github.com/user')) return json({ id: Number(id), login: 'f9-user', name: 'F9 User', email, avatar_url: null });
+      if (url.startsWith('https://graph.facebook.com/me')) return json({ id, name: 'F9 User', email });
+      throw new Error(`unexpected outbound request in test: ${url}`);
+    });
+  }
+
+  it.each(REDIRECT_PROVIDERS)('%s: the code works once and only once, and never leaks a session token into the URL', async (provider) => {
+    await stubProvider(provider, `f9-once-${provider}-${RUN}@cdc.test`);
+    const { location, headers } = await finishRedirectFlow(provider);
+    expect(headers.get('cache-control')).toBe('no-store');
+    expect(headers.get('referrer-policy')).toBe('no-referrer');
+    const code = new URL(location).searchParams.get('code');
+    expect(code).toEqual(expect.any(String));
+
+    const first = await call('/auth/oauth/exchange', { method: 'POST', body: { code, verifier: VERIFIER } });
+    expect(first.status).toBe(200);
+    const { token } = (await first.json()) as { token: string };
+    expect((await call('/probe', { token })).status).toBe(200);
+    expect((await call('/auth/oauth/exchange', { method: 'POST', body: { code, verifier: VERIFIER } })).status).toBe(400);
+  });
+
+  it.each(REDIRECT_PROVIDERS)('%s: a code redeemed without the secret of the browser that started it (login CSRF) is refused and stays usable by the real browser', async (provider) => {
+    await stubProvider(provider, `f9-pkce-${provider}-${RUN}@cdc.test`);
+    const { location } = await finishRedirectFlow(provider);
+    const code = new URL(location).searchParams.get('code');
+    for (const verifier of [undefined, '', 'w'.repeat(43)]) {
+      expect((await call('/auth/oauth/exchange', { method: 'POST', body: { code, verifier } })).status).toBe(400);
+    }
+    expect((await call('/auth/oauth/exchange', { method: 'POST', body: { code, verifier: VERIFIER } })).status).toBe(200);
+  });
+
+  it('rejects garbage, a session token and a state token used as a code', async () => {
+    const { token } = await register(`f9-garbage-${RUN}@cdc.test`);
+    for (const code of ['', 'not-a-jwt', token, signOauthState('Student', undefined, 'x', CHALLENGE)]) {
+      expect((await call('/auth/oauth/exchange', { method: 'POST', body: { code, verifier: VERIFIER } })).status).toBe(400);
+    }
+  });
+
+  it.each(REDIRECT_PROVIDERS)('%s: a callback from a browser that did not start the flow (no or wrong cookie) is refused', async (provider) => {
+    const email = `f9-csrf-${provider}-${RUN}@cdc.test`;
+    await stubProvider(provider, email);
+    for (const cookie of [null, 'cdc_oauth_nonce=someone-elses-nonce']) {
+      const { location } = await finishRedirectFlow(provider, { cookie, nonce: `nonce-${RUN}-csrf-${provider}` });
+      expect(location).toContain(`/auth/login?error=${provider}`);
+    }
+    expect(await prisma.user.findUnique({ where: { email } })).toBeNull(); // no account was created or signed in
+  });
+
+  it('starting the flow sets the httpOnly nonce cookie and a state that carries only its hash', async () => {
+    expect((await call('/auth/github', { manualRedirect: true })).status).toBe(400); // no browser challenge, no flow
+    const res = await call(`/auth/github?cc=${CHALLENGE}`, { manualRedirect: true });
+    expect(res.status).toBe(302);
+    const cookie = res.headers.get('set-cookie') ?? '';
+    expect(cookie).toMatch(/^cdc_oauth_nonce=[0-9a-f]{48};/);
+    expect(cookie).toMatch(/HttpOnly/i);
+    expect(cookie).toMatch(/SameSite=Lax/i);
+    const nonce = /cdc_oauth_nonce=([0-9a-f]+)/.exec(cookie)![1];
+    const state = new URL(res.headers.get('location') ?? '').searchParams.get('state') as string;
+    expect(state).not.toContain(nonce);
   });
 });

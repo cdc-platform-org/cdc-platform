@@ -8,12 +8,12 @@ import { Loader2, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { useAuth } from '../../src/context/AuthContext';
 import { verifyEmail, resendVerificationEmail } from '../../src/services/authService';
 
-type Status = 'verifying' | 'success' | 'error';
+type Status = 'verifying' | 'success' | 'error' | 'login';
 
 export default function VerifyEmailPage() {
   const router = useRouter();
   const { t } = useTranslation('auth');
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, loading: authLoading, logout, refreshUser } = useAuth();
 
   const [status, setStatus] = useState<Status>('verifying');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -24,13 +24,33 @@ export default function VerifyEmailPage() {
       await verifyEmail(token);
       setStatus('success');
     } catch (err: any) {
+      // The link only verifies for the signed-in owner of the account (backend: variant A) — ask them to sign in.
+      if ((err?.response?.status === 401 || err?.response?.status === 403) && err?.response?.data?.code === 'LOGIN_REQUIRED') {
+        // Signed in as someone else (or not at all): end that session so the login page is reachable (GuestRoute would
+        // bounce a signed-in visitor straight back here).
+        logout();
+        setStatus('login');
+        return;
+      }
+      // The address may already be verified (another device, or a Google/GitHub sign-in that just did it): the link
+      // is then spent, but the person's goal is met.
+      try {
+        const me = await refreshUser();
+        if (me.emailVerifiedAt) {
+          setStatus('success');
+          return;
+        }
+      } catch {
+        /* not signed in: show the error below */
+      }
       setErrorMessage(err?.response?.data?.message ?? null);
       setStatus('error');
     }
-  }, []);
+  }, [logout, refreshUser]);
 
   useEffect(() => {
-    if (!router.isReady) return;
+    // Wait for the stored session to load, otherwise the call goes out anonymous and always asks to sign in.
+    if (!router.isReady || authLoading) return;
     const token = router.query.token;
     if (typeof token !== 'string' || !token) {
       setErrorMessage(t('verifyEmail.missingToken'));
@@ -38,7 +58,7 @@ export default function VerifyEmailPage() {
       return;
     }
     runVerification(token);
-  }, [router.isReady, router.query.token, runVerification, t]);
+  }, [router.isReady, authLoading, router.query.token, runVerification, t]);
 
   const handleResend = async () => {
     setResendState('sending');
@@ -59,6 +79,20 @@ export default function VerifyEmailPage() {
             <p className="text-sm text-gray-600 dark:text-slate-400">{t('verifyEmail.verifying')}</p>
             <Link href="/" className="mt-4 inline-block text-xs font-medium text-indigo-600 hover:text-indigo-500">
               {t('verifyEmail.returnHomeLink')}
+            </Link>
+          </>
+        )}
+
+        {status === 'login' && (
+          <>
+            <AlertTriangle className="w-10 h-10 text-amber-600 mx-auto mb-3" />
+            <h1 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">{t('verifyEmail.loginRequiredTitle')}</h1>
+            <p className="text-sm text-gray-600 dark:text-slate-400 mb-6">{t('verifyEmail.loginRequiredMessage')}</p>
+            <Link
+              href={`/auth/login?redirect=${encodeURIComponent(`/auth/verify-email?token=${String(router.query.token ?? '')}`)}`}
+              className="block w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-indigo-700"
+            >
+              {t('verifyEmail.loginRequiredButton')}
             </Link>
           </>
         )}

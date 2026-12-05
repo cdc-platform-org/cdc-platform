@@ -43,7 +43,8 @@ function LoginPage() {
 
   const handlePostLogin = (loggedInUser: Awaited<ReturnType<typeof login>>) => {
     const explicitRedirect = router.query.redirect as string | undefined;
-    if (explicitRedirect) {
+    // Same-site paths only: an absolute or protocol-relative URL here would make the login page an open redirect.
+    if (explicitRedirect && explicitRedirect.startsWith('/') && !explicitRedirect.startsWith('//') && !explicitRedirect.includes('\\')) {
       router.push(explicitRedirect);
     } else if (loggedInUser.adminRole) {
       setRedirectingAdmin(true);
