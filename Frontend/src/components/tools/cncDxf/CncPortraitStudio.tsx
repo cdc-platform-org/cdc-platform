@@ -6,7 +6,7 @@
  *  logo      a ready black-and-white logo / graphic is vectorised directly (1 credit); no background removal.
  * Both give CAM-ready vectors on the CUT (red) and ENGRAVE (blue) layers for the four materials, outer cut offset,
  * mirror, dust filter and node optimisation; live server-traced preview (PreFlightPanel: CAM lines or the realistic
- * mockup) and DXF R2000 + R12 + SVG in one .zip (CncReadyFiles.tsx).
+ * mockup) and DXF R2000 + R12 + SVG + JPG in one .zip (CncReadyFiles.tsx).
  * Access, the free demo (one watermarked preview) and credits are enforced by Backend routes/cncDxf.ts.
  * Big photos are shrunk to 2048 px before any upload (utils/downscaleImage.ts), then cropped / turned (PhotoCropper.tsx).
  * Copy: public/locales/<lang>/cncDxf.json.

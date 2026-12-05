@@ -3,7 +3,7 @@
  * Photo tab endpoints (multipart: `photo` + the settings as fields):
  *   POST /preview      - live preview (SVG image + CAM statistics + the layer geometry used by the Pre-Flight material
  *                        view). The free demo (trial) gets ONE: a watermarked PNG and statistics, never vectors.
- *   POST /generate     - DXF R12 + DXF R2000 + SVG of a standard server-side vectorisation (1 credit for holders of the paid pass)
+ *   POST /generate     - DXF R12 + DXF R2000 + SVG + a high-resolution JPG (base64, white paper) of a standard server-side vectorisation (1 credit for holders of the paid pass)
  *   POST /generate-ai  - the same from an AI-drawn portrait stencil (5 credits), plus the stencil PNG so the user can keep
  *                        tuning it with free previews; needs `consent=true` because the photo is sent to the AI provider.
  * Text & drawing tabs (JSON: { design, settings }, schemas/cncDesignSchemas.ts; settings as in the photo form):
@@ -22,7 +22,7 @@ import { authenticate, requireApproved } from '../middleware/auth';
 import { rateLimit } from '../middleware/rateLimit';
 import { multerErrorHandler } from '../middleware/productUploads';
 import { requireDigitalToolAccess } from '../services/marketplace/digitalToolAccessService';
-import { AiStencilUnavailableError, DrawingTooComplexError, EmptyDesignError, InvalidImageError, aiSketchImage, aiStencilImage, toDxf, toLayerGeometry, toSvg, vectorizeDrawing, vectorizeImage, vectorizeText } from '../services/cncDxf';
+import { AiStencilUnavailableError, DrawingTooComplexError, EmptyDesignError, InvalidImageError, aiSketchImage, aiStencilImage, toDxf, toJpg, toLayerGeometry, toSvg, vectorizeDrawing, vectorizeImage, vectorizeText } from '../services/cncDxf';
 import type { VectorDrawing } from '../services/cncDxf/types';
 import { cncDrawDesignSchema, cncSketchPromptSchema, cncTextDesignSchema } from '../schemas/cncDesignSchemas';
 import type { ZodTypeAny } from 'zod';
@@ -76,12 +76,14 @@ function filename(kind: Kind, params: CncParams, widthMm: number, suffix: string
   return `${kind}-${PRESET_SLUG[params.preset]}-${Math.round(widthMm)}mm${suffix}`;
 }
 
-function filePayload(drawing: VectorDrawing, params: CncParams, kind: Kind = 'portrait') {
+async function filePayload(drawing: VectorDrawing, params: CncParams, kind: Kind = 'portrait') {
   const w = kind === 'portrait' || kind === 'sketch' ? params.widthMm : drawing.widthMm;
   return {
     dxf: toDxf(drawing, { version: 'R2000' }),
     dxfR12: toDxf(drawing, { version: 'R12' }),
     svg: toSvg(drawing),
+    // Base64 (no data: prefix): the browser decodes it for the JPG button and the .zip.
+    jpg: (await toJpg(drawing)).toString('base64'),
     previewSvg: toSvg(drawing, { preview: true }),
     geometry: toLayerGeometry(drawing),
     widthMm: drawing.widthMm,
@@ -89,7 +91,7 @@ function filePayload(drawing: VectorDrawing, params: CncParams, kind: Kind = 'po
     artworkWidthMm: drawing.artworkWidthMm,
     artworkHeightMm: drawing.artworkHeightMm,
     stats: drawing.stats,
-    filenames: { dxf: filename(kind, params, w, '-R2000.dxf'), dxfR12: filename(kind, params, w, '-R12.dxf'), svg: filename(kind, params, w, '.svg') },
+    filenames: { dxf: filename(kind, params, w, '-R2000.dxf'), dxfR12: filename(kind, params, w, '-R12.dxf'), svg: filename(kind, params, w, '.svg'), jpg: filename(kind, params, w, '.jpg') },
   };
 }
 
@@ -125,7 +127,7 @@ function noFilesForTrial(_req: Request, res: Response, next: NextFunction) {
 router.post('/generate', generateLimit, parseForm, requireDigitalToolAccess('cnc-dxf', { credits: 'cnc-dxf.vector' }), noFilesForTrial, async (req: Request, res: Response) => {
   const params = res.locals.cnc as CncParams;
   try {
-    res.json({ data: filePayload(await vectorizeImage(req.file!.buffer, params), params) });
+    res.json({ data: await filePayload(await vectorizeImage(req.file!.buffer, params), params) });
   } catch (err) {
     handleError(err, res);
   }
@@ -139,7 +141,7 @@ router.post('/generate-ai', aiLimit, parseForm, requireConsent, requireDigitalTo
     try {
       const drawing = await vectorizeImage(stencil, params, { kind: 'graphic' });
       // The stencil goes back to this user only (never stored): later setting changes re-trace it with free previews.
-      res.json({ data: { ...filePayload(drawing, params), ai: true, stencilPng } });
+      res.json({ data: { ...(await filePayload(drawing, params)), ai: true, stencilPng } });
     } catch (err) {
       // The AI drawing was made (and paid to the provider): keep the charge and hand over the stencil, so the user
       // can lower the detail and trace it with free previews instead of paying for a new drawing.
@@ -184,10 +186,10 @@ for (const tab of DESIGN_TABS) {
       handleError(err, res);
     }
   });
-  router.post(`/${tab.path}/generate`, generateLimit, parseDesign(tab.schema), requireDigitalToolAccess('cnc-dxf', { credits: 'cnc-dxf.vector' }), noFilesForTrial, (_req: Request, res: Response) => {
+  router.post(`/${tab.path}/generate`, generateLimit, parseDesign(tab.schema), requireDigitalToolAccess('cnc-dxf', { credits: 'cnc-dxf.vector' }), noFilesForTrial, async (_req: Request, res: Response) => {
     const params = res.locals.cnc as CncParams;
     try {
-      res.json({ data: filePayload(build(res.locals.design, params), params, tab.kind) });
+      res.json({ data: await filePayload(build(res.locals.design, params), params, tab.kind) });
     } catch (err) {
       handleError(err, res);
     }
@@ -210,7 +212,7 @@ router.post('/sketch-ai', aiLimit, parseSketch, requireConsent, requireDigitalTo
     const stencil = await aiSketchImage(res.locals.prompt as string);
     const stencilPng = `data:image/png;base64,${stencil.toString('base64')}`;
     try {
-      res.json({ data: { ...filePayload(await vectorizeImage(stencil, params, { kind: 'graphic' }), params, 'sketch'), ai: true, stencilPng } });
+      res.json({ data: { ...(await filePayload(await vectorizeImage(stencil, params, { kind: 'graphic' }), params, 'sketch')), ai: true, stencilPng } });
     } catch (err) {
       // Same as generate-ai: the drawing was made and paid for; hand it over for free re-tuning.
       if (err instanceof DrawingTooComplexError || err instanceof InvalidImageError) {

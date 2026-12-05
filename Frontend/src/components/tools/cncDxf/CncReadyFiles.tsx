@@ -1,10 +1,10 @@
-// "Your files are ready" box of Photo to CNC DXF (CncDxfStudio): one .zip (DXF R2000 + DXF R12 + SVG + README) as
-// the main download, the three files one by one below it. The studio also starts the .zip by itself right after a
+// "Your files are ready" box of Photo to CNC DXF (CncDxfStudio): one .zip (DXF R2000 + DXF R12 + SVG + JPG + README)
+// as the main download, the files one by one below it (the JPG is rendered by the server, Backend cncDxf/jpgWriter.ts). The studio also starts the .zip by itself right after a
 // generate (zipReadme() builds the README in the user's language). Copy: public/locales/<lang>/cncDxf.json.
 import { useTranslation } from 'next-i18next';
 import { Download, FileArchive } from 'lucide-react';
 import { toolSecondaryButton } from '../ToolShell';
-import { downloadCncZip, downloadText, type CncFiles } from '../../../services/cncDxfService';
+import { downloadCncZip, downloadJpg, downloadText, jpgFilename, type CncFiles } from '../../../services/cncDxfService';
 
 type TFunction = ReturnType<typeof useTranslation>['t'];
 
@@ -15,6 +15,7 @@ export function zipReadme(t: TFunction, files: CncFiles): string {
     r2000: files.filenames.dxf,
     r12: files.filenames.dxfR12,
     svg: files.filenames.svg,
+    jpg: jpgFilename(files),
     interpolation: { escapeValue: false },
   });
 }
@@ -38,6 +39,7 @@ export default function CncReadyFiles({ files }: { files: CncFiles }) {
         <button type="button" className={toolSecondaryButton} onClick={() => downloadText(files.dxf, files.filenames.dxf, 'application/dxf')} data-testid="cnc-download-r2000"><Download className="w-4 h-4" aria-hidden />{t('downloadDxf2000')}</button>
         <button type="button" className={toolSecondaryButton} onClick={() => downloadText(files.dxfR12, files.filenames.dxfR12, 'application/dxf')} data-testid="cnc-download-r12"><Download className="w-4 h-4" aria-hidden />{t('downloadDxf12')}</button>
         <button type="button" className={toolSecondaryButton} onClick={() => downloadText(files.svg, files.filenames.svg, 'image/svg+xml')}><Download className="w-4 h-4" aria-hidden />{t('downloadSvg')}</button>
+        {files.jpg && <button type="button" className={toolSecondaryButton} onClick={() => downloadJpg(files)} data-testid="cnc-download-jpg"><Download className="w-4 h-4" aria-hidden />{t('downloadJpg')}</button>}
       </div>
       <p className="mt-3 text-xs text-emerald-800/80 dark:text-emerald-300/80">{t('formatsHint')}</p>
     </div>

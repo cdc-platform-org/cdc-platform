@@ -54,5 +54,7 @@
   "tutorialStep4": "\"DXF yarat\" düyməsini basın: DXF R2000, R12 və SVG olan bir .zip yüklənir. LightBurn, RDWorks və ya VCarve-da 1:1 miqyasda açın.",
   "videoKicker": "İlk dəfədir?",
   "videoTitle": "Düzgün necə istifadə etməli (1 dəqiqə)",
-  "videoLandingBody": "Bir dəqiqəlik izah: telefon fotosundan lazerinizin və ya CNC-nizin düzəlişsiz açdığı DXF-ə qədər."
+  "videoLandingBody": "Bir dəqiqəlik izah: telefon fotosundan lazerinizin və ya CNC-nizin düzəlişsiz açdığı DXF-ə qədər.",
+  "showcaseKicker": "Real nəticələr",
+  "showcaseTitle": "Photo to CNC DXF ilə hazırlanıb"
 }

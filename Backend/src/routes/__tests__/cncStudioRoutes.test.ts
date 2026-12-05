@@ -79,6 +79,9 @@ test('text: free clean preview, then the files for 1 credit', async () => {
   expect(data.dxfR12).toContain('AC1009');
   expect(data.svg).toContain('<svg');
   expect(data.filenames.dxf).toMatch(/^text-leather-acrylic-\d+mm-R2000\.dxf$/);
+  // The text tab gets the high-resolution JPG too (base64 JPEG, named like the other files).
+  expect(data.filenames.jpg).toMatch(/^text-leather-acrylic-\d+mm\.jpg$/);
+  expect([...Buffer.from(data.jpg, 'base64').subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
   expect(await used(user)).toBe(1);
 });
 

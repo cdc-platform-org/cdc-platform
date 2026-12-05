@@ -1,11 +1,13 @@
 // Admin "Tool trial settings" (pages/admin/ecosystem-tools.tsx): per ecosystem tool, switch the automatic trial
-// on/off, set its days and the credits it puts in the wallet once, and the tool's tutorial video link.
+// on/off, set its days and the credits it puts in the wallet once, the tool's tutorial video link and, below it,
+// the landing showcase photos (ToolShowcaseManager.tsx, saved on their own, not by the Save button).
 // API: src/services/toolAccessService.ts -> Backend PUT /api/admin/tool-access/configs/:toolKey (audited).
 import { useCallback, useEffect, useState } from 'react';
 import { Loader2, Save, SlidersHorizontal } from 'lucide-react';
 import { getToolAccessConfigs, saveToolAccessConfig, type ToolAccessSettings } from '../../../services/toolAccessService';
 import { playableInstructionVideo } from '../../tools/ToolUsageRules';
 import { TOOL_ACCESS_DICT } from './toolAccessDict';
+import ToolShowcaseManager from './ToolShowcaseManager';
 
 const input = 'w-24 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-sm text-slate-800 dark:text-slate-100';
 
@@ -59,6 +61,7 @@ export default function ToolTrialSettings({ lang }: { lang: 'ka' | 'en' }) {
             <input type="url" inputMode="url" placeholder="https://www.youtube.com/watch?v=..." className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm text-slate-800 dark:text-slate-100" value={row.tutorialVideoUrl ?? ''} onChange={(e) => patch(row.toolKey, { tutorialVideoUrl: e.target.value })} data-testid={`tool-video-${row.toolKey}`} />
             <span>{d.videoHint}</span>
           </label>
+          <ToolShowcaseManager toolKey={row.toolKey} lang={lang} />
           <button type="button" disabled={busy !== null} onClick={() => save(row)} className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-50">
             {busy === row.toolKey ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Save className="h-4 w-4" aria-hidden />}{d.save}
           </button>

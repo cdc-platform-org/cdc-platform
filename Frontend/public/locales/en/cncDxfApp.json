@@ -54,5 +54,7 @@
   "tutorialStep4": "Press \"Generate DXF\": one .zip with DXF R2000, R12 and SVG downloads. Open it in LightBurn, RDWorks or VCarve at 1:1.",
   "videoKicker": "New here?",
   "videoTitle": "How to use it right (1 minute)",
-  "videoLandingBody": "A one-minute walk-through: from a phone photo to a DXF your laser or CNC opens without fixes."
+  "videoLandingBody": "A one-minute walk-through: from a phone photo to a DXF your laser or CNC opens without fixes.",
+  "showcaseKicker": "Real results",
+  "showcaseTitle": "Made with Photo to CNC DXF"
 }
