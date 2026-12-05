@@ -1,6 +1,6 @@
 // /en/studio-download/<token> — the always-English buyer download page for
-// big Etsy bundles (the Etsy listing's CDC_Studio_Download_Access.pdf links
-// here). No site navigation, no Georgian, noindex (meta + X-Robots-Tag).
+// CDC Studio bundles sold on Etsy or other marketplaces (the
+// CDC_Studio_Download_Access.pdf links here; admin: pages/admin/access-pdf.tsx). No site navigation, no Georgian, noindex (meta + X-Robots-Tag).
 // The buyer unlocks once with the Etsy order number + email (unless an
 // admin switched that off for this page). API: src/services/studioDownloadService.ts;
 // backend: Backend/src/routes/studioDownload.ts.
@@ -14,11 +14,11 @@ import { bundleLink, fileLink, getPortal, PortalView, unlockPortal } from '../..
 const mb = (b?: number) => (b ? `${(b / 1048576).toFixed(b > 10 * 1048576 ? 0 : 1)} MB` : '');
 
 const ERRORS: Record<string, string> = {
-  INVALID_ORDER: 'Please enter the Etsy order number (digits only).',
+  INVALID_ORDER: 'Please enter your order number as shown in your order confirmation.',
   INVALID_EMAIL: 'Please enter a valid email address.',
-  ORDER_NOT_FOUND: 'We could not find this order yet. Please try again in a few minutes or message us on Etsy.',
-  ORDER_BLOCKED: 'This order cannot unlock the files. Please message us on Etsy.',
-  DEVICE_LIMIT: 'This order has been used on the maximum number of devices. Please message us on Etsy.',
+  ORDER_NOT_FOUND: 'We could not find this order yet. Please try again in a few minutes or message us.',
+  ORDER_BLOCKED: 'This order cannot unlock the files. Please message us.',
+  DEVICE_LIMIT: 'This order has been used on the maximum number of devices. Please message us.',
 };
 
 export const getServerSideProps: GetServerSideProps = async ({ res }) => {
@@ -35,6 +35,7 @@ export default function StudioDownloadPage() {
   const [email, setEmail] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const shop = view?.platformName || 'Etsy';
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -91,7 +92,7 @@ export default function StudioDownloadPage() {
       </header>
 
       <main className="mx-auto max-w-3xl px-5 py-8 space-y-6">
-        {notFound && <p className="rounded-xl bg-white p-6 text-center">This download link is not valid. Please check the link in your Etsy download PDF.</p>}
+        {notFound && <p className="rounded-xl bg-white p-6 text-center">This download link is not valid. Please check the link in your download PDF.</p>}
         {!view && !notFound && !error && (
           <p className="flex items-center gap-2 text-slate-500">
             <Loader2 className="w-4 h-4 animate-spin" /> Loading…
@@ -114,8 +115,8 @@ export default function StudioDownloadPage() {
                 <h2 className="flex items-center gap-2 text-lg font-semibold">
                   <Lock className="w-5 h-5 text-indigo-600" /> Unlock your files
                 </h2>
-                <p className="text-sm text-slate-600">Enter your Etsy order number and the email you used on Etsy. You only need to do this once on this device.</p>
-                <input value={order} onChange={(e) => setOrder(e.target.value)} placeholder="Etsy order number" inputMode="numeric" className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm" required />
+                <p className="text-sm text-slate-600">Enter your {shop} order number and the email you used on {shop}. You only need to do this once on this device.</p>
+                <input value={order} onChange={(e) => setOrder(e.target.value)} placeholder={`${shop} order number`} inputMode={shop === 'Etsy' ? 'numeric' : 'text'} className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm" required />
                 <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" type="email" className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm" required />
                 <button type="submit" disabled={busy === 'unlock'} className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">
                   {busy === 'unlock' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Lock className="w-4 h-4" />} Unlock downloads

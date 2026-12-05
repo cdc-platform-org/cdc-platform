@@ -30,6 +30,7 @@ import { prisma } from '../../lib/prisma';
 import { authenticate, requireAdminRole } from '../../middleware/auth';
 import { hideMoneyFromNonSuperAdmin } from '../../middleware/moneyVisibility';
 import { logAdminAction } from '../../services/account/auditLogService';
+import { notifyLiveTrainingPublished } from '../../services/updateNotifications';
 import { sendLiveTrainingEnrollmentEmail } from '../../services/integrations/emailService';
 import { sendRegistrationStatusWhatsApp, formatWhatsAppDate } from '../../services/integrations/whatsappService';
 import { uploadImage } from '../../services/integrations/imageStorage';
@@ -144,6 +145,8 @@ router.post('/', async (req: Request, res: Response) => {
     include: { _count: { select: { leads: true, enrollments: enrollmentCountSelect } } },
   });
   await logAdminAction({ action: 'liveTraining.create', targetType: 'LiveTraining', targetId: training.id, performedById: req.user!.id });
+  // Created already published = its first publish (background job, the response does not wait for e-mails).
+  if (training.published) notifyLiveTrainingPublished(training.id);
   // Fire-and-forget — never blocks this response. See
   // liveTrainingSynopsisService.ts for the pipeline; a create with a
   // recordingUrl already attached (rare, but the schema allows it) still
@@ -216,6 +219,10 @@ router.put('/:id', async (req: Request, res: Response) => {
       if (discountError) return res.status(400).json({ message: discountError });
     }
 
+    // Only a switch from hidden to published announces the workshop; re-saving an already published one does not.
+    const wasPublished = result.data.published === true
+      ? (await prisma.liveTraining.findUnique({ where: { id: req.params.id }, select: { published: true } }))?.published ?? true
+      : true;
     const training = await prisma.liveTraining.update({
       where: { id: req.params.id },
       data: {
@@ -241,6 +248,7 @@ router.put('/:id', async (req: Request, res: Response) => {
       training.reviewStatus = 'APPROVED';
     }
     await logAdminAction({ action: 'liveTraining.update', targetType: 'LiveTraining', targetId: training.id, performedById: req.user!.id });
+    if (result.data.published === true && !wasPublished) notifyLiveTrainingPublished(training.id);
     // Fire-and-forget, only when recordingUrl actually changed to a new
     // truthy value — never blocks this response, and never re-runs the
     // (real Gemini cost, real time) pipeline just because an admin re-saved
@@ -272,7 +280,7 @@ const reviewSchema = z.object({
 router.post('/:id/review', async (req: Request, res: Response) => {
   const result = reviewSchema.safeParse(req.body);
   if (!result.success) return res.status(400).json({ errors: result.error.errors });
-  const existing = await prisma.liveTraining.findUnique({ where: { id: req.params.id }, select: { id: true, reviewStatus: true } });
+  const existing = await prisma.liveTraining.findUnique({ where: { id: req.params.id }, select: { id: true, reviewStatus: true, published: true } });
   if (!existing) return res.status(404).json({ message: 'Live training not found.' });
   if (!existing.reviewStatus) return res.status(400).json({ message: 'This training was created by an admin and has no review.' });
   const { action, note } = result.data;
@@ -284,6 +292,7 @@ router.post('/:id/review', async (req: Request, res: Response) => {
     include: { _count: { select: { leads: true, enrollments: enrollmentCountSelect } } },
   });
   await logAdminAction({ action: `liveTraining.review.${action.toLowerCase()}`, targetType: 'LiveTraining', targetId: training.id, performedById: req.user!.id, metadata: { note: note ?? null } });
+  if (action === 'APPROVE' && !existing.published) notifyLiveTrainingPublished(training.id);
   res.json({ data: withCapacityAndPrice(training) });
 });
 

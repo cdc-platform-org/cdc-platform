@@ -1,0 +1,14 @@
+{
+  "connect": {
+    "title": "Office Tutor genişlənməsini qoşun",
+    "intro": "Bu brauzerdəki CDC Office Tutor genişlənməsinin Excel, Word və PowerPoint suallarınızı CDC hesabınızla cavablandırması üçün “Qoşul” düyməsini basın.",
+    "privacy": "Genişlənmə yalnız Office Tutor yardım çatında işləyən öz açarını alır — hesabınızın qalan hissəsinə girişi yoxdur. İstənilən vaxt ondan çıxa bilərsiniz.",
+    "button": "Qoşul",
+    "connecting": "Qoşulur…",
+    "connected": "Qoşuldu. Bu tabı bağlayıb genişlənməyə qayıda bilərsiniz.",
+    "noExtension": "Genişlənmə cavab vermədi. CDC Office Tutor-un bu brauzerdə quraşdırıldığını və aktiv olduğunu yoxlayın, səhifəni yeniləyin və yenidən cəhd edin.",
+    "error": "Xəta baş verdi. Yenidən cəhd edin.",
+    "signOutAll": "Genişlənmədən hər yerdə çıxış",
+    "signedOut": "Hazırdır: genişlənmə bütün cihazlarda hesabdan çıxdı."
+  }
+}

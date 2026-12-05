@@ -3,7 +3,8 @@
 // vector outputs (SVG / EPS / vector PDF). No network, no AI.
 import sharp from 'sharp';
 import { PDFDocument } from 'pdf-lib';
-import { DPI, ISO_A_SIZES, PAPER, POD_SPECS, px, STICKER } from '../specs';
+import { DPI, ISO_A_SIZES, PAPER, POD_SPECS, paperSize, podSize, px, STICKER } from '../specs';
+import { printMeasurement } from '../measurements';
 import { alphaStats, placeOnCanvas, removePlainBackground } from '../transparent';
 import { buildStickerSheetPdf, dieCut, stickerSheetLayout } from '../stickerSheet';
 import { cleanLineArt, clampPageCount, coloringBookEstimate } from '../coloring';
@@ -23,6 +24,23 @@ async function ringFixture(w = 600, h = 800): Promise<Buffer> {
 }
 
 describe('size specs at 300 DPI', () => {
+  it('pairs the dimensions printed in both languages, including fractional sizes', () => {
+    expect(podSize('TOTE', 'ka')).toBe('12 × 12 დიუმი (30.48 × 30.48 სმ)');
+    expect(podSize('TOTE', 'en')).toBe('12 × 12 in (30.48 × 30.48 cm)');
+    expect(podSize('MUG_11OZ', 'en')).toBe('9 × 3.5 in (22.86 × 8.89 cm)');
+    expect(podSize('MUG_15OZ', 'en')).toBe('9.5 × 4 in (24.13 × 10.16 cm)');
+    expect(podSize('TSHIRT', 'en')).toBe('15 × 18 in (38.1 × 45.72 cm)');
+    expect(paperSize('LETTER', 'ka')).toBe('8.5 × 11 დიუმი (21.59 × 27.94 სმ)');
+    expect(paperSize('A4', 'en')).toBe('21 × 29.7 cm');
+    expect(printMeasurement('en', 2.2)).toBe('2.2 in (5.59 cm)');
+    expect(PORTRAIT_PRINT_SPECS.find(s => s.ratioId === '11x14')?.fitsEn)
+      .toBe('28×35.5 cm; 11 × 14 in (27.94 × 35.56 cm)');
+    // 4800×7200 px = 16 × 24 in at 300 DPI; bigger frames carry their real DPI.
+    expect(PORTRAIT_PRINT_SPECS.find(s => s.ratioId === '2x3')?.fitsEn)
+      .toBe('20×30, 40×60 cm; 4 × 6 in (10.16 × 15.24 cm); 8 × 12 in (20.32 × 30.48 cm); 16 × 24 in (40.64 × 60.96 cm); 60×90 cm (~203 DPI)');
+    expect(PORTRAIT_PRINT_SPECS.find(s => s.ratioId === '2x3')?.fitsKa).not.toMatch(/24 × 36|24×36/);
+  });
+
   it('matches the published POD templates', () => {
     expect(DPI).toBe(300);
     expect(POD_SPECS.TSHIRT).toMatchObject({ widthPx: 4500, heightPx: 5400, transparent: true });

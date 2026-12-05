@@ -1,3 +1,4 @@
+import CertificateLanguagePicker, { type CertificateLang } from '../../src/components/certificates/CertificateLanguagePicker';
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/router';
 import Head from 'next/head';
@@ -171,6 +172,7 @@ function CertificatesContent() {
   const [loading, setLoading] = useState(true);
   const [downloadingCourseId, setDownloadingCourseId] = useState<string | null>(null);
   const [confirmCourseId, setConfirmCourseId] = useState<string | null>(null);
+  const [certLang, setCertLang] = useState<CertificateLang>('both');
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [limitReachedMessage, setLimitReachedMessage] = useState<string | null>(null);
 
@@ -199,7 +201,7 @@ function CertificatesContent() {
     setDownloadingCourseId(courseId);
     setDownloadError(null);
     try {
-      const blob = await downloadCertificate(courseId);
+      const blob = await downloadCertificate(courseId, certLang);
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -344,7 +346,8 @@ function CertificatesContent() {
             <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">{t.confirmBody}</p>
             <p className="text-lg font-bold text-cyan-600 dark:text-cyan-300 mb-1">{certificateNameKa}</p>
             {certificateNameEn && <p className="text-sm text-slate-500 dark:text-slate-400 mb-3">{certificateNameEn}</p>}
-            <p className="text-[11px] text-slate-400 dark:text-slate-500 mb-6">{t.confirmChangeHint}</p>
+            <p className="text-[11px] text-slate-400 dark:text-slate-500 mb-4">{t.confirmChangeHint}</p>
+            <CertificateLanguagePicker value={certLang} onChange={setCertLang} hasEnglishName={!!certificateNameEn} />
             {downloadError && (
               <p className="text-xs font-medium text-rose-600 dark:text-rose-400 mb-3">{downloadError}</p>
             )}

@@ -58,8 +58,8 @@ const ka: GuideSet = {
     ],
   },
   englishTutor: {
-    title: 'როგორ ვისწავლოთ ინგლისური IMIAKO-სთან',
-    intro: 'IMIAKO თქვენს დონეზე აწყობს გაკვეთილებს და ყველაფერს ქართულად გიხსნით.',
+    title: 'როგორ ვისწავლოთ ინგლისური მენტორთან',
+    intro: 'ინგლისური ენის მენტორი თქვენს დონეზე აწყობს გაკვეთილებს და ყველაფერს ქართულად გიხსნით.',
     steps: [
       { t: 'დონის არჩევა', d: 'თუ ახლა იწყებთ, აირჩიეთ A1 კურსი. თუ რაღაც უკვე იცით, აირჩიეთ თქვენი დონე (A1-C2).' },
       { t: 'გაკვეთილი', d: 'დააჭირეთ გაკვეთილს. დავალებები ცვლის ერთმანეთს: კითხვა, მოსმენა, წინადადების აწყობა, წერა და ლაპარაკი.' },
@@ -166,8 +166,8 @@ const en: GuideSet = {
     ],
   },
   englishTutor: {
-    title: 'How to learn English with IMIAKO',
-    intro: 'IMIAKO builds lessons at your level and explains everything in your language.',
+    title: 'How to learn with your English mentor',
+    intro: 'Your English mentor builds lessons at your level and explains everything in your language.',
     steps: [
       { t: 'Pick a level', d: 'If you are just starting, choose the A1 course. If you already know some English, choose your level (A1-C2).' },
       { t: 'Lesson', d: 'Open a lesson. Tasks alternate: reading, listening, building sentences, writing and speaking.' },
@@ -202,7 +202,7 @@ const en: GuideSet = {
     title: 'How to use the Educator hub',
     intro: 'An AI assistant for a teacher’s everyday work: tests, rubrics, grading, lesson plans and documents.',
     steps: [
-      { t: 'Trial', d: 'Click “Start trial”. Free for 3 days, with a generation limit.' },
+      { t: 'Trial', d: 'Click “Start trial”. Free for 7 days, with a generation limit.' },
       { t: 'Pick a tab', d: 'At the top, choose what you need: tests, rubrics, grading, differentiation, lesson plans, documents, parent reports or certificates.' },
       { t: 'Details', d: 'Enter the grade, subject and topic. The more precise, the better the result.' },
       { t: 'Result', d: 'Click generate, review the result, edit it if needed, then download or print it.' },
@@ -222,7 +222,7 @@ const en: GuideSet = {
       { t: 'Result', d: 'You get a word-for-word transcript and a short summary. Copy or download them.' },
     ],
     tips: ['Long videos take a few minutes. Keep the page open while it processes.'],
-    faq: [{ q: 'How do I get access?', a: 'If the page is locked, start the free 3-day trial or buy access right there — no approval needed.' }],
+    faq: [{ q: 'How do I get access?', a: 'If the page is locked, start the free 7-day trial or buy access right there — no approval needed.' }],
   },
 };
 

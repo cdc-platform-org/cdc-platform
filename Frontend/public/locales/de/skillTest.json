@@ -33,5 +33,7 @@
   "ctaTrial": "Aktiviere die 7-tägige kostenlose Lernphase (ohne Karte)",
   "ctaNote": "Eine kostenlose Testphase pro Konto. Der empfohlene Kurs öffnet sich sofort.",
   "trialUsed": "Die kostenlose Testphase dieses Kontos wurde bereits genutzt. Wähle einen Kurs und mach weiter.",
-  "retake": "Test erneut machen"
+  "retake": "Test erneut machen",
+  "trialEmailUnverified": "Bitte bestätige zuerst deine E-Mail-Adresse: Der Link ist in deinem Postfach. Dann startet die Testphase mit einem Klick.",
+  "trialNetworkLimit": "Aus deinem Netzwerk wurden zu viele Testphasen gestartet. Du kannst sofort einen Pass kaufen."
 }

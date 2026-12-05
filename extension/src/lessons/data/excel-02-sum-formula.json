@@ -1,0 +1,69 @@
+{
+  "id": "excel-02-sum-formula",
+  "app": "excel",
+  "level": "beginner",
+  "order": 2,
+  "title": { "ka": "SUM ფორმულა ხელით", "en": "Write a SUM formula" },
+  "summary": {
+    "ka": "ჩაწერე =SUM(...) თავად და გაიგე, რას ნიშნავს ორწერტილი დიაპაზონში.",
+    "en": "Type =SUM(...) yourself and learn what the colon in a range means."
+  },
+  "keywords": ["sum", "formula", "range", "colon", "ფორმულა", "ჯამი", "დიაპაზონი", "ორწერტილი"],
+  "startUrl": "https://excel.cloud.microsoft/",
+  "steps": [
+    {
+      "text": {
+        "ka": "B1-ში ჩაწერე „ფასი“, B2-დან B5-მდე კი ოთხი რიცხვი: 12, 8, 30, 50.",
+        "en": "Type \"Price\" in B1 and four numbers in B2 to B5: 12, 8, 30, 50."
+      },
+      "advanceOn": { "type": "manual" }
+    },
+    {
+      "target": {
+        "strategies": [
+          { "kind": "ariaLabel", "value": { "en": "formula bar", "ka": "ფორმულების ზოლი" } },
+          { "kind": "css", "value": "#formulaBarTextDivId_textElement" },
+          { "kind": "css", "value": "[id^='formulaBarTextDivId'][contenteditable]" }
+        ]
+      },
+      "text": {
+        "ka": "მონიშნე B6. ეს ფორმულის ზოლია — აქ ჩანს უჯრის შიგთავსი. ფორმულის ჩაწერა პირდაპირ უჯრაშიც შეიძლება.",
+        "en": "Select B6. This is the formula bar — it shows what is inside a cell. You can also type a formula straight into the cell."
+      },
+      "advanceOn": { "type": "manual" }
+    },
+    {
+      "text": {
+        "ka": "ჩაწერე =SUM(B2:B5) და დააჭირე Enter. ორწერტილი ნიშნავს „-დან -მდე“: B2, B3, B4 და B5.",
+        "en": "Type =SUM(B2:B5) and press Enter. The colon means \"from ... to\": B2, B3, B4 and B5."
+      },
+      "advanceOn": { "type": "formulaBarMatches", "regex": "^=SUM\\(B2:B5\\)$" }
+    }
+  ],
+  "practice": {
+    "task": {
+      "ka": "C2:C4-ში ჩაწერე 100, 250, 75. C5-ში ხელით ჩაწერე SUM ფორმულა, რომელიც სამივეს შეკრებს. მონიშნე C5 და დააჭირე „შემოწმებას“.",
+      "en": "Type 100, 250, 75 in C2:C4. In C5 type a SUM formula that adds all three. Select C5 and press Check."
+    },
+    "check": { "type": "cellFormula", "cell": "C5", "expected": { "regex": "^=SUM\\(C2:C4\\)$" } },
+    "hints": [
+      { "ka": "ფორმულა იწყება „=“ ნიშნით, მერე SUM და ფრჩხილები.", "en": "A formula starts with \"=\", then SUM and brackets." },
+      { "ka": "ფრჩხილებში ჩაწერე პირველი და ბოლო უჯრა, შუაში ორწერტილით: C2:C4.", "en": "Inside the brackets write the first and last cell with a colon between: C2:C4." }
+    ],
+    "commonMistakes": [
+      { "match": "^=SUM\\(C2,C4\\)$", "explain": { "ka": "მძიმე (ან წერტილ-მძიმე) მხოლოდ ორ უჯრას კრებს — C2-ს და C4-ს. C3 გამოგრჩა. დიაპაზონისთვის გამოიყენე ორწერტილი: C2:C4.", "en": "A comma (or semicolon) adds only two cells — C2 and C4, skipping C3. For a range use a colon: C2:C4." } },
+      { "match": "^=SUM\\(C2:C5\\)$", "explain": { "ka": "დიაპაზონში C5 — თავად ფორმულის უჯრა — მოხვდა. ბოლო უნდა იყოს C4.", "en": "The range includes C5 — the formula's own cell. It should end at C4." } },
+      { "match": "^SUM", "explain": { "ka": "დაგავიწყდა „=“ თავში — ასე Excel ტექსტად ინახავს.", "en": "The \"=\" at the start is missing — Excel stores it as text." } },
+      { "match": "^=SUMC", "explain": { "ka": "დაგავიწყდა ფრჩხილები: =SUM(C2:C4).", "en": "The brackets are missing: =SUM(C2:C4)." } }
+    ],
+    "answer": { "ka": "=SUM(C2:C4)", "en": "=SUM(C2:C4)" },
+    "explanation": {
+      "ka": "C2:C4 არის სამი უჯრა ზედიზედ. SUM კრებს მათ: 100 + 250 + 75 = 425.",
+      "en": "C2:C4 is three cells in a row. SUM adds them: 100 + 250 + 75 = 425."
+    },
+    "similarTask": {
+      "ka": "D1:D6-ში ჩაწერე ექვსი რიცხვი და D7-ში ხელით დაწერე მათი SUM.",
+      "en": "Type six numbers in D1:D6 and write their SUM by hand in D7."
+    }
+  }
+}

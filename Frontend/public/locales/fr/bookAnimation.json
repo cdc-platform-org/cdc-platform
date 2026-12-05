@@ -21,5 +21,6 @@
   "retry": "Réessayer",
   "error": "Une erreur s'est produite. Veuillez réessayer.",
   "sharedTitle": "Regarder l'histoire animée",
-  "prepaidStarting": "L'animation a été payée avec le livre et démarre automatiquement…"
+  "prepaidStarting": "L'animation a été payée avec le livre et démarre automatiquement…",
+  "outdatedAfterEdit": "Le texte du livre a changé après la création de cette vidéo, qui montre donc encore l’ancien texte."
 }

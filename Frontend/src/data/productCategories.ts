@@ -8,6 +8,8 @@
 // normalize function runs here too so an older cached response or a legacy
 // ?category= link still lands in the right group.
 
+import { BadgeCheck, Briefcase, CalendarDays, FileText, Flame, Frame, GraduationCap, Mail, Package, Palette, ShoppingBag, Sparkles, Trophy, Wand2, type LucideIcon } from 'lucide-react';
+
 export const PRODUCT_CATEGORY_KEYS = [
   'coloring',
   'wall-art',
@@ -24,27 +26,31 @@ export type ProductCategoryKey = (typeof PRODUCT_CATEGORY_KEYS)[number];
 
 export interface ProductCategoryDefinition {
   key: ProductCategoryKey;
-  emoji: string;
+  // Vector icon (lucide) — never a plain emoji in the UI.
+  icon: LucideIcon;
   labelKa: string;
   labelEn: string;
 }
 
 export const PRODUCT_CATEGORIES: ProductCategoryDefinition[] = [
-  { key: 'coloring', emoji: '🖍️', labelKa: 'გასაფერადებლები და საბავშვო აქტივობები', labelEn: 'Coloring pages & kids activities' },
-  { key: 'wall-art', emoji: '🖼️', labelKa: 'კედლის პრინტები და ნახატები', labelEn: 'Wall art & prints' },
-  { key: 'planners', emoji: '🗓️', labelKa: 'პლანერები და კალენდრები', labelEn: 'Planners & calendars' },
-  { key: 'cv-career', emoji: '📄', labelKa: 'CV და კარიერა', labelEn: 'CV & career' },
-  { key: 'design-business', emoji: '💼', labelKa: 'ბიზნესის და დიზაინის შაბლონები', labelEn: 'Business & design templates' },
-  { key: 'invitations', emoji: '💌', labelKa: 'მოსაწვევები და ბარათები', labelEn: 'Invitations & cards' },
-  { key: 'education', emoji: '📘', labelKa: 'სასწავლო მასალა და ელ-წიგნები', labelEn: 'Learning materials & e-books' },
-  { key: 'ai-prompts', emoji: '🤖', labelKa: 'AI პრომპტები', labelEn: 'AI prompts' },
-  { key: 'other', emoji: '📦', labelKa: 'სხვა ციფრული პროდუქტები', labelEn: 'Other digital products' },
+  { key: 'coloring', icon: Palette, labelKa: 'გასაფერადებლები და საბავშვო აქტივობები', labelEn: 'Coloring pages & kids activities' },
+  { key: 'wall-art', icon: Frame, labelKa: 'კედლის პრინტები და ნახატები', labelEn: 'Wall art & prints' },
+  { key: 'planners', icon: CalendarDays, labelKa: 'პლანერები და კალენდრები', labelEn: 'Planners & calendars' },
+  { key: 'cv-career', icon: FileText, labelKa: 'CV და კარიერა', labelEn: 'CV & career' },
+  { key: 'design-business', icon: Briefcase, labelKa: 'ბიზნესის და დიზაინის შაბლონები', labelEn: 'Business & design templates' },
+  { key: 'invitations', icon: Mail, labelKa: 'მოსაწვევები და ბარათები', labelEn: 'Invitations & cards' },
+  { key: 'education', icon: GraduationCap, labelKa: 'სასწავლო მასალა და ელ-წიგნები', labelEn: 'Learning materials & e-books' },
+  { key: 'ai-prompts', icon: Wand2, labelKa: 'AI პრომპტები', labelEn: 'AI prompts' },
+  { key: 'other', icon: Package, labelKa: 'სხვა ციფრული პროდუქტები', labelEn: 'Other digital products' },
 ];
 
 // Not a DigitalProduct category: the store's "AI tools" filter chip, which
 // shows the CDC-built tools (SAAS_TOOLS in pages/marketplace) instead of
 // products. Links elsewhere on the site point at ?category=ai-tools.
 export const AI_TOOLS_FILTER = 'ai-tools';
+export const AI_TOOLS_ICON: LucideIcon = Sparkles;
+// Heading icon for mixed product lists ("Other digital products", search results).
+export const PRODUCTS_ICON: LucideIcon = ShoppingBag;
 // ?category= values used before 2026-11-18 for the same filter.
 const LEGACY_AI_TOOLS_FILTERS = ['ციფრული AI ხელსაწყოები', 'Digital AI Tools'];
 
@@ -89,11 +95,11 @@ export function productCategoryLabel(category: string | null | undefined, lang: 
 export const PRODUCT_HIGHLIGHTS = ['BESTSELLER', 'POPULAR', 'RECOMMENDED', 'NEW'] as const;
 export type ProductHighlight = (typeof PRODUCT_HIGHLIGHTS)[number];
 
-export const HIGHLIGHT_LABELS: Record<ProductHighlight, { ka: string; en: string; emoji: string; className: string }> = {
-  BESTSELLER: { ka: 'ბესტსელერი', en: 'Bestseller', emoji: '🏆', className: 'from-amber-500 to-orange-500' },
-  POPULAR: { ka: 'პოპულარული', en: 'Popular', emoji: '🔥', className: 'from-rose-500 to-pink-500' },
-  RECOMMENDED: { ka: 'გირჩევთ', en: 'Recommended', emoji: '⭐', className: 'from-violet-500 to-purple-600' },
-  NEW: { ka: 'ახალი', en: 'New', emoji: '✨', className: 'from-cyan-500 to-sky-600' },
+export const HIGHLIGHT_LABELS: Record<ProductHighlight, { ka: string; en: string; icon: LucideIcon; className: string }> = {
+  BESTSELLER: { ka: 'ბესტსელერი', en: 'Bestseller', icon: Trophy, className: 'from-amber-500 to-orange-500' },
+  POPULAR: { ka: 'პოპულარული', en: 'Popular', icon: Flame, className: 'from-rose-500 to-pink-500' },
+  RECOMMENDED: { ka: 'გირჩევთ', en: 'Recommended', icon: BadgeCheck, className: 'from-violet-500 to-purple-600' },
+  NEW: { ka: 'ახალი', en: 'New', icon: Sparkles, className: 'from-cyan-500 to-sky-600' },
 };
 
 export function isProductHighlight(value: unknown): value is ProductHighlight {
@@ -109,5 +115,5 @@ export function highlightRank(value: string | null | undefined): number {
 export function highlightLabel(value: string | null | undefined, lang: string): string | null {
   if (!isProductHighlight(value)) return null;
   const h = HIGHLIGHT_LABELS[value];
-  return `${h.emoji} ${lang === 'ka' ? h.ka : h.en}`;
+  return lang === 'ka' ? h.ka : h.en;
 }

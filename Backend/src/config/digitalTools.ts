@@ -29,6 +29,7 @@ export const DIGITAL_TOOLS: readonly DigitalToolDefinition[] = [
   { key: 'course-mentor', label: 'Personal Assistant Mentor', linkedProductId: null },
   { key: 'media-studio', label: 'Media Studio', linkedProductId: null },
   { key: 'chatbot-builder', label: 'AI Chatbot Builder', linkedProductId: null },
+  { key: 'cnc-dxf', label: 'Photo to CNC DXF', linkedProductId: null },
 ];
 
 // The AI Smart Reader is free for everyone (routes/languageTeacher.ts), so it is

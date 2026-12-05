@@ -1,0 +1,43 @@
+import { buildAllowedOriginPatterns, originMatches, pickReturnOrigin, standaloneAppOrigins, standaloneReturnOrigin } from '../corsOrigins';
+
+describe('CORS origins', () => {
+  it('always allows the main site and, by default, the standalone CNC DXF app', () => {
+    const list = buildAllowedOriginPatterns({ NODE_ENV: 'production' });
+    expect(list).toEqual(expect.arrayContaining(['https://cdc.org.ge', 'https://www.cdc.org.ge', 'https://dxf.cdc.org.ge']));
+    expect(list).not.toContain('http://localhost:3000');
+  });
+
+  it('takes standalone hosts from CNC_DXF_HOSTS (https only, normalised)', () => {
+    expect(standaloneAppOrigins(' dxf.cdc.org.ge, https://CleanDXF.com:443/ ')).toEqual(['https://dxf.cdc.org.ge', 'https://cleandxf.com']);
+    expect(standaloneAppOrigins('')).toEqual(['https://dxf.cdc.org.ge']);
+    const list = buildAllowedOriginPatterns({ NODE_ENV: 'production', CNC_DXF_HOSTS: 'cleandxf.com' });
+    expect(list).toContain('https://cleandxf.com');
+    expect(list).not.toContain('http://cleandxf.com');
+  });
+
+  it('allows the local dxf.localhost only outside production', () => {
+    expect(buildAllowedOriginPatterns({ NODE_ENV: 'test' })).toContain('http://dxf.localhost:3000');
+  });
+
+  it('matches exact origins and https wildcards only', () => {
+    expect(originMatches('https://dxf.cdc.org.ge', 'https://dxf.cdc.org.ge')).toBe(true);
+    expect(originMatches('https://dxf.cdc.org.ge.evil.com', 'https://dxf.cdc.org.ge')).toBe(false);
+    expect(originMatches('https://a.vercel.app', '*.vercel.app')).toBe(true);
+    expect(originMatches('http://a.vercel.app', '*.vercel.app')).toBe(false);
+  });
+
+  it('sends the browser back only to an exact standalone app origin, else to the main site', () => {
+    const env = { NODE_ENV: 'production', FRONTEND_URL: 'https://cdc.org.ge' } as NodeJS.ProcessEnv;
+    expect(standaloneReturnOrigin('https://dxf.cdc.org.ge', env)).toBe('https://dxf.cdc.org.ge');
+    expect(standaloneReturnOrigin('https://DXF.cdc.org.ge/', env)).toBe('https://dxf.cdc.org.ge');
+    expect(standaloneReturnOrigin('http://dxf.cdc.org.ge', env)).toBeNull();
+    expect(standaloneReturnOrigin('https://dxf.cdc.org.ge.evil.com', env)).toBeNull();
+    expect(standaloneReturnOrigin('https://evil.com', env)).toBeNull();
+    expect(standaloneReturnOrigin('https://www.cdc.org.ge', env)).toBeNull();
+    expect(standaloneReturnOrigin(['https://dxf.cdc.org.ge'], env)).toBeNull();
+    expect(standaloneReturnOrigin('http://dxf.localhost:3000', env)).toBeNull();
+    expect(pickReturnOrigin('https://evil.com', env)).toBe('https://cdc.org.ge');
+    expect(pickReturnOrigin(undefined, env)).toBe('https://cdc.org.ge');
+    expect(pickReturnOrigin('https://dxf.cdc.org.ge', env)).toBe('https://dxf.cdc.org.ge');
+  });
+});

@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback, useRef, ChangeEvent } from 'react';
 import Head from 'next/head';
+import Link from 'next/link';
+import { useRouter } from 'next/router';
 import { Trash2, Pencil } from 'lucide-react';
 import AdminGuard from '../../src/components/admin/AdminGuard';
 import AdminLayout from '../../src/components/admin/AdminLayout';
@@ -10,22 +12,25 @@ import { resolveBlogImageUrl } from '../../src/services/blogService';
 import KaToEnButton from '../../src/components/admin/KaToEnButton';
 import { parseVideoUrl } from '../../src/components/shared/VideoEmbed';
 
-import { at } from '../../src/i18n/admin';
+import { adminLocale, at } from '../../src/i18n/admin';
+import { adminDict } from '../../src/data/adminDict';
+import { findToolEntry } from '../../src/utils/toolCatalog';
 import { PRODUCT_HIGHLIGHTS, HIGHLIGHT_LABELS } from '../../src/data/productCategories';
 // The 4 real, live self-service SaaS tools this CMS currently covers (see
 // marketplace/index.tsx's SAAS_TOOLS and tools.tsx's own cards for where
 // these slugs are read) — pre-seeded here so an admin sees every real tool
 // immediately rather than an empty list, but the array itself is fully
 // admin-editable (add/remove) for whatever gets built next.
-const KNOWN_TOOLS: { slug: string; route: string; name: string; statusWired: boolean }[] = [
+const KNOWN_TOOLS: { slug: string; route: string; name: string; statusWired: boolean; adminHref?: string }[] = [
   { slug: 'childrens-book', route: '/dashboard/tools/childrens-book', name: 'პერსონალური საბავშვო წიგნი', statusWired: true },
   { slug: 'media-studio', route: '/dashboard/tools/media-studio', name: 'AI ხმის და ვიდეოს სტუდია', statusWired: true },
   { slug: 'educator-hub', route: '/dashboard/tools/educator-hub', name: 'AI Educator VIP Hub', statusWired: true },
   { slug: 'course-mentor', route: '/dashboard/tools/course-mentor', name: 'პირადი დამხმარე მენტორი', statusWired: true },
   { slug: 'proctoring', route: '/dashboard/tools/proctored-exam', name: 'AI საპრაქტიკო გამოცდა', statusWired: true },
-  { slug: 'english-tutor', route: '/dashboard/english-tutor', name: 'AI ინგლისურის რეპეტიტორი', statusWired: true },
+  { slug: 'english-tutor', route: '/dashboard/english-tutor', name: 'ინგლისური ენის მენტორი', statusWired: true, adminHref: '/admin/tutor' },
   { slug: 'smart-reader', route: '/#ai-tools', name: 'AI ჭკვიანი წამკითხველი (მაღაზიის ბარათი)', statusWired: true },
   { slug: 'coloring-pages', route: '/dashboard/tools/coloring-pages', name: 'AI გასაფერადებელი გვერდები', statusWired: true },
+  { slug: 'cnc-dxf', route: '/dashboard/tools/cnc-dxf', name: 'ფოტო → CNC DXF', statusWired: true },
   { slug: 'design-studio', route: '/dashboard/tools/design-studio', name: 'Ps + Ai დიზაინის სტუდია', statusWired: true },
   // Listed so each AI tool gets its own instruction video (their card
   // text/status still comes from the 'enterprise-ai' entry / code).
@@ -101,7 +106,7 @@ function ToolEntryEditor({
   };
 
   return (
-    <div className={`border rounded-xl p-4 space-y-3 scroll-mt-24 ${highlight ? 'border-indigo-400 ring-2 ring-indigo-200' : 'border-gray-200'}`}>
+    <div id={`tool-${entry.slug}`} className={`border rounded-xl p-4 space-y-3 scroll-mt-24 ${highlight ? 'border-indigo-400 ring-2 ring-indigo-200' : 'border-gray-200'}`}>
       {known ? (
         <div className="flex items-center justify-between gap-3 border-b border-gray-100 pb-2">
           {/* Editable admin-only card name — saved with the rest of the
@@ -112,8 +117,8 @@ function ToolEntryEditor({
             onBlur={(e) => {
               if (!e.target.value.trim()) onChange({ adminLabel: undefined });
             }}
-            aria-label="ბარათის სახელი"
-            title="ბარათის სახელი — დააჭირე და შეცვალე"
+            aria-label="შიდა სახელწოდება ადმინისთვის"
+            title="შიდა სახელწოდება ადმინისთვის; საიტზე ნაჩვენები სახელი ქვემოთ იცვლება"
             className="min-w-0 flex-1 text-sm font-semibold text-gray-900 bg-transparent rounded-md border border-transparent px-1.5 py-0.5 -mx-1.5 hover:border-gray-300 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-200"
           />
           <Pencil className="w-3.5 h-3.5 text-gray-400 shrink-0" aria-hidden />
@@ -136,6 +141,17 @@ function ToolEntryEditor({
           </p>
         </div>
       )}
+      {known?.adminHref && <Link href={known.adminHref} className="inline-flex text-sm font-semibold text-indigo-600">{at('Lessons and analytics')}</Link>}
+      <div className="grid md:grid-cols-2 gap-2">
+        <div>
+          <label htmlFor={`title-ka-${entry.slug}`} className={labelClass}>{at('Public name (KA)')}</label>
+          <input id={`title-ka-${entry.slug}`} value={entry.titleKa ?? ''} onChange={(e) => onChange({ titleKa: e.target.value })} className={inputClass} />
+        </div>
+        <div>
+          <label htmlFor={`title-en-${entry.slug}`} className={labelClass}>{at('Public name (EN)')}</label>
+          <input id={`title-en-${entry.slug}`} value={entry.titleEn ?? ''} onChange={(e) => onChange({ titleEn: e.target.value })} className={inputClass} />
+        </div>
+      </div>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex-1 min-w-[220px]">
           <label className={labelClass}>{at("Slug (matches the tool's card id — see tools.tsx / marketplace/index.tsx)")}</label>
@@ -158,7 +174,7 @@ function ToolEntryEditor({
             <option value="">— არცერთი —</option>
             {PRODUCT_HIGHLIGHTS.map((h) => (
               <option key={h} value={h}>
-                {HIGHLIGHT_LABELS[h].emoji} {HIGHLIGHT_LABELS[h].ka}
+                {HIGHLIGHT_LABELS[h].ka}
               </option>
             ))}
           </select>
@@ -236,16 +252,7 @@ function ToolEntryEditor({
           onChange(patch);
         }}
       />
-      <div className="grid md:grid-cols-2 gap-2">
-        <div>
-          <label className={labelClass}>{at("Title (KA)")}</label>
-          <input value={entry.titleKa ?? ''} onChange={(e) => onChange({ titleKa: e.target.value })} className={inputClass} />
-        </div>
-        <div>
-          <label className={labelClass}>{at("Title (EN)")}</label>
-          <input value={entry.titleEn ?? ''} onChange={(e) => onChange({ titleEn: e.target.value })} className={inputClass} />
-        </div>
-      </div>
+
       <div className="grid md:grid-cols-2 gap-2">
         <div>
           <label className={labelClass}>{at("Subtitle (KA)")}</label>
@@ -306,6 +313,8 @@ function ToolEntryEditor({
 }
 
 function ToolsCmsDashboard() {
+  const router = useRouter();
+  const nav = adminDict[adminLocale().startsWith('ka') ? 'ka' : 'en'].nav;
   const [content, setContent] = useState<ToolCatalogContent>({});
   // Stable React keys kept parallel to content.tools, so adding an entry at
   // the top doesn't hand every editor below it another entry's local state.
@@ -324,7 +333,8 @@ function ToolsCmsDashboard() {
     setError(null);
     try {
       const row = await getAdminSiteContent<ToolCatalogContent>('tool-catalog');
-      const existing = row?.content?.tools ?? [];
+      const loaded = row?.content?.tools ?? [];
+      const existing = loaded.map(entry => entry.slug === 'english-tutor' ? findToolEntry(loaded, entry.slug)! : entry);
       // Seed any known tool slug that isn't in the saved content yet so an
       // admin always sees every live tool, even before this CMS has ever
       // been saved — the seeded rows are pure defaults (ACTIVE, no text
@@ -344,6 +354,11 @@ function ToolsCmsDashboard() {
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    if (loading || typeof router.query.tool !== 'string') return;
+    document.getElementById(`tool-${router.query.tool}`)?.scrollIntoView({ block: 'start' });
+  }, [loading, router.query.tool]);
 
   const handleSave = async () => {
     setSaving(true);
@@ -392,14 +407,14 @@ function ToolsCmsDashboard() {
   return (
     <>
       <Head>
-        <title>{at("Tool Catalog CMS | Admin")}</title>
+        <title>{at('AI Tools | Admin')}</title>
       </Head>
       <div className="max-w-4xl">
         <div className="mb-8 flex items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-semibold text-gray-900">{at("Tool Catalog CMS")}</h1>
+            <h1 className="text-2xl font-semibold text-gray-900">{at('AI Tools')}</h1>
             <p className="text-sm text-gray-500 mt-1">
-              აქედან იცვლება თითოეული AI ხელსაწყოს ქავერის ფოტო, სათაური, აღწერა, ბეჯი და ჩამონათვალი /tools და /marketplace გვერდებზე. ცარიელი ველი = გვერდის საწყისი ტექსტი. ცვლილების შემდეგ დააჭირე „Save Changes“.
+              აქ მართავ AI ინსტრუმენტების სახელებს, გარეგნობასა და შესაბამის პარამეტრებს. „სახელი საიტზე“ ცვლის მომხმარებლისთვის ნაჩვენებ დასახელებას; ბარათის ზედა შიდა სახელწოდება მხოლოდ ადმინისთვისაა. ცვლილების შემდეგ დააჭირე „Save Changes“.
             </p>
           </div>
           <div className="flex items-center gap-3 shrink-0">
@@ -416,6 +431,15 @@ function ToolsCmsDashboard() {
           </div>
         </div>
 
+        <nav aria-label={at('Management and analytics')} className="mb-6 flex flex-wrap gap-2">
+          {([
+            ['/admin/tutor', 'tutor'], ['/admin/iako/profiles', 'iakoProfiles'], ['/admin/iako/usage', 'iakoUsage'],
+            ['/admin/course-agent', 'courseAgent'], ['/admin/course-updates', 'courseUpdates'],
+            ['/admin/product-agent', 'productAgent'], ['/admin/studio-pipeline', 'studioPipeline'],
+            ['/admin/cyber-sentinel', 'cyberSentinel'], ['/admin/bot-knowledge', 'botKnowledge'],
+            ['/admin/marketing', 'marketing'], ['/admin/marketing-planner', 'marketingPlanner'],
+          ] as const).map(([href, key]) => <Link key={href} href={href} className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-100">{nav[key]}</Link>)}
+        </nav>
         <div className="bg-white border border-gray-200 rounded-xl p-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="font-semibold text-sm text-gray-900">{at("Tools")}</h2>

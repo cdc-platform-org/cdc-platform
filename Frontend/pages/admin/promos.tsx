@@ -38,7 +38,7 @@ interface TargetOption {
 // checkout couponService.ts's resolveTargetPrice actually supports today.
 // Extend this list as more AI-tool checkouts gain promo support.
 const AI_TOOL_OPTIONS: TargetOption[] = [
-  { id: 'english-tutor', name: 'IMIAKO — AI English Tutor (1 month)' },
+  { id: 'english-tutor', name: 'English Language Mentor (1 month)' },
   { id: 'educator-hub', name: 'მასწავლებლის VIP — Educator VIP (30 days)' },
   { id: 'business-ai', name: 'ბიზნეს AI ჩატბოტი — Business AI agent (30 days)' },
 ];

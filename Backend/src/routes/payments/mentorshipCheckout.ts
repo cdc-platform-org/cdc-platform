@@ -132,7 +132,7 @@ router.post(
     await prisma.mentorBookingHistory.create({
       data: { bookingId: booking.id, action: 'CREATED', performedById: req.user!.id, newScheduledAt: scheduledAt },
     });
-    const { successRedirectUrl, failRedirectUrl } = resultRedirects(bogPayment.id);
+    const { successRedirectUrl, failRedirectUrl } = resultRedirects(bogPayment.id, req);
     const order = await createBogOrderOrRespond(res, {
       externalOrderId: bogPayment.id,
       amount: chargeAmount,

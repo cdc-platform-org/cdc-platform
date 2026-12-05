@@ -267,6 +267,52 @@ export async function setEtsyAlwaysPortal(alwaysUsePortal: boolean): Promise<Ets
   return res.data.data;
 }
 
+// ---- Etsy listings audit + access-PDF backfill (Backend services/etsy/listingsAudit.ts)
+
+export interface AttachPlan {
+  action: 'none' | 'add' | 'needs-removal' | 'needs-product';
+  reason: string;
+  keep: number[];
+  removable: Array<{ id: number; name: string }>;
+}
+
+export interface EtsyAuditRow {
+  listingId: string;
+  title: string;
+  state: string;
+  url: string | null;
+  link: 'pipeline' | 'manual' | 'unmatched';
+  product: { id: string; title: string; createdByAgent: boolean } | null;
+  suggestedProductId: string | null;
+  files: Array<{ id: number; name: string; bytes: number | null; rank: number | null }>;
+  hasAccessPdf: boolean;
+  portal: { status: 'ok' | 'missing' | 'inactive' | 'mismatch' | 'no-files' | 'n/a'; url: string | null };
+  plan: AttachPlan;
+}
+
+export interface AttachResult {
+  applied: boolean;
+  listingId: string;
+  state: string;
+  productId: string;
+  plan: AttachPlan;
+  removeFileId: number | null;
+  portalUrl: string | null;
+  uploaded: string | null;
+}
+
+/** Read-only audit of the shop's active + draft listings. */
+export async function getEtsyListingsAudit(): Promise<{ rows: EtsyAuditRow[]; products: Array<{ id: string; title: string }> }> {
+  const res = await apiClient.get<{ data: { rows: EtsyAuditRow[]; products: Array<{ id: string; title: string }> } }>('/admin/studio-pipeline/etsy/listings-audit');
+  return res.data.data;
+}
+
+/** Dry-run unless apply is true. */
+export async function attachEtsyAccessPdf(listingId: string, body: { productId?: string; apply?: boolean; removeFileId?: number; confirmActive?: boolean }): Promise<AttachResult> {
+  const res = await apiClient.post<{ data: AttachResult }>(`/admin/studio-pipeline/etsy/listings/${listingId}/access-pdf`, body);
+  return res.data.data;
+}
+
 // ---- Trend -> pipeline command (Backend studioPipeline/compose.ts) --------
 
 export interface ComposedCommand {

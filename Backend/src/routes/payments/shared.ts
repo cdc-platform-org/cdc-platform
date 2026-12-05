@@ -6,6 +6,7 @@
 import { Request, Response } from 'express';
 import { prisma } from '../../lib/prisma';
 import { rateLimit } from '../../middleware/rateLimit';
+import { standaloneReturnOrigin } from '../../config/corsOrigins';
 import {
   createBogOrder,
   BogNotConfiguredError,
@@ -50,10 +51,14 @@ export function checkoutLang(req: Request): string | undefined {
   return typeof req.body?.lang === 'string' ? req.body.lang : undefined;
 }
 
-export function resultRedirects(paymentId: string) {
+// A checkout started on a standalone app domain (dxf.cdc.org.ge) returns there: the browser's Origin header of the
+// checkout request is honoured only when it is exactly such a domain (config/corsOrigins.ts pickReturnOrigin);
+// otherwise, and for server-side callers without a request, the result page is on the main site as before.
+export function resultRedirects(paymentId: string, req?: Request) {
+  const site = (req && standaloneReturnOrigin(req.get('origin'))) || FRONTEND_URL;
   return {
-    successRedirectUrl: `${FRONTEND_URL}/payments/bog/result?paymentId=${paymentId}`,
-    failRedirectUrl: `${FRONTEND_URL}/payments/bog/result?paymentId=${paymentId}&status=fail`,
+    successRedirectUrl: `${site}/payments/bog/result?paymentId=${paymentId}`,
+    failRedirectUrl: `${site}/payments/bog/result?paymentId=${paymentId}&status=fail`,
   };
 }
 
@@ -75,7 +80,7 @@ export class BookCheckoutInProgressError extends Error {}
 
 export async function findReusablePendingOrder(
   userId: string,
-  purpose: 'LEARNING_PASS' | 'AI_TOOL_SUBSCRIPTION' | 'COURSE' | 'MENTORSHIP' | 'GIG_ESCROW_FUNDING' | 'PRODUCT' | 'HR_SUPPORT' | 'LIVE_TRAINING' | 'ENGLISH_TUTOR_SUBSCRIPTION' | 'CHILDRENS_BOOK' | 'GIFT_CARD' | 'EDUCATOR_VIP' | 'BUSINESS_AI_AGENT' | 'COLORING_CREDITS',
+  purpose: 'LEARNING_PASS' | 'AI_TOOL_SUBSCRIPTION' | 'COURSE' | 'MENTORSHIP' | 'GIG_ESCROW_FUNDING' | 'PRODUCT' | 'HR_SUPPORT' | 'LIVE_TRAINING' | 'ENGLISH_TUTOR_SUBSCRIPTION' | 'CHILDRENS_BOOK' | 'GIFT_CARD' | 'EDUCATOR_VIP' | 'BUSINESS_AI_AGENT' | 'COLORING_CREDITS' | 'AI_CREDITS',
   referenceId: string,
   expectedAmount?: number,
   expectedPromoId?: string | null

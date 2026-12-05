@@ -1,0 +1,14 @@
+{
+  "connect": {
+    "title": "Connecter l’extension Office Tutor",
+    "intro": "Clique sur « Connecter » pour que l’extension CDC Office Tutor de ce navigateur réponde à tes questions sur Excel, Word et PowerPoint avec ton compte CDC.",
+    "privacy": "L’extension reçoit sa propre clé, valable uniquement pour le chat d’aide Office Tutor — pas pour le reste de ton compte. Tu peux la déconnecter à tout moment.",
+    "button": "Connecter",
+    "connecting": "Connexion…",
+    "connected": "Connectée. Tu peux fermer cet onglet et revenir à l’extension.",
+    "noExtension": "L’extension n’a pas répondu. Vérifie que CDC Office Tutor est installée et activée dans ce navigateur, puis recharge la page et réessaie.",
+    "error": "Une erreur s’est produite. Réessaie.",
+    "signOutAll": "Déconnecter l’extension partout",
+    "signedOut": "C’est fait : l’extension est déconnectée sur tous les appareils."
+  }
+}

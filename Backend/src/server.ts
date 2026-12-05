@@ -10,6 +10,7 @@ import 'express-async-errors';
 import express from 'express';
 import languageTeacherRoutes from './routes/languageTeacher'; // Add this import
 import cors from 'cors';
+import { buildAllowedOriginPatterns, originMatches } from './config/corsOrigins';
 import path from 'path';
 import swaggerUi from 'swagger-ui-express';
 import * as Sentry from '@sentry/node';
@@ -24,12 +25,14 @@ import adminTrainingGuideRoutes from './routes/admin/adminTrainingGuides';
 import iakoRoutes from './routes/iako';
 import adminIakoRoutes from './routes/admin/adminIako';
 import adminAccessGrantRoutes from './routes/admin/adminAccessGrants';
+import adminToolAccessRoutes from './routes/admin/adminToolAccess';
 import adminLiveTrainingEnrollmentRoutes from './routes/admin/adminLiveTrainingEnrollments';
 import liveTrainingInviteRoutes from './routes/liveTrainingInvites';
 import adminTrainerRoutes from './routes/admin/adminTrainers';
 import adminLiveTrainingTrainerRoutes from './routes/admin/adminLiveTrainingTrainers';
 import trainerWorkspaceRoutes from './routes/trainerWorkspace';
 import digitalToolRoutes from './routes/digitalTools';
+import toolAccessRoutes from './routes/toolAccess';
 import orderRoutes from './routes/orders';
 import uploadRoutes from './routes/upload';
 import gigsRoutes from './routes/gigs';
@@ -92,6 +95,7 @@ import ttsRoutes from './routes/tts';
 import liveAvatarRoutes from './routes/liveAvatar';
 import aiaTeacherRoutes from './routes/aiaTeacher';
 import aiaDemoRoutes from './routes/aiaDemo';
+import officeTutorRoutes from './routes/officeTutor';
 import aiaPlanRoutes from './routes/aiaPlans';
 import { purgeOldChatMessages } from './services/aiaPlan/retention';
 import mediaStudioRoutes from './routes/mediaStudio';
@@ -106,6 +110,7 @@ import teamRoutes from './routes/team';
 import trainersRoutes from './routes/trainers';
 import adminTeamRoutes from './routes/admin/adminTeam';
 import adminNfcCardRoutes from './routes/admin/adminNfcCards';
+import adminOfficeTutorRoutes from './routes/admin/adminOfficeTutor';
 import publicNfcCardRoutes from './routes/publicNfcCards';
 import studioCasesRoutes from './routes/studioCases';
 import adminStudioCasesRoutes from './routes/admin/adminStudioCases';
@@ -117,6 +122,8 @@ import freelancerExamRoutes from './routes/freelancerExam';
 import skillTestsRoutes from './routes/skillTests';
 import invoicesRoutes from './routes/invoices';
 import notificationRoutes from './routes/notifications';
+import updateEmailRoutes from './routes/updateEmails';
+import adminUpdateAnnouncementRoutes from './routes/admin/adminUpdateAnnouncements';
 import learningTrialRoutes from './routes/learningTrial';
 import skillDiagnosticRoutes from './routes/skillDiagnostic';
 import personalCoursesRoutes from './routes/personalCourses';
@@ -140,6 +147,7 @@ import giftCardRoutes from './routes/giftCards';
 import adminGiftCardRoutes from './routes/admin/adminGiftCards';
 import etsyAccessRoutes from './routes/etsyAccess';
 import adminEtsyAccessRoutes from './routes/admin/adminEtsyAccess';
+import adminAccessPdfRoutes from './routes/admin/adminAccessPdf';
 import aiAgentsSuiteRoutes from './routes/aiAgentsSuite';
 import englishTutorRoutes from './routes/englishTutor';
 import adminEnglishTutorRoutes from './routes/admin/adminEnglishTutor';
@@ -151,7 +159,10 @@ import courseMentorRoutes from './routes/courseMentor';
 import courseMentorLearnRoutes from './routes/courseMentorLearn';
 import teacherQuizRoutes from './routes/teacherQuiz';
 import childrensBookRoutes from './routes/childrensBook';
+import childrensBookEditRoutes from './routes/childrensBookEdit';
 import coloringPageRoutes from './routes/coloringPages';
+import aiCreditsRoutes from './routes/aiCredits';
+import cncDxfRoutes from './routes/cncDxf';
 import bookAnimationRoutes from './routes/bookAnimation';
 import { resumeBookAnimations } from './services/childrensBook/bookAnimationService';
 import examProctoringRoutes from './routes/examProctoring';
@@ -245,29 +256,9 @@ app.set('trust proxy', 1);
 // 'https://cdc.org.ge'), since it's also read elsewhere (auth.ts's email
 // links, payments.ts's redirect URLs) where only one canonical host makes
 // sense.
-const allowedOriginPatterns = [
-  process.env.FRONTEND_URL || 'https://cdc.org.ge',
-  'https://cdc.org.ge',
-  'https://www.cdc.org.ge',
-  ...(process.env.ADDITIONAL_CORS_ORIGINS?.split(',').map((o) => o.trim()).filter(Boolean) ?? []),
-  ...(process.env.NODE_ENV !== 'production' ? ['http://localhost:3000'] : []),
-];
-
-// A pattern is either an exact origin ("https://staging.cdc.org.ge") or a
-// `*.` wildcard ("*.vercel.app") matching any https subdomain of the rest —
-// deliberately https-only and requires at least one label before the
-// suffix, so `*.vercel.app` matches `https://cdc-platform-git-foo.vercel.app`
-// but not `http://vercel.app` or `https://vercel.app` itself.
-function originMatches(origin: string, pattern: string): boolean {
-  if (!pattern.startsWith('*.')) return origin === pattern;
-  const suffix = pattern.slice(1); // ".vercel.app"
-  try {
-    const { protocol, hostname } = new URL(origin);
-    return protocol === 'https:' && hostname.endsWith(suffix) && hostname.length > suffix.length;
-  } catch {
-    return false;
-  }
-}
+// The list itself (plus CNC_DXF_HOSTS for standalone app domains) and the
+// origin matcher live in config/corsOrigins.ts.
+const allowedOriginPatterns = buildAllowedOriginPatterns();
 
 app.use(
   cors({
@@ -306,8 +297,8 @@ app.use(
 // Design documents (editor saves, admin template uploads) can exceed the
 // default 100 KB JSON limit — a multi-page planner is a few hundred KB. The
 // services cap them at MAX_DESIGN_JSON_BYTES; this parser runs first so the
-// global one below skips already-parsed bodies.
-app.use(['/api/designs', '/api/admin/product-templates', '/api/live-classroom'], express.json({ limit: '2mb' }));
+// global one below skips already-parsed bodies. The CNC studio's drawing board sends its strokes as JSON too.
+app.use(['/api/designs', '/api/admin/product-templates', '/api/live-classroom', '/api/cnc-dxf'], express.json({ limit: '2mb' }));
 // Personal Mentor: teachers may paste whole transcripts / articles as material.
 app.use('/api/course-mentor/courses', express.json({ limit: '3mb' }));
 app.use(express.json({ verify: (req, _res, buf) => { (req as express.Request).rawBody = buf; } }));
@@ -322,12 +313,14 @@ app.use('/api/admin/live-trainings', adminTrainingGuideRoutes);
 app.use('/api/iako', iakoRoutes);
 app.use('/api/admin/iako', adminIakoRoutes);
 app.use('/api/admin/access-grants', adminAccessGrantRoutes);
+app.use('/api/admin/tool-access', adminToolAccessRoutes);
 app.use('/api/admin/live-trainings', adminLiveTrainingEnrollmentRoutes);
 app.use('/api/live-trainings/invites', liveTrainingInviteRoutes);
 app.use('/api/admin/trainers', adminTrainerRoutes);
 app.use('/api/admin/live-trainings', adminLiveTrainingTrainerRoutes);
 app.use('/api/trainer', trainerWorkspaceRoutes);
 app.use('/api/digital-tools', digitalToolRoutes);
+app.use('/api/tool-access', toolAccessRoutes);
 app.use('/api/courses', courseRoutes);
 app.use('/api/admin/courses', adminCourseDeletionRouter);
 app.use('/api', readinessPassportRoutes);
@@ -395,6 +388,8 @@ app.use('/api/live-avatar', liveAvatarRoutes);
 app.use('/api/aia-teacher', aiaTeacherRoutes);
 // Aia "Lego architect" stage demo (voice orb + live course canvas; same gate, no Simli) — see routes/aiaDemo.ts.
 app.use('/api/aia-demo', aiaDemoRoutes);
+// CDC Office Tutor browser extension help chat — 503 unless OFFICE_TUTOR_CHAT_ENABLED=true AND the admin switch is on; see routes/officeTutor.ts.
+app.use('/api/office-tutor', officeTutorRoutes);
 // Saved personal learning plans of that page (progress, pause/resume, conversation) - see routes/aiaPlans.ts.
 app.use('/api/aia-plan', aiaPlanRoutes);
 app.use('/api/media-studio', requireToolVisible('media-studio'), mediaStudioRoutes);
@@ -409,6 +404,7 @@ app.use('/api/v1/success-stories', successStoriesRoutes);
 app.use('/api/admin/promos', adminPromosRoutes);
 app.use('/api/admin/gift-cards', adminGiftCardRoutes);
 app.use('/api/admin/etsy-access', adminEtsyAccessRoutes);
+app.use('/api/admin/access-pdf', adminAccessPdfRoutes);
 app.use('/api/admin/projects', adminProjectsRoutes);
 app.use('/api/admin/success-stories', adminSuccessStoriesRoutes);
 app.use('/api/team', teamRoutes);
@@ -417,6 +413,7 @@ app.use('/api/admin/team', adminTeamRoutes);
 // Digital NFC business cards: public + unlisted card data / vCard by secret token, and the admin manager - see routes/publicNfcCards.ts.
 app.use('/api/public/nfc-cards', publicNfcCardRoutes);
 app.use('/api/admin/nfc-cards', adminNfcCardRoutes);
+app.use('/api/admin/office-tutor', adminOfficeTutorRoutes);
 app.use('/api/studio/cases', studioCasesRoutes);
 app.use('/api/admin/studio/cases', adminStudioCasesRoutes);
 app.use('/api/admin/knowledge', adminKnowledgeRoutes);
@@ -424,12 +421,16 @@ app.use('/api/admin/ai-agents', adminAiAgentsRoutes);
 app.use('/api/freelancer-exam', freelancerExamRoutes);
 app.use('/api/skill-tests', skillTestsRoutes);
 app.use('/api/invoices', invoicesRoutes);
+// Update-mail preferences + the public unsubscribe links are mounted FIRST: notificationRoutes below requires a
+// login for every path, and a mail client's one-click unsubscribe has none.
+app.use('/api/notifications', updateEmailRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/learning-trial', learningTrialRoutes);
 app.use('/api/skill-diagnostic', skillDiagnosticRoutes);
 // "Lego Aia": the learner's own AI-built courses with a priority (focus / active / backlog) + the in-lesson mentor - see routes/personalCourses.ts.
 app.use('/api/personal-courses', personalCoursesRoutes);
 app.use('/api/admin/notifications', adminNotificationRoutes);
+app.use('/api/admin/update-announcements', adminUpdateAnnouncementRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/admin/products', adminProductRoutes);
 app.use('/api/admin/product-templates', adminProductTemplateRoutes);
@@ -473,7 +474,10 @@ app.use('/api/quiz', teacherQuizRoutes);
 // requireToolVisible: blocks writes when an admin set the tool to "Admin only" (middleware/toolVisibility.ts).
 app.use('/api/childrens-books', requireToolVisible('childrens-book'), bookAnimationRoutes);
 app.use('/api/childrens-books', childrensBookRoutes);
+app.use('/api/childrens-books', requireToolVisible('childrens-book'), childrensBookEditRoutes);
 app.use('/api/coloring-pages', coloringPageRoutes);
+app.use('/api/ai-credits', aiCreditsRoutes);
+app.use('/api/cnc-dxf', cncDxfRoutes);
 app.use('/api/mentor-applications', mentorApplicationRoutes);
 app.use('/api/admin/mentor-applications', adminMentorApplicationRoutes);
 app.use('/api/instructor/courses', instructorCourseRoutes);

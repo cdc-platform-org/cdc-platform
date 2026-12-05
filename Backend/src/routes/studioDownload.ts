@@ -15,7 +15,7 @@ import { Readable } from 'stream';
 import { rateLimit } from '../middleware/rateLimit';
 import { EtsyAccessError, unlockPage } from '../services/marketplace/etsyAccessService';
 import { resolveProductFileDeliveryUrl } from '../services/marketplace/productFileDelivery';
-import { findPortal, portalFiles, portalView, signBundleTicket, signedFileUrl, verifyBundleTicket } from '../services/etsy/portal';
+import { countDownload, findPortal, portalFiles, portalView, signBundleTicket, signedFileUrl, verifyBundleTicket } from '../services/etsy/portal';
 import { streamZip } from '../services/etsy/zipStream';
 
 const router = Router();
@@ -35,7 +35,7 @@ async function unlockedPage(req: Request, res: Response) {
     return null;
   }
   if (!r.view.unlocked) {
-    res.status(403).json({ message: 'Enter your Etsy order number and email first.' });
+    res.status(403).json({ message: 'Enter your order number and email first.' });
     return null;
   }
   return r.page;
@@ -64,6 +64,7 @@ router.get('/:token/files/:index', async (req: Request, res: Response) => {
   if (!page?.studioProductId) return;
   const f = await signedFileUrl(page.studioProductId, Number(req.params.index));
   if (!f) return res.status(404).json({ message: 'Not found.' });
+  void countDownload(page.id);
   res.json({ data: f });
 });
 
@@ -78,6 +79,7 @@ router.get('/:token/bundle', async (req: Request, res: Response) => {
   if (!page?.studioProductId) return res.status(404).json({ message: 'Not found.' });
   if (!verifyBundleTicket(String(req.query.ticket ?? ''), page.id)) return res.status(403).json({ message: 'Link expired — press Download again.' });
   const files = await portalFiles(page.studioProductId);
+  void countDownload(page.id);
   const name = `${(page.title || 'cdc-studio').replace(/[^A-Za-z0-9 _-]+/g, '').trim().replace(/\s+/g, '-').slice(0, 60) || 'cdc-studio'}-complete-bundle.zip`;
   res.setHeader('Content-Type', 'application/zip');
   res.setHeader('Content-Disposition', `attachment; filename="${name}"`);

@@ -112,7 +112,7 @@ export default function EducatorHubHeader({
             </p>
           )}
 
-          {/* On the 3-day trial the real limit is the trial cap (15), not the
+          {/* On the 7-day trial the real limit is the trial cap (15), not the
               paid plan's monthly 300 / 50 — show the one that will stop them. */}
           {hasAccess && hubState?.trial?.state === 'ACTIVE' && !hubState.isVipActive ? (
             <div className="mt-5 flex flex-wrap gap-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4">

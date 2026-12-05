@@ -87,6 +87,9 @@ function App({ Component, pageProps }: AppProps) {
   // (banners, tab bar, floating buttons, consent/auth dialogs) and, above all, no SiteTracker - the page-view tracker
   // would store the secret token in the analytics table. Only the fonts are kept.
   const isBareRoute = router.pathname.startsWith('/c/');
+  // Standalone product apps on their own domain (pages/dxf, served as "/" on dxf.cdc.org.ge by middleware.ts) bring
+  // their own header/footer and SEO tags: no CDC tab bar, floating buttons, beta banner or CDC WebSite schema.
+  const isStandaloneApp = router.pathname === '/dxf';
 
   // FloatingButtons only renders on the homepage (see FloatingButtons.tsx) —
   // a fixed bottom-6 right-6 stack of two 48px pills (96px + 12px gap =
@@ -100,7 +103,8 @@ function App({ Component, pageProps }: AppProps) {
   // unchanged (the variable is unset there and the sm: values win anyway).
   const scrollToTopPosition = router.pathname === '/'
     ? 'bottom-[calc(11rem+var(--tabbar-h,0px))] sm:bottom-44 right-6'
-    : 'bottom-[calc(1.5rem+var(--tabbar-h,0px))] sm:bottom-6 right-6';
+    // --buybar-h: set by the product page's MobileBuyBar (< md) while it shows.
+    : 'bottom-[calc(1.5rem+var(--tabbar-h,0px)+var(--buybar-h,0px))] sm:bottom-[calc(1.5rem+var(--buybar-h,0px))] md:bottom-6 right-6';
 
   if (isBareRoute) {
     return (
@@ -126,12 +130,12 @@ function App({ Component, pageProps }: AppProps) {
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         {/* Installable web app (Add to Home Screen) — manifest + icons in
             /public. Opens standalone, without browser chrome. */}
-        <link rel="manifest" href="/manifest.webmanifest" />
+        <link key="manifest" rel="manifest" href="/manifest.webmanifest" />
         <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
         <meta name="theme-color" content="#0b0a1c" media="(prefers-color-scheme: dark)" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
-        <meta name="apple-mobile-web-app-title" content="CDC" />
+        <meta key="apple-mobile-web-app-title" name="apple-mobile-web-app-title" content="CDC" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         {/* AUDIT NOTE (fixed): this block used to also render og:title/
             og:description/og:image/og:url and twitter:*, hardcoded to the
@@ -147,9 +151,9 @@ function App({ Component, pageProps }: AppProps) {
             source for these on every page that renders it; a page that
             doesn't yet use SEOHead simply has no og:* tags rather than
             wrong ones. */}
-        <meta name="description" content="ციფრული პროფესიების ცენტრი (CDC) გთავაზობთ ტოპ 10 პროფესიას საქართველოში, მათ შორის მაღალანაზღაურებადი პროფესიები, AI ტესტების გენერატორი და მასწავლებლის ასისტენტი." />
+        <meta key="description" name="description" content="ციფრული პროფესიების ცენტრი (CDC) გთავაზობთ ტოპ 10 პროფესიას საქართველოში, მათ შორის მაღალანაზღაურებადი პროფესიები, AI ტესტების გენერატორი და მასწავლებლის ასისტენტი." />
         <meta name="keywords" content="ციფრული პროფესიები, ტოპ 10 პროფესია საქართველოში, მაღალანაზღაურებადი პროფესიები, ციფრული პროფესიების ცენტრი, CDC, მასწავლებლის ასისტენტი, AI ტესტების გენერატორი, ონლაინ სწავლება" />
-        <script
+        {!isStandaloneApp && <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
             __html: JSON.stringify({
@@ -165,7 +169,7 @@ function App({ Component, pageProps }: AppProps) {
               }
             }),
           }}
-        />
+        />}
 
       </Head>
       <Script
@@ -184,18 +188,18 @@ function App({ Component, pageProps }: AppProps) {
         // script actually becomes available instead of silently giving up.
         onLoad={() => window.dispatchEvent(new Event('google-gsi-ready'))}
       />
-      <div className={`app-shell ${headingFont.variable} ${fallbackFont.variable} ${georgianSafeFont.variable} overflow-x-hidden px-4 sm:px-6`}>
+      <div className={`app-shell ${headingFont.variable} ${fallbackFont.variable} ${georgianSafeFont.variable} px-4 sm:px-6`}>
         <AuthProvider>
           <AuthModalProvider>
             <VerificationDrawerProvider>
-              <BetaModeBanner />
+              {!isStandaloneApp && <BetaModeBanner />}
               {/* Admin pages re-mount when the admin KA/EN switch flips, so
                   every at()-translated string re-evaluates (src/i18n/admin). */}
               <Component key={isAdminRoute ? `admin-lang-${adminLangVersion}` : undefined} {...pageProps} />
               <MotionLayer />
-              <MobileTabBar />
+              {!isStandaloneApp && <MobileTabBar />}
               <ScrollToTop positionClassName={scrollToTopPosition} />
-              <FloatingButtons />
+              {!isStandaloneApp && <FloatingButtons />}
               <AuthModal />
               <VerificationDrawer />
               <CookieConsentBanner />

@@ -8,6 +8,8 @@
  * Sizes follow what POD printers (Printful, Printify) and sublimation
  * blank makers publish as their standard templates.
  */
+import { printMeasurement } from './measurements';
+
 export const DPI = 300;
 export const px = (inches: number) => Math.round(inches * DPI);
 const mmToPx = (mm: number) => Math.round((mm / 25.4) * DPI);
@@ -45,6 +47,17 @@ export const PAPER = {
   A4: { id: 'A4', wIn: 210 / 25.4, hIn: 297 / 25.4, widthPx: mmToPx(210), heightPx: mmToPx(297), wPt: (210 / 25.4) * 72, hPt: (297 / 25.4) * 72 },
 } as const;
 export type PaperKey = keyof typeof PAPER;
+
+export function podSize(format: PodFormat, lang: 'ka' | 'en'): string {
+  const { widthPx, heightPx } = POD_SPECS[format];
+  return printMeasurement(lang, widthPx / DPI, heightPx / DPI);
+}
+
+export function paperSize(key: PaperKey, lang: 'ka' | 'en'): string {
+  return key === 'LETTER'
+    ? printMeasurement(lang, PAPER.LETTER.wIn, PAPER.LETTER.hIn)
+    : `21 × 29.7 ${lang === 'ka' ? 'სმ' : 'cm'}`;
+}
 
 // Die-cut stickers: each sticker file is 3 × 3 in; on the sheet a white
 // offset of 1/8 in surrounds the art, and the cut line sits on its edge.

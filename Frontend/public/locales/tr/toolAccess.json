@@ -1,0 +1,13 @@
+{
+  "checking": "Erişimin kontrol ediliyor…",
+  "starting": "Ücretsiz denemen başlatılıyor…",
+  "signInToStart": "Ücretsiz denemeyi başlatmak için giriş yap veya hesap oluştur.",
+  "trialStarted": "{{days}} günlük ücretsiz denemen başladı. Tüm stüdyonun tadını çıkar.",
+  "error": "Erişimin kontrol edilemedi. Lütfen tekrar dene.",
+  "retry": "Tekrar dene",
+  "expiredTitle": "Erişimin sona erdi",
+  "expiredBody": "Yeniden erişim alana kadar yeni dosyalar duraklatıldı. Daha önce oluşturduğun her şey aşağıda ve indirilebilir.",
+  "revokedTitle": "Erişim durduruldu",
+  "revokedBody": "CDC ekibi hesabın için bu araca erişimi durdurdu. Önceki dosyaların aşağıda. Bunun bir hata olduğunu düşünüyorsan bize yaz.",
+  "getAccess": "Erişim al"
+}

@@ -194,7 +194,14 @@ export const KA_MARKET: Record<string, string> = {
   "No usage grants yet — they're created automatically the first time a learner opens IAKO.": "წვდომები ჯერ არ არის — იქმნება ავტომატურად, როცა მსმენელი IAKO-ს პირველად ხსნის.",
 
   // IMIAKO tutor
-  "IMIAKO — AI English Tutor": "IMIAKO — AI ინგლისურის ტუტორი",
+  "English Language Mentor": "ინგლისური ენის მენტორი",
+  "Edit tool name and appearance": "სახელისა და გარეგნობის შეცვლა",
+  "AI Tools": "AI ინსტრუმენტები",
+  "AI Tools | Admin": "AI ინსტრუმენტები | ადმინი",
+  "Lessons and analytics": "გაკვეთილები და ანალიტიკა",
+  "Public name (KA)": "სახელი საიტზე (ქართული)",
+  "Public name (EN)": "სახელი საიტზე (ინგლისური)",
+  "Management and analytics": "მართვა და ანალიტიკა",
   "Analytics, curriculum inspection, audit logs, and prompt configuration.": "ანალიტიკა, სილაბუსის შემოწმება, აუდიტის ჟურნალი და პრომპტების კონფიგურაცია.",
   "Analytics": "ანალიტიკა",
   "Curriculum Inspector": "სილაბუსის შემოწმება",

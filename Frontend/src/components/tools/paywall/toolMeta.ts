@@ -1,7 +1,7 @@
 // Icon + accent colour for every AI tool, shared by the paywall, the trial
 // banner and the My Tools page. Names/descriptions live in src/content/aiTools.
 import type { LucideIcon } from 'lucide-react';
-import { BookOpen, Bot, BrainCircuit, Code2, GraduationCap, Mic, Palette, PenTool, ShieldCheck, Sparkles, Languages } from 'lucide-react';
+import { BookOpen, Bot, BrainCircuit, Code2, GraduationCap, Mic, Palette, PenTool, Scissors, ShieldCheck, Sparkles, Languages } from 'lucide-react';
 import type { ToolAccent } from '../ToolShell';
 import type { AiToolKey } from '../../../content/aiTools';
 
@@ -17,6 +17,7 @@ export const AI_TOOL_META: Record<AiToolKey, { icon: LucideIcon; accent: ToolAcc
   proctoring: { icon: ShieldCheck, accent: 'emerald' },
   'childrens-book': { icon: BookOpen, accent: 'amber' },
   'coloring-pages': { icon: Palette, accent: 'amber' },
+  'cnc-dxf': { icon: Scissors, accent: 'cyan' },
 };
 
 // Tools whose trial is time-only (no AI provider call to count).

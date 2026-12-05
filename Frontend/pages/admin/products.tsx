@@ -1240,7 +1240,7 @@ function AdminProductsDashboard() {
             <option value="">{at("All categories")}</option>
             {PRODUCT_CATEGORIES.map((c) => (
               <option key={c.key} value={c.key}>
-                {c.emoji} {getAdminLang() === 'ka' ? c.labelKa : c.labelEn}
+                {getAdminLang() === 'ka' ? c.labelKa : c.labelEn}
               </option>
             ))}
           </select>

@@ -1,0 +1,77 @@
+{
+  "manifest_version": 3,
+  "name": "CDC Office Tutor",
+  "short_name": "Office Tutor",
+  "version": "0.1.0",
+  "description": "Step-by-step Excel, Word and PowerPoint lessons on Office for the web, in Georgian and English. By CDC.",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "CDC Office Tutor",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png"
+    }
+  },
+  "side_panel": {
+    "default_path": "sidepanel/index.html"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "permissions": [
+    "storage",
+    "sidePanel",
+    "offscreen"
+  ],
+  "optional_permissions": [
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://*.officeapps.live.com/*",
+    "https://*.office.com/*",
+    "https://*.cloud.microsoft/*",
+    "https://*.sharepoint.com/*",
+    "https://cdc-api-prod-ffd3e9cma2a4a3f9.westeurope-01.azurewebsites.net/*"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.officeapps.live.com/*",
+        "https://*.office.com/*",
+        "https://excel.cloud.microsoft/*",
+        "https://word.cloud.microsoft/*",
+        "https://powerpoint.cloud.microsoft/*",
+        "https://m365.cloud.microsoft/*",
+        "https://*.sharepoint.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "all_frames": true,
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.cdc.org.ge/office-tutor/connect*",
+        "https://cdc.org.ge/office-tutor/connect*",
+        "http://localhost:3000/office-tutor/connect*"
+      ],
+      "js": [
+        "connect.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "minimum_chrome_version": "116"
+}

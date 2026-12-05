@@ -286,11 +286,13 @@ export default function CoursesPage() {
   const aiTeacherCards = (list: readonly (typeof AI_TEACHERS)[number][]) =>
     list.map(({ id, href, icon }) => {
       const copy = aiTeacherCopy[id];
-      const cmsImageUrl = findToolEntry(toolCatalog?.tools, id)?.imageUrl;
+      const cms = findToolEntry(toolCatalog?.tools, id);
+      const cmsImageUrl = cms?.imageUrl;
+      const cardTitle = id === 'english-tutor' ? (lang === 'ka' ? cms?.titleKa : cms?.titleEn) || copy.title : copy.title;
       return (
         <CatalogAiTeacherCard
           key={id}
-          title={copy.title}
+          title={cardTitle}
           desc={copy.desc}
           badge={copy.badge}
           imageUrl={cmsImageUrl ? resolveBlogImageUrl(cmsImageUrl) : null}
@@ -302,7 +304,7 @@ export default function CoursesPage() {
     });
 
   return (
-    <div className="learning-surface -mx-4 sm:-mx-6 px-4 sm:px-6 min-h-screen bg-cdc-bg text-cdc-ink flex flex-col">
+    <div className="learning-surface -mx-4 sm:-mx-6 px-4 sm:px-6 min-h-dvh bg-cdc-bg text-cdc-ink flex flex-col">
       <Head>
         <title>{`${t('title')} | CDC`}</title>
       </Head>
@@ -322,8 +324,8 @@ export default function CoursesPage() {
           onClose={() => { setCheckoutCourseItem(null); setError(null); }}
         />
       )}
-      <div className="max-w-7xl mx-auto py-8 sm:py-12 flex-1 w-full">
-        <div className="mb-6">
+      <div className="max-w-7xl mx-auto py-4 sm:py-12 flex-1 w-full min-w-0">
+        <div className="mb-3 sm:mb-6">
           <BackButton fallbackHref="/" className="text-cdc-muted hover:text-cdc-ink" />
         </div>
 
@@ -336,7 +338,7 @@ export default function CoursesPage() {
         {contentTab === 'all' && !search && !category && <FeaturedCourseRail courses={courses} loading={loading} lang={lang} />}
 
         <div className="mt-8 flex items-center gap-3">
-          <div className="relative flex-1">
+          <div className="relative flex-1 min-w-0">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-cdc-muted" aria-hidden="true" />
             <input
               type="search"

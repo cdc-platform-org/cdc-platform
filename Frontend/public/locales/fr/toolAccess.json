@@ -1,0 +1,13 @@
+{
+  "checking": "Vérification de votre accès…",
+  "starting": "Démarrage de votre essai gratuit…",
+  "signInToStart": "Connectez-vous ou créez un compte pour démarrer votre essai gratuit.",
+  "trialStarted": "Votre essai gratuit de {{days}} jours a commencé. Profitez de tout le studio.",
+  "error": "Impossible de vérifier votre accès. Veuillez réessayer.",
+  "retry": "Réessayer",
+  "expiredTitle": "Votre accès est terminé",
+  "expiredBody": "Les nouveaux fichiers sont en pause jusqu’à ce que vous retrouviez l’accès. Tout ce que vous avez déjà créé est ci-dessous et reste téléchargeable.",
+  "revokedTitle": "L’accès a été arrêté",
+  "revokedBody": "L’équipe CDC a arrêté l’accès à cet outil pour votre compte. Vos fichiers précédents sont ci-dessous. Contactez-nous si vous pensez qu’il s’agit d’une erreur.",
+  "getAccess": "Obtenir l’accès"
+}

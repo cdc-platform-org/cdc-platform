@@ -21,5 +21,6 @@
   "retry": "Reintentar",
   "error": "Algo salió mal. Inténtalo de nuevo.",
   "sharedTitle": "Mira el cuento animado",
-  "prepaidStarting": "La animación se pagó junto con el libro y empieza automáticamente…"
+  "prepaidStarting": "La animación se pagó junto con el libro y empieza automáticamente…",
+  "outdatedAfterEdit": "El texto del libro cambió después de crear este vídeo, así que el vídeo aún muestra el texto anterior."
 }

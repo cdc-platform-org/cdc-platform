@@ -112,12 +112,12 @@ router.post(
         giftCardAmount: giftCardAmountOf(appliedPromo),
       },
     });
-    const { successRedirectUrl, failRedirectUrl } = resultRedirects(bogPayment.id);
+    const { successRedirectUrl, failRedirectUrl } = resultRedirects(bogPayment.id, req);
     const order = await createBogOrderOrRespond(res, {
       externalOrderId: bogPayment.id,
       amount: chargeAmount,
       currency: 'GEL',
-      basketItemName: 'IMIAKO — AI English Tutor (1 month)',
+      basketItemName: 'English Language Mentor (1 month)',
       callbackUrl: CALLBACK_URL,
       successRedirectUrl,
       failRedirectUrl,
@@ -208,7 +208,7 @@ async function flatAiToolCheckout(
       giftCardAmount: giftCardAmountOf(appliedPromo),
     },
   });
-  const { successRedirectUrl, failRedirectUrl } = resultRedirects(bogPayment.id);
+  const { successRedirectUrl, failRedirectUrl } = resultRedirects(bogPayment.id, req);
   const order = await createBogOrderOrRespond(res, {
     externalOrderId: bogPayment.id,
     amount: chargeAmount,

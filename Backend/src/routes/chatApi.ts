@@ -14,7 +14,7 @@ import { hasIncludedAiToolAccess } from '../services/payments/aiToolSubscription
 import { getAiToolTrialStatus, consumeAiToolTrialUnits, refundAiToolTrialUnits } from '../services/marketplace/aiToolTrialService';
 
 // The owner's chatbot answers while it is paid, included (course / admin /
-// 30-day purchase) or inside the owner's 3-day trial with messages left.
+// 30-day purchase) or inside the owner's 7-day trial with messages left.
 async function ownerChatAccess(businessId: string): Promise<'INCLUDED' | 'TRIAL' | 'NONE'> {
   if (await hasIncludedAiToolAccess(businessId, 'chatbot-builder')) return 'INCLUDED';
   return (await getAiToolTrialStatus(businessId, 'chatbot-builder')).state === 'ACTIVE' ? 'TRIAL' : 'NONE';
@@ -120,7 +120,7 @@ router.post('/chat', chatRateLimit, async (req: Request, res: Response) => {
   const ownerAccess = await ownerChatAccess(agent.businessId);
   const validPaidPeriod = !!agent.paidUntil && agent.paidUntil.getTime() > Date.now();
   const legacyAgentTrial = agent.status === 'TRIAL' && agent.trialEndsAt.getTime() > Date.now();
-  // A 3-day-trial chatbot spends one trial message per reply; when they run
+  // A 7-day-trial chatbot spends one trial message per reply; when they run
   // out it answers like an expired trial (no LLM call, no cost).
   const usesTrial = ownerAccess === 'TRIAL' && !validPaidPeriod && !legacyAgentTrial && agent.status !== 'PAUSED';
   const trialExpired = ownerAccess === 'NONE' && !validPaidPeriod && !legacyAgentTrial;

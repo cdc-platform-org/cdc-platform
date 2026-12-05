@@ -81,7 +81,7 @@ router.post('/checkout/coloring-credits/:packId', checkoutRateLimit, authenticat
     return res.status(201).json({ paymentId: payment.id, redirectUrl: null, purchased: true });
   }
 
-  const { successRedirectUrl, failRedirectUrl } = resultRedirects(payment.id);
+  const { successRedirectUrl, failRedirectUrl } = resultRedirects(payment.id, req);
   const order = await createBogOrderOrRespond(res, {
     externalOrderId: payment.id,
     amount,

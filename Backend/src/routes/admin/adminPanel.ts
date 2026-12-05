@@ -35,7 +35,8 @@ import {
   manualCertificateSchema,
 } from '../../schemas/adminSchemas';
 import { getAiAutomationSettings } from '../../services/ai/aiAutomationSettingsService';
-import { generateCertificatePdf, generateVerificationCode, CertificateTemplateMissingError } from '../../services/learning/certificateService';
+import { generateVerificationCode, CertificateTemplateMissingError } from '../../services/learning/certificateService';
+import { generateCertificateA4Pdf } from '../../services/learning/certificateA4Service';
 import { sendCertificateEmail } from '../../services/integrations/emailService';
 
 const router = Router();
@@ -613,9 +614,9 @@ router.post('/certificates/preview', requireAdminRole('SUPER_ADMIN', 'MANAGER'),
 
   try {
     const issueDate = new Date(data.issueDate);
-    const pdfBuffer = await generateCertificatePdf({
+    const pdfBuffer = await generateCertificateA4Pdf({
       studentName: data.studentNameKa,
-      studentNameSecondary: data.studentNameEn || null,
+      studentNameEn: data.studentNameEn || null,
       courseTitle: data.courseTitleKa,
       courseTitleEn: data.courseTitleEn || null,
       instructorName: data.instructorName,
@@ -623,7 +624,7 @@ router.post('/certificates/preview', requireAdminRole('SUPER_ADMIN', 'MANAGER'),
       // Preview only — a real, unique code is minted (and persisted) in
       // /certificates/issue-manual below, never here.
       verificationCode: generateVerificationCode(issueDate),
-    });
+    }, 'both');
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', 'inline; filename="certificate-preview.pdf"');
     res.send(pdfBuffer);
@@ -644,15 +645,15 @@ router.post('/certificates/issue-manual', requireAdminRole('SUPER_ADMIN', 'MANAG
 
   let pdfBuffer: Buffer;
   try {
-    pdfBuffer = await generateCertificatePdf({
+    pdfBuffer = await generateCertificateA4Pdf({
       studentName: data.studentNameKa,
-      studentNameSecondary: data.studentNameEn || null,
+      studentNameEn: data.studentNameEn || null,
       courseTitle: data.courseTitleKa,
       courseTitleEn: data.courseTitleEn || null,
       instructorName: data.instructorName,
       issueDate,
       verificationCode,
-    });
+    }, 'both');
   } catch (err) {
     if (err instanceof CertificateTemplateMissingError) {
       return res.status(503).json({ message: 'Certificate template is not configured yet.' });

@@ -155,7 +155,10 @@
     "LOCKED": "This course is not open for learning right now.",
     "COURSE_CLOSED": "This course is no longer open for changes.",
     "AI_UNAVAILABLE": "The AI service could not answer right now. Please try again.",
-    "generic": "Something went wrong. Please try again."
+    "generic": "Something went wrong. Please try again.",
+    "TRIAL_EMAIL_UNVERIFIED": "Please confirm your email address first: the link is in your inbox. Then the trial starts in one click.",
+    "TRIAL_ALREADY_USED": "The free trial was already used with this email address.",
+    "TRIAL_NETWORK_LIMIT": "Too many free trials were started from your network. You can buy a pass right away."
   },
   "overview": {
     "modules": "Modules and lessons",

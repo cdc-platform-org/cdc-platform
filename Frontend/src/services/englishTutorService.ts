@@ -80,7 +80,7 @@ export interface TutorState {
   subscriptionTier: 'FREE' | 'PRO';
   subscriptionAutoRenew: boolean;
   subscriptionPeriodEnd: string | null;
-  // Unified 3-day trial (Backend aiToolTrialService).
+  // Unified 7-day trial (Backend aiToolTrialService).
   trial?: { state: 'AVAILABLE' | 'ACTIVE' | 'EXHAUSTED' | 'EXPIRED' | 'NOT_OFFERED'; used: number; cap: number; remaining: number; endsAt: string | null };
 }
 

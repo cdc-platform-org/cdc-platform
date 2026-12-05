@@ -37,5 +37,13 @@ export default tseslint.config(
     rules: {
       '@typescript-eslint/no-require-imports': 'off',
     },
+  },
+  {
+    // A .cjs file is CommonJS by definition (e.g. scripts/verify-cmo-migration.cjs,
+    // run directly with `node`), so require() is its only import syntax.
+    files: ['**/*.cjs'],
+    rules: {
+      '@typescript-eslint/no-require-imports': 'off',
+    },
   }
 );

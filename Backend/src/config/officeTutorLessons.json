@@ -1,0 +1,237 @@
+[
+  {
+    "id": "excel-01-autosum",
+    "app": "excel",
+    "level": "beginner",
+    "order": 1,
+    "title": {
+      "ka": "მონაცემები და AutoSum",
+      "en": "Enter data and AutoSum"
+    },
+    "summary": {
+      "ka": "ჩაწერე რიცხვები სვეტში და ერთი დაჭერით შეკრიბე.",
+      "en": "Type numbers in a column and add them up with one click."
+    },
+    "keywords": [
+      "autosum",
+      "sum",
+      "total",
+      "add",
+      "numbers",
+      "ჯამი",
+      "შეკრება",
+      "ავტოჯამი",
+      "რიცხვები",
+      "ჩაწერა"
+    ],
+    "steps": 5
+  },
+  {
+    "id": "excel-02-sum-formula",
+    "app": "excel",
+    "level": "beginner",
+    "order": 2,
+    "title": {
+      "ka": "SUM ფორმულა ხელით",
+      "en": "Write a SUM formula"
+    },
+    "summary": {
+      "ka": "ჩაწერე =SUM(...) თავად და გაიგე, რას ნიშნავს ორწერტილი დიაპაზონში.",
+      "en": "Type =SUM(...) yourself and learn what the colon in a range means."
+    },
+    "keywords": [
+      "sum",
+      "formula",
+      "range",
+      "colon",
+      "ფორმულა",
+      "ჯამი",
+      "დიაპაზონი",
+      "ორწერტილი"
+    ],
+    "steps": 3
+  },
+  {
+    "id": "excel-03-bold-fill",
+    "app": "excel",
+    "level": "beginner",
+    "order": 3,
+    "title": {
+      "ka": "მუქი შრიფტი და ფონის ფერი",
+      "en": "Bold and fill color"
+    },
+    "summary": {
+      "ka": "გამოყავი სათაური მუქი შრიფტით და შეუცვალე უჯრას ფონი.",
+      "en": "Make a header stand out with bold text and a fill color."
+    },
+    "keywords": [
+      "bold",
+      "fill",
+      "color",
+      "colour",
+      "format",
+      "header",
+      "highlight",
+      "მუქი",
+      "ფერი",
+      "ფონი",
+      "ფორმატი",
+      "სათაური"
+    ],
+    "steps": 4
+  },
+  {
+    "id": "excel-04-sort",
+    "app": "excel",
+    "level": "beginner",
+    "order": 4,
+    "title": {
+      "ka": "სვეტის დალაგება",
+      "en": "Sort a column"
+    },
+    "summary": {
+      "ka": "დაალაგე სახელები ანბანის მიხედვით, სათაური კი ადგილზე დატოვე.",
+      "en": "Sort names alphabetically while the header stays in place."
+    },
+    "keywords": [
+      "sort",
+      "order",
+      "alphabet",
+      "a to z",
+      "ascending",
+      "დალაგება",
+      "ანბანი",
+      "დახარისხება"
+    ],
+    "steps": 3
+  },
+  {
+    "id": "excel-05-column-chart",
+    "app": "excel",
+    "level": "beginner",
+    "order": 5,
+    "title": {
+      "ka": "სვეტოვანი დიაგრამა",
+      "en": "Create a column chart"
+    },
+    "summary": {
+      "ka": "აქციე ცხრილი სვეტოვან დიაგრამად ორი დაჭერით.",
+      "en": "Turn a small table into a column chart in two clicks."
+    },
+    "keywords": [
+      "chart",
+      "graph",
+      "column",
+      "bar",
+      "insert chart",
+      "დიაგრამა",
+      "გრაფიკი",
+      "სვეტოვანი",
+      "ჩასმა"
+    ],
+    "steps": 4
+  },
+  {
+    "id": "ppt-01-new-slide-layout",
+    "app": "powerpoint",
+    "level": "beginner",
+    "order": 1,
+    "title": {
+      "ka": "ახალი სლაიდი და განლაგება",
+      "en": "New slide and layout"
+    },
+    "summary": {
+      "ka": "დაამატე სლაიდი და შეუცვალე განლაგება (Layout).",
+      "en": "Add a slide and change its layout."
+    },
+    "keywords": [
+      "slide",
+      "new slide",
+      "layout",
+      "presentation",
+      "სლაიდი",
+      "ახალი სლაიდი",
+      "განლაგება",
+      "პრეზენტაცია"
+    ],
+    "steps": 3
+  },
+  {
+    "id": "start-00-where-to-start",
+    "app": "start",
+    "level": "start",
+    "order": 0,
+    "title": {
+      "ka": "საიდან დავიწყოთ",
+      "en": "Where to start"
+    },
+    "summary": {
+      "ka": "Microsoft-ის ანგარიში, Excel-ის ვებვერსია და პირველი ცარიელი სამუშაო წიგნი.",
+      "en": "A Microsoft account, Excel for the web and your first blank workbook."
+    },
+    "keywords": [
+      "start",
+      "account",
+      "sign in",
+      "microsoft account",
+      "office.com",
+      "blank workbook",
+      "დაწყება",
+      "ანგარიში",
+      "შესვლა",
+      "რეგისტრაცია",
+      "ცარიელი"
+    ],
+    "steps": 5
+  },
+  {
+    "id": "word-01-bold-headings",
+    "app": "word",
+    "level": "beginner",
+    "order": 1,
+    "title": {
+      "ka": "მუქი ტექსტი და სათაურის სტილები",
+      "en": "Bold text and heading styles"
+    },
+    "summary": {
+      "ka": "გამოყავი სიტყვა მუქით და აქციე ხაზი სათაურად „Heading 1“ სტილით.",
+      "en": "Make a word bold and turn a line into a title with the Heading 1 style."
+    },
+    "keywords": [
+      "bold",
+      "heading",
+      "title",
+      "style",
+      "heading 1",
+      "მუქი",
+      "სათაური",
+      "სტილი"
+    ],
+    "steps": 3
+  },
+  {
+    "id": "word-02-insert-picture",
+    "app": "word",
+    "level": "beginner",
+    "order": 2,
+    "title": {
+      "ka": "სურათის ჩასმა",
+      "en": "Insert a picture"
+    },
+    "summary": {
+      "ka": "ჩასვი სურათი კომპიუტერიდან დოკუმენტში.",
+      "en": "Put a picture from your computer into the document."
+    },
+    "keywords": [
+      "picture",
+      "image",
+      "photo",
+      "insert",
+      "სურათი",
+      "ფოტო",
+      "ჩასმა",
+      "გამოსახულება"
+    ],
+    "steps": 4
+  }
+]

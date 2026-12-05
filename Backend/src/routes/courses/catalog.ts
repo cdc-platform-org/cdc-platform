@@ -15,6 +15,7 @@ import { courseCreateSchema, courseUpdateSchema } from '../../schemas/courseSche
 import { getBunnyEmbedUrl } from '../../services/integrations/bunnyStreamService';
 import { withCurrentPrice, validateCourseDiscount } from '../../services/learning/coursePricing';
 import { withCourseRatings } from '../../services/learning/learningRatingService';
+import { notifyCoursePublished } from '../../services/updateNotifications';
 import { checkCourseAccess, toPrismaDiscountEndDate, toPrismaDiscountBadgeText, withCapacityInfo, withDeliveryModeRules } from './shared';
 
 const router = Router();
@@ -188,6 +189,8 @@ router.post('/', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), hideM
       discountBadgeText: toPrismaDiscountBadgeText(result.data.discountBadgeText),
     },
   });
+  // Created straight as PUBLISHED = its first publish. Background job; the response does not wait for any e-mail.
+  if (course.status === 'PUBLISHED') notifyCoursePublished(course.id);
   res.status(201).json({ data: withCurrentPrice(course) });
 });
 
@@ -232,6 +235,11 @@ router.put('/:id', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), hid
         discountBadgeText: toPrismaDiscountBadgeText(result.data.discountBadgeText),
       },
     });
+    // Only the moment a course BECOMES published notifies subscribers. Re-saving a published course changes
+    // nothing here, and a restore from ARCHIVED is not a new course (the event key also stops any repeat).
+    if (course.status === 'PUBLISHED' && existing.status !== 'PUBLISHED' && existing.status !== 'ARCHIVED') {
+      notifyCoursePublished(course.id);
+    }
     res.json({ data: withCurrentPrice(course) });
   } catch (err: any) {
     if (err.code === 'P2025') {

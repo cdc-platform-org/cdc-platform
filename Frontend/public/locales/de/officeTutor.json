@@ -1,0 +1,14 @@
+{
+  "connect": {
+    "title": "Office-Tutor-Erweiterung verbinden",
+    "intro": "Klicke auf „Verbinden“, damit die CDC-Office-Tutor-Erweiterung in diesem Browser deine Fragen zu Excel, Word und PowerPoint mit deinem CDC-Konto beantworten kann.",
+    "privacy": "Die Erweiterung erhält einen eigenen Schlüssel, der nur für den Office-Tutor-Hilfechat gilt – nicht für den Rest deines Kontos. Du kannst sie jederzeit abmelden.",
+    "button": "Verbinden",
+    "connecting": "Wird verbunden…",
+    "connected": "Verbunden. Du kannst diesen Tab schließen und zur Erweiterung zurückkehren.",
+    "noExtension": "Die Erweiterung hat nicht geantwortet. Prüfe, ob CDC Office Tutor in diesem Browser installiert und aktiviert ist, lade die Seite neu und versuche es erneut.",
+    "error": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
+    "signOutAll": "Erweiterung überall abmelden",
+    "signedOut": "Fertig: Die Erweiterung ist auf allen Geräten abgemeldet."
+  }
+}

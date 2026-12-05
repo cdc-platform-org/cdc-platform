@@ -3,7 +3,7 @@
  * Endpoints:
  *   GET  /catalog          — price + trial rules for every AI tool (public)
  *   GET  /:key/access      — the caller's access source, trial state, price
- *   POST /:key/trial       — start the one free 3-day trial for this tool
+ *   POST /:key/trial       — start the one free 7-day trial for this tool
  * The real enforcement is each tool's own backend routes
  * (requireDigitalToolAccess in services/marketplace/digitalToolAccessService.ts);
  * these endpoints only drive the Frontend paywall (DigitalToolAccessGate).
@@ -69,6 +69,8 @@ router.get('/:key/access', authenticate, requireNotBannedOrDeleted, async (req: 
     accessEndsAt: access.endsAt,
     lockedReason: access.allowed ? null : lockedCode(access),
     trial: access.trial,
+    // Universal ecosystem access row (tools in config/ecosystemTools.ts), null for other tools.
+    ecosystem: access.ecosystem ?? null,
     // Course-linked access (Course.aiToolKeys) for this specific tool.
     collegeAccess: access.source === 'COURSE',
     collegeAccessEndsAt: college.endsAt,
@@ -93,12 +95,16 @@ router.post('/:key/trial', trialRateLimit, authenticate, requireApproved, async 
   if (current.allowed && current.source !== 'TRIAL') {
     return res.status(409).json({ code: 'ALREADY_HAS_ACCESS', message: 'You already have access to this tool.' });
   }
+  // The universal auto-trial of an ecosystem tool already counts as this tool's one free trial.
+  if (current.ecosystem && (current.ecosystem.trialUsed || current.ecosystem.status === 'revoked')) {
+    return res.status(409).json({ code: 'TRIAL_ALREADY_USED', message: 'You have already used the free trial for this tool.' });
+  }
   try {
-    const trial = await startAiToolTrial(req.user!.id, key);
+    const trial = await startAiToolTrial(req.user!.id, key, { ip: req.ip });
     res.status(201).json({ data: { trial } });
   } catch (err) {
     if (err instanceof AiToolTrialError) {
-      return res.status(err.code === 'TRIAL_NOT_OFFERED' ? 404 : 409).json({ code: err.code, message: err.message });
+      return res.status(err.code === 'TRIAL_NOT_OFFERED' ? 404 : err.code === 'TRIAL_EMAIL_UNVERIFIED' ? 403 : 409).json({ code: err.code, message: err.message });
     }
     throw err;
   }

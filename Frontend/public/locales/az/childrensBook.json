@@ -282,5 +282,42 @@
   "animationAddonHint": "Kitab səsləndirmə, musiqi və hərəkətli səhnələrlə canlanır. Kitab hazır olandan sonra hazırlanır.",
   "removeAnimation": "Animasiyanı sil",
   "addAnimationFor": "Əlavə et +{{amount}} GEL",
-  "animationPriceLine": "Animasiya: {{amount}} GEL (cəmə daxildir)"
+  "animationPriceLine": "Animasiya: {{amount}} GEL (cəmə daxildir)",
+  "edit": {
+    "editButton": "Redaktə et",
+    "backButton": "Geri qayıt",
+    "editorTitle": "Kitabı redaktə et",
+    "editorHint": "Dəyişikliklər avtomatik yadda saxlanılır. Başlığı, ithafı və mətni dəyişmək pulsuzdur; şəkillər olduğu kimi qalır.",
+    "bookTitleLabel": "Kitabın adı",
+    "dedicationLabel": "İthaf",
+    "blurbLabel": "Qısa giriş",
+    "blurbHint": "Başlıq səhifəsində və arxa üzdə görünür.",
+    "saving": "Yadda saxlanılır…",
+    "saved": "Yadda saxlanıldı",
+    "saveRetrying": "Hələ yadda saxlanılmadı, bir azdan yenidən cəhd edilir…",
+    "empty": "Bu sahə boş ola bilməz.",
+    "tooLong": "Çox uzundur (ən çox {{max}} simvol).",
+    "editPageAria": "Səhifə {{number}}: mətni redaktə et",
+    "pictureMayNotMatch": "Mətn dəyişdi, şəkil artıq uyğun gəlməyə bilər.",
+    "redrawFree": "Şəkli yenidən çək (pulsuz)",
+    "redrawUsed": "Pulsuz yenidən çəkmə artıq istifadə olunub.",
+    "pdfOutdated": "PDF hələ son dəyişikliklərinizi əhatə etmir. “Yenilə və yüklə” düyməsini basın.",
+    "updateAndDownload": "Yenilə və yüklə",
+    "audioOutdated": "Bu səhifələrin mətni dəyişdi, audio hələ köhnə mətni oxuyur: {{pages}}.",
+    "refreshAudio": "Dəyişən səhifələrin audiosunu yenilə (pulsuz)",
+    "audioLimit": "Bugünkü limit bitdi. Sabah yenidən cəhd edin.",
+    "nav": {
+      "aria": "Kitabın addımları",
+      "text": "Mətn",
+      "hero": "Qəhrəman",
+      "payment": "Ödəniş",
+      "drawing": "Çəkmə",
+      "done": "Hazır kitab",
+      "sectionText": "Mətn və başlıq",
+      "sectionPages": "Səhifələr",
+      "sectionDownloads": "PDF və audio",
+      "sectionVideo": "Video",
+      "sectionPrint": "Çap"
+    }
+  }
 }

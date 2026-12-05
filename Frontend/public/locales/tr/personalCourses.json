@@ -155,7 +155,10 @@
     "LOCKED": "Bu kurs şu anda öğrenmeye açık değil.",
     "COURSE_CLOSED": "Bu kurs artık değişikliğe açık değil.",
     "AI_UNAVAILABLE": "Yapay zekâ servisi şu anda yanıt veremedi. Lütfen tekrar dene.",
-    "generic": "Bir şeyler ters gitti. Lütfen tekrar dene."
+    "generic": "Bir şeyler ters gitti. Lütfen tekrar dene.",
+    "TRIAL_EMAIL_UNVERIFIED": "Önce e-posta adresini doğrula: bağlantı gelen kutunda. Ardından deneme tek tıkla başlar.",
+    "TRIAL_ALREADY_USED": "Ücretsiz deneme bu e-posta adresiyle zaten kullanıldı.",
+    "TRIAL_NETWORK_LIMIT": "Ağından çok fazla ücretsiz deneme başlatıldı. Hemen bir geçiş satın alabilirsin."
   },
   "overview": {
     "modules": "Modüller ve dersler",

@@ -102,15 +102,15 @@ function learningGoalLine(goal?: TutorLearningGoal): string {
   return goal ? `The student's current learning goal is ${goal.replace(/_/g, ' ').toLowerCase()}: prefer vocabulary, scenarios, and examples relevant to ${LEARNING_GOAL_CONTEXT[goal]}, where it fits naturally with the requested topic/level.` : '';
 }
 
-// Every generation prompt identifies the system as IMIAKO — the AI English
+// Every generation prompt identifies the system as the English Language Mentor — the AI English
 // Tutor's official persona/brand name (per product decision) — so
 // Gemini's own first-person framing ("as your tutor, I...") inside
 // generated copy (e.g. WRITING guidance, GRAMMAR explanations) is
 // consistent with what the UI itself calls the assistant. This is NOT
 // applied to the DIALOGUE roleplay persona (generateDialogue/
 // generateDialogueReply below) — a roleplay character (waiter, interviewer,
-// etc.) staying in character must never refer to itself as IMIAKO.
-const IMIAKO_PERSONA_LINE = 'You are IMIAKO, the AI English Tutor on CDC (cdc.org.ge) — a warm, encouraging, and precise English teacher.';
+// etc.) staying in character must never refer to itself as the English Language Mentor.
+const ENGLISH_MENTOR_PERSONA_LINE = 'You are the English Language Mentor, the AI English Tutor on CDC (cdc.org.ge) — a warm, encouraging, and precise English teacher.';
 
 // Admin-configurable extras (see TutorPromptOverride) — threaded through
 // every generate* function below rather than having each one query the DB
@@ -155,7 +155,7 @@ export type ReadingContent = z.infer<typeof readingContentSchema>;
 
 async function generateReading(level: CefrLevel, nativeLang: string, topic?: string, extras?: TutorGenerationExtras): Promise<ReadingContent> {
   const topicLine = topic ? `Topic/focus: ${topic}.` : 'Choose an engaging, level-appropriate topic.';
-  const prompt = `${IMIAKO_PERSONA_LINE} You are generating a reading-comprehension exercise for a CEFR ${level}-level learner. ${topicLine} ${learningGoalLine(extras?.learningGoal)}
+  const prompt = `${ENGLISH_MENTOR_PERSONA_LINE} You are generating a reading-comprehension exercise for a CEFR ${level}-level learner. ${topicLine} ${learningGoalLine(extras?.learningGoal)}
 ${nativeLanguageLine(nativeLang)}
 
 Write a passage in English (120-300 words, vocabulary/grammar complexity appropriate for ${level}). List 3-10 key vocabulary words from the passage with a short definition each (definition written per the native-language rule). ${questionsPromptBlock(4)}${promptOverrideBlock(extras)}
@@ -174,7 +174,7 @@ export type ListeningContent = z.infer<typeof listeningContentSchema>;
 
 async function generateListening(level: CefrLevel, nativeLang: string, topic?: string, extras?: TutorGenerationExtras): Promise<ListeningContent> {
   const topicLine = topic ? `Topic/focus: ${topic}.` : 'Choose an engaging, level-appropriate everyday scenario (conversation, announcement, short story).';
-  const prompt = `${IMIAKO_PERSONA_LINE} You are generating a listening-comprehension exercise for a CEFR ${level}-level learner. ${topicLine} ${learningGoalLine(extras?.learningGoal)}
+  const prompt = `${ENGLISH_MENTOR_PERSONA_LINE} You are generating a listening-comprehension exercise for a CEFR ${level}-level learner. ${topicLine} ${learningGoalLine(extras?.learningGoal)}
 ${nativeLanguageLine(nativeLang)}
 
 Write a "script" in English (80-200 words) meant to be read aloud by a text-to-speech voice — natural spoken English, short sentences, vocabulary/grammar complexity appropriate for ${level}. ${questionsPromptBlock(4)}${promptOverrideBlock(extras)}
@@ -204,7 +204,7 @@ export type VocabularyContent = z.infer<typeof vocabularyContentSchema>;
 
 async function generateVocabulary(level: CefrLevel, nativeLang: string, topic?: string, extras?: TutorGenerationExtras): Promise<VocabularyContent> {
   const topicLine = topic ? `Theme: ${topic}.` : 'Choose a useful everyday theme (e.g. work, travel, daily life).';
-  const prompt = `${IMIAKO_PERSONA_LINE} You are generating a vocabulary lesson for a CEFR ${level}-level learner. ${topicLine} ${learningGoalLine(extras?.learningGoal)}
+  const prompt = `${ENGLISH_MENTOR_PERSONA_LINE} You are generating a vocabulary lesson for a CEFR ${level}-level learner. ${topicLine} ${learningGoalLine(extras?.learningGoal)}
 ${nativeLanguageLine(nativeLang)}
 
 List 5-12 English words/phrases appropriate for ${level} level around this theme. For each, give its part of speech, an English definition, a translation into the student's native language, and an example sentence in English. Then ${questionsPromptBlock(4).toLowerCase()} testing these words (e.g. "which word means...", fill-in-the-blank via the options).${promptOverrideBlock(extras)}
@@ -224,7 +224,7 @@ export type GrammarContent = z.infer<typeof grammarContentSchema>;
 
 async function generateGrammar(level: CefrLevel, nativeLang: string, topic?: string, extras?: TutorGenerationExtras): Promise<GrammarContent> {
   const topicLine = topic ? `Grammar point: ${topic}.` : `Pick one specific grammar point genuinely useful at ${level} level (do not pick something too advanced or too basic for this level).`;
-  const prompt = `${IMIAKO_PERSONA_LINE} You are generating a grammar lesson for a CEFR ${level}-level learner. ${topicLine} ${learningGoalLine(extras?.learningGoal)}
+  const prompt = `${ENGLISH_MENTOR_PERSONA_LINE} You are generating a grammar lesson for a CEFR ${level}-level learner. ${topicLine} ${learningGoalLine(extras?.learningGoal)}
 ${nativeLanguageLine(nativeLang)}
 
 Write a short, clear explanation of the grammar point (bridging into the native language where it helps clarity — e.g. contrasting with how the student's native language expresses the same idea). Give 2-6 example sentences in English illustrating correct usage. Then ${questionsPromptBlock(4).toLowerCase()} testing this grammar point.${promptOverrideBlock(extras)}
@@ -240,7 +240,7 @@ export type QuizContent = z.infer<typeof quizContentSchema>;
 
 async function generateQuiz(level: CefrLevel, nativeLang: string, topic?: string, extras?: TutorGenerationExtras): Promise<QuizContent> {
   const topicLine = topic ? `Focus the quiz on: ${topic}.` : 'Mix vocabulary, grammar, and general comprehension questions.';
-  const prompt = `${IMIAKO_PERSONA_LINE} You are generating a general review quiz for a CEFR ${level}-level learner. ${topicLine} ${learningGoalLine(extras?.learningGoal)}
+  const prompt = `${ENGLISH_MENTOR_PERSONA_LINE} You are generating a general review quiz for a CEFR ${level}-level learner. ${topicLine} ${learningGoalLine(extras?.learningGoal)}
 ${nativeLanguageLine(nativeLang)}
 
 ${questionsPromptBlock(8)} Vary the question types (vocabulary, grammar, short comprehension) and keep difficulty consistent with ${level} level.${promptOverrideBlock(extras)}
@@ -260,7 +260,7 @@ export type WritingContent = z.infer<typeof writingContentSchema>;
 
 async function generateWriting(level: CefrLevel, nativeLang: string, topic?: string, extras?: TutorGenerationExtras): Promise<WritingContent> {
   const topicLine = topic ? `Topic: ${topic}.` : 'Choose an engaging, level-appropriate topic (e.g. a short personal story, opinion, description).';
-  const prompt = `${IMIAKO_PERSONA_LINE} You are generating a writing exercise for a CEFR ${level}-level learner. ${topicLine} ${learningGoalLine(extras?.learningGoal)}
+  const prompt = `${ENGLISH_MENTOR_PERSONA_LINE} You are generating a writing exercise for a CEFR ${level}-level learner. ${topicLine} ${learningGoalLine(extras?.learningGoal)}
 ${nativeLanguageLine(nativeLang)}
 
 Write a clear writing "prompt" (what the student should write about) and short "guidance" (structure tips, key vocabulary/grammar to try using — written per the native-language rule). Pick a "targetWordCount" appropriate for ${level} level (roughly 40-80 for A1/A2, 80-150 for B1/B2, 150-300 for C1/C2).${promptOverrideBlock(extras)}
@@ -278,9 +278,9 @@ const dialogueContentSchema = z.object({
 });
 export type DialogueContent = z.infer<typeof dialogueContentSchema>;
 
-// Deliberately no IMIAKO_PERSONA_LINE here — this designs a roleplay
+// Deliberately no ENGLISH_MENTOR_PERSONA_LINE here — this designs a roleplay
 // scenario (the AI plays a waiter/interviewer/etc. once the lesson
-// starts), not IMIAKO speaking directly; see IMIAKO_PERSONA_LINE's own
+// starts), not the mentor speaking directly; see ENGLISH_MENTOR_PERSONA_LINE's own
 // comment.
 async function generateDialogue(level: CefrLevel, nativeLang: string, topic?: string, extras?: TutorGenerationExtras): Promise<DialogueContent> {
   const topicLine = topic ? `Scenario theme: ${topic}.` : 'Choose an everyday roleplay scenario (e.g. ordering food, a job interview, asking for directions).';
@@ -308,7 +308,7 @@ export async function generatePlacementTest(nativeLang: string): Promise<Placeme
   if (!isEnglishTutorConfigured()) {
     throw new EnglishTutorError('AI English Tutor is not configured yet (GEMINI_API_KEY/AZURE_OPENAI_* missing).');
   }
-  const prompt = `${IMIAKO_PERSONA_LINE} You are writing a short diagnostic placement test to determine a new student's CEFR English level, from A1 (beginner) up to C1 (advanced) — C2 is deliberately excluded, since this platform's free tier only needs to distinguish A1 through C1.
+  const prompt = `${ENGLISH_MENTOR_PERSONA_LINE} You are writing a short diagnostic placement test to determine a new student's CEFR English level, from A1 (beginner) up to C1 (advanced) — C2 is deliberately excluded, since this platform's free tier only needs to distinguish A1 through C1.
 ${nativeLanguageLine(nativeLang)}
 
 Generate exactly 12 multiple-choice questions covering grammar, vocabulary, and short reading comprehension, tagged with their own individual difficulty "level" (one of A1, A2, B1, B2, C1) — write exactly 2-3 questions per level band, ordered from easiest (A1) to hardest (C1), increasing in difficulty steadily. Each question needs exactly 4 options (A, B, C, D), one correct answer, and a short explanation (written per the native-language rule).
@@ -458,7 +458,7 @@ async function gradeFreeTextSubmission(taskDescription: string, submittedText: s
   if (!submittedText.trim()) {
     return { score: 0, feedback: { summary: 'No response submitted.' } };
   }
-  const prompt = `${IMIAKO_PERSONA_LINE} You are grading an English learner's (CEFR ${level} level) response to this exercise: ${taskDescription}
+  const prompt = `${ENGLISH_MENTOR_PERSONA_LINE} You are grading an English learner's (CEFR ${level} level) response to this exercise: ${taskDescription}
 
 Student's submission:
 """

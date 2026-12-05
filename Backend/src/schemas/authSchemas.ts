@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { UPDATE_LOCALES } from '../services/updateNotifications/locales';
 
 export const registerSchema = z.object({
   name: z.string().min(2).max(120),
@@ -29,6 +30,11 @@ export const registerSchema = z.object({
   // frontend checkbox is required to submit, but this must still reject a
   // direct API call that skips it. z.literal(true) rejects false/missing.
   acceptedTerms: z.literal(true, { errorMap: () => ({ message: 'You must accept the Terms & Conditions to register.' }) }),
+  // Optional, unchecked-by-default consent to e-mail news about new courses and platform updates. Absent = false.
+  // Separate from acceptedTerms on purpose: the terms are required, this is a free choice.
+  emailUpdatesOptIn: z.boolean().optional().default(false),
+  // Site language the visitor registered in; the update e-mails are written in it (see updateNotifications/locales.ts).
+  locale: z.enum(UPDATE_LOCALES).optional(),
 });
 
 export const loginSchema = z.object({

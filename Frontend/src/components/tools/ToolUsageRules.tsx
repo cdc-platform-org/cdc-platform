@@ -34,7 +34,7 @@ export function playableInstructionVideo(url: string | undefined): string | null
   return value;
 }
 
-function useInstructionVideo(toolKey: string): string | null {
+export function useInstructionVideo(toolKey: string): string | null {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     let active = true;

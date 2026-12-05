@@ -7,7 +7,7 @@ import { GetServerSideProps } from 'next';
 import { useRouter } from 'next/router';
 import { useTranslation } from 'next-i18next';
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
-import { BookOpen, Sparkles, CheckCircle2, Loader2, Download, RefreshCw, ArrowLeft, ArrowRight, Headphones, PlayCircle, PenLine, Clapperboard } from 'lucide-react';
+import { BookOpen, Sparkles, CheckCircle2, Loader2, Download, RefreshCw, ArrowLeft, ArrowRight, Headphones, PlayCircle, PenLine, Clapperboard, Pencil, AlertTriangle } from 'lucide-react';
 import ProtectedRoute from '../../../src/components/auth/ProtectedRoute';
 import AdminOnlyToolGate from '../../../src/components/tools/AdminOnlyToolGate';
 import ToolErrorBoundary from '../../../src/components/common/ToolErrorBoundary';
@@ -52,6 +52,7 @@ import {
   BookLanguage,
   FinalGenerationStatus,
   updateBookFont,
+  refreshEditedNarration,
 } from '../../../src/services/childrensBookService';
 import PromoCodeField, { localizePromoError } from '../../../src/components/shared/PromoCodeField';
 import BookPreview from '../../../src/components/tools/childrensBook/BookPreview';
@@ -63,6 +64,8 @@ import PrintSettingsPanel from '../../../src/components/tools/childrensBook/Prin
 import BookSharePanel from '../../../src/components/tools/childrensBook/BookSharePanel';
 import AnimationCard from '../../../src/components/tools/childrensBook/AnimationCard';
 import BookFontPicker from '../../../src/components/tools/childrensBook/BookFontPicker';
+import FinishedBookEditor from '../../../src/components/tools/childrensBook/FinishedBookEditor';
+import BookStepNav, { BookStepItem } from '../../../src/components/tools/childrensBook/BookStepNav';
 import { BookFontId, DEFAULT_BOOK_FONT, bookFontFamily, bookFontOptions } from '../../../src/components/tools/childrensBook/bookFonts';
 // Style keys must match Backend/src/services/bookIllustrationStyles.ts.
 import StylePicker, { IllustrationStyleValue } from '../../../src/components/tools/childrensBook/StylePicker';
@@ -76,6 +79,14 @@ const PHOTO_EDITABLE_STATUSES = ['DRAFT', 'STORY_PLAN_READY', 'CHARACTER_PREVIEW
 // Story text stays editable until payment (no page picture exists yet).
 const TEXT_EDITABLE_STATUSES = ['STORY_PLAN_READY', 'CHARACTER_PREVIEW_READY', 'CHARACTER_APPROVED'];
 const TEXT_FIELD_MAX = 500;
+// A finished book: everything except the pictures stays editable for free.
+const FINISHED_STATUSES = ['FINAL_READY', 'COMPLETED'];
+const PAID_STATUSES = ['PAID', 'FINAL_GENERATING', 'FINAL_QA', 'FINAL_READY', 'COMPLETED', 'REVISION_REQUESTED', 'REVISION_GENERATING', 'REVISION_QA'];
+
+function scrollToSection(id: string) {
+  // After a state change the section may only appear on the next frame.
+  requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+}
 
 // Promo code typed on the create form, kept per book until the payment step
 // applies it. Browser storage can be unavailable (private mode), so every
@@ -114,7 +125,7 @@ function GenerationProgress({ accepted, total }: { accepted: number; total: numb
 
 function ChildrensBookContent() {
   // Books are free with included access (course / admin / grant) or, while a
-  // 3-day trial has books left, for any book without the animation add-on —
+  // 7-day trial has books left, for any book without the animation add-on —
   // the same rule the checkout route applies server-side.
   const [accessState, setAccessState] = useState<{ included: boolean; trial: boolean }>({ included: false, trial: false });
   useEffect(() => { let active = true; getAiToolSubscriptionState('childrens-book').then(state => { if (active) setAccessState({ included: ['ADMIN', 'COURSE', 'GRANT', 'PAID'].includes(state.source), trial: state.trial.state === 'ACTIVE' }); }).catch(() => {}); return () => { active = false; }; }, []);
@@ -417,6 +428,36 @@ function ChildrensBookContent() {
   const [revisionPage, setRevisionPage] = useState(1);
   const [revisionNote, setRevisionNote] = useState('');
   const [showRevisionForm, setShowRevisionForm] = useState(false);
+  // Finished-book editor (title, dedication, introduction, page text).
+  const [editingContent, setEditingContent] = useState(false);
+  const [editFocusPage, setEditFocusPage] = useState<number | null>(null);
+  const [audioRefreshError, setAudioRefreshError] = useState<string | null>(null);
+
+  function openContentEditor(pageNumber: number | null) {
+    setEditFocusPage(pageNumber);
+    setEditingContent(true);
+    if (pageNumber === null) scrollToSection('book-sec-editor');
+  }
+
+  function openRedraw(pageNumber: number) {
+    setRevisionPage(pageNumber);
+    setShowRevisionForm(true);
+    scrollToSection('book-sec-revision');
+  }
+
+  async function handleRefreshEditedAudio() {
+    if (!book) return;
+    setAudioRefreshError(null);
+    await run(async () => {
+      try {
+        await refreshEditedNarration(book.id);
+      } catch (err: any) {
+        if (err?.response?.status === 429) { setAudioRefreshError(t('edit.audioLimit')); return; }
+        throw err;
+      }
+      await loadAudioStatus(book.id);
+    });
+  }
 
   // ============================================================
   // MY BOOKS (no bookId)
@@ -717,6 +758,31 @@ function ChildrensBookContent() {
 
   const showingBookPreview = book.status === 'CHARACTER_APPROVED' && (!book.previewConfirmedAt || showPreviewAgain);
   const acceptedCount = genStatus?.pages.filter((p) => p.accepted).length ?? book.pages?.filter((p) => p.acceptedEventId).length ?? 0;
+  const finished = FINISHED_STATUSES.includes(book.status);
+  const paid = PAID_STATUSES.includes(book.status) || (book.status === 'FAILED' && !!book.characterBible);
+  // Navigator: creation steps before the book is finished, the finished
+  // book's sections after. Every reachable item stays clickable on the last
+  // step too, and a click only moves the view (nothing is reset).
+  const stepItems: BookStepItem[] = finished ? [
+    { key: 'text', label: t('edit.nav.sectionText'), state: editingContent ? 'current' : 'done', onClick: () => openContentEditor(null) },
+    { key: 'pages', label: t('edit.nav.sectionPages'), state: 'done', onClick: () => scrollToSection('book-sec-pages') },
+    { key: 'downloads', label: t('edit.nav.sectionDownloads'), state: book.pdfStatus === 'STALE' ? 'current' : 'done', onClick: () => scrollToSection('book-sec-downloads') },
+    ...(acceptedCount === book.pageCount ? [
+      { key: 'video', label: t('edit.nav.sectionVideo'), state: 'done' as const, onClick: () => scrollToSection('book-sec-video') },
+      { key: 'print', label: t('edit.nav.sectionPrint'), state: 'done' as const, onClick: () => scrollToSection('book-sec-print') },
+    ] : []),
+  ] : (() => {
+    const textApproved = !!book.storyPlan?.textApprovedAt || !['DRAFT', 'STORY_PLAN_READY'].includes(book.status);
+    const heroDone = book.status === 'CHARACTER_APPROVED' || book.status === 'PAYMENT_PENDING' || paid;
+    const closeEditors = () => { setEditingText(false); setShowPreviewAgain(false); };
+    return [
+      { key: 'text', label: t('edit.nav.text'), state: textApproved ? 'done' : 'current', onClick: TEXT_EDITABLE_STATUSES.includes(book.status) ? () => { setShowPreviewAgain(false); setEditingText(true); } : undefined },
+      { key: 'hero', label: t('edit.nav.hero'), state: heroDone ? 'done' : textApproved ? 'current' : 'todo', onClick: ['CHARACTER_PREVIEW_READY', 'CHARACTER_APPROVED'].includes(book.status) ? closeEditors : undefined },
+      { key: 'payment', label: t('edit.nav.payment'), state: paid ? 'done' : heroDone ? 'current' : 'todo', onClick: book.status === 'CHARACTER_APPROVED' && book.previewConfirmedAt ? closeEditors : undefined },
+      { key: 'drawing', label: t('edit.nav.drawing'), state: paid ? 'current' : 'todo' },
+      { key: 'done', label: t('edit.nav.done'), state: 'todo' },
+    ] as BookStepItem[];
+  })();
   const canListenToAudio = (book.audioAddOnPurchased || !!audioStatus?.audioAddOnPurchased) && book.status !== 'DRAFT' && book.status !== 'STORY_PLAN_READY' && book.status !== 'CHARACTER_PREVIEW_GENERATING' && book.status !== 'CHARACTER_PREVIEW_READY' && book.status !== 'CHARACTER_APPROVED' && book.status !== 'PAYMENT_PENDING';
 
   return (
@@ -736,6 +802,8 @@ function ChildrensBookContent() {
           <div className="mb-4 text-xs rounded-lg bg-amber-50 border border-amber-200 text-amber-700 px-3 py-2">{t('mockNotice')}</div>
         )}
         {error && <p className="text-red-600 text-sm mb-4">{error}</p>}
+
+        <BookStepNav items={stepItems} label={t('edit.nav.aria')} />
 
         <div className="rounded-xl border border-cdc-border bg-cdc-surface p-6">
           {PHOTO_EDITABLE_STATUSES.includes(book.status) && (
@@ -1028,7 +1096,18 @@ function ChildrensBookContent() {
                 </div>
               ) : (
                 <>
-                  <div className="grid grid-cols-5 gap-2 mb-4">
+                  {editingContent && finished && (
+                    <div id="book-sec-editor" className="scroll-mt-24">
+                      <FinishedBookEditor
+                        book={book}
+                        focusPage={editFocusPage}
+                        onSaved={(updated) => { setBook((current) => current ? { ...updated, pages: updated.pages ?? current.pages } : updated); if (canListenToAudio) loadAudioStatus(book.id); }}
+                        onClose={() => { setEditingContent(false); setEditFocusPage(null); }}
+                        onRedraw={book.revisionUsed ? null : openRedraw}
+                      />
+                    </div>
+                  )}
+                  <div id="book-sec-pages" className="scroll-mt-24 grid grid-cols-5 gap-2 mb-4">
                     {Array.from({ length: book.pageCount }, (_, i) => i + 1).map((n) => {
                       const page = book.pages?.find((p) => p.pageNumber === n);
                       const ready = !!page?.acceptedEventId;
@@ -1040,25 +1119,50 @@ function ChildrensBookContent() {
                         );
                       }
                       return (
-                        <button
-                          key={n}
-                          type="button"
-                          onClick={() => router.push({ pathname: '/dashboard/tools/childrens-book/reader/[bookId]', query: { bookId: book.id } })}
-                          className="aspect-square rounded-lg border flex items-center justify-center text-xs border-green-300 bg-green-50 text-green-700 overflow-hidden hover:ring-2 hover:ring-purple-400"
-                        >
-                          <PageThumbnail bookId={book.id} pageNumber={n} version={page?.acceptedEventId} label={t('pageLabel', { number: n })} alt={t('readerImageAlt', { title: book.title, number: n })} />
-                        </button>
+                        <div key={n} className="relative">
+                          <button
+                            type="button"
+                            onClick={() => router.push({ pathname: '/dashboard/tools/childrens-book/reader/[bookId]', query: { bookId: book.id } })}
+                            className="w-full aspect-square rounded-lg border flex items-center justify-center text-xs border-green-300 bg-green-50 text-green-700 overflow-hidden hover:ring-2 hover:ring-purple-400"
+                          >
+                            <PageThumbnail bookId={book.id} pageNumber={n} version={page?.acceptedEventId} label={t('pageLabel', { number: n })} alt={t('readerImageAlt', { title: book.title, number: n })} />
+                          </button>
+                          {finished && (
+                            <button
+                              type="button"
+                              onClick={() => openContentEditor(n)}
+                              aria-label={t('edit.editPageAria', { number: n })}
+                              title={t('edit.editPageAria', { number: n })}
+                              className="absolute right-1 top-1 flex h-8 w-8 items-center justify-center rounded-full border border-purple-200 bg-white/95 text-purple-700 shadow-sm hover:bg-purple-50"
+                              data-testid={`book-edit-page-button-${n}`}
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </button>
+                          )}
+                        </div>
                       );
                     })}
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => router.push({ pathname: '/dashboard/tools/childrens-book/reader/[bookId]', query: { bookId: book.id } })}
-                    className="mb-4 px-5 py-2 rounded-lg bg-purple-600 text-white font-medium inline-flex items-center gap-2"
-                  >
-                    <BookOpen className="w-4 h-4" /> {t('readButton')}
-                  </button>
+                  <div className="mb-4 flex flex-wrap gap-3">
+                    <button
+                      type="button"
+                      onClick={() => router.push({ pathname: '/dashboard/tools/childrens-book/reader/[bookId]', query: { bookId: book.id } })}
+                      className="px-5 py-2 rounded-lg bg-purple-600 text-white font-medium inline-flex items-center gap-2"
+                    >
+                      <BookOpen className="w-4 h-4" /> {t('readButton')}
+                    </button>
+                    {finished && !editingContent && (
+                      <button
+                        type="button"
+                        onClick={() => openContentEditor(null)}
+                        className="px-5 py-2 rounded-lg border border-purple-300 bg-cdc-surface text-purple-700 font-medium inline-flex items-center gap-2"
+                        data-testid="book-edit-button"
+                      >
+                        <PenLine className="w-4 h-4" /> {t('edit.editButton')}
+                      </button>
+                    )}
+                  </div>
 
                   {book.status === 'COMPLETED' && <p className="text-green-700 font-medium mb-4 flex items-center gap-1"><CheckCircle2 className="w-4 h-4" /> {t('bookCompleted')}</p>}
 
@@ -1071,10 +1175,15 @@ function ChildrensBookContent() {
                     </div>
                   )}
 
-                  <div className="flex flex-wrap gap-3 mb-4">
+                  {book.pdfStatus === 'STALE' && (
+                    <p className="mb-3 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800" data-testid="book-pdf-outdated">
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> {t('edit.pdfOutdated')}
+                    </p>
+                  )}
+                  <div id="book-sec-downloads" className="scroll-mt-24 flex flex-wrap gap-3 mb-4">
                     {book.pdfStatus !== 'CURRENT' && (
                       <button disabled={busy || book.pdfStatus === 'GENERATING'} onClick={() => run(async () => { const updated = await generatePdf(book.id); setBook(updated); await downloadBookPdf(book.id, book.title); })} className="px-5 py-2 rounded-lg bg-green-600 text-white font-medium disabled:opacity-50 flex items-center gap-1">
-                        {busy || book.pdfStatus === 'GENERATING' ? <Loader2 className="w-4 h-4 animate-spin inline" /> : <Download className="w-4 h-4" />} {book.pdfStatus === 'GENERATING' ? t('pdfPreparing') : t('downloadPdfButton')}
+                        {busy || book.pdfStatus === 'GENERATING' ? <Loader2 className="w-4 h-4 animate-spin inline" /> : <Download className="w-4 h-4" />} {book.pdfStatus === 'GENERATING' ? t('pdfPreparing') : book.pdfStatus === 'STALE' ? t('edit.updateAndDownload') : t('downloadPdfButton')}
                       </button>
                     )}
                     {book.pdfStatus === 'CURRENT' && (
@@ -1104,6 +1213,16 @@ function ChildrensBookContent() {
                     <p className="mb-4 -mt-2 flex items-center gap-1.5 text-sm text-purple-700"><Loader2 className="h-4 w-4 animate-spin" /> {t('audioPreparingAuto')}</p>
                   )}
 
+                  {canListenToAudio && (audioStatus?.stalePages?.length ?? 0) > 0 && (
+                    <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3" data-testid="book-audio-outdated">
+                      <p className="flex items-start gap-2 text-sm text-amber-800"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> {t('edit.audioOutdated', { pages: audioStatus!.stalePages!.join(', ') })}</p>
+                      <button disabled={busy} onClick={handleRefreshEditedAudio} className="mt-2 px-4 py-2 rounded-lg border border-purple-300 bg-cdc-surface text-purple-700 text-sm font-medium disabled:opacity-50 inline-flex items-center gap-1">
+                        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />} {t('edit.refreshAudio')}
+                      </button>
+                      {audioRefreshError && <p className="mt-1 text-xs text-red-600">{audioRefreshError}</p>}
+                    </div>
+                  )}
+
                   {(book.status === 'FINAL_READY' || book.status === 'COMPLETED') && acceptedCount === book.pageCount && (
                     <BookSharePanel
                       bookId={book.id}
@@ -1114,13 +1233,13 @@ function ChildrensBookContent() {
                     />
                   )}
 
-                  {(book.status === 'FINAL_READY' || book.status === 'COMPLETED') && acceptedCount === book.pageCount && <AnimationCard bookId={book.id} bookTitle={book.title} />}
+                  {(book.status === 'FINAL_READY' || book.status === 'COMPLETED') && acceptedCount === book.pageCount && <div id="book-sec-video" className="scroll-mt-24"><AnimationCard bookId={book.id} bookTitle={book.title} contentEditedAt={book.storyPlan?.extras?.contentEditedAt ?? null} /></div>}
 
                   {(book.status === 'FINAL_READY' || book.status === 'COMPLETED') && acceptedCount === book.pageCount && (
-                    <PrintSettingsPanel
+                    <div id="book-sec-print" className="scroll-mt-24"><PrintSettingsPanel
                       busy={busy}
                       onDownload={(settings, suffix) => run(async () => downloadPrintPdf(book.id, settings, `${book.title}-${suffix}`))}
-                    />
+                    /></div>
                   )}
 
                   {canListenToAudio && (
@@ -1146,7 +1265,7 @@ function ChildrensBookContent() {
                     </div>
                   )}
 
-                  <div className="border-t border-cdc-border pt-4">
+                  <div id="book-sec-revision" className="scroll-mt-24 border-t border-cdc-border pt-4">
                     {book.revisionUsed ? (
                       <p className="text-sm text-cdc-muted">{t('revisionUsedNotice')}</p>
                     ) : showRevisionForm ? (

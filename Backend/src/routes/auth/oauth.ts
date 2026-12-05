@@ -28,6 +28,7 @@ import {
   trackLoginEvent,
   toUserResponse,
 } from './shared';
+import { pickReturnOrigin, standaloneReturnOrigin } from '../../config/corsOrigins';
 
 const router = Router();
 
@@ -160,12 +161,14 @@ router.get('/github', (req: Request, res: Response) => {
   authorizeUrl.searchParams.set('client_id', GITHUB_CLIENT_ID);
   authorizeUrl.searchParams.set('redirect_uri', GITHUB_CALLBACK_URL);
   authorizeUrl.searchParams.set('scope', 'read:user user:email');
-  authorizeUrl.searchParams.set('state', signOauthState(role));
+  authorizeUrl.searchParams.set('state', signOauthState(role, standaloneReturnOrigin(req.query.returnTo) ?? undefined));
   res.redirect(authorizeUrl.toString());
 });
 
 router.get('/github/callback', async (req: Request, res: Response) => {
-  const failRedirect = `${FRONTEND_URL}/auth/login?error=github`;
+  // Main site until the signed state says the sign-in started on a standalone app domain (pickReturnOrigin).
+  let frontend = FRONTEND_URL;
+  let failRedirect = `${frontend}/auth/login?error=github`;
   if (!GITHUB_CLIENT_ID || !GITHUB_CLIENT_SECRET) return res.redirect(failRedirect);
 
   const { code, state } = req.query;
@@ -173,7 +176,10 @@ router.get('/github/callback', async (req: Request, res: Response) => {
 
   let role: 'Student' | 'Client' | undefined;
   try {
-    role = verifyOauthState(state).role;
+    const verified = verifyOauthState(state);
+    role = verified.role;
+    frontend = pickReturnOrigin(verified.returnOrigin);
+    failRedirect = `${frontend}/auth/login?error=github`;
   } catch {
     return res.redirect(failRedirect);
   }
@@ -213,7 +219,7 @@ router.get('/github/callback', async (req: Request, res: Response) => {
       email = (emails.find((e) => e.primary && e.verified) ?? emails.find((e) => e.verified))?.email ?? null;
     }
     if (!email) {
-      return res.redirect(`${FRONTEND_URL}/auth/login?error=github_no_email`);
+      return res.redirect(`${frontend}/auth/login?error=github_no_email`);
     }
 
     const githubId = String(profile.id);
@@ -221,8 +227,8 @@ router.get('/github/callback', async (req: Request, res: Response) => {
     let user = await prisma.user.findFirst({ where: { OR: [{ githubId }, { email: normalizedEmail }] } });
 
     if (user) {
-      if (user.isBanned) return res.redirect(`${FRONTEND_URL}/auth/login?error=banned`);
-      if (user.deletionRequestedAt) return res.redirect(`${FRONTEND_URL}/auth/login?error=deactivated`);
+      if (user.isBanned) return res.redirect(`${frontend}/auth/login?error=banned`);
+      if (user.deletionRequestedAt) return res.redirect(`${frontend}/auth/login?error=deactivated`);
       if (!user.githubId) {
         // Existing email/password (or Google) account signing in with
         // GitHub for the first time — link it rather than creating a
@@ -260,7 +266,7 @@ router.get('/github/callback', async (req: Request, res: Response) => {
     user = await maybePromoteSuperAdmin(user);
     const token = await signToken(user);
     trackLoginEvent(user.id, req);
-    res.redirect(`${FRONTEND_URL}/auth/oauth-callback?token=${encodeURIComponent(token)}`);
+    res.redirect(`${frontend}/auth/oauth-callback?token=${encodeURIComponent(token)}`);
   } catch (err) {
     console.error('[auth] GitHub OAuth callback failed:', err instanceof Error ? err.message : err);
     res.redirect(failRedirect);
@@ -276,12 +282,14 @@ router.get('/facebook', (req: Request, res: Response) => {
   authorizeUrl.searchParams.set('client_id', FACEBOOK_CLIENT_ID);
   authorizeUrl.searchParams.set('redirect_uri', FACEBOOK_CALLBACK_URL);
   authorizeUrl.searchParams.set('scope', 'email,public_profile');
-  authorizeUrl.searchParams.set('state', signOauthState(role));
+  authorizeUrl.searchParams.set('state', signOauthState(role, standaloneReturnOrigin(req.query.returnTo) ?? undefined));
   res.redirect(authorizeUrl.toString());
 });
 
 router.get('/facebook/callback', async (req: Request, res: Response) => {
-  const failRedirect = `${FRONTEND_URL}/auth/login?error=facebook`;
+  // Main site until the signed state says the sign-in started on a standalone app domain (pickReturnOrigin).
+  let frontend = FRONTEND_URL;
+  let failRedirect = `${frontend}/auth/login?error=facebook`;
   if (!FACEBOOK_CLIENT_ID || !FACEBOOK_CLIENT_SECRET) return res.redirect(failRedirect);
 
   const { code, state } = req.query;
@@ -289,7 +297,10 @@ router.get('/facebook/callback', async (req: Request, res: Response) => {
 
   let role: 'Student' | 'Client' | undefined;
   try {
-    role = verifyOauthState(state).role;
+    const verified = verifyOauthState(state);
+    role = verified.role;
+    frontend = pickReturnOrigin(verified.returnOrigin);
+    failRedirect = `${frontend}/auth/login?error=facebook`;
   } catch {
     return res.redirect(failRedirect);
   }
@@ -317,7 +328,7 @@ router.get('/facebook/callback', async (req: Request, res: Response) => {
     };
 
     if (!profile.email) {
-      return res.redirect(`${FRONTEND_URL}/auth/login?error=facebook_no_email`);
+      return res.redirect(`${frontend}/auth/login?error=facebook_no_email`);
     }
 
     const facebookId = String(profile.id);
@@ -325,8 +336,8 @@ router.get('/facebook/callback', async (req: Request, res: Response) => {
     let user = await prisma.user.findFirst({ where: { OR: [{ facebookId }, { email: normalizedEmail }] } });
 
     if (user) {
-      if (user.isBanned) return res.redirect(`${FRONTEND_URL}/auth/login?error=banned`);
-      if (user.deletionRequestedAt) return res.redirect(`${FRONTEND_URL}/auth/login?error=deactivated`);
+      if (user.isBanned) return res.redirect(`${frontend}/auth/login?error=banned`);
+      if (user.deletionRequestedAt) return res.redirect(`${frontend}/auth/login?error=deactivated`);
       if (!user.facebookId) {
         user = await prisma.user.update({
           where: { id: user.id },
@@ -361,7 +372,7 @@ router.get('/facebook/callback', async (req: Request, res: Response) => {
     user = await maybePromoteSuperAdmin(user);
     const token = await signToken(user);
     trackLoginEvent(user.id, req);
-    res.redirect(`${FRONTEND_URL}/auth/oauth-callback?token=${encodeURIComponent(token)}`);
+    res.redirect(`${frontend}/auth/oauth-callback?token=${encodeURIComponent(token)}`);
   } catch (err) {
     console.error('[auth] Facebook OAuth callback failed:', err instanceof Error ? err.message : err);
     res.redirect(failRedirect);

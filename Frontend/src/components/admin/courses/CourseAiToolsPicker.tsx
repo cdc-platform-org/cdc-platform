@@ -10,7 +10,7 @@ import { Wand2 } from 'lucide-react';
 import { at } from '../../../i18n/admin';
 
 export const COURSE_AI_TOOL_OPTIONS: { key: string; label: string }[] = [
-  { key: 'english-tutor', label: 'IMIAKO — AI English Tutor' },
+  { key: 'english-tutor', label: 'English Language Mentor' },
   { key: 'educator-hub', label: 'AI Educator VIP Hub' },
   { key: 'ai-agents', label: 'Business AI Agents' },
   { key: 'chatbot-builder', label: 'AI Chatbot Builder' },
@@ -20,6 +20,7 @@ export const COURSE_AI_TOOL_OPTIONS: { key: string; label: string }[] = [
   { key: 'proctoring', label: 'AI-Proctored Exam' },
   { key: 'childrens-book', label: "AI Children's Book" },
   { key: 'coloring-pages', label: 'AI Coloring Pages' },
+  { key: 'cnc-dxf', label: 'Photo to CNC DXF' },
 ];
 
 const SUGGESTIONS: { pattern: RegExp; keys: string[] }[] = [

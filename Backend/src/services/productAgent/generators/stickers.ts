@@ -16,7 +16,8 @@ import { renderPdfPages } from '../files';
 import { flatLayMockup } from '../mockups';
 import { themeNotes } from '../themes';
 import { DraftFile } from '../publish';
-import { STICKER } from '../formats/specs';
+import { printMeasurement } from '../formats/measurements';
+import { DPI, PAPER, paperSize, STICKER } from '../formats/specs';
 import { placeOnCanvas } from '../formats/transparent';
 import { buildStickerSheetPdf, dieCut } from '../formats/stickerSheet';
 import { buildVectorZip } from '../formats/vectorPack';
@@ -48,22 +49,29 @@ export const generateStickerSheet: Generator = async (ctx) => {
   const singles: Buffer[] = [];
   const cuts: Buffer[] = [];
   const files: DraftFile[] = [];
+  const sideIn = STICKER.sizePx / DPI;
+  const stickerSize = (lang: 'ka' | 'en') => printMeasurement(lang, sideIn, sideIn);
+  const fileSize = printMeasurement('en', sideIn).replace(' (', '_').replace(/[ )]/g, '');
   for (let i = 0; i < brief.stickers.length; i++) {
     const s = brief.stickers[i];
     const cut = await cutOut(ctx, `Die-cut sticker illustration: ${s.prompt}. ${brief.style}. Single object, thick clean outline, flat colours, isolated on a plain flat pure white background with empty margins, no shadow, no text.`, 'sticker', '1024x1024', 'medium');
     const png = await placeOnCanvas(cut, STICKER.sizePx, STICKER.sizePx, 0.94);
     singles.push(png);
     cuts.push(await dieCut(png));
-    files.push({ buffer: png, name: `sticker-${String(i + 1).padStart(2, '0')}-${slug(s.nameEn)}_3in_300dpi.png`, mimetype: 'image/png' });
+    files.push({ buffer: png, name: `sticker-${String(i + 1).padStart(2, '0')}-${slug(s.nameEn)}_${fileSize}_${DPI}dpi.png`, mimetype: 'image/png' });
   }
   const letter = await buildStickerSheetPdf(cuts, 'LETTER', brief.nameEn);
   const a4 = await buildStickerSheetPdf(cuts, 'A4', brief.nameEn);
   files.unshift({ buffer: a4, name: `${slug(brief.nameEn)}_sticker-sheet_A4.pdf`, mimetype: 'application/pdf' });
   files.unshift({ buffer: letter, name: `${slug(brief.nameEn)}_sticker-sheet_Letter.pdf`, mimetype: 'application/pdf' });
   const guide = await sizeGuidePdf(brief.nameEn, [
-    { label: 'Sticker PNG', pixels: `${STICKER.sizePx} × ${STICKER.sizePx} px`, sizesKa: `3 × 3 დიუმი (7.6 სმ), გამჭვირვალე · ${singles.length} ცალი`, sizesEn: `3 × 3 in (7.6 cm), transparent · ${singles.length} stickers` },
-    { label: 'Sheet Letter', pixels: '8.5 × 11 in', sizesKa: `სტიკერი ფურცელზე ${STICKER.printSizeIn} დიუმი, ჭრის ხაზით`, sizesEn: `${STICKER.printSizeIn} in stickers with cut line` },
-    { label: 'Sheet A4', pixels: '210 × 297 mm', sizesKa: `სტიკერი ფურცელზე ${STICKER.printSizeIn} დიუმი, ჭრის ხაზით`, sizesEn: `${STICKER.printSizeIn} in stickers with cut line` },
+    { label: 'Sticker PNG', pixels: `${STICKER.sizePx} × ${STICKER.sizePx} px`, sizesKa: `${stickerSize('ka')} · გამჭვირვალე · ${singles.length} ცალი`, sizesEn: `${stickerSize('en')} · transparent · ${singles.length} stickers` },
+    ...(['LETTER', 'A4'] as const).map(key => ({
+      label: `Sheet ${PAPER[key].id}`,
+      pixels: '—',
+      sizesKa: `${paperSize(key, 'ka')} · სტიკერისთვის გამოყოფილი ადგილი: ${printMeasurement('ka', STICKER.printSizeIn, STICKER.printSizeIn)}`,
+      sizesEn: `${paperSize(key, 'en')} · sticker space: ${printMeasurement('en', STICKER.printSizeIn, STICKER.printSizeIn)}`,
+    })),
   ], HOW_TO);
   files.push({ buffer: guide, name: 'size-guide.pdf', mimetype: 'application/pdf' });
   // Each sticker traced to SVG / EPS / vector PDF, with the cut line as a magenta path.
@@ -83,11 +91,11 @@ export const generateStickerSheet: Generator = async (ctx) => {
     title: brief.nameEn,
     mockups: [gallery[0], gallery[1], gallery[2]],
     badge: 'Transparent PNG • Printable Sheets • Instant Download',
-    sizes: [`${singles.length} stickers, 3 × 3 in PNG (300 DPI)`, 'Sticker sheets: US Letter + A4', 'Cut line included (magenta)', 'SVG, EPS and vector PDF'],
+    sizes: [`${singles.length} stickers, ${stickerSize('en')} PNG (300 DPI)`, 'Sticker sheets: US Letter + A4', 'Cut line included (magenta)', 'SVG, EPS and vector PDF'],
     sizeRows: [
-      { format: 'Sticker PNG', dimensions: `${STICKER.sizePx} × ${STICKER.sizePx} px · 3 × 3 in · 300 DPI`, usage: 'Digital planners, GoodNotes, Cricut Print Then Cut.' },
-      { format: 'Sheet — US Letter', dimensions: '8.5 × 11 in', usage: 'Glossy or matte sticker paper; cut along the magenta line.' },
-      { format: 'Sheet — A4', dimensions: '210 × 297 mm', usage: 'Glossy or matte sticker paper; cut along the magenta line.' },
+      { format: 'Sticker PNG', dimensions: `${STICKER.sizePx} × ${STICKER.sizePx} px · ${stickerSize('en')} · 300 DPI`, usage: 'Digital planners, GoodNotes, Cricut Print Then Cut.' },
+      { format: 'Sheet — US Letter', dimensions: paperSize('LETTER', 'en'), usage: 'Glossy or matte sticker paper; cut along the magenta line.' },
+      { format: 'Sheet — A4', dimensions: paperSize('A4', 'en'), usage: 'Glossy or matte sticker paper; cut along the magenta line.' },
     ],
     files: files.filter((f) => f.name !== 'size-guide.pdf').map((f) => ({ ...f, meta: f.name.endsWith('.png') ? { format: 'PNG', widthPx: STICKER.sizePx, heightPx: STICKER.sizePx, dpi: 300 } : { format: f.name.endsWith('.zip') ? 'ZIP (SVG/EPS/PDF)' : 'PDF' } })),
     extraTexts: brief.stickers.map((s) => s.nameEn),
@@ -95,8 +103,8 @@ export const generateStickerSheet: Generator = async (ctx) => {
 
   const receive = (lang: 'ka' | 'en') =>
     lang === 'ka'
-      ? [`${singles.length} სტიკერი ცალკე PNG-ად (3 × 3 დიუმი, 300 DPI, გამჭვირვალე)`, 'დასაბეჭდი ფურცელი PDF — Letter და A4, ჭრის ხაზით', 'ვექტორული ფაილები: SVG, EPS, ვექტორული PDF (ZIP)', 'ზომების გზამკვლევი (PDF)', 'ციფრული ფაილი — ფიზიკური ნივთი არ იგზავნება']
-      : [`${singles.length} stickers as separate PNGs (3 × 3 in, 300 DPI, transparent)`, 'Printable sheet PDF — Letter and A4, with cut line', 'Vector files: SVG, EPS, vector PDF (ZIP)', 'Size guide (PDF)', 'Digital download — no physical item is shipped'];
+      ? [`${singles.length} სტიკერი ცალკე PNG-ად — ${stickerSize('ka')}, 300 DPI, გამჭვირვალე`, `დასაბეჭდი ფურცელი PDF — Letter ${paperSize('LETTER', 'ka')} და A4 ${paperSize('A4', 'ka')}, ჭრის ხაზით`, 'ვექტორული ფაილები: SVG, EPS, ვექტორული PDF (ZIP)', 'ზომების გზამკვლევი (PDF)', 'ციფრული ფაილი — ფიზიკური ნივთი არ იგზავნება']
+      : [`${singles.length} stickers as separate PNGs — ${stickerSize('en')}, 300 DPI, transparent`, `Printable sheet PDF — Letter ${paperSize('LETTER', 'en')} and A4 ${paperSize('A4', 'en')}, with cut line`, 'Vector files: SVG, EPS, vector PDF (ZIP)', 'Size guide (PDF)', 'Digital download — no physical item is shipped'];
   return {
     category: ctx.category,
     titleKa: `CDC Studio — ${brief.nameKa} | ${singles.length} სტიკერი | PNG + PDF`,

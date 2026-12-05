@@ -47,6 +47,11 @@ body {
   color: rgb(var(--cdc-ink));
 }
 
+/* Tailwind's preflight also uses border-box; keep the shell contract explicit. */
+*, *::before, *::after { box-sizing: border-box; }
+.app-shell { min-height: 100dvh; }
+.app-shell :where(h1, h2, h3, h4, h5, h6) { overflow-wrap: anywhere; }
+
 /* Georgian heading face (2026-11-18, user's choice): BPG SuperSquare
    Mtavruli 2012 — a squared all-caps (Mtavruli) display face with all 33
    Georgian letters, digits and common punctuation (verified; ₾ is not in
@@ -141,9 +146,16 @@ textarea:focus-visible,
   border-radius: 4px;
 }
 
-/* Horizontal-overflow guard, 320px and up. */
-html, body {
+/* Horizontal-overflow guard, 320px and up.
+   `clip` (not `hidden`) on purpose: overflow-x:hidden turns body and
+   .app-shell into scroll containers, and a position:sticky element then
+   sticks to that never-scrolling box instead of the viewport — the
+   SiteHeader scrolled away and sat half cut off at the top edge on phones
+   (2026-12-03). `clip` cuts the overflow without creating a scroll
+   container. Browsers without `clip` keep the `hidden` line. */
+html, body, .app-shell {
   overflow-x: hidden;
+  overflow-x: clip;
   max-width: 100%;
 }
 
@@ -304,4 +316,16 @@ html {
   /* inline arrows nudge on hover of links/buttons */
   a:hover > svg.lucide-arrow-right, button:hover > svg.lucide-arrow-right { transform: translateX(3px); }
   svg.lucide-arrow-right { transition: transform .2s ease; }
+}
+
+/* Photo to CNC DXF standalone app (DxfAppShell adds .dxf-ka for Georgian): Mtavruli headings need a little air
+   (the site-wide -0.01em and Tailwind's tracking-tight glue the wide square letters together) and Georgian
+   body copy needs a taller line than Latin. Latin locales keep the defaults. */
+.dxf-ka h1, .dxf-ka h2, .dxf-ka h3, .dxf-ka .dxf-heading {
+  letter-spacing: 0.015em;
+  word-spacing: 0.06em;
+  line-height: 1.3;
+}
+.dxf-ka p, .dxf-ka li {
+  line-height: 1.7;
 }

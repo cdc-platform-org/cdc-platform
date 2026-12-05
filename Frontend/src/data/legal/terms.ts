@@ -14,7 +14,7 @@ const ka: LegalSection[] = [
   {
     heading: '2. სერვისის აღწერა',
     paragraphs: [
-      'CDC პლატფორმა აერთიანებს: ონლაინ კურსებსა და ლაივ ტრენინგებს (სერტიფიკატებით), გამოცდებსა და უნარების ტესტებს, AI ხელსაწყოებს (AI ასისტენტი IAKO, ინგლისურის AI მასწავლებელი IMIAKO, AI აგენტები, მედია სტუდია), პერსონალიზებულ საბავშვო წიგნებს, ციფრულ მაღაზიას (მათ შორის რედაქტირებადი შაბლონები და დიზაინის რედაქტორი), სასაჩუქრე ბარათებს, ფრილანს ბირჟას (ესქროუ ანგარიშსწორებით), ვაკანსიების დაფას, მენტორობის სესიებს და ფორუმს.',
+      'CDC პლატფორმა აერთიანებს: ონლაინ კურსებსა და ლაივ ტრენინგებს (სერტიფიკატებით), გამოცდებსა და უნარების ტესტებს, AI ხელსაწყოებს (AI ასისტენტი IAKO, ინგლისური ენის მენტორი, AI აგენტები, მედია სტუდია), პერსონალიზებულ საბავშვო წიგნებს, ციფრულ მაღაზიას (მათ შორის რედაქტირებადი შაბლონები და დიზაინის რედაქტორი), სასაჩუქრე ბარათებს, ფრილანს ბირჟას (ესქროუ ანგარიშსწორებით), ვაკანსიების დაფას, მენტორობის სესიებს და ფორუმს.',
       'ფრილანს გარიგებებში, მენტორობასა და ვაკანსიებში CDC ცენტრი მოქმედებს როგორც შუამავალი პლატფორმა (ფრილანს გარიგებებში ასევე ესქროუ აგენტი). ის უზრუნველყოფს უსაფრთხო ტრანზაქციას, მაგრამ არ არის მხარე დამკვეთსა და შემსრულებელს, მენტორსა და სტუდენტს ან დამსაქმებელსა და კანდიდატს შორის ხელშეკრულებაში.',
     ],
   },
@@ -63,7 +63,7 @@ const ka: LegalSection[] = [
     paragraphs: [
       'AI ხელსაწყოების პასუხები ავტომატურად იქმნება და შეიძლება შეიცავდეს შეცდომებს. ისინი არ წარმოადგენს იურიდიულ, სამედიცინო, ფინანსურ ან სხვა პროფესიულ რჩევას; მნიშვნელოვანი გადაწყვეტილების წინ გადაამოწმეთ.',
       'თქვენ პასუხისმგებელი ხართ იმაზე, რასაც შეიყვანთ და ატვირთავთ. აკრძალულია უკანონო, შეურაცხმყოფელი, სხვისი უფლებების დამრღვევი კონტენტის შექმნა და სხვა ადამიანის პერსონალური მონაცემების ან ფოტოს ატვირთვა მისი თანხმობის გარეშე.',
-      'ფასიანი AI სერვისები (მაგ. IMIAKO PRO ყოველთვიური გამოწერა) იძენს წვდომას მითითებული პერიოდით. გამოწერის გაუქმება შესაძლებელია ნებისმიერ დროს; უკვე გადახდილი პერიოდი ბოლომდე მოქმედებს. AI ხელსაწყოებს შეიძლება ჰქონდეს გამოყენების ლიმიტები.',
+      'ფასიანი AI სერვისები (მაგ. ინგლისური ენის მენტორი PRO ყოველთვიური გამოწერა) იძენს წვდომას მითითებული პერიოდით. გამოწერის გაუქმება შესაძლებელია ნებისმიერ დროს; უკვე გადახდილი პერიოდი ბოლომდე მოქმედებს. AI ხელსაწყოებს შეიძლება ჰქონდეს გამოყენების ლიმიტები.',
     ],
   },
   {
@@ -189,7 +189,7 @@ const en: LegalSection[] = [
   {
     heading: '2. Description of Service',
     paragraphs: [
-      "The CDC Platform combines: online courses and live trainings (with certificates), exams and skill tests, AI tools (the IAKO AI assistant, the IMIAKO AI English tutor, AI agents, Media Studio), personalized children's books, a Digital Store (including editable templates and a design editor), gift cards, a freelance marketplace (with escrow), a job board, mentorship sessions, and a community forum.",
+      "The CDC Platform combines: online courses and live trainings (with certificates), exams and skill tests, AI tools (the IAKO AI assistant, the English Language Mentor, AI agents, Media Studio), personalized children's books, a Digital Store (including editable templates and a design editor), gift cards, a freelance marketplace (with escrow), a job board, mentorship sessions, and a community forum.",
       'For freelance deals, mentorship and vacancies, CDC Center acts as an intermediary platform (and, for freelance deals, as an escrow agent). It secures the transaction but is not a party to the agreement between client and freelancer, mentor and student, or employer and candidate.',
     ],
   },
@@ -238,7 +238,7 @@ const en: LegalSection[] = [
     paragraphs: [
       'AI tool outputs are generated automatically and may contain mistakes. They are not legal, medical, financial or other professional advice; double-check before making important decisions.',
       "You are responsible for what you enter and upload. Creating unlawful, abusive or rights-infringing content is prohibited, as is uploading another person's personal data or photo without their consent.",
-      'Paid AI services (e.g. the IMIAKO PRO monthly subscription) give access for the stated period. You can cancel at any time; the period already paid for remains active until it ends. AI tools may have usage limits.',
+      'Paid AI services (e.g. the English Language Mentor PRO monthly subscription) give access for the stated period. You can cancel at any time; the period already paid for remains active until it ends. AI tools may have usage limits.',
     ],
   },
   {

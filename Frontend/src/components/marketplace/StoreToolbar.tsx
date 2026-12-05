@@ -4,7 +4,7 @@
 // Sort and price live inline on desktop and in a bottom sheet on mobile.
 import { useState } from 'react';
 import { useTranslation } from 'next-i18next';
-import { ChevronDown, Search, SlidersHorizontal, X } from 'lucide-react';
+import { ChevronDown, Search, SlidersHorizontal, X, type LucideIcon } from 'lucide-react';
 
 export type SortOption = 'featured' | 'newest' | 'name_asc' | 'name_desc' | 'price_asc' | 'price_desc' | 'popularity';
 export const SORT_OPTIONS: SortOption[] = ['featured', 'newest', 'popularity', 'price_asc', 'price_desc', 'name_asc', 'name_desc'];
@@ -23,7 +23,7 @@ export const PRICE_FILTERS: PriceFilter[] = ['all', 'free', 'paid'];
 export interface CategoryChip {
   value: string;
   label: string;
-  emoji: string;
+  icon: LucideIcon;
   count: number;
 }
 
@@ -89,7 +89,7 @@ export default function StoreToolbar(p: StoreToolbarProps) {
   return (
     <div className="mb-10 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/70 dark:bg-slate-900/40 p-4 md:p-5">
       <div className="flex gap-3 items-center">
-        <div className="relative flex-1">
+        <div className="relative flex-1 min-w-0">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
           <input
             type="search"
@@ -115,7 +115,7 @@ export default function StoreToolbar(p: StoreToolbarProps) {
         </button>
         {p.chips.map((chip) => (
           <button key={chip.value} type="button" onClick={() => p.onCategory(chip.value)} className={chipClass(p.activeCategory === chip.value)} aria-pressed={p.activeCategory === chip.value}>
-            <span aria-hidden>{chip.emoji}</span>
+            <chip.icon aria-hidden className="w-3.5 h-3.5" strokeWidth={1.75} />
             {chip.label}
             <span className="opacity-60">{chip.count}</span>
           </button>
@@ -134,7 +134,7 @@ export default function StoreToolbar(p: StoreToolbarProps) {
       {drawerOpen && (
         <div className="fixed inset-0 z-[100] flex items-end md:hidden" role="dialog" aria-modal="true">
           <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setDrawerOpen(false)} />
-          <div className="relative w-full max-h-[85vh] rounded-t-2xl bg-white dark:bg-[#0e1422] shadow-2xl overflow-y-auto">
+          <div className="relative w-full max-h-[85dvh] pb-[env(safe-area-inset-bottom,0px)] rounded-t-2xl bg-white dark:bg-[#0e1422] shadow-2xl overflow-y-auto">
             <div className="sticky top-0 flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#0e1422]/95">
               <h2 className="text-sm font-black">{t('filtersButton')}</h2>
               <button type="button" onClick={() => setDrawerOpen(false)} aria-label={t('modalClose')} className="p-1.5 rounded-lg border-none bg-transparent cursor-pointer text-slate-400">

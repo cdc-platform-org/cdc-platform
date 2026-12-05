@@ -155,7 +155,10 @@
     "LOCKED": "This course is not open for learning right now.",
     "COURSE_CLOSED": "This course is no longer open for changes.",
     "AI_UNAVAILABLE": "The AI service could not answer right now. Please try again.",
-    "generic": "Something went wrong. Please try again."
+    "generic": "Something went wrong. Please try again.",
+    "TRIAL_EMAIL_UNVERIFIED": "Əvvəlcə e-poçt ünvanını təsdiqlə: keçid poçt qutundadır. Sonra sınaq bir kliklə başlayır.",
+    "TRIAL_ALREADY_USED": "Pulsuz sınaq bu e-poçt ünvanı ilə artıq istifadə olunub.",
+    "TRIAL_NETWORK_LIMIT": "Şəbəkəndən çox sayda pulsuz sınaq başladılıb. Keçidi dərhal ala bilərsən."
   },
   "overview": {
     "modules": "Modules and lessons",

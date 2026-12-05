@@ -1,13 +1,14 @@
 import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/router';
 import { useAuth } from '../../src/context/AuthContext';
+import { configuredCncDxfHosts, isCncDxfHost } from '../../src/utils/standaloneHosts';
 
 // Landing point for the GitHub/Facebook redirect-based OAuth flow —
 // routes/auth's /github/callback and /facebook/callback redirect the
 // browser here with ?token=<jwt> once sign-in succeeds server-side (unlike
 // Google's client-side flow, which never leaves the login page). This page
 // just finishes the same localStorage/cookie session setup login() does,
-// then hands off to the dashboard.
+// then hands off to the dashboard (on a standalone app domain such as dxf.cdc.org.ge: to that app's home, "/").
 export default function OAuthCallbackPage() {
   const router = useRouter();
   const { loginWithToken } = useAuth();
@@ -24,7 +25,7 @@ export default function OAuthCallbackPage() {
     }
 
     loginWithToken(token)
-      .then(() => router.replace('/dashboard'))
+      .then(() => router.replace(isCncDxfHost(window.location.host, configuredCncDxfHosts()) ? '/' : '/dashboard'))
       .catch(() => router.replace('/auth/login?error=oauth'));
   }, [router.isReady, router.query.token, loginWithToken, router]);
 

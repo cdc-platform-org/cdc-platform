@@ -13,7 +13,8 @@
 import { prisma } from '../../lib/prisma';
 import { logAdminAction } from '../account/auditLogService';
 import { grantGraduateStatus } from './graduateStatusService';
-import { generateCertificatePdf, generateVerificationCode } from './certificateService';
+import { generateVerificationCode } from './certificateService';
+import { generateCertificateA4Pdf } from './certificateA4Service';
 import { sendCertificateEmail } from '../integrations/emailService';
 
 export interface CompletableEnrollment {
@@ -63,16 +64,19 @@ export async function issueLiveTrainingCertificate(userId: string, liveTrainingI
   try {
     const nameKa = user.legalFirstNameKa && user.legalLastNameKa ? `${user.legalFirstNameKa} ${user.legalLastNameKa}` : null;
     const nameEn = user.legalFirstNameEn && user.legalLastNameEn ? `${user.legalFirstNameEn} ${user.legalLastNameEn}` : null;
-    const pdf = await generateCertificatePdf({
+    const lang = training.language === 'ENGLISH' ? 'en' : 'ka';
+    // Same A4 certificate the public download link serves (an English-only training gets the English version).
+    const pdf = await generateCertificateA4Pdf({
       studentName: nameKa || user.name,
-      studentNameSecondary: nameEn,
+      studentNameEn: nameEn,
       courseTitle: training.title,
       courseTitleEn: training.titleEn,
       instructorName,
+      format: 'LIVE',
+      assessment: { kind: 'LIVE_COMPLETION' },
       issueDate: issuedAt,
       verificationCode: certificate.verificationCode,
-    });
-    const lang = training.language === 'ENGLISH' ? 'en' : 'ka';
+    }, lang === 'en' ? 'en' : 'both');
     await sendCertificateEmail(user.email, nameKa || user.name, training.title, pdf, `CDC-Certificate-${certificate.verificationCode}.pdf`, certificate.verificationCode, lang);
     certificate = await prisma.liveTrainingCertificate.update({ where: { id: certificate.id }, data: { emailSentAt: new Date() } });
   } catch (err) {

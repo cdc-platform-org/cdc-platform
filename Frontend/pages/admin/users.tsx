@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import Head from 'next/head';
+import Link from 'next/link';
 import { Users as UsersIcon, Clock, GraduationCap, Ban } from 'lucide-react';
 import AdminGuard from '../../src/components/admin/AdminGuard';
 import AdminLayout from '../../src/components/admin/AdminLayout';
@@ -70,6 +71,7 @@ const PAGE_DICT = {
     unban: 'განბლოკვა',
     ban: 'დაბლოკვა',
     resetPassword: 'პაროლის აღდგენა',
+    toolAccess: 'ინსტრუმენტების წვდომა',
     promoteToMentor: 'მენტორის სტატუსის მინიჭება',
     removeMentor: 'მენტორის სტატუსის მოხსნა',
     mentorBadge: 'მენტორი',
@@ -116,6 +118,7 @@ const PAGE_DICT = {
     unban: 'Unban',
     ban: 'Ban',
     resetPassword: 'Reset Password',
+    toolAccess: 'Tool access',
     promoteToMentor: 'Promote to Mentor',
     removeMentor: 'Remove Mentor status',
     mentorBadge: 'Mentor',
@@ -569,6 +572,13 @@ function UserManagement() {
                             >
                               {u.educatorVipActive ? p.revokeEducatorVip : p.grantEducatorVip}
                             </button>
+                            <Link
+                              href={`/admin/users/${u.id}`}
+                              className="text-xs font-medium text-cyan-700 dark:text-cyan-300 hover:text-cyan-800 dark:hover:text-cyan-200 bg-cyan-50 dark:bg-cyan-500/10 hover:bg-cyan-100 dark:hover:bg-cyan-500/20 px-2.5 py-1 rounded-lg"
+                              data-testid="user-tool-access-link"
+                            >
+                              {p.toolAccess}
+                            </Link>
                             <button
                               disabled={isActioning}
                               onClick={() => handleResetPassword(u)}

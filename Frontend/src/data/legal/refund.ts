@@ -35,7 +35,7 @@ const ka: LegalSection[] = [
     ],
   },
   {
-    heading: '6. AI გამოწერები (მაგ. IMIAKO PRO)',
+    heading: '6. AI გამოწერები (მაგ. ინგლისური ენის მენტორი PRO)',
     paragraphs: [
       'გამოწერის გაუქმება შესაძლებელია ნებისმიერ დროს; შემდეგი პერიოდის თანხა აღარ ჩამოიჭრება, ხოლო მიმდინარე, უკვე გადახდილი პერიოდი ბოლომდე მოქმედებს და მისი თანხა არ ბრუნდება. უფასო საცდელი პერიოდი ბარათს არ ჩამოჭრის.',
     ],
@@ -109,7 +109,7 @@ const en: LegalSection[] = [
     ],
   },
   {
-    heading: '6. AI Subscriptions (e.g. IMIAKO PRO)',
+    heading: '6. AI Subscriptions (e.g. English Language Mentor PRO)',
     paragraphs: [
       'You can cancel at any time; the next period will not be charged, while the current, already-paid period stays active until it ends and is not refunded. A free trial does not charge your card.',
     ],

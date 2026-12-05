@@ -133,7 +133,7 @@ export default function CatalogFilters(p: CatalogFiltersProps) {
           )}
         </div>
 
-        <div className="shrink-0 p-4 border-t border-cdc-border">
+        <div className="shrink-0 p-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))] border-t border-cdc-border">
           <button type="button" onClick={p.onClose} className="vip-btn-primary w-full py-3 cursor-pointer">
             {p.showResultsLabel}
           </button>

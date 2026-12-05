@@ -1,7 +1,7 @@
 /**
  * BOG checkout for a personalised children's book (plus optional audio /
- * animation add-ons). An active 3-day trial (aiToolTrialService, max 3
- * books) makes a book without the animation add-on free.
+ * animation add-ons). An active 7-day trial (aiToolTrialService, max 1
+ * book) makes a book without the animation add-on free.
  */
 import { hasIncludedAiToolAccess } from '../../services/payments/aiToolSubscriptionService';
 import { consumeAiToolTrialUnits, getAiToolTrialStatus } from '../../services/marketplace/aiToolTrialService';
@@ -167,7 +167,7 @@ router.post(
       return res.status(201).json({ paymentId: bogPayment.id, redirectUrl: null, purchased: true });
     }
 
-    const { successRedirectUrl, failRedirectUrl } = resultRedirects(bogPayment.id);
+    const { successRedirectUrl, failRedirectUrl } = resultRedirects(bogPayment.id, req);
     const order = await createBogOrderOrRespond(res, {
       externalOrderId: bogPayment.id,
       amount: chargeAmount,

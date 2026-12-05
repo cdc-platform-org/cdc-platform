@@ -285,6 +285,9 @@ enum BogPaymentPurpose {
   // A learning pass (referenceId = "PAYG_7_DAY:<courseId>" or "MONTHLY_30_DAY"), DIRECT model. Fulfilment creates a
   // LearningPass row keyed by this payment (services/payments/learningPassFulfillment.ts); a refund ends it.
   LEARNING_PASS
+  // A top-up of AI-tool credits (referenceId -> AiCreditTopup.id). DIRECT.
+  // Fulfillment adds the credits to AiCreditWallet.topupBalance, see services/aiCredits/.
+  AI_CREDITS
 }
 
 // Whether a payment settles straight to its destination the moment it
@@ -837,6 +840,9 @@ model User {
   coloringAccount               ColoringAccount?
   coloringPages                 ColoringPage[]
   coloringCreditPurchases       ColoringCreditPurchase[]
+  aiCreditWallet                AiCreditWallet?
+  aiCreditLedger                AiCreditLedger[]
+  aiCreditTopups                AiCreditTopup[]
   chatRequestsSent              ChatRequest[]                  @relation("ChatRequestsSent")
   chatRequestsReceived          ChatRequest[]                  @relation("ChatRequestsReceived")
   chatFlagsAsSender             ChatFlag[]                     @relation("ChatFlagsAsSender")
@@ -867,6 +873,8 @@ model User {
   accessGrantsReceived          AccessGrant[]                  @relation("AccessGrantsReceived")
   accessGrantsCreated           AccessGrant[]                  @relation("AccessGrantsCreated")
   aiToolTrials                  AiToolTrial[]
+  // Universal ecosystem tool access (config/ecosystemTools.ts, services/toolAccess/).
+  toolAccess                    UserToolAccess[]
   // Funnel: the one 7-day learning trial of this account, paid learning passes, and the mentor AI cost ledger.
   learningTrial                 LearningTrial?
   learningPasses                LearningPass[]
@@ -879,8 +887,27 @@ model User {
   // TrainerProfile's own comment for why this is deliberately NOT the
   // Mentor role, an AdminRole tier, or the marketing TeamMember model.
   trainerProfile                TrainerProfile?
+  // E-mail "news and platform updates" (services/updateNotifications/). Explicit
+  // opt-in only: false until the user ticks the box at registration or switches
+  // the toggle in /dashboard/settings. NEVER read by transactional mail
+  // (verification, password reset, payment receipts, certificates, exam notices).
+  emailUpdatesOptIn             Boolean                        @default(false)
+  // When the user last switched updates ON (consent record).
+  emailUpdatesOptInAt           DateTime?
+  // When the user last switched updates OFF (one-click link or settings).
+  emailUpdatesUnsubscribedAt    DateTime?
+  // Double opt-in: when the last "please confirm your subscription" mail was sent. Ticking the box (registration or
+  // settings) only sends that mail; updates switch on when the link in it is confirmed. Also throttles the mail.
+  emailUpdatesConfirmSentAt     DateTime?
+  // Language of the update e-mails: one of the nine site locale codes; null = Georgian.
+  preferredLocale               String?
+  updateNotificationLogs        UpdateNotificationLog[]
+  officeTutorQuestions          OfficeTutorQuestionLog[]
+  officeTutorDeviceTokens       OfficeTutorDeviceToken[]
+  officeTutorCuratedAnswers     OfficeTutorCuratedAnswer[]
 
   @@index([status, createdAt])
+  @@index([emailUpdatesOptIn])
   @@map("users")
 }
 
@@ -3028,6 +3055,58 @@ model AccessGrant {
   @@index([userId])
   @@index([email])
   @@map("access_grants")
+}
+
+// ============================================================
+// UNIVERSAL ECOSYSTEM TOOL ACCESS (services/toolAccess/, registry config/ecosystemTools.ts)
+// One row per user per ecosystem tool: the self-started auto-trial or an admin grant (+N days, a date, unlimited),
+// and the admin's revoke. It is one more access source inside digitalToolAccessService (source ECOSYSTEM); paid
+// passes, courses and the capped AiToolTrial keep working as before.
+// ============================================================
+enum ToolAccessStatus {
+  trial
+  active
+  expired
+  revoked
+}
+
+model UserToolAccess {
+  id               String           @id @default(uuid())
+  userId           String
+  user             User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  toolKey          String
+  status           ToolAccessStatus
+  // null with isUnlimited=true; past = expired (written back lazily by checkToolAccess).
+  expiresAt        DateTime?
+  isUnlimited      Boolean          @default(false)
+  // Set once when the free auto-trial starts; never cleared, so the trial is once-only even after a revoke.
+  trialUsedAt      DateTime?
+  // The admin who last granted, extended or revoked (null = the user's own auto-trial).
+  grantedByAdminId String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  @@unique([userId, toolKey])
+  @@index([toolKey, status])
+  @@map("user_tool_access")
+}
+
+// Per-tool admin settings for the self-started trial. A tool without a row uses the registry default.
+model ToolAccessConfig {
+  toolKey          String   @id
+  autoTrialEnabled Boolean  @default(true)
+  defaultTrialDays Int      @default(7)
+  // AI credits put in the user's wallet once, when the auto-trial starts (the trial's AI actions are paid with credits).
+  trialCredits     Int      @default(0)
+  // Admin-set "how to use" video (YouTube / Vimeo / Bunny / .mp4, https only) shown in the tool's studio, header and landing.
+  tutorialVideoUrl String?
+  // Admin-managed showcase photos for the tool's landing page: ordered [{ id, imageUrl, title, description }]
+  // (services/toolAccess/toolShowcaseService.ts). Null = the landing keeps its built-in default pictures.
+  showcaseImages   Json?
+  updatedByAdminId String?
+  updatedAt        DateTime @updatedAt
+
+  @@map("tool_access_configs")
 }
 
 // One free 3-day trial per user per AI tool (config/aiToolTrials.ts).
@@ -6947,6 +7026,20 @@ model EtsyAccessPage {
   studioTokenHash      String?           @unique
   studioTokenEnc       String?
   studioProductId      String?
+  // Etsy listing an admin linked to this product by hand ("attach access
+  // PDF" backfill, services/etsy/listingsAudit.ts). Pipeline listings are
+  // linked through DigitalProduct.etsyListingId instead.
+  studioEtsyListingId  String?
+  // Marketplace of a STUDIO page (admin "წვდომის PDF-ის გენერატორი",
+  // services/etsy/platformAccess.ts): null or ETSY = the Etsy publisher's
+  // page; GUMROAD | CREATIVE_MARKET | SHOPIFY | PAYHIP | OTHER (+ platformName).
+  // One page (token) per product + platform, revoked/regenerated on its own.
+  platform             String?
+  platformName         String?
+  // Optional English thank-you line printed in the access PDF.
+  thankYouLine         String?
+  // File links + ZIP downloads served through the portal.
+  downloadCount        Int               @default(0)
   // ON = the buyer enters the Etsy order number + email once (device limit).
   requireOrderUnlock   Boolean           @default(true)
   createdAt            DateTime          @default(now())
@@ -7794,6 +7887,60 @@ model AiaKnowledgeGap {
 }
 
 // ============================================================
+// E-mail update notifications (services/updateNotifications/)
+// ============================================================
+
+enum UpdateNotificationStatus {
+  PENDING
+  SENDING
+  SENT
+  FAILED
+  SKIPPED
+}
+
+// One row per (update, user). The UNIQUE (eventKey, userId) index is the dedup
+// guard: the same update can never be queued twice for one user, however many
+// times an admin re-saves a course or retries a request.
+model UpdateNotificationLog {
+  id           String                   @id @default(uuid())
+  // "course_published:<courseId>", "live_training_published:<id>", "platform_update:<announcementId>".
+  eventKey     String
+  eventType    String
+  userId       String
+  status       UpdateNotificationStatus @default(PENDING)
+  attempts     Int                      @default(0)
+  sentAt       DateTime?
+  errorMessage String?
+  createdAt    DateTime                 @default(now())
+  updatedAt    DateTime                 @updatedAt
+  user         User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventKey, userId])
+  @@index([status, updatedAt])
+  @@index([userId])
+  @@map("update_notification_logs")
+}
+
+// A "big platform update" an admin chooses to announce (title + short text, optional link).
+// Its id is the updateId in the eventKey "platform_update:<id>". contentHash is unique so
+// a double click or a re-submit of the same text can never notify everyone twice.
+model PlatformUpdateAnnouncement {
+  id          String   @id @default(uuid())
+  title       String
+  titleEn     String?
+  body        String
+  bodyEn      String?
+  // Site-relative path ("/courses/abc") or an https URL on the site's own host.
+  linkPath    String?
+  contentHash String   @unique
+  createdById String
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("platform_update_announcements")
+}
+
+// ============================================================
 // FUNNEL: 7-day learning trial (one per account), paid learning passes, mentor AI cost ledger.
 // Course access for these is NOT a CourseEnrollment: services/learning/learningAccessService.ts answers
 // "may this user learn this course right now?" from enrollment OR an active trial OR an active pass, so a
@@ -7987,6 +8134,65 @@ model PersonalMentorMessage {
   @@map("personal_mentor_messages")
 }
 
+// ============================================================
+// AI TOOL CREDITS - the daily allowance of the 29 GEL AI tools pass plus
+// paid top-ups. 1 credit ~ 1 tetri of provider cost (services/aiCredits/).
+// ============================================================
+// Credits bought with a top-up; they never expire and are spent only after
+// the paid period's 80-credit allowance is used up.
+model AiCreditWallet {
+  userId       String   @id
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topupBalance Int      @default(0)
+  updatedAt    DateTime @updatedAt
+
+  @@map("ai_credit_wallets")
+}
+
+// One row per credit movement. SPEND/REFUND rows carry how much came from the
+// daily allowance (fromDaily) and from the wallet (fromTopup); the day's used
+// allowance is the SUM of fromDaily for its dayKey (Asia/Tbilisi date).
+model AiCreditLedger {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // SPEND | SPEND_PART | REFUND | REFUND_PART | TOPUP | TOPUP_REVOKED
+  kind          String
+  toolKey       String?
+  action        String?
+  // Positive size of the movement (a SPEND of 4, a TOPUP of 75, a REFUND of 4). SPEND_PART rows carry 0.
+  credits       Int
+  // How much came out of the period allowance / the top-up wallet. REFUND rows hold the negatives.
+  fromAllowance Int      @default(0)
+  fromTopup     Int      @default(0)
+  // The paid 30-day pass period (AccessGrant id) whose 80-credit allowance this row draws on;
+  // "topup" for rows that touch only the wallet. Credits never roll over to the next period.
+  periodKey     String
+  // REFUND -> the SPEND row it reverses. SPEND_PART -> "<SPEND id>#<n>". TOPUP -> the AiCreditTopup id.
+  refId         String?
+  createdAt     DateTime @default(now())
+
+  @@unique([kind, refId])
+  @@index([userId, periodKey])
+  @@index([userId, createdAt])
+  @@map("ai_credit_ledger")
+}
+model AiCreditTopup {
+  id          String    @id @default(uuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  packId      String
+  credits     Int
+  amountTetri Int
+  // PENDING -> COMPLETED (credits added once) or FAILED.
+  status      String    @default("PENDING")
+  createdAt   DateTime  @default(now())
+  completedAt DateTime?
+
+  @@index([userId, createdAt])
+  @@map("ai_credit_topups")
+}
+
 // Digital NFC business card of a team member. Reached ONLY through its secret
 // link (https://<site>/c/<secretToken>, written on an NTAG213 chip), never
 // listed or indexed anywhere. isActive=false (lost card, person left) makes the
@@ -8033,4 +8239,134 @@ model NfcBusinessCard {
 
   @@index([isActive])
   @@map("nfc_business_cards")
+}
+
+// ============================================================
+// CDC Office Tutor (browser extension help chat) - knowledge base, curated answers, question log.
+// Routes: routes/officeTutor.ts, routes/admin/adminOfficeTutor.ts. Logic: services/officeTutor/.
+// Embeddings are DOUBLE PRECISION[] (no pgvector), like cdc_knowledge_chunks; cosine search runs in Node.
+// ============================================================
+
+// Single row (id "default"): admin switch, limits, model choice. The env gate OFFICE_TUTOR_CHAT_ENABLED must ALSO be on.
+model OfficeTutorSettings {
+  id              String   @id @default("default")
+  enabled         Boolean  @default(false)
+  dailyFreeLimit  Int      @default(20)
+  // Georgian answers on the main model (gpt-4o) per the Georgian-quality rule; "mini" trades quality for cost.
+  kaModel         String   @default("main")
+  // Platform-wide cap of main-model answers per UTC day; above it answers fall back to mini.
+  mainDailyCap    Int      @default(200)
+  updatedByEmail  String?
+  updatedAt       DateTime @updatedAt
+
+  @@map("office_tutor_settings")
+}
+
+// One source document (e.g. one Excel function page from Microsoft's CC BY 4.0 VBA-Docs repo).
+model OfficeTutorDoc {
+  id          String             @id @default(uuid())
+  source      String
+  sourceUrl   String             @unique
+  app         String
+  title       String
+  lang        String             @default("en")
+  license     String?
+  contentHash String
+  chunkCount  Int                @default(0)
+  fetchedAt   DateTime           @default(now())
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  chunks      OfficeTutorChunk[]
+
+  @@index([app])
+  @@index([source])
+  @@map("office_tutor_docs")
+}
+
+model OfficeTutorChunk {
+  id             String         @id @default(uuid())
+  docId          String
+  doc            OfficeTutorDoc @relation(fields: [docId], references: [id], onDelete: Cascade)
+  position       Int
+  text           String
+  embedding      Float[]
+  embeddingModel String?
+
+  @@index([docId])
+  @@map("office_tutor_chunks")
+}
+
+// An admin-approved answer, served before any model call when a question matches it.
+model OfficeTutorCuratedAnswer {
+  id           String   @id @default(uuid())
+  app          String
+  question     String
+  questionNorm String
+  answerKa     String
+  answerEn     String
+  showMe       Json?
+  approved     Boolean  @default(true)
+  createdById  String?
+  createdBy    User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  sourceLogId  String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([app, approved])
+  @@map("office_tutor_curated_answers")
+}
+
+// Every question asked; answerSource: curated | cache | model | none. Daily limits and the cost view read this.
+model OfficeTutorQuestionLog {
+  id           String   @id @default(uuid())
+  userId       String?
+  user         User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  app          String
+  lang         String
+  question     String
+  answer       String?
+  answerSource String
+  curatedId    String?
+  citations    Json?
+  model        String?
+  inputTokens  Int?
+  outputTokens Int?
+  // 1 = thumbs up, -1 = thumbs down
+  rating       Int?
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
+  @@index([rating])
+  @@map("office_tutor_question_logs")
+}
+
+// Extension sign-in: an opaque token (only its SHA-256 is stored) that works for /api/office-tutor only.
+model OfficeTutorDeviceToken {
+  id         String    @id @default(uuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash  String    @unique
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+
+  @@index([userId])
+  @@map("office_tutor_device_tokens")
+}
+
+// One run of the knowledge-base refresh ("Update now", CLI or the monthly cron endpoint).
+model OfficeTutorIngestRun {
+  id             String    @id @default(uuid())
+  trigger        String
+  status         String    @default("running")
+  docsSeen       Int       @default(0)
+  docsChanged    Int       @default(0)
+  chunksEmbedded Int       @default(0)
+  error          String?
+  startedAt      DateTime  @default(now())
+  finishedAt     DateTime?
+
+  @@index([startedAt])
+  @@map("office_tutor_ingest_runs")
 }
