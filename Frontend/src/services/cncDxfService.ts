@@ -2,6 +2,9 @@
 // Preset defaults mirror Backend services/cncDxf/presets.ts (the server re-validates every field).
 import apiClient from './apiClient';
 import { buildZip } from '../utils/zipStore';
+import { base64ToBytes, cncZipEntries, jpgFilename } from '../utils/cncZipFiles';
+
+export { jpgFilename };
 
 export type CncPreset = 'WOOD_CUT' | 'LEATHER_ACRYLIC' | 'METAL_PLASMA' | 'CNC_VCARVE';
 export type CncCutShape = 'NONE' | 'RECT' | 'OVAL' | 'SILHOUETTE';
@@ -79,6 +82,8 @@ export interface CncFiles {
   dxf: string;
   dxfR12: string;
   svg: string;
+  /** High-resolution JPG (base64, no data: prefix), white paper and dark contours; missing from an older server. */
+  jpg?: string;
   previewSvg: string;
   geometry: CncGeometry;
   widthMm: number;
@@ -86,7 +91,7 @@ export interface CncFiles {
   artworkWidthMm: number;
   artworkHeightMm: number;
   stats: CncStats;
-  filenames: { dxf: string; dxfR12: string; svg: string };
+  filenames: { dxf: string; dxfR12: string; svg: string; jpg?: string };
   ai?: boolean;
   /** AI mode only: the stencil the AI drew (data URL), re-usable as the picture for free previews. */
   stencilPng?: string;
@@ -112,11 +117,11 @@ export async function generateCnc(photo: File, settings: CncSettings, ai: boolea
 /** Turns the AI stencil (data URL from the server) back into a File for the next previews. */
 // Decoded by hand rather than fetch(dataUrl), which a strict connect-src Content-Security-Policy may refuse.
 export function stencilToFile(dataUrl: string): File {
-  const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
-  return new File([bytes], 'ai-stencil.png', { type: 'image/png' });
+  return new File([base64ToBytes(dataUrl.slice(dataUrl.indexOf(',') + 1))], 'ai-stencil.png', { type: 'image/png' });
+}
+
+export function downloadJpg(files: CncFiles): void {
+  if (files.jpg) downloadText(base64ToBytes(files.jpg), jpgFilename(files), 'image/jpeg');
 }
 
 /** The API's answer code (INVALID_IMAGE, TOO_COMPLEX, AI_UNAVAILABLE, TRIAL_NO_DOWNLOAD, ...) or null. */
@@ -139,16 +144,9 @@ export function downloadText(content: string | Uint8Array, filename: string, mim
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-/** One .zip with DXF R2000, DXF R12, SVG and a short README (browsers often block three downloads at once). */
+/** One .zip with all files and a short README (browsers often block several downloads at once). */
 export function downloadCncZip(files: CncFiles, readme: string): void {
   const base = files.filenames.dxf.replace(/(-R2000)?\.dxf$/i, '');
-  const zip = buildZip([
-    { name: files.filenames.dxf, content: files.dxf },
-    { name: files.filenames.dxfR12, content: files.dxfR12 },
-    { name: files.filenames.svg, content: files.svg },
-    // CRLF so Windows Notepad shows the lines.
-    { name: 'README.txt', content: readme.replace(/\r?\n/g, '\r\n') },
-  ]);
-  downloadText(zip, `${base}.zip`, 'application/zip');
+  downloadText(buildZip(cncZipEntries(files, readme)), `${base}.zip`, 'application/zip');
 }
 

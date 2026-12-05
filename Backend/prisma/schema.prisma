@@ -3100,6 +3100,9 @@ model ToolAccessConfig {
   trialCredits     Int      @default(0)
   // Admin-set "how to use" video (YouTube / Vimeo / Bunny / .mp4, https only) shown in the tool's studio, header and landing.
   tutorialVideoUrl String?
+  // Admin-managed showcase photos for the tool's landing page: ordered [{ id, imageUrl, title, description }]
+  // (services/toolAccess/toolShowcaseService.ts). Null = the landing keeps its built-in default pictures.
+  showcaseImages   Json?
   updatedByAdminId String?
   updatedAt        DateTime @updatedAt
 

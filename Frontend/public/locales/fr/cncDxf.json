@@ -30,6 +30,7 @@
   "generateAi": "DXF portrait IA",
   "generating": "Préparation du fichier…",
   "downloadSvg": "Télécharger le .svg",
+  "downloadJpg": "Télécharger le .jpg",
   "aiConsent": "J’ai le droit d’utiliser cette photo et j’accepte qu’elle soit envoyée au service d’IA pour dessiner le pochoir.",
   "aiHint": "Azure AI redessine le portrait dans un style vectoriel net qui garde la ressemblance et les traits reconnaissables, puis applique le même nettoyage CAM.",
   "demoNote": "Démo gratuite : un aperçu avec filigrane. Le téléchargement du .dxf demande un accès.",
@@ -82,7 +83,7 @@
   "generatingAi": "L'IA dessine le portrait…",
   "downloadDxf2000": "Télécharger DXF R2000",
   "downloadDxf12": "Télécharger DXF R12",
-  "formatsHint": "R2000: AutoCAD, Fusion 360, LightBurn. R12: RDWorks, VCarve, Aspire, ArtCAM. SVG: LightBurn, Inkscape, Glowforge.",
+  "formatsHint": "R2000: AutoCAD, Fusion 360, LightBurn. R12: RDWorks, VCarve, Aspire, ArtCAM. SVG: LightBurn, Inkscape, Glowforge. JPG : image haute résolution pour vos clients et les réseaux sociaux.",
   "errorValidation": "Une valeur est hors de la plage autorisée.",
   "aiTraceTooComplex": "L'IA a dessiné le portrait, mais il est trop détaillé pour ces réglages. Le dessin est conservé : baisse le niveau de détail et ajuste-le avec des aperçus gratuits.",
   "zoomIn": "Zoom avant",
@@ -115,8 +116,8 @@
   "bgNotFound": "Aucune personne nettement détectée : le fond reste tel quel.",
   "bgFailed": "Impossible de blanchir le fond pour l’instant (le modèle ne s’est pas chargé). La photo est utilisée telle quelle.",
   "downloadZip": "Tout télécharger (.zip)",
-  "zipContents": "Contenu : DXF R2000, DXF R12, SVG et un court README. L’archive se télécharge aussi toute seule après chaque génération.",
+  "zipContents": "Contenu : DXF R2000, DXF R12, SVG, un JPG haute résolution et un court README. L’archive se télécharge aussi toute seule après chaque génération.",
   "separateFiles": "Ou un fichier à la fois",
-  "zipReadme": "Photo to CNC DXF - CDC (dxf.cdc.org.ge)\n\nTaille : {{w}} x {{h}} mm\n\nFichiers :\n- {{r2000}}  DXF R2000 : AutoCAD, Fusion 360, LightBurn\n- {{r12}}  DXF R12 : RDWorks, VCarve, Aspire, ArtCAM\n- {{svg}}  SVG : LightBurn, Inkscape, Glowforge\n\nCalques : CUT (rouge) est découpé, ENGRAVE (bleu) est gravé.\nImportez à l’échelle 1:1 en millimètres. Faites d’abord une petite coupe d’essai et réglez vitesse et puissance selon le matériau.",
+  "zipReadme": "Photo to CNC DXF - CDC (dxf.cdc.org.ge)\n\nTaille : {{w}} x {{h}} mm\n\nFichiers :\n- {{r2000}}  DXF R2000 : AutoCAD, Fusion 360, LightBurn\n- {{r12}}  DXF R12 : RDWorks, VCarve, Aspire, ArtCAM\n- {{svg}}  SVG : LightBurn, Inkscape, Glowforge\n- {{jpg}}  JPG : image haute résolution (fond blanc) à montrer, imprimer ou publier\n\nCalques : CUT (rouge) est découpé, ENGRAVE (bleu) est gravé.\nImportez à l’échelle 1:1 en millimètres. Faites d’abord une petite coupe d’essai et réglez vitesse et puissance selon le matériau.",
   "videoTitle": "Bien l’utiliser (1 minute)"
 }

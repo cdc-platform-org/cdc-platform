@@ -30,6 +30,7 @@
   "generateAi": "Süni intellekt portret DXF",
   "generating": "Fayl hazırlanır…",
   "downloadSvg": ".svg yüklə",
+  "downloadJpg": ".jpg yüklə",
   "aiConsent": "Bu şəkildən istifadə hüququm var və şablonu çəkmək üçün süni intellekt xidmətinə göndərilməsinə razıyam.",
   "aiHint": "Azure AI portreti oxşarlığı və tanınan cizgiləri saxlayan təmiz vektor üslubunda yenidən çəkir, sonra eyni CAM təmizləməsindən keçir.",
   "demoNote": "Pulsuz demo: su nişanlı bir önbaxış. .dxf yükləmək üçün giriş lazımdır.",
@@ -82,7 +83,7 @@
   "generatingAi": "AI portreti çəkir…",
   "downloadDxf2000": "DXF R2000 yüklə",
   "downloadDxf12": "DXF R12 yüklə",
-  "formatsHint": "R2000: AutoCAD, Fusion 360, LightBurn. R12: RDWorks, VCarve, Aspire, ArtCAM. SVG: LightBurn, Inkscape, Glowforge.",
+  "formatsHint": "R2000: AutoCAD, Fusion 360, LightBurn. R12: RDWorks, VCarve, Aspire, ArtCAM. SVG: LightBurn, Inkscape, Glowforge. JPG: müştərilər və sosial şəbəkələr üçün yüksək keyfiyyətli şəkil.",
   "errorValidation": "Dəyərlərdən biri icazə verilən aralıqdan kənardadır.",
   "aiTraceTooComplex": "AI portreti çəkdi, amma bu parametrlər üçün çox detallıdır. Rəsm saxlanılıb: detalı azalt və pulsuz önbaxışlarla tənzimlə.",
   "zoomIn": "Böyüt",
@@ -115,8 +116,8 @@
   "bgNotFound": "Aydın bir insan tapılmadı, fon olduğu kimi qaldı.",
   "bgFailed": "Fonu indi ağartmaq alınmadı (model yüklənmədi). Foto olduğu kimi istifadə olunur.",
   "downloadZip": "Hamısını yüklə (.zip)",
-  "zipContents": "İçində: DXF R2000, DXF R12, SVG və qısa README. Arxiv hər generasiyadan sonra özü də yüklənir.",
+  "zipContents": "İçində: DXF R2000, DXF R12, SVG, yüksək keyfiyyətli JPG və qısa README. Arxiv hər generasiyadan sonra özü də yüklənir.",
   "separateFiles": "Və ya bir-bir",
-  "zipReadme": "Photo to CNC DXF - CDC (dxf.cdc.org.ge)\n\nÖlçü: {{w}} x {{h}} mm\n\nFayllar:\n- {{r2000}}  DXF R2000: AutoCAD, Fusion 360, LightBurn\n- {{r12}}  DXF R12: RDWorks, VCarve, Aspire, ArtCAM\n- {{svg}}  SVG: LightBurn, Inkscape, Glowforge\n\nLaylar: CUT (qırmızı) kəsilir, ENGRAVE (mavi) qravüra olunur.\n1:1 miqyasda, millimetrlə idxal edin. Əvvəlcə kiçik sınaq kəsimi edin, sürət və gücü materialınıza uyğunlaşdırın.",
+  "zipReadme": "Photo to CNC DXF - CDC (dxf.cdc.org.ge)\n\nÖlçü: {{w}} x {{h}} mm\n\nFayllar:\n- {{r2000}}  DXF R2000: AutoCAD, Fusion 360, LightBurn\n- {{r12}}  DXF R12: RDWorks, VCarve, Aspire, ArtCAM\n- {{svg}}  SVG: LightBurn, Inkscape, Glowforge\n- {{jpg}}  JPG: göstərmək, çap etmək və ya paylaşmaq üçün yüksək keyfiyyətli şəkil (ağ fon)\n\nLaylar: CUT (qırmızı) kəsilir, ENGRAVE (mavi) qravüra olunur.\n1:1 miqyasda, millimetrlə idxal edin. Əvvəlcə kiçik sınaq kəsimi edin, sürət və gücü materialınıza uyğunlaşdırın.",
   "videoTitle": "Düzgün necə istifadə etməli (1 dəqiqə)"
 }

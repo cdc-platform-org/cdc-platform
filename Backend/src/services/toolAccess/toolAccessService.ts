@@ -41,7 +41,7 @@ export interface ToolAccessSettings {
   saved: boolean;
 }
 
-export type ToolAccessErrorCode = 'UNKNOWN_TOOL' | 'UNKNOWN_USER' | 'INVALID_INPUT' | 'TRIAL_DISABLED' | 'ALREADY_HAS_ACCESS' | 'REVOKED' | TrialAbuseCode;
+export type ToolAccessErrorCode = 'UNKNOWN_TOOL' | 'UNKNOWN_USER' | 'INVALID_INPUT' | 'TRIAL_DISABLED' | 'ALREADY_HAS_ACCESS' | 'REVOKED' | 'SHOWCASE_FULL' | 'SHOWCASE_NOT_FOUND' | 'SHOWCASE_ORDER_MISMATCH' | TrialAbuseCode;
 export class ToolAccessError extends Error {
   constructor(public code: ToolAccessErrorCode, message: string, public status = 409) { super(message); }
 }

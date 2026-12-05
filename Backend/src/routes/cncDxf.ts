@@ -3,7 +3,7 @@
  * Endpoints (multipart: `photo` + the settings as fields):
  *   POST /preview      - live preview (SVG image + CAM statistics + the layer geometry used by the Pre-Flight material
  *                        view). The free demo (trial) gets ONE: a watermarked PNG and statistics, never vectors.
- *   POST /generate     - DXF R12 + DXF R2000 + SVG of a standard server-side vectorisation (1 credit for holders of the paid pass)
+ *   POST /generate     - DXF R12 + DXF R2000 + SVG + a high-resolution JPG (base64, white paper) of a standard server-side vectorisation (1 credit for holders of the paid pass)
  *   POST /generate-ai  - the same from an AI-drawn portrait stencil (5 credits), plus the stencil PNG so the user can keep
  *                        tuning it with free previews; needs `consent=true` because the photo is sent to the AI provider.
  * Credits are taken by the access middleware BEFORE the work and given back automatically when the answer is an error
@@ -17,7 +17,7 @@ import { authenticate, requireApproved } from '../middleware/auth';
 import { rateLimit } from '../middleware/rateLimit';
 import { multerErrorHandler } from '../middleware/productUploads';
 import { requireDigitalToolAccess } from '../services/marketplace/digitalToolAccessService';
-import { AiStencilUnavailableError, DrawingTooComplexError, InvalidImageError, aiStencilImage, toDxf, toLayerGeometry, toSvg, vectorizeImage } from '../services/cncDxf';
+import { AiStencilUnavailableError, DrawingTooComplexError, InvalidImageError, aiStencilImage, toDxf, toJpg, toLayerGeometry, toSvg, vectorizeImage } from '../services/cncDxf';
 import { LIMITS, normalizeParams, type CncParams } from '../services/cncDxf/types';
 
 const router = Router();
@@ -65,11 +65,13 @@ function filename(params: CncParams, suffix: string): string {
   return `portrait-${PRESET_SLUG[params.preset]}-${Math.round(params.widthMm)}mm${suffix}`;
 }
 
-function filePayload(drawing: Awaited<ReturnType<typeof vectorizeImage>>, params: CncParams) {
+async function filePayload(drawing: Awaited<ReturnType<typeof vectorizeImage>>, params: CncParams) {
   return {
     dxf: toDxf(drawing, { version: 'R2000' }),
     dxfR12: toDxf(drawing, { version: 'R12' }),
     svg: toSvg(drawing),
+    // Base64 (no data: prefix): the browser decodes it for the JPG button and the .zip.
+    jpg: (await toJpg(drawing)).toString('base64'),
     previewSvg: toSvg(drawing, { preview: true }),
     geometry: toLayerGeometry(drawing),
     widthMm: drawing.widthMm,
@@ -77,7 +79,7 @@ function filePayload(drawing: Awaited<ReturnType<typeof vectorizeImage>>, params
     artworkWidthMm: drawing.artworkWidthMm,
     artworkHeightMm: drawing.artworkHeightMm,
     stats: drawing.stats,
-    filenames: { dxf: filename(params, '-R2000.dxf'), dxfR12: filename(params, '-R12.dxf'), svg: filename(params, '.svg') },
+    filenames: { dxf: filename(params, '-R2000.dxf'), dxfR12: filename(params, '-R12.dxf'), svg: filename(params, '.svg'), jpg: filename(params, '.jpg') },
   };
 }
 
@@ -110,7 +112,7 @@ function noFilesForTrial(_req: Request, res: Response, next: NextFunction) {
 router.post('/generate', generateLimit, parseForm, requireDigitalToolAccess('cnc-dxf', { credits: 'cnc-dxf.vector' }), noFilesForTrial, async (req: Request, res: Response) => {
   const params = res.locals.cnc as CncParams;
   try {
-    res.json({ data: filePayload(await vectorizeImage(req.file!.buffer, params), params) });
+    res.json({ data: await filePayload(await vectorizeImage(req.file!.buffer, params), params) });
   } catch (err) {
     handleError(err, res);
   }
@@ -124,7 +126,7 @@ router.post('/generate-ai', aiLimit, parseForm, requireConsent, requireDigitalTo
     try {
       const drawing = await vectorizeImage(stencil, params);
       // The stencil goes back to this user only (never stored): later setting changes re-trace it with free previews.
-      res.json({ data: { ...filePayload(drawing, params), ai: true, stencilPng } });
+      res.json({ data: { ...(await filePayload(drawing, params)), ai: true, stencilPng } });
     } catch (err) {
       // The AI drawing was made (and paid to the provider): keep the charge and hand over the stencil, so the user
       // can lower the detail and trace it with free previews instead of paying for a new drawing.

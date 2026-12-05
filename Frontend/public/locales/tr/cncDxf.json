@@ -30,6 +30,7 @@
   "generateAi": "Yapay zekâ portre DXF",
   "generating": "Dosya hazırlanıyor…",
   "downloadSvg": ".svg indir",
+  "downloadJpg": ".jpg indir",
   "aiConsent": "Bu fotoğrafı kullanma hakkım var ve şablonu çizmek için yapay zekâ servisine gönderilmesini kabul ediyorum.",
   "aiHint": "Azure AI portreyi benzerliği ve tanınır özellikleri koruyan temiz bir vektör tarzında yeniden çizer, ardından aynı CAM temizliğinden geçer.",
   "demoNote": "Ücretsiz demo: filigranlı tek önizleme. .dxf indirmek için erişim gerekir.",
@@ -82,7 +83,7 @@
   "generatingAi": "Yapay zekâ portreyi çiziyor…",
   "downloadDxf2000": "DXF R2000 indir",
   "downloadDxf12": "DXF R12 indir",
-  "formatsHint": "R2000: AutoCAD, Fusion 360, LightBurn. R12: RDWorks, VCarve, Aspire, ArtCAM. SVG: LightBurn, Inkscape, Glowforge.",
+  "formatsHint": "R2000: AutoCAD, Fusion 360, LightBurn. R12: RDWorks, VCarve, Aspire, ArtCAM. SVG: LightBurn, Inkscape, Glowforge. JPG: müşteriler ve sosyal medya için yüksek çözünürlüklü görsel.",
   "errorValidation": "Bir değer izin verilen aralığın dışında.",
   "aiTraceTooComplex": "Yapay zekâ portreyi çizdi ama bu ayarlar için fazla detaylı. Çizim saklandı: detayı düşür ve ücretsiz önizlemelerle ayarla.",
   "zoomIn": "Yakınlaştır",
@@ -115,8 +116,8 @@
   "bgNotFound": "Net bir kişi bulunamadı, arka plan olduğu gibi bırakıldı.",
   "bgFailed": "Arka plan şu anda beyazlatılamadı (model yüklenmedi). Fotoğraf olduğu gibi kullanılıyor.",
   "downloadZip": "Tümünü indir (.zip)",
-  "zipContents": "İçinde: DXF R2000, DXF R12, SVG ve kısa bir README. Arşiv her oluşturmadan sonra kendiliğinden de iner.",
+  "zipContents": "İçinde: DXF R2000, DXF R12, SVG, yüksek çözünürlüklü bir JPG ve kısa bir README. Arşiv her oluşturmadan sonra kendiliğinden de iner.",
   "separateFiles": "Ya da tek tek",
-  "zipReadme": "Photo to CNC DXF - CDC (dxf.cdc.org.ge)\n\nBoyut: {{w}} x {{h}} mm\n\nDosyalar:\n- {{r2000}}  DXF R2000: AutoCAD, Fusion 360, LightBurn\n- {{r12}}  DXF R12: RDWorks, VCarve, Aspire, ArtCAM\n- {{svg}}  SVG: LightBurn, Inkscape, Glowforge\n\nKatmanlar: CUT (kırmızı) kesilir, ENGRAVE (mavi) kazınır.\n1:1 ölçekte, milimetre olarak içe aktarın. Önce küçük bir deneme kesimi yapın, hız ve gücü malzemenize göre ayarlayın.",
+  "zipReadme": "Photo to CNC DXF - CDC (dxf.cdc.org.ge)\n\nBoyut: {{w}} x {{h}} mm\n\nDosyalar:\n- {{r2000}}  DXF R2000: AutoCAD, Fusion 360, LightBurn\n- {{r12}}  DXF R12: RDWorks, VCarve, Aspire, ArtCAM\n- {{svg}}  SVG: LightBurn, Inkscape, Glowforge\n- {{jpg}}  JPG: göstermek, yazdırmak veya paylaşmak için yüksek çözünürlüklü görsel (beyaz arka plan)\n\nKatmanlar: CUT (kırmızı) kesilir, ENGRAVE (mavi) kazınır.\n1:1 ölçekte, milimetre olarak içe aktarın. Önce küçük bir deneme kesimi yapın, hız ve gücü malzemenize göre ayarlayın.",
   "videoTitle": "Doğru kullanım (1 dakika)"
 }

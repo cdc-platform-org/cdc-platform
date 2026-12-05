@@ -1,7 +1,7 @@
 /**
  * Photo to CNC DXF: the pipeline entry points.
- * Exports: InvalidImageError, vectorizeImage, vectorizeGray, aiStencilImage, AiStencilUnavailableError, toDxf, toSvg, toLayerGeometry.
- * vectorizeImage(photo, params) -> VectorDrawing (mm, anchored at 0,0). toDxf (R12 / R2000) / toSvg write it out.
+ * Exports: InvalidImageError, vectorizeImage, vectorizeGray, aiStencilImage, AiStencilUnavailableError, toDxf, toSvg, toLayerGeometry, toJpg.
+ * vectorizeImage(photo, params) -> VectorDrawing (mm, anchored at 0,0). toDxf (R12 / R2000) / toSvg / toJpg write it out.
  * Steps and rules: trace.ts (pixels -> loops), layout.ts (CAM layers), optimize.ts (cleanup), presets.ts (materials).
  * Nothing here stores a photo: bytes live in memory for the length of one request.
  */
@@ -13,6 +13,7 @@ import { generateImage, isAzureImageConfigured } from '../ai/azureImageService';
 
 export { toDxf } from './dxfWriter';
 export { toSvg, toLayerGeometry } from './svgWriter';
+export { toJpg } from './jpgWriter';
 export { DrawingTooComplexError } from './layout';
 
 export class InvalidImageError extends Error {

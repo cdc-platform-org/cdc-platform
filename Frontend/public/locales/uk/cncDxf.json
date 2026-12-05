@@ -30,6 +30,7 @@
   "generateAi": "DXF ШІ-портрета",
   "generating": "Файл готується…",
   "downloadSvg": "Завантажити .svg",
+  "downloadJpg": "Завантажити .jpg",
   "aiConsent": "Я маю право використовувати це фото й погоджуюся, що воно надсилається до ШІ-сервісу для малювання трафарету.",
   "aiHint": "Azure AI перемальовує портрет у чистому векторному стилі зі збереженням схожості та впізнаваних рис, а потім виконує те саме очищення CAM.",
   "demoNote": "Безкоштовне демо: один перегляд із водяним знаком. Щоб завантажити .dxf, потрібен доступ.",
@@ -82,7 +83,7 @@
   "generatingAi": "ШІ малює портрет…",
   "downloadDxf2000": "Завантажити DXF R2000",
   "downloadDxf12": "Завантажити DXF R12",
-  "formatsHint": "R2000: AutoCAD, Fusion 360, LightBurn. R12: RDWorks, VCarve, Aspire, ArtCAM. SVG: LightBurn, Inkscape, Glowforge.",
+  "formatsHint": "R2000: AutoCAD, Fusion 360, LightBurn. R12: RDWorks, VCarve, Aspire, ArtCAM. SVG: LightBurn, Inkscape, Glowforge. JPG: зображення високої роздільності для клієнтів і соцмереж.",
   "errorValidation": "Одне зі значень поза допустимими межами.",
   "aiTraceTooComplex": "ШІ намалював портрет, але для цих налаштувань він надто деталізований. Малюнок збережено: зменш деталізацію й налаштуй його через безкоштовні перегляди.",
   "zoomIn": "Збільшити",
@@ -115,8 +116,8 @@
   "bgNotFound": "Людину чітко не знайдено, тож фон лишився як є.",
   "bgFailed": "Зараз не вдалося вибілити фон (модель не завантажилася). Фото використано як є.",
   "downloadZip": "Завантажити все (.zip)",
-  "zipContents": "Усередині: DXF R2000, DXF R12, SVG і короткий README. Архів також завантажується сам після кожного створення.",
+  "zipContents": "Усередині: DXF R2000, DXF R12, SVG, JPG високої роздільності і короткий README. Архів також завантажується сам після кожного створення.",
   "separateFiles": "Або по одному файлу",
-  "zipReadme": "Photo to CNC DXF - CDC (dxf.cdc.org.ge)\n\nРозмір: {{w}} x {{h}} мм\n\nФайли:\n- {{r2000}}  DXF R2000: AutoCAD, Fusion 360, LightBurn\n- {{r12}}  DXF R12: RDWorks, VCarve, Aspire, ArtCAM\n- {{svg}}  SVG: LightBurn, Inkscape, Glowforge\n\nШари: CUT (червоний) розрізається, ENGRAVE (синій) гравіюється.\nІмпортуйте в масштабі 1:1 у міліметрах. Спершу зробіть невеликий тестовий різ і підберіть швидкість і потужність під свій матеріал.",
+  "zipReadme": "Photo to CNC DXF - CDC (dxf.cdc.org.ge)\n\nРозмір: {{w}} x {{h}} мм\n\nФайли:\n- {{r2000}}  DXF R2000: AutoCAD, Fusion 360, LightBurn\n- {{r12}}  DXF R12: RDWorks, VCarve, Aspire, ArtCAM\n- {{svg}}  SVG: LightBurn, Inkscape, Glowforge\n- {{jpg}}  JPG: зображення високої роздільності (білий фон), щоб показати, надрукувати чи опублікувати\n\nШари: CUT (червоний) розрізається, ENGRAVE (синій) гравіюється.\nІмпортуйте в масштабі 1:1 у міліметрах. Спершу зробіть невеликий тестовий різ і підберіть швидкість і потужність під свій матеріал.",
   "videoTitle": "Як користуватися правильно (1 хвилина)"
 }

@@ -1,7 +1,8 @@
 // Photo to CNC DXF: the pipeline on a synthetic portrait (a dark ring face with eyes and a mouth), the stencil and
 // engrave presets, the DXF / SVG files, and parameter validation. No database, no network.
 import sharp from 'sharp';
-import { vectorizeImage, toDxf, toSvg, InvalidImageError } from '../index';
+import { vectorizeImage, toDxf, toSvg, toJpg, InvalidImageError } from '../index';
+import { JPG_MIN_WIDTH_PX, jpgSize } from '../jpgWriter';
 import { normalizeParams, DEFAULT_PARAMS, LAYER_CUT, LAYER_ENGRAVE, type CncParams, type VectorDrawing } from '../types';
 import { carveGaps, signedArea, simplifyClosed, resampleClosed, perimeter } from '../geometry';
 import { cleanMask, groupLoops, traceLoops, type Mask } from '../trace';
@@ -239,5 +240,38 @@ describe('geometry and tracing building blocks', () => {
     const simple = simplifyClosed(resampleClosed(circle, 0.5), 0.2);
     expect(simple.length).toBeLessThan(120);
     expect(Math.abs(signedArea(simple))).toBeGreaterThan(Math.PI * 40 * 40 * 0.98);
+  });
+});
+
+describe('JPG export', () => {
+  test('a high-resolution JPEG on white paper with dark contours, aspect ratio kept', async () => {
+    const drawing = await vectorizeImage(photo, base);
+    const jpg = await toJpg(drawing);
+    const meta = await sharp(jpg).metadata();
+    expect(meta.format).toBe('jpeg');
+    expect(meta.width!).toBeGreaterThanOrEqual(JPG_MIN_WIDTH_PX);
+    // Same proportions as the drawing plus an even margin (6% of the long side on every edge).
+    const pad = Math.max(drawing.widthMm, drawing.heightMm) * 0.06;
+    expect(meta.height! / meta.width!).toBeCloseTo((drawing.heightMm + 2 * pad) / (drawing.widthMm + 2 * pad), 2);
+
+    const { data, info } = await sharp(jpg).raw().toBuffer({ resolveWithObject: true });
+    const px = (x: number, y: number) => { const i = (y * info.width + x) * info.channels; return [data[i], data[i + 1], data[i + 2]]; };
+    for (const [x, y] of [[0, 0], [info.width - 1, 0], [0, info.height - 1], [info.width - 1, info.height - 1]]) {
+      for (const c of px(x, y)) expect(c).toBeGreaterThanOrEqual(250); // white background in every corner
+    }
+    let dark = 0;
+    for (let i = 0; i < data.length; i += info.channels) if (data[i] < 80 && data[i + 1] < 80 && data[i + 2] < 80) dark += 1;
+    expect(dark).toBeGreaterThan(1000); // the contours are really drawn, in a dark colour
+  });
+
+  test('jpgSize keeps the minimum width for tall and wide drawings, and bounds a strip-like one', () => {
+    expect(jpgSize(100, 100).width).toBeGreaterThanOrEqual(JPG_MIN_WIDTH_PX);
+    const tall = jpgSize(10, 45); // 4.5:1 still gets the full minimum width
+    expect(tall.width).toBeGreaterThanOrEqual(JPG_MIN_WIDTH_PX);
+    expect(tall.height / tall.width).toBeCloseTo(4.5, 1);
+    expect(jpgSize(1000, 10).width).toBeGreaterThanOrEqual(JPG_MIN_WIDTH_PX);
+    const strip = jpgSize(20, 186); // the tallest allowed drawing (20 x 900 mm + margin): height capped, ratio kept
+    expect(strip.height).toBeLessThanOrEqual(12000);
+    expect(strip.height / strip.width).toBeCloseTo(186 / 20, 1);
   });
 });

@@ -30,6 +30,7 @@
   "generateAi": "AI portrait DXF",
   "generating": "Preparing the file…",
   "downloadSvg": "Download .svg",
+  "downloadJpg": "Download .jpg",
   "aiConsent": "I may use this photo, and I agree that it is sent to the AI service to draw the stencil.",
   "aiHint": "Azure AI redraws the portrait in a clean vector style that keeps the likeness and recognisable features, then it goes through the same CAM cleanup.",
   "demoNote": "Free demo: one watermarked preview. Downloading the .dxf needs access.",
@@ -82,7 +83,7 @@
   "generatingAi": "The AI is drawing the portrait…",
   "downloadDxf2000": "Download DXF R2000",
   "downloadDxf12": "Download DXF R12",
-  "formatsHint": "R2000: AutoCAD, Fusion 360, LightBurn. R12: RDWorks, VCarve, Aspire, ArtCAM. SVG: LightBurn, Inkscape, Glowforge.",
+  "formatsHint": "R2000: AutoCAD, Fusion 360, LightBurn. R12: RDWorks, VCarve, Aspire, ArtCAM. SVG: LightBurn, Inkscape, Glowforge. JPG: a high-resolution picture for clients and social media.",
   "errorValidation": "A value is outside the allowed range.",
   "aiTraceTooComplex": "The AI drew the portrait, but it is too detailed for these settings. The drawing is kept: lower the detail and tune it with free previews.",
   "zoomIn": "Zoom in",
@@ -115,8 +116,8 @@
   "bgNotFound": "No clear person found, so the background was left as it is.",
   "bgFailed": "The background could not be whitened right now (the model did not load). The photo is used as it is.",
   "downloadZip": "Download all (.zip)",
-  "zipContents": "Inside: DXF R2000, DXF R12, SVG and a short README. The archive also downloads by itself after each generation.",
+  "zipContents": "Inside: DXF R2000, DXF R12, SVG, a high-resolution JPG and a short README. The archive also downloads by itself after each generation.",
   "separateFiles": "Or one file at a time",
-  "zipReadme": "Photo to CNC DXF - CDC (dxf.cdc.org.ge)\n\nSize: {{w}} x {{h}} mm\n\nFiles:\n- {{r2000}}  DXF R2000: AutoCAD, Fusion 360, LightBurn\n- {{r12}}  DXF R12: RDWorks, VCarve, Aspire, ArtCAM\n- {{svg}}  SVG: LightBurn, Inkscape, Glowforge\n\nLayers: CUT (red) is cut through, ENGRAVE (blue) is engraved.\nImport at 1:1 scale in millimetres. Run a small test cut first and adjust speed and power for your material.",
+  "zipReadme": "Photo to CNC DXF - CDC (dxf.cdc.org.ge)\n\nSize: {{w}} x {{h}} mm\n\nFiles:\n- {{r2000}}  DXF R2000: AutoCAD, Fusion 360, LightBurn\n- {{r12}}  DXF R12: RDWorks, VCarve, Aspire, ArtCAM\n- {{svg}}  SVG: LightBurn, Inkscape, Glowforge\n- {{jpg}}  JPG: high-resolution picture (white background) to show, print or post\n\nLayers: CUT (red) is cut through, ENGRAVE (blue) is engraved.\nImport at 1:1 scale in millimetres. Run a small test cut first and adjust speed and power for your material.",
   "videoTitle": "How to use it right (1 minute)"
 }

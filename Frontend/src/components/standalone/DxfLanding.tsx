@@ -1,14 +1,17 @@
 // Landing for signed-out visitors of Photo to CNC DXF (pages/dxf/index.tsx, inside <ToolAccessGate landing>):
-// a high-contrast hero with the Before -> After visual, the 3-step flow (upload -> tune contours -> export for
+// a high-contrast hero with the Before -> After visual (the built-in default picture), the admin-managed showcase
+// photos when there are any (Admin -> Ecosystem tools, Backend GET /api/tool-access/tools/cnc-dxf/showcase), the 3-step flow (upload -> tune contours -> export for
 // LightBurn / VCarve / RDWorks), the free-trial card, features, materials and the tool's usage rules + video.
 // Every "start" button calls `onStart` (sign-in / Google modal; the gate then starts the free trial).
 // Copy: public/locales/<lang>/cncDxfApp.json (+ preset names from cncDxf.json).
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'next-i18next';
-import { Anvil, ArrowRight, Check, Drill, FileCheck2, Gift, Layers, PlayCircle, Ruler, ScanFace, SlidersHorizontal, TreePine, Upload } from 'lucide-react';
+import { Anvil, ArrowRight, Check, Drill, Images, FileCheck2, Gift, Layers, PlayCircle, Ruler, ScanFace, SlidersHorizontal, TreePine, Upload } from 'lucide-react';
 import DxfBeforeAfter from './DxfBeforeAfter';
 import ToolUsageRules from '../tools/ToolUsageRules';
 import VideoEmbed from '../shared/VideoEmbed';
 import { useToolTutorialVideo } from '../tools/useToolTutorialVideo';
+import { getToolShowcase, type ToolShowcaseItem } from '../../services/toolAccessService';
 
 const FEATURES = [
   { key: 'Layers', icon: Layers },
@@ -36,6 +39,13 @@ export default function DxfLanding({ onStart, trialDays = 7 }: { onStart: () => 
   const { t } = useTranslation('cncDxfApp');
   const { t: tc } = useTranslation('cncDxf');
   const video = useToolTutorialVideo('cnc-dxf');
+  const [showcase, setShowcase] = useState<ToolShowcaseItem[]>([]);
+  useEffect(() => {
+    let alive = true;
+    // Optional content: on any error the landing simply keeps its built-in pictures.
+    getToolShowcase('cnc-dxf').then((list) => { if (alive) setShowcase(list); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
   const primary = 'inline-flex items-center justify-center gap-2 rounded-full bg-cyan-400 px-7 py-3.5 text-sm font-black text-slate-950 shadow-lg shadow-cyan-500/30 transition hover:bg-cyan-300 focus:outline-none focus-visible:ring-4 focus-visible:ring-cyan-200';
 
   return (
@@ -64,6 +74,29 @@ export default function DxfLanding({ onStart, trialDays = 7 }: { onStart: () => 
       </section>
 
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        {showcase.length > 0 && (
+          <section className="pt-14" data-testid="dxf-showcase">
+            <p className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-cyan-700 dark:text-cyan-300"><Images className="h-4 w-4" aria-hidden />{t('showcaseKicker')}</p>
+            <h2 className="dxf-heading mt-2 mb-6 text-2xl font-black">{t('showcaseTitle')}</h2>
+            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {showcase.map((item) => (
+                <li key={item.id} className="overflow-hidden rounded-3xl border border-cdc-border bg-cdc-surface">
+                  <div className="aspect-[4/3] bg-slate-100 dark:bg-slate-800">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- admin-uploaded CDN image; next/image needs per-host config */}
+                    <img src={item.imageUrl} alt={item.title || t('showcaseTitle')} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                  </div>
+                  {(item.title || item.description) && (
+                    <div className="p-4">
+                      {item.title && <h3 className="dxf-heading text-sm font-black">{item.title}</h3>}
+                      {item.description && <p className="mt-1 text-sm leading-relaxed text-cdc-muted">{item.description}</p>}
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         <section className="py-14">
           <h2 className="dxf-heading mb-6 text-2xl font-black">{t('stepsTitle')}</h2>
           <ol className="grid gap-4 md:grid-cols-3">

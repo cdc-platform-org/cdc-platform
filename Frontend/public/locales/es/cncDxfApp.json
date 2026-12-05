@@ -54,5 +54,7 @@
   "tutorialStep4": "Pulsa \"Generar DXF\": se descarga un .zip con DXF R2000, R12 y SVG. Ábrelo en LightBurn, RDWorks o VCarve a escala 1:1.",
   "videoKicker": "¿Primera vez?",
   "videoTitle": "Cómo usarlo bien (1 minuto)",
-  "videoLandingBody": "Un recorrido de un minuto: de una foto del móvil a un DXF que tu láser o CNC abre sin arreglos."
+  "videoLandingBody": "Un recorrido de un minuto: de una foto del móvil a un DXF que tu láser o CNC abre sin arreglos.",
+  "showcaseKicker": "Resultados reales",
+  "showcaseTitle": "Hecho con Photo to CNC DXF"
 }

@@ -113,7 +113,9 @@ test('a pass holder previews clean and downloads a DXF + SVG for 1 credit', asyn
   expect(data.svg).toContain('<svg');
   expect(data.geometry.cut.length).toBeGreaterThan(10);
   expect(data.stats.layers.CUT.paths).toBe(1);
-  expect(data.filenames).toMatchObject({ dxf: expect.stringMatching(/R2000\.dxf$/), dxfR12: expect.stringMatching(/R12\.dxf$/), svg: expect.stringMatching(/\.svg$/) });
+  expect(data.filenames).toMatchObject({ dxf: expect.stringMatching(/R2000\.dxf$/), dxfR12: expect.stringMatching(/R12\.dxf$/), svg: expect.stringMatching(/\.svg$/), jpg: expect.stringMatching(/\.jpg$/) });
+  // The high-resolution JPG comes along as base64 (FF D8 FF = JPEG magic bytes).
+  expect([...Buffer.from(data.jpg, 'base64').subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
   expect(await used(user)).toBe(1);
 });
 

@@ -8,6 +8,7 @@
  *   POST  /users/:userId/:toolKey/extend    - { days } | { until } | { unlimited: true }
  *   POST  /users/:userId/:toolKey/revoke    - stop the ecosystem access at once
  *   POST  /users/:userId/credits            - { credits, toolKey? } test credits into the wallet
+ *   *     /configs/:toolKey/showcase/...      - landing showcase photos (routes/admin/adminToolShowcase.ts)
  * Logic: services/toolAccess/adminToolAccessService.ts. Schemas: schemas/toolAccessSchemas.ts.
  */
 import { Router, Request, Response } from 'express';
@@ -18,6 +19,7 @@ import { ToolAccessError } from '../../services/toolAccess/toolAccessService';
 import {
   extendToolAccess, grantTestCredits, listToolAccessConfigs, listUserToolAccess, revokeToolAccess, saveToolAccessConfig, type ExtendInput,
 } from '../../services/toolAccess/adminToolAccessService';
+import showcaseRouter from './adminToolShowcase';
 
 const router = Router();
 router.use(authenticate, requireNotBannedOrDeleted, requireAdminRole('SUPER_ADMIN', 'MANAGER'));
@@ -26,6 +28,9 @@ function fail(res: Response, err: unknown) {
   if (err instanceof ToolAccessError) return res.status(err.status).json({ code: err.code, message: err.message });
   throw err;
 }
+
+// Landing showcase photos; mounted after the guard above, so it is admin-only too.
+router.use('/configs/:toolKey/showcase', showcaseRouter);
 
 router.get('/configs', async (_req: Request, res: Response) => {
   res.json({ data: await listToolAccessConfigs() });

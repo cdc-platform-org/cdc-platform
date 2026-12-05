@@ -54,5 +54,7 @@
   "tutorialStep4": "\"DXF erstellen\" drücken: eine .zip mit DXF R2000, R12 und SVG wird geladen. In LightBurn, RDWorks oder VCarve im Maßstab 1:1 öffnen.",
   "videoKicker": "Neu hier?",
   "videoTitle": "So nutzt du es richtig (1 Minute)",
-  "videoLandingBody": "Ein Rundgang in einer Minute: vom Handyfoto zur DXF, die dein Laser oder deine CNC ohne Nacharbeit öffnet."
+  "videoLandingBody": "Ein Rundgang in einer Minute: vom Handyfoto zur DXF, die dein Laser oder deine CNC ohne Nacharbeit öffnet.",
+  "showcaseKicker": "Echte Ergebnisse",
+  "showcaseTitle": "Mit Photo to CNC DXF gefertigt"
 }

@@ -2,6 +2,7 @@
  * Express router mounted at `/api/tool-access` (see server.ts): the user side of the universal ecosystem tool access.
  * Endpoints:
  *   GET  /tools               - the registry (name, path, trial days, whether the auto-trial is on); public
+ *   GET  /tools/:toolKey/showcase - the tool's landing showcase photos (admin-managed); public, [] = use defaults
  *   GET  /:toolKey            - the caller's ecosystem state for that tool + the tool's trial settings
  *   POST /:toolKey/trial      - start the one free auto-trial (called by <ToolAccessGate> right after sign-in)
  * Logic: services/toolAccess/toolAccessService.ts. Enforcement is in each tool's own routes
@@ -13,6 +14,7 @@ import { rateLimit } from '../middleware/rateLimit';
 import { ECOSYSTEM_TOOLS, isEcosystemToolKey } from '../config/ecosystemTools';
 import { resolveDigitalToolAccess } from '../services/marketplace/digitalToolAccessService';
 import { ToolAccessError, getToolAccessConfig, startAutoTrial } from '../services/toolAccess/toolAccessService';
+import { listShowcase } from '../services/toolAccess/toolShowcaseService';
 
 const router = Router();
 
@@ -22,6 +24,13 @@ router.get('/tools', async (_req: Request, res: Response) => {
     return { key: tool.key, name: tool.name, path: tool.path, standaloneHost: tool.standaloneHost, autoTrialEnabled: config.autoTrialEnabled, trialDays: config.defaultTrialDays, trialCredits: config.trialCredits, tutorialVideoUrl: config.tutorialVideoUrl };
   }));
   res.json({ data: tools });
+});
+
+router.get('/tools/:toolKey/showcase', async (req: Request, res: Response) => {
+  if (!isEcosystemToolKey(req.params.toolKey)) return res.status(404).json({ code: 'UNKNOWN_TOOL', message: 'Unknown ecosystem tool.' });
+  // Short public cache: the landing is static-ish and an admin change shows up within a minute.
+  res.set('Cache-Control', 'public, max-age=60');
+  res.json({ data: await listShowcase(req.params.toolKey) });
 });
 
 router.get('/:toolKey', authenticate, requireNotBannedOrDeleted, async (req: Request, res: Response) => {

@@ -32,3 +32,11 @@ export const testCreditsSchema = z.object({
   credits: z.number().int().min(1).max(TOOL_ACCESS_LIMITS.maxTestCredits),
   toolKey: z.string().max(60).nullable().optional(),
 }).strict();
+
+// Landing showcase photos (routes/admin/adminToolAccess.ts). The image itself comes as multipart `image`.
+export const showcaseTextSchema = z.object({
+  title: z.string().trim().max(80).optional(),
+  description: z.string().trim().max(240).optional(),
+}).strict();
+
+export const showcaseOrderSchema = z.object({ ids: z.array(z.string().uuid()).max(12) }).strict();

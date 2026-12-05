@@ -30,6 +30,7 @@
   "generateAi": "AI პორტრეტის DXF",
   "generating": "ფაილი მზადდება…",
   "downloadSvg": ".svg ჩამოტვირთვა",
+  "downloadJpg": ".jpg ჩამოტვირთვა",
   "aiConsent": "ამ ფოტოს გამოყენების უფლება მაქვს და ვეთანხმები, რომ სტენსილის დასახატად ის AI სერვისს გადაეგზავნება.",
   "aiHint": "Azure AI პორტრეტს სუფთა ვექტორულ სტილში გადახატავს, სახის მსგავსებისა და ნიშნების შენარჩუნებით, შემდეგ კი იგივე CAM გაწმენდას გაივლის.",
   "demoNote": "უფასო დემო: ერთი წყლის ნიშნიანი პრევიუ. .dxf-ის ჩამოსატვირთად წვდომაა საჭირო.",
@@ -82,7 +83,7 @@
   "generatingAi": "AI ხატავს პორტრეტს…",
   "downloadDxf2000": "DXF R2000 ჩამოტვირთვა",
   "downloadDxf12": "DXF R12 ჩამოტვირთვა",
-  "formatsHint": "R2000: AutoCAD, Fusion 360, LightBurn. R12: RDWorks, VCarve, Aspire, ArtCAM. SVG: LightBurn, Inkscape, Glowforge.",
+  "formatsHint": "R2000: AutoCAD, Fusion 360, LightBurn. R12: RDWorks, VCarve, Aspire, ArtCAM. SVG: LightBurn, Inkscape, Glowforge. JPG: მაღალი ხარისხის სურათი კლიენტისთვის და სოციალური ქსელებისთვის.",
   "errorValidation": "რომელიღაც მნიშვნელობა დასაშვებ ფარგლებს გარეთაა.",
   "aiTraceTooComplex": "AI-მ პორტრეტი დახატა, მაგრამ ამ პარამეტრებით ძალიან დეტალურია. ნახატი შენახულია: შეამცირე დეტალიზაცია და ფაილი უფასო პრევიუთი მოარგე.",
   "zoomIn": "გადიდება",
@@ -115,8 +116,8 @@
   "bgNotFound": "ფოტოზე ადამიანი მკაფიოდ ვერ ამოვიცანი, ამიტომ ფონი უცვლელი დარჩა.",
   "bgFailed": "ფონის გათეთრება ახლა ვერ მოხერხდა (მოდელი არ ჩაიტვირთა). ფოტო გამოიყენება როგორც არის.",
   "downloadZip": "ყველაფრის ჩამოტვირთვა (.zip)",
-  "zipContents": "შიგნით: DXF R2000, DXF R12, SVG და მოკლე README. არქივი ყოველი გენერაციის შემდეგ თავისით იწერება.",
+  "zipContents": "შიგნით: DXF R2000, DXF R12, SVG, მაღალი ხარისხის JPG და მოკლე README. არქივი ყოველი გენერაციის შემდეგ თავისით იწერება.",
   "separateFiles": "ან თითო ფაილი ცალკე",
-  "zipReadme": "Photo to CNC DXF - CDC (dxf.cdc.org.ge)\n\nზომა: {{w}} x {{h}} მმ\n\nფაილები:\n- {{r2000}}  DXF R2000: AutoCAD, Fusion 360, LightBurn\n- {{r12}}  DXF R12: RDWorks, VCarve, Aspire, ArtCAM\n- {{svg}}  SVG: LightBurn, Inkscape, Glowforge\n\nშრეები: CUT (წითელი) იჭრება ბოლომდე, ENGRAVE (ლურჯი) გრავირდება.\nშემოიტანე 1:1 მასშტაბით, მილიმეტრებში. ჯერ პატარა სატესტო ჭრა გააკეთე და სიჩქარე და სიმძლავრე შენს მასალაზე მოარგე.",
+  "zipReadme": "Photo to CNC DXF - CDC (dxf.cdc.org.ge)\n\nზომა: {{w}} x {{h}} მმ\n\nფაილები:\n- {{r2000}}  DXF R2000: AutoCAD, Fusion 360, LightBurn\n- {{r12}}  DXF R12: RDWorks, VCarve, Aspire, ArtCAM\n- {{svg}}  SVG: LightBurn, Inkscape, Glowforge\n- {{jpg}}  JPG: მაღალი ხარისხის სურათი (თეთრი ფონი) საჩვენებლად, დასაბეჭდად ან გამოსაქვეყნებლად\n\nშრეები: CUT (წითელი) იჭრება ბოლომდე, ENGRAVE (ლურჯი) გრავირდება.\nშემოიტანე 1:1 მასშტაბით, მილიმეტრებში. ჯერ პატარა სატესტო ჭრა გააკეთე და სიჩქარე და სიმძლავრე შენს მასალაზე მოარგე.",
   "videoTitle": "როგორ გამოვიყენოთ სწორად (1 წუთი)"
 }

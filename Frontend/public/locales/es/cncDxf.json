@@ -30,6 +30,7 @@
   "generateAi": "DXF de retrato con IA",
   "generating": "Preparando el archivo…",
   "downloadSvg": "Descargar .svg",
+  "downloadJpg": "Descargar .jpg",
   "aiConsent": "Puedo usar esta foto y acepto que se envíe al servicio de IA para dibujar la plantilla.",
   "aiHint": "Azure AI redibuja el retrato en un estilo vectorial limpio que conserva el parecido y los rasgos reconocibles; después pasa por la misma limpieza CAM.",
   "demoNote": "Demo gratis: una vista previa con marca de agua. Descargar el .dxf requiere acceso.",
@@ -82,7 +83,7 @@
   "generatingAi": "La IA está dibujando el retrato…",
   "downloadDxf2000": "Descargar DXF R2000",
   "downloadDxf12": "Descargar DXF R12",
-  "formatsHint": "R2000: AutoCAD, Fusion 360, LightBurn. R12: RDWorks, VCarve, Aspire, ArtCAM. SVG: LightBurn, Inkscape, Glowforge.",
+  "formatsHint": "R2000: AutoCAD, Fusion 360, LightBurn. R12: RDWorks, VCarve, Aspire, ArtCAM. SVG: LightBurn, Inkscape, Glowforge. JPG: imagen de alta resolución para clientes y redes sociales.",
   "errorValidation": "Un valor está fuera del rango permitido.",
   "aiTraceTooComplex": "La IA dibujó el retrato, pero es demasiado detallado para estos ajustes. El dibujo se conserva: baja el detalle y ajústalo con vistas previas gratuitas.",
   "zoomIn": "Acercar",
@@ -115,8 +116,8 @@
   "bgNotFound": "No se detectó claramente a una persona, así que el fondo se dejó igual.",
   "bgFailed": "Ahora no se pudo blanquear el fondo (el modelo no cargó). Se usa la foto tal cual.",
   "downloadZip": "Descargar todo (.zip)",
-  "zipContents": "Dentro: DXF R2000, DXF R12, SVG y un README breve. El archivo también se descarga solo tras cada generación.",
+  "zipContents": "Dentro: DXF R2000, DXF R12, SVG, un JPG de alta resolución y un README breve. El archivo también se descarga solo tras cada generación.",
   "separateFiles": "O un archivo a la vez",
-  "zipReadme": "Photo to CNC DXF - CDC (dxf.cdc.org.ge)\n\nTamaño: {{w}} x {{h}} mm\n\nArchivos:\n- {{r2000}}  DXF R2000: AutoCAD, Fusion 360, LightBurn\n- {{r12}}  DXF R12: RDWorks, VCarve, Aspire, ArtCAM\n- {{svg}}  SVG: LightBurn, Inkscape, Glowforge\n\nCapas: CUT (rojo) se corta, ENGRAVE (azul) se graba.\nImporta a escala 1:1 en milímetros. Haz primero un pequeño corte de prueba y ajusta velocidad y potencia a tu material.",
+  "zipReadme": "Photo to CNC DXF - CDC (dxf.cdc.org.ge)\n\nTamaño: {{w}} x {{h}} mm\n\nArchivos:\n- {{r2000}}  DXF R2000: AutoCAD, Fusion 360, LightBurn\n- {{r12}}  DXF R12: RDWorks, VCarve, Aspire, ArtCAM\n- {{svg}}  SVG: LightBurn, Inkscape, Glowforge\n- {{jpg}}  JPG: imagen de alta resolución (fondo blanco) para mostrar, imprimir o publicar\n\nCapas: CUT (rojo) se corta, ENGRAVE (azul) se graba.\nImporta a escala 1:1 en milímetros. Haz primero un pequeño corte de prueba y ajusta velocidad y potencia a tu material.",
   "videoTitle": "Cómo usarlo bien (1 minuto)"
 }
