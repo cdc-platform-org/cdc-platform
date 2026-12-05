@@ -61,6 +61,12 @@ export async function completeCoursePurchase(params: {
       skipDuplicates: true,
     });
     const isNewEnrollment = created.count === 1;
+    // Auto-grant the admin-panel "Student" badge on a NEW enrollment only, so
+    // an admin who removed the badge by hand is not overridden on every
+    // repeat call.
+    if (isNewEnrollment) {
+      await tx.user.updateMany({ where: { id: params.userId, isStudentBadge: false }, data: { isStudentBadge: true } });
+    }
 
     // Only a Mentor-authored course (instructorId set) pays out — an
     // admin-authored catalog course keeps the full amount with the

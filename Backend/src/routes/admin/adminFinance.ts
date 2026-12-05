@@ -335,11 +335,19 @@ router.post('/course-access/grant', async (req: Request, res: Response) => {
   if (!user) return res.status(404).json({ message: 'No user found with that email.' });
   if (!course) return res.status(404).json({ message: 'Course not found.' });
 
+  const alreadyEnrolled = await prisma.courseEnrollment.findUnique({
+    where: { userId_courseId: { userId: user.id, courseId: course.id } },
+    select: { id: true },
+  });
   const enrollment = await prisma.courseEnrollment.upsert({
     where: { userId_courseId: { userId: user.id, courseId: course.id } },
     update: {},
     create: { userId: user.id, courseId: course.id },
   });
+  // Same auto-grant as completeCoursePurchase: first enrollment => Student badge.
+  if (!alreadyEnrolled) {
+    await prisma.user.updateMany({ where: { id: user.id, isStudentBadge: false }, data: { isStudentBadge: true } });
+  }
   await logAdminAction({
     action: 'finance.course.manual-grant',
     targetType: 'CourseEnrollment',
