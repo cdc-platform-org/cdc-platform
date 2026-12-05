@@ -13,7 +13,7 @@
  * Everything here works in millimetres with y pointing up (DXF convention).
  */
 import { LAYER_CUT, LAYER_ENGRAVE, LIMITS, type CncParams, type Layer, type LayerStats, type Pt, type VectorDrawing, type VectorPath } from './types';
-import { arcAt, bbox, carveGaps, nearestOnClosed, perimeter, polylineLength, signedArea, simplifyClosed, simplifyOpen, smoothClosed } from './geometry';
+import { arcAt, bbox, carveGaps, curveClosed, nearestOnClosed, perimeter, polylineLength, signedArea, simplifyClosed, simplifyOpen, smoothClosed } from './geometry';
 import { presetProfile } from './presets';
 import { MAX_PATHS, cleanupPaths, mirrorAndAnchor } from './optimize';
 import type { Loop, LoopGroup } from './trace';
@@ -27,14 +27,15 @@ export class DrawingTooComplexError extends Error {
 
 interface Ctx { imgH: number; scale: number; params: CncParams; minFeatureMm: number; minAreaMm2: number; rawPoints: number; specks: number }
 
-/** Lattice loop (pixels, y down) -> smoothed, RDP-optimised polygon in mm (y up). */
+/** Lattice loop (pixels, y down) -> smoothed, RDP-optimised, curve-refined polygon in mm (y up). */
 function toMm(loop: Loop, ctx: Ctx, extraSmoothing = 0): Pt[] {
   ctx.rawPoints += loop.points.length;
   const smooth = smoothClosed(loop.points, 1 + ctx.params.smoothing + extraSmoothing);
   // A light pass in pixels removes the lattice staircase; the user's tolerance then works in real millimetres.
   const px = simplifyClosed(smooth, 0.25 + (10 - ctx.params.detail) * 0.05);
   const mm = px.map(([x, y]) => [x * ctx.scale, (ctx.imgH - y) * ctx.scale] as Pt);
-  return simplifyClosed(mm, ctx.params.toleranceMm);
+  // RDP keeps few nodes; the curve pass then puts smooth arcs back between them (no visible facets when zoomed).
+  return curveClosed(simplifyClosed(mm, ctx.params.toleranceMm), Math.max(0.005, ctx.params.toleranceMm / 4));
 }
 
 /** Too small for the machine (narrower than its minimum feature) or below the dust filter. */
@@ -65,13 +66,22 @@ function ellipse(cx: number, cy: number, rx: number, ry: number): Pt[] {
   return Array.from({ length: n }, (_, i) => [cx + rx * Math.cos((2 * Math.PI * i) / n), cy + ry * Math.sin((2 * Math.PI * i) / n)] as Pt);
 }
 
-function stencilPaths(groups: LoopGroup[], ctx: Ctx): { paths: VectorPath[]; bridges: number } {
+function stencilPaths(groups: LoopGroup[], ctx: Ctx, withBridges: boolean): { paths: VectorPath[]; bridges: number } {
   const { params } = ctx;
   const paths: VectorPath[] = [];
   let bridges = 0;
   for (const group of groups) {
     const outer = toMm(group.outer, ctx);
     if (tooSmall(outer, ctx)) { ctx.specks += 1; continue; }
+    if (!withBridges) {
+      // A cut-out PART (welded name, cake topper): its outline and every counter are cut whole; counters drop out.
+      paths.push({ layer: LAYER_CUT, closed: true, points: outer });
+      for (const hole of group.holes) {
+        const poly = toMm(hole, ctx);
+        if (!tooSmall(poly, ctx)) paths.push({ layer: LAYER_CUT, closed: true, points: poly });
+      }
+      continue;
+    }
     const islands: Pt[][] = [];
     for (const hole of group.holes) {
       const poly = toMm(hole, ctx);
@@ -95,9 +105,9 @@ function stencilPaths(groups: LoopGroup[], ctx: Ctx): { paths: VectorPath[]; bri
         outerCentres.push(nearestOnClosed(outer, arcAt(island, s)).arc);
       }
       bridges += count;
-      for (const piece of carveGaps(island, centres, params.bridgeMm)) paths.push({ layer: LAYER_CUT, closed: false, points: simplifyOpen(piece, Math.min(0.02, params.toleranceMm)) });
+      for (const piece of carveGaps(island, centres, params.bridgeMm)) paths.push({ layer: LAYER_CUT, closed: false, points: simplifyOpen(piece, Math.max(0.005, params.toleranceMm / 4)) });
     }
-    for (const piece of carveGaps(outer, outerCentres, params.bridgeMm)) paths.push({ layer: LAYER_CUT, closed: false, points: simplifyOpen(piece, Math.min(0.02, params.toleranceMm)) });
+    for (const piece of carveGaps(outer, outerCentres, params.bridgeMm)) paths.push({ layer: LAYER_CUT, closed: false, points: simplifyOpen(piece, Math.max(0.005, params.toleranceMm / 4)) });
   }
   return { paths, bridges };
 }
@@ -136,10 +146,19 @@ function layerStats(paths: VectorPath[], layer: Layer): LayerStats {
 }
 
 /**
+ * Extras of the text and drawing tabs (designs.ts), all in pixels with y down like the loops:
+ *  bridges       false = STENCIL presets cut shapes out as parts (no bridges); default true.
+ *  openEngrave   centre lines of the Single-Line font, engraved as open polylines.
+ *  holes         extra closed CUT loops (the keychain ring's hole).
+ *  tight         the file is as big as the paths (the canvas around a text has spare margin).
+ */
+export interface DrawingExtras { bridges?: boolean; openEngrave?: Pt[][]; holes?: Pt[][]; tight?: boolean }
+
+/**
  * `silhouette` is the subject's outline already grown by offsetMm (index.ts), used for cutShape SILHOUETTE.
  * `specksInMask` is how many ink specks the pixel dust filter removed before tracing.
  */
-export function buildDrawing(groups: LoopGroup[], imgW: number, imgH: number, params: CncParams, silhouette: Loop | null = null, specksInMask = 0): VectorDrawing {
+export function buildDrawing(groups: LoopGroup[], imgW: number, imgH: number, params: CncParams, silhouette: Loop | null = null, specksInMask = 0, extras: DrawingExtras = {}): VectorDrawing {
   const profile = presetProfile(params.preset);
   const scale = params.widthMm / imgW;
   const ctx: Ctx = { imgH, scale, params, minFeatureMm: profile.minFeatureMm, minAreaMm2: Math.max(0.05, params.minSpeckleMm2), rawPoints: 0, specks: specksInMask };
@@ -148,19 +167,25 @@ export function buildDrawing(groups: LoopGroup[], imgW: number, imgH: number, pa
   let bridges = 0;
   let paths: VectorPath[];
   if (profile.mode === 'STENCIL') {
-    const stencil = stencilPaths(groups, ctx);
+    const stencil = stencilPaths(groups, ctx, extras.bridges !== false);
     paths = stencil.paths;
     bridges = stencil.bridges;
   } else {
     paths = engravePaths(groups, ctx);
   }
+  const px = ([x, y]: Pt): Pt => [x * scale, (imgH - y) * scale];
+  for (const line of extras.openEngrave ?? []) {
+    const mm = simplifyOpen(line.map(px), params.toleranceMm);
+    if (mm.length >= 2 && polylineLength(mm) >= ctx.minFeatureMm) paths.push({ layer: LAYER_ENGRAVE, closed: false, points: mm });
+  }
+  for (const hole of extras.holes ?? []) paths.push({ layer: LAYER_CUT, closed: true, points: hole.map(px) });
   const frame = outerContour(width, height, ctx, silhouette);
   if (frame) paths.push({ layer: LAYER_CUT, closed: true, points: frame });
 
   // Checked before cleanup too: duplicate detection is the costly step, and a drawing this busy is not cuttable anyway.
   if (paths.length > MAX_PATHS) throw new DrawingTooComplexError();
   const cleaned = cleanupPaths(paths, params.toleranceMm);
-  const anchored = mirrorAndAnchor(cleaned.paths, width, height, params.mirror);
+  const anchored = mirrorAndAnchor(cleaned.paths, width, height, params.mirror, !!extras.tight);
   const points = anchored.paths.reduce((n, p) => n + p.points.length, 0);
   if (points > LIMITS.maxPoints) throw new DrawingTooComplexError();
   const layers = { CUT: layerStats(anchored.paths, LAYER_CUT), ENGRAVE: layerStats(anchored.paths, LAYER_ENGRAVE) };
