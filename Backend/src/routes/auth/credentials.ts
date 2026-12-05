@@ -24,7 +24,6 @@ import {
   authRateLimit,
   hashResetToken,
   EMAIL_VERIFICATION_TOKEN_TTL_MS,
-  maybePromoteSuperAdmin,
   signToken,
   trackLoginEvent,
   toUserResponse,
@@ -47,6 +46,11 @@ router.post('/register', authRateLimit, async (req, res) => {
   }
 
   const hashed = await bcrypt.hash(password, 12);
+  // Registration does not prove the person owns the address, so the account starts UNVERIFIED (security audit F3):
+  // the mailed link below verifies it, and social sign-in on the same address (routes/auth/socialLink.ts) discards
+  // what an unverified registration set up. Trials and other abuse-sensitive features already require a verified
+  // address (services/marketplace/trialAbuseGuard.ts).
+  const emailVerificationToken = crypto.randomBytes(32).toString('hex');
   let user;
   try {
     user = await prisma.user.create({
@@ -63,9 +67,10 @@ router.post('/register', authRateLimit, async (req, res) => {
         // roles like Mentor that DO need vetting) would just be a pointless
         // wall between a normal signup and their dashboard.
         status: 'APPROVED',
-        // Email verification is not required — see requireApproved in
-        // middleware/auth.ts.
-        emailVerifiedAt: new Date(),
+        // Email verification is not required to sign in — see requireApproved in
+        // middleware/auth.ts — but emailVerifiedAt stays null until the link is used.
+        emailVerificationToken,
+        emailVerificationTokenExpires: new Date(Date.now() + EMAIL_VERIFICATION_TOKEN_TTL_MS),
         // registerSchema.acceptedTerms is z.literal(true) — reaching this line
         // already guarantees explicit consent, so it's safe to timestamp now.
         termsAcceptedAt: new Date(),
@@ -91,7 +96,9 @@ router.post('/register', authRateLimit, async (req, res) => {
     throw err;
   }
 
-  user = await maybePromoteSuperAdmin(user);
+  // Fire and forget, like forgot-password below: sendEmail catches its own provider failures, so a mail problem
+  // never fails a registration (without RESEND_API_KEY the link is only logged — services/integrations/emailService.ts).
+  sendVerificationEmail(user.email, emailVerificationToken);
   if (emailUpdatesOptIn) {
     // Fire and forget: the confirmation mail must never slow down or fail a registration (it never throws).
     void requestUpdatesConfirmation(user.id, locale).catch((err) => console.error('[auth/register] update confirmation:', err));
@@ -122,7 +129,7 @@ router.post('/login', loginIpRateLimit, loginRateLimit, async (req, res) => {
   }
 
   const { email, password } = result.data;
-  let user = await prisma.user.findUnique({ where: { email: email.toLowerCase() } });
+  const user = await prisma.user.findUnique({ where: { email: email.toLowerCase() } });
   const passwordMatch = await bcrypt.compare(password, user?.password ?? DUMMY_PASSWORD_HASH);
   if (!user || !passwordMatch) {
     return res.status(401).json({ message: 'Invalid credentials.' });
@@ -135,8 +142,7 @@ router.post('/login', loginIpRateLimit, loginRateLimit, async (req, res) => {
     return res.status(403).json({ message: 'This account has been deactivated.' });
   }
 
-  user = await maybePromoteSuperAdmin(user);
-  const token = await signToken(user);
+  const token = await signToken(user, user.sessionsRevokedAt?.getTime() ?? 0);
   trackLoginEvent(user.id, req);
 
   res.json({

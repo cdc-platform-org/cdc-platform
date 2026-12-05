@@ -1,8 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
-import jwt from 'jsonwebtoken';
 import { prisma } from '../lib/prisma';
-import { JWT_SECRET } from '../utils/env';
-import { isTokenRevoked } from '../services/account/sessionRevocation';
+import { sessionStatus } from '../services/account/sessionRevocation';
+import { verifySessionToken } from '../services/account/sessionClaims';
 
 export interface AuthenticatedUser {
   id: string;
@@ -27,64 +26,67 @@ declare global {
   }
 }
 
-interface JwtPayload {
-  userId: string;
-  role: AuthenticatedUser['role'];
-  email: string;
-  sid?: string;
-  // Session version (services/account/sessionRevocation.ts): must still match
-  // the user's current one, or the token predates a password change/reset.
-  sv?: number;
-  iat?: number;
-}
+export type SessionCheck =
+  | { kind: 'none' } // no Bearer header
+  | { kind: 'invalid' } // bad signature, expired, or not exactly a session token (services/account/sessionClaims.ts)
+  | { kind: 'ended'; reason: 'revoked' | 'account_missing' }
+  | { kind: 'unavailable' } // the revocation lookup itself failed
+  | { kind: 'ok'; user: AuthenticatedUser };
 
-// A token signed before the user's password was last changed or reset is
-// refused (services/account/sessionRevocation.ts). Fails OPEN when the
-// lookup itself errors: this is defense in depth on top of the JWT check,
-// and a database hiccup must not sign every user out at once.
-async function revoked(payload: JwtPayload): Promise<boolean> {
+// The ONE place that decides whether an Authorization header carries a live session. Security audit F1:
+//  - the payload is parsed, not cast: an OAuth state / exam token is never a session, and req.user.id is always a
+//    real string (an undefined id used to drop Prisma ownership filters);
+//  - a token whose account is gone, or that predates a password change/reset (services/account/sessionRevocation.ts),
+//    is an ended session;
+//  - a revocation lookup that ERRORS fails CLOSED ('unavailable'). It used to fail open ("a database hiccup must not
+//    sign every user out"), which is exactly what let the malformed-token chain through; a 503 does not sign anyone out.
+export async function checkSession(authHeader: string | undefined): Promise<SessionCheck> {
+  if (!authHeader?.startsWith('Bearer ')) return { kind: 'none' };
+  const claims = verifySessionToken(authHeader.slice('Bearer '.length));
+  if (!claims) return { kind: 'invalid' };
+  let status;
   try {
-    return await isTokenRevoked(payload.userId, payload.iat, payload.sv);
+    status = await sessionStatus(claims.userId, claims.iat, claims.sv);
   } catch (err) {
-    console.error('[auth] session revocation check failed — allowing the request:', err);
-    return false;
+    console.error('[auth] session revocation check failed — refusing the request (fail closed):', err);
+    return { kind: 'unavailable' };
   }
+  if (status !== 'valid') return { kind: 'ended', reason: status };
+  return { kind: 'ok', user: { id: claims.userId, role: claims.role, email: claims.email, sid: claims.sid } };
 }
 
 export async function authenticate(req: Request, res: Response, next: NextFunction) {
-  const authHeader = req.headers.authorization;
-  if (!authHeader?.startsWith('Bearer ')) {
-    return res.status(401).json({ message: 'Missing or malformed Authorization header.' });
+  const session = await checkSession(req.headers.authorization);
+  switch (session.kind) {
+    case 'none':
+      return res.status(401).json({ message: 'Missing or malformed Authorization header.' });
+    case 'invalid':
+      return res.status(401).json({ message: 'Invalid or expired token.' });
+    case 'ended':
+      return res.status(401).json({
+        message:
+          session.reason === 'revoked'
+            ? 'This session ended because the password was changed. Please sign in again.'
+            : 'Account no longer exists.',
+      });
+    case 'unavailable':
+      res.setHeader('Retry-After', '5');
+      return res.status(503).json({ message: 'Your sign-in could not be verified right now. Please try again in a moment.' });
+    case 'ok':
+      req.user = session.user;
+      return next();
   }
-  const token = authHeader.slice('Bearer '.length);
-  let payload: JwtPayload;
-  try {
-    payload = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] }) as JwtPayload;
-  } catch {
-    return res.status(401).json({ message: 'Invalid or expired token.' });
-  }
-  if (await revoked(payload)) {
-    return res.status(401).json({ message: 'This session ended because the password was changed. Please sign in again.' });
-  }
-  req.user = { id: payload.userId, role: payload.role, email: payload.email, sid: payload.sid };
-  next();
 }
 
 // Like authenticate(), but never rejects — a missing/invalid/expired/revoked
 // token just proceeds as anonymous (req.user stays undefined). For routes that
 // are public by default but behave differently for a logged-in caller (e.g.
-// the blog list/detail routes showing drafts to admins only).
-export async function optionalAuthenticate(req: Request, res: Response, next: NextFunction) {
-  const authHeader = req.headers.authorization;
-  if (!authHeader?.startsWith('Bearer ')) return next();
-  const token = authHeader.slice('Bearer '.length);
-  try {
-    const payload = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] }) as JwtPayload;
-    if (!(await revoked(payload))) req.user = { id: payload.userId, role: payload.role, email: payload.email };
-  } catch {
-    // Invalid/expired token on an optional-auth route — proceed as anonymous
-    // rather than 401ing a visitor who just has a stale token in storage.
-  }
+// the blog list/detail routes showing drafts to admins only). Anything that
+// cannot be confirmed as a live session — including a failed revocation
+// lookup — is anonymous, never the claimed user.
+export async function optionalAuthenticate(req: Request, _res: Response, next: NextFunction) {
+  const session = await checkSession(req.headers.authorization);
+  if (session.kind === 'ok') req.user = session.user;
   next();
 }
 

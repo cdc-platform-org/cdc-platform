@@ -1,7 +1,8 @@
 /**
  * Session revocation on password change / reset (services/account/sessionRevocation.ts): a token signed
  * before the change is refused, the token the change hands back works, a failed change revokes nothing,
- * optional auth treats a revoked token as anonymous, and a broken lookup fails open. Runs for real against
+ * optional auth treats a revoked token as anonymous, and a broken lookup fails closed (503; see
+ * authSessionHardening.test.ts for the rest of the audit F1 cases). Runs for real against
  * the test DB through the real auth router and middleware.
  */
 import 'express-async-errors';
@@ -147,12 +148,12 @@ describe('session revocation', () => {
     expect(((await (await call('/maybe', before)).json()) as { userId: string | null }).userId).toBeNull();
   });
 
-  it('a failing revocation lookup lets the request through (fails open) and logs it', async () => {
+  it('a failing revocation lookup refuses the request with 503 (fails closed) and logs it', async () => {
     const user = await userWithPassword();
     const spy = jest.spyOn(prisma.user, 'findUnique').mockRejectedValueOnce(new Error('database unavailable'));
     const log = jest.spyOn(console, 'error').mockImplementation(() => undefined);
     try {
-      expect((await call('/probe', oldToken(user))).status).toBe(200);
+      expect((await call('/probe', oldToken(user))).status).toBe(503);
       expect(log).toHaveBeenCalledWith(expect.stringContaining('session revocation check failed'), expect.any(Error));
     } finally {
       spy.mockRestore();

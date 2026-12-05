@@ -23,12 +23,12 @@ import {
   authRateLimit,
   signOauthState,
   verifyOauthState,
-  maybePromoteSuperAdmin,
   signToken,
   trackLoginEvent,
   toUserResponse,
 } from './shared';
 import { pickReturnOrigin, standaloneReturnOrigin } from '../../config/corsOrigins';
+import { linkSocialIdentity } from './socialLink';
 
 const router = Router();
 
@@ -95,10 +95,9 @@ router.post('/google', authRateLimit, async (req, res) => {
     if (!user.googleId) {
       // Existing email/password account signing in with Google for the first
       // time — link it, rather than creating a second account for the same email.
-      user = await prisma.user.update({
-        where: { id: user.id },
-        data: { googleId: payload.sub, emailVerifiedAt: user.emailVerifiedAt ?? new Date() },
-      });
+      // An account whose e-mail was never verified loses its earlier password and
+      // sessions on the way (routes/auth/socialLink.ts, audit F3).
+      user = await linkSocialIdentity(user, 'google', payload.sub);
     }
   } else {
     const randomPassword = await bcrypt.hash(crypto.randomUUID(), 12);
@@ -136,7 +135,6 @@ router.post('/google', authRateLimit, async (req, res) => {
     }
   }
 
-  user = await maybePromoteSuperAdmin(user);
   const token = await signToken(user);
   trackLoginEvent(user.id, req);
   res.json({ token, user: toUserResponse(user) });
@@ -232,11 +230,8 @@ router.get('/github/callback', async (req: Request, res: Response) => {
       if (!user.githubId) {
         // Existing email/password (or Google) account signing in with
         // GitHub for the first time — link it rather than creating a
-        // second account for the same email.
-        user = await prisma.user.update({
-          where: { id: user.id },
-          data: { githubId, emailVerifiedAt: user.emailVerifiedAt ?? new Date() },
-        });
+        // second account for the same email (see routes/auth/socialLink.ts).
+        user = await linkSocialIdentity(user, 'github', githubId);
       }
     } else {
       const randomPassword = await bcrypt.hash(crypto.randomUUID(), 12);
@@ -263,7 +258,6 @@ router.get('/github/callback', async (req: Request, res: Response) => {
       }
     }
 
-    user = await maybePromoteSuperAdmin(user);
     const token = await signToken(user);
     trackLoginEvent(user.id, req);
     res.redirect(`${frontend}/auth/oauth-callback?token=${encodeURIComponent(token)}`);
@@ -339,10 +333,7 @@ router.get('/facebook/callback', async (req: Request, res: Response) => {
       if (user.isBanned) return res.redirect(`${frontend}/auth/login?error=banned`);
       if (user.deletionRequestedAt) return res.redirect(`${frontend}/auth/login?error=deactivated`);
       if (!user.facebookId) {
-        user = await prisma.user.update({
-          where: { id: user.id },
-          data: { facebookId, emailVerifiedAt: user.emailVerifiedAt ?? new Date() },
-        });
+        user = await linkSocialIdentity(user, 'facebook', facebookId);
       }
     } else {
       const randomPassword = await bcrypt.hash(crypto.randomUUID(), 12);
@@ -369,7 +360,6 @@ router.get('/facebook/callback', async (req: Request, res: Response) => {
       }
     }
 
-    user = await maybePromoteSuperAdmin(user);
     const token = await signToken(user);
     trackLoginEvent(user.id, req);
     res.redirect(`${frontend}/auth/oauth-callback?token=${encodeURIComponent(token)}`);

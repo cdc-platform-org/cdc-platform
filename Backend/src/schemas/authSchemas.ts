@@ -12,7 +12,7 @@ export const registerSchema = z.object({
   phone: z.string().trim().min(4).max(50).optional(),
   // Public registration only ever grants Student or Client — Mentor and
   // SuperAdmin have no self-serve path (Mentor has no registration flow at
-  // all yet; SuperAdmin only via SUPER_ADMIN_EMAILS or the seed script).
+  // all yet; SuperAdmin only via the seed script or an existing SUPER_ADMIN's POST /api/admin/team).
   // register.tsx's own multi-step role picker was removed (every organic
   // signup now defaults to Student) — 'Client' is still reachable, just
   // only via the one deliberate internal deep-link (tools.tsx's Business AI

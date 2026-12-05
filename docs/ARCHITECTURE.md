@@ -116,7 +116,7 @@ Money is always stored as `Int` minor units (tetri / cents), never `Float`.
 
 | Feature | Backend route(s) | Key backend services | Frontend |
 |---|---|---|---|
-| Auth, registration, OAuth, 2FA/step-up | `routes/auth/` | `utils/stepUpAuth`, `emailService` | `pages/auth/*`, `src/context/AuthContext.tsx` |
+| Auth, registration, OAuth, 2FA/step-up | `routes/auth/` | `utils/stepUpAuth`, `emailService`, `services/account/sessionClaims` (strict session-JWT shape), `sessionRevocation` (fail-closed) | `pages/auth/*`, `src/context/AuthContext.tsx` |
 | Courses & lessons | `courses/`, `instructorCourses.ts`, `adminCourseModeration.ts` | `coursePricing`, `courseSaleService`, `certificateService` | `pages/courses/**`, `pages/admin/courses.tsx`, `dashboard/instructor-studio` |
 | Aia stage demo ("Lego architect": voice orb + live course canvas, admin-only, Azure OpenAI + Speech only) | `aiaDemo.ts` (`/api/aia-demo`; speech via `liveAvatar.ts`) | `aiaDemo/` (canvas schema + plan math, prompts, scripted scenes), `languageTeacher/meteredLlm` | `pages/dashboard/aia-demo.tsx`, `src/components/aiaDemo/**` |
 | Aia saved personal plan (one open plan per user: progress %, pause/resume, saved conversation + module mini chats, 12-month chat retention) | `aiaPlans.ts` (`/api/aia-plan`; `module-ask` takes an optional `moduleId` in `aiaDemo.ts`) | `aiaPlan/` (planService, retention), `aiaDemo/canvas` (re-validation + schedule), tables `aia_learning_plans` / `aia_plan_modules` / `aia_chat_messages` | `src/services/aiaPlanService.ts`, `src/components/aiaDemo/useAiaPlan.ts`, `canvas/PlanProgress.tsx` |
