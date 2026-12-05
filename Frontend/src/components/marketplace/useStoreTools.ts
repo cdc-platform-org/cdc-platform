@@ -6,7 +6,7 @@
 // can override text, cover, status and the store "highlight" flag.
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'next-i18next';
-import { BookOpen, Crown, Mic, ShieldCheck, Sparkles, type LucideIcon } from 'lucide-react';
+import { AudioLines, BookOpen, Crown, Mic, ShieldCheck, Sparkles, type LucideIcon } from 'lucide-react';
 import { getSiteContent } from '../../services/siteContentService';
 import { ToolCatalogContent, ToolCatalogEntry } from '../../types/siteContent';
 import { findToolEntry, isHiddenAdminOnly, overrideText, overrideList } from '../../utils/toolCatalog';
@@ -23,6 +23,8 @@ const STORE_TOOLS = [
   { id: 'educator-hub', href: '/dashboard/tools/educator-hub', icon: Crown, accent: 'from-amber-500 to-purple-600' },
   { id: 'media-studio', href: '/dashboard/tools/media-studio', icon: Mic, accent: 'from-cyan-500 to-purple-600' },
   { id: 'smart-reader', href: '/dashboard/tools/smart-reader', icon: BookOpen, accent: 'from-cyan-500 to-emerald-600' },
+  // Free, runs entirely in the browser (no access state, no backend): see pages/dashboard/tools/audio-studio.tsx.
+  { id: 'audio-studio', href: '/dashboard/tools/audio-studio', icon: AudioLines, accent: 'from-pink-500 to-purple-600' },
   // Self-service practice version, distinct from the Business-gated
   // candidate-screening system at /dashboard/ai-tools.
   { id: 'proctoring', href: '/dashboard/tools/proctored-exam', icon: ShieldCheck, accent: 'from-cyan-500 to-purple-600' },
@@ -31,6 +33,10 @@ const STORE_TOOLS = [
 ] as const;
 
 type ToolId = (typeof STORE_TOOLS)[number]['id'];
+
+// Free tools have no price, trial or access state, so their card is a plain "Open" link instead of AiToolSubscriptionActions
+// (which looks the tool up in the paid-tool catalog and would show an error for it).
+const FREE_STORE_TOOLS: ReadonlySet<ToolId> = new Set<ToolId>(['audio-studio']);
 
 export interface StoreTool {
   id: ToolId;
@@ -43,6 +49,7 @@ export interface StoreTool {
   features: string[];
   imageUrl?: string;
   comingSoon: boolean;
+  free: boolean;
   highlight?: string;
 }
 
@@ -83,6 +90,11 @@ export function useStoreTools(lang: 'ka' | 'en', viewerIsAdmin: boolean): { tool
         desc: ka ? 'ივარჯიშე კითხვასა და გამოთქმაში AI-ის პერსონალური დახმარებით.' : 'Practice reading and pronunciation with interactive AI guidance.',
         badge: ka ? 'AI ხელსაწყო' : 'AI tool',
       },
+      'audio-studio': {
+        title: ka ? 'აუდიო და კარაოკე სტუდია' : 'Audio & Karaoke Studio',
+        desc: ka ? 'გაჭერი, შეცვალე ტონალობა და სიჩქარე, მოაშორე ვოკალი და გადმოწერე MP3/WAV — პირდაპირ ბრაუზერში.' : 'Cut, change key and speed, remove vocals and export MP3/WAV — right in your browser.',
+        badge: ka ? 'უფასო' : 'Free',
+      },
       proctoring: { title: t('proctoringTitle'), desc: t('proctoringDesc'), badge: t('proctoringBadge') },
       'childrens-book': {
         title: ka ? 'პერსონალური საბავშვო წიგნი' : "Personalized Children's Book",
@@ -104,6 +116,7 @@ export function useStoreTools(lang: 'ka' | 'en', viewerIsAdmin: boolean): { tool
         features: overrideList(d.features ?? [], ka ? cms?.featuresKa : cms?.featuresEn),
         imageUrl: cms?.imageUrl?.trim() || undefined,
         comingSoon: cms?.status === 'COMING_SOON',
+        free: FREE_STORE_TOOLS.has(tool.id),
         highlight: cms?.highlight || undefined,
       });
     });
