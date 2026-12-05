@@ -36,7 +36,7 @@ function decimate(mono: Float32Array, factor: number): Float32Array {
   return out;
 }
 
-export function chromaOf(mono: Float32Array, sampleRate: number): Float64Array {
+function chromaOf(mono: Float32Array, sampleRate: number): Float64Array {
   const factor = Math.max(1, Math.floor(sampleRate / TARGET_RATE));
   const data = decimate(mono, factor);
   const rate = sampleRate / factor;
@@ -80,7 +80,7 @@ function pearson(a: ArrayLike<number>, b: ArrayLike<number>): number {
 }
 
 /** Best key for a chroma vector; null if the vector is empty (silence). */
-export function keyFromChroma(chroma: ArrayLike<number>): KeyEstimate | null {
+function keyFromChroma(chroma: ArrayLike<number>): KeyEstimate | null {
   let any = false;
   for (let i = 0; i < 12; i += 1) if (chroma[i] > 0) any = true;
   if (!any) return null;

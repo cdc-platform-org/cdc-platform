@@ -8,8 +8,8 @@ import { analyzeTrack, type TrackAnalysis } from '../engine/analysis';
 import { DecodeError, decodeFile, type DecodeErrorCode } from '../engine/decode';
 import { computePeaks } from '../engine/peaks';
 import { StudioPlayer } from '../engine/player';
-import { History, buildWorkingChannels, cutSegments, mergeSegments, trimSegments } from '../engine/project';
-import { DEFAULT_PARAMS, FADE_MAX_SEC, type EffectParams, type ProjectState } from '../engine/types';
+import { History, buildWorkingChannels, cutSegments, mergeSegments, sliceSegments } from '../engine/project';
+import { DEFAULT_PARAMS, DEFAULT_SAMPLE_RATE, FADE_MAX_SEC, type EffectParams, type ProjectState } from '../engine/types';
 import { clamp } from '../engine/units';
 
 export interface Selection { start: number; end: number }
@@ -44,12 +44,18 @@ export function useAudioStudio() {
   const playerRef = useRef<StudioPlayer | null>(null);
   const loadToken = useRef(0);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
+  /** Bumped whenever the open project is dropped (new file, unmount): audio swaps queued for the old one must not run. */
+  const projectToken = useRef(0);
   const lastParamEdit = useRef<{ key: string; at: number } | null>(null);
   const lastPositionState = useRef(0);
 
-  const sampleRate = () => sourceRef.current?.sampleRate ?? 48000;
+  const sampleRate = () => sourceRef.current?.sampleRate ?? DEFAULT_SAMPLE_RATE;
   /** Audio swaps run one after another, so quick undo / redo presses cannot interleave. */
-  const enqueue = (job: () => Promise<unknown>) => { queue.current = queue.current.then(job, job); };
+  const enqueue = (job: () => Promise<unknown>) => {
+    const token = projectToken.current;
+    const run = () => (token === projectToken.current ? job() : undefined);
+    queue.current = queue.current.then(run, run);
+  };
 
   const syncHistoryFlags = () => {
     const h = historyRef.current;
@@ -89,6 +95,8 @@ export function useAudioStudio() {
   };
 
   const disposeAll = () => {
+    projectToken.current += 1;
+    queue.current = Promise.resolve(); // a swap still waiting on the disposed player must not block the next project
     playerRef.current?.dispose();
     playerRef.current = null;
     sourceRef.current = null;
@@ -163,7 +171,7 @@ export function useAudioStudio() {
     if (!h || !selection) return;
     const from = Math.round(selection.start * sampleRate());
     const to = Math.round(selection.end * sampleRate());
-    const segments = mergeSegments(kind === 'trim' ? trimSegments(h.current.segments, from, to) : cutSegments(h.current.segments, from, to));
+    const segments = mergeSegments(kind === 'trim' ? sliceSegments(h.current.segments, from, to) : cutSegments(h.current.segments, from, to));
     if (!segments.length || to - from < 1) return; // never edit the track down to nothing
     lastParamEdit.current = null;
     commit({ ...h.current, segments }, 'push', kind === 'trim' ? 0 : selection.start);
@@ -183,7 +191,8 @@ export function useAudioStudio() {
     syncHistoryFlags();
     setCompare(false);
     if (prev.segments !== next.segments) { setSelection(null); enqueue(() => rebuildWorking(next.segments, playerRef.current?.getPosition() ?? 0)); }
-    if (prev.params !== next.params) playerRef.current?.setParams(next.params);
+    // After A/B compare the player holds the default params, so restore the project's even when they did not change.
+    if (prev.params !== next.params || compare) playerRef.current?.setParams(next.params);
   };
 
   const setFade = (kind: 'fadeInSec' | 'fadeOutSec', value: number) => {
@@ -202,14 +211,14 @@ export function useAudioStudio() {
     playerRef.current?.setLoop(loop ? selection ?? { start: 0, end: duration } : null);
   }, [loop, selection, duration, ready]);
 
-  useEffect(() => () => { loadToken.current += 1; playerRef.current?.dispose(); }, []);
+  useEffect(() => () => { loadToken.current += 1; projectToken.current += 1; playerRef.current?.dispose(); }, []);
 
   // A plain object, rebuilt every render: the actions above close over the latest state, so none of them can go stale.
   return {
     busy, ready, errorCode, fileName, project, ...history, duration, peaks, position, playing, selection, loop, compare, analysis,
     refs: { sourceRef, workingRef, playerRef },
     loadFile, togglePlay, stop, seek, nudge, getPosition, trim, cut, setSelection, setLoop, setCompare: setCompareMode, setFade,
-    updateParams, undo: () => travel('undo'), redo: () => travel('redo'), clearError: () => setErrorCode(null),
+    updateParams, undo: () => travel('undo'), redo: () => travel('redo'),
   };
 }
 

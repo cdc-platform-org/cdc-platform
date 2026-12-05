@@ -23,11 +23,6 @@ export function sliceSegments(segments: Segment[], from: number, to: number): Se
   return out;
 }
 
-/** Keep only [from, to) of the working timeline (Trim). */
-export function trimSegments(segments: Segment[], from: number, to: number): Segment[] {
-  return sliceSegments(segments, from, to);
-}
-
 /** Remove [from, to) of the working timeline (Cut / Delete). */
 export function cutSegments(segments: Segment[], from: number, to: number): Segment[] {
   const total = segmentsLength(segments);

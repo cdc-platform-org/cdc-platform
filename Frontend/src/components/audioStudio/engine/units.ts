@@ -15,9 +15,9 @@ export function keyName(key: MusicalKey): string {
   return `${SHARP[((key.pitchClass % 12) + 12) % 12]}${key.mode === 'minor' ? 'm' : ''}`;
 }
 
-/** The key after shifting by `semitones` (half steps are rounded: a 0.5 shift does not change the key name). */
+/** The key after shifting by `semitones` (the fraction is dropped towards zero: +-0.5 never renames the key, +-1.5 counts as +-1). */
 export function transposeKey(key: MusicalKey, semitones: number): MusicalKey {
-  return { pitchClass: (((key.pitchClass + Math.round(semitones)) % 12) + 12) % 12, mode: key.mode };
+  return { pitchClass: (((key.pitchClass + Math.trunc(semitones)) % 12) + 12) % 12, mode: key.mode };
 }
 
 /** "+2", "-1.5", "0": the label next to the pitch slider. */
@@ -50,10 +50,12 @@ export function snap(value: number, step: number): number {
   return Math.round(value / step) * step;
 }
 
+/** Limiter lookahead in frames: the audio leaves the limiter this late. Mirrors LookaheadLimiterCore.latencyFrames in public/audio-worklets/limiter.worklet.js (a DSP test checks they agree). */
+export function limiterLatencyFrames(sampleRate: number): number {
+  return Math.max(1, Math.round(0.005 * sampleRate));
+}
+
 export function dbToLinear(db: number): number {
   return Math.pow(10, db / 20);
 }
 
-export function linearToDb(linear: number): number {
-  return 20 * Math.log10(Math.max(linear, 1e-12));
-}

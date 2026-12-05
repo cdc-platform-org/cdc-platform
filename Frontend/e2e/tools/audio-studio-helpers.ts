@@ -4,8 +4,6 @@
  */
 import type { Locator, Page } from '@playwright/test';
 
-export interface Tone { freq: number; amp: number; pan?: 'left' | 'right' | 'center' }
-
 /** 16-bit PCM WAV. `signal(t, channel)` returns the sample value (-1..1) at time t seconds for channel 0 / 1. */
 export function makeWav(seconds: number, signal: (t: number, channel: number) => number, sampleRate = 44100, channels = 2): Buffer {
   const frames = Math.round(seconds * sampleRate);

@@ -22,13 +22,12 @@ interface SliderRowProps {
   max: number;
   step: number;
   onChange: (value: number) => void;
-  disabled?: boolean;
   /** Spoken value for screen readers when the visible text is symbolic ("+2" -> "plus 2 semitones"). */
   ariaValueText?: string;
   testId?: string;
 }
 
-export function SliderRow({ label, valueText, value, min, max, step, onChange, disabled, ariaValueText, testId }: SliderRowProps) {
+export function SliderRow({ label, valueText, value, min, max, step, onChange, ariaValueText, testId }: SliderRowProps) {
   return (
     <label className="block mb-4 last:mb-0">
       <span className="flex items-center justify-between gap-3 text-sm font-bold text-cdc-ink mb-1.5">
@@ -41,7 +40,6 @@ export function SliderRow({ label, valueText, value, min, max, step, onChange, d
         max={max}
         step={step}
         value={value}
-        disabled={disabled}
         data-testid={testId}
         aria-valuetext={ariaValueText ?? valueText}
         onChange={(event) => onChange(Number(event.target.value))}
@@ -51,7 +49,7 @@ export function SliderRow({ label, valueText, value, min, max, step, onChange, d
   );
 }
 
-export interface ChoiceOption<K extends string> { key: K; label: ReactNode; hint?: ReactNode }
+export interface ChoiceOption<K extends string> { key: K; label: ReactNode }
 
 export function Choice<K extends string>({ options, value, onChange, ariaLabel, testId }: {
   options: ChoiceOption<K>[];

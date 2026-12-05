@@ -10,11 +10,7 @@ import { guess } from 'web-audio-beat-detector';
 const MAX_SLICE_SECONDS = 60;
 const MIN_SECONDS = 8;
 
-export interface TempoEstimate {
-  bpm: number;
-}
-
-export async function detectBpm(channels: Float32Array[], sampleRate: number): Promise<TempoEstimate | null> {
+export async function detectBpm(channels: Float32Array[], sampleRate: number): Promise<number | null> {
   const frames = channels[0]?.length ?? 0;
   if (frames < MIN_SECONDS * sampleRate) return null;
   const sliceFrames = Math.min(frames, Math.floor(MAX_SLICE_SECONDS * sampleRate));
@@ -25,7 +21,7 @@ export async function detectBpm(channels: Float32Array[], sampleRate: number): P
     const buffer = new AudioBuffer({ length: sliceFrames, numberOfChannels: 1, sampleRate });
     buffer.copyToChannel(mono, 0);
     const { bpm } = await guess(buffer);
-    return Number.isFinite(bpm) && bpm > 0 ? { bpm: Math.round(bpm) } : null;
+    return Number.isFinite(bpm) && bpm > 0 ? Math.round(bpm) : null;
   } catch {
     return null; // no clear beat found: the UI simply shows no tempo
   }

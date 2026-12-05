@@ -3,9 +3,11 @@
 // Both show the admin "highlight" ribbon (src/data/productCategories.ts).
 import Link from 'next/link';
 import Image from 'next/image';
+import { useRouter } from 'next/router';
 import { useTranslation } from 'next-i18next';
-import { CheckCircle2, Star, Tag } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Star, Tag } from 'lucide-react';
 import AiToolSubscriptionActions from '../tools/AiToolSubscriptionActions';
+import { useAiToolsCopy } from '../../content/aiTools';
 import { productTitle, productDescription, DigitalProduct } from '../../services/productService';
 import { resolveBlogImageUrl } from '../../services/blogService';
 import { formatPrice } from '../../utils/coursePricing';
@@ -24,6 +26,16 @@ export function HighlightRibbon({ value, lang }: { value?: string | null; lang: 
       <h.icon aria-hidden className="w-3 h-3" strokeWidth={2.25} />
       {lang === 'ka' ? h.ka : h.en}
     </span>
+  );
+}
+
+/** Card footer of a free tool (see FREE_STORE_TOOLS in useStoreTools.ts): no price or access state, just a way in. */
+function FreeToolAction({ href }: { href: string }) {
+  const copy = useAiToolsCopy(useRouter().locale);
+  return (
+    <Link href={href} className="learning-primary mt-4 flex w-full items-center justify-center gap-2 no-underline">
+      {copy?.ui.openTool ?? 'Open'}<ArrowRight className="h-4 w-4" aria-hidden />
+    </Link>
   );
 }
 
@@ -56,7 +68,7 @@ export function ToolCard({ tool, lang }: { tool: StoreTool; lang: 'ka' | 'en' })
             ))}
           </ul>
         )}
-        <div className="mt-auto">{!tool.comingSoon && <AiToolSubscriptionActions toolKey={tool.id} href={tool.href} lang={lang} />}</div>
+        <div className="mt-auto">{!tool.comingSoon && (tool.free ? <FreeToolAction href={tool.href} /> : <AiToolSubscriptionActions toolKey={tool.id} href={tool.href} lang={lang} />)}</div>
       </div>
     </div>
   );

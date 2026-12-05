@@ -52,7 +52,7 @@ function keyInWorker(data: Float32Array, rate: number): Promise<KeyEstimate | nu
 export async function analyzeTrack(channels: Float32Array[], sampleRate: number): Promise<TrackAnalysis> {
   const { data, rate } = downmixForKey(channels, sampleRate);
   const keyPromise = keyInWorker(data, rate).catch(() => null);
-  const bpmPromise = detectBpm(channels, sampleRate).then((t) => t?.bpm ?? null).catch(() => null);
+  const bpmPromise = detectBpm(channels, sampleRate).catch(() => null);
   const [key, bpm] = await Promise.all([keyPromise, bpmPromise]);
   return { key, bpm };
 }

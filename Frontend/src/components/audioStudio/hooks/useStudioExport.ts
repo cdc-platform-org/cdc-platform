@@ -18,7 +18,7 @@ export interface ExportSettings {
   normalizeLufs: number | null;
 }
 
-export const DEFAULT_EXPORT_SETTINGS: ExportSettings = { format: 'wav', wavBits: 16, mp3Kbps: 192, normalizeLufs: null };
+const DEFAULT_EXPORT_SETTINGS: ExportSettings = { format: 'wav', wavBits: 16, mp3Kbps: 192, normalizeLufs: null };
 
 export interface ExportRun {
   running: boolean;

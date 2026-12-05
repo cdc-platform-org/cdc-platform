@@ -7,9 +7,9 @@ import { test, expect } from '@playwright/test';
 import { encodeWav } from '../../src/components/audioStudio/engine/wav';
 import { integratedLoudness, samplePeakDb } from '../../src/components/audioStudio/engine/lufs';
 import { detectKey } from '../../src/components/audioStudio/engine/keyDetect';
-import { keyName, transposeKey, formatSemitones, snap } from '../../src/components/audioStudio/engine/units';
+import { keyName, limiterLatencyFrames, transposeKey, formatSemitones, snap } from '../../src/components/audioStudio/engine/units';
 import {
-  History, buildWorkingChannels, cutSegments, mergeSegments, segmentsLength, sliceSegments, trimSegments,
+  History, buildWorkingChannels, cutSegments, mergeSegments, segmentsLength, sliceSegments,
 } from '../../src/components/audioStudio/engine/project';
 import { DEFAULT_PARAMS } from '../../src/components/audioStudio/engine/types';
 
@@ -118,6 +118,7 @@ test.describe('limiter', () => {
   test('is transparent below the ceiling and only delays by its lookahead', () => {
     const quiet = sine(440, 1, 0.1);
     const { outL, latency } = runLimiter(quiet, quiet, 0.89);
+    expect(latency).toBe(limiterLatencyFrames(SR)); // the exporter trims the render by this; the worklet must agree
     expect(latency).toBe(Math.round(0.005 * SR));
     for (let i = latency; i < outL.length; i += 1) expect(Math.abs(outL[i] - quiet[i - latency])).toBeLessThan(1e-6);
   });
@@ -209,6 +210,11 @@ test.describe('units', () => {
   test('transposeKey and labels', () => {
     expect(keyName(transposeKey({ pitchClass: 9, mode: 'minor' }, 2))).toBe('Bm');
     expect(keyName(transposeKey({ pitchClass: 0, mode: 'major' }, -1))).toBe('B');
+    // The fraction is dropped towards zero, so +-0.5 never renames the key and +-1.5 counts as +-1.
+    expect(keyName(transposeKey({ pitchClass: 0, mode: 'major' }, 0.5))).toBe('C');
+    expect(keyName(transposeKey({ pitchClass: 0, mode: 'major' }, -0.5))).toBe('C');
+    expect(keyName(transposeKey({ pitchClass: 0, mode: 'major' }, 1.5))).toBe('C#');
+    expect(keyName(transposeKey({ pitchClass: 0, mode: 'major' }, -1.5))).toBe('B');
     expect(formatSemitones(2)).toBe('+2');
     expect(formatSemitones(-1.5)).toBe('-1.5');
     expect(formatSemitones(0)).toBe('0');
@@ -220,7 +226,7 @@ test.describe('edit list and history', () => {
   const full = [{ start: 0, end: 1000 }];
 
   test('trim keeps only the selection; cut removes it; both map to source frames', () => {
-    expect(trimSegments(full, 200, 600)).toEqual([{ start: 200, end: 600 }]);
+    expect(sliceSegments(full, 200, 600)).toEqual([{ start: 200, end: 600 }]);
     expect(cutSegments(full, 200, 600)).toEqual([{ start: 0, end: 200 }, { start: 600, end: 1000 }]);
     const afterCut = cutSegments(full, 200, 600);
     expect(segmentsLength(afterCut)).toBe(600);
@@ -252,7 +258,7 @@ test.describe('edit list and history', () => {
       if (total < 40) break;
       const a = Math.floor(rand() * (total - 10));
       const b = Math.min(total, a + 1 + Math.floor(rand() * 30));
-      const next = rand() < 0.7 ? cutSegments(segs, a, b) : trimSegments(segs, a, total);
+      const next = rand() < 0.7 ? cutSegments(segs, a, b) : sliceSegments(segs, a, total);
       history.push({ ...history.current, segments: mergeSegments(next) });
       steps += 1;
     }

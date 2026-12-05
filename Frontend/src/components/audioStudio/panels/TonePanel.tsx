@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { useTranslation } from 'next-i18next';
 import { toolSecondaryButton } from '../../tools/ToolShell';
-import { PITCH_MAX, PITCH_MIN, PITCH_STEP, SPEED_MAX, SPEED_MIN } from '../engine/types';
+import { PITCH_MAX, PITCH_MIN, PITCH_STEP, SPEED_MAX, SPEED_MIN, SPEED_STEP } from '../engine/types';
 import { formatSemitones, formatSpeed, keyName, snap, transposeKey } from '../engine/units';
 import type { AudioStudio } from '../hooks/useAudioStudio';
 import { Panel, SliderRow } from '../ui';
@@ -32,8 +32,8 @@ export default function TonePanel({ studio }: { studio: AudioStudio }) {
         />
         <SliderRow
           testId="speed" label={t('tone.speed')} valueText={formatSpeed(speed)}
-          value={speed} min={SPEED_MIN} max={SPEED_MAX} step={0.05}
-          onChange={(value) => studio.updateParams({ speed: snap(value, 0.05) }, 'speed')}
+          value={speed} min={SPEED_MIN} max={SPEED_MAX} step={SPEED_STEP}
+          onChange={(value) => studio.updateParams({ speed: snap(value, SPEED_STEP) }, 'speed')}
         />
         <button type="button" className={reset} disabled={(semitones === 0 && speed === 1)} data-testid="tone-reset" onClick={() => studio.updateParams({ semitones: 0, speed: 1 })}>
           <RotateCcw className="w-4 h-4" aria-hidden />{t('tone.reset')}

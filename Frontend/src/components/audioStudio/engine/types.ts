@@ -49,6 +49,10 @@ export const PITCH_MAX = 6;
 export const PITCH_STEP = 0.5;
 export const SPEED_MIN = 0.5;
 export const SPEED_MAX = 2;
+export const SPEED_STEP = 0.05;
+/** Arrow keys and the transport buttons jump this many seconds; Shift + arrow jumps the fine amount. */
+export const NUDGE_SEC = 5;
+export const NUDGE_FINE_SEC = 1;
 export const FADE_MAX_SEC = 10;
 export const LIMITER_CEILING_DB = -1;
 
@@ -71,9 +75,18 @@ export const LIMITS = {
   maxFileBytes: 200 * 1024 * 1024,
   maxSecondsDesktop: 15 * 60,
   maxSecondsMobile: 8 * 60,
+  // A file header can claim anything; these bound what we are willing to allocate memory for.
+  minSampleRate: 3000,
+  maxSampleRate: 768000,
+  maxChannels: 32,
 } as const;
 
-/** Sample rates the engine runs at without resampling; any other file is resampled to 48 kHz when decoded. */
+/** The rate everything that is not 44.1 / 48 kHz is resampled to (also the fallback when no file is open). */
+export const DEFAULT_SAMPLE_RATE = 48000;
+/** A selection or loop shorter than this (seconds) is treated as an accidental click and ignored. */
+export const MIN_SELECTION_SEC = 0.05;
+
+/** Sample rates the engine runs at without resampling; any other file is resampled to DEFAULT_SAMPLE_RATE when decoded. */
 export const NATIVE_RATES = [44100, 48000] as const;
 
 /** Loudness targets for "normalise": streaming (-14), a bit quieter (-16), broadcast / EBU R128 (-23) LUFS. */

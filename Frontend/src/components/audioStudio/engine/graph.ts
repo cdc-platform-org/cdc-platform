@@ -26,11 +26,6 @@ export function loadWorklets(ctx: BaseAudioContext): Promise<unknown> {
   return promise;
 }
 
-/** Limiter lookahead in frames: the audio leaves the limiter this late (mirrors LookaheadLimiterCore.latencyFrames). */
-export function limiterLatencyFrames(sampleRate: number): number {
-  return Math.max(1, Math.round(0.005 * sampleRate));
-}
-
 /** The -1 dB peak limiter on its own (the export's second pass reuses it after the loudness gain). Worklets must be loaded. */
 export function createLimiter(ctx: BaseAudioContext): AudioWorkletNode {
   const limiter = new AudioWorkletNode(ctx, 'cdc-limiter', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2] });
@@ -121,6 +116,8 @@ export function scheduleFades(
   fadeInSec: number,
   fadeOutSec: number,
   declick = 0.01,
+  /** Gain the declick ramp starts from: silence for a fresh start, the current gain for a live change (so it never clicks or dips). */
+  rampFrom = 0,
 ): void {
   // Two fades longer than the clip together are scaled down so they never overlap.
   const overlap = fadeInSec + fadeOutSec > duration && fadeInSec + fadeOutSec > 0 ? duration / (fadeInSec + fadeOutSec) : 1;
@@ -134,7 +131,7 @@ export function scheduleFades(
   };
   param.cancelScheduledValues(when);
   if (declick > 0) {
-    param.setValueAtTime(0, when);
+    param.setValueAtTime(rampFrom, when);
     param.linearRampToValueAtTime(gainAt(startPos), when + declick);
   } else {
     param.setValueAtTime(gainAt(startPos), when);

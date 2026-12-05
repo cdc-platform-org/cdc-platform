@@ -5,25 +5,24 @@
 import { Scissors, Crop, SquareDashed, X } from 'lucide-react';
 import { useTranslation } from 'next-i18next';
 import { toolSecondaryButton } from '../../tools/ToolShell';
-import { FADE_MAX_SEC } from '../engine/types';
+import { FADE_MAX_SEC, MIN_SELECTION_SEC } from '../engine/types';
 import { formatTime } from '../engine/units';
 import type { AudioStudio } from '../hooks/useAudioStudio';
 import { Panel, SliderRow } from '../ui';
 
-const MIN_SELECTION = 0.05;
 
 export default function EditPanel({ studio }: { studio: AudioStudio }) {
   const { t } = useTranslation('audioStudio');
   const { selection, duration, project } = studio;
   const markStart = () => {
     const at = studio.getPosition();
-    const end = selection && selection.end > at + MIN_SELECTION ? selection.end : duration;
-    if (end - at >= MIN_SELECTION) studio.setSelection({ start: at, end });
+    const end = selection && selection.end > at + MIN_SELECTION_SEC ? selection.end : duration;
+    if (end - at >= MIN_SELECTION_SEC) studio.setSelection({ start: at, end });
   };
   const markEnd = () => {
     const at = studio.getPosition();
-    const start = selection && selection.start < at - MIN_SELECTION ? selection.start : 0;
-    if (at - start >= MIN_SELECTION) studio.setSelection({ start, end: at });
+    const start = selection && selection.start < at - MIN_SELECTION_SEC ? selection.start : 0;
+    if (at - start >= MIN_SELECTION_SEC) studio.setSelection({ start, end: at });
   };
   const fadeMax = Math.max(0, Math.min(FADE_MAX_SEC, duration));
   const button = `${toolSecondaryButton} !px-3 !py-2 min-h-[44px] disabled:opacity-40 disabled:cursor-not-allowed`;

@@ -34,6 +34,10 @@ const STORE_TOOLS = [
 
 type ToolId = (typeof STORE_TOOLS)[number]['id'];
 
+// Free tools have no price, trial or access state, so their card is a plain "Open" link instead of AiToolSubscriptionActions
+// (which looks the tool up in the paid-tool catalog and would show an error for it).
+const FREE_STORE_TOOLS: ReadonlySet<ToolId> = new Set<ToolId>(['audio-studio']);
+
 export interface StoreTool {
   id: ToolId;
   href: string;
@@ -45,6 +49,7 @@ export interface StoreTool {
   features: string[];
   imageUrl?: string;
   comingSoon: boolean;
+  free: boolean;
   highlight?: string;
 }
 
@@ -86,8 +91,8 @@ export function useStoreTools(lang: 'ka' | 'en', viewerIsAdmin: boolean): { tool
         badge: ka ? 'AI ხელსაწყო' : 'AI tool',
       },
       'audio-studio': {
-        title: ka ? 'აუდიო სტუდია' : 'Audio Studio',
-        desc: ka ? 'გაჭერი, შეცვალე ტონი და სიჩქარე, მოაშორე ვოკალი და გადმოწერე MP3/WAV — პირდაპირ ბრაუზერში.' : 'Cut, change key and speed, remove vocals and export MP3/WAV — right in your browser.',
+        title: ka ? 'აუდიო და კარაოკე სტუდია' : 'Audio & Karaoke Studio',
+        desc: ka ? 'გაჭერი, შეცვალე ტონალობა და სიჩქარე, მოაშორე ვოკალი და გადმოწერე MP3/WAV — პირდაპირ ბრაუზერში.' : 'Cut, change key and speed, remove vocals and export MP3/WAV — right in your browser.',
         badge: ka ? 'უფასო' : 'Free',
       },
       proctoring: { title: t('proctoringTitle'), desc: t('proctoringDesc'), badge: t('proctoringBadge') },
@@ -111,6 +116,7 @@ export function useStoreTools(lang: 'ka' | 'en', viewerIsAdmin: boolean): { tool
         features: overrideList(d.features ?? [], ka ? cms?.featuresKa : cms?.featuresEn),
         imageUrl: cms?.imageUrl?.trim() || undefined,
         comingSoon: cms?.status === 'COMING_SOON',
+        free: FREE_STORE_TOOLS.has(tool.id),
         highlight: cms?.highlight || undefined,
       });
     });

@@ -7,6 +7,7 @@
 import { useEffect, useRef } from 'react';
 import type WaveSurfer from 'wavesurfer.js';
 import type RegionsPlugin from 'wavesurfer.js/plugins/regions';
+import { MIN_SELECTION_SEC } from './engine/types';
 import type { Selection } from './hooks/useAudioStudio';
 
 interface Props {
@@ -24,7 +25,6 @@ interface Props {
 }
 
 const REGION_COLOR = 'rgba(124, 58, 237, 0.22)';
-const MIN_REGION_SEC = 0.05;
 
 export default function WaveformView({ peaks, duration, zoom, selection, playing, position, getPosition, onSeek, onSelect, ariaLabel }: Props) {
   const host = useRef<HTMLDivElement>(null);
@@ -80,7 +80,7 @@ export default function WaveformView({ peaks, duration, zoom, selection, playing
       regionsPlugin.on('region-created', (region) => {
         // Only one selection at a time: a newly dragged region replaces the old one.
         regionsPlugin.getRegions().forEach((other) => { if (other !== region) other.remove(); });
-        if (region.end - region.start >= MIN_REGION_SEC) live.current.onSelect({ start: region.start, end: region.end });
+        if (region.end - region.start >= MIN_SELECTION_SEC) live.current.onSelect({ start: region.start, end: region.end });
         else region.remove();
       });
       regionsPlugin.on('region-updated', (region) => live.current.onSelect({ start: region.start, end: region.end }));

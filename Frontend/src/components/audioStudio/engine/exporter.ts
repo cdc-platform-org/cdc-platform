@@ -6,10 +6,11 @@
  * Doing the limiter in a second pass is what lets loudness normalisation lift a track without ever clipping.
  * Everything stays in this tab. Not here: the file encoders (wav.ts, mp3.ts), saving the file (download.ts).
  */
-import { createGraph, createLimiter, limiterLatencyFrames, loadWorklets, scheduleFades } from './graph';
+import { createGraph, createLimiter, loadWorklets, scheduleFades } from './graph';
 import { integratedLoudness, samplePeakDb } from './lufs';
 import { encodeMp3 } from './mp3';
 import { buildWorkingChannels, toStereo } from './project';
+import { dbToLinear, limiterLatencyFrames } from './units';
 import { encodeWav } from './wav';
 import { MAX_NORMALIZE_BOOST_DB, type EffectParams, type ExportFormat, type Mp3Bitrate, type Segment, type WavBits } from './types';
 
@@ -30,8 +31,6 @@ export interface ExportOptions {
 }
 
 export interface ExportStats {
-  /** Loudness of the rendered audio before the gain; `null` for silence. */
-  lufsBefore: number | null;
   /** Loudness of the file that was written; `null` for silence. */
   lufsAfter: number | null;
   /** Highest sample of the file, dBFS. */
@@ -39,7 +38,6 @@ export interface ExportStats {
   gainDb: number;
   /** The loudness that was asked for (`null` without normalising); the result can fall short when peaks had to be limited. */
   targetLufs: number | null;
-  durationSec: number;
 }
 
 export interface ExportResult {
@@ -56,7 +54,7 @@ function throwIfAborted(signal?: AbortSignal): void {
 const finite = (value: number): number | null => (Number.isFinite(value) ? value : null);
 
 /** Pass 1. Returns the chain's output as an AudioBuffer (stereo, `sampleRate`, length = edited length / speed). */
-export async function renderChain(working: Float32Array[], sampleRate: number, params: EffectParams): Promise<AudioBuffer> {
+async function renderChain(working: Float32Array[], sampleRate: number, params: EffectParams): Promise<AudioBuffer> {
   const frames = working[0].length;
   const outFrames = Math.max(1, Math.ceil(frames / params.speed));
   const ctx = new OfflineAudioContext(2, outFrames, sampleRate);
@@ -72,7 +70,7 @@ export async function renderChain(working: Float32Array[], sampleRate: number, p
 }
 
 /** Pass 2. The limiter delays the audio by its look-ahead, so the render is that much longer and the lead-in is dropped. */
-export async function gainAndLimit(buffer: AudioBuffer, gain: number): Promise<Float32Array[]> {
+async function gainAndLimit(buffer: AudioBuffer, gain: number): Promise<Float32Array[]> {
   const latency = limiterLatencyFrames(buffer.sampleRate);
   const ctx = new OfflineAudioContext(buffer.numberOfChannels, buffer.length + latency, buffer.sampleRate);
   await loadWorklets(ctx);
@@ -114,18 +112,15 @@ export async function exportAudio(options: ExportOptions): Promise<ExportResult>
   let finalChannels: Float32Array[] = renderedChannels;
   if (useLimiter) {
     onProgress?.('limit', null);
-    finalChannels = await gainAndLimit(rendered, Math.pow(10, gainDb / 20));
+    finalChannels = await gainAndLimit(rendered, dbToLinear(gainDb));
     throwIfAborted(signal);
   }
 
-  const durationSec = finalChannels[0].length / sampleRate;
   const stats: ExportStats = {
-    lufsBefore,
     lufsAfter: finite(integratedLoudness(finalChannels, sampleRate)),
     peakDb: finite(samplePeakDb(finalChannels)),
     gainDb,
     targetLufs: options.normalizeLufs,
-    durationSec,
   };
 
   if (format === 'wav') {

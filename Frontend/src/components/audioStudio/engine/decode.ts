@@ -5,7 +5,7 @@
  * The file is read in this tab and never uploaded. Not here: peaks (peaks.ts), analysis (bpm.ts, keyDetect.ts).
  */
 import { ALL_FORMATS, AudioBufferSink, BlobSource, Input } from 'mediabunny';
-import { LIMITS, NATIVE_RATES } from './types';
+import { DEFAULT_SAMPLE_RATE, LIMITS, NATIVE_RATES } from './types';
 
 export interface DecodedAudio {
   channels: Float32Array[];
@@ -27,19 +27,30 @@ export function maxSeconds(): number {
   return small || phone ? LIMITS.maxSecondsMobile : LIMITS.maxSecondsDesktop;
 }
 
-/** 5.1 and wider layouts are folded to stereo (front + 0.707 centre + 0.707 surround); LFE is dropped. */
-function toStereoOrMono(all: Float32Array[]): Float32Array[] {
-  if (all.length <= 2) return all;
-  const [fl, fr, c, , sl, sr] = all;
-  const length = fl.length;
-  const left = new Float32Array(length);
-  const right = new Float32Array(length);
+/**
+ * Writes one decoded chunk into `out` at frame `at`: mono stays mono, stereo is copied, wider layouts are folded to stereo
+ * (front + 0.707 centre + 0.707 surround; LFE dropped). Channel order: 4 = L R SL SR, 5 = L R C SL SR, 6+ = L R C LFE SL SR
+ * (+ back L / R on 7.1). Done chunk by chunk so a 5.1 file never holds six full-length arrays.
+ */
+function foldChunk(src: Float32Array[], out: Float32Array[], at: number): void {
+  const n = src.length;
+  if (out.length === 1) { out[0].set(src[0], at); return; }
+  if (n <= 2) { out[0].set(src[0], at); out[1].set(src[n - 1], at); return; }
+  const [fl, fr] = src;
+  // 3 channels: L R C. 4: quad, no centre. 5: L R C SL SR. 6 and more: 5.1 / 7.1.
+  const c = n === 4 ? undefined : src[2];
+  const sl = n === 4 ? src[2] : n === 5 ? src[3] : src[4];
+  const sr = n === 4 ? src[3] : n === 5 ? src[4] : src[5];
+  const bl = n >= 8 ? src[6] : undefined;
+  const br = n >= 8 ? src[7] : undefined;
   const k = 0.707;
-  for (let i = 0; i < length; i += 1) {
-    left[i] = (fl[i] + k * (c?.[i] ?? 0) + k * (sl?.[i] ?? 0)) / 2.4;
-    right[i] = (fr[i] + k * (c?.[i] ?? 0) + k * (sr?.[i] ?? 0)) / 2.4;
+  const left = out[0];
+  const right = out[1];
+  for (let i = 0; i < fl.length; i += 1) {
+    const centre = c ? k * c[i] : 0;
+    left[at + i] = (fl[i] + centre + (sl ? k * sl[i] : 0) + (bl ? k * bl[i] : 0)) / 2.4;
+    right[at + i] = (fr[i] + centre + (sr ? k * sr[i] : 0) + (br ? k * br[i] : 0)) / 2.4;
   }
-  return [left, right];
 }
 
 async function resampleTo(channels: Float32Array[], from: number, to: number): Promise<Float32Array[]> {
@@ -58,8 +69,8 @@ async function resampleTo(channels: Float32Array[], from: number, to: number): P
 
 async function withNativeRate(channels: Float32Array[], rate: number): Promise<DecodedAudio> {
   const native = (NATIVE_RATES as readonly number[]).includes(rate);
-  const out = native ? channels : await resampleTo(channels, rate, 48000);
-  const sampleRate = native ? rate : 48000;
+  const out = native ? channels : await resampleTo(channels, rate, DEFAULT_SAMPLE_RATE);
+  const sampleRate = native ? rate : DEFAULT_SAMPLE_RATE;
   return { channels: out, sampleRate, durationSec: out[0].length / sampleRate };
 }
 
@@ -69,31 +80,47 @@ async function decodeWithMediabunny(file: File, limit: number): Promise<DecodedA
     const track = await input.getPrimaryAudioTrack();
     if (!track) throw new DecodeError('NO_AUDIO', 'This file has no audio track.');
     const rate = track.sampleRate;
+    // A header can claim any rate or channel count; refuse nonsense before allocating memory for it.
+    if (!(rate >= LIMITS.minSampleRate && rate <= LIMITS.maxSampleRate) || !(track.numberOfChannels >= 1 && track.numberOfChannels <= LIMITS.maxChannels)) {
+      throw new DecodeError('UNSUPPORTED', 'This audio format is not supported.');
+    }
     const duration = await track.computeDuration();
     if (duration > limit) throw new DecodeError('TOO_LONG', 'The audio is too long.');
-    const layout = Math.min(track.numberOfChannels, 6);
-    const capacity = Math.ceil(duration * rate) + rate; // one second of slack for the last packet
-    let all = Array.from({ length: layout }, () => new Float32Array(capacity));
+    // The container's own duration can lie (a few packets with huge timestamps): the decoded frames are what count.
+    let maxFrames = Math.ceil(limit * rate) + rate;
+    let out: Float32Array[] = []; // allocated at the first decoded chunk, when the real rate and channel layout are known
     let at = 0;
+    let decodedRate = 0;
     const sink = new AudioBufferSink(track);
     for await (const { buffer } of sink.buffers()) {
-      if (at + buffer.length > all[0].length) {
-        // The container's duration was optimistic: grow rather than drop the tail.
-        all = all.map((old) => { const bigger = new Float32Array(old.length + rate * 10); bigger.set(old); return bigger; });
+      if (decodedRate === 0) {
+        // The rate of the decoded samples is what counts: implicitly signalled HE-AAC is declared at half the rate the decoder outputs.
+        decodedRate = buffer.sampleRate;
+        if (!(decodedRate >= LIMITS.minSampleRate && decodedRate <= LIMITS.maxSampleRate)) throw new DecodeError('UNSUPPORTED', 'This audio format is not supported.');
+        maxFrames = Math.ceil(limit * decodedRate) + decodedRate;
+        const capacity = Math.min(Math.ceil(duration * decodedRate) + decodedRate, maxFrames); // one second of slack for the last packet
+        out = Array.from({ length: buffer.numberOfChannels === 1 ? 1 : 2 }, () => new Float32Array(capacity));
+      } else if (buffer.sampleRate !== decodedRate) {
+        throw new DecodeError('UNSUPPORTED', 'The sample rate changes inside this file.'); // the browser fallback may cope
       }
-      for (let c = 0; c < layout; c += 1) all[c].set(buffer.getChannelData(Math.min(c, buffer.numberOfChannels - 1)), at);
+      if (at + buffer.length > maxFrames) throw new DecodeError('TOO_LONG', 'The audio is too long.');
+      if (at + buffer.length > out[0].length) {
+        // The container's duration was optimistic: grow geometrically (capped) rather than drop the tail.
+        const size = Math.min(maxFrames, Math.max(at + buffer.length, Math.ceil(out[0].length * 1.5)));
+        out = out.map((old) => { const bigger = new Float32Array(size); bigger.set(old); return bigger; });
+      }
+      foldChunk(Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c)), out, at);
       at += buffer.length;
     }
     if (at === 0) throw new DecodeError('NO_AUDIO', 'No audio could be decoded from this file.');
-    const trimmed = all.map((data) => data.subarray(0, at).slice());
-    return withNativeRate(toStereoOrMono(trimmed), rate);
+    return withNativeRate(out.map((data) => (at === data.length ? data : data.slice(0, at))), decodedRate);
   } finally {
     input.dispose?.();
   }
 }
 
 async function decodeWithBrowser(file: File, limit: number): Promise<DecodedAudio> {
-  const ctx = new OfflineAudioContext(2, 1, 48000);
+  const ctx = new OfflineAudioContext(2, 1, DEFAULT_SAMPLE_RATE);
   let buffer: AudioBuffer;
   try {
     buffer = await ctx.decodeAudioData(await file.arrayBuffer());
@@ -101,7 +128,9 @@ async function decodeWithBrowser(file: File, limit: number): Promise<DecodedAudi
     throw new DecodeError('UNSUPPORTED', 'The browser cannot read this audio format.');
   }
   if (buffer.duration > limit) throw new DecodeError('TOO_LONG', 'The audio is too long.');
-  const channels = Array.from({ length: Math.min(buffer.numberOfChannels, 2) }, (_, i) => buffer.getChannelData(i).slice());
+  // Keep the centre / surround channels of a 5.1 file instead of silently dropping everything after the front pair.
+  const channels = Array.from({ length: buffer.numberOfChannels === 1 ? 1 : 2 }, () => new Float32Array(buffer.length));
+  foldChunk(Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c)), channels, 0);
   return { channels, sampleRate: buffer.sampleRate, durationSec: buffer.duration };
 }
 
@@ -111,7 +140,9 @@ export async function decodeFile(file: File): Promise<DecodedAudio> {
   try {
     return await decodeWithMediabunny(file, limit);
   } catch (err) {
-    if (err instanceof DecodeError && (err.code === 'TOO_LONG' || err.code === 'NO_AUDIO')) throw err;
+    if (err instanceof DecodeError && err.code !== 'UNSUPPORTED') throw err;
+    // A container we already parsed that then blew the memory budget must not get a second, unbounded decode.
+    if (err instanceof RangeError) throw new DecodeError('TOO_LONG', 'The audio is too long for this device.');
     return decodeWithBrowser(file, limit);
   }
 }

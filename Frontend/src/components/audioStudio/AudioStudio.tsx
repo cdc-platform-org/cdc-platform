@@ -1,9 +1,9 @@
 /**
- * Audio Studio (free, in the browser): composes the dropzone, the waveform, the transport bar and the five tool tabs, and
- * owns the keyboard shortcuts. The audio never leaves this tab. State lives in hooks/useAudioStudio.ts (editing) and
- * hooks/useStudioExport.ts (export); sound processing in engine/. This file is only layout + wiring.
+ * Audio Studio (free, in the browser): composes the dropzone, the waveform, the transport bar and the five tool tabs.
+ * The audio never leaves this tab. State lives in hooks/useAudioStudio.ts (editing), hooks/useStudioExport.ts (export)
+ * and hooks/useStudioShortcuts.ts (keys); sound processing in engine/. This file is only layout + wiring.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { AudioLines, FileAudio, Mic2, Scissors, SlidersHorizontal, Waves } from 'lucide-react';
 import { useTranslation } from 'next-i18next';
 import { ToolChip, ToolTabs, type ToolTab } from '../tools/ToolShell';
@@ -12,6 +12,7 @@ import TransportBar from './TransportBar';
 import WaveformView from './WaveformView';
 import { useAudioStudio } from './hooks/useAudioStudio';
 import { useStudioExport } from './hooks/useStudioExport';
+import { useStudioShortcuts } from './hooks/useStudioShortcuts';
 import EditPanel from './panels/EditPanel';
 import EqPanel from './panels/EqPanel';
 import ExportPanel from './panels/ExportPanel';
@@ -21,26 +22,6 @@ import VocalPanel from './panels/VocalPanel';
 type TabKey = 'edit' | 'tone' | 'eq' | 'vocals' | 'export';
 /** Waveform zoom in pixels per second; 0 fits the whole track into the width. */
 const ZOOM_STEPS = [0, 20, 50, 100, 200, 400];
-
-/**
- * Shortcuts must not steal keys from fields, and must not replace the native Space / Enter of a button the user reached
- * with the KEYBOARD. A button left focused by a mouse click does not count: after clicking a tab, Space should still
- * play (`:focus-visible` cannot tell us: browsers set it on the very keydown we are handling). Sliders keep their
- * arrow keys but Space still plays.
- */
-function isTypingTarget(target: EventTarget | null, key: string, focusedByPointer: boolean): boolean {
-  const el = target as HTMLElement | null;
-  if (!el?.tagName) return false;
-  if (el.isContentEditable || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA') return true;
-  if (el.tagName === 'INPUT') {
-    const type = (el as HTMLInputElement).type;
-    if (type === 'range') return key !== ' ';
-    if (type === 'checkbox' || type === 'radio') return key === ' ' && !focusedByPointer;
-    return true;
-  }
-  if (key === ' ' && (el.tagName === 'BUTTON' || el.tagName === 'A')) return !focusedByPointer;
-  return false;
-}
 
 export default function AudioStudio() {
   const { t } = useTranslation('audioStudio');
@@ -52,45 +33,11 @@ export default function AudioStudio() {
   const [tab, setTab] = useState<TabKey>('edit');
   const [zoomIndex, setZoomIndex] = useState(0);
   const locked = exporter.run.running;
-  // True while the focused element got focus from a mouse/touch click rather than from Tab (see isTypingTarget).
-  const pointerFocus = useRef(false);
-
-  useEffect(() => {
-    const onPointer = () => { pointerFocus.current = true; };
-    const onTab = (event: KeyboardEvent) => { if (event.key === 'Tab') pointerFocus.current = false; };
-    window.addEventListener('pointerdown', onPointer, true);
-    window.addEventListener('keydown', onTab, true);
-    return () => { window.removeEventListener('pointerdown', onPointer, true); window.removeEventListener('keydown', onTab, true); };
-  }, []);
-
   const zoom = (direction: 1 | -1) => setZoomIndex((index) => Math.min(ZOOM_STEPS.length - 1, Math.max(0, index + direction)));
 
-  useEffect(() => {
-    if (!studio.ready) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (locked || event.altKey || isTypingTarget(event.target, event.key, pointerFocus.current)) return;
-      const mod = event.ctrlKey || event.metaKey;
-      const key = event.key.toLowerCase();
-      if (mod && key === 'z') { event.preventDefault(); if (event.shiftKey) studio.redo(); else studio.undo(); return; }
-      if (mod && key === 'y') { event.preventDefault(); studio.redo(); return; }
-      if (mod) return;
-      if (event.key === ' ') {
-        event.preventDefault();
-        // Firefox clicks a focused button on the Space KEYUP even after preventDefault; blurring it avoids a second toggle.
-        if (event.target instanceof HTMLButtonElement) event.target.blur();
-        void studio.togglePlay();
-      }
-      else if (event.key === 'ArrowLeft') { event.preventDefault(); studio.nudge(event.shiftKey ? -1 : -5); }
-      else if (event.key === 'ArrowRight') { event.preventDefault(); studio.nudge(event.shiftKey ? 1 : 5); }
-      else if (event.key === 'Home') { event.preventDefault(); studio.seek(0); }
-      else if (key === 'l') studio.setLoop(!studio.loop);
-      else if (event.key === 'Delete' || event.key === 'Backspace') { event.preventDefault(); studio.cut(); }
-      else if (key === 't') studio.trim();
-      else if (event.key === '+' || event.key === '=') zoom(1);
-      else if (event.key === '-') zoom(-1);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+  useStudioShortcuts({
+    enabled: studio.ready && !locked, loop: studio.loop, togglePlay: studio.togglePlay, nudge: studio.nudge, seek: studio.seek,
+    setLoop: studio.setLoop, cut: studio.cut, trim: studio.trim, undo: studio.undo, redo: studio.redo, zoom,
   });
 
   if (!studio.ready) {

@@ -6,7 +6,7 @@
 import { Download, Loader2, X } from 'lucide-react';
 import { useTranslation } from 'next-i18next';
 import { toolPrimaryButton, toolSecondaryButton } from '../../tools/ToolShell';
-import { LOUDNESS_TARGETS, MP3_BITRATES, type ExportFormat, type Mp3Bitrate, type WavBits } from '../engine/types';
+import { DEFAULT_SAMPLE_RATE, LOUDNESS_TARGETS, MP3_BITRATES, type ExportFormat, type LoudnessTarget, type Mp3Bitrate, type WavBits } from '../engine/types';
 import { formatTime } from '../engine/units';
 import type { AudioStudio } from '../hooks/useAudioStudio';
 import type { useStudioExport } from '../hooks/useStudioExport';
@@ -27,7 +27,7 @@ export default function ExportPanel({ studio, exporter }: { studio: AudioStudio;
   const outSeconds = studio.duration / params.speed;
   const normalize = settings.normalizeLufs !== null;
   const patch = (change: Partial<typeof settings>) => setSettings({ ...settings, ...change });
-  const size = approximateBytes(outSeconds, settings.format, settings.wavBits, settings.mp3Kbps, studio.refs.sourceRef.current?.sampleRate ?? 48000);
+  const size = approximateBytes(outSeconds, settings.format, settings.wavBits, settings.mp3Kbps, studio.refs.sourceRef.current?.sampleRate ?? DEFAULT_SAMPLE_RATE);
 
   return (
     <div className="grid gap-4 md:grid-cols-2">
@@ -49,7 +49,7 @@ export default function ExportPanel({ studio, exporter }: { studio: AudioStudio;
         <Toggle testId="normalize" checked={normalize} label={t('export.normalize')} hint={t('export.normalizeHint')} onChange={(on) => patch({ normalizeLufs: on ? LOUDNESS_TARGETS[0] : null })} />
         {normalize && (
           <div className="mt-2">
-            <Choice<`${(typeof LOUDNESS_TARGETS)[number]}`> ariaLabel={t('export.target')} testId="export-target" value={`${settings.normalizeLufs}` as `${(typeof LOUDNESS_TARGETS)[number]}`} onChange={(value) => patch({ normalizeLufs: Number(value) })} options={LOUDNESS_TARGETS.map((target) => ({ key: `${target}` as `${typeof target}`, label: `${target} LUFS` }))} />
+            <Choice<`${LoudnessTarget}`> ariaLabel={t('export.target')} testId="export-target" value={`${settings.normalizeLufs}` as `${LoudnessTarget}`} onChange={(value) => patch({ normalizeLufs: Number(value) })} options={LOUDNESS_TARGETS.map((target) => ({ key: `${target}` as `${typeof target}`, label: `${target} LUFS` }))} />
           </div>
         )}
       </Panel></fieldset>

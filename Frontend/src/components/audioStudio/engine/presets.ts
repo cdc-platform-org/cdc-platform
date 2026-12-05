@@ -4,7 +4,7 @@
  */
 import type { EqPresetId, EqSettings } from './types';
 
-export const EQ_PRESETS: Record<EqPresetId, EqSettings> = {
+const EQ_PRESETS: Record<EqPresetId, EqSettings> = {
   flat: { bands: [0, 0, 0, 0, 0], lowCut: false, preset: 'flat' },
   // "light bass": a gentle low shelf.
   lightBass: { bands: [3, 0, 0, 0, 0], lowCut: false, preset: 'lightBass' },

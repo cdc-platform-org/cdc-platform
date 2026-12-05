@@ -33,7 +33,7 @@ export function encodeWav(channels: Float32Array[], sampleRate: number, bits: Wa
   for (let i = 0; i < frames; i += 1) {
     for (let c = 0; c < numChannels; c += 1) {
       let v = channels[c][i];
-      if (bits === 16) v += (Math.random() - Math.random()) / 65536; // TPDF dither, +-1 LSB
+      if (bits === 16) v += (Math.random() - Math.random()) / 32768; // TPDF dither, +-1 LSB (one 16-bit step is 1/32768 of full scale)
       const clamped = v > 1 ? 1 : v < -1 ? -1 : v;
       const int = Math.round(clamped * scale);
       if (bits === 16) {

@@ -77,6 +77,29 @@ test('plays, pauses and responds to the keyboard', async ({ page }) => {
   await expect(page.getByTestId('play')).toHaveAttribute('aria-label', 'Pause');
 });
 
+test('Ctrl+Z works right after dragging a slider, also on the Georgian keyboard layout', async ({ page }) => {
+  await openStudio(page, a440);
+  await tab(page, 'Pitch & speed');
+  await setRange(page.getByTestId('pitch'), 3);
+  await expect(page.getByTestId('pitch-value')).toHaveText('+3');
+  await page.keyboard.press('Control+Z'); // the slider still has focus
+  await expect(page.getByTestId('pitch-value')).toHaveText('0');
+  await page.keyboard.press('Control+Y');
+  await expect(page.getByTestId('pitch-value')).toHaveText('+3');
+  // Georgian layout: the physical Z key reports key 'ზ' but code 'KeyZ'.
+  await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ზ', code: 'KeyZ', ctrlKey: true, bubbles: true })));
+  await expect(page.getByTestId('pitch-value')).toHaveText('0');
+});
+
+test('starting an export stops playback and the transport goes back to Play', async ({ page }) => {
+  await openStudio(page, a440);
+  await page.keyboard.press('Space');
+  await expect(page.getByTestId('play')).toHaveAttribute('aria-label', 'Pause');
+  await tab(page, 'Export');
+  await Promise.all([page.waitForEvent('download'), page.getByTestId('export-start').click()]);
+  await expect(page.getByTestId('play')).toHaveAttribute('aria-label', 'Play');
+});
+
 test('trim, cut, undo and redo edit the timeline without touching the source', async ({ page }) => {
   await openStudio(page, staircase);
   await page.keyboard.press('Shift+ArrowRight');
@@ -131,6 +154,31 @@ test('pitch changes the key without changing the length; speed changes the lengt
   expect(wav.frames / wav.sampleRate).toBeCloseTo(2, 1);
   expect(dominantFrequency(wav.data[0], wav.sampleRate, 0.5, 1.5)).toBeGreaterThan(425);
   expect(dominantFrequency(wav.data[0], wav.sampleRate, 0.5, 1.5)).toBeLessThan(455);
+});
+
+test('lowering the key keeps the bass level and the drum-like clicks clean', async ({ page }) => {
+  // A 60 Hz bass plus a short 1 kHz burst every half second (a stand-in for kick/snare transients).
+  const burst = (t: number) => (t % 0.5 < 0.003 ? 0.8 * Math.sin(2 * Math.PI * 1000 * t) : 0);
+  const track = makeWav(4, (t) => 0.4 * Math.sin(2 * Math.PI * 60 * t) + burst(t));
+  await openStudio(page, { name: 'bass-and-clicks.wav', mimeType: 'audio/wav', buffer: track });
+  await tab(page, 'Pitch & speed');
+  await setRange(page.getByTestId('pitch'), -6);
+  const wav = await exportWav(page);
+  const channel = wav.data[0];
+  const sr = wav.sampleRate;
+  // 60 Hz down 6 semitones is 42.4 Hz; it must keep at least ~-2 dB of its 0.4 amplitude (a thinned bass would drop far below).
+  expect(toneLevel(channel, sr, 60 * Math.pow(2, -0.5), 1, 3)).toBeGreaterThan(0.4 * 0.79);
+  // A first difference removes the bass, leaving the transients: every burst stands out, and little smears between bursts.
+  const edge = (from: number, to: number) => {
+    let peak = 0;
+    for (let i = Math.max(1, Math.floor(from * sr)); i < Math.min(channel.length, Math.floor(to * sr)); i += 1) peak = Math.max(peak, Math.abs(channel[i] - channel[i - 1]));
+    return peak;
+  };
+  const original = 0.8 * 2 * Math.PI * 1000 / 44100; // the burst's steepest slope before processing
+  for (const k of [2, 3, 4, 5, 6]) {
+    expect(edge(k * 0.5 - 0.02, k * 0.5 + 0.1)).toBeGreaterThan(original * 0.45);
+    expect(edge(k * 0.5 + 0.2, k * 0.5 + 0.4)).toBeLessThan(original * 0.25);
+  }
 });
 
 test('the classic vocal remover cancels the centre and keeps the sides', async ({ page }) => {
