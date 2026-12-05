@@ -115,10 +115,11 @@ export function useDesignRunner<K extends 'text' | 'draw'>(kind: K, design: K ex
     setError(null);
     try {
       const result = await generateCncDesign(kind, design, settings);
-      if (mine !== version.current) return;
-      setFiles(result);
+      // Paid for, so never thrown away: saved and downloaded even if the design was edited meanwhile; only the
+      // "ready" card is skipped then, because it would no longer match what is on screen.
       rememberCncFiles(result);
       downloadZip(t, result);
+      if (mine === version.current) setFiles(result);
     } catch (err) {
       if (mine === version.current) setError(message(err));
     } finally {

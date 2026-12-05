@@ -1,6 +1,6 @@
 /**
  * Photo to CNC DXF: from a grey photo to closed outlines.
- * Exports: Gray, Mask, Loop, grayToMask, cleanMask, dilateMask, downsampleMask, padMask, fillHoles, traceLoops, groupLoops,
+ * Exports: Gray, Mask, Loop, otsu, grayToMask, cleanMask, dilateMask, downsampleMask, padMask, fillHoles, traceLoops, groupLoops,
  * silhouetteLoop (the outer edge of all ink grown by a radius: offset contours and backing plates).
  *
  * Pipeline: adaptive threshold (a pixel is "ink" when it is clearly darker than its neighbourhood, or very dark)
@@ -15,7 +15,8 @@ export interface Gray { width: number; height: number; data: Uint8Array }
 export interface Mask { width: number; height: number; data: Uint8Array }
 export interface Loop { points: Pt[]; area: number }
 
-function otsu(data: Uint8Array): number {
+/** Otsu's global threshold of a grey histogram. */
+export function otsu(data: Uint8Array): number {
   const hist = new Array<number>(256).fill(0);
   for (const v of data) hist[v] += 1;
   const total = data.length;

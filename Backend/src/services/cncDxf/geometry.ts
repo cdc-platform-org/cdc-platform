@@ -184,3 +184,53 @@ export function carveGaps(poly: Pt[], centres: number[], width: number, fineStep
   if (current.length > 1) pieces.push(current);
   return pieces;
 }
+
+/**
+ * Turns an RDP-simplified loop back into a smooth curve, the way a vector illustrator would draw it: through every
+ * vertex runs a cubic Hermite curve whose tangents follow the neighbouring points (centripetal-style, scaled by the
+ * segment), sampled so no chord strays more than `chordTol` from the curve. Sharp corners (a turn above
+ * `cornerDeg`) stay crisp and straight runs stay single segments, so the node count only grows where it buys
+ * smoothness. Without this, a zoomed-in DXF shows the polygon facets of the simplification.
+ */
+export function curveClosed(poly: Pt[], chordTol: number, cornerDeg = 50): Pt[] {
+  const n = poly.length;
+  if (n < 4) return poly.slice();
+  const cosCorner = Math.cos((cornerDeg * Math.PI) / 180);
+  const sub = (a: Pt, b: Pt): Pt => [a[0] - b[0], a[1] - b[1]];
+  const len = (v: Pt) => Math.hypot(v[0], v[1]);
+  const unit = (v: Pt): Pt => { const l = len(v) || 1; return [v[0] / l, v[1] / l]; };
+  // Per vertex: the incoming and outgoing tangent (equal at a smooth vertex, the segments themselves at a corner).
+  const tIn: Pt[] = []; const tOut: Pt[] = [];
+  for (let i = 0; i < n; i += 1) {
+    const prev = poly[(i + n - 1) % n]; const p = poly[i]; const next = poly[(i + 1) % n];
+    const a = unit(sub(p, prev)); const b = unit(sub(next, p));
+    if (a[0] * b[0] + a[1] * b[1] < cosCorner) { tIn.push(a); tOut.push(b); continue; }
+    // Weighted by the opposite segment, so a short segment next to a long one does not overshoot.
+    const la = len(sub(p, prev)); const lb = len(sub(next, p));
+    const t = unit([a[0] * lb + b[0] * la, a[1] * lb + b[1] * la]);
+    tIn.push(t); tOut.push(t);
+  }
+  const out: Pt[] = [];
+  for (let i = 0; i < n; i += 1) {
+    const p0 = poly[i]; const p1 = poly[(i + 1) % n];
+    const chord = sub(p1, p0); const L = len(chord);
+    out.push(p0);
+    if (L === 0) continue;
+    const c = unit(chord);
+    const m0 = tOut[i]; const m1 = tIn[(i + 1) % n];
+    // How far the ends turn away from the chord; nearly straight -> one segment.
+    const turn = Math.acos(Math.min(1, Math.max(-1, m0[0] * c[0] + m0[1] * c[1]))) + Math.acos(Math.min(1, Math.max(-1, m1[0] * c[0] + m1[1] * c[1])));
+    if (turn < 0.035) continue;
+    // Sagitta of an arc with chord L turning by `turn` is ~L*turn/8; split until each piece is within tolerance.
+    const steps = Math.min(32, Math.ceil(Math.sqrt((L * turn) / (8 * chordTol))));
+    for (let k = 1; k < steps; k += 1) {
+      const s = k / steps; const s2 = s * s; const s3 = s2 * s;
+      const h00 = 2 * s3 - 3 * s2 + 1; const h10 = s3 - 2 * s2 + s; const h01 = -2 * s3 + 3 * s2; const h11 = s3 - s2;
+      out.push([
+        h00 * p0[0] + h10 * L * m0[0] + h01 * p1[0] + h11 * L * m1[0],
+        h00 * p0[1] + h10 * L * m0[1] + h01 * p1[1] + h11 * L * m1[1],
+      ]);
+    }
+  }
+  return out;
+}

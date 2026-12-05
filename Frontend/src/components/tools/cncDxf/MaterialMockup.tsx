@@ -56,10 +56,10 @@ export default function MaterialMockup({ geometry, material }: { geometry: CncGe
   const pad = Math.max(6, w * 0.08);
   const cut = split(geometry.cut);
   const engrave = split(geometry.engrave);
-  // A part: its closed cut outlines are filled even-odd (holes and cut-through letters show the table); bridged
-  // stencil cuts inside a plate stay burnt kerf lines. Without an outer loop (a bridged stencil with no plate, an
-  // engrave-only design) the design is shown on a whole sheet instead.
-  const asPart = hasOuterLoop(cut.closedParts, w, h);
+  // A part: its closed cut outlines are filled even-odd (holes and cut-through letters show the table) - either
+  // every cut is closed (cut-out letters) or one loop spans the design (a plate; bridged stencil cuts inside it stay
+  // burnt kerf lines). Otherwise (a bridged stencil with no plate, an engrave-only design) a whole sheet is shown.
+  const asPart = !!cut.closed && (!cut.open || hasOuterLoop(cut.closedParts, w, h));
   const kerf = Math.max(0.25, w / 450);
   const shadow = Math.max(0.6, w / 160);
   const flip = `translate(0 ${h.toFixed(3)}) scale(1 -1)`;

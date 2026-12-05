@@ -13,7 +13,8 @@
  *              off = the letters are cut out as parts.
  * The Single-Line font is engraved as centre lines (skeleton.ts). Everything works in mm with y down, then pixels.
  */
-import { buildDrawing, type DrawingExtras } from './layout';
+import { DrawingTooComplexError, buildDrawing, type DrawingExtras } from './layout';
+import { presetProfile } from './presets';
 import { centerlines } from './skeleton';
 import { closeMask, dilateRound, fillPolygons, newMask, paintCapsules } from './raster';
 import { cleanMask, fillHoles, groupLoops, padMask, traceLoops, type Loop, type Mask } from './trace';
@@ -52,11 +53,15 @@ function circle(cx: number, cy: number, r: number, n = 72): Pt[] {
 
 interface Canvas { mmPerPx: number; x0: number; y0: number; width: number; height: number }
 
+/** The plate added when an attachment needs one (see finish). */
+const FORCED_PLATE_MM = 3;
+
 /** Pixel canvas around the content with room for the plate, ring and stick. */
 function makeCanvas(content: Box, f: Finishing, preview: boolean): Canvas {
   const ring = f.attachment === 'RING_TOP' || f.attachment === 'RING_LEFT' ? ringSize(content) : null;
   const stick = f.attachment === 'STICK' ? stickSize(content) : null;
-  const margin = f.backingMm + 2;
+  // Room for a plate even when none is asked for: finish() adds one when a ring / stick would not hold on otherwise.
+  const margin = Math.max(f.backingMm, f.attachment === 'NONE' ? 0 : FORCED_PLATE_MM) + 2;
   const left = margin + (f.attachment === 'RING_LEFT' && ring ? ring.outerR * 2 + 1 : 0);
   const top = margin + (f.attachment === 'RING_TOP' && ring ? ring.outerR * 2 + 1 : 0);
   const bottom = margin + (stick ? stick.length + 1 : 0);
@@ -141,9 +146,12 @@ function backingPlate(ink: Mask, radiusPx: number, mmPerPx: number): Mask {
     const k = closeMm / mmPerPx;
     // Padded, so the shrink step sees empty paper beyond the canvas edge (else the plate would stick to the edge).
     const pad = Math.ceil(radiusPx + k) + 2;
+    // Memory / time guard: the padded canvas is worked on twice per round (distance transforms of 8 bytes a pixel).
+    if ((ink.width + 2 * pad) * (ink.height + 2 * pad) > 12_000_000) break;
     const grown = dilateRound(padMask(ink, pad), radiusPx + k);
     plate = fillHoles(crop(invertMask(dilateRound(invertMask(grown), k)), pad, ink.width, ink.height));
   }
+  if (pieces(plate) > 1) throw new InvalidImageError('The parts are too far apart for one plate: move them closer together or turn the plate off.');
   return plate;
 }
 
@@ -163,17 +171,27 @@ function finish(ink: Mask, c: Canvas, content: Box, f: Finishing, params: CncPar
   const extras: DrawingExtras = { bridges: f.bridges, holes: [], tight: true };
   let silhouette: Loop | null = null;
 
-  if (f.backingMm > 0) {
-    const plate = backingPlate(mask, f.backingMm / c.mmPerPx, c.mmPerPx);
+  // A ring or stick needs something to hold on to. Without a plate it is welded into the ink, which works when the
+  // ink is one cut-out part; on an engrave preset (nothing would be cut) or when the letters are separate parts
+  // (they would fall off), a slim plate is added instead.
+  let backingMm = f.backingMm;
+  let joined: Mask | null = null;
+  if (backingMm === 0 && solid.length) {
+    joined = { ...mask, data: Uint8Array.from(mask.data) };
+    fillPolygons(joined, solid);
+    if (hole) fillPolygons(joined, [hole], 0);
+    const parts = traceLoops(joined).filter((l) => l.area > 0).length;
+    if (presetProfile(params.preset).mode === 'ENGRAVE' || parts > 1) { backingMm = FORCED_PLATE_MM; joined = null; }
+  }
+  if (backingMm > 0) {
+    const plate = backingPlate(mask, backingMm / c.mmPerPx, c.mmPerPx);
     fillPolygons(plate, solid);
     if (hole) fillPolygons(plate, [hole], 0);
     silhouette = outline(plate);
     if (hole) extras.holes!.push(hole);
-  } else if (solid.length) {
-    // No plate: the ring / stick become part of the letters, so the whole thing is one part (no bridges).
-    mask = { ...mask, data: Uint8Array.from(mask.data) };
-    fillPolygons(mask, solid);
-    if (hole) fillPolygons(mask, [hole], 0);
+  } else if (joined) {
+    // No plate: the ring / stick are part of the letters, so the whole thing is one part (no bridges).
+    mask = joined;
     extras.bridges = false;
   }
 
@@ -196,9 +214,11 @@ function finish(ink: Mask, c: Canvas, content: Box, f: Finishing, params: CncPar
     detail: 10,
     smoothing: 2,
     cutShape: silhouette ? 'SILHOUETTE' : 'NONE',
-    offsetMm: Math.max(LIMITS.offsetMm.min, f.backingMm),
+    offsetMm: Math.max(LIMITS.offsetMm.min, backingMm),
   };
   const drawing = buildDrawing(groups, c.width, c.height, camParams, silhouette, specks, extras);
+  // Every shape was below the machine's minimum feature: no file (and no charge) for an empty drawing.
+  if (drawing.paths.length === 0) throw new EmptyDesignError();
   return {
     ...drawing,
     artworkWidthMm: Math.round((content.maxX - content.minX) * 100) / 100,
@@ -246,7 +266,11 @@ export function smoothStroke(points: Pt[], passes: number): Pt[] {
 export function vectorizeDrawing(design: CncDrawDesign, params: CncParams, options: { preview?: boolean } = {}): VectorDrawing {
   const strokes = design.strokes.map((s) => {
     const pts: Pt[] = [];
-    for (let i = 0; i + 1 < s.points.length; i += 2) pts.push([s.points[i], s.points[i + 1]]);
+    for (let i = 0; i + 1 < s.points.length; i += 2) {
+      // Repeated points add nothing but work.
+      const last = pts[pts.length - 1];
+      if (!last || last[0] !== s.points[i] || last[1] !== s.points[i + 1]) pts.push([s.points[i], s.points[i + 1]]);
+    }
     return { pts: smoothStroke(pts, s.erase ? 0 : design.smoothing), r: s.width / 2, erase: s.erase };
   });
   const inkStrokes = strokes.filter((s) => !s.erase);
@@ -262,8 +286,17 @@ export function vectorizeDrawing(design: CncDrawDesign, params: CncParams, optio
   const c = makeCanvas(content, design, !!options.preview);
   const ink = newMask(c.width, c.height);
   const px = toPx(c);
-  for (const s of strokes) {
-    paintCapsules(ink, s.pts.map(([x, y]) => px([(x - box.minX) * unit, (y - box.minY) * unit])), (s.r * unit) / c.mmPerPx, s.erase ? 0 : 1);
+  const painted = strokes.map((s) => ({ pts: s.pts.map(([x, y]) => px([(x - box.minX) * unit, (y - box.minY) * unit])), r: (s.r * unit) / c.mmPerPx, erase: s.erase }));
+  // Work guard: painting visits each segment's box, so piled-up fat strokes could block the server for minutes.
+  // A real drawing stays far below this budget (pixel visits); anything above is refused before painting.
+  let work = 0;
+  for (const s of painted) {
+    for (let i = 0; i < s.pts.length; i += 1) {
+      const a = s.pts[i]; const b = s.pts[Math.min(s.pts.length - 1, i + 1)];
+      work += (Math.abs(b[0] - a[0]) + 2 * s.r + 2) * (Math.abs(b[1] - a[1]) + 2 * s.r + 2);
+    }
   }
+  if (work > 400_000_000) throw new DrawingTooComplexError();
+  for (const s of painted) paintCapsules(ink, s.pts, s.r, s.erase ? 0 : 1);
   return finish(ink, c, content, design, params, false);
 }

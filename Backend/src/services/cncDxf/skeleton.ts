@@ -15,7 +15,9 @@ function thin(mask: Mask): Uint8Array {
   const at = (x: number, y: number) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : img[y * w + x]);
   let changed = true;
   const remove: number[] = [];
-  while (changed) {
+  // Each pass peels one pixel off every side; strokes wider than ~2 x 400 px do not occur on our canvases, so the
+  // cap only guards against a runaway loop.
+  for (let pass = 0; changed && pass < 400; pass += 1) {
     changed = false;
     for (let step = 0; step < 2; step += 1) {
       remove.length = 0;

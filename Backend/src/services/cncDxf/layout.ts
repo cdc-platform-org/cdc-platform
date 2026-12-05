@@ -13,7 +13,7 @@
  * Everything here works in millimetres with y pointing up (DXF convention).
  */
 import { LAYER_CUT, LAYER_ENGRAVE, LIMITS, type CncParams, type Layer, type LayerStats, type Pt, type VectorDrawing, type VectorPath } from './types';
-import { arcAt, bbox, carveGaps, nearestOnClosed, perimeter, polylineLength, signedArea, simplifyClosed, simplifyOpen, smoothClosed } from './geometry';
+import { arcAt, bbox, carveGaps, curveClosed, nearestOnClosed, perimeter, polylineLength, signedArea, simplifyClosed, simplifyOpen, smoothClosed } from './geometry';
 import { presetProfile } from './presets';
 import { MAX_PATHS, cleanupPaths, mirrorAndAnchor } from './optimize';
 import type { Loop, LoopGroup } from './trace';
@@ -27,14 +27,15 @@ export class DrawingTooComplexError extends Error {
 
 interface Ctx { imgH: number; scale: number; params: CncParams; minFeatureMm: number; minAreaMm2: number; rawPoints: number; specks: number }
 
-/** Lattice loop (pixels, y down) -> smoothed, RDP-optimised polygon in mm (y up). */
+/** Lattice loop (pixels, y down) -> smoothed, RDP-optimised, curve-refined polygon in mm (y up). */
 function toMm(loop: Loop, ctx: Ctx, extraSmoothing = 0): Pt[] {
   ctx.rawPoints += loop.points.length;
   const smooth = smoothClosed(loop.points, 1 + ctx.params.smoothing + extraSmoothing);
   // A light pass in pixels removes the lattice staircase; the user's tolerance then works in real millimetres.
   const px = simplifyClosed(smooth, 0.25 + (10 - ctx.params.detail) * 0.05);
   const mm = px.map(([x, y]) => [x * ctx.scale, (ctx.imgH - y) * ctx.scale] as Pt);
-  return simplifyClosed(mm, ctx.params.toleranceMm);
+  // RDP keeps few nodes; the curve pass then puts smooth arcs back between them (no visible facets when zoomed).
+  return curveClosed(simplifyClosed(mm, ctx.params.toleranceMm), Math.max(0.005, ctx.params.toleranceMm / 4));
 }
 
 /** Too small for the machine (narrower than its minimum feature) or below the dust filter. */
@@ -104,9 +105,9 @@ function stencilPaths(groups: LoopGroup[], ctx: Ctx, withBridges: boolean): { pa
         outerCentres.push(nearestOnClosed(outer, arcAt(island, s)).arc);
       }
       bridges += count;
-      for (const piece of carveGaps(island, centres, params.bridgeMm)) paths.push({ layer: LAYER_CUT, closed: false, points: simplifyOpen(piece, Math.min(0.02, params.toleranceMm)) });
+      for (const piece of carveGaps(island, centres, params.bridgeMm)) paths.push({ layer: LAYER_CUT, closed: false, points: simplifyOpen(piece, Math.max(0.005, params.toleranceMm / 4)) });
     }
-    for (const piece of carveGaps(outer, outerCentres, params.bridgeMm)) paths.push({ layer: LAYER_CUT, closed: false, points: simplifyOpen(piece, Math.min(0.02, params.toleranceMm)) });
+    for (const piece of carveGaps(outer, outerCentres, params.bridgeMm)) paths.push({ layer: LAYER_CUT, closed: false, points: simplifyOpen(piece, Math.max(0.005, params.toleranceMm / 4)) });
   }
   return { paths, bridges };
 }

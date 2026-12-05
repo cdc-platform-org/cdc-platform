@@ -137,7 +137,7 @@ router.post('/generate-ai', aiLimit, parseForm, requireConsent, requireDigitalTo
     const stencil = await aiStencilImage(req.file!.buffer, req.file!.mimetype);
     const stencilPng = `data:image/png;base64,${stencil.toString('base64')}`;
     try {
-      const drawing = await vectorizeImage(stencil, params);
+      const drawing = await vectorizeImage(stencil, params, { kind: 'graphic' });
       // The stencil goes back to this user only (never stored): later setting changes re-trace it with free previews.
       res.json({ data: { ...filePayload(drawing, params), ai: true, stencilPng } });
     } catch (err) {
@@ -210,7 +210,7 @@ router.post('/sketch-ai', aiLimit, parseSketch, requireConsent, requireDigitalTo
     const stencil = await aiSketchImage(res.locals.prompt as string);
     const stencilPng = `data:image/png;base64,${stencil.toString('base64')}`;
     try {
-      res.json({ data: { ...filePayload(await vectorizeImage(stencil, params), params, 'sketch'), ai: true, stencilPng } });
+      res.json({ data: { ...filePayload(await vectorizeImage(stencil, params, { kind: 'graphic' }), params, 'sketch'), ai: true, stencilPng } });
     } catch (err) {
       // Same as generate-ai: the drawing was made and paid for; hand it over for free re-tuning.
       if (err instanceof DrawingTooComplexError || err instanceof InvalidImageError) {
