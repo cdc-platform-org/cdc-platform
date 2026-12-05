@@ -174,7 +174,7 @@ function ToolEntryEditor({
             <option value="">— არცერთი —</option>
             {PRODUCT_HIGHLIGHTS.map((h) => (
               <option key={h} value={h}>
-                {HIGHLIGHT_LABELS[h].emoji} {HIGHLIGHT_LABELS[h].ka}
+                {HIGHLIGHT_LABELS[h].ka}
               </option>
             ))}
           </select>

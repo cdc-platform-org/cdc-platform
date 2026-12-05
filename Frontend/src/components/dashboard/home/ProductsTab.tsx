@@ -107,7 +107,7 @@ export default function ProductsTab({
               </option>
               {PRODUCT_CATEGORIES.map((c) => (
                 <option key={c.key} value={c.key}>
-                  {c.emoji} {lang === 'ka' ? c.labelKa : c.labelEn}
+                  {lang === 'ka' ? c.labelKa : c.labelEn}
                 </option>
               ))}
             </select>
