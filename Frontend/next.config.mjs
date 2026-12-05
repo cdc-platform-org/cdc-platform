@@ -6,6 +6,15 @@ const { i18n } = pkg;
 
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 
+const BASELINE_SECURITY_HEADERS = [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          // Camera/microphone are used by the live avatar and exam proctoring; everything else is off.
+          { key: 'Permissions-Policy', value: 'camera=(self), microphone=(self), geolocation=(), payment=(self), usb=(), bluetooth=()' },
+          { key: 'Content-Security-Policy', value: "object-src 'none'; base-uri 'self'; frame-ancestors 'self'" },
+];
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   i18n,
@@ -21,6 +30,19 @@ const nextConfig = {
   // this also covers a static 404 / error render.)
   async headers() {
     return [
+      // Security audit F8 (2026-12-05): baseline headers for every page except the NFC card (it has its own, stricter
+      // Referrer-Policy below). The enforced CSP part is only the low-risk set that cannot break a page: no plugins,
+      // no injected <base>, no framing by other sites (the Design Studio frames its own same-origin /studio files).
+      // A full script-src policy needs nonces for Next's inline scripts and a report-only trial first (follow-up).
+      {
+        source: '/((?!c/).*)',
+        headers: BASELINE_SECURITY_HEADERS,
+      },
+      // With i18n the pattern above needs a path after the locale, so the home page ('/' -> '/ka', '/en', ...) is listed.
+      {
+        source: '/',
+        headers: BASELINE_SECURITY_HEADERS,
+      },
       {
         source: '/c/:path*',
         headers: [

@@ -14,7 +14,7 @@ import {
   forgotPasswordSchema,
   resetPasswordSchema,
 } from '../../schemas/authSchemas';
-import { authenticate } from '../../middleware/auth';
+import { authenticate, optionalAuthenticate } from '../../middleware/auth';
 import { sendVerificationEmail, sendPasswordResetEmail } from '../../services/integrations/emailService';
 import { requestUpdatesConfirmation } from '../../services/updateNotifications/confirmation';
 import { forgetCachedRevocation, revocationUpdate } from '../../services/account/sessionRevocation';
@@ -194,7 +194,13 @@ router.post('/delete-account', authenticate, async (req, res) => {
   });
 });
 
-router.post('/verify-email', authRateLimit, async (req, res) => {
+// Security audit F3, variant A: the mailed link proves the clicker reads the mailbox, but a stranger may have
+// registered that address with a password they chose and still hold a session. Verifying from a bare link would
+// therefore bless the stranger's account. So the link only verifies for a caller who is signed in AS the account the
+// token belongs to (i.e. knows its password): the real owner, who does not, gets 401 LOGIN_REQUIRED, leaves the token
+// untouched, and recovers the account through "forgot password" (which revokes every earlier session) or by signing
+// in with a provider (routes/auth/socialLink.ts).
+router.post('/verify-email', authRateLimit, optionalAuthenticate, async (req, res) => {
   const result = verifyEmailSchema.safeParse(req.body);
   if (!result.success) {
     return res.status(400).json({ errors: result.error.errors });
@@ -207,11 +213,18 @@ router.post('/verify-email', authRateLimit, async (req, res) => {
   if (!user.emailVerificationTokenExpires || user.emailVerificationTokenExpires < new Date()) {
     return res.status(400).json({ message: 'This verification link has expired. Please request a new one.' });
   }
+  if (req.user?.id !== user.id) {
+    // 403 when a DIFFERENT account is signed in: the web client signs the user out on any 401, so a link opened in
+    // someone else's session must not log them out.
+    return res.status(req.user ? 403 : 401).json({ code: 'LOGIN_REQUIRED', message: 'Sign in to the account this link was sent for to confirm the e-mail.' });
+  }
 
-  const updated = await prisma.user.update({
-    where: { id: user.id },
+  // updateMany keeps a double click (or a concurrent social link that already verified the account) harmless.
+  await prisma.user.updateMany({
+    where: { id: user.id, emailVerificationToken: result.data.token },
     data: { emailVerifiedAt: new Date(), emailVerificationToken: null, emailVerificationTokenExpires: null },
   });
+  const updated = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
 
   res.json({ message: 'Email verified successfully.', user: toUserResponse(updated) });
 });

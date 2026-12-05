@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { API_BASE_URL } from '../../services/apiClient';
 import { configuredCncDxfHosts, isCncDxfHost } from '../../utils/standaloneHosts';
 import type { SupportedLocale } from '../../utils/locale';
+import { oauthChallenge } from '../../utils/oauthChallenge';
 
 interface SocialLoginButtonsProps {
   lang: SupportedLocale;
@@ -30,19 +31,27 @@ export default function SocialLoginButtons({ lang, role }: SocialLoginButtonsPro
   // honours only exact standalone origins (Backend config/corsOrigins.ts), so on the main site nothing changes.
   // Set after mount: the server render has no window, and the links work without it.
   const [returnTo, setReturnTo] = useState<string | null>(null);
+  // Hash of the browser-held secret that the API binds the sign-in to (see utils/oauthChallenge.ts); the links stay
+  // disabled until it exists, which takes a few milliseconds after mount.
+  const [challenge, setChallenge] = useState<string | null>(null);
+  useEffect(() => {
+    oauthChallenge().then(setChallenge).catch(() => setChallenge(null));
+  }, []);
   useEffect(() => {
     if (isCncDxfHost(window.location.host, configuredCncDxfHosts())) setReturnTo(window.location.origin);
   }, []);
   const params = new URLSearchParams();
   if (role) params.set('role', role);
   if (returnTo) params.set('returnTo', returnTo);
+  if (challenge) params.set('cc', challenge);
   const roleQuery = params.toString() ? `?${params.toString()}` : '';
   const labels = LABELS[lang];
 
   return (
     <div className="space-y-2.5">
       <a
-        href={`${API_BASE_URL}/auth/github${roleQuery}`}
+        href={challenge ? `${API_BASE_URL}/auth/github${roleQuery}` : undefined}
+        aria-disabled={!challenge}
         className="w-full flex items-center justify-center gap-2.5 rounded-lg border border-gray-300 dark:border-slate-700 bg-[#24292f] dark:bg-slate-800 px-4 py-2.5 text-sm font-medium text-white no-underline hover:opacity-90 transition-opacity"
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -51,7 +60,8 @@ export default function SocialLoginButtons({ lang, role }: SocialLoginButtonsPro
         {labels.github}
       </a>
       <a
-        href={`${API_BASE_URL}/auth/facebook${roleQuery}`}
+        href={challenge ? `${API_BASE_URL}/auth/facebook${roleQuery}` : undefined}
+        aria-disabled={!challenge}
         className="w-full min-h-12 flex items-center justify-center gap-2.5 rounded-xl border border-[#1877F2] bg-[#1877F2] px-4 py-3 text-sm font-semibold text-white no-underline shadow-sm transition-all hover:-translate-y-0.5 hover:opacity-95"
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">

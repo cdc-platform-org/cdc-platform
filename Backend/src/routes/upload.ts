@@ -8,14 +8,22 @@ import express, { Request, Response } from 'express';
 import multer from 'multer';
 import path from 'path';
 import crypto from 'crypto';
-import { authenticate } from '../middleware/auth';
+import { authenticate, requireAdminRole } from '../middleware/auth';
+import { rateLimit } from '../middleware/rateLimit';
 import { shouldCompress, compressVideoBuffer } from '../services/integrations/videoCompressionService';
 import { privateContainerReady, uploadPrivateBlob, getSignedBlobUrl, privateBlobExists } from '../services/integrations/privateBlobStorage';
 
 const router = express.Router();
 
+// Security audit F7 (2026-12-05): these blobs carry no owner record, so "any signed-in user may mint a download link for
+// any video-* blob" let one account read another's upload, and "any signed-in user may push 100 MB into memory and run
+// ffmpeg" was a cheap way to exhaust the API. Nothing in the app calls this legacy endpoint for ordinary users (the
+// admin product tools have their own routes), so both directions are limited to staff, and uploads are rate-limited.
+const staffOnly = requireAdminRole('SUPER_ADMIN', 'MANAGER');
+const uploadRateLimit = rateLimit({ windowMs: 60 * 60 * 1000, max: 20, message: 'Too many uploads. Please try again later.' });
+
 // video-<timestamp>-<uuid>.<ext>, exactly what the upload handler below generates.
-const BLOB_NAME_PATTERN = /^video-\d+-[0-9a-f-]{36}\.[a-zA-Z0-9]+$/;
+const BLOB_NAME_PATTERN = /^video-\d+-[0-9a-f-]{36}(\.[a-zA-Z0-9]+)?$/;
 
 const videoFilter = (req: Request, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
   if (file.mimetype.startsWith('video/')) {
@@ -54,14 +62,14 @@ async function compressAndReplaceInBackground(blobName: string, originalBuffer: 
   }
 }
 
-router.post('/video', authenticate, upload.single('video'), async (req: Request, res: Response) => {
+router.post('/video', authenticate, staffOnly, uploadRateLimit, upload.single('video'), async (req: Request, res: Response) => {
   if (!req.file) {
     return res.status(400).json({ error: 'ფაილი არ არის არჩეული' });
   }
 
   try {
     await privateContainerReady;
-    const blobName = `video-${Date.now()}-${crypto.randomUUID()}${path.extname(req.file.originalname)}`;
+    const blobName = `video-${Date.now()}-${crypto.randomUUID()}${/^\.[a-z0-9]{1,8}$/i.test(path.extname(req.file.originalname)) ? path.extname(req.file.originalname) : ''}`;
     await uploadPrivateBlob(blobName, req.file.buffer, req.file.mimetype);
 
     res.status(201).json({
@@ -85,7 +93,7 @@ router.post('/video', authenticate, upload.single('video'), async (req: Request,
 // Mints a fresh short-lived SAS URL for an already-uploaded blob. Callers persist
 // blob_name (stable) rather than a video_url (expires), and hit this endpoint
 // whenever they actually need to play the video.
-router.get('/video/:blobName', authenticate, async (req: Request, res: Response) => {
+router.get('/video/:blobName', authenticate, staffOnly, async (req: Request, res: Response) => {
   const { blobName } = req.params;
   if (!BLOB_NAME_PATTERN.test(blobName)) {
     return res.status(400).json({ error: 'არასწორი ფაილის სახელი.' });

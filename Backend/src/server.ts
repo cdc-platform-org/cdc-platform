@@ -34,6 +34,7 @@ import trainerWorkspaceRoutes from './routes/trainerWorkspace';
 import digitalToolRoutes from './routes/digitalTools';
 import toolAccessRoutes from './routes/toolAccess';
 import orderRoutes from './routes/orders';
+import { securityHeaders } from './middleware/securityHeaders';
 import uploadRoutes from './routes/upload';
 import gigsRoutes from './routes/gigs';
 import vacanciesRoutes from './routes/vacancies';
@@ -226,6 +227,10 @@ const app = express();
 // legitimate first-time requests rejected. `1` trusts exactly one hop
 // (Azure's own front-end), matching the actual deployment topology.
 app.set('trust proxy', 1);
+
+// Security audit F8: baseline response headers on every API answer, and no "X-Powered-By: Express" banner.
+app.disable('x-powered-by');
+app.use(securityHeaders);
 
 // Same FRONTEND_URL fallback pattern as auth.ts/payments.ts/emailService.ts,
 // plus ADDITIONAL_CORS_ORIGINS for any other domain that needs to call this

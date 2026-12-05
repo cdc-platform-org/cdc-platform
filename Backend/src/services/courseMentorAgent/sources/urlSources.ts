@@ -194,7 +194,7 @@ function decoded(res: RawResponse): Readable {
   return res.body;
 }
 
-export async function safeFetch(rawUrl: string): Promise<{ buffer: Buffer; contentType: string; finalUrl: URL; filename: string }> {
+export async function safeFetch(rawUrl: string, maxBytes: number = MAX_URL_BYTES): Promise<{ buffer: Buffer; contentType: string; finalUrl: URL; filename: string }> {
   let url = new URL(rawUrl);
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     checkUrlShape(url);
@@ -210,9 +210,9 @@ export async function safeFetch(rawUrl: string): Promise<{ buffer: Buffer; conte
       throw new Error(`The link returned HTTP ${res.status}. Is it public?`);
     }
     const declared = Number(res.headers['content-length'] ?? 0);
-    if (declared > MAX_URL_BYTES) {
+    if (declared > maxBytes) {
       res.body.destroy();
-      throw new Error('The linked file is too large (max 40 MB).');
+      throw new Error(`The linked file is too large (max ${Math.round(maxBytes / (1024 * 1024))} MB).`);
     }
     const stream = decoded(res);
     const parts: Buffer[] = [];
@@ -220,10 +220,10 @@ export async function safeFetch(rawUrl: string): Promise<{ buffer: Buffer; conte
     for await (const chunk of stream) {
       const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as Uint8Array);
       size += buf.length;
-      if (size > MAX_URL_BYTES) {
+      if (size > maxBytes) {
         res.body.destroy();
         stream.destroy();
-        throw new Error('The linked file is too large (max 40 MB).');
+        throw new Error(`The linked file is too large (max ${Math.round(maxBytes / (1024 * 1024))} MB).`);
       }
       parts.push(buf);
     }

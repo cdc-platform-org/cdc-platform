@@ -140,7 +140,8 @@ describe('AI proctored exam — results for the student', () => {
     expect(email.to).toBe('nino@school.test');
     expect(email.locale).toBe('ka');
     expect(email.totalScore).toBe(75);
-    expect(email.resultsUrl).toBe(`https://cdc.org.ge/exam/result/${submissionToken}`);
+    // The origin comes from FRONTEND_URL, which differs between a laptop and the CI job: pin only the path.
+    expect(email.resultsUrl).toMatch(new RegExp(`^https?://[^/]+/exam/result/${submissionToken}$`));
     expect(email.questions).toEqual(results.questions);
 
     // The results page shows the same thing later.
@@ -154,7 +155,7 @@ describe('AI proctored exam — results for the student', () => {
     const { submissionToken } = await takeExam(exam.candidateToken, 4, 'en');
     const email = mockedSendEmail.mock.calls[0][0];
     expect(email.locale).toBe('en');
-    expect(email.resultsUrl).toBe(`https://cdc.org.ge/en/exam/result/${submissionToken}`);
+    expect(email.resultsUrl).toMatch(new RegExp(`^https?://[^/]+/en/exam/result/${submissionToken}$`));
   });
 
   it('includes open-question score, AI feedback and the expected answer', async () => {
