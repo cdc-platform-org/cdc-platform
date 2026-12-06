@@ -7,6 +7,7 @@ import { useEffect, useRef } from 'react';
 import { Loader2, Pause, Play, Square, Trash2 } from 'lucide-react';
 import { useTranslation } from 'next-i18next';
 import { toolSecondaryButton } from '../../tools/ToolShell';
+import { stretchKnownBroken } from '../engine/stretchNode';
 import { formatSemitones, formatSpeed, formatTime } from '../engine/units';
 import { PITCH_MAX, PITCH_MIN, PITCH_STEP, SPEED_MAX, SPEED_MIN, SPEED_STEP } from '../engine/types';
 import { useMixExport } from '../hooks/useMixExport';
@@ -42,6 +43,8 @@ export default function StemMixerPanel({ stems, baseName }: { stems: StemStudio;
     return () => cancelAnimationFrame(frame);
   }, [stems]);
 
+  // Known from this mixer's own failed render, or from the editor having found the engine dead earlier in this page.
+  const noStretch = stems.stretchUnavailable || stretchKnownBroken();
   const requestedKey = stems.requested.semitones;
   const pending = requestedKey !== stems.applied.semitones || stems.requested.speed !== stems.applied.speed;
 
@@ -105,7 +108,8 @@ export default function StemMixerPanel({ stems, baseName }: { stems: StemStudio;
 
       <div className="grid md:grid-cols-2 gap-4">
         <Panel title={t('stems.pitchTitle')} hint={t('stems.pitchHint')}>
-          <fieldset disabled={stems.status === 'loading'} className="min-w-0">
+          {noStretch && <p role="alert" data-testid="stems-stretch-unavailable" className="mb-3 rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-500/10 dark:border-amber-400/40 px-3 py-2 text-sm text-amber-800 dark:text-amber-200">{t('stems.stretchUnavailable')}</p>}
+          <fieldset disabled={stems.status === 'loading' || noStretch} className="min-w-0 disabled:opacity-50">
             <SliderRow
               label={t('stems.key')}
               valueText={formatSemitones(requestedKey)}

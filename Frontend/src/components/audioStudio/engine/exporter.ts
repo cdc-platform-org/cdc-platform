@@ -1,15 +1,19 @@
 /**
  * Export: renders the edited timeline through the same chain as the preview, faster than real time, then writes WAV / MP3.
  *   pass 1  working audio -> Signalsmith (pitch + speed) -> EQ -> vocal remover -> fades            (no limiter)
+ *           At 0 semitones and 1.0x the stretcher is skipped (true bypass), and when every other setting is neutral too
+ *           the working audio itself is the pass-1 result: the original reaches the encoder untouched.
  *   measure integrated loudness (LUFS) -> gain that reaches the target (optional "normalise")
  *   pass 2  pass-1 audio -> gain -> -1 dB look-ahead limiter                                         (cheap, no stretch)
  * Doing the limiter in a second pass is what lets loudness normalisation lift a track without ever clipping.
  * Everything stays in this tab. Not here: the file encoders (wav.ts, mp3.ts), saving the file (download.ts).
  */
+import { isIdentityTone, isNeutralParams } from './bypass';
+import { StretchUnavailableError } from './initGuard';
 import { createGraph, createLimiter, loadWorklets, scheduleFades } from './graph';
 import { integratedLoudness, samplePeakDb } from './lufs';
 import { encodeMp3 } from './mp3';
-import { buildWorkingChannels, toStereo } from './project';
+import { buildWorkingChannels, toAudioBuffer, toStereo } from './project';
 import { dbToLinear, limiterLatencyFrames } from './units';
 import { encodeWav } from './wav';
 import { MAX_NORMALIZE_BOOST_DB, type EffectParams, type ExportFormat, type Mp3Bitrate, type Segment, type WavBits } from './types';
@@ -53,17 +57,32 @@ function throwIfAborted(signal?: AbortSignal): void {
 
 const finite = (value: number): number | null => (Number.isFinite(value) ? value : null);
 
-/** Pass 1. Returns the chain's output as an AudioBuffer (stereo, `sampleRate`, length = edited length / speed). */
+/**
+ * Pass 1. Returns the chain's output as an AudioBuffer (stereo, `sampleRate`, length = edited length / speed).
+ * Identity pitch and speed never touch the stretcher; with everything neutral nothing touches the audio at all.
+ */
 async function renderChain(working: Float32Array[], sampleRate: number, params: EffectParams): Promise<AudioBuffer> {
+  const stereo = toStereo(working);
+  if (isNeutralParams(params)) return toAudioBuffer(stereo, sampleRate);
   const frames = working[0].length;
+  const identity = isIdentityTone(params);
   const outFrames = Math.max(1, Math.ceil(frames / params.speed));
   const ctx = new OfflineAudioContext(2, outFrames, sampleRate);
-  const graph = await createGraph(ctx, false);
+  const graph = await createGraph(ctx, false, identity ? 'none' : 'required');
   graph.applyEffects(params, false);
   graph.output.connect(ctx.destination);
-  await graph.stretch.addBuffers(toStereo(working));
   scheduleFades(graph.fadeGain.gain, 0, 0, frames / sampleRate, params.speed, params.fadeInSec, params.fadeOutSec, 0);
-  await graph.stretch.schedule({ output: 0, active: true, input: 0, rate: params.speed, semitones: params.semitones, loopStart: 0, loopEnd: 0 });
+  if (identity) {
+    const source = ctx.createBufferSource();
+    source.buffer = toAudioBuffer(stereo, sampleRate);
+    source.connect(graph.bypassIn);
+    source.start(0);
+  } else if (graph.stretch) {
+    await graph.stretch.addBuffers(stereo);
+    await graph.stretch.schedule({ output: 0, active: true, input: 0, rate: params.speed, semitones: params.semitones, loopStart: 0, loopEnd: 0 });
+  } else {
+    throw new StretchUnavailableError('failed');
+  }
   const rendered = await ctx.startRendering();
   graph.dispose();
   return rendered;

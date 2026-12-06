@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { analyzeChords } from '../engine/chordAnalysis';
 import type { ChordAnalysis } from '../engine/chords';
 import { DecodeError, decodeFile } from '../engine/decode';
+import { StretchUnavailableError } from '../engine/initGuard';
 import { finishExport, type ExportResult } from '../engine/exporter';
 import { computePeaks } from '../engine/peaks';
 import type { MixExportRequest } from './useMixExport';
@@ -18,7 +19,8 @@ import { songNameOf } from '../stems/stemNames';
 import { renderStemMix } from '../stems/mixRender';
 import { applyPreset, type PresetId } from '../stems/presets';
 import { defaultMix, isHarmonic, TRACK_KEYS, type MixState, type TrackKey, type TrackMix } from '../stems/types';
-import { IDENTITY, renderVariant, sameSpec, specFor, toAudioBuffer, type PitchSpeed } from '../stems/variants';
+import { toAudioBuffer } from '../engine/project';
+import { IDENTITY, renderVariant, sameSpec, specFor, type PitchSpeed } from '../stems/variants';
 
 export type StemStatus = 'empty' | 'loading' | 'ready' | 'rendering';
 export type StemErrorCode = DecodeError['code'] | StemImportError['code'] | 'ENGINE' | 'RENDER' | 'EXPORT';
@@ -36,6 +38,8 @@ interface TrackSlot {
 export interface StemStudio {
   status: StemStatus;
   errorCode: StemErrorCode | null;
+  /** The key / speed engine did not start in this browser: the mixer works, only key and speed changes are off. */
+  stretchUnavailable: boolean;
   progress: { done: number; total: number } | null;
   available: TrackKey[];
   mix: MixState;
@@ -75,6 +79,7 @@ export function useStemStudio(): StemStudio {
   const [available, setAvailable] = useState<TrackKey[]>([]);
   const [mix, setMixState] = useState<MixState>(defaultMix);
   const [requested, setRequestedState] = useState<PitchSpeed>(IDENTITY);
+  const [stretchUnavailable, setStretchUnavailable] = useState(false);
   const [applied, setApplied] = useState<PitchSpeed>(IDENTITY);
   const [peaks, setPeaks] = useState<StemStudio['peaks']>({});
   const [duration, setDuration] = useState(0);
@@ -228,8 +233,16 @@ export function useStemStudio(): StemStudio {
       const resume = resumeRef.current;
       resumeRef.current = false;
       if (resume) { await mixer.play(); setPlaying(true); }
-    } catch {
+    } catch (err) {
       if (generationRef.current !== generation) return;
+      if (err instanceof StretchUnavailableError) {
+        // The key / speed engine did not start: say so, switch the two sliders off and put the stems back to the original.
+        setStretchUnavailable(true);
+        requestedRef.current = IDENTITY;
+        setRequestedState(IDENTITY);
+        void renderAll(IDENTITY);
+        return;
+      }
       setErrorCode('RENDER');
       setStatus('ready');
       setProgress(null);
@@ -287,7 +300,7 @@ export function useStemStudio(): StemStudio {
   }, []);
 
   return {
-    status, errorCode, progress, available, mix, requested, applied, peaks, duration, position, playing, sampleRate, songName, chords, chordsAnalyzing,
+    status, errorCode, stretchUnavailable, progress, available, mix, requested, applied, peaks, duration, position, playing, sampleRate, songName, chords, chordsAnalyzing,
     getBuffers: () => [...slotsRef.current.entries()].map(([key, slot]) => ({ key, buffer: slot.buffer })),
     getMixer: () => mixerRef.current,
     getPosition: () => mixerRef.current?.getPosition() ?? 0,

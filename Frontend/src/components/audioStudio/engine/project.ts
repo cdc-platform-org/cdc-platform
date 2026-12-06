@@ -62,6 +62,13 @@ export function toStereo(channels: Float32Array[]): Float32Array[] {
   return channels.length >= 2 ? [channels[0], channels[1]] : [channels[0], channels[0]];
 }
 
+/** One AudioBuffer holding a copy of `channels` (browser only: AudioBuffer does not exist in Node). */
+export function toAudioBuffer(channels: Float32Array[], sampleRate: number): AudioBuffer {
+  const buffer = new AudioBuffer({ length: channels[0].length, numberOfChannels: channels.length, sampleRate });
+  channels.forEach((data, c) => buffer.copyToChannel(data as Float32Array<ArrayBuffer>, c));
+  return buffer;
+}
+
 const MAX_HISTORY = 100;
 
 /** Linear history of immutable project states. `push` drops the redo branch, as every editor does. */

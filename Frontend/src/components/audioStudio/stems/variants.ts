@@ -9,8 +9,9 @@
  * live per-stem stretchers could not guarantee, and it holds one decoded copy per stem instead of two.
  * Not here: playback (mixer.ts), where the stems come from (import.ts, aiStems.ts).
  */
-import SignalsmithStretch from 'signalsmith-stretch';
-import { toStereo } from '../engine/project';
+import { isIdentityTone } from '../engine/bypass';
+import { toAudioBuffer, toStereo } from '../engine/project';
+import { createStretchNode } from '../engine/stretchNode';
 import { isHarmonic, type TrackKey } from './types';
 
 export interface PitchSpeed {
@@ -32,15 +33,7 @@ export function sameSpec(a: PitchSpeed, b: PitchSpeed): boolean {
   return a.semitones === b.semitones && a.speed === b.speed;
 }
 
-export function isIdentity(spec: PitchSpeed): boolean {
-  return spec.semitones === 0 && spec.speed === 1;
-}
-
-export function toAudioBuffer(channels: Float32Array[], sampleRate: number): AudioBuffer {
-  const buffer = new AudioBuffer({ length: channels[0].length, numberOfChannels: channels.length, sampleRate });
-  channels.forEach((data, c) => buffer.copyToChannel(data as Float32Array<ArrayBuffer>, c));
-  return buffer;
-}
+export const isIdentity = isIdentityTone;
 
 /**
  * Renders the whole stem through one stretch node, from time 0 of an offline context. The node pre-rolls its first block
@@ -52,7 +45,7 @@ async function renderThroughStretch(channels: Float32Array[], sampleRate: number
   const frames = channels[0].length;
   const outFrames = Math.max(1, Math.ceil(frames / spec.speed));
   const ctx = new OfflineAudioContext(2, outFrames, sampleRate);
-  const node = await SignalsmithStretch(ctx);
+  const node = await createStretchNode(ctx);
   node.connect(ctx.destination);
   await node.addBuffers(toStereo(channels));
   await node.schedule({
