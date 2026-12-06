@@ -290,6 +290,32 @@ router.post(
   }
 );
 
+// Manual set/clear of the "Student" badge (it is also auto-granted on the
+// first course enrollment — see isStudentBadge on the User model).
+router.post('/users/:id/set-student-badge', requireAdminRole('SUPER_ADMIN', 'MANAGER'), async (req: Request, res: Response) => {
+  await setStudentBadge(req, res, true);
+});
+
+router.post('/users/:id/unset-student-badge', requireAdminRole('SUPER_ADMIN', 'MANAGER'), async (req: Request, res: Response) => {
+  await setStudentBadge(req, res, false);
+});
+
+async function setStudentBadge(req: Request, res: Response, value: boolean) {
+  try {
+    const updated = await prisma.user.update({
+      where: { id: req.params.id },
+      data: { isStudentBadge: value },
+      omit: { password: true },
+    });
+    res.json(updated);
+  } catch (err: any) {
+    // P2025 = no such row; a non-UUID id is rejected by Postgres (see the
+    // set-hr-specialist note below) — both are a clean client error, not a 500.
+    if (err.code === 'P2025') return res.status(404).json({ message: 'User not found.' });
+    res.status(400).json({ message: 'Could not update the Student badge — the user id looks invalid.' });
+  }
+}
+
 // Grants/revokes access to /admin/hr-requests's specialist-facing screens
 // (see the isHrSpecialist comment on the User model) — set manually for now,
 // no self-serve application flow.

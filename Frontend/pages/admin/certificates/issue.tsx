@@ -17,6 +17,7 @@ const emptyForm = {
   courseTitleKa: '',
   courseTitleEn: '',
   instructorName: '',
+  skills: '',
   issueDate: new Date().toISOString().slice(0, 10),
 };
 
@@ -43,6 +44,8 @@ function AdminIssueCertificateDashboard() {
     courseTitleKa: form.courseTitleKa.trim(),
     courseTitleEn: form.courseTitleEn.trim() || undefined,
     instructorName: form.instructorName.trim(),
+    // One skill or tool per line (commas also split), blanks dropped.
+    skills: form.skills.split(/[\r\n,;]+/).map((s) => s.trim()).filter(Boolean),
     issueDate: new Date(`${form.issueDate}T00:00:00.000Z`).toISOString(),
   });
 
@@ -174,6 +177,18 @@ function AdminIssueCertificateDashboard() {
               className={inputClass}
             />
           </div>
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1.5">{at("Skills and tools (one per line) — optional")}</label>
+          <textarea
+            rows={5}
+            value={form.skills}
+            onChange={(e) => setForm({ ...form, skills: e.target.value })}
+            placeholder={'Canva\nAdobe Photoshop\nსოციალური მედიის მართვა'}
+            className={inputClass}
+          />
+          <p className="text-xs text-gray-500 mt-1">{at("Printed on page 2 of the certificate under “Competences developed”. Leave empty to omit the section.")}</p>
         </div>
 
         <div className="flex items-center gap-3 pt-2">

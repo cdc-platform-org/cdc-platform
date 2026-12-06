@@ -620,6 +620,7 @@ router.post('/certificates/preview', requireAdminRole('SUPER_ADMIN', 'MANAGER'),
       courseTitle: data.courseTitleKa,
       courseTitleEn: data.courseTitleEn || null,
       instructorName: data.instructorName,
+      skills: data.skills,
       issueDate,
       // Preview only — a real, unique code is minted (and persisted) in
       // /certificates/issue-manual below, never here.
@@ -651,6 +652,7 @@ router.post('/certificates/issue-manual', requireAdminRole('SUPER_ADMIN', 'MANAG
       courseTitle: data.courseTitleKa,
       courseTitleEn: data.courseTitleEn || null,
       instructorName: data.instructorName,
+      skills: data.skills,
       issueDate,
       verificationCode,
     }, 'ka');
@@ -670,6 +672,7 @@ router.post('/certificates/issue-manual', requireAdminRole('SUPER_ADMIN', 'MANAG
       courseTitleKa: data.courseTitleKa,
       courseTitleEn: data.courseTitleEn || null,
       instructorName: data.instructorName,
+      skills: data.skills,
       issueDate,
       issuedByAdminId: req.user!.id,
     },
