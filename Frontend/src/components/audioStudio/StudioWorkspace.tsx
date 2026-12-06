@@ -8,22 +8,26 @@ import { useTranslation } from 'next-i18next';
 import AudioStudio from './AudioStudio';
 import { useAudioStudio } from './hooks/useAudioStudio';
 import { useStemStudio } from './hooks/useStemStudio';
+import { useVocalBooth } from './hooks/useVocalBooth';
+import VocalBoothPanel from './booth/VocalBoothPanel';
 import StemLoader from './stems/StemLoader';
 import StemMixerPanel from './stems/StemMixerPanel';
 import { Choice } from './ui';
 
-type Mode = 'edit' | 'stems';
+type Mode = 'edit' | 'stems' | 'booth';
 
 export default function StudioWorkspace() {
   const { t } = useTranslation('audioStudioPro');
   const editor = useAudioStudio();
   const stems = useStemStudio();
+  const booth = useVocalBooth(stems);
   const [mode, setMode] = useState<Mode>('edit');
 
   const changeMode = (next: Mode) => {
     // Only one thing may make sound at a time.
     if (mode === 'edit' && editor.playing) void editor.togglePlay();
     if (mode === 'stems' && stems.playing) stems.togglePlay();
+    if (mode === 'booth') booth.stopAll();
     setMode(next);
   };
 
@@ -35,10 +39,11 @@ export default function StudioWorkspace() {
           testId="studio-mode"
           value={mode}
           onChange={changeMode}
-          options={[{ key: 'edit', label: t('modes.edit') }, { key: 'stems', label: t('modes.stems') }]}
+          options={[{ key: 'edit', label: t('modes.edit') }, { key: 'stems', label: t('modes.stems') }, { key: 'booth', label: t('modes.booth') }]}
         />
       </div>
       {mode === 'edit' && <AudioStudio studio={editor} />}
+      {mode === 'booth' && <VocalBoothPanel stems={stems} booth={booth} />}
       {mode === 'stems' && (stems.status === 'empty' || stems.status === 'loading' ? <StemLoader stems={stems} /> : <StemMixerPanel stems={stems} baseName={stems.songName} />)}
     </div>
   );

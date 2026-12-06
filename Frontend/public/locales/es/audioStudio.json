@@ -19,7 +19,11 @@
     "TOO_LONG": "Esta pista es demasiado larga para este dispositivo. El límite es de {{minutes}} minutos.",
     "NO_AUDIO": "No se encontró sonido en este archivo.",
     "UNSUPPORTED": "Tu navegador no puede abrir este formato. Prueba con MP3, WAV, M4A u OGG.",
-    "GENERIC": "No se pudo abrir el archivo. Prueba con otro."
+    "GENERIC": "No se pudo abrir el archivo. Prueba con otro.",
+    "ENGINE": "El motor de audio no se pudo iniciar en este navegador, así que no se puede abrir el archivo. Prueba con una versión actual de Chrome, Edge, Firefox o Safari."
+  },
+  "engine": {
+    "stretchUnavailable": "El cambio de tono y de velocidad no está disponible en este navegador: el motor de tono no se inició en 10 segundos. Todo lo demás funciona. Recarga la página para intentarlo de nuevo o usa una versión actual de Chrome, Edge, Firefox o Safari."
   },
   "transport": {
     "label": "Controles de reproducción",

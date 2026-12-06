@@ -19,7 +19,11 @@
     "TOO_LONG": "Bu parça bu cihaz için çok uzun. Sınır {{minutes}} dakika.",
     "NO_AUDIO": "Bu dosyada ses bulunamadı.",
     "UNSUPPORTED": "Tarayıcınız bu biçimi açamıyor. MP3, WAV, M4A veya OGG deneyin.",
-    "GENERIC": "Dosya açılamadı. Lütfen başka bir dosya deneyin."
+    "GENERIC": "Dosya açılamadı. Lütfen başka bir dosya deneyin.",
+    "ENGINE": "Ses motoru bu tarayıcıda başlatılamadı, bu yüzden dosya açılamıyor. Chrome, Edge, Firefox veya Safari'nin güncel bir sürümünü deneyin."
+  },
+  "engine": {
+    "stretchUnavailable": "Ton ve hız değiştirme bu tarayıcıda kullanılamıyor: perde motoru 10 saniye içinde başlamadı. Geri kalan her şey çalışıyor. Yeniden denemek için sayfayı yenileyin ya da Chrome, Edge, Firefox veya Safari'nin güncel bir sürümünü kullanın."
   },
   "transport": {
     "label": "Oynatma kontrolleri",

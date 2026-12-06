@@ -2,7 +2,8 @@
   "modes": {
     "label": "Studio mode",
     "edit": "Editor",
-    "stems": "Pro stem mixer"
+    "stems": "Pro stem mixer",
+    "booth": "Vocal booth"
   },
   "stems": {
     "names": {
@@ -49,6 +50,7 @@
     "rendering": "Rendering stems for the new key: {{done}} of {{total}}…",
     "pending": "Changes are applied a moment after you stop moving the slider.",
     "drumsNote": "Drums keep their original pitch and attack. Playback pauses for a few seconds while the stems are rendered.",
+    "stretchUnavailable": "Key and speed changes are not available in this browser: the pitch engine did not start within 10 seconds. Everything else works. Reload the page to try again, or use an up-to-date Chrome, Edge, Firefox or Safari.",
     "errors": {
       "RENDER": "The stems could not be rendered for this key or speed. Try a smaller change.",
       "DUPLICATE": "Two files are assigned to the same track. Give each file its own track or skip one.",
@@ -81,5 +83,65 @@
     "analyzing": "Recognising chords…",
     "none": "No clear chords found in this song",
     "note": "Chords are estimated from the harmonic stems (triads only) and may be wrong in places."
+  },
+  "booth": {
+    "backingTitle": "Backing track",
+    "noBacking": "Choose the backing track you want to sing over (an instrumental, or any song), or open stems in the Pro stem mixer first.",
+    "chooseBacking": "Choose a backing track",
+    "privacy": "The file is opened in this browser tab and is not uploaded.",
+    "backingHint": "You will sing over the mix of the Pro stem mixer ({{name}}).",
+    "backingNote": "Solo, mute and volume of the stem mixer apply here too. For karaoke take the clean backing track.",
+    "micTitle": "Microphone",
+    "micHint": "Use headphones, so the backing track is not picked up by the microphone.",
+    "mic": {
+      "enable": "Allow the microphone",
+      "denied": "Microphone access was refused. Allow it in your browser's site settings and try again.",
+      "noDevice": "No microphone was found. Connect one and try again.",
+      "failed": "The microphone could not be opened. Close other apps that use it and try again.",
+      "device": "Microphone",
+      "unnamed": "Microphone {{n}}",
+      "level": "Input level",
+      "monitor": "Hear yourself while singing",
+      "monitorHint": "Headphones only: through speakers the sound would feed back."
+    },
+    "record": "Record",
+    "stop": "Stop recording",
+    "cancel": "Cancel",
+    "countdown": "3-2-1 count-in",
+    "recording": "Recording…",
+    "take": "Your take: {{length}}",
+    "preview": "Hear the take with the backing",
+    "stopPreview": "Stop",
+    "discard": "Discard take",
+    "latencyTitle": "Latency compensation",
+    "latencyHint": "Sound takes a moment to leave the speakers and to come back from the microphone, so a take lands a little late. The studio moves your take earlier by that amount.",
+    "latency": {
+      "estimated": "Estimated delay: {{ms}} ms",
+      "measured": "Measured delay: {{ms}} ms"
+    },
+    "offset": "Fine-tune",
+    "ms": "ms",
+    "offsetHint": "Plus moves the voice earlier, minus later. Listen to the take with the backing and adjust until it sits on the beat.",
+    "measure": "Measure the delay",
+    "measuring": "Measuring…",
+    "measureFailed": "The microphone did not hear the test clicks. Measuring needs speakers and a microphone in the same room (not headphones). You can fine-tune by ear instead.",
+    "fxTitle": "Voice effects",
+    "fxHint": "Applied to the preview and to the exported mix.",
+    "fx": {
+      "volume": "Voice level",
+      "compressor": "Compressor",
+      "compressorHint": "Evens out loud and quiet words.",
+      "amount": "Amount",
+      "reverb": "Reverb",
+      "reverbHint": "Adds the feel of a room.",
+      "mix": "Reverb mix",
+      "size": "Reverb length"
+    },
+    "exportHint": "Record a take, then export the combined mix (backing + your voice) as WAV or MP3 here.",
+    "errors": {
+      "NO_BACKING": "Open a backing track first.",
+      "EMPTY_TAKE": "Nothing was recorded. Check that the microphone is on and try again.",
+      "ENGINE": "The audio engine could not start. Reload the page and try again."
+    }
   }
 }
