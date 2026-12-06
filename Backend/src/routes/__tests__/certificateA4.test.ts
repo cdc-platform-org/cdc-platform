@@ -79,8 +79,13 @@ describe('generateCertificateA4Pdf', () => {
 
   it('prints the owner-approved issuer sentence and no accreditation / ECTS / non-formal wording in any language', () => {
     expect(COPY.ka.issuerText).toBe('გამცემი: ციფრული პროფესიების ცენტრი (CDC), cdc.org.ge. სერტიფიკატი ადასტურებს პროგრამის წარმატებით დასრულებას და პრაქტიკული კომპეტენციების შეძენას. ნამდვილობა მოწმდება QR კოდით ან ქვემოთ მოცემული ბმულით.');
-    expect(COPY.en.issuerText).toBe('Issuer: Center of Digital Professions (CDC), cdc.org.ge. This certificate confirms successful completion of the program and acquisition of practical competencies. Authenticity can be verified via the QR code or the link below.');
+    expect(COPY.en.issuerText).toBe('Issuer: Center of Digital Careers (CDC), cdc.org.ge. This certificate confirms successful completion of the program and acquisition of practical competencies. Authenticity can be verified via the QR code or the link below.');
     for (const code of CERT_LANGS) expect(COPY[code].issuerText).not.toMatch(/ECTS|accredit|akkredit|acredit|non-formal|nicht formal|არაფორმალ|акредит|akredit|հավատարմագր/i);
+  });
+
+  it('uses the brand name of the logo (Center of Digital Careers) on the seal, the signer role and the issuer line', () => {
+    for (const field of ['platform', 'signerRole', 'issuerText'] as const) expect(COPY.en[field]).toContain('Center of Digital Careers');
+    for (const code of CERT_LANGS) expect(COPY[code].issuerText + COPY[code].signerRole).not.toMatch(/Professions/);
   });
 
   it('has the same wording keys in all 9 languages', () => {
@@ -105,7 +110,7 @@ describe('generateCertificateA4Pdf', () => {
 
   it('prints the director as agreed, in Georgian and English', () => {
     expect(CERT_SIGNER.ka).toEqual({ name: 'ია თავდიშვილი', role: 'დირექტორი, ციფრული პროფესიების ცენტრი (CDC)' });
-    expect(CERT_SIGNER.en).toEqual({ name: 'Ia Tavdishvili', role: 'Director, Center of Digital Professions (CDC)' });
+    expect(CERT_SIGNER.en).toEqual({ name: 'Ia Tavdishvili', role: 'Director, Center of Digital Careers (CDC)' });
   });
 
   it('copes with a bare certificate (no course details), a very long title and a long module list', async () => {

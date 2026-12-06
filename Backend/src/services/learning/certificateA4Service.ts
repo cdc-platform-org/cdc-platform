@@ -36,7 +36,7 @@ export const CERT_SIGNER = {
 } as const;
 /** The director's name is Georgian on the Georgian certificate and Latin (as in the passport) on every other one. */
 const signerOf = (code: keyof typeof COPY) => ({ name: code === 'ka' ? CERT_SIGNER.ka.name : CERT_SIGNER.en.name, role: COPY[code].signerRole });
-const SEAL_TEXT = 'CENTER OF DIGITAL PROFESSIONS';
+const SEAL_TEXT = 'CENTER OF DIGITAL CAREERS';
 
 const LOGO_PATH = path.join(__dirname, '..', '..', '..', 'public', 'templates', 'cdc-certificate-logo.png');
 
@@ -247,7 +247,7 @@ export async function generateCertificateA4Pdf(input: CertificateA4Data, lang: C
     : input;
   const doc = await PDFDocument.create();
   doc.setTitle(`CDC Certificate ${data.verificationCode}`);
-  doc.setAuthor('Center of Digital Professions (CDC)');
+  doc.setAuthor('Center of Digital Careers (CDC)');
   doc.setSubject((lang !== 'ka' && data.courseTitleEn?.trim()) || data.courseTitle);
   const fonts = await loadFonts(doc);
   const logo = await doc.embedPng(fs.readFileSync(LOGO_PATH));
