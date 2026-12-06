@@ -1,0 +1,33 @@
+/**
+ * Service (CMS). Exports: aiaBannerSchema, AiaBannerContent, AIA_BANNER_PAGE.
+ * Validation of the Aia main-banner content stored in SiteContent (page "aia-banner", no migration needed).
+ * Two independent slots: `ka` (shown when the site language is Georgian) and `en` (shown in every other language,
+ * and used as the fallback when the Georgian slot is empty). The optional text overlay is switched per slot.
+ * Read by the public page through GET /api/site-content/aia-banner; written by the admin through PUT /api/admin/cms/aia-banner.
+ */
+import { z } from 'zod';
+
+export const AIA_BANNER_PAGE = 'aia-banner';
+
+// Images come from our own upload endpoint (https CDN) or a site-relative path; no javascript:/data: URLs ever reach an <img>.
+const imageUrl = z.string().max(2048).refine((value) => {
+  if (!value) return true;
+  if (value.includes('\\') || /[\x00-\x20]/.test(value)) return false;
+  if (/^\/(?!\/)/.test(value)) return true;
+  try { const parsed = new URL(value); return parsed.protocol === 'https:' && !!parsed.hostname; } catch { return false; }
+}, 'Use an https:// image URL or a site-relative path.');
+
+const slot = z.object({
+  imageUrl,
+  showText: z.boolean(),
+  title: z.string().trim().max(120),
+  slogan: z.string().trim().max(200),
+}).strict();
+
+export const aiaBannerSchema = z.object({
+  schemaVersion: z.literal(1),
+  ka: slot,
+  en: slot,
+}).strict();
+
+export type AiaBannerContent = z.infer<typeof aiaBannerSchema>;

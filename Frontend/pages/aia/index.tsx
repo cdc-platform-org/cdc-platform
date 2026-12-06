@@ -13,6 +13,7 @@ import { useTranslation } from 'next-i18next';
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import { useAuth } from '../../src/context/AuthContext';
 import AiaShell from '../../src/components/aia/AiaShell';
+import AiaBanner from '../../src/components/aia/AiaBanner';
 import AiaHero from '../../src/components/aia/AiaHero';
 import AiaSteps from '../../src/components/aia/AiaSteps';
 import AiaPractical from '../../src/components/aia/AiaPractical';
@@ -48,6 +49,7 @@ export default function AiaPage() {
         <meta key="apple-mobile-web-app-title" name="apple-mobile-web-app-title" content={t('brand')} />
       </Head>
       <AiaShell>
+        <AiaBanner />
         <AiaHero />
         <AiaSteps linked={isAuthenticated} />
         <AiaPractical />
