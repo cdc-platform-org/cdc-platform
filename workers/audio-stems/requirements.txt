@@ -1,0 +1,9 @@
+# Pinned for the CUDA 12.1 image (see Dockerfile). Demucs 4.0.1 + torch 2.3 is the combination its authors test.
+torch==2.3.1
+torchaudio==2.3.1
+demucs==4.0.1
+numpy<2
+soundfile==0.12.1
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+python-multipart==0.0.17

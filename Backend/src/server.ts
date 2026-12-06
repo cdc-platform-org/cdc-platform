@@ -163,6 +163,7 @@ import childrensBookEditRoutes from './routes/childrensBookEdit';
 import coloringPageRoutes from './routes/coloringPages';
 import aiCreditsRoutes from './routes/aiCredits';
 import cncDxfRoutes from './routes/cncDxf';
+import audioStudioRoutes from './routes/audioStudio';
 import bookAnimationRoutes from './routes/bookAnimation';
 import { resumeBookAnimations } from './services/childrensBook/bookAnimationService';
 import examProctoringRoutes from './routes/examProctoring';
@@ -478,6 +479,7 @@ app.use('/api/childrens-books', requireToolVisible('childrens-book'), childrensB
 app.use('/api/coloring-pages', coloringPageRoutes);
 app.use('/api/ai-credits', aiCreditsRoutes);
 app.use('/api/cnc-dxf', cncDxfRoutes);
+app.use('/api/audio-studio', audioStudioRoutes);
 app.use('/api/mentor-applications', mentorApplicationRoutes);
 app.use('/api/admin/mentor-applications', adminMentorApplicationRoutes);
 app.use('/api/instructor/courses', instructorCourseRoutes);
