@@ -41,10 +41,18 @@ describe('CORS origins', () => {
     expect(pickReturnOrigin('https://dxf.cdc.org.ge', env)).toBe('https://dxf.cdc.org.ge');
   });
 
-  it('adds the Aia domain (AIA_HOSTS, default aia.cdc.org.ge) to CORS and to the return-origin allow-list', () => {
-    expect(aiaAppOrigins('')).toEqual(['https://aia.cdc.org.ge']);
+  it('trusts no Aia domain until AIA_HOSTS names one (opt-in), in CORS and in the return-origin allow-list', () => {
+    expect(aiaAppOrigins('')).toEqual([]);
+    expect(aiaAppOrigins(undefined)).toEqual([]);
+    const off = { NODE_ENV: 'production', FRONTEND_URL: 'https://cdc.org.ge' } as NodeJS.ProcessEnv;
+    expect(buildAllowedOriginPatterns(off)).not.toContain('https://aia.cdc.org.ge');
+    expect(standaloneReturnOrigin('https://aia.cdc.org.ge', off)).toBeNull();
+    expect(pickReturnOrigin('https://aia.cdc.org.ge', off)).toBe('https://cdc.org.ge');
+  });
+
+  it('adds the Aia domain (AIA_HOSTS=aia.cdc.org.ge) to CORS and to the return-origin allow-list', () => {
     expect(aiaAppOrigins(' Aia.CDC.org.ge:443, https://aia.example.com/ ')).toEqual(['https://aia.cdc.org.ge', 'https://aia.example.com']);
-    const prod = { NODE_ENV: 'production', FRONTEND_URL: 'https://cdc.org.ge' } as NodeJS.ProcessEnv;
+    const prod = { NODE_ENV: 'production', FRONTEND_URL: 'https://cdc.org.ge', AIA_HOSTS: 'aia.cdc.org.ge' } as NodeJS.ProcessEnv;
     expect(buildAllowedOriginPatterns(prod)).toContain('https://aia.cdc.org.ge');
     expect(buildAllowedOriginPatterns(prod)).not.toContain('http://aia.localhost:3000');
     expect(buildAllowedOriginPatterns({ NODE_ENV: 'test' })).toContain('http://aia.localhost:3000');

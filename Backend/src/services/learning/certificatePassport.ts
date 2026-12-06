@@ -11,7 +11,9 @@
  *    when this certificate was issued, after the passed exam when the course has one); COURSE_PROGRAM = only the course's own
  *    list (an older certificate without records) - never present that one as "confirmed".
  *  - `tools` are the tools INCLUDED in the course programme; there is no per-student tool usage log, so never say the holder "used" them.
- *  - The exam SCORE is deliberately not returned (the page is public); only that the exam was passed, the pass mark and the date.
+ *  - The exam SCORE is deliberately not returned (the page is public); only that the exam was passed, the pass mark and the date. The pass
+ *    mark is the exam's CURRENT one, so it is only shown while the passed score still reaches it (compared here, never sent): after an admin
+ *    raises it, the page says "passed" without a number instead of a mark the holder never met.
  * The PDF generator (certificateA4Service / certificateA4PageTwo) has its own loader, certificateCourseDetails.ts, which this reuses.
  */
 import { prisma } from '../../lib/prisma';
@@ -23,7 +25,7 @@ export interface CertificatePassport {
   tools: Array<{ key: string; label: string }>;
   skills: string[];
   skillsBasis: 'VERIFIED_RECORD' | 'COURSE_PROGRAM';
-  assessment: { kind: 'EXAM'; passingScore: number; date: string | null } | { kind: 'COURSE_COMPLETION' } | null;
+  assessment: { kind: 'EXAM'; passingScore: number | null; date: string | null } | { kind: 'COURSE_COMPLETION' } | null;
   lessonCount: number | null;
   totalSeconds: number | null;
 }
@@ -48,7 +50,7 @@ export async function loadCertificatePassport(courseId: string, userId: string):
     tools,
     skills: confirmed.length > 0 ? confirmed : taught,
     skillsBasis: confirmed.length > 0 ? 'VERIFIED_RECORD' : 'COURSE_PROGRAM',
-    assessment: a?.kind === 'EXAM' ? { kind: 'EXAM', passingScore: a.passingScore, date: a.date ? a.date.toISOString() : null } : a?.kind === 'COURSE_COMPLETION' ? { kind: 'COURSE_COMPLETION' } : null,
+    assessment: a?.kind === 'EXAM' ? { kind: 'EXAM', passingScore: a.score >= a.passingScore ? a.passingScore : null, date: a.date ? a.date.toISOString() : null } : a?.kind === 'COURSE_COMPLETION' ? { kind: 'COURSE_COMPLETION' } : null,
     lessonCount: details.lessonCount ?? null,
     totalSeconds: details.totalSeconds ?? null,
   };

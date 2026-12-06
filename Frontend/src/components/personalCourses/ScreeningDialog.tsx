@@ -13,7 +13,7 @@ import { useEscapeToClose } from '../../hooks/useEscapeToClose';
 import { Advice, CourseDetail, ExperienceLevel, Priority, Screening, Urgency, adviseGoal, createCourse, problemOf } from '../../services/personalCourseService';
 import { CARD_CLASS } from '../dashboard/home/dashboardShared';
 import { errorText } from './shared';
-import { readAiaGoal } from '../../utils/aiaGoal';
+import { readAiaGoal, saveAiaGoal } from '../../utils/aiaGoal';
 
 const LANGUAGES = ['ka', 'en', 'de', 'es', 'fr', 'tr', 'uk', 'az', 'hy'];
 const LEVELS: ExperienceLevel[] = ['NONE', 'BASIC', 'INTERMEDIATE', 'ADVANCED'];
@@ -84,7 +84,9 @@ export default function ScreeningDialog({ onClose, onCreated }: Props) {
     setBuilding(true);
     setError(null);
     try {
-      onCreated(await createCourse({ ...screening(), priority: chosen, swap }));
+      const created = await createCourse({ ...screening(), priority: chosen, swap });
+      saveAiaGoal(''); // the goal typed on the Aia landing page is used up: the next "new goal" dialog starts empty
+      onCreated(created);
     } catch (err) {
       if (problemOf(err).code === 'FOCUS_OCCUPIED') {
         // Another window took the focus place meanwhile: show the real situation and let the learner choose again.

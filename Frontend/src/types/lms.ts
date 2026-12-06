@@ -233,7 +233,7 @@ export interface CertificatePassport {
   skills: string[];
   // VERIFIED_RECORD: the holder has a verified-skill record for each; COURSE_PROGRAM: only the course's own list.
   skillsBasis: 'VERIFIED_RECORD' | 'COURSE_PROGRAM';
-  assessment: { kind: 'EXAM'; passingScore: number; date: string | null } | { kind: 'COURSE_COMPLETION' } | null;
+  assessment: { kind: 'EXAM'; passingScore: number | null; date: string | null } | { kind: 'COURSE_COMPLETION' } | null;
   lessonCount: number | null;
   totalSeconds: number | null;
 }

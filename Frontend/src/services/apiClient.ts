@@ -62,7 +62,9 @@ apiClient.interceptors.response.use(
     }
     if (error.response?.status === 401) {
       if (typeof window !== 'undefined') {
-        clearAuthSession();
+        // The token this request carried: if the shared sign-in cookie already holds a newer one, only this domain's copy is dropped.
+        const sent = String(error.config?.headers?.Authorization ?? '').replace(/^Bearer\s+/i, '') || null;
+        clearAuthSession(sent);
         if (!error.config?.silent401 && !window.location.pathname.startsWith('/auth')) {
           window.location.href = '/auth/login';
         }

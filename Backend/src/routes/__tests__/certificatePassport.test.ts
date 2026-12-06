@@ -9,6 +9,7 @@ import { prisma } from '../../lib/prisma';
 import { createUser, createCourse } from '../../test/factories';
 import courseRoutes from '../courses';
 import { errorHandler } from '../../middleware/errorHandler';
+import * as passportService from '../../services/learning/certificatePassport';
 import { loadCertificatePassport } from '../../services/learning/certificatePassport';
 
 jest.setTimeout(60_000);
@@ -76,5 +77,28 @@ describe('certificate passport (modules, tools, verified skills, assessment)', (
     expect(JSON.stringify(data)).not.toContain('93.7'); // the exam score is never public
     expect(JSON.stringify(data.passport).toLowerCase()).not.toContain('"score"');
     expect((await fetch(`${base}/api/courses/verify/CDC-CERT-00000000-NOTREAL000`)).status).toBe(404);
+  });
+  it('shows the pass mark only while the passed score still reaches it (an admin raising the mark later must not print a mark the holder never met)', async () => {
+    const { user, course } = await issued({ exam: true });
+    await prisma.exam.updateMany({ where: { courseId: course.id }, data: { passingScore: 95 } }); // the holder passed with 93.7 when the mark was 70
+    expect((await loadCertificatePassport(course.id, user.id)).assessment).toEqual(expect.objectContaining({ kind: 'EXAM', passingScore: null }));
+    await prisma.exam.updateMany({ where: { courseId: course.id }, data: { passingScore: 90 } });
+    expect((await loadCertificatePassport(course.id, user.id)).assessment).toEqual(expect.objectContaining({ kind: 'EXAM', passingScore: 90 }));
+  });
+
+  it('a failing passport loader never breaks the basic "this certificate is real" answer: 200 with passport null', async () => {
+    const { code } = await issued({ exam: true });
+    const spy = jest.spyOn(passportService, 'loadCertificatePassport').mockRejectedValueOnce(new Error('db hiccup'));
+    const quiet = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      const res = await fetch(`${base}/api/courses/verify/${code}`);
+      expect(res.status).toBe(200);
+      const { data } = (await res.json()) as { data: { verificationCode: string; passport: unknown } };
+      expect(data.verificationCode).toBe(code);
+      expect(data.passport).toBeNull();
+    } finally {
+      spy.mockRestore();
+      quiet.mockRestore();
+    }
   });
 });

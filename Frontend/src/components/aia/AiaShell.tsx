@@ -11,6 +11,7 @@ import { useAuthModal } from '../../context/AuthModalContext';
 import LanguageSwitcher from '../layout/LanguageSwitcher';
 import UserMenu from '../layout/UserMenu';
 import { CDC_MAIN_ORIGIN } from '../../utils/standaloneHosts';
+import { aiaCanonicalOrigin } from '../../utils/aiaHosts';
 import AiaMark from './AiaMark';
 
 export default function AiaShell({ children }: { children: ReactNode }) {
@@ -20,14 +21,14 @@ export default function AiaShell({ children }: { children: ReactNode }) {
   const nav = [
     { href: '/skill-test', label: t('nav.diagnostics') },
     { href: '/dashboard/my-learning', label: t('nav.syllabus') },
-    { href: '/#certificate', label: t('nav.certificate') },
+    { href: '#certificate', label: t('nav.certificate') }, // in-page anchor: stays on Aia whether it is served as "/" or as /aia
   ];
 
   return (
     <div className="flex min-h-screen flex-col bg-cdc-bg text-cdc-ink">
       <header className="sticky top-0 z-40 border-b border-cdc-border bg-cdc-surface/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 sm:px-6">
-          <Link href="/" className="flex shrink-0 items-center gap-2" aria-label={t('brand')} data-testid="aia-logo">
+          <Link href={aiaCanonicalOrigin() ? '/' : '/aia'} className="flex shrink-0 items-center gap-2" aria-label={t('brand')} data-testid="aia-logo">
             <AiaMark className="h-8 w-8" />
             <span className="text-lg font-black tracking-tight">{t('brand')}</span>
           </Link>

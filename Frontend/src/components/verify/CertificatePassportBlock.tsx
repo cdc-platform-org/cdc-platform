@@ -1,6 +1,6 @@
 // The "digital skill passport" part of the public certificate check (pages/verify/[code].tsx): modules passed, practical
 // tools included in the course, verified skills and how the result was assessed. Data: GET /api/courses/verify/:code ->
-// data.passport (Backend services/learning/certificatePassport.ts). Own ka/en dictionary like the page it sits in (visitors
+// data.passport (Backend services/learning/certificatePassport.ts); the module list is the course's own sections ("Course modules"), not a claim that each was passed one by one. Own ka/en dictionary like the page it sits in (visitors
 // arrive from a printed QR code, with no site language chosen). Renders nothing for older answers without a passport.
 // Wording is deliberately literal: tools are "included in the course" (there is no log of which ones a student opened), skills are
 // "verified" only when the backend says it holds a record (skillsBasis), the exam score is never shown, and the page does not claim
@@ -11,17 +11,17 @@ type Lang = 'ka' | 'en';
 
 const dict: Record<Lang, {
   title: string; modules: string; tools: string; toolsNote: string; skillsVerified: string; skillsProgram: string; assessment: string;
-  examPassed: (pass: number, date: string) => string; completion: string; lessons: (n: number) => string; hours: (h: string) => string; structure: string;
+  examPassed: (pass: number | null, date: string) => string; completion: string; lessons: (n: number) => string; hours: (h: string) => string; structure: string;
 }> = {
   ka: {
     title: 'ციფრული უნარების პასპორტი',
-    modules: 'გავლილი მოდულები',
+    modules: 'კურსის მოდულები',
     tools: 'პრაქტიკული ინსტრუმენტები',
     toolsNote: 'კურსში შემავალი ინსტრუმენტები',
     skillsVerified: 'ვერიფიცირებული უნარები',
     skillsProgram: 'კურსის პროგრამის უნარები',
     assessment: 'შეფასება',
-    examPassed: (pass, date) => `საბოლოო გამოცდა ჩაბარებულია (გამსვლელი ზღვარი ${pass}%), ${date}.`,
+    examPassed: (pass, date) => (pass === null ? `საბოლოო გამოცდა ჩაბარებულია, ${date}.` : `საბოლოო გამოცდა ჩაბარებულია (გამსვლელი ზღვარი ${pass}%), ${date}.`),
     completion: 'ყველა გაკვეთილი გავლილია და კურსის მოთხოვნები შესრულებულია.',
     lessons: (n) => `${n} გაკვეთილი`,
     hours: (h) => `${h} სთ ვიდეო`,
@@ -29,13 +29,13 @@ const dict: Record<Lang, {
   },
   en: {
     title: 'Digital skill passport',
-    modules: 'Modules passed',
+    modules: 'Course modules',
     tools: 'Practical tools',
     toolsNote: 'Tools included in the course',
     skillsVerified: 'Verified skills',
     skillsProgram: 'Skills taught in the course',
     assessment: 'Assessment',
-    examPassed: (pass, date) => `Final exam passed (pass mark ${pass}%), ${date}.`,
+    examPassed: (pass, date) => (pass === null ? `Final exam passed, ${date}.` : `Final exam passed (pass mark ${pass}%), ${date}.`),
     completion: 'All lessons completed and the course requirements met.',
     lessons: (n) => `${n} lessons`,
     hours: (h) => `${h} h of video`,

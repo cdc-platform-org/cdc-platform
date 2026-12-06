@@ -69,7 +69,7 @@
   "passport": {
     "title": "Un certificat qui montre ce que tu sais faire",
     "intro": "Après l'examen, le certificat et sa page publique de vérification détaillent le contenu, pas seulement un titre.",
-    "i1": "Chaque module réussi",
+    "i1": "Les modules du cours",
     "i2": "Les outils pratiques inclus dans le cours",
     "i3": "Les compétences vérifiées pour toi",
     "i4": "Un code QR et une page publique pour les employeurs",

@@ -24,9 +24,10 @@ export default function AiaPage() {
   const { t } = useTranslation('aiaLanding');
   const { locale, defaultLocale } = useRouter();
   const { isAuthenticated } = useAuth();
-  // Without a configured Aia domain this page is just /aia on the main site, canonical there.
-  const origin = aiaCanonicalOrigin() ?? `${SITE_URL}/aia`;
-  const url = aiaCanonicalOrigin() ? `${origin}${locale && locale !== defaultLocale ? `/${locale}` : '/'}` : `${origin}`;
+  // Without a configured Aia domain this page is just /aia on the main site, canonical there (each language has its own URL: /en/aia ...).
+  const aiaOrigin = aiaCanonicalOrigin();
+  const prefix = locale && locale !== defaultLocale ? `/${locale}` : '';
+  const url = aiaOrigin ? `${aiaOrigin}${prefix || '/'}` : `${SITE_URL}${prefix}/aia`;
   const title = t('meta.title');
 
   return (

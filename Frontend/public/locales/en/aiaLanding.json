@@ -69,7 +69,7 @@
   "passport": {
     "title": "A certificate that shows what you can do",
     "intro": "After the exam the certificate and its public check page list the details, not just a title.",
-    "i1": "Every module you passed",
+    "i1": "The modules of the course",
     "i2": "The practical tools included in the course",
     "i3": "The skills verified for you",
     "i4": "A QR code and a public page for employers",

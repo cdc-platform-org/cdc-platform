@@ -5,20 +5,26 @@
 // anywhere removes the cookie, which signs the other domains out the next time they load (see syncSharedSession).
 // Why a NEW cookie name (cdc_sso) and not the existing host-only "token" cookie: two cookies of the same name with
 // different Domain attributes would both be sent and read back in an unpredictable order.
-// Trade-off the owner accepted by setting the variable: the token is readable by scripts on every *.cdc.org.ge host
-// (it already is readable by scripts of its own origin via localStorage), so only domains CDC itself controls may
-// live under the parent domain. Never set the variable to a public suffix; it must be a suffix of the current host,
-// otherwise the feature stays off on that host (e.g. a Vercel preview URL).
-// Secure is added on https; SameSite=Lax is enough because all these domains are the same site (same registrable domain).
+// Trade-off the owner accepted by setting the variable: the token is readable by scripts on every *.cdc.org.ge host and
+// is sent in the Cookie header to the server behind every *.cdc.org.ge name, and any of those hosts can also WRITE the
+// cookie (that would sign every CDC domain into the writer's account). So only domains CDC itself controls may live
+// under the parent domain, and the variable may only be set once the whole DNS zone has been checked.
+// Never set the variable to a public suffix; it needs at least three labels (cdc.org.ge) and must be a suffix of the
+// current host, otherwise the feature stays off on that host (e.g. a Vercel preview URL).
+// The cookie name carries the __Secure- prefix: a browser refuses to store such a cookie from a plain-http page, so a
+// network attacker cannot plant one through an http response for some *.cdc.org.ge name. Secure is added on https;
+// SameSite=Lax is enough because all these domains are the same site (same registrable domain).
 
-const SSO_COOKIE = 'cdc_sso';
+const SSO_COOKIE = '__Secure-cdc_sso';
 const SSO_MARK = 'cdc_sso_synced';
 const REMEMBER_DAYS = 7;
+const MALFORMED = '?';
 
 /** The configured parent domain ("cdc.org.ge", leading dot stripped) when it is valid for this host, else null. */
 export function sharedCookieDomain(hostname: string | undefined = typeof window === 'undefined' ? undefined : window.location.hostname): string | null {
   const raw = (process.env.NEXT_PUBLIC_AUTH_COOKIE_DOMAIN ?? '').trim().toLowerCase().replace(/^\./, '');
-  if (!raw || !hostname || !raw.includes('.')) return null;
+  // Two dots at least ("cdc.org.ge"): a value like "org.ge" is a public suffix, the browser would drop the cookie and every load would look like a sign-out.
+  if (!raw || !hostname || raw.split('.').length < 3) return null;
   const host = hostname.toLowerCase();
   return host === raw || host.endsWith(`.${raw}`) ? raw : null;
 }
@@ -31,7 +37,8 @@ function readCookie(name: string): string | null {
       try {
         return decodeURIComponent(rest.join('='));
       } catch {
-        return null;
+        // A cookie that cannot be decoded is garbage, not "no cookie": returning null would read as "signed out elsewhere".
+        return MALFORMED;
       }
     }
   }
@@ -49,17 +56,37 @@ export function publishSharedSession(token: string, remember: boolean): void {
   const domain = sharedCookieDomain();
   if (!domain || typeof document === 'undefined') return;
   document.cookie = `${SSO_COOKIE}=${encodeURIComponent(`${remember ? 'r' : 's'}.${token}`)}${attributes(domain, remember ? REMEMBER_DAYS : undefined)}`;
+  markSharedParticipation();
+}
+
+/**
+ * Marks this domain as a participant of the shared session. publishSharedSession does it for the domain that logged in;
+ * a domain that ADOPTED the session must do it too, otherwise a logout on the first domain (cookie removed) would look
+ * to the second one like "a session from before the feature existed" and it would publish the old token again.
+ */
+export function markSharedParticipation(): void {
+  if (!sharedCookieDomain() || typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(SSO_MARK, '1');
   } catch {
-    // Private mode without storage: the cookie alone still lets the other domains adopt the session.
+    // ignore: without storage this domain simply follows the cookie
   }
 }
 
-/** Called on logout / 401: removes the shared cookie (every domain then ends its session when it next loads). */
-export function revokeSharedSession(): void {
+/** Pure: does the shared cookie hold a valid session of a DIFFERENT token than `token`? (Then a refusal of `token` is not about it.) */
+export function cookieHoldsOtherToken(cookieValue: string | null, token: string | null | undefined): boolean {
+  const match = cookieValue ? /^([rs])\.(.+)$/.exec(cookieValue) : null;
+  return !!token && !!match && match[2] !== token;
+}
+
+/**
+ * Called on logout / 401: removes the shared cookie (every domain then ends its session when it next loads).
+ * `rejectedToken`: set when a server refused that token (not an explicit logout): the cookie then stays if it already holds a newer token.
+ */
+export function revokeSharedSession(rejectedToken?: string | null): void {
   const domain = sharedCookieDomain();
   if (!domain || typeof document === 'undefined') return;
+  if (cookieHoldsOtherToken(readCookie(SSO_COOKIE), rejectedToken)) return;
   document.cookie = `${SSO_COOKIE}=; expires=Thu, 01 Jan 1970 00:00:00 UTC${attributes(domain, undefined)}`;
   try {
     window.localStorage.removeItem(SSO_MARK);

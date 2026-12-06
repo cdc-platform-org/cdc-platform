@@ -42,7 +42,11 @@ export interface Grounding {
  * and the best score per chunk wins. One long joined query would dilute the keyword score (a chunk is scored by the SHARE of query
  * words it contains), so a longer message would push a perfectly matching document below MIN_SCORE.
  */
-export async function retrieveGrounding(query: string | readonly string[], options: { topK?: number } = {}): Promise<Grounding | null> {
+export async function retrieveGrounding(
+  query: string | readonly string[],
+  // `onFailure` is told when the lookup itself broke (the result is then null just like "nothing found"): the strict gate must not read an outage as a gap.
+  options: { topK?: number; onFailure?: (err: unknown) => void } = {},
+): Promise<Grounding | null> {
   const parts = (typeof query === 'string' ? [query] : [...query]).map((part) => scrubPersonalData(part, 400)).filter(Boolean);
   if (parts.length === 0) return null;
   const topK = options.topK ?? GROUNDING_TOP_K;
@@ -77,6 +81,7 @@ export async function retrieveGrounding(query: string | readonly string[], optio
     };
   } catch (err) {
     console.warn('[aiaKnowledge] grounding failed, answering without excerpts:', err instanceof Error ? err.message : err);
+    options.onFailure?.(err);
     return null;
   }
 }

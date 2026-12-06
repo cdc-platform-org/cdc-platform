@@ -69,7 +69,7 @@
   "passport": {
     "title": "Neler yapabildiğini gösteren sertifika",
     "intro": "Sınavdan sonra sertifika ve herkese açık doğrulama sayfası yalnızca bir başlığı değil, ayrıntıları da listeler.",
-    "i1": "Geçtiğin her modül",
+    "i1": "Kursun modülleri",
     "i2": "Kursa dahil uygulamalı araçlar",
     "i3": "Senin için doğrulanan beceriler",
     "i4": "İşverenler için QR kod ve herkese açık sayfa",
