@@ -255,7 +255,7 @@ async function notifyAdminsOfNewLead(trainingTitle: string, leadName: string): P
 
 router.post('/:id/register', registerRateLimit, async (req: Request, res: Response) => {
   const result = liveTrainingRegisterSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ message: result.error.errors[0]?.message, errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ message: result.error.issues[0]?.message, errors: result.error.issues });
 
   // locale isn't a LiveTrainingLead column — it exists purely to pick the
   // notification language below, split out here so it never reaches Prisma.

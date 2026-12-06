@@ -190,7 +190,7 @@ router.post('/:id/request-mentor-help', authenticate, requireApproved, loadGig, 
 // has been submitted.
 router.post('/:id/dispute', authenticate, requireApproved, loadGig, async (req: Request, res: Response) => {
   const result = openDisputeSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const isParticipant = req.gig!.postedById === req.user!.id || req.gig!.assignedFreelancerId === req.user!.id;
   if (!isParticipant) {
@@ -224,7 +224,7 @@ router.post(
       return res.status(403).json(employerVerificationRequiredBody());
     }
     const result = postGigSchema.safeParse(req.body);
-    if (!result.success) return res.status(400).json({ errors: result.error.errors });
+    if (!result.success) return res.status(400).json({ errors: result.error.issues });
     const gig = await prisma.gig.create({
       data: { ...result.data, postedById: req.user!.id, status: 'open' },
       include: { postedBy: posterSelect },
@@ -250,7 +250,7 @@ router.post(
     // hard identity-verification gate in this system is wallet.ts's
     // payout-requests, where real money actually leaves the platform.
     const result = applyToGigSchema.safeParse(req.body);
-    if (!result.success) return res.status(400).json({ errors: result.error.errors });
+    if (!result.success) return res.status(400).json({ errors: result.error.issues });
     try {
       const [application] = await prisma.$transaction([
         prisma.gigApplication.create({
@@ -350,7 +350,7 @@ router.post('/:id/submit', authenticate, loadGig, async (req: Request, res: Resp
     return res.status(400).json({ message: 'This gig is not in a state that accepts submission.' });
   }
   const result = submitGigWorkSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const updated = await prisma.gig.update({
     where: { id: req.gig!.id },
     data: {
@@ -409,7 +409,7 @@ if (process.env.NODE_ENV !== 'production') {
     loadGig,
     async (req: Request, res: Response) => {
       const result = testCaptureSchema.safeParse(req.body);
-      if (!result.success) return res.status(400).json({ errors: result.error.errors });
+      if (!result.success) return res.status(400).json({ errors: result.error.issues });
       if (req.gig!.status !== 'assigned') {
         return res.status(400).json({ message: 'Gig must be in "assigned" status to simulate capture.' });
       }

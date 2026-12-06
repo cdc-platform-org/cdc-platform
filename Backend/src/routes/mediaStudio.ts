@@ -115,7 +115,7 @@ const emailExportRateLimit = rateLimit({
 
 router.post('/email', authenticate, requireMediaStudioAccess, emailExportRateLimit, async (req: Request, res: Response) => {
   const parsed = emailExportSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
 
   await sendMediaStudioExport({
     to: parsed.data.to,
@@ -143,7 +143,7 @@ const translateRateLimit = rateLimit({
 
 router.post('/translate', authenticate, requireMediaStudioMetered, translateRateLimit, async (req: Request, res: Response) => {
   const parsed = translateSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
 
   try {
     const translation = await callTextModelPlain(

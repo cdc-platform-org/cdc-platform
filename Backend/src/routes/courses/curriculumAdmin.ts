@@ -31,7 +31,7 @@ const router = Router();
 
 router.post('/:courseId/sections', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), async (req: Request, res: Response) => {
   const result = sectionCreateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const course = await prisma.course.findUnique({ where: { id: req.params.courseId } });
   if (!course) return res.status(404).json({ message: 'Course not found.' });
   const section = await prisma.courseSection.create({ data: { ...result.data, courseId: course.id } });
@@ -40,7 +40,7 @@ router.post('/:courseId/sections', authenticate, requireAdminRole('SUPER_ADMIN',
 
 router.put('/sections/:sectionId', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), async (req: Request, res: Response) => {
   const result = sectionUpdateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   try {
     const section = await prisma.courseSection.update({ where: { id: req.params.sectionId }, data: result.data });
     res.json({ data: section });
@@ -62,7 +62,7 @@ router.delete('/sections/:sectionId', authenticate, requireAdminRole('SUPER_ADMI
 
 router.post('/sections/:sectionId/lessons', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), async (req: Request, res: Response) => {
   const result = lessonCreateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const section = await prisma.courseSection.findUnique({ where: { id: req.params.sectionId } });
   if (!section) return res.status(404).json({ message: 'Section not found.' });
   const lesson = await prisma.lesson.create({ data: { ...result.data, sectionId: section.id } });
@@ -79,7 +79,7 @@ function extractBunnyVideoId(input: string): string {
 
 router.put('/lessons/:lessonId', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), async (req: Request, res: Response) => {
   const result = lessonUpdateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const { bunnyVideoId, ...rest } = result.data;
   try {
     const lesson = await prisma.lesson.update({

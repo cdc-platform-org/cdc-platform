@@ -29,7 +29,7 @@ const participantSelect = { select: { id: true, name: true, role: true } };
 
 router.post('/', async (req: Request, res: Response) => {
   const result = createChatRequestSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const { recipientId, introMessage } = result.data;
 
   if (recipientId === req.user!.id) {

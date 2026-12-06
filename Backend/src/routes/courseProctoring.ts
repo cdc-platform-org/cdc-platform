@@ -31,7 +31,7 @@ function fail(err: unknown, res: Response) {
 
 router.get('/policy', policyRateLimit, async (req: Request, res: Response) => {
   const query = proctoringPolicyQuerySchema.safeParse(req.query);
-  if (!query.success) return res.status(400).json({ errors: query.error.errors });
+  if (!query.success) return res.status(400).json({ errors: query.error.issues });
   try {
     res.json({ data: await getProctoringView(req.user!.id, query.data.courseId, { context: query.data.context, lessonId: query.data.context === 'EXAM' ? null : query.data.lessonId ?? null }) });
   } catch (err) {
@@ -41,7 +41,7 @@ router.get('/policy', policyRateLimit, async (req: Request, res: Response) => {
 
 router.post('/events', eventRateLimit, async (req: Request, res: Response) => {
   const body = proctoringEventSchema.safeParse(req.body);
-  if (!body.success) return res.status(400).json({ errors: body.error.errors });
+  if (!body.success) return res.status(400).json({ errors: body.error.issues });
   try {
     res.json({ data: await recordProctoringEvent(req.user!.id, body.data.courseId, { eventType: body.data.eventType, context: body.data.context, lessonId: body.data.lessonId ?? null }) });
   } catch (err) {

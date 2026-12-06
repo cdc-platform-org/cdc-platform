@@ -18,7 +18,7 @@ export function createLearningRatingsRouter(target: LearningRatingTarget) {
   router.put('/:id/ratings', authenticate, requireNotBannedOrDeleted,
     rateLimit({ windowMs: 60 * 60 * 1000, max: 60 }), async (req, res) => {
       const result = learningRatingSchema.safeParse(req.body);
-      if (!result.success) return res.status(400).json({ errors: result.error.errors });
+      if (!result.success) return res.status(400).json({ errors: result.error.issues });
       res.json({ data: await saveLearningRating(target, req.params.id, req.user!.id, result.data) });
     });
   return router;

@@ -52,7 +52,7 @@ router.post('/generate', aiAgentGenerateRateLimit, requireDigitalToolAccess('ai-
   }
 
   const result = generateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   try {
     const response = await generateAiAgentSuiteResponse(result.data.tool as AiAgentSuiteTool, result.data.prompt, result.data.lang ?? 'ka');

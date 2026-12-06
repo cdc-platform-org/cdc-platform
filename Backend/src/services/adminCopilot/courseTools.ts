@@ -70,7 +70,7 @@ async function descriptionPreview(courseId: string, texts: Partial<Record<Locale
   };
 }
 
-const textsSchema = z.record(localeSchema, z.string().trim().min(20).max(6000)).refine((o) => Object.keys(o).length > 0, 'At least one text');
+const textsSchema = z.partialRecord(localeSchema, z.string().trim().min(20).max(6000)).refine((o) => Object.keys(o).length > 0, 'At least one text');
 
 const updateDescription: WriteTool = {
   kind: 'write',

@@ -45,7 +45,7 @@ const MAX_EXCERPTS = 8;
 
 // Models occasionally wrap JSON in ```json fences or add a sentence; take
 // the outermost object and validate it.
-export function parseModelJson<T>(raw: string, schema: z.ZodType<T, z.ZodTypeDef, unknown>): T {
+export function parseModelJson<T>(raw: string, schema: z.ZodType<T>): T {
   const start = raw.indexOf('{');
   const end = raw.lastIndexOf('}');
   if (start === -1 || end <= start) throw new Error('Model did not return JSON.');
@@ -85,7 +85,7 @@ export function normalizeLessonCount(
 
 const normalizeHeading = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 
-async function callJson<T>(prompt: string, schema: z.ZodType<T, z.ZodTypeDef, unknown>, maxOutputTokens: number): Promise<T> {
+async function callJson<T>(prompt: string, schema: z.ZodType<T>, maxOutputTokens: number): Promise<T> {
   let lastErr: unknown;
   // One extra attempt on malformed/invalid JSON — the transport layer
   // already retries provider errors (region failover, Gemini fallback).

@@ -3,6 +3,7 @@
  * avatarUrl / vcardPhoto / secretToken / counters are deliberately NOT accepted here: the photo only comes through
  * the upload endpoint (so it is always our own square-cropped file), the token only from the generator.
  */
+import { partialUpdate } from './partialUpdate';
 import { z } from 'zod';
 import { SOCIAL_KINDS, isHttpUrl } from '../services/nfcCards/socialLinks';
 
@@ -58,7 +59,7 @@ export const nfcCardCreateSchema = nfcCardBodySchema.extend({
   socialLinks: nfcCardBodySchema.shape.socialLinks.optional().default([]),
   isActive: z.boolean().optional().default(true),
 });
-export const nfcCardUpdateSchema = nfcCardBodySchema.partial();
+export const nfcCardUpdateSchema = partialUpdate(nfcCardBodySchema);
 
 export type NfcCardCreateInput = z.infer<typeof nfcCardCreateSchema>;
 export type NfcCardUpdateInput = z.infer<typeof nfcCardUpdateSchema>;

@@ -13,7 +13,7 @@ const router = Router();
 
 router.post('/:token/redeem', authenticate, requireNotBannedOrDeleted, async (req: Request, res: Response) => {
   const result = z.object({ locale: z.string().max(10).optional() }).safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const user = await prisma.user.findUnique({ where: { id: req.user!.id }, select: { name: true, email: true, phone: true } });
   if (!user) return res.status(404).json({ message: 'User not found.' });
   try {

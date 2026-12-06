@@ -1,3 +1,4 @@
+import { partialUpdate } from './partialUpdate';
 import { z } from 'zod';
 
 export const tutorialCreateSchema = z.object({
@@ -18,4 +19,4 @@ export const tutorialCreateSchema = z.object({
   isFeatured: z.boolean().optional().default(false),
 });
 
-export const tutorialUpdateSchema = tutorialCreateSchema.partial();
+export const tutorialUpdateSchema = partialUpdate(tutorialCreateSchema);

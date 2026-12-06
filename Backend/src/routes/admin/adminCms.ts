@@ -33,7 +33,7 @@ router.get('/:page', async (req: Request, res: Response) => {
 
 router.put('/:page', async (req: Request, res: Response) => {
   const result = updateContentSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   if (req.params.page === 'tool-catalog') {
     // AI tool instruction videos are embedded on paid tool pages: https only.
     const tools = Array.isArray(result.data.content.tools) ? result.data.content.tools as { slug?: unknown; instructionVideoUrl?: unknown }[] : [];
@@ -42,7 +42,7 @@ router.put('/:page', async (req: Request, res: Response) => {
   }
   if (req.params.page === 'about') {
     const about = aboutHubSchema.safeParse(result.data.content);
-    if (!about.success) return res.status(400).json({ errors: about.error.errors });
+    if (!about.success) return res.status(400).json({ errors: about.error.issues });
     result.data.content = about.data;
   }
 

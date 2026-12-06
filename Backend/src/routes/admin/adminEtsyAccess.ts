@@ -14,6 +14,7 @@
  *   POST   /orders/import
  *   POST   /orders/block
  */
+import { partialUpdate } from '../../schemas/partialUpdate';
 import { Router, Request, Response } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../lib/prisma';
@@ -50,15 +51,15 @@ router.get('/pages', async (_req: Request, res: Response) => {
 
 router.post('/pages', async (req: Request, res: Response) => {
   const parsed = pageSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   const page = await prisma.etsyAccessPage.create({ data: { ...parsed.data, slug: newSlug() } });
   await logAdminAction({ action: 'etsyAccess.create', targetType: 'EtsyAccessPage', targetId: page.id, performedById: req.user!.id });
   res.status(201).json({ data: page });
 });
 
 router.put('/pages/:id', async (req: Request, res: Response) => {
-  const parsed = pageSchema.partial().safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  const parsed = partialUpdate(pageSchema).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   const page = await prisma.etsyAccessPage.update({ where: { id: req.params.id }, data: parsed.data }).catch(() => null);
   if (!page) return res.status(404).json({ message: 'Page not found.' });
   await logAdminAction({ action: 'etsyAccess.update', targetType: 'EtsyAccessPage', targetId: page.id, performedById: req.user!.id });

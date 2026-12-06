@@ -18,7 +18,7 @@ const validateSchema = z.object({
 
 router.post('/validate', authenticate, async (req: Request, res: Response) => {
   const result = validateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const { code, targetType, targetId } = result.data;
 
   try {

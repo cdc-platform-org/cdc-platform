@@ -169,13 +169,13 @@ router.delete('/sources/:filename', async (req: Request, res: Response) => {
 // `blocking` says whether Aia currently refuses such topics (AIA_REQUIRE_KNOWLEDGE) or only records them.
 router.get('/gaps', async (req: Request, res: Response) => {
   const parsed = gapListQuerySchema.safeParse(req.query);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   res.json({ data: await listKnowledgeGaps(parsed.data.status) });
 });
 
 router.patch('/gaps/:id', async (req: Request, res: Response) => {
   const parsed = gapUpdateSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   const updated = await setKnowledgeGapStatus(req.params.id, parsed.data.status, req.user!.id, parsed.data.note);
   if (!updated) return res.status(404).json({ message: 'No such topic.' });
 

@@ -31,7 +31,7 @@ router.get('/queue', async (_req: Request, res: Response) => {
 
 router.post('/threads/:id/moderate', async (req: Request, res: Response) => {
   const result = moderateThreadSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const thread = await prisma.forumThread
     .update({
@@ -70,7 +70,7 @@ router.get('/categories', async (_req: Request, res: Response) => {
 
 router.post('/categories', requireAdminRole('SUPER_ADMIN', 'MANAGER'), async (req: Request, res: Response) => {
   const result = createCategorySchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   try {
     const category = await prisma.forumCategory.create({ data: result.data });
     res.status(201).json({ data: category });

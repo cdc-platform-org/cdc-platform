@@ -137,7 +137,7 @@ export function shouldEscalate(input: { message: string; recentWrongAnswers: num
 export async function jsonWithModel<T>(
   tier: ModelTier,
   prompt: string,
-  schema: z.ZodType<T, z.ZodTypeDef, unknown>,
+  schema: z.ZodType<T>,
   maxTokens = 3000,
   meter?: MentorMeter
 ): Promise<T> {

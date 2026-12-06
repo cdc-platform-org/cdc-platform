@@ -133,7 +133,7 @@ router.post('/:id/approve', async (req: Request, res: Response) => {
 
 router.post('/:id/request-revision', async (req: Request, res: Response) => {
   const result = courseRequestRevisionSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   try {
     const updated = await claimTransition(req.params.id, ['PENDING_REVIEW'], 'NEEDS_REVISION');
     await prisma.courseReviewHistory.create({
@@ -162,7 +162,7 @@ router.post('/:id/request-revision', async (req: Request, res: Response) => {
 
 router.post('/:id/reject', async (req: Request, res: Response) => {
   const result = courseRejectSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   try {
     const updated = await claimTransition(req.params.id, ['PENDING_REVIEW'], 'REJECTED');
     await prisma.courseReviewHistory.create({

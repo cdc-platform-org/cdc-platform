@@ -138,7 +138,7 @@ const LESSONS_PAGE_SIZE = 25;
 
 router.get('/lessons', async (req: Request, res: Response) => {
   const result = listLessonsQuery.safeParse(req.query);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const { taskType, learningGoal, adminApproved, page } = result.data;
 
   const where = {
@@ -186,7 +186,7 @@ const editLessonSchema = z.object({ content: z.record(z.string(), z.unknown()) }
 
 router.put('/lessons/:id', async (req: Request, res: Response) => {
   const result = editLessonSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const existing = await prisma.tutorLesson.findUnique({ where: { id: req.params.id } });
   if (!existing) return res.status(404).json({ message: 'Lesson not found.' });
 
@@ -255,7 +255,7 @@ const PROGRESS_PAGE_SIZE = 25;
 
 router.get('/audit-logs', async (req: Request, res: Response) => {
   const result = listProgressQuery.safeParse(req.query);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const { userId, taskType, flagged, page } = result.data;
 
   const where = {
@@ -300,7 +300,7 @@ const resolveFlagSchema = z.object({ status: z.enum(['RESOLVED', 'DISMISSED']), 
 
 router.post('/flags/:id/resolve', async (req: Request, res: Response) => {
   const result = resolveFlagSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const existing = await prisma.tutorContentFlag.findUnique({ where: { id: req.params.id } });
   if (!existing) return res.status(404).json({ message: 'Flag not found.' });
 
@@ -343,7 +343,7 @@ router.put('/prompt-config/:taskType', async (req: Request, res: Response) => {
   const taskType = req.params.taskType as (typeof TASK_TYPES)[number];
   if (!TASK_TYPES.includes(taskType)) return res.status(400).json({ message: 'Invalid taskType.' });
   const result = promptConfigSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const override = await prisma.tutorPromptOverride.upsert({
     where: { taskType },

@@ -279,7 +279,7 @@ const refundSchema = z.object({
 
 router.post('/course-payments/:id/refund', async (req: Request, res: Response) => {
   const parsed = refundSchema.safeParse(req.body ?? {});
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   const { amount, revokeAccess, recordOnly, reason } = parsed.data;
   try {
     const result = await refundBogPayment({
@@ -326,7 +326,7 @@ const grantSchema = z.object({
 
 router.post('/course-access/grant', async (req: Request, res: Response) => {
   const result = grantSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const [user, course] = await Promise.all([
     prisma.user.findUnique({ where: { email: result.data.userEmail } }),
@@ -373,7 +373,7 @@ router.get('/billing-settings', async (_req: Request, res: Response) => {
 
 router.put('/billing-settings', async (req: Request, res: Response) => {
   const result = updateBillingSettingsSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const existing = await prisma.billingSettings.findFirst({ orderBy: { updatedAt: 'desc' } });
   // "" means "clear this field" (see updateBillingSettingsSchema's own

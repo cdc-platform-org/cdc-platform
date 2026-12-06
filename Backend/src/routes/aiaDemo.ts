@@ -42,7 +42,7 @@ router.get('/config', ...guard, async (req: Request, res: Response) => {
 
 router.post('/turn', ...guard, demoRateLimit, async (req: Request, res: Response) => {
   const parsed = demoTurnSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   const { scene, language } = parsed.data;
   // Fixed Georgian scenes need no model. The design scene never answers 501: it falls back to the prepared scenario.
   const needsModel = scene === undefined || (scene !== 'design' && language !== 'ka');
@@ -59,7 +59,7 @@ router.post('/turn', ...guard, demoRateLimit, async (req: Request, res: Response
 
 router.post('/module-ask', ...guard, demoRateLimit, async (req: Request, res: Response) => {
   const parsed = moduleAskSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   if (!isAzureOpenAiConfigured()) return res.status(501).json({ message: 'The AI is not configured yet.' });
   const userId = req.user!.id;
   const { moduleId, ...question } = parsed.data;

@@ -38,7 +38,7 @@ router.get('/configs', async (_req: Request, res: Response) => {
 
 router.put('/configs/:toolKey', async (req: Request, res: Response) => {
   const parsed = toolAccessConfigSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ code: 'INVALID_INPUT', errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ code: 'INVALID_INPUT', errors: parsed.error.issues });
   try {
     const config = await saveToolAccessConfig(req.user!.id, req.params.toolKey, parsed.data);
     await logAdminAction({ action: 'TOOL_ACCESS_CONFIG_UPDATED', targetType: 'TOOL_ACCESS_CONFIG', targetId: req.params.toolKey, performedById: req.user!.id, metadata: parsed.data });
@@ -58,7 +58,7 @@ router.get('/users/:userId', async (req: Request, res: Response) => {
 
 router.post('/users/:userId/:toolKey/extend', async (req: Request, res: Response) => {
   const parsed = extendToolAccessSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ code: 'INVALID_INPUT', errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ code: 'INVALID_INPUT', errors: parsed.error.issues });
   const input: ExtendInput = 'until' in parsed.data ? { until: new Date(parsed.data.until) } : parsed.data;
   try {
     const access = await extendToolAccess(req.user!.id, req.params.userId, req.params.toolKey, input);
@@ -81,7 +81,7 @@ router.post('/users/:userId/:toolKey/revoke', async (req: Request, res: Response
 
 router.post('/users/:userId/credits', async (req: Request, res: Response) => {
   const parsed = testCreditsSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ code: 'INVALID_INPUT', errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ code: 'INVALID_INPUT', errors: parsed.error.issues });
   try {
     const balance = await grantTestCredits(req.user!.id, req.params.userId, parsed.data.credits, parsed.data.toolKey ?? null);
     await logAdminAction({ action: 'TEST_CREDITS_GRANTED', targetType: 'USER', targetId: req.params.userId, performedById: req.user!.id, metadata: { credits: parsed.data.credits, toolKey: parsed.data.toolKey ?? null } });

@@ -283,7 +283,7 @@ router.post(
   requireAdminRole('SUPER_ADMIN', 'MANAGER', 'MODERATOR'),
   async (req: Request, res: Response) => {
     const result = moderateListingSchema.safeParse(req.body);
-    if (!result.success) return res.status(400).json({ errors: result.error.errors });
+    if (!result.success) return res.status(400).json({ errors: result.error.issues });
     const gig = await prisma.gig.findUnique({ where: { id: req.params.id } });
     if (!gig) return res.status(404).json({ message: 'Gig not found.' });
     const updated = await prisma.gig.update({
@@ -317,7 +317,7 @@ router.post(
   requireAdminRole('SUPER_ADMIN', 'MANAGER', 'MODERATOR'),
   async (req: Request, res: Response) => {
     const result = moderateListingSchema.safeParse(req.body);
-    if (!result.success) return res.status(400).json({ errors: result.error.errors });
+    if (!result.success) return res.status(400).json({ errors: result.error.issues });
     const vacancy = await prisma.vacancy.findUnique({ where: { id: req.params.id } });
     if (!vacancy) return res.status(404).json({ message: 'Vacancy not found.' });
     const updated = await prisma.vacancy.update({
@@ -450,7 +450,7 @@ router.get('/bog-settings', requireAdminRole('SUPER_ADMIN'), async (_req, res) =
 
 router.put('/bog-settings', requireAdminRole('SUPER_ADMIN'), async (req: Request, res: Response) => {
   const result = updateBogSettingsSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const existing = await prisma.bogSettings.findFirst({ orderBy: { updatedAt: 'desc' } });
   const data = {
@@ -498,7 +498,7 @@ const updateAiAutomationSettingsSchema = z.object({
 
 router.put('/ai-automation-settings', requireAdminRole('SUPER_ADMIN'), async (req: Request, res: Response) => {
   const result = updateAiAutomationSettingsSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const existing = await prisma.aiAutomationSettings.findFirst({ orderBy: { updatedAt: 'desc' } });
   const data = { ...result.data, updatedByEmail: req.user!.email };
@@ -541,7 +541,7 @@ router.get('/team', requireAdminRole('SUPER_ADMIN'), async (_req, res) => {
 
 router.post('/team', requireAdminRole('SUPER_ADMIN'), async (req: Request, res: Response) => {
   const result = addTeamMemberSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const user = await prisma.user.findUnique({ where: { email: result.data.email.toLowerCase() } });
   if (!user) {
@@ -563,7 +563,7 @@ router.post('/team', requireAdminRole('SUPER_ADMIN'), async (req: Request, res: 
 
 router.put('/team/:userId', requireAdminRole('SUPER_ADMIN'), async (req: Request, res: Response) => {
   const result = setAdminRoleSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const user = await prisma.user.findUnique({ where: { id: req.params.userId } });
   if (!user || !user.adminRole) {
@@ -609,7 +609,7 @@ router.delete('/team/:userId', requireAdminRole('SUPER_ADMIN'), async (req: Requ
 // ============================================================
 router.post('/certificates/preview', requireAdminRole('SUPER_ADMIN', 'MANAGER'), async (req: Request, res: Response) => {
   const result = manualCertificateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const data = result.data;
 
   try {
@@ -639,7 +639,7 @@ router.post('/certificates/preview', requireAdminRole('SUPER_ADMIN', 'MANAGER'),
 
 router.post('/certificates/issue-manual', requireAdminRole('SUPER_ADMIN', 'MANAGER'), async (req: Request, res: Response) => {
   const result = manualCertificateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const data = result.data;
   const issueDate = new Date(data.issueDate);
   const verificationCode = generateVerificationCode(issueDate);

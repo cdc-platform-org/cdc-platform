@@ -1,3 +1,4 @@
+import { partialUpdate } from './partialUpdate';
 import { z } from 'zod';
 
 export const studioCaseCreateSchema = z.object({
@@ -29,4 +30,4 @@ export const studioCaseCreateSchema = z.object({
   order: z.number().int().optional().default(0),
 });
 
-export const studioCaseUpdateSchema = studioCaseCreateSchema.partial();
+export const studioCaseUpdateSchema = partialUpdate(studioCaseCreateSchema);

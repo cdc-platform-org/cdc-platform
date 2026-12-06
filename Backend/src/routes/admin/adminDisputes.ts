@@ -62,7 +62,7 @@ router.get('/:id', async (req: Request, res: Response) => {
 
 router.post('/:id/resolve', async (req: Request, res: Response) => {
   const result = resolveDisputeSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const dispute = await prisma.dispute.findUnique({ where: { id: req.params.id } });
   if (!dispute) return res.status(404).json({ message: 'Dispute not found.' });

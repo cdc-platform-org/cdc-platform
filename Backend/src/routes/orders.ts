@@ -41,7 +41,7 @@ router.get('/:id', async (req, res) => {
 router.post('/', async (req, res) => {
   const result = orderCreateSchema.safeParse(req.body);
   if (!result.success) {
-    return res.status(400).json({ errors: result.error.errors });
+    return res.status(400).json({ errors: result.error.issues });
   }
 
   const { courseIds, ...rest } = result.data;
@@ -62,7 +62,7 @@ router.post('/', async (req, res) => {
 router.patch('/:id', async (req, res) => {
   const result = orderUpdateSchema.safeParse(req.body);
   if (!result.success) {
-    return res.status(400).json({ errors: result.error.errors });
+    return res.status(400).json({ errors: result.error.issues });
   }
 
   try {

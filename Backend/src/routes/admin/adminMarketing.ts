@@ -27,7 +27,7 @@ const generateSchema = z
 
 router.post('/launch-kits', async (req: Request, res: Response) => {
   const result = generateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const { productId, courseId, lang } = result.data;
 
   try {
@@ -53,7 +53,7 @@ const listQuerySchema = z
 
 router.get('/launch-kits', async (req: Request, res: Response) => {
   const result = listQuerySchema.safeParse(req.query);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const { productId, courseId } = result.data;
 
   const kits = await prisma.launchKit.findMany({

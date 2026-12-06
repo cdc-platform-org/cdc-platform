@@ -41,7 +41,7 @@ router.get('/', async (req: Request, res: Response) => {
 
 router.post('/', async (req: Request, res: Response) => {
   const result = studioCaseCreateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const { coverImageUrl, projectUrl, videoUrl, fullStory, fullStoryEn, ...rest } = result.data;
   const slug = await createUniqueSlug(result.data.title);
@@ -62,7 +62,7 @@ router.post('/', async (req: Request, res: Response) => {
 
 router.put('/:id', async (req: Request, res: Response) => {
   const result = studioCaseUpdateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const { coverImageUrl, projectUrl, videoUrl, fullStory, fullStoryEn, galleryImages, ...rest } = result.data;
   try {

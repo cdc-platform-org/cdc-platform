@@ -99,7 +99,7 @@ router.post('/chat', chatRateLimit, async (req: Request, res: Response) => {
   }
 
   const result = chatRequestSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const { agentId, message, conversationId, visitorRef } = result.data;
 
   const agent = await prisma.agent.findUnique({ where: { id: agentId } });
