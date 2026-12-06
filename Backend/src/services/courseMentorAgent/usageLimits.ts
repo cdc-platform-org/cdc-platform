@@ -1,6 +1,6 @@
 /**
  * Course Mentor Agent — per-student daily AI limits.
- * Exports: DAILY_LIMITS, UsageKind, consumeUsage, tryConsumeUsage, utcDay.
+ * Exports: DAILY_LIMITS, UsageKind, dailyLimitsFor, consumeUsage, remainingToday, tryConsumeUsage, utcDay.
  *
  * The seat price assumes a bounded worst case (~14 GEL/student/month incl.
  * gpt-4o escalations; see README.md "ხარჯი").
@@ -51,6 +51,16 @@ export async function consumeUsage(studentId: string, kind: UsageKind, amount = 
     await prisma.mentorUsageDay.update({ where: { studentId_day: { studentId, day } }, data: { [kind]: { decrement: amount } } });
     throw new CourseMentorError(429, 'Daily limit reached for today. Continue tomorrow or ask your teacher.', 'DAILY_LIMIT');
   }
+}
+
+// How many units of `kind` the learner can still use today (the cap that applies to them minus today's counter, never below 0).
+// Read-only: the number behind the "N messages left today" hint next to the lesson mentor (the hard stop itself is consumeUsage).
+export async function remainingToday(studentId: string, kind: UsageKind): Promise<number> {
+  const [limits, row] = await Promise.all([
+    dailyLimitsFor(studentId),
+    prisma.mentorUsageDay.findUnique({ where: { studentId_day: { studentId, day: utcDay() } } }),
+  ]);
+  return Math.max(0, limits[kind] - (row?.[kind] ?? 0));
 }
 
 // Like consumeUsage but returns false instead of throwing — used for the

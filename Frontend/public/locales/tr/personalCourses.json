@@ -204,6 +204,8 @@
     "send": "Gönder",
     "thinking": "Aia düşünüyor…",
     "empty": "Bu ders ya da sonra ne yapacağın hakkında istediğini sor.",
-    "you": "Sen"
+    "you": "Sen",
+    "messagesLeft": "Bugün kalan mesaj: {{n}}",
+    "lastMessage": "Bu bugünkü son mesajındı. Yarın devam edebilirsin."
   }
 }

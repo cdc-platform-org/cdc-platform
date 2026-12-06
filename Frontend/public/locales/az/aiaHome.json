@@ -1,0 +1,85 @@
+{
+  "hero": {
+    "title": "Çoxagentli avtomatlaşdırılmış təlim platforması: ehtiyaclarına uyğun qurulan Lego kurslar və yoxlanılmış AI mentor (Aia)",
+    "ctaDiagnostic": "Pulsuz AI diaqnostikasını keç",
+    "ctaMentor": "AI mentorun Aia ilə tanış ol",
+    "note": "Diaqnostika pulsuzdur, qeydiyyat tələb etmir və təxminən 3 dəqiqə çəkir."
+  },
+  "pillars": {
+    "title": "Bunun adi video kurs olmamasının dörd səbəbi",
+    "subtitle": "CDC platformasında Aia ilə öyrənəndə nə əldə edirsən.",
+    "p1": {
+      "title": "6 aylıq video kurs əvəzinə Lego proqram",
+      "body": "Aia hazır modullardan qısa şəxsi kurs qurur və artıq bildiklərini kənarda qoyur."
+    },
+    "p2": {
+      "title": "İnsanın təsdiqlədiyi bilik",
+      "body": "Aia yalnız administratorun dərc etdiyi sənədlərin sayıldığı bilik bazasından öyrədir. Qaralamalar heç vaxt istifadə olunmur, AI ilə idarə olunan kurslar isə biliklərini susmaya görə hər 7 gündən bir yenidən yoxlayır."
+    },
+    "p3": {
+      "title": "Hər dərsdə 24/7 mentor",
+      "body": "9 dildən istədiyində, öz dilində, istənilən saatda soruş. Aia ilə səsli rejim erkən girişdədir."
+    },
+    "p4": {
+      "title": "İşəgötürənlərin yoxlaya biləcəyi sertifikat",
+      "body": "İmtahandan keç və QR kodlu sertifikat ilə açıq rəqəmsal pasport əldə et: modullar, daxil olan alətlər və təsdiqlənmiş bacarıqlar."
+    },
+    "practical": {
+      "title": "Yalnız nəzəriyyə yox, praktika",
+      "body": "Aia səni sınayır, nəticələrini yoxlayır və tapşırıqları canlı həll etməyə kömək edir."
+    }
+  },
+  "compare": {
+    "title": "CDC + Aia necə fərqlənir",
+    "intro": "Rəqəmsal bacarığı öyrənməyin üç yolunun sadə müqayisəsi.",
+    "colFeature": "Nə əldə edirsən",
+    "colCourses": "Adi onlayn kurslar",
+    "colChatgpt": "ChatGPT",
+    "colCdc": "CDC + Aia",
+    "yes": "Bəli",
+    "partly": "Qismən",
+    "no": "Xeyr",
+    "r1": {
+      "label": "Məqsədinə uyğun qurulan yol",
+      "courses": "Sabit proqram",
+      "chatgpt": "Planı özün qurursan",
+      "cdc": "Şəxsi Lego proqram"
+    },
+    "r2": {
+      "label": "Cavablar haradan gəlir",
+      "courses": "Bir müəllif və ya məktəb",
+      "chatgpt": "Ümumi internet məlumatı, yoxlanılmamış",
+      "cdc": "Administratorların yoxladığı dərc olunmuş bilik bazası"
+    },
+    "r3": {
+      "label": "Praktik dərslər",
+      "courses": "Videolar, bəzən testlər",
+      "chatgpt": "Sorğu ilə cavab, qiymətləndirmə yoxdur",
+      "cdc": "Testlər, nəticələrin yoxlanması və canlı kömək"
+    },
+    "r4": {
+      "label": "Necə öyrədir",
+      "courses": "Hamı üçün bir tempo",
+      "chatgpt": "Çox vaxt hazır cavabı verir",
+      "cdc": "İpucları və istiqamətləndirici suallar"
+    },
+    "r5": {
+      "label": "Mentora çıxış",
+      "courses": "Forum və ya qəbul saatları",
+      "chatgpt": "24/7, amma kursunu tanımır",
+      "cdc": "Hər dərsdə 24/7, 9 dildə"
+    },
+    "r6": {
+      "label": "Sertifikat",
+      "courses": "Tamamlama sertifikatı",
+      "chatgpt": "Yoxdur",
+      "cdc": "İmtahan və açıq yoxlamalı QR sertifikat"
+    },
+    "r7": {
+      "label": "Rəqəmsal pasport",
+      "courses": "Nadir hallarda",
+      "chatgpt": "Yoxdur",
+      "cdc": "Modullar, alətlər və təsdiqlənmiş bacarıqlar"
+    }
+  }
+}

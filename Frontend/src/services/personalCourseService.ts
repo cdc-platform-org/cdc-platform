@@ -158,7 +158,7 @@ export const submitQuiz = async (id: string, answers: number[]) => data(await ap
 export const setLessonDone = async (id: string, completed: boolean) =>
   data(await apiClient.patch<{ data: { completed: boolean; progressPercent: number; courseCompleted: boolean } }>(`/personal-courses/lessons/${encodeURIComponent(id)}/complete`, { completed }));
 export const askMentor = async (id: string, message: string) =>
-  data(await apiClient.post<{ data: { reply: string; escalated: boolean } }>(`/personal-courses/lessons/${encodeURIComponent(id)}/mentor`, { message }, { timeout: 90_000 }));
+  data(await apiClient.post<{ data: { reply: string; escalated: boolean; messagesLeft?: number } }>(`/personal-courses/lessons/${encodeURIComponent(id)}/mentor`, { message }, { timeout: 90_000 }));
 
 export const getTrialStatus = async () => data(await apiClient.get<{ data: TrialStatus }>('/learning-trial/status'));
 export const activateTrial = async () => data(await apiClient.post<{ data: TrialStatus }>('/learning-trial/activate', { source: 'dashboard' }));

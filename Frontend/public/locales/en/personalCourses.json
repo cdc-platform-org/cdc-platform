@@ -204,6 +204,8 @@
     "send": "Send",
     "thinking": "Aia is thinking…",
     "empty": "Ask anything about this lesson or what to do next.",
-    "you": "You"
+    "you": "You",
+    "messagesLeft": "Messages left today: {{n}}",
+    "lastMessage": "That was your last message for today. Continue tomorrow."
   }
 }

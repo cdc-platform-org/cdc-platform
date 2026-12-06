@@ -34,6 +34,8 @@ import HomeOverlays from '../src/components/home/HomeOverlays';
 import SaleCountdownBar from '../src/components/courses/SaleCountdownBar';
 import CareerPathSection from '../src/components/home/CareerPathSection';
 import AiaPractical from '../src/components/aia/AiaPractical';
+import AiaValuePillars from '../src/components/aia/AiaValuePillars';
+import AiaComparison from '../src/components/aia/AiaComparison';
 import HeroSection from '../src/components/home/HeroSection';
 import CdcIntroSection from '../src/components/cdcIntro/CdcIntroSection';
 import AboutBentoSection from '../src/components/home/AboutBentoSection';
@@ -482,6 +484,9 @@ export default function Home() {
 
       <HeroSection courses={courses} coursesLoading={coursesLoading} t={t} cms={cms} translate={translate} promoVideo={promoVideo} setShowPromoVideo={setShowPromoVideo} />
 
+      {/* Why this is not another video course: four pillars + the practical-lessons line (namespace aiaHome, same copy on every locale). */}
+      <AiaValuePillars />
+
       {/* What CDC is + why learn here, with the recorded presentation video (no live AI session). */}
       <CdcIntroSection variant="compact" />
 
@@ -489,6 +494,9 @@ export default function Home() {
 
       {/* Practical teaching (Aia tests, checks results, helps live): the same block and copy (namespace aiaLanding) as the Aia landing page. */}
       <AiaPractical />
+
+      {/* Ordinary online courses vs ChatGPT vs CDC + Aia (namespace aiaHome). */}
+      <AiaComparison />
 
       <AboutBentoSection t={t} darkMode={darkMode} cms={cms} translate={translate} />
 
@@ -529,5 +537,5 @@ export default function Home() {
 }
 
 export const getStaticProps: GetStaticProps = async ({ locale }) => ({
-  props: { ...(await serverSideTranslations(locale ?? 'ka', ['home', 'courses', 'cdcIntro', 'aiaLanding'])) },
+  props: { ...(await serverSideTranslations(locale ?? 'ka', ['home', 'courses', 'cdcIntro', 'aiaLanding', 'aiaHome'])) },
 });

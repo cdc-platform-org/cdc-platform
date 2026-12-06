@@ -1,0 +1,85 @@
+{
+  "hero": {
+    "title": "Multiagenten-gestützte, automatisierte Lernplattform: Lego-Kurse nach Maß, mit einem verifizierten KI-Mentor (Aia)",
+    "ctaDiagnostic": "Kostenlose KI-Diagnose starten",
+    "ctaMentor": "Aia, deinen KI-Mentor, kennenlernen",
+    "note": "Die Diagnose ist kostenlos, braucht keine Anmeldung und dauert etwa 3 Minuten."
+  },
+  "pillars": {
+    "title": "Vier Gründe, warum das nicht noch ein Videokurs ist",
+    "subtitle": "Das bekommst du, wenn du mit Aia auf der CDC-Plattform lernst.",
+    "p1": {
+      "title": "Ein Lego-Lehrplan statt eines 6-monatigen Videokurses",
+      "body": "Aia baut aus fertigen Modulen einen kurzen persönlichen Kurs und lässt weg, was du schon kannst."
+    },
+    "p2": {
+      "title": "Wissen, das ein Mensch freigegeben hat",
+      "body": "Aia lehrt aus einer Wissensbasis, in der nur Dokumente zählen, die ein Administrator veröffentlicht hat. Entwürfe werden nie verwendet, und KI-geführte Kurse prüfen ihr Wissen standardmäßig alle 7 Tage neu."
+    },
+    "p3": {
+      "title": "Ein Mentor in jeder Lektion, rund um die Uhr",
+      "body": "Frag in deiner Sprache, eine von 9, zu jeder Uhrzeit. Der Sprachmodus mit Aia ist im Early Access."
+    },
+    "p4": {
+      "title": "Ein Zertifikat, das Arbeitgeber prüfen können",
+      "body": "Bestehe die Prüfung und erhalte ein QR-Zertifikat und einen öffentlichen digitalen Pass: Module, enthaltene Werkzeuge und verifizierte Fähigkeiten."
+    },
+    "practical": {
+      "title": "Praxis, nicht nur Theorie",
+      "body": "Aia prüft dich, kontrolliert deine Ergebnisse und hilft dir live beim Lösen von Aufgaben."
+    }
+  },
+  "compare": {
+    "title": "Was CDC + Aia anders macht",
+    "intro": "Ein sachlicher Vergleich von drei Wegen, eine digitale Fähigkeit zu lernen.",
+    "colFeature": "Was du bekommst",
+    "colCourses": "Gewöhnliche Online-Kurse",
+    "colChatgpt": "ChatGPT",
+    "colCdc": "CDC + Aia",
+    "yes": "Ja",
+    "partly": "Teilweise",
+    "no": "Nein",
+    "r1": {
+      "label": "Ein Weg für dein Ziel",
+      "courses": "Ein fester Lehrplan",
+      "chatgpt": "Du planst selbst",
+      "cdc": "Ein persönlicher Lego-Lehrplan"
+    },
+    "r2": {
+      "label": "Woher die Antworten kommen",
+      "courses": "Ein Autor oder eine Schule",
+      "chatgpt": "Allgemeine Internetdaten, ungeprüft",
+      "cdc": "Eine veröffentlichte, von Administratoren geprüfte Wissensbasis"
+    },
+    "r3": {
+      "label": "Praktische Lektionen",
+      "courses": "Videos, manchmal Quizze",
+      "chatgpt": "Antworten auf Anfrage, ohne Bewertung",
+      "cdc": "Tests, Ergebnisprüfung und Live-Hilfe"
+    },
+    "r4": {
+      "label": "Wie gelehrt wird",
+      "courses": "Ein Tempo für alle",
+      "chatgpt": "Gibt oft die fertige Antwort",
+      "cdc": "Hinweise und Leitfragen"
+    },
+    "r5": {
+      "label": "Mentor erreichbar",
+      "courses": "Forum oder Sprechstunde",
+      "chatgpt": "Rund um die Uhr, kennt aber deinen Kurs nicht",
+      "cdc": "Rund um die Uhr in jeder Lektion, 9 Sprachen"
+    },
+    "r6": {
+      "label": "Zertifikat",
+      "courses": "Ein Teilnahmezertifikat",
+      "chatgpt": "Keines",
+      "cdc": "Prüfung und QR-Zertifikat mit öffentlicher Prüfung"
+    },
+    "r7": {
+      "label": "Digitaler Pass",
+      "courses": "Selten",
+      "chatgpt": "Keiner",
+      "cdc": "Module, Werkzeuge und verifizierte Fähigkeiten"
+    }
+  }
+}

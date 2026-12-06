@@ -1,0 +1,85 @@
+{
+  "hero": {
+    "title": "Multi-agent automated learning platform: Lego courses built around your needs, with a verified AI mentor (Aia)",
+    "ctaDiagnostic": "Take the free AI diagnostic",
+    "ctaMentor": "Meet Aia, your AI mentor",
+    "note": "The diagnostic is free, needs no sign-up and takes about 3 minutes."
+  },
+  "pillars": {
+    "title": "Four reasons this is not another video course",
+    "subtitle": "What you get when you learn with Aia on the CDC platform.",
+    "p1": {
+      "title": "A Lego syllabus, not a 6-month video course",
+      "body": "Aia builds a short personal course from ready modules and leaves out what you already know."
+    },
+    "p2": {
+      "title": "Knowledge a person has approved",
+      "body": "Aia teaches from a knowledge base in which only documents published by an administrator count. Drafts are never used, and AI-led courses re-check their knowledge every 7 days by default."
+    },
+    "p3": {
+      "title": "A mentor in every lesson, 24/7",
+      "body": "Ask in your own language, any of 9, at any hour. Voice mode with Aia is in early access."
+    },
+    "p4": {
+      "title": "A certificate employers can check",
+      "body": "Pass the exam and get a QR certificate and a public digital passport: modules, included tools and verified skills."
+    },
+    "practical": {
+      "title": "Practical, not just theory",
+      "body": "Aia tests you, checks your results and helps you solve tasks live."
+    }
+  },
+  "compare": {
+    "title": "How CDC + Aia is different",
+    "intro": "A plain comparison of three ways to learn a digital skill.",
+    "colFeature": "What you get",
+    "colCourses": "Ordinary online courses",
+    "colChatgpt": "ChatGPT",
+    "colCdc": "CDC + Aia",
+    "yes": "Yes",
+    "partly": "Partly",
+    "no": "No",
+    "r1": {
+      "label": "A path built for your goal",
+      "courses": "A fixed curriculum",
+      "chatgpt": "You plan it yourself",
+      "cdc": "A personal Lego syllabus"
+    },
+    "r2": {
+      "label": "Where the answers come from",
+      "courses": "One author or school",
+      "chatgpt": "General internet data, not checked",
+      "cdc": "A published knowledge base checked by administrators"
+    },
+    "r3": {
+      "label": "Practical lessons",
+      "courses": "Videos, sometimes quizzes",
+      "chatgpt": "Answers on request, no scoring",
+      "cdc": "Tests, result checks and live help"
+    },
+    "r4": {
+      "label": "How it teaches",
+      "courses": "One pace for everyone",
+      "chatgpt": "Often gives the finished answer",
+      "cdc": "Hints and guiding questions"
+    },
+    "r5": {
+      "label": "Mentor available",
+      "courses": "A forum or office hours",
+      "chatgpt": "24/7, but does not know your course",
+      "cdc": "24/7 in every lesson, 9 languages"
+    },
+    "r6": {
+      "label": "Certificate",
+      "courses": "A completion certificate",
+      "chatgpt": "None",
+      "cdc": "Exam and a QR certificate with a public check"
+    },
+    "r7": {
+      "label": "Digital passport",
+      "courses": "Rarely",
+      "chatgpt": "None",
+      "cdc": "Modules, tools and verified skills"
+    }
+  }
+}

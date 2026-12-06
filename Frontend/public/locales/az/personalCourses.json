@@ -204,6 +204,8 @@
     "send": "Send",
     "thinking": "Aia is thinking…",
     "empty": "Ask anything about this lesson or what to do next.",
-    "you": "You"
+    "you": "You",
+    "messagesLeft": "Bu gün qalan mesajlar: {{n}}",
+    "lastMessage": "Bu bugünkü son mesajın idi. Sabah davam et."
   }
 }
