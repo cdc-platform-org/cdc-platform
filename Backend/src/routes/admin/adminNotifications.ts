@@ -95,7 +95,7 @@ const sendSchema = z
 
 router.post('/', async (req: Request, res: Response) => {
   const result = sendSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const outcome = await sendBatch({ ...result.data, sentById: req.user!.id });
   if ('notFound' in outcome) return res.status(404).json({ message: 'No matching recipients found.' });

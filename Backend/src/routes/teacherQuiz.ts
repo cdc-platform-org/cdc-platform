@@ -33,12 +33,12 @@ router.get('/:shareToken', quizRateLimit, async (req: Request, res: Response) =>
 
 const submitQuizSchema = z.object({
   studentName: z.string().min(1).max(200),
-  answers: z.record(z.string()),
+  answers: z.record(z.string(), z.string()),
 });
 
 router.post('/:shareToken/submit', quizRateLimit, async (req: Request, res: Response) => {
   const parsed = submitQuizSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
 
   try {
     const result = await submitTeacherQuiz(req.params.shareToken, parsed.data.studentName, parsed.data.answers);

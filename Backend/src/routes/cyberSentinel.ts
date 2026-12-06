@@ -22,7 +22,7 @@ const waitlistRateLimit = rateLimit({
 
 router.post('/waitlist', waitlistRateLimit, async (req: Request, res: Response) => {
   const result = createCyberSentinelWaitlistSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const entry = await prisma.cyberSentinelWaitlistEntry.create({ data: result.data });
 

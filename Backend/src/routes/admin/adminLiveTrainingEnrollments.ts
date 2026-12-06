@@ -50,7 +50,7 @@ router.get('/:trainingId/enrollments', async (req: Request, res: Response) => {
 // bypassable — this route can already bypass it by design, on purpose.
 router.post('/:trainingId/enrollments', async (req: Request, res: Response) => {
   const result = manualEnrollmentSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const user = 'userId' in result.data
     ? await prisma.user.findUnique({ where: { id: result.data.userId } })
     : await prisma.user.findUnique({ where: { email: result.data.email } });
@@ -81,7 +81,7 @@ router.get('/:trainingId/invites', async (req: Request, res: Response) => {
 
 router.post('/:trainingId/invites', async (req: Request, res: Response) => {
   const result = createInviteSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   try {
     const invite = await createInvite(req.params.trainingId, result.data, req.user!.id);
     await logAdminAction({ action: 'LIVE_TRAINING_INVITE_CREATED', targetType: 'LIVE_TRAINING', targetId: req.params.trainingId, performedById: req.user!.id, metadata: { inviteId: invite.id } });

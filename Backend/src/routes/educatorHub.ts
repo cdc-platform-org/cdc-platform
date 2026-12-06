@@ -157,7 +157,7 @@ router.post(
   async (req: Request, res: Response) => {
     if (!isAiAgentConfigured()) return res.status(501).json({ message: 'AI generation is not configured yet.' });
     const parsed = generateTestSchema.safeParse(req.body);
-    if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+    if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
 
     if (await hasReachedGenerationLimit(req.user!.id)) {
       return res.status(429).json({ code: 'QUOTA_EXCEEDED', message: 'ამ თვის გენერაციების ლიმიტი ამოწურულია.' });
@@ -192,7 +192,7 @@ const createQuizSchema = z.object({
       z.object({
         question: z.string().min(1),
         type: z.enum(['MULTIPLE_CHOICE', 'FREE_TEXT']),
-        options: z.record(z.string()).optional(),
+        options: z.record(z.string(), z.string()).optional(),
         correctAnswer: z.string().min(1),
       })
     )
@@ -201,7 +201,7 @@ const createQuizSchema = z.object({
 
 router.post('/quizzes', requireCurrentEducatorSession, requireEducatorVipAccess, async (req: Request, res: Response) => {
   const parsed = createQuizSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
 
   const quiz = await createTeacherQuiz({ teacherId: req.user!.id, ...parsed.data });
   res.json({ data: { id: quiz.id, shareToken: quiz.shareToken } });
@@ -231,7 +231,7 @@ const generateRubricSchema = z.object({
 router.post('/generate-rubric', generateRateLimit, requireCurrentEducatorSession, requireEducatorGeneration, async (req: Request, res: Response) => {
   if (!isAiAgentConfigured()) return res.status(501).json({ message: 'AI generation is not configured yet.' });
   const parsed = generateRubricSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
 
   if (await hasReachedGenerationLimit(req.user!.id)) {
     return res.status(429).json({ code: 'QUOTA_EXCEEDED', message: 'ამ თვის გენერაციების ლიმიტი ამოწურულია.' });
@@ -279,7 +279,7 @@ router.post(
   async (req: Request, res: Response) => {
     if (!isAiAgentConfigured()) return res.status(501).json({ message: 'AI generation is not configured yet.' });
     const parsed = gradeHomeworkSchema.safeParse(req.body);
-    if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+    if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
     if (!req.file && !parsed.data.studentWorkText) {
       return res.status(400).json({ message: 'Provide the student work as text or as an uploaded image.' });
     }
@@ -318,7 +318,7 @@ const generateDifferentiatedTaskSchema = z.object({
 router.post('/generate-differentiated-task', generateRateLimit, requireCurrentEducatorSession, requireEducatorGeneration, async (req: Request, res: Response) => {
   if (!isAiAgentConfigured()) return res.status(501).json({ message: 'AI generation is not configured yet.' });
   const parsed = generateDifferentiatedTaskSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
 
   if (await hasReachedGenerationLimit(req.user!.id)) {
     return res.status(429).json({ code: 'QUOTA_EXCEEDED', message: 'ამ თვის გენერაციების ლიმიტი ამოწურულია.' });
@@ -348,7 +348,7 @@ const generateLessonPlanSchema = z.object({
 router.post('/generate-lesson-plan', generateRateLimit, requireCurrentEducatorSession, requireEducatorGeneration, async (req: Request, res: Response) => {
   if (!isAiAgentConfigured()) return res.status(501).json({ message: 'AI generation is not configured yet.' });
   const parsed = generateLessonPlanSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
 
   if (await hasReachedGenerationLimit(req.user!.id)) {
     return res.status(429).json({ code: 'QUOTA_EXCEEDED', message: 'ამ თვის გენერაციების ლიმიტი ამოწურულია.' });
@@ -377,7 +377,7 @@ const generateBureaucracyDocSchema = z.object({
 router.post('/generate-bureaucracy-doc', generateRateLimit, requireCurrentEducatorSession, requireEducatorGeneration, async (req: Request, res: Response) => {
   if (!isAiAgentConfigured()) return res.status(501).json({ message: 'AI generation is not configured yet.' });
   const parsed = generateBureaucracyDocSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
 
   if (await hasReachedGenerationLimit(req.user!.id)) {
     return res.status(429).json({ code: 'QUOTA_EXCEEDED', message: 'ამ თვის გენერაციების ლიმიტი ამოწურულია.' });
@@ -406,7 +406,7 @@ const generateParentLetterSchema = z.object({
 router.post('/generate-parent-letter', generateRateLimit, requireCurrentEducatorSession, requireEducatorGeneration, async (req: Request, res: Response) => {
   if (!isAiAgentConfigured()) return res.status(501).json({ message: 'AI generation is not configured yet.' });
   const parsed = generateParentLetterSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
 
   if (await hasReachedGenerationLimit(req.user!.id)) {
     return res.status(429).json({ code: 'QUOTA_EXCEEDED', message: 'ამ თვის გენერაციების ლიმიტი ამოწურულია.' });

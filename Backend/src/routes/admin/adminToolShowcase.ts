@@ -72,7 +72,7 @@ router.get('/', async (req: Request, res: Response) => {
 
 router.post('/', parseImage, async (req: Request, res: Response) => {
   const text = showcaseTextSchema.safeParse(req.body ?? {});
-  if (!text.success) return res.status(400).json({ code: 'INVALID_INPUT', errors: text.error.errors });
+  if (!text.success) return res.status(400).json({ code: 'INVALID_INPUT', errors: text.error.issues });
   try {
     await listShowcase(req.params.toolKey); // unknown tool / full list: refuse before anything is uploaded
   } catch (err) {
@@ -92,7 +92,7 @@ router.post('/', parseImage, async (req: Request, res: Response) => {
 
 router.put('/order', async (req: Request, res: Response) => {
   const parsed = showcaseOrderSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ code: 'INVALID_INPUT', errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ code: 'INVALID_INPUT', errors: parsed.error.issues });
   try {
     const items = await reorderShowcase(req.user!.id, req.params.toolKey, parsed.data.ids);
     await logAdminAction({ action: 'TOOL_SHOWCASE_REORDERED', targetType: TARGET, targetId: req.params.toolKey, performedById: req.user!.id, metadata: { ids: parsed.data.ids } });
@@ -124,7 +124,7 @@ router.post('/:id/image', parseImage, async (req: Request, res: Response) => {
 
 router.patch('/:id', async (req: Request, res: Response) => {
   const parsed = showcaseTextSchema.safeParse(req.body ?? {});
-  if (!parsed.success) return res.status(400).json({ code: 'INVALID_INPUT', errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ code: 'INVALID_INPUT', errors: parsed.error.issues });
   try {
     const items = await updateShowcaseItem(req.user!.id, req.params.toolKey, req.params.id, parsed.data);
     await logAdminAction({ action: 'TOOL_SHOWCASE_UPDATED', targetType: TARGET, targetId: req.params.toolKey, performedById: req.user!.id, metadata: { id: req.params.id, ...parsed.data } });

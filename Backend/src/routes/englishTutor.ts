@@ -166,7 +166,7 @@ const goalSchema = z.object({ learningGoal: z.enum(LEARNING_GOALS) });
 
 router.put('/goal', async (req: Request, res: Response) => {
   const result = goalSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   await prisma.user.update({ where: { id: req.user!.id }, data: { tutorLearningGoal: result.data.learningGoal as TutorLearningGoal } });
   res.json({ data: { tutorLearningGoal: result.data.learningGoal } });
 });
@@ -186,7 +186,7 @@ const resumeStateSchema = z.object({
 
 router.put('/resume-state', async (req: Request, res: Response) => {
   const result = resumeStateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const { lastLessonId, stepIndex, audioTimestampSec } = result.data;
   const state = await prisma.userTutorResumeState.upsert({
     where: { userId: req.user!.id },
@@ -238,7 +238,7 @@ const placementSubmitSchema = z.object({
 
 router.post('/placement-test/submit', async (req: Request, res: Response) => {
   const result = placementSubmitSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const level = estimatePlacementLevel(result.data.questions as PlacementQuestion[], result.data.answers);
   res.json({ data: { level } });
 });
@@ -256,7 +256,7 @@ router.post('/lessons/generate', requireDigitalToolAccess('english-tutor', { met
   }
 
   const result = generateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const { taskType, level, nativeLang, topic } = result.data;
 
   const user = await loadAccessUser(req.user!.id);
@@ -374,7 +374,7 @@ router.post('/lessons/:id/submit', requireDigitalToolAccess('english-tutor', { m
   if (!lesson) return res.status(404).json({ message: 'Lesson not found.' });
 
   const result = submitSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   try {
     const grading = await gradeTutorSubmission(
@@ -427,7 +427,7 @@ const flagSchema = z
 
 router.post('/flags', async (req: Request, res: Response) => {
   const result = flagSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const { lessonId, progressId, reason } = result.data;
 
   if (lessonId) {
@@ -465,7 +465,7 @@ router.post('/lessons/:id/dialogue-message', requireDigitalToolAccess('english-t
   if (lesson.taskType !== 'DIALOGUE') return res.status(400).json({ message: 'This lesson is not a Dialogue/Roleplay lesson.' });
 
   const result = dialogueMessageSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   try {
     const reply = await generateDialogueReply(

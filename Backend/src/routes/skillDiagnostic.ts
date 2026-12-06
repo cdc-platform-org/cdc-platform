@@ -47,7 +47,7 @@ const startSchema = z.object({ track: z.string().trim().min(1).max(40), lang: z.
 
 router.post('/start', startLimit, (req: Request, res: Response) => {
   const parsed = startSchema.safeParse(req.body ?? {});
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   const track = trackById(parsed.data.track);
   if (!track) return res.status(404).json({ message: 'Unknown test.', code: 'UNKNOWN_TRACK' });
   if (!takeDailyStart()) return res.status(503).json({ message: 'The free test is very busy right now. Please try again a little later.', code: 'DAILY_CEILING' });
@@ -65,7 +65,7 @@ const submitSchema = z.object({
 
 router.post('/submit', submitLimit, async (req: Request, res: Response) => {
   const parsed = submitSchema.safeParse(req.body ?? {});
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   const session = readSession(parsed.data.token);
   if (!session) return res.status(403).json({ message: 'This test session is not valid or has expired. Please start the test again.', code: 'BAD_SESSION' });
   const track = trackById(session.t);

@@ -75,7 +75,7 @@ const generateSchema = z.object({
 
 router.post('/generate', async (req: Request, res: Response) => {
   const result = generateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const { skillName, lang } = result.data;
 
   if (!isSkillNameInScope(skillName)) {
@@ -134,7 +134,7 @@ const submitSchema = z.object({
 
 router.post('/:attemptId/submit', async (req: Request, res: Response) => {
   const result = submitSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const attempt = await prisma.skillTestAttempt.findFirst({
     where: { id: req.params.attemptId, userId: req.user!.id },

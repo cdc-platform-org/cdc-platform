@@ -11,6 +11,7 @@
  *   GET    /usage           ?days=30 -> per-day counts + estimated cost (GEL)
  * Turning the switch on does nothing while the env gate OFFICE_TUTOR_CHAT_ENABLED is off.
  */
+import { partialUpdate } from '../../schemas/partialUpdate';
 import { Router, Request, Response } from 'express';
 import { z } from 'zod';
 import { authenticate, requireAdminRole } from '../../middleware/auth';
@@ -50,7 +51,7 @@ router.get('/status', async (_req: Request, res: Response) => {
 
 router.put('/settings', async (req: Request, res: Response) => {
   const parsed = officeTutorSettingsPatchSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   const settings = await updateOfficeTutorSettings(parsed.data, req.user!.email ?? null);
   await logAdminAction({ action: 'office-tutor.settings', targetType: TARGET, targetId: 'default', performedById: req.user!.id, metadata: parsed.data });
   res.json({ data: settings });
@@ -76,7 +77,7 @@ router.post('/ingest', ingestLimit, async (req: Request, res: Response) => {
 
 router.get('/questions', async (req: Request, res: Response) => {
   const parsed = officeTutorQuestionsQuerySchema.safeParse(req.query);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   res.json({ data: await listQuestions(parsed.data.filter, parsed.data.app, parsed.data.page) });
 });
 
@@ -86,7 +87,7 @@ router.get('/curated', async (_req: Request, res: Response) => {
 
 router.post('/curated', async (req: Request, res: Response) => {
   const parsed = officeTutorCuratedSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   const row = await createCurated(parsed.data, req.user!.id);
   resetOfficeTutorState(); // a cached model answer must not shadow the new curated one
   await logAdminAction({ action: 'office-tutor.curated.create', targetType: TARGET, targetId: row.id, performedById: req.user!.id });
@@ -97,8 +98,8 @@ const idParam = z.string().uuid();
 
 router.put('/curated/:id', async (req: Request, res: Response) => {
   const id = idParam.safeParse(req.params.id);
-  const parsed = officeTutorCuratedSchema.partial().safeParse(req.body);
-  if (!id.success || !parsed.success) return res.status(400).json({ errors: parsed.success ? [] : parsed.error.errors });
+  const parsed = partialUpdate(officeTutorCuratedSchema).safeParse(req.body);
+  if (!id.success || !parsed.success) return res.status(400).json({ errors: parsed.success ? [] : parsed.error.issues });
   const row = await updateCurated(id.data, parsed.data);
   if (!row) return res.status(404).json({ message: 'Not found.' });
   resetOfficeTutorState();

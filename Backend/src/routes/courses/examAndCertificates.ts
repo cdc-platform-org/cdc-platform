@@ -123,7 +123,7 @@ router.get('/:id/exam', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER')
 // Admin: create or update a course's exam settings.
 router.put('/:id/exam', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), async (req: Request, res: Response) => {
   const result = examSettingsSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const course = await prisma.course.findUnique({ where: { id: req.params.id } });
   if (!course) return res.status(404).json({ message: 'Course not found.' });
 
@@ -250,7 +250,7 @@ router.post('/:id/exam/start', authenticate, requireCourseAccess, requireCertifi
 router.post('/:id/exam/submit', authenticate, requireCourseAccess, requireCertificationAccess, async (req: Request, res: Response) => {
   const courseId = req.params.id;
   const result = examSubmitSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   let session;
   try {

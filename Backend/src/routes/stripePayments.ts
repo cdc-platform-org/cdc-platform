@@ -502,7 +502,7 @@ async function createMentorshipCheckoutRecordsStripe(params: {
 // ============================================================
 router.post('/checkout/mentorship', checkoutRateLimit, authenticate, requireApproved, async (req: Request, res: Response) => {
   const result = checkoutMentorshipSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const mentor = await prisma.user.findUnique({ where: { id: result.data.mentorId } });
   if (!mentor || mentor.role !== 'Mentor') return res.status(404).json({ message: 'Mentor not found.' });
   if (!mentor.mentorHourlyRate || mentor.mentorHourlyRate <= 0) {
@@ -721,7 +721,7 @@ router.post('/checkout/product/:productId', checkoutRateLimit, authenticate, req
 // ============================================================
 router.post('/checkout/gift-card', checkoutRateLimit, authenticate, requireApproved, async (req: Request, res: Response) => {
   const parsed = checkoutGiftCardSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ message: parsed.error.errors[0]?.message ?? 'Invalid gift card details.', errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ message: parsed.error.issues[0]?.message ?? 'Invalid gift card details.', errors: parsed.error.issues });
   const input = parsed.data;
   const amountGel = giftCardAmountTetri(input.amountGel); // tetri, like every amountGel
   const currency = checkoutCurrency(req);

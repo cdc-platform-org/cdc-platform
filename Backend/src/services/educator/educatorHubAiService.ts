@@ -81,7 +81,7 @@ export interface GenerateTestParams {
 const structuredQuestionSchema = z.object({
   question: z.string().min(1),
   type: z.enum(['MULTIPLE_CHOICE', 'FREE_TEXT']),
-  options: z.record(z.string()).optional(),
+  options: z.record(z.string(), z.string()).optional(),
   correctAnswer: z.string().min(1),
 });
 

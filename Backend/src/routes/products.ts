@@ -12,6 +12,7 @@
  *   POST /:id/claim
  *   GET /:id/download
  */
+import { partialUpdate } from '../schemas/partialUpdate';
 import { Router, Request, Response, NextFunction } from 'express';
 import crypto from 'crypto';
 import path from 'path';
@@ -387,7 +388,7 @@ router.post('/', authenticate, requireApproved, async (req: Request, res: Respon
   }
 
   const result = submitSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const priceMinor = Math.round(result.data.price * 100);
 
@@ -466,7 +467,7 @@ router.get('/mine/submissions', authenticate, requireApproved, async (req: Reque
   res.json({ data: products.map(withCurrentProductPrice) });
 });
 
-const updateMySubmissionSchema = submitSchema.partial();
+const updateMySubmissionSchema = partialUpdate(submitSchema);
 
 // ============================================================
 // EDIT & RESUBMIT — the submitter's own PENDING/NEEDS_REVISION
@@ -491,7 +492,7 @@ router.put('/:id/mine', authenticate, requireApproved, async (req: Request, res:
   }
 
   const result = updateMySubmissionSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const { price, discountedPrice, saleEndsAt, ...rest } = result.data;
 

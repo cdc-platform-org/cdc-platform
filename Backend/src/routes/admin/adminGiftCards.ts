@@ -47,7 +47,7 @@ router.get('/', async (_req: Request, res: Response) => {
 // (print / resend), since purchaserId is the issuing admin.
 router.post('/', async (req: Request, res: Response) => {
   const parsed = issueComplimentaryGiftCardSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ message: parsed.error.errors[0]?.message ?? 'Invalid gift card details.', errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ message: parsed.error.issues[0]?.message ?? 'Invalid gift card details.', errors: parsed.error.issues });
   const input = parsed.data;
   const card = await issueComplimentaryGiftCard({
     issuedById: req.user!.id,

@@ -66,7 +66,7 @@ function handleAiError(err: unknown, res: Response) {
 function validate(schema: z.ZodTypeAny) {
   return (req: Request, res: Response, next: NextFunction) => {
     const parsed = schema.safeParse(req.body);
-    if (!parsed.success) return res.status(400).json({ code: 'VALIDATION', errors: parsed.error.errors });
+    if (!parsed.success) return res.status(400).json({ code: 'VALIDATION', errors: parsed.error.issues });
     res.locals.body = parsed.data;
     next();
   };
@@ -118,7 +118,7 @@ function parseGradePayload(req: Request, res: Response, next: NextFunction) {
     let payload: unknown;
     try { payload = JSON.parse(String(req.body?.payload ?? '')); } catch { return res.status(400).json({ code: 'VALIDATION', message: 'Invalid payload.' }); }
     const parsed = gradeSchema.safeParse(payload);
-    if (!parsed.success) return res.status(400).json({ code: 'VALIDATION', errors: parsed.error.errors });
+    if (!parsed.success) return res.status(400).json({ code: 'VALIDATION', errors: parsed.error.issues });
     if (!req.file && !parsed.data.studentText?.trim()) return res.status(400).json({ code: 'NO_WORK', message: 'Provide the student work as text or as a photo.' });
     res.locals.body = parsed.data;
     next();

@@ -125,7 +125,7 @@ router.post('/translate', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER
 
   const result = translateSchema.safeParse(req.body);
   if (!result.success) {
-    return res.status(400).json({ errors: result.error.errors });
+    return res.status(400).json({ errors: result.error.issues });
   }
 
   try {
@@ -148,7 +148,7 @@ router.post('/translate-studio-case', authenticate, requireAdminRole('SUPER_ADMI
 
   const result = translateStudioCaseSchema.safeParse(req.body);
   if (!result.success) {
-    return res.status(400).json({ errors: result.error.errors });
+    return res.status(400).json({ errors: result.error.issues });
   }
 
   try {
@@ -172,7 +172,7 @@ router.post('/translate-mentor', authenticate, requireAdminRole('SUPER_ADMIN', '
 
   const result = translateMentorProfileSchema.safeParse(req.body);
   if (!result.success) {
-    return res.status(400).json({ errors: result.error.errors });
+    return res.status(400).json({ errors: result.error.issues });
   }
 
   try {
@@ -195,7 +195,7 @@ router.post('/translate-team-member', authenticate, requireAdminRole('SUPER_ADMI
 
   const result = translateTeamMemberSchema.safeParse(req.body);
   if (!result.success) {
-    return res.status(400).json({ errors: result.error.errors });
+    return res.status(400).json({ errors: result.error.issues });
   }
 
   try {
@@ -220,7 +220,7 @@ router.post('/translate-course', authenticate, requireAdminRole('SUPER_ADMIN', '
 
   const result = translateCourseSchema.safeParse(req.body);
   if (!result.success) {
-    return res.status(400).json({ errors: result.error.errors });
+    return res.status(400).json({ errors: result.error.issues });
   }
 
   try {
@@ -246,7 +246,7 @@ router.post('/translate-title-description', authenticate, requireAdminRole('SUPE
 
   const result = translateTitleDescriptionSchema.safeParse(req.body);
   if (!result.success) {
-    return res.status(400).json({ errors: result.error.errors });
+    return res.status(400).json({ errors: result.error.issues });
   }
 
   try {
@@ -269,7 +269,7 @@ router.post('/translate-success-story', authenticate, requireAdminRole('SUPER_AD
 
   const result = translateSuccessStorySchema.safeParse(req.body);
   if (!result.success) {
-    return res.status(400).json({ errors: result.error.errors });
+    return res.status(400).json({ errors: result.error.issues });
   }
 
   try {
@@ -301,7 +301,7 @@ router.post('/course-tutor', authenticate, courseTutorRateLimit, async (req: Req
   }
 
   const result = courseTutorSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const { courseId, lessonId, userMessage, chatHistory, locale } = result.data;
 
   const lesson = await prisma.lesson.findUnique({
@@ -354,12 +354,12 @@ router.post('/design-mentor', authenticate, courseTutorRateLimit, async (req: Re
     return res.status(501).json({ message: 'AI mentor is not configured yet.' });
   }
   const parsed = designMentorSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   // Validated first so a malformed request never spends a trial unit.
   next();
 }, requireDigitalToolAccess('design-studio', { meter: 1 }), async (req: Request, res: Response) => {
   const parsed = designMentorSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
 
   try {
     const reply = await askDesignMentor(parsed.data);
@@ -413,7 +413,7 @@ router.post('/digital-store-marketing', authenticate, digitalStoreMarketingRateL
   }
 
   const result = digitalStoreMarketingSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const { title, description, category, lang, productId } = result.data;
 
   if (productId) {

@@ -26,7 +26,7 @@ router.post(
       return res.status(403).json(employerVerificationRequiredBody());
     }
     const result = createDirectOfferSchema.safeParse(req.body);
-    if (!result.success) return res.status(400).json({ errors: result.error.errors });
+    if (!result.success) return res.status(400).json({ errors: result.error.issues });
     const { freelancerId, gigId, ...offerData } = result.data;
 
     const freelancer = await prisma.user.findUnique({ where: { id: freelancerId } });

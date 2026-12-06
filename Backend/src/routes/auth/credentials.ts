@@ -34,7 +34,7 @@ const router = Router();
 router.post('/register', authRateLimit, async (req, res) => {
   const result = registerSchema.safeParse(req.body);
   if (!result.success) {
-    return res.status(400).json({ errors: result.error.errors });
+    return res.status(400).json({ errors: result.error.issues });
   }
 
   const { name, email, password, phone, role, primaryIntent, emailUpdatesOptIn, locale } = result.data;
@@ -125,7 +125,7 @@ const DUMMY_PASSWORD_HASH = bcrypt.hashSync(crypto.randomUUID(), 10);
 router.post('/login', loginIpRateLimit, loginRateLimit, async (req, res) => {
   const result = loginSchema.safeParse(req.body);
   if (!result.success) {
-    return res.status(400).json({ errors: result.error.errors });
+    return res.status(400).json({ errors: result.error.issues });
   }
 
   const { email, password } = result.data;
@@ -162,7 +162,7 @@ const DELETION_GRACE_PERIOD_DAYS = 60;
 router.post('/delete-account', authenticate, async (req, res) => {
   const result = deleteAccountSchema.safeParse(req.body);
   if (!result.success) {
-    return res.status(400).json({ errors: result.error.errors });
+    return res.status(400).json({ errors: result.error.issues });
   }
 
   const user = await prisma.user.findUnique({ where: { id: req.user!.id } });
@@ -203,7 +203,7 @@ router.post('/delete-account', authenticate, async (req, res) => {
 router.post('/verify-email', authRateLimit, optionalAuthenticate, async (req, res) => {
   const result = verifyEmailSchema.safeParse(req.body);
   if (!result.success) {
-    return res.status(400).json({ errors: result.error.errors });
+    return res.status(400).json({ errors: result.error.issues });
   }
 
   const user = await prisma.user.findUnique({ where: { emailVerificationToken: result.data.token } });
@@ -260,7 +260,7 @@ const PASSWORD_RESET_TOKEN_TTL_MS = 60 * 60 * 1000; // 1 hour — shorter than e
 router.post('/forgot-password', authRateLimit, async (req, res) => {
   const result = forgotPasswordSchema.safeParse(req.body);
   if (!result.success) {
-    return res.status(400).json({ errors: result.error.errors });
+    return res.status(400).json({ errors: result.error.issues });
   }
 
   try {
@@ -298,7 +298,7 @@ router.post('/forgot-password', authRateLimit, async (req, res) => {
 router.post('/reset-password', authRateLimit, async (req, res) => {
   const result = resetPasswordSchema.safeParse(req.body);
   if (!result.success) {
-    return res.status(400).json({ errors: result.error.errors });
+    return res.status(400).json({ errors: result.error.issues });
   }
 
   const user = await prisma.user.findUnique({ where: { passwordResetToken: hashResetToken(result.data.token) } });

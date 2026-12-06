@@ -70,7 +70,7 @@ router.get('/my/:id', authenticate, async (req: Request, res: Response) => {
 
 router.post('/my/:id/resend', authenticate, resendRateLimit, async (req: Request, res: Response) => {
   const parsed = resendGiftCardSchema.safeParse(req.body ?? {});
-  if (!parsed.success) return res.status(400).json({ message: parsed.error.errors[0]?.message ?? 'Invalid email.' });
+  if (!parsed.success) return res.status(400).json({ message: parsed.error.issues[0]?.message ?? 'Invalid email.' });
   try {
     const card = await resendGiftCardEmail(req.params.id, req.user!.id, parsed.data.recipientEmail ?? null);
     const full = await prisma.giftCard.findUniqueOrThrow({ where: { id: card.id }, include: { promoCode: true } });

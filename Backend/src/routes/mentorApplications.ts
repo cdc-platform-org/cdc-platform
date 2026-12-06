@@ -32,7 +32,7 @@ router.post('/', async (req: Request, res: Response) => {
   }
 
   const result = mentorApplicationCreateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const application = await prisma.mentorApplication.create({
     data: { userId: req.user!.id, ...result.data },

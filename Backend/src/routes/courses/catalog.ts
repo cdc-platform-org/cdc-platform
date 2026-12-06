@@ -176,7 +176,7 @@ router.post('/', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), hideM
   }
   const result = courseCreateSchema.safeParse(req.body);
   if (!result.success) {
-    return res.status(400).json({ errors: result.error.errors });
+    return res.status(400).json({ errors: result.error.issues });
   }
 
   const discountError = validateCourseDiscount(result.data.originalPrice, result.data.discountPercent, result.data.isOnSale);
@@ -199,7 +199,7 @@ router.put('/:id', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), hid
   if (req.adminRole !== 'SUPER_ADMIN' && req.body && typeof req.body === 'object') delete req.body.aiToolKeys;
   const result = courseUpdateSchema.safeParse(req.body);
   if (!result.success) {
-    return res.status(400).json({ errors: result.error.errors });
+    return res.status(400).json({ errors: result.error.issues });
   }
 
   const existing = await prisma.course.findUnique({ where: { id: req.params.id } });

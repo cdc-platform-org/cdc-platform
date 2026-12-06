@@ -55,13 +55,13 @@ router.get('/', async (_req: Request, res: Response) => {
 
 router.put('/settings', async (req: Request, res: Response) => {
   const parsed = settingsUpdateSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   res.json({ data: await updateProductAgentSettings(parsed.data) });
 });
 
 router.post('/run', async (req: Request, res: Response) => {
   const parsed = z.object({ categories: z.array(z.string()).min(1).max(AGENT_CATEGORY_KEYS.length) }).safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   const categories = [...new Set(parsed.data.categories)].filter(isAgentCategoryKey);
   if (!categories.length) return res.status(400).json({ message: 'Unknown category.' });
   try {
@@ -77,7 +77,7 @@ router.post('/run', async (req: Request, res: Response) => {
 // on the next page load. Failures are logged by refreshAllTrendBriefs.
 router.post('/trends/refresh', async (req: Request, res: Response) => {
   const parsed = z.object({ categories: z.array(z.string()).optional() }).safeParse(req.body ?? {});
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   const categories = (parsed.data.categories ?? AGENT_CATEGORY_KEYS).filter(isAgentCategoryKey);
   void refreshAllTrendBriefs(categories);
   res.status(202).json({ data: { categories } });

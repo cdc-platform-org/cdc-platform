@@ -191,7 +191,7 @@ router.post('/', async (req: Request, res: Response) => {
   const canPrice = req.adminRole === 'SUPER_ADMIN';
   if (!canPrice && req.body && typeof req.body === 'object') req.body.price = 0;
   const result = createSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const priceMinor = Math.round(result.data.price * 100);
   const discountedPriceMinor = result.data.discountedPrice != null ? Math.round(result.data.discountedPrice * 100) : null;
@@ -235,7 +235,7 @@ router.post('/', async (req: Request, res: Response) => {
 // never cache the result.
 router.post('/file-link', async (req: Request, res: Response) => {
   const result = z.object({ url: z.string().url().max(2000) }).safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const url = await resolveProductFileDeliveryUrl(result.data.url);
   res.json({ data: { url } });
 });
@@ -308,7 +308,7 @@ const updateSchema = z.object({
 // status in the same request.
 router.put('/:id', async (req: Request, res: Response) => {
   const result = updateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const existing = await prisma.digitalProduct.findUnique({ where: { id: req.params.id } });
   if (!existing) return res.status(404).json({ message: 'Product not found.' });
@@ -415,7 +415,7 @@ const rejectSchema = z.object({
 
 router.post('/:id/reject', async (req: Request, res: Response) => {
   const result = rejectSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const product = await prisma.digitalProduct.findUnique({ where: { id: req.params.id } });
   if (!product) return res.status(404).json({ message: 'Product not found.' });
@@ -451,7 +451,7 @@ const requestChangesSchema = z.object({
 // column for.
 router.post('/:id/request-changes', async (req: Request, res: Response) => {
   const result = requestChangesSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const product = await prisma.digitalProduct.findUnique({ where: { id: req.params.id } });
   if (!product) return res.status(404).json({ message: 'Product not found.' });

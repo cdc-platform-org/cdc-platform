@@ -76,7 +76,7 @@ router.get('/:idOrSlug', optionalAuthenticate, async (req: Request, res: Respons
 router.post('/', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), async (req: Request, res: Response) => {
   const result = blogPostCreateSchema.safeParse(req.body);
   if (!result.success) {
-    return res.status(400).json({ errors: result.error.errors });
+    return res.status(400).json({ errors: result.error.issues });
   }
   const slug = await createUniqueBlogSlug(result.data.title);
   const post = await prisma.blogPost.create({
@@ -94,7 +94,7 @@ router.post('/', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), async
 router.put('/:id', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), async (req: Request, res: Response) => {
   const result = blogPostUpdateSchema.safeParse(req.body);
   if (!result.success) {
-    return res.status(400).json({ errors: result.error.errors });
+    return res.status(400).json({ errors: result.error.issues });
   }
   const nextImageUrl = result.data.imageUrl !== undefined ? result.data.imageUrl || null : undefined;
   try {
@@ -173,7 +173,7 @@ router.get('/:idOrSlug/comments', optionalAuthenticate, async (req: Request, res
 
 router.post('/:idOrSlug/comments', authenticate, async (req: Request, res: Response) => {
   const result = blogCommentSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const includeDrafts = await canViewDrafts(req);
   const post = await prisma.blogPost.findFirst({

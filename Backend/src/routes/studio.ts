@@ -21,7 +21,7 @@ const studioInquiryRateLimit = rateLimit({
 
 router.post('/inquiries', studioInquiryRateLimit, async (req: Request, res: Response) => {
   const result = createStudioInquirySchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const inquiry = await prisma.studioInquiry.create({ data: result.data });
 

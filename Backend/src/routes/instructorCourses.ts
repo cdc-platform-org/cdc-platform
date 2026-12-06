@@ -144,7 +144,7 @@ router.get('/', async (req: Request, res: Response) => {
 
 router.post('/', async (req: Request, res: Response) => {
   const result = instructorCourseCreateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const course = await prisma.course.create({
     data: {
@@ -192,7 +192,7 @@ router.get('/:id', async (req: Request, res: Response) => {
 
 router.put('/:id', async (req: Request, res: Response) => {
   const result = instructorCourseUpdateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   try {
     await requireOwnedCourse(req.params.id, req.user!.id);
     const course = await prisma.course.update({ where: { id: req.params.id }, data: result.data });
@@ -332,7 +332,7 @@ router.post('/:id/cover-image', handleImageUploadMiddleware, async (req: Request
 
 router.post('/:courseId/sections', async (req: Request, res: Response) => {
   const result = sectionCreateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   try {
     const course = await requireOwnedCourse(req.params.courseId, req.user!.id);
     const section = await prisma.courseSection.create({ data: { ...result.data, courseId: course.id } });
@@ -344,7 +344,7 @@ router.post('/:courseId/sections', async (req: Request, res: Response) => {
 
 router.put('/sections/:sectionId', async (req: Request, res: Response) => {
   const result = sectionUpdateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   try {
     await requireOwnedSection(req.params.sectionId, req.user!.id);
     const section = await prisma.courseSection.update({ where: { id: req.params.sectionId }, data: result.data });
@@ -366,7 +366,7 @@ router.delete('/sections/:sectionId', async (req: Request, res: Response) => {
 
 router.post('/sections/:sectionId/lessons', async (req: Request, res: Response) => {
   const result = lessonCreateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   try {
     const section = await requireOwnedSection(req.params.sectionId, req.user!.id);
     const lesson = await prisma.lesson.create({ data: { ...result.data, sectionId: section.id } });
@@ -378,7 +378,7 @@ router.post('/sections/:sectionId/lessons', async (req: Request, res: Response) 
 
 router.put('/lessons/:lessonId', async (req: Request, res: Response) => {
   const result = lessonUpdateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   try {
     await requireOwnedLesson(req.params.lessonId, req.user!.id);
     // Mirrors admin routes/courses's own PUT /lessons/:lessonId — a

@@ -55,7 +55,7 @@ router.post('/google', authRateLimit, async (req, res) => {
   }
   const result = googleAuthSchema.safeParse(req.body);
   if (!result.success) {
-    return res.status(400).json({ errors: result.error.errors });
+    return res.status(400).json({ errors: result.error.issues });
   }
 
   let payload;

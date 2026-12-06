@@ -229,7 +229,7 @@ router.get('/quota', authenticate, async (req: Request, res: Response) => {
 
 router.post('/threads', requireApproved, async (req: Request, res: Response) => {
   const result = createThreadSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const category = await prisma.forumCategory.findUnique({ where: { id: result.data.categoryId } });
   if (!category) return res.status(404).json({ message: 'Category not found.' });
@@ -387,7 +387,7 @@ router.get('/threads/:id/comments', async (req: Request, res: Response) => {
 
 router.post('/threads/:id/comments', requireApproved, async (req: Request, res: Response) => {
   const result = createCommentSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const thread = await prisma.forumThread.findUnique({ where: { id: req.params.id } });
   if (!thread) return res.status(404).json({ message: 'Thread not found.' });

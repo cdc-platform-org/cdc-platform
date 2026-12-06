@@ -23,7 +23,7 @@ router.post('/generate-ai', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAG
   }
 
   const result = generateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const topic = result.data.topic;
 
   try {

@@ -70,13 +70,13 @@ router.get('/', generalLimit, handle(async (req, res) => {
 
 router.post('/advice', generalLimit, handle(async (req, res) => {
   const parsed = screeningSchema.safeParse(req.body);
-  if (!parsed.success) { res.status(400).json({ errors: parsed.error.errors }); return; }
+  if (!parsed.success) { res.status(400).json({ errors: parsed.error.issues }); return; }
   res.json({ data: await adviseNewCourse(req.user!.id, parsed.data) });
 }));
 
 router.post('/', generalLimit, buildLimit, handle(async (req, res) => {
   const parsed = createCourseSchema.safeParse(req.body);
-  if (!parsed.success) { res.status(400).json({ errors: parsed.error.errors }); return; }
+  if (!parsed.success) { res.status(400).json({ errors: parsed.error.issues }); return; }
   res.status(201).json({ data: await createCourse(req.user!.id, parsed.data) });
 }));
 
@@ -91,21 +91,21 @@ router.post('/lessons/:lessonId/open', generalLimit, openLimit, handle(async (re
 router.post('/lessons/:lessonId/quiz', generalLimit, handle(async (req, res) => {
   const lessonId = idParam(req, 'lessonId');
   const parsed = quizSubmitSchema.safeParse(req.body);
-  if (!parsed.success) { res.status(400).json({ errors: parsed.error.errors }); return; }
+  if (!parsed.success) { res.status(400).json({ errors: parsed.error.issues }); return; }
   res.json({ data: await submitQuiz(req.user!.id, lessonId, parsed.data.answers) });
 }));
 
 router.patch('/lessons/:lessonId/complete', generalLimit, handle(async (req, res) => {
   const lessonId = idParam(req, 'lessonId');
   const parsed = completeSchema.safeParse(req.body);
-  if (!parsed.success) { res.status(400).json({ errors: parsed.error.errors }); return; }
+  if (!parsed.success) { res.status(400).json({ errors: parsed.error.issues }); return; }
   res.json({ data: await setLessonCompleted(req.user!.id, lessonId, parsed.data.completed) });
 }));
 
 router.post('/lessons/:lessonId/mentor', generalLimit, chatLimit, handle(async (req, res) => {
   const lessonId = idParam(req, 'lessonId');
   const parsed = mentorMessageSchema.safeParse(req.body);
-  if (!parsed.success) { res.status(400).json({ errors: parsed.error.errors }); return; }
+  if (!parsed.success) { res.status(400).json({ errors: parsed.error.issues }); return; }
   res.json({ data: await sendMentorMessage(req.user!.id, lessonId, parsed.data.message) });
 }));
 
@@ -116,7 +116,7 @@ router.get('/:id', generalLimit, handle(async (req, res) => {
 router.patch('/:id/priority', generalLimit, handle(async (req, res) => {
   const courseId = idParam(req, 'id');
   const parsed = prioritySchema.safeParse(req.body);
-  if (!parsed.success) { res.status(400).json({ errors: parsed.error.errors }); return; }
+  if (!parsed.success) { res.status(400).json({ errors: parsed.error.issues }); return; }
   res.json({ data: await setPriority(req.user!.id, courseId, parsed.data.priority, parsed.data.swap) });
 }));
 
