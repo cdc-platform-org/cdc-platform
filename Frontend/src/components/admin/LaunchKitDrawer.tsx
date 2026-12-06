@@ -72,6 +72,8 @@ export default function LaunchKitDrawer({
   const doGenerate = scope === 'creator' ? generateMyLaunchKit : generateLaunchKit;
   const doDelete = scope === 'creator' ? deleteMyLaunchKit : deleteLaunchKit;
 
+  // `target` is an object that is re-created on every parent render: depend on its serialized value instead.
+  const targetKey = JSON.stringify(target);
   const load = useCallback(() => {
     setLoading(true);
     fetchKits(target)
@@ -84,7 +86,7 @@ export default function LaunchKitDrawer({
       .catch(() => setError('კომპლექტების ჩატვირთვა ვერ მოხერხდა.'))
       .finally(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [JSON.stringify(target), scope]);
+  }, [targetKey, scope]);
 
   useEffect(() => load(), [load]);
 

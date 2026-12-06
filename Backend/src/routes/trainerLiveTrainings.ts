@@ -17,6 +17,7 @@
  * unpublishing a running training would lock enrolled students out, so a
  * content change on an approved training goes through an admin instead.
  */
+import { partialUpdate } from '../schemas/partialUpdate';
 import { Router, Request, Response, NextFunction } from 'express';
 import multer from 'multer';
 import path from 'path';
@@ -62,7 +63,7 @@ const createSchema = z.object({
   scheduleDays: logisticsFields.scheduleDays.optional(),
 }).refine((d) => !d.startDate || !d.endDate || new Date(d.endDate) >= new Date(d.startDate), { message: 'endDate cannot be before startDate.', path: ['endDate'] });
 
-const updateSchema = z.object({ ...contentFields, ...logisticsFields }).partial()
+const updateSchema = partialUpdate(z.object({ ...contentFields, ...logisticsFields }))
   .refine((d) => !d.startDate || !d.endDate || new Date(d.endDate) >= new Date(d.startDate), { message: 'endDate cannot be before startDate.', path: ['endDate'] });
 
 function toData(input: z.infer<typeof updateSchema>) {
@@ -80,7 +81,7 @@ function toData(input: z.infer<typeof updateSchema>) {
 
 router.post('/live-trainings', async (req: Request, res: Response) => {
   const result = createSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const training = await prisma.$transaction(async (tx) => {
     const created = await tx.liveTraining.create({
       data: {
@@ -111,7 +112,7 @@ async function loadOwnTraining(req: Request, res: Response) {
 
 router.put('/live-trainings/:id', async (req: Request, res: Response) => {
   const result = updateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const training = await loadOwnTraining(req, res);
   if (!training) return;
   if (training.reviewStatus === 'REJECTED') return res.status(409).json({ code: 'REJECTED', message: 'This training was rejected and can no longer be edited.' });

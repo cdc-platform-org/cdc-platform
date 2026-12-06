@@ -66,7 +66,7 @@ router.get('/profiles/:id', async (req: Request, res: Response) => {
 
 router.post('/profiles', async (req: Request, res: Response) => {
   const result = iakoProfileSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const profile = await prisma.iakoAssistantProfile.create({ data: { ...result.data, createdById: req.user!.id } });
   await logAdminAction({ action: 'IAKO_PROFILE_CREATED', targetType: 'IAKO_PROFILE', targetId: profile.id, performedById: req.user!.id });
   res.status(201).json({ data: profile });
@@ -74,7 +74,7 @@ router.post('/profiles', async (req: Request, res: Response) => {
 
 router.put('/profiles/:id', async (req: Request, res: Response) => {
   const result = iakoProfileSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const existing = await prisma.iakoAssistantProfile.findUnique({ where: { id: req.params.id } });
   if (!existing) return res.status(404).json({ message: 'Profile not found.' });
   const profile = await prisma.iakoAssistantProfile.update({ where: { id: req.params.id }, data: result.data });
@@ -131,7 +131,7 @@ function topUpAssignmentFields(data: z.infer<typeof iakoAssignmentSchema>) {
 // Assign (or unassign, with profileId: null) a profile to a LiveTraining.
 router.put('/assignments/live-training/:liveTrainingId', async (req: Request, res: Response) => {
   const result = iakoAssignmentSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const training = await prisma.liveTraining.findUnique({ where: { id: req.params.liveTrainingId }, select: { id: true } });
   if (!training) return res.status(404).json({ message: 'Live training not found.' });
   if (result.data.profileId === null) {
@@ -172,7 +172,7 @@ router.put('/assignments/live-training/:liveTrainingId', async (req: Request, re
 // Assign (or unassign) a profile to a Digital Tool key.
 router.put('/assignments/digital-tool/:toolKey', async (req: Request, res: Response) => {
   const result = iakoAssignmentSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   if (!isDigitalToolKey(req.params.toolKey)) return res.status(404).json({ message: 'Unknown Digital Tool.' });
   if (result.data.profileId === null) {
     await prisma.iakoProfileAssignment.deleteMany({ where: { digitalToolKey: req.params.toolKey } });
@@ -235,7 +235,7 @@ router.get('/usage-grants', async (req: Request, res: Response) => {
 
 router.patch('/usage-grants/:id', async (req: Request, res: Response) => {
   const result = iakoUsageGrantPatchSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   try {
     const grant = await adminUpdateUsageGrant(req.params.id, result.data);
     await logAdminAction({ action: 'IAKO_USAGE_GRANT_UPDATED', targetType: 'IAKO_USAGE_GRANT', targetId: grant.id, performedById: req.user!.id, metadata: result.data });
@@ -248,7 +248,7 @@ router.patch('/usage-grants/:id', async (req: Request, res: Response) => {
 
 router.post('/usage-grants/:id/add-requests', async (req: Request, res: Response) => {
   const result = iakoAddRequestsSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   try {
     const grant = await adminAddRequests(req.params.id, result.data.amount);
     await logAdminAction({ action: 'IAKO_USAGE_GRANT_REQUESTS_ADDED', targetType: 'IAKO_USAGE_GRANT', targetId: grant.id, performedById: req.user!.id, metadata: { amount: result.data.amount } });

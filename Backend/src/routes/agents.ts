@@ -70,7 +70,7 @@ router.get('/', async (req: Request, res: Response) => {
 
 router.post('/', async (req: Request, res: Response) => {
   const result = createAgentSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const agent = await prisma.$transaction(async tx => {
     // Creation and resuming share the owner lock, so parallel requests cannot
@@ -98,7 +98,7 @@ router.get('/:id', loadOwnedAgent, async (req: Request, res: Response) => {
 
 router.put('/:id', loadOwnedAgent, async (req: Request, res: Response) => {
   const result = updateAgentSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   // Switching an agent on is only allowed inside a paid period (or for an
   // admin). Before this, an owner could set ACTIVE after the trial paused
@@ -141,7 +141,7 @@ router.get('/:id/knowledge', loadOwnedAgent, async (req: Request, res: Response)
 
 router.post('/:id/knowledge', loadOwnedAgent, async (req: Request, res: Response) => {
   const result = knowledgeDocumentSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const doc = await prisma.knowledgeDocument.create({ data: { ...result.data, agentId: req.agent!.id } });
   res.status(201).json({ data: doc });
@@ -149,7 +149,7 @@ router.post('/:id/knowledge', loadOwnedAgent, async (req: Request, res: Response
 
 router.put('/:id/knowledge/:docId', loadOwnedAgent, async (req: Request, res: Response) => {
   const result = knowledgeDocumentSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const doc = await prisma.knowledgeDocument
     .update({ where: { id: req.params.docId, agentId: req.agent!.id }, data: result.data })

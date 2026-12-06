@@ -1,3 +1,4 @@
+import { partialUpdate } from './partialUpdate';
 import { z } from 'zod';
 
 const agentFieldsSchema = z.object({
@@ -22,7 +23,7 @@ export const createAgentSchema = agentFieldsSchema;
 // there's no ACTIVE-without-a-real-subscription path yet (see the Agent
 // model's own comment on deferred billing), so the only transition a
 // Business can make themselves right now is pausing/resuming.
-export const updateAgentSchema = agentFieldsSchema.partial().extend({
+export const updateAgentSchema = partialUpdate(agentFieldsSchema).extend({
   status: z.enum(['ACTIVE', 'PAUSED']).optional(),
 });
 

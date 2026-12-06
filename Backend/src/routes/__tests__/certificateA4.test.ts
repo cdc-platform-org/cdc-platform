@@ -1,5 +1,5 @@
 // The 2-page A4 certificate: structure (2 pages, A4, QR image on both, fonts for Georgian + Latin), the language choice
-// (ka / en / both change the file, an unknown value falls back to both), the public download by code (course,
+// (ka / en change the file, an unknown value falls back to Georgian), the public download by code (course,
 // live-training-less data, unknown code) and the course facts of page 2 (format, instructor, assessment: the best
 // passed exam attempt, or the completion rule when the course has no exam). Real database for the route part.
 import 'express-async-errors';
@@ -13,6 +13,9 @@ import { createUser, createCourse } from '../../test/factories';
 import courseRoutes from '../courses';
 import { errorHandler } from '../../middleware/errorHandler';
 import { CERT_SIGNER, generateCertificateA4Pdf, parseCertificateLang, type CertificateA4Data } from '../../services/learning/certificateA4Service';
+import { CERT_LANGS, COPY } from '../../services/learning/certificateA4Kit';
+import { loadFonts, runsOf } from '../../services/learning/certificateFonts';
+import { isPlausibleEnglishName, sanitizeEnglishName, transliterateGeorgian } from '../../utils/georgianTransliteration';
 import { loadCourseCertificateDetails } from '../../services/learning/certificateCourseDetails';
 
 const data: CertificateA4Data = {
@@ -54,16 +57,55 @@ describe('generateCertificateA4Pdf', () => {
     for (const file of [ka, en, both]) expect(file.subarray(0, 5).toString()).toBe('%PDF-');
   });
 
-  it('parses the language: anything unknown means both', () => {
-    expect(parseCertificateLang('ka')).toBe('ka');
-    expect(parseCertificateLang('en')).toBe('en');
-    expect(parseCertificateLang('both')).toBe('both');
-    for (const odd of [undefined, '', 'KA', 'de', ['ka'], 1]) expect(parseCertificateLang(odd)).toBe('both');
+  it('parses the language: any of the 9 platform languages, everything else (incl. the retired both) is Georgian', () => {
+    for (const code of ['ka', 'en', 'de', 'es', 'fr', 'uk', 'tr', 'hy', 'az']) expect(parseCertificateLang(code)).toBe(code);
+    for (const odd of [undefined, '', 'both', 'KA', 'ru', ['en'], 1]) expect(parseCertificateLang(odd)).toBe('ka');
+  });
+
+  it('renders a 2-page A4 certificate in each of the 9 languages, every character with a real glyph', async () => {
+    for (const lang of CERT_LANGS) {
+      const pages = await inspect(await generateCertificateA4Pdf({ ...data, studentNameEn: 'Çağrı Şəhər İlham Ünal', courseTitleEn: 'Dəyər və İdarəetmə — Управління Սովորել' }, lang));
+      expect(pages).toHaveLength(2);
+    }
+    // the glyph test behind it: Turkish/Azerbaijani, Ukrainian and Armenian letters all land on a face, none on "?"
+    const doc = await PDFDocument.create();
+    const fonts = await loadFonts(doc);
+    for (const sample of ['ğşıİöçüəƏ', 'Ііїєґ Привіт', 'Այաբգ Հայերեն', 'ა ბ გ ქართული', 'Äöüß éèêñ¿¡']) {
+      expect(runsOf(sample, fonts.regular).map((r) => r.text).join('')).toBe(sample);
+    }
+    const emoji = String.fromCodePoint(0x1f600);
+    expect(runsOf(`a${emoji}b`, fonts.bold).map((r) => r.text).join('')).toBe('a?b'); // a character no face has becomes "?"
+  }, 240_000); // nine PDFs with twelve embedded font subsets each
+
+  it('prints the owner-approved issuer sentence and no accreditation / ECTS / non-formal wording in any language', () => {
+    expect(COPY.ka.issuerText).toBe('გამცემი: ციფრული პროფესიების ცენტრი (CDC), cdc.org.ge. სერტიფიკატი ადასტურებს პროგრამის წარმატებით დასრულებას და პრაქტიკული კომპეტენციების შეძენას. ნამდვილობა მოწმდება QR კოდით ან ქვემოთ მოცემული ბმულით.');
+    expect(COPY.en.issuerText).toBe('Issuer: Center of Digital Professions (CDC), cdc.org.ge. This certificate confirms successful completion of the program and acquisition of practical competencies. Authenticity can be verified via the QR code or the link below.');
+    for (const code of CERT_LANGS) expect(COPY[code].issuerText).not.toMatch(/ECTS|accredit|akkredit|acredit|non-formal|nicht formal|არაფორმალ|акредит|akredit|հավատարմագր/i);
+  });
+
+  it('has the same wording keys in all 9 languages', () => {
+    const keys = Object.keys(COPY.en).sort();
+    for (const code of CERT_LANGS) expect(Object.keys(COPY[code]).sort()).toEqual(keys);
+  });
+
+  it('transliterates a Georgian name for the English version when no English name is stored', async () => {
+    expect(transliterateGeorgian('ია თავდიშვილი')).toBe('Ia Tavdishvili');
+    expect(transliterateGeorgian('შოთა ჩხეიძე-წერეთელი ღვინაძე ჯაფარიძე ხარაიშვილი')).toBe('Shota Chkheidze-Tsereteli Ghvinadze Japaridze Kharaishvili');
+    expect(sanitizeEnglishName('  Nino   Beridze ')).toBe('Nino Beridze');
+    for (const bad of ['', 'ნინო', '<b>x</b>', 'A'.repeat(90), 42, undefined]) expect(sanitizeEnglishName(bad)).toBeNull();
+    // the typed English name must be a spelling variant of the student's own name, never someone else's
+    expect(isPlausibleEnglishName('Nino Beridze', 'ნინო ბერიძე')).toBe(true);
+    expect(isPlausibleEnglishName('Ia Dzhaparidze', 'ია ჯაფარიძე')).toBe(true);
+    expect(isPlausibleEnglishName('Elon Musk', 'ნინო ბერიძე')).toBe(false);
+    expect(isPlausibleEnglishName('Nino Beridze', 'x', 'Nino Beridze')).toBe(true); // matches the profile's English name
+    const { studentNameEn: _drop, ...bare } = data;
+    const pdf = await generateCertificateA4Pdf({ ...bare, studentName: 'ნინო ბერიძე' }, 'en');
+    expect((await inspect(pdf))).toHaveLength(2);
   });
 
   it('prints the director as agreed, in Georgian and English', () => {
-    expect(CERT_SIGNER.ka).toEqual({ name: 'ია თავდიშვილი', role: 'დირექტორი, ციფრული კარიერის ცენტრი (CDC)' });
-    expect(CERT_SIGNER.en).toEqual({ name: 'Ia Tavdishvili', role: 'Director, Center of Digital Careers (CDC)' });
+    expect(CERT_SIGNER.ka).toEqual({ name: 'ია თავდიშვილი', role: 'დირექტორი, ციფრული პროფესიების ცენტრი (CDC)' });
+    expect(CERT_SIGNER.en).toEqual({ name: 'Ia Tavdishvili', role: 'Director, Center of Digital Professions (CDC)' });
   });
 
   it('copes with a bare certificate (no course details), a very long title and a long module list', async () => {
@@ -111,10 +153,10 @@ describe('certificate download by code', () => {
     return { user, course, code };
   }
 
-  it('serves a 2-page A4 PDF in the chosen language, both by default', async () => {
+  it('serves a 2-page A4 PDF in the chosen language, Georgian by default', async () => {
     const { code } = await issued();
     const sizes: Record<string, number> = {};
-    for (const lang of ['ka', 'en', 'both', '']) {
+    for (const lang of ['ka', 'en', 'hy', 'uk', 'both', '']) {
       const res = await fetch(`${base}/api/courses/certificates/download/${code}${lang ? `?lang=${lang}` : ''}`);
       expect(res.status).toBe(200);
       expect(res.headers.get('content-type')).toContain('application/pdf');
@@ -123,9 +165,11 @@ describe('certificate download by code', () => {
       expect(pages).toHaveLength(2);
       sizes[lang || 'default'] = buffer.length;
     }
-    expect(Math.abs(sizes.default - sizes.both)).toBeLessThan(200); // no ?lang means both (only the creation timestamp differs)
-    expect(new Set([sizes.ka, sizes.en, sizes.both]).size).toBe(3);
-  });
+    // no ?lang (and the retired ?lang=both) mean Georgian; only the creation timestamp differs
+    expect(Math.abs(sizes.default - sizes.ka)).toBeLessThan(200);
+    expect(Math.abs(sizes.both - sizes.ka)).toBeLessThan(200);
+    expect(sizes.ka).not.toBe(sizes.en);
+  }, 180_000); // six PDF downloads in a row
 
   it('404s an unknown code', async () => {
     expect((await fetch(`${base}/api/courses/certificates/download/CDC-CERT-00000000-NOTREAL000`)).status).toBe(404);

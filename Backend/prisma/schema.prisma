@@ -441,6 +441,12 @@ model User {
   // MODERATOR gets. Set manually by a SuperAdmin for now (no self-serve
   // application flow yet).
   isHrSpecialist                Boolean                 @default(false)
+  // "Student" badge shown in /admin/users. NOT a role: User.role 'Student' is
+  // the default account type (shown to admins as "User") and still gates the
+  // freelancer features. This flag is granted automatically when a course
+  // enrollment is created (completeCoursePurchase / admin manual grant) and
+  // an admin can set or clear it by hand.
+  isStudentBadge                Boolean                 @default(false)
   readinessRecords              CourseReadinessRecord[]
   // Set when a freelancer skill exam attempt is force-submitted for
   // repeated anti-cheat violations (tab switch/fullscreen exit, see
@@ -2016,6 +2022,8 @@ model ManualCertificate {
   courseTitleKa    String
   courseTitleEn    String?
   instructorName   String
+  // Skills and tools listed on page 2 of the certificate (one entry each); empty = section omitted.
+  skills           String[]  @default([])
   issueDate        DateTime
   issuedByAdminId  String
   emailSentAt      DateTime?

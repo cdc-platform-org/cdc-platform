@@ -1,3 +1,4 @@
+import { partialUpdate } from './partialUpdate';
 import { z } from 'zod';
 import { isDigitalToolKey } from '../config/digitalTools';
 
@@ -104,7 +105,7 @@ export const courseUpdateSchema = z
     ...courseDeliveryFields,
     ...coursePricingFields,
     originalPrice: coursePricingFields.originalPrice.optional(),
-    isOnSale: coursePricingFields.isOnSale.optional(),
+    isOnSale: z.boolean().optional(),
   })
   .refine((data) => !data.isOnSale || !!data.discountPercent, {
     message: 'discountPercent is required when isOnSale is true.',
@@ -119,7 +120,7 @@ export const sectionCreateSchema = z.object({
   order: z.number().int().min(0),
 });
 
-export const sectionUpdateSchema = sectionCreateSchema.partial();
+export const sectionUpdateSchema = partialUpdate(sectionCreateSchema);
 
 export const lessonCreateSchema = z.object({
   title: z.string().trim().min(1).max(200),
@@ -132,7 +133,7 @@ export const lessonCreateSchema = z.object({
   assignmentPromptEn: z.string().trim().max(5000).optional().nullable(),
 });
 
-export const lessonUpdateSchema = lessonCreateSchema.partial().extend({
+export const lessonUpdateSchema = partialUpdate(lessonCreateSchema).extend({
   // Manual fallback for when direct-upload-to-Bunny fails/isn't configured
   // — accepts either a raw Bunny Stream video GUID or a full embed URL
   // (the URL is parsed down to just the ID before saving, see routes/courses/).

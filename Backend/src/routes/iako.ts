@@ -55,7 +55,7 @@ function handleUpload(req: Request, res: Response, next: (err?: unknown) => void
 
 async function chatHandler(resourceType: 'LIVE_TRAINING' | 'DIGITAL_TOOL', resourceId: string, req: Request, res: Response) {
   const result = iakoChatSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const files = (req.files as Express.Multer.File[] | undefined) ?? [];
   const images = files.map((file) => ({ buffer: file.buffer, mimeType: file.mimetype, filename: file.originalname }));

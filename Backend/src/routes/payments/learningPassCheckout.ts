@@ -26,7 +26,7 @@ router.get('/learning-pass/offers', (_req: Request, res: Response) => {
 
 router.post('/checkout/learning-pass', checkoutRateLimit, authenticate, requireApproved, async (req: Request, res: Response) => {
   const parsed = checkoutSchema.safeParse(req.body ?? {});
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   const { kind } = parsed.data;
   const entry = LEARNING_PASS_CATALOG[kind];
   const courseId = parsed.data.courseId ?? null;

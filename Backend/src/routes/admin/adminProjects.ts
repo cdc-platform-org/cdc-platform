@@ -8,6 +8,7 @@
  *   PUT /:id
  *   DELETE /:id
  */
+import { partialUpdate } from '../../schemas/partialUpdate';
 import { Router, Request, Response } from 'express';
 import multer from 'multer';
 import crypto from 'crypto';
@@ -146,7 +147,7 @@ router.get('/:id', async (req: Request, res: Response) => {
 
 router.post('/', async (req: Request, res: Response) => {
   const result = projectSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const { date, ...rest } = result.data;
   const project = await prisma.project.create({
     data: { ...rest, fullContent: sanitizeProjectHtml(rest.fullContent), date: new Date(date), createdById: req.user!.id },
@@ -156,8 +157,8 @@ router.post('/', async (req: Request, res: Response) => {
 });
 
 router.put('/:id', async (req: Request, res: Response) => {
-  const result = projectSchema.partial().safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  const result = partialUpdate(projectSchema).safeParse(req.body);
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const { date, ...rest } = result.data;
   const project = await prisma.project
     .update({

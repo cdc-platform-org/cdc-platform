@@ -57,7 +57,7 @@ router.get('/:id/progress', authenticate, requireCourseAccess, async (req: Reque
 
 router.post('/lessons/:lessonId/progress', authenticate, requireNotBannedOrDeleted, async (req: Request, res: Response) => {
   const result = lessonProgressUpdateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const lesson = await prisma.lesson.findUnique({
     where: { id: req.params.lessonId },

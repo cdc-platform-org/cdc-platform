@@ -55,7 +55,7 @@ router.get('/:id', optionalAuthenticate, async (req: Request, res: Response) => 
 
 router.post('/', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), async (req: Request, res: Response) => {
   const result = tutorialCreateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const { published, ...data } = result.data;
   const { titleEn, descriptionEn } = await autoTranslateIfBlank(
     data.title,
@@ -79,7 +79,7 @@ router.post('/', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), async
 
 router.put('/:id', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), async (req: Request, res: Response) => {
   const result = tutorialUpdateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const { published, ...data } = result.data;
   try {
     const existing = await prisma.tutorial.findUnique({ where: { id: req.params.id } });

@@ -148,7 +148,7 @@ router.post('/candidate/:candidateToken/start', examLinkRateLimit, async (req: R
     return res.status(404).json({ message: 'This exam link is no longer active.' });
   }
   const result = startExamAttemptSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const submission = await prisma.examSubmission.create({
     data: {
@@ -227,7 +227,7 @@ router.post('/submissions/:submissionToken/events', proctoringEventRateLimit, as
   }
 
   const result = proctoringEventSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   await prisma.proctoringEvent.create({
     data: { submissionId: submission.id, type: result.data.type },
@@ -243,7 +243,7 @@ router.post('/submissions/:submissionToken/submit', candidateRateLimit, async (r
   }
 
   const result = submitExamAttemptSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const session = await prisma.examSession.findUnique({ where: { id: submission.examSessionId } });
   if (!session) return res.status(404).json({ message: 'Exam session not found.' });
@@ -672,7 +672,7 @@ router.post('/sessions', meterExam, async (req: Request, res: Response) => {
     return res.status(501).json({ message: 'AI Exam Proctoring is not configured on this server.' });
   }
   const result = createExamSessionSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   let generated;
   try {
@@ -744,7 +744,7 @@ router.patch('/sessions/:id', async (req: Request, res: Response) => {
   if (!session) return res.status(404).json({ message: 'Exam session not found.' });
 
   const result = updateExamSessionSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const updated = await prisma.examSession.update({ where: { id: session.id }, data: result.data });
   res.json({ data: updated });

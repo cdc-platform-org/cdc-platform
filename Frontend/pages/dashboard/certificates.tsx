@@ -1,4 +1,4 @@
-import CertificateLanguagePicker, { type CertificateLang } from '../../src/components/certificates/CertificateLanguagePicker';
+import CertificateLanguagePicker, { useCertificateNameEn, type CertificateLang } from '../../src/components/certificates/CertificateLanguagePicker';
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/router';
 import Head from 'next/head';
@@ -172,7 +172,7 @@ function CertificatesContent() {
   const [loading, setLoading] = useState(true);
   const [downloadingCourseId, setDownloadingCourseId] = useState<string | null>(null);
   const [confirmCourseId, setConfirmCourseId] = useState<string | null>(null);
-  const [certLang, setCertLang] = useState<CertificateLang>('both');
+  const [certLang, setCertLang] = useState<CertificateLang>('ka');
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [limitReachedMessage, setLimitReachedMessage] = useState<string | null>(null);
 
@@ -196,12 +196,13 @@ function CertificatesContent() {
     user?.legalFirstNameKa && user?.legalLastNameKa ? `${user.legalFirstNameKa} ${user.legalLastNameKa}` : user?.name ?? '';
   const certificateNameEn =
     user?.legalFirstNameEn && user?.legalLastNameEn ? `${user.legalFirstNameEn} ${user.legalLastNameEn}` : null;
+  const englishName = useCertificateNameEn(certificateNameKa, certificateNameEn);
 
   const handleDownloadCertificate = async (courseId: string, verificationCode: string | null) => {
     setDownloadingCourseId(courseId);
     setDownloadError(null);
     try {
-      const blob = await downloadCertificate(courseId, certLang);
+      const blob = await downloadCertificate(courseId, certLang, englishName.nameEn);
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -347,7 +348,7 @@ function CertificatesContent() {
             <p className="text-lg font-bold text-cyan-600 dark:text-cyan-300 mb-1">{certificateNameKa}</p>
             {certificateNameEn && <p className="text-sm text-slate-500 dark:text-slate-400 mb-3">{certificateNameEn}</p>}
             <p className="text-[11px] text-slate-400 dark:text-slate-500 mb-4">{t.confirmChangeHint}</p>
-            <CertificateLanguagePicker value={certLang} onChange={setCertLang} hasEnglishName={!!certificateNameEn} />
+            <CertificateLanguagePicker value={certLang} onChange={setCertLang} nameEn={englishName.nameEn} onNameEnChange={englishName.setNameEn} />
             {downloadError && (
               <p className="text-xs font-medium text-rose-600 dark:text-rose-400 mb-3">{downloadError}</p>
             )}
@@ -355,7 +356,7 @@ function CertificatesContent() {
               <button
                 type="button"
                 onClick={() => handleDownloadCertificate(confirmEntry.course.id, confirmEntry.verificationCode)}
-                disabled={downloadingCourseId === confirmEntry.course.id}
+                disabled={downloadingCourseId === confirmEntry.course.id || (certLang !== 'ka' && !englishName.valid)}
                 className="w-full text-sm font-bold px-4 py-3 rounded-xl bg-slate-950 dark:bg-cyan-600 text-white hover:bg-slate-800 dark:hover:bg-cyan-500 transition disabled:opacity-60"
               >
                 {downloadingCourseId === confirmEntry.course.id ? t.generating : t.confirmDownload}

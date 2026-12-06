@@ -39,7 +39,7 @@ const createTrainerSchema = z.object({ userId: z.string().min(1) });
 
 router.post('/', async (req: Request, res: Response) => {
   const result = createTrainerSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const user = await prisma.user.findUnique({ where: { id: result.data.userId }, select: { id: true, name: true, email: true, role: true } });
   if (!user) return res.status(404).json({ message: 'No user found with that id.' });
@@ -67,7 +67,7 @@ const updateTrainerSchema = z.object({ active: z.boolean() });
 
 router.patch('/:id', async (req: Request, res: Response) => {
   const result = updateTrainerSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   try {
     const profile = await prisma.trainerProfile.update({
       where: { id: req.params.id },

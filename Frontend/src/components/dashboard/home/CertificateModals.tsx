@@ -34,7 +34,7 @@ export default function CertificateModals({ t, cert, confirmCourse }: Certificat
             <p className="text-lg font-bold text-cyan-600 dark:text-cyan-300 mb-1">{cert.certificateNameKa}</p>
             {cert.certificateNameEn && <p className="text-sm text-slate-500 dark:text-slate-400 mb-3">{cert.certificateNameEn}</p>}
             <p className="text-[11px] text-slate-400 dark:text-slate-500 mb-4">{t.confirmChangeHint}</p>
-            <CertificateLanguagePicker value={cert.certLang} onChange={cert.setCertLang} hasEnglishName={!!cert.certificateNameEn} />
+            <CertificateLanguagePicker value={cert.certLang} onChange={cert.setCertLang} nameEn={cert.englishName.nameEn} onNameEnChange={cert.englishName.setNameEn} />
             {cert.certDownloadError && (
               <p className="text-xs font-medium text-rose-600 dark:text-rose-400 mb-3">{cert.certDownloadError}</p>
             )}
@@ -42,7 +42,7 @@ export default function CertificateModals({ t, cert, confirmCourse }: Certificat
               <button
                 type="button"
                 onClick={() => cert.handleDownloadCertificate(confirmCourse.id, confirmCourse.title)}
-                disabled={cert.downloadingCourseId === confirmCourse.id}
+                disabled={cert.downloadingCourseId === confirmCourse.id || (cert.certLang !== 'ka' && !cert.englishName.valid)}
                 className="w-full text-sm font-bold px-4 py-3 rounded-xl bg-slate-950 dark:bg-cyan-600 text-white hover:bg-slate-800 dark:hover:bg-cyan-500 transition disabled:opacity-60"
               >
                 {cert.downloadingCourseId === confirmCourse.id ? t.generating : t.confirmDownload}

@@ -41,7 +41,7 @@ import {
   uploadSubmissionFile,
 } from '../../../src/services/courseService';
 import { resolveLocale } from '@/src/utils/locale';
-import CertificateLanguagePicker, { type CertificateLang } from '../../../src/components/certificates/CertificateLanguagePicker';
+import CertificateLanguagePicker, { useCertificateNameEn, type CertificateLang } from '../../../src/components/certificates/CertificateLanguagePicker';
 
 // Loaded client-side only. CourseTutorPanel pulls in react-syntax-highlighter
 // (for code blocks in the AI tutor's markdown replies), whose refractor
@@ -211,7 +211,7 @@ function LearnContent() {
   const [error, setError] = useState<string | null>(null);
   const [downloadingCert, setDownloadingCert] = useState(false);
   const [showDownloadConfirm, setShowDownloadConfirm] = useState(false);
-  const [certLang, setCertLang] = useState<CertificateLang>('both');
+  const [certLang, setCertLang] = useState<CertificateLang>('ka');
   const [certLimitReached, setCertLimitReached] = useState(false);
 
   useEscapeToClose(showDownloadConfirm, () => setShowDownloadConfirm(false));
@@ -351,12 +351,13 @@ function LearnContent() {
     user?.legalFirstNameKa && user?.legalLastNameKa ? `${user.legalFirstNameKa} ${user.legalLastNameKa}` : user?.name ?? '';
   const certificateNameEn =
     user?.legalFirstNameEn && user?.legalLastNameEn ? `${user.legalFirstNameEn} ${user.legalLastNameEn}` : null;
+  const englishName = useCertificateNameEn(certificateNameKa, certificateNameEn);
 
   const handleDownloadCertificate = async () => {
     if (!courseId) return;
     setDownloadingCert(true);
     try {
-      const blob = await downloadCertificate(courseId, certLang);
+      const blob = await downloadCertificate(courseId, certLang, englishName.nameEn);
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -719,7 +720,7 @@ function LearnContent() {
             <p className="text-lg font-bold text-cyan-300 mb-1">{certificateNameKa}</p>
             {certificateNameEn && <p className="text-sm text-slate-400 mb-3">{certificateNameEn}</p>}
             <p className="text-xs text-slate-500 mb-4">{t('confirmChangeHint')}</p>
-            <CertificateLanguagePicker value={certLang} onChange={setCertLang} hasEnglishName={!!certificateNameEn} />
+            <CertificateLanguagePicker value={certLang} onChange={setCertLang} nameEn={englishName.nameEn} onNameEnChange={englishName.setNameEn} />
             <div className="flex flex-col gap-2">
               <button
                 type="button"
@@ -727,7 +728,7 @@ function LearnContent() {
                   setShowDownloadConfirm(false);
                   handleDownloadCertificate();
                 }}
-                disabled={downloadingCert}
+                disabled={downloadingCert || (certLang !== 'ka' && !englishName.valid)}
                 className="w-full rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-white font-bold text-sm py-3 shadow-lg hover:shadow-xl transition-all disabled:opacity-60"
               >
                 {downloadingCert ? t('generating') : t('confirmDownload')}

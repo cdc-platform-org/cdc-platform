@@ -10,6 +10,7 @@
  *   PATCH /sources/:id
  *   DELETE /sources/:id
  */
+import { partialUpdate } from '../../schemas/partialUpdate';
 import { Router, Request, Response } from 'express';
 import { GrantEligibilityStatus, Prisma } from '@prisma/client';
 import { z } from 'zod';
@@ -31,7 +32,7 @@ const listQuerySchema = z.object({
 
 router.get('/', async (req: Request, res: Response) => {
   const result = listQuerySchema.safeParse(req.query);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const { eligibilityStatus, includeArchived, sourceId } = result.data;
 
   const where: Prisma.GrantOpportunityWhereInput = {
@@ -70,7 +71,7 @@ router.patch('/:id', async (req: Request, res: Response) => {
   if (!opportunity) return res.status(404).json({ message: 'Opportunity not found.' });
 
   const result = updateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   if (Object.keys(result.data).length === 0) return res.status(400).json({ message: 'No fields to update.' });
 
   const updated = await prisma.grantOpportunity.update({
@@ -116,7 +117,7 @@ const sourceSchema = z.object({
 // handler then misreported as an invalid-URL problem.
 router.post('/sources', async (req: Request, res: Response) => {
   const result = sourceSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const source = await prisma.grantSource.create({ data: result.data });
   await logAdminAction({ action: 'opportunities.sources.create', targetType: 'GrantSource', targetId: source.id, performedById: req.user!.id });
@@ -127,8 +128,8 @@ router.patch('/sources/:id', async (req: Request, res: Response) => {
   const source = await prisma.grantSource.findUnique({ where: { id: req.params.id } });
   if (!source) return res.status(404).json({ message: 'Source not found.' });
 
-  const result = sourceSchema.partial().safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  const result = partialUpdate(sourceSchema).safeParse(req.body);
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const updated = await prisma.grantSource.update({ where: { id: source.id }, data: result.data });
   await logAdminAction({ action: 'opportunities.sources.update', targetType: 'GrantSource', targetId: source.id, performedById: req.user!.id, metadata: result.data });

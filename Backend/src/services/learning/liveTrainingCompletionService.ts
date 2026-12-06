@@ -76,7 +76,7 @@ export async function issueLiveTrainingCertificate(userId: string, liveTrainingI
       assessment: { kind: 'LIVE_COMPLETION' },
       issueDate: issuedAt,
       verificationCode: certificate.verificationCode,
-    }, lang === 'en' ? 'en' : 'both');
+    }, lang);
     await sendCertificateEmail(user.email, nameKa || user.name, training.title, pdf, `CDC-Certificate-${certificate.verificationCode}.pdf`, certificate.verificationCode, lang);
     certificate = await prisma.liveTrainingCertificate.update({ where: { id: certificate.id }, data: { emailSentAt: new Date() } });
   } catch (err) {

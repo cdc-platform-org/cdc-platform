@@ -50,7 +50,7 @@ router.get('/folders', handle(async (req, res) => res.json({ data: await listFol
 
 router.post('/folders', handle(async (req, res) => {
   const parsed = folderCreateSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   const folder = await createFolder(parsed.data);
   await logAdminAction({ action: 'knowledge-folder.create', targetType: 'KnowledgeFolder', targetId: folder.id, performedById: req.user!.id });
   res.status(201).json({ data: folder });
@@ -58,7 +58,7 @@ router.post('/folders', handle(async (req, res) => {
 
 router.patch('/folders/:id', handle(async (req, res) => {
   const parsed = folderUpdateSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   await updateFolder(req.params.id, parsed.data);
   await logAdminAction({ action: 'knowledge-folder.update', targetType: 'KnowledgeFolder', targetId: req.params.id, performedById: req.user!.id });
   res.json({ data: { id: req.params.id } });
@@ -66,14 +66,14 @@ router.patch('/folders/:id', handle(async (req, res) => {
 
 router.get('/documents', handle(async (req, res) => {
   const parsed = documentListQuerySchema.safeParse(req.query);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   const { type, ...rest } = parsed.data;
   res.json({ data: await listDocuments({ ...rest, resourceType: type }) });
 }));
 
 router.patch('/documents', handle(async (req, res) => {
   const parsed = documentPatchSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   const { sourceFilename, ...patch } = parsed.data;
   const result = await updateDocument(sourceFilename, patch);
   await logAdminAction({ action: 'knowledge-document.update', targetType: 'CdcKnowledgeDocument', targetId: sourceFilename, performedById: req.user!.id, metadata: { fields: Object.keys(patch), status: result.status, visibility: result.visibility } });
@@ -102,7 +102,7 @@ router.get('/curator/status', handle(async (req, res) => {
 
 router.post('/curator/run', curatorLimit, handle(async (req, res) => {
   const parsed = curatorRunSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
 
   let topic = parsed.data.topic ?? '';
   let moduleHints: string[] = [];
@@ -125,7 +125,7 @@ router.post('/curator/run', curatorLimit, handle(async (req, res) => {
 
 router.post('/curator/freshness', curatorLimit, handle(async (req, res) => {
   const parsed = freshnessSchema.safeParse(req.body ?? {});
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   const result = await checkFreshness({ force: parsed.data.force });
   await logAdminAction({ action: 'knowledge-curator.freshness', targetType: 'CdcKnowledgeDocument', targetId: 'all', performedById: req.user!.id, metadata: { checked: result.checked, broken: result.broken.length } });
   res.json({ data: result });

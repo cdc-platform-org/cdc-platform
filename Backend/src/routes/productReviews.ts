@@ -54,7 +54,7 @@ router.post(
 // ============================================================
 router.post('/', authenticate, requireApproved, async (req: Request, res: Response) => {
   const result = createProductReviewSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const { productId, rating, comment, images } = result.data;
 
   const purchase = await prisma.productPurchase.findUnique({

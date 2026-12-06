@@ -205,7 +205,7 @@ router.get('/tax-id-limit/:taxId', async (req: Request, res: Response) => {
 
 router.put('/tax-id-limit/:taxId', async (req: Request, res: Response) => {
   const result = setTaxIdLimitSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const override = await prisma.businessAccountLimit.upsert({
     where: { taxId: req.params.taxId },

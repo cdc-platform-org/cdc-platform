@@ -56,44 +56,44 @@ router.get('/history', ...guard, planRateLimit, handle(async (req, res) => {
 
 router.post('/', ...guard, planRateLimit, createRateLimit, handle(async (req, res) => {
   const parsed = planCreateSchema.safeParse(req.body);
-  if (!parsed.success) { res.status(400).json({ errors: parsed.error.errors }); return; }
+  if (!parsed.success) { res.status(400).json({ errors: parsed.error.issues }); return; }
   res.status(201).json({ data: await createPlan(req.user!.id, parsed.data) });
 }));
 
 router.put('/current', ...guard, planRateLimit, handle(async (req, res) => {
   const parsed = planSyncSchema.safeParse(req.body);
-  if (!parsed.success) { res.status(400).json({ errors: parsed.error.errors }); return; }
+  if (!parsed.success) { res.status(400).json({ errors: parsed.error.issues }); return; }
   res.json({ data: await syncPlan(req.user!.id, parsed.data) });
 }));
 
 router.patch('/modules/:id', ...guard, planRateLimit, handle(async (req, res) => {
   const moduleId = idParam(req);
   const parsed = moduleMarkSchema.safeParse(req.body);
-  if (!parsed.success) { res.status(400).json({ errors: parsed.error.errors }); return; }
+  if (!parsed.success) { res.status(400).json({ errors: parsed.error.issues }); return; }
   res.json({ data: await setModuleCompleted(req.user!.id, moduleId, parsed.data.completed) });
 }));
 
 router.post('/pause', ...guard, planRateLimit, handle(async (req, res) => {
   const parsed = planTargetSchema.safeParse(req.body);
-  if (!parsed.success) { res.status(400).json({ errors: parsed.error.errors }); return; }
+  if (!parsed.success) { res.status(400).json({ errors: parsed.error.issues }); return; }
   res.json({ data: await pausePlan(req.user!.id, parsed.data.planId) });
 }));
 
 router.post('/resume', ...guard, planRateLimit, handle(async (req, res) => {
   const parsed = planTargetSchema.safeParse(req.body);
-  if (!parsed.success) { res.status(400).json({ errors: parsed.error.errors }); return; }
+  if (!parsed.success) { res.status(400).json({ errors: parsed.error.issues }); return; }
   res.json({ data: await resumePlan(req.user!.id, parsed.data.planId) });
 }));
 
 router.post('/archive', ...guard, planRateLimit, handle(async (req, res) => {
   const parsed = archiveSchema.safeParse(req.body ?? {});
-  if (!parsed.success) { res.status(400).json({ errors: parsed.error.errors }); return; }
+  if (!parsed.success) { res.status(400).json({ errors: parsed.error.issues }); return; }
   res.json({ data: await archiveCurrentPlan(req.user!.id, parsed.data.planId) });
 }));
 
 router.post('/messages', ...guard, planRateLimit, handle(async (req, res) => {
   const parsed = linesSchema.safeParse(req.body);
-  if (!parsed.success) { res.status(400).json({ errors: parsed.error.errors }); return; }
+  if (!parsed.success) { res.status(400).json({ errors: parsed.error.issues }); return; }
   res.json({ data: await appendLines(req.user!.id, parsed.data.planId, parsed.data.lines) });
 }));
 
