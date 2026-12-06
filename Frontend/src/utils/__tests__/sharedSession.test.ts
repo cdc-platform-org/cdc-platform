@@ -1,6 +1,7 @@
 // Run: node --test src/utils/__tests__/sharedSession.test.ts (Node >= 22.18 strips TS types).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 // @ts-expect-error TS5097: Node's built-in type stripping needs the explicit .ts extension.
 import { cookieHoldsOtherToken, decideSharedSession, markSharedParticipation, publishSharedSession, readSharedSession, revokeSharedSession, sharedCookieDomain } from '../sharedSession.ts';
 
@@ -140,4 +141,12 @@ test('a refusal of an old token does not delete a newer shared session (password
   assert.equal(cookieHoldsOtherToken('?', 'a'), false);
   assert.equal(cookieHoldsOtherToken('r.a', null), false);
   delete process.env.NEXT_PUBLIC_AUTH_COOKIE_DOMAIN;
+});
+
+// authStorage.ts imports its siblings without a ".ts" extension (the Next.js way), which `node --test` cannot resolve, so the wiring of the adopt
+// branch cannot be run here. This guard fails if the line that makes a logout elsewhere stick (the adopting domain must mark itself as a participant,
+// otherwise it re-publishes the old token once the cookie is gone) is ever removed from syncSharedSession.
+test('syncSharedSession marks a domain that adopted the shared session as a participant', () => {
+  const src = readFileSync(new URL('../authStorage.ts', import.meta.url), 'utf8');
+  assert.match(src, /action\.kind === 'adopt'[\s\S]*?markSharedParticipation\(\);[\s\S]*?return true;/);
 });

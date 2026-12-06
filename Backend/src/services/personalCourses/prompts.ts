@@ -141,7 +141,7 @@ export function mentorSystemPrompt(c: MentorContext): string {
     '',
     fence('course', `${c.courseTitle}\nLearner goal: ${c.goal}\nLevel: ${EXPERIENCE[c.experienceLevel] ?? EXPERIENCE.BASIC}${c.daysLeft !== null ? `\nDeadline in ${c.daysLeft} day(s)` : ''}`),
     fence('progress', `Lessons finished: ${c.completedLessons} of ${c.lessonCount}${c.recentScores.length ? `\nRecent self-check scores (%): ${c.recentScores.slice(0, 5).join(', ')}` : ''}`),
-    fence('lesson', `${c.lessonTitle}\nObjective: ${c.objective}\n\n${c.explanation.slice(0, 6000)}\n\nPractice task: ${c.practiceInstructions.slice(0, 600)}`),
+    fence('lesson', `${c.lessonTitle}\nObjective: ${c.objective}\n\n${c.explanation.slice(0, 6000)}\n\nPractice task: ${c.practiceInstructions.slice(0, 1500)}`),
     c.chatSummary ? fence('earlier_conversation', c.chatSummary) : '',
   ]
     .filter(Boolean)

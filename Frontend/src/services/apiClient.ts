@@ -63,8 +63,9 @@ apiClient.interceptors.response.use(
     if (error.response?.status === 401) {
       if (typeof window !== 'undefined') {
         // The token this request carried: if the shared sign-in cookie already holds a newer one, only this domain's copy is dropped.
-        const sent = String(error.config?.headers?.Authorization ?? '').replace(/^Bearer\s+/i, '') || null;
-        clearAuthSession(sent);
+        // A request that carried no token says nothing about any session (it may even have been sent just before a login finished): nothing to end.
+        const sent = String(error.config?.headers?.Authorization ?? '').replace(/^Bearer\s+/i, '');
+        if (sent) clearAuthSession(sent);
         if (!error.config?.silent401 && !window.location.pathname.startsWith('/auth')) {
           window.location.href = '/auth/login';
         }

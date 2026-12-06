@@ -25,8 +25,9 @@ export function useAuthState() {
   // Reads the cached session and silently revalidates it against the
   // server — factored out of the mount effect so it can also run on a
   // bfcache restore (see the pageshow listener below), not just first load.
-  // Returns a promise only while an ADOPTED session (single sign-in, see utils/sharedSession.ts) is still being checked, so the caller keeps
-  // `loading` true until the user is known: a guard that ran earlier would see "no user" and bounce a signed-in person to the homepage / login.
+  // Returns a promise only while a session WITHOUT a cached user (just adopted from another CDC domain, see utils/sharedSession.ts, or opened
+  // in a second tab) is still being checked, so the caller keeps `loading` true until the user is known: a guard that ran earlier would see
+  // "no user" and bounce a signed-in person to the homepage / login.
   const hydrateFromStorage = useCallback((): Promise<void> | null => {
     // Single sign-in across the CDC domains (opt-in; a no-op unless NEXT_PUBLIC_AUTH_COOKIE_DOMAIN is set): may adopt
     // a session another domain published (then there is a token but no cached user yet) or end one signed out elsewhere.
@@ -34,7 +35,9 @@ export function useAuthState() {
     const token = getAuthToken();
     const storedUser = getStoredUserJson();
 
-    if (token && (storedUser || adopted)) {
+    // Any token is revalidated, also one with no cached user yet: a second tab opened while the first is still adopting the shared session sees the
+    // same token (no adoption of its own, no cached user) and must not read as "signed out" and bounce the person to the login page.
+    if (token) {
       if (storedUser) {
         try {
           setUser(JSON.parse(storedUser));
@@ -56,15 +59,15 @@ export function useAuthState() {
           setUser(freshUser);
         })
         .catch((err: unknown) => {
-          // Only a real "not signed in" answer ends the session everywhere. A network blip or CORS error on a session we just
-          // adopted from another CDC domain must not delete the shared cookie (that would sign the user out on every domain):
-          // forget the local copy only, the next load adopts it again from the cookie and retries.
+          // Only a real "not signed in" answer ends the session everywhere. A network blip, a 503 during a deploy or a CORS error says nothing
+          // about the token and must not delete the shared cookie (that would sign the user out on every CDC domain): forget the local copy
+          // only, the next load adopts it again from the cookie and retries (with single sign-in off the shared-cookie part is a no-op).
           const status = (err as { response?: { status?: number } })?.response?.status;
-          if (adopted && status !== 401 && status !== 403) clearLocalOnly();
-          else clearAuthSession(token); // a token that was already replaced elsewhere must not delete the newer shared session
+          if (status === 401 || status === 403) clearAuthSession(token); // a token already replaced elsewhere must not delete the newer shared session
+          else clearLocalOnly();
           setUser(null);
         });
-      return adopted ? check : null;
+      return adopted || !storedUser ? check : null;
     }
     setUser(null);
     return null;

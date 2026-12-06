@@ -2,7 +2,7 @@
 // certificate check, language switcher, profile, and a small link back to the CDC ecosystem) and a small footer, without
 // the CDC courses / marketplace navigation. Links are same-host paths, so every existing page keeps working on this domain
 // (they use the CDC frame there). Copy: public/locales/<lang>/aiaLanding.json. SEO tags: pages/aia/index.tsx.
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useTranslation } from 'next-i18next';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
@@ -11,13 +11,17 @@ import { useAuthModal } from '../../context/AuthModalContext';
 import LanguageSwitcher from '../layout/LanguageSwitcher';
 import UserMenu from '../layout/UserMenu';
 import { CDC_MAIN_ORIGIN } from '../../utils/standaloneHosts';
-import { aiaCanonicalOrigin } from '../../utils/aiaHosts';
+import { configuredAiaHosts, isAiaHost } from '../../utils/aiaHosts';
 import AiaMark from './AiaMark';
 
 export default function AiaShell({ children }: { children: ReactNode }) {
   const { t } = useTranslation('aiaLanding');
   const { isAuthenticated } = useAuth();
   const { openAuthModal } = useAuthModal();
+  // The logo goes to the Aia home: "/" on the Aia domain itself, /aia on every other host (the main site serves the same page there). Decided after mount
+  // from the real host, so the server-rendered HTML and the first client render agree.
+  const [onAiaHost, setOnAiaHost] = useState(false);
+  useEffect(() => setOnAiaHost(isAiaHost(window.location.host, configuredAiaHosts())), []);
   const nav = [
     { href: '/skill-test', label: t('nav.diagnostics') },
     { href: '/dashboard/my-learning', label: t('nav.syllabus') },
@@ -28,7 +32,7 @@ export default function AiaShell({ children }: { children: ReactNode }) {
     <div className="flex min-h-screen flex-col bg-cdc-bg text-cdc-ink">
       <header className="sticky top-0 z-40 border-b border-cdc-border bg-cdc-surface/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 sm:px-6">
-          <Link href={aiaCanonicalOrigin() ? '/' : '/aia'} className="flex shrink-0 items-center gap-2" aria-label={t('brand')} data-testid="aia-logo">
+          <Link href={onAiaHost ? '/' : '/aia'} className="flex shrink-0 items-center gap-2" aria-label={t('brand')} data-testid="aia-logo">
             <AiaMark className="h-8 w-8" />
             <span className="text-lg font-black tracking-tight">{t('brand')}</span>
           </Link>
