@@ -157,3 +157,93 @@ def test_finished_jobs_are_swept_after_the_ttl(tmp_path, engine):
     while time.time() < deadline and client.get(f"/jobs/{job_id}", headers=AUTH).status_code != 404:
         time.sleep(0.1)
     assert client.get(f"/jobs/{job_id}", headers=AUTH).status_code == 404
+
+
+def test_the_ttl_counts_from_when_the_job_finished_not_from_when_it_was_submitted(tmp_path, engine):
+    app = create_app(engine, Settings(api_key=KEY, ttl_seconds=1000, work_dir=tmp_path))
+    client = TestClient(app)
+    manager = app.state.manager
+    job_id = upload(client).json()["id"]
+    wait_for(client, job_id, "done")
+    job = manager.get(job_id)
+    job.created = time.time() - 5000  # queued behind others for a long time...
+    manager.sweep_once()
+    assert client.get(f"/jobs/{job_id}", headers=AUTH).status_code == 200  # ...but it only just finished: still there
+    job.finished = time.time() - 2000
+    manager.sweep_once()
+    assert client.get(f"/jobs/{job_id}", headers=AUTH).status_code == 404
+
+
+def test_folders_no_job_owns_are_swept_once_they_are_old(tmp_path, engine):
+    import os
+
+    app = create_app(engine, Settings(api_key=KEY, ttl_seconds=100, work_dir=tmp_path))
+    orphan = tmp_path / "died-half-way"
+    orphan.mkdir()
+    (orphan / "input").write_bytes(b"x")
+    fresh = tmp_path / "just-now"
+    fresh.mkdir()
+    old = time.time() - 1000
+    os.utime(orphan, (old, old))
+    app.state.manager.sweep_once()
+    assert not orphan.exists()
+    assert fresh.exists()
+
+
+def test_a_failed_upload_leaves_no_folder_behind(client, tmp_path):
+    assert upload(client, data=b"").status_code == 422
+    assert upload(client, data=b"x" * 200_000).status_code == 413
+    assert [p for p in tmp_path.iterdir()] == []
+
+
+def test_the_key_is_checked_before_any_body_is_read(tmp_path, engine):
+    """EdgeGuard answers 401 / 413 itself: the framework (which would parse and spool the whole upload first) never runs."""
+    import asyncio
+
+    from app import EdgeGuard
+
+    reached = []
+
+    async def inner(scope, receive, send):
+        reached.append(scope["path"])
+        while (message := await receive())["type"] == "http.request" and message.get("more_body"):
+            pass  # an app that reads its whole body, like the multipart parser
+        await send({"type": "http.response.start", "status": 200, "headers": []})
+        await send({"type": "http.response.body", "body": b"ok"})
+
+    guard = EdgeGuard(inner, api_key=KEY, max_body_bytes=1000)
+
+    async def call(headers, chunks, method="POST", path="/jobs"):
+        sent, queue = [], list(chunks)
+        read = []
+
+        async def receive():
+            if queue:
+                body = queue.pop(0)
+                read.append(len(body))
+                return {"type": "http.request", "body": body, "more_body": bool(queue)}
+            return {"type": "http.disconnect"}
+
+        async def send(message):
+            sent.append(message)
+
+        scope = {"type": "http", "method": method, "path": path, "headers": [(k.encode(), v.encode()) for k, v in headers.items()]}
+        try:
+            await guard(scope, receive, send)
+        except Exception as err:  # noqa: BLE001
+            sent.append({"error": type(err).__name__})
+        status = next((m["status"] for m in sent if m.get("type") == "http.response.start"), None)
+        return status, read
+
+    # no key / wrong key: 401, and not one byte of the body was read, the app never ran
+    assert asyncio.run(call({}, [b"x" * 500])) == (401, [])
+    assert asyncio.run(call({"authorization": "Bearer nope"}, [b"x" * 500])) == (401, [])
+    assert reached == []
+    # an honest Content-Length that is too big: 413 up front, nothing read
+    assert asyncio.run(call({"authorization": f"Bearer {KEY}", "content-length": "5000"}, [b"x" * 500])) == (413, [])
+    # a body that grows past the cap while streaming (no Content-Length): 413 as soon as it passes, and the app's later answer is dropped
+    status, read = asyncio.run(call({"authorization": f"Bearer {KEY}"}, [b"x" * 600, b"x" * 600, b"x" * 600]))
+    assert status == 413 and len(read) == 2
+    # within the cap it passes through; /health needs no key
+    assert asyncio.run(call({"authorization": f"Bearer {KEY}"}, [b"x" * 600]))[0] == 200
+    assert asyncio.run(call({}, [], method="GET", path="/health"))[0] == 200

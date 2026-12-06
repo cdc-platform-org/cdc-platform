@@ -4,6 +4,7 @@ torchaudio==2.3.1
 demucs==4.0.1
 numpy<2
 soundfile==0.12.1
-fastapi==0.115.6
+fastapi==0.116.1
+starlette==0.47.2
 uvicorn[standard]==0.32.1
-python-multipart==0.0.17
+python-multipart==0.0.20

@@ -12,6 +12,7 @@ import { JWT_SECRET } from '../../utils/env';
 import { createUser } from '../../test/factories';
 import audioStudioRouter from '../audioStudio';
 import { errorHandler } from '../../middleware/errorHandler';
+import * as creditService from '../../services/aiCredits/creditService';
 import { getCreditStatus } from '../../services/aiCredits/creditService';
 import { resetWorkerHealthCache } from '../../services/audioStudio/stemsWorker';
 import { transcribeWithWordTimes, LyricsProviderError } from '../../services/audioStudio/lyricsProviders';
@@ -37,8 +38,10 @@ interface WorkerState {
   deleted: string[];
   authFailures: number;
   lastUploadSize: number;
+  /** How often GET /health was called: it wakes a scaled-to-zero GPU worker, so capabilities must not call it. */
+  healthCalls: number;
 }
-const worker: WorkerState = { up: true, submit: 202, submitDelayMs: 0, job: { status: 'queued' }, submitted: 0, deleted: [], authFailures: 0, lastUploadSize: 0 };
+const worker: WorkerState = { up: true, submit: 202, submitDelayMs: 0, job: { status: 'queued' }, submitted: 0, deleted: [], authFailures: 0, lastUploadSize: 0, healthCalls: 0 };
 let workerServer: Server;
 let apiServer: Server;
 let base = '';
@@ -49,6 +52,7 @@ function handleWorker(req: IncomingMessage, res: ServerResponse) {
   const send = (status: number, body?: unknown, headers: Record<string, string> = {}) => { res.writeHead(status, { 'Content-Type': 'application/json', ...headers }); res.end(body === undefined ? undefined : JSON.stringify(body)); };
   if (req.headers.authorization !== `Bearer ${KEY}`) { worker.authFailures += 1; return send(401, {}); }
   const url = req.url ?? '';
+  if (url === '/health') worker.healthCalls += 1;
   if (url === '/health') return worker.up ? send(200, { ok: true, busy: false, maxMinutes: 8 }) : send(503, { ok: false });
   if (req.method === 'POST' && url === '/jobs') {
     const chunks: Buffer[] = [];
@@ -76,7 +80,7 @@ beforeAll(async () => {
   base = `http://127.0.0.1:${(apiServer.address() as AddressInfo).port}`;
 });
 beforeEach(() => {
-  Object.assign(worker, { up: true, submit: 202, submitDelayMs: 0, job: { status: 'queued' }, submitted: 0, deleted: [], authFailures: 0, lastUploadSize: 0 });
+  Object.assign(worker, { up: true, submit: 202, submitDelayMs: 0, job: { status: 'queued' }, submitted: 0, deleted: [], authFailures: 0, lastUploadSize: 0, healthCalls: 0 });
   Object.assign(process.env, { AUDIO_STEMS_WORKER_URL: `http://127.0.0.1:${(workerServer.address() as AddressInfo).port}`, AUDIO_STEMS_WORKER_KEY: KEY, AUDIO_STUDIO_JOB_SECRET: SECRET, AZURE_SPEECH_KEY: 'speech-key', AZURE_SPEECH_REGION: 'westeurope' });
   delete process.env.AZURE_OPENAI_ENDPOINT; delete process.env.AUDIO_STUDIO_WHISPER_DEPLOYMENT; delete process.env.AUDIO_STUDIO_LYRICS_PROVIDER;
   resetWorkerHealthCache();
@@ -132,13 +136,20 @@ describe('capabilities', () => {
     expect(body.balance).toEqual({ free: false, totalAvailable: 30 });
   });
 
-  it('says why the stem service is off: not configured, or down', async () => {
-    const user = await member(0);
+  it('says why the stem service is off: not configured, or (seen on a real job) down', async () => {
+    const user = await member(30);
     delete process.env.AUDIO_STEMS_WORKER_URL;
     expect((await (await get('/api/audio-studio/capabilities', user)).json() as any).data.stems).toMatchObject({ available: false, reason: 'NOT_CONFIGURED' });
     process.env.AUDIO_STEMS_WORKER_URL = `http://127.0.0.1:${(workerServer.address() as AddressInfo).port}`;
     worker.up = false; resetWorkerHealthCache();
-    expect((await (await get('/api/audio-studio/capabilities', user)).json() as any).data.stems).toMatchObject({ available: false, reason: 'WORKER_DOWN' });
+    expect((await startStems(user)).status).toBe(503); // a real attempt finds the worker down...
+    expect((await (await get('/api/audio-studio/capabilities', user)).json() as any).data.stems).toMatchObject({ available: false, reason: 'WORKER_DOWN' }); // ...and the page is told
+  });
+
+  it('never calls the worker itself: opening the studio must not wake (and bill) a scaled-to-zero GPU', async () => {
+    const user = await member(0);
+    for (let i = 0; i < 3; i += 1) expect((await (await get('/api/audio-studio/capabilities', user)).json() as any).data.stems).toMatchObject({ available: true, reason: null });
+    expect(worker.healthCalls).toBe(0);
   });
 
   it('lyrics are off without a provider', async () => {
@@ -175,6 +186,23 @@ describe('starting AI stem separation', () => {
     expect(await balance(user)).toBe(50);
   });
 
+  it('while not configured even a malformed form is a 501, before any upload is read', async () => {
+    const user = await member(50);
+    delete process.env.AUDIO_STUDIO_JOB_SECRET;
+    expect((await startStems(user, {}, null)).status).toBe(501);
+  });
+
+  it('a form stuffed with extra fields is refused, costs nothing and never reaches the worker', async () => {
+    const user = await member(50);
+    const flood: Record<string, string> = { consent: 'true' };
+    for (let i = 0; i < 40; i += 1) flood[`junk${i}`] = 'x'.repeat(1000);
+    const res = await startStems(user, flood);
+    expect(res.status).toBeGreaterThanOrEqual(400);
+    expect(res.status).toBeLessThan(500);
+    expect(await balance(user)).toBe(50);
+    expect(worker.submitted).toBe(0);
+  });
+
   it('a worker that is down costs nothing and says so', async () => {
     const user = await member(50);
     worker.up = false;
@@ -185,11 +213,12 @@ describe('starting AI stem separation', () => {
     expect(worker.submitted).toBe(0);
   });
 
-  it('too few credits: 429 with the numbers, the worker is not called', async () => {
+  it('too few credits: 429 with the numbers, and the worker is not called - not even to ask if it is awake', async () => {
     const user = await member(5);
     const res = await startStems(user);
     expect(res.status).toBe(429);
     expect(await res.json()).toMatchObject({ code: 'CREDITS_EXHAUSTED', needed: STEMS_COST, available: 5 });
+    expect(worker.healthCalls).toBe(0); // somebody who cannot pay must not be able to wake the billed GPU
     expect(worker.submitted).toBe(0);
     expect(await balance(user)).toBe(5);
   });
@@ -238,6 +267,44 @@ describe('starting AI stem separation', () => {
   });
 });
 
+describe('a browser that hangs up while its song is on the way', () => {
+  /** Starts a submission and hangs up `ms` later, before the answer. */
+  async function hangUpAfter(user: User, ms: number) {
+    const controller = new AbortController();
+    const form = new FormData();
+    form.append('audio', new Blob([new Uint8Array(song.data)], { type: song.type }), song.name);
+    form.append('consent', 'true');
+    const sent = fetch(`${base}/api/audio-studio/stems`, { method: 'POST', headers: { ...ip(), Authorization: bearer(user) }, body: form, signal: controller.signal }).catch(() => null);
+    setTimeout(() => controller.abort(), ms);
+    await sent;
+  }
+  const until = async (done: () => boolean) => { for (let i = 0; i < 60 && !done(); i += 1) await new Promise((resolve) => setTimeout(resolve, 50)); };
+
+  it('a job still waiting in the queue is cancelled and paid back; the slot stays taken until the server is done with the upload', async () => {
+    const user = await member(30);
+    worker.submitDelayMs = 500;
+    const hungUp = hangUpAfter(user, 150);
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    expect((await startStems(user)).status).toBe(429); // the first upload is still being handled
+    await hungUp;
+    await until(() => worker.deleted.length === 1);
+    expect(worker.deleted).toHaveLength(1);
+    for (let i = 0; i < 60 && (await balance(user)) !== 30; i += 1) await new Promise((resolve) => setTimeout(resolve, 50)); // the refund follows the delete
+    expect(await balance(user)).toBe(30);
+    expect((await startStems(user)).status).toBe(202); // free again once the handler has finished
+  });
+
+  it('a job the GPU has already started cannot be stopped, so its credits stay (no free GPU time by hanging up)', async () => {
+    const user = await member(30);
+    worker.submitDelayMs = 400;
+    worker.job = { status: 'running', progress: 0.1 };
+    await hangUpAfter(user, 100);
+    await until(() => worker.deleted.length === 1);
+    expect(worker.deleted).toHaveLength(1); // the worker's copy is still removed
+    expect(await balance(user)).toBe(30 - STEMS_COST);
+  });
+});
+
 describe('following a job and fetching the stems', () => {
   async function started(user: User): Promise<string> {
     const res = await startStems(user);
@@ -279,6 +346,27 @@ describe('following a job and fetching the stems', () => {
       expect((await (await get(`/api/audio-studio/stems/${token}`, user)).json() as any).data).toEqual({ status: 'failed', error: 'UNREADABLE', refunded: true });
       expect(await balance(user)).toBe(30);
     }
+  });
+
+  it('a refund that errors is told to the browser as "ask again" (503), not as the end of the job; the next ask returns the credits', async () => {
+    const user = await member(30);
+    const token = await started(user);
+    worker.job = { status: 'failed', error: { code: 'UNREADABLE' } };
+    const spy = jest.spyOn(creditService, 'refundCredits').mockRejectedValueOnce(new Error('database hiccup'));
+    const first = await get(`/api/audio-studio/stems/${token}`, user);
+    expect(first.status).toBe(503);
+    expect(await first.json()).toMatchObject({ code: 'REFUND_PENDING' });
+    expect(await balance(user)).toBe(30 - STEMS_COST);
+    spy.mockRestore();
+    expect((await (await get(`/api/audio-studio/stems/${token}`, user)).json() as any).data).toEqual({ status: 'failed', error: 'UNREADABLE', refunded: true });
+    expect(await balance(user)).toBe(30);
+  });
+
+  it('a failed job of the team (never charged) does not claim credits were returned', async () => {
+    const admin = await member(0, { role: 'SuperAdmin' });
+    const token = await started(admin);
+    worker.job = { status: 'failed', error: { code: 'UNREADABLE' } };
+    expect((await (await get(`/api/audio-studio/stems/${token}`, admin)).json() as any).data).toEqual({ status: 'failed', error: 'UNREADABLE', refunded: false });
   });
 
   it('a job the worker no longer knows is "expired" and is NOT refunded (so finished jobs cannot be refunded after download)', async () => {

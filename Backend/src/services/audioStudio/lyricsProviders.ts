@@ -54,11 +54,16 @@ export function spreadPhrase(text: string, start: number, end: number): TimedWor
   });
 }
 
-function clean(words: TimedWordDto[]): TimedWordDto[] {
+/** Valid words only, at most MAX_WORDS, every time inside the recording (a provider's odd answer never reaches the browser). */
+function clean(words: TimedWordDto[], maxSeconds: number): TimedWordDto[] {
+  const inside = (value: number) => Math.min(maxSeconds, Math.max(0, value));
   return words
-    .filter((w) => w.text.trim() && Number.isFinite(w.start) && Number.isFinite(w.end))
+    .filter((w) => typeof w.text === 'string' && w.text.trim() && Number.isFinite(w.start) && Number.isFinite(w.end))
     .slice(0, MAX_WORDS)
-    .map((w) => ({ text: w.text.trim(), start: Math.max(0, w.start), end: Math.max(w.start, w.end) }));
+    .map((w) => {
+      const start = inside(w.start);
+      return { text: w.text.trim(), start, end: Math.max(start, inside(w.end)) };
+    });
 }
 
 async function post(url: string, init: RequestInit, fetchImpl: FetchLike): Promise<Record<string, unknown>> {
@@ -140,9 +145,12 @@ async function speech(wav: Buffer, locale: string | null, fetchImpl: FetchLike):
   return fromSpeech(body);
 }
 
-/** Transcribes a 16 kHz mono WAV. `locale` is an optional BCP-47 tag from the user ("ka-GE"). */
-export async function transcribeWithWordTimes(provider: LyricsProviderId, wav: Buffer, locale: string | null, fetchImpl: FetchLike = fetch): Promise<Transcription> {
-  const words = clean(provider === 'whisper' ? await whisper(wav, locale, fetchImpl) : await speech(wav, locale, fetchImpl));
+/**
+ * Transcribes a 16 kHz mono WAV. `locale` is an optional BCP-47 tag from the user ("ka-GE"); `maxSeconds` is the recording's
+ * length (word times past it are clamped to it).
+ */
+export async function transcribeWithWordTimes(provider: LyricsProviderId, wav: Buffer, locale: string | null, fetchImpl: FetchLike = fetch, maxSeconds = Number.POSITIVE_INFINITY): Promise<Transcription> {
+  const words = clean(provider === 'whisper' ? await whisper(wav, locale, fetchImpl) : await speech(wav, locale, fetchImpl), maxSeconds);
   if (words.length === 0) throw new LyricsProviderError('NO_SPEECH', 'No singing or speech was recognised in this audio.');
   return { provider, words };
 }

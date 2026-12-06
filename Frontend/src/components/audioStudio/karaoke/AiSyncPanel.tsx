@@ -28,7 +28,8 @@ export default function AiSyncPanel({ stems, karaoke, capabilities }: { stems: S
 
   const { ai } = karaoke;
   const loaded = stems.status === 'ready' || stems.status === 'rendering';
-  const blocked = !loaded || karaoke.tapMode !== 'off' || karaoke.video.running;
+  // While the stems are being re-rendered for a new key or speed some are old and some new: wait until they settle.
+  const blocked = stems.status !== 'ready' || karaoke.tapMode !== 'off' || karaoke.video.running;
   const canStart = consent && !ai.running && !blocked;
   const hasText = karaoke.text.trim().length > 0;
 

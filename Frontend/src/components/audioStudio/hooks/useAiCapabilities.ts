@@ -14,6 +14,8 @@ export interface CapabilitiesState {
 
 /** A second panel asking within this time reuses the answer. */
 const FRESH_MS = 30_000;
+/** How soon a stem service that was found down is looked at again. */
+const WORKER_RECHECK_MS = 20_000;
 
 export function useAiCapabilities() {
   const [state, setState] = useState<CapabilitiesState>({ status: 'idle', caps: null });
@@ -43,6 +45,15 @@ export function useAiCapabilities() {
   const ensure = useCallback(() => {
     if (Date.now() - loadedAt.current > FRESH_MS) void refresh();
   }, [refresh]);
+
+  // A worker that was found down (it may just have been waking from zero) is asked about again now and then. The answer comes from
+  // the server's memory of real jobs and never wakes the GPU, so this costs nothing.
+  const down = state.caps?.stems.reason === 'WORKER_DOWN';
+  useEffect(() => {
+    if (!down) return undefined;
+    const id = setTimeout(() => void refresh(), WORKER_RECHECK_MS);
+    return () => clearTimeout(id);
+  }, [down, state, refresh]);
 
   return { ...state, ensure, refresh };
 }

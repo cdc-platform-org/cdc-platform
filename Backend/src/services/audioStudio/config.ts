@@ -47,7 +47,10 @@ export interface AudioStudioLimits {
   stemsMaxMinutes: number;
   /** Longest recording (minutes) sent to the transcription provider. */
   lyricsMaxMinutes: number;
-  /** How long a stem job token (and the worker's copy of the results) stays valid. */
+  /**
+   * How long a stem job token stays valid. The worker keeps a finished job for WORKER_TTL_SECONDS (45 minutes by default)
+   * AFTER it finished, so the token always ends before the results do.
+   */
   jobTtlMs: number;
 }
 
@@ -56,7 +59,7 @@ export function audioStudioLimits(): AudioStudioLimits {
     stemsUploadBytes: numberFrom(process.env.AUDIO_STUDIO_MAX_UPLOAD_MB, 40, 1, 200) * MB,
     stemsMaxMinutes: numberFrom(process.env.AUDIO_STEMS_MAX_MINUTES, 8, 1, 30),
     lyricsMaxMinutes: numberFrom(process.env.AUDIO_STUDIO_LYRICS_MAX_MINUTES, 10, 1, 30),
-    jobTtlMs: 2 * 60 * 60 * 1000,
+    jobTtlMs: 40 * 60 * 1000,
   };
 }
 

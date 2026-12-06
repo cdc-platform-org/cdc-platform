@@ -30,7 +30,8 @@ export default function AiStemsPanel({ ai, capabilities, stems }: { ai: AiStems;
   const down = !caps.available;
   const loadingOwn = stems.status === 'loading';
   const failure = ai.failure;
-  const canStart = !!ai.file && ai.consent && !ai.busy && !down && !loadingOwn;
+  // A job that is already paid for and can be picked up must not be paid for again: "Try again" is the button then.
+  const canStart = !!ai.file && ai.consent && !ai.busy && !down && !loadingOwn && !failure?.canResume;
   const minutes = caps.maxMinutes;
 
   return (

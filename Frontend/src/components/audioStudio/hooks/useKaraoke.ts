@@ -57,6 +57,8 @@ export function useKaraoke(stems: StemStudio) {
   const [video, setVideo] = useState<VideoRun>(IDLE_VIDEO);
   const [ai, setAi] = useState<AiSyncRun>(IDLE_AI);
   const aiAbortRef = useRef<AbortController | null>(null);
+  /** The last paid-for recognition (song + language), kept so fixing the pasted text and trying again costs nothing. */
+  const transcriptRef = useRef<{ key: string; words: Awaited<ReturnType<typeof transcribeLyrics>>['words'] } | null>(null);
   const tapsRef = useRef<number[]>([]);
   const textRef = useRef(text);
   textRef.current = text;
@@ -204,11 +206,21 @@ export function useKaraoke(stems: StemStudio) {
     setAi({ running: true, error: null, outcome: null });
     const fail = (error: AiLyricsError) => setAi({ running: false, error, outcome: null });
     try {
-      const audio = await buildLyricsAudio(stemsRef.current.getBuffers());
+      // The ORIGINAL vocals (not the key- or speed-changed buffers): the word times must be on the song's own timeline.
+      const current = stemsRef.current;
+      const audio = await buildLyricsAudio(await current.getOriginalBuffers(current.available.includes('leadVocals') ? ['leadVocals'] : undefined));
       if (!audio) { fail('NO_AUDIO'); return; }
       if (audio.seconds > maxMinutes * 60) { fail('TOO_LONG'); return; }
-      const { words } = await transcribeLyrics(audio.wav, locale, abort.signal);
-      const result = applyTranscript(textRef.current, words, audio.seconds);
+      // The same song and language again (after fixing the pasted text when the words did not match): the answer that was
+      // already paid for is used, nothing is sent or charged a second time.
+      const cacheKey = `${current.songName}|${audio.seconds.toFixed(2)}|${locale ?? 'auto'}`;
+      let transcript = transcriptRef.current?.key === cacheKey ? transcriptRef.current : null;
+      if (!transcript) {
+        const fresh = await transcribeLyrics(audio.wav, locale, abort.signal);
+        transcript = { key: cacheKey, words: fresh.words };
+        transcriptRef.current = transcript;
+      }
+      const result = applyTranscript(textRef.current, transcript.words, audio.seconds);
       if (!result.ok) { fail(result.error); return; }
       tapsRef.current = [];
       setLyrics(result.lyrics);

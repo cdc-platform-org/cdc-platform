@@ -58,6 +58,12 @@ export interface StemStudio {
   songName: string;
   /** The stem buffers currently loaded (for the chord detector, karaoke and the Vocal Booth). */
   getBuffers: () => Array<{ key: TrackKey; buffer: AudioBuffer }>;
+  /**
+   * The stems as the files were (original key and speed), whatever the sliders have done to the loaded buffers: the AI lyrics
+   * timing needs the song's own timeline. A stem that is still original is returned as is; a changed one is decoded again from
+   * its file (one at a time, so memory is not doubled). `keys` limits which stems are fetched.
+   */
+  getOriginalBuffers: (keys?: readonly TrackKey[]) => Promise<Array<{ key: TrackKey; buffer: AudioBuffer }>>;
   getMixer: () => StemMixer | null;
   getPosition: () => number;
   load: (assignments: Array<{ key: TrackKey; file: File }>) => Promise<boolean>;
@@ -307,9 +313,22 @@ export function useStemStudio(): StemStudio {
     });
   }, []);
 
+  const getOriginalBuffers: StemStudio['getOriginalBuffers'] = useCallback(async (keys) => {
+    const out: Array<{ key: TrackKey; buffer: AudioBuffer }> = [];
+    for (const [key, slot] of [...slotsRef.current.entries()]) {
+      if (keys && !keys.includes(key)) continue;
+      if (sameSpec(slot.spec, IDENTITY)) { out.push({ key, buffer: slot.buffer }); continue; }
+      const decoded = await decodeFile(slot.file, maxStemSeconds());
+      if (slotsRef.current.get(key) !== slot) return []; // other stems were loaded while this was decoding
+      out.push({ key, buffer: toAudioBuffer(decoded.channels, decoded.sampleRate) });
+    }
+    return out;
+  }, []);
+
   return {
     status, errorCode, stretchUnavailable, progress, available, mix, requested, applied, peaks, duration, position, playing, sampleRate, songName, chords, chordsAnalyzing,
     getBuffers: () => [...slotsRef.current.entries()].map(([key, slot]) => ({ key, buffer: slot.buffer })),
+    getOriginalBuffers: getOriginalBuffers,
     getMixer: () => mixerRef.current,
     getPosition: () => mixerRef.current?.getPosition() ?? 0,
     load, clear, patchTrack, setMix: setMixState, preset, setRequested, togglePlay, stop, seek, exportMix, renderMixBuffer,

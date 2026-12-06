@@ -77,6 +77,10 @@ describe('what is switched on by the environment', () => {
     expect(audioStudioLimits().stemsUploadBytes).toBe(40 * 1024 * 1024);
   });
 
+  it('a job token ends before the worker forgets the results (the worker keeps them 45 minutes after the job finished)', () => {
+    expect(audioStudioLimits().jobTtlMs).toBeLessThan(45 * 60 * 1000);
+  });
+
   it('picks the lyrics provider: explicit choice, else Whisper, else Speech, else none', () => {
     for (const key of ['AZURE_OPENAI_ENDPOINT', 'AZURE_OPENAI_API_KEY', 'AUDIO_STUDIO_WHISPER_DEPLOYMENT', 'AZURE_SPEECH_KEY', 'AZURE_SPEECH_REGION', 'AUDIO_STUDIO_LYRICS_PROVIDER']) delete process.env[key];
     expect(lyricsProvider()).toBeNull();
@@ -158,6 +162,15 @@ describe('transcription providers', () => {
     const result = await transcribeWithWordTimes('whisper', wav, null, fake);
     expect(result.words).toHaveLength(6000);
     expect(result.words[0].text).toBe('w0');
+  });
+
+  it('word times are kept inside the recording: negative and too-late times are clamped, end is never before start', async () => {
+    const odd = [{ word: 'early', start: -5, end: -2 }, { word: 'fine', start: 2, end: 3 }, { word: 'late', start: 59, end: 400 }, { word: 'past', start: 90, end: 95 }];
+    const fake = (() => json({ words: odd })) as unknown as typeof fetch;
+    const result = await transcribeWithWordTimes('whisper', wav, null, fake, 60);
+    expect(result.words).toEqual([
+      { text: 'early', start: 0, end: 0 }, { text: 'fine', start: 2, end: 3 }, { text: 'late', start: 59, end: 60 }, { text: 'past', start: 60, end: 60 },
+    ]);
   });
 
   it('spreadPhrase never makes a word shorter than the minimum and fills the span', () => {

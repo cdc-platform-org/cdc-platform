@@ -10,6 +10,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { downloadStem, finishStemJob, getStemJob, startStemJob, studioErrorOf, type AiStemName, type StemJobState } from '../../../services/audioStudioService';
 import { AI_STEM_TRACK, asStemError, percent, stemFileName, usableStems, type AiStemError } from '../stems/aiStems';
 import { songNameOf } from '../stems/stemNames';
+import { songSeconds } from '../stems/songLength';
 import type { TrackKey } from '../stems/types';
 import type { AiCapabilities } from './useAiCapabilities';
 import type { StemStudio } from './useStemStudio';
@@ -54,6 +55,27 @@ interface Job {
   files: Map<AiStemName, File>;
 }
 
+const SAVED_JOB_KEY = 'cdc-audio-studio-ai-stems-job';
+
+function saveJob(job: Job | null): void {
+  try {
+    if (job) window.sessionStorage.setItem(SAVED_JOB_KEY, JSON.stringify({ token: job.token, songName: job.songName }));
+    else window.sessionStorage.removeItem(SAVED_JOB_KEY);
+  } catch {
+    // storage blocked (private mode): the job simply is not kept across a reload
+  }
+}
+
+function loadJob(): Job | null {
+  try {
+    const saved = JSON.parse(window.sessionStorage.getItem(SAVED_JOB_KEY) ?? 'null') as { token?: unknown; songName?: unknown } | null;
+    if (!saved || typeof saved.token !== 'string' || saved.token.length === 0 || saved.token.length > 2048) return null;
+    return { token: saved.token, songName: typeof saved.songName === 'string' ? saved.songName.slice(0, 120) : 'song', names: null, files: new Map() };
+  } catch {
+    return null;
+  }
+}
+
 export function useAiStems(stems: StemStudio, capabilities: AiCapabilities) {
   const stemsRef = useRef(stems);
   stemsRef.current = stems;
@@ -70,7 +92,21 @@ export function useAiStems(stems: StemStudio, capabilities: AiCapabilities) {
   const jobRef = useRef<Job | null>(null);
   const running = useRef(false);
 
+  /** The paid job, kept in this tab's sessionStorage too: a reload or a closed panel can pick the job up again instead of losing it. */
+  const setJob = useCallback((job: Job | null) => {
+    jobRef.current = job;
+    saveJob(job);
+  }, []);
+
   useEffect(() => () => abortRef.current?.abort(), []);
+
+  // A job paid for before a reload: offer to pick it up (nothing is charged again). The server forgets it after a while: then it says so.
+  useEffect(() => {
+    const saved = loadJob();
+    if (!saved || jobRef.current) return;
+    jobRef.current = saved;
+    setFailure({ code: 'NETWORK', refunded: false, canResume: true });
+  }, []);
 
   /** Waits for the worker to finish the job. */
   const wait = useCallback(async (job: Job, signal: AbortSignal) => {
@@ -87,26 +123,26 @@ export function useAiStems(stems: StemStudio, capabilities: AiCapabilities) {
       } catch (err) {
         if (isAbort(err)) throw err;
         const reason = await studioErrorOf(err);
-        if (reason.code === 'JOB_NOT_FOUND' || reason.code === 'JOB_EXPIRED') { jobRef.current = null; throw new Stop('JOB_EXPIRED'); }
+        if (reason.code === 'JOB_NOT_FOUND' || reason.code === 'JOB_EXPIRED') { setJob(null); throw new Stop('JOB_EXPIRED'); }
         misses += 1;
         if (misses >= MAX_POLL_FAILURES) throw new Stop('NETWORK');
         continue;
       }
       if (state.status === 'failed') {
-        jobRef.current = null;
+        setJob(null);
         void capabilitiesRef.current.refresh();
         throw new Stop(asStemError(state.error ?? 'FAILED'), state.refunded);
       }
       if (state.status === 'done') {
         const names = usableStems(state.stems);
-        if (names.length === 0) { jobRef.current = null; throw new Stop('FAILED'); }
+        if (names.length === 0) { setJob(null); throw new Stop('FAILED'); }
         job.names = names;
         return;
       }
       const progress = state.progress;
       setPercentDone((shown) => percent(progress, shown));
     }
-  }, []);
+  }, [setJob]);
 
   /** Fetches the stems still missing, opens them in the mixer, then tells the server it can forget them. */
   const fetchAndOpen = useCallback(async (job: Job, signal: AbortSignal) => {
@@ -122,7 +158,7 @@ export function useAiStems(stems: StemStudio, capabilities: AiCapabilities) {
         } catch (err) {
           if (isAbort(err)) throw err;
           const reason = await studioErrorOf(err);
-          if (reason.code === 'JOB_EXPIRED' || reason.code === 'JOB_NOT_FOUND') { jobRef.current = null; throw new Stop('JOB_EXPIRED'); }
+          if (reason.code === 'JOB_EXPIRED' || reason.code === 'JOB_NOT_FOUND') { setJob(null); throw new Stop('JOB_EXPIRED'); }
           if (attempt < 2) await sleep(1500, signal);
         }
       }
@@ -134,11 +170,11 @@ export function useAiStems(stems: StemStudio, capabilities: AiCapabilities) {
     const opened = await stemsRef.current.load(assignments);
     if (signal.aborted) return;
     if (!opened) throw new Stop('LOAD_FAILED');
-    jobRef.current = null;
+    setJob(null);
     void finishStemJob(job.token);
     setFile(null);
     setConsent(false);
-  }, []);
+  }, [setJob]);
 
   /** Runs `body` as the one job at a time, turning whatever stops it into a message. */
   const run = useCallback(async (body: (signal: AbortSignal) => Promise<void>) => {
@@ -168,9 +204,14 @@ export function useAiStems(stems: StemStudio, capabilities: AiCapabilities) {
     return run(async (signal) => {
       setPercentDone(0);
       setFetched({ done: 0, total: 0 });
-      jobRef.current = null;
+      setJob(null);
       if (song.size > caps.stems.maxUploadMb * 1024 * 1024) throw new Stop('TOO_BIG');
+      // Too long is told before anything is paid: the server cannot read a song's length, and a job the worker refuses later
+      // can only be refunded when somebody asks about it.
       setPhase('sending');
+      const length = await songSeconds(song);
+      if (signal.aborted) return;
+      if (length !== null && length > caps.stems.maxMinutes * 60 + 1.5) throw new Stop('TOO_LONG');
       let token: string;
       try {
         token = (await startStemJob(song, signal)).token;
@@ -181,11 +222,11 @@ export function useAiStems(stems: StemStudio, capabilities: AiCapabilities) {
         void capabilitiesRef.current.refresh(); // the balance changed, or the worker went down
       }
       const job: Job = { token, songName: songNameOf(song.name), names: null, files: new Map() };
-      jobRef.current = job;
+      setJob(job);
       await wait(job, signal);
       await fetchAndOpen(job, signal);
     });
-  }, [file, consent, run, wait, fetchAndOpen]);
+  }, [file, consent, run, wait, fetchAndOpen, setJob]);
 
   /** After a lost connection, a stem that did not download or a browser that could not open them: the job is paid for. */
   const resume = useCallback(() => {
@@ -199,8 +240,10 @@ export function useAiStems(stems: StemStudio, capabilities: AiCapabilities) {
 
   const choose = useCallback((next: File | null) => {
     setFile(next);
+    // A job that is already paid for stays: picking a song must not be a way round "Try again" into a second payment. It ends
+    // (and is forgotten) when it delivers, fails or expires.
+    if (jobRef.current) return;
     setFailure(null);
-    jobRef.current = null;
   }, []);
 
   return {

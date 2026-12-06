@@ -25,20 +25,46 @@ export class StemsWorkerError extends Error {
   }
 }
 
+/** A worker that is already awake answers a health check at once. */
 const HEALTH_TIMEOUT_MS = 8_000;
+/** A scaled-to-zero GPU worker needs up to about a minute to start; a paying user's submit waits for it this long. */
+const WAKE_TIMEOUT_MS = 50_000;
 const SUBMIT_TIMEOUT_MS = 120_000;
 const STATUS_TIMEOUT_MS = 10_000;
-const DOWNLOAD_TIMEOUT_MS = 180_000;
+/** Time to the first byte of a stem; the body then streams at the pace of the user's connection (see call()). */
+const DOWNLOAD_HEADERS_TIMEOUT_MS = 60_000;
+/** Longest a single stem may take to stream to the browser. */
+const DOWNLOAD_BODY_CAP_MS = 10 * 60_000;
 const HEALTH_CACHE_MS = 15_000;
+/** What the platform last saw of the worker counts as "known" for this long (for the capabilities answer). */
+const KNOWN_STATE_MS = 2 * 60_000;
 
 const authHeaders = (cfg: StemsWorkerConfig) => ({ Authorization: `Bearer ${cfg.key}` });
 
-async function call(cfg: StemsWorkerConfig, path: string, init: RequestInit, timeoutMs: number): Promise<Response> {
+/**
+ * One call to the worker. `timeoutMs` covers the whole call - or, with `headersOnly`, only the wait for the response to start:
+ * a stem is streamed on to the browser at the browser's pace, and a slow connection must not cut a big file off half way
+ * (the stream ends when the browser goes away).
+ */
+async function call(cfg: StemsWorkerConfig, path: string, init: RequestInit, timeoutMs: number, headersOnly = false): Promise<Response> {
+  // Whole call: a timeout signal. Headers only: an abort controller whose timer stops once the response has started.
+  const control = headersOnly ? new AbortController() : null;
+  const timer = control ? setTimeout(() => control.abort(), timeoutMs) : null;
   try {
     // `redirect: 'error'`: the worker never redirects, and following one would send the key to another host.
-    return await fetch(`${cfg.url}${path}`, { ...init, redirect: 'error', headers: { ...authHeaders(cfg), ...(init.headers as Record<string, string> | undefined) }, signal: AbortSignal.timeout(timeoutMs) });
+    const res = await fetch(`${cfg.url}${path}`, { ...init, redirect: 'error', headers: { ...authHeaders(cfg), ...(init.headers as Record<string, string> | undefined) }, signal: control ? control.signal : AbortSignal.timeout(timeoutMs) });
+    rememberReach(cfg, res.status < 500);
+    if (control) {
+      // The body streams at the pace of the browser, but not forever: a connection that crawls is cut after this long.
+      const cap = setTimeout(() => control.abort(), DOWNLOAD_BODY_CAP_MS);
+      cap.unref();
+    }
+    return res;
   } catch {
+    rememberReach(cfg, false);
     throw new StemsWorkerError('WORKER_DOWN', 'The AI stem service is not reachable.');
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 }
 
@@ -59,12 +85,23 @@ export interface WorkerHealth {
 
 let healthCache: { url: string; at: number; value: WorkerHealth } | null = null;
 
-/** Whether the worker answers. Cached for a few seconds, so the page's capability checks do not each wake the GPU. */
-export async function workerHealth(cfg: StemsWorkerConfig, now = Date.now()): Promise<WorkerHealth> {
+/** Notes that the worker answered (or did not) on a real call, so the capabilities answer can use it without calling the worker. */
+function rememberReach(cfg: StemsWorkerConfig, ok: boolean, now = Date.now()): void {
+  const previous = healthCache && healthCache.url === cfg.url ? healthCache.value : null;
+  healthCache = { url: cfg.url, at: now, value: { ok, busy: ok ? previous?.busy ?? false : false, maxMinutes: previous?.maxMinutes ?? null } };
+}
+
+/**
+ * Whether the worker answers. Cached for a few seconds. Only real jobs call this (a user who is about to pay): any request
+ * wakes a scaled-to-zero GPU replica and keeps it billed for its cool-down, so merely opening the studio must never do it
+ * (see lastKnownHealth). `wake` waits long enough for a cold start.
+ */
+export async function workerHealth(cfg: StemsWorkerConfig, options: { wake?: boolean; now?: number } = {}): Promise<WorkerHealth> {
+  const now = options.now ?? Date.now();
   if (healthCache && healthCache.url === cfg.url && now - healthCache.at < HEALTH_CACHE_MS) return healthCache.value;
   let value: WorkerHealth = { ok: false, busy: false, maxMinutes: null };
   try {
-    const res = await call(cfg, '/health', { method: 'GET' }, HEALTH_TIMEOUT_MS);
+    const res = await call(cfg, '/health', { method: 'GET' }, options.wake ? WAKE_TIMEOUT_MS : HEALTH_TIMEOUT_MS);
     if (res.ok) {
       const body = await jsonBody(res);
       value = { ok: body.ok !== false, busy: body.busy === true, maxMinutes: typeof body.maxMinutes === 'number' ? body.maxMinutes : null };
@@ -76,6 +113,11 @@ export async function workerHealth(cfg: StemsWorkerConfig, now = Date.now()): Pr
   return value;
 }
 
+/** What real traffic last showed of the worker (within the last two minutes), or null when nothing is known. Never calls the worker. */
+export function lastKnownHealth(cfg: StemsWorkerConfig, now = Date.now()): WorkerHealth | null {
+  return healthCache && healthCache.url === cfg.url && now - healthCache.at < KNOWN_STATE_MS ? healthCache.value : null;
+}
+
 export function resetWorkerHealthCache(): void {
   healthCache = null;
 }
@@ -83,7 +125,7 @@ export function resetWorkerHealthCache(): void {
 /** Hands the song to the worker. Returns the worker's job id. */
 export async function submitJob(cfg: StemsWorkerConfig, file: { buffer: Buffer; name: string; mime: string }): Promise<string> {
   const form = new FormData();
-  form.append('audio', new Blob([new Uint8Array(file.buffer)], { type: file.mime }), file.name.replace(/[^\w.-]+/gu, '_').slice(0, 80) || 'song');
+  form.append('audio', new Blob([file.buffer], { type: file.mime }), file.name.replace(/[^\w.-]+/gu, '_').slice(0, 80) || 'song');
   const res = await call(cfg, '/jobs', { method: 'POST', body: form }, SUBMIT_TIMEOUT_MS);
   if (res.status === 202 || res.status === 200) {
     const id = (await jsonBody(res)).id;
@@ -135,7 +177,7 @@ export interface StemDownload {
 /** Opens one finished stem for streaming to the browser. */
 export async function openStem(cfg: StemsWorkerConfig, id: string, name: StemName): Promise<StemDownload> {
   assertJobId(id);
-  const res = await call(cfg, `/jobs/${id}/stems/${name}`, { method: 'GET' }, DOWNLOAD_TIMEOUT_MS);
+  const res = await call(cfg, `/jobs/${id}/stems/${name}`, { method: 'GET' }, DOWNLOAD_HEADERS_TIMEOUT_MS, true);
   if (res.status === 409) throw new StemsWorkerError('NOT_READY', 'The stems are not finished yet.');
   if (res.status === 404) throw new StemsWorkerError('NOT_FOUND', 'This stem is not available.');
   if (!res.ok || !res.body) throw new StemsWorkerError(res.status >= 500 ? 'WORKER_DOWN' : 'FAILED', 'The stem could not be fetched.');

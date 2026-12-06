@@ -1,7 +1,8 @@
 # Only what the contract tests (test_app.py) need: no torch, no demucs, no ffmpeg.
-fastapi==0.115.6
+fastapi==0.116.1
+starlette==0.47.2
 uvicorn==0.32.1
-python-multipart==0.0.17
+python-multipart==0.0.20
 httpx
 pytest
 numpy<2

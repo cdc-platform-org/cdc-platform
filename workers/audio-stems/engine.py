@@ -16,6 +16,9 @@ import numpy as np
 from app import EngineError
 
 DECODE_TIMEOUT_SEC = 120
+# A song up to this much over the limit is still accepted: the browser tells people "too long" using the length in the file's
+# header (within 1.5 s of what ffmpeg decodes), so what it lets through must never be refused here after the credits were taken.
+TOLERANCE_SEC = 2
 
 
 def decode(source: Path, sample_rate: int, max_minutes: float) -> np.ndarray:
@@ -26,7 +29,7 @@ def decode(source: Path, sample_rate: int, max_minutes: float) -> np.ndarray:
         "-protocol_whitelist", "file",
         "-i", f"file:{source}",
         "-vn", "-sn", "-dn",
-        "-t", str(limit_sec + 1),  # one second more than allowed, so "too long" can be told from "exactly at the limit"
+        "-t", str(limit_sec + TOLERANCE_SEC + 1),  # a second more than allowed, so "too long" can be told from "exactly at the limit"
         "-f", "f32le", "-acodec", "pcm_f32le", "-ac", "2", "-ar", str(sample_rate), "pipe:1",
     ]
     try:
@@ -37,7 +40,7 @@ def decode(source: Path, sample_rate: int, max_minutes: float) -> np.ndarray:
     if done.returncode != 0 or samples.size < sample_rate * 2:  # nothing, or under one second
         raise EngineError("UNREADABLE")
     audio = samples.reshape(-1, 2).T.copy()
-    if audio.shape[1] > limit_sec * sample_rate:
+    if audio.shape[1] > (limit_sec + TOLERANCE_SEC) * sample_rate:
         raise EngineError("TOO_LONG")
     return audio
 

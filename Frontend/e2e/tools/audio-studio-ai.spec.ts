@@ -7,7 +7,7 @@
  */
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { mockTools } from './fixtures';
-import { makeWav, parseWav, sine } from './audio-studio-helpers';
+import { makeWav, parseWav, setRange, sine } from './audio-studio-helpers';
 
 const song = { name: 'My Song.wav', mimeType: 'audio/wav', buffer: makeWav(6, sine(220, 0.3), 44100) };
 const STEM_NAMES = ['vocals', 'drums', 'bass', 'other', 'guitar', 'piano'];
@@ -226,6 +226,56 @@ test.describe('AI stem separation', () => {
     await expect(page.getByTestId('ai-stems-resume')).toHaveCount(0);
   });
 
+  test('a song longer than the limit is refused before anything is sent or paid', async ({ page }) => {
+    test.setTimeout(60_000);
+    const server = newServer();
+    await mockStudio(page, server);
+    await openStemsMode(page);
+    // 9 minutes (the limit is 8) as a small 8 kHz WAV: the browser reads its length from the header.
+    await page.getByTestId('ai-stems-file').setInputFiles({ name: 'Long Song.wav', mimeType: 'audio/wav', buffer: makeWav(540, sine(220, 0.3), 8000) });
+    await page.getByTestId('ai-stems-consent').check();
+    await page.getByTestId('ai-stems-start').click();
+    await expect(page.getByTestId('ai-stems-error')).toContainText('too long', { timeout: 20_000 });
+    expect(server.started).toHaveLength(0);
+  });
+
+  test('a job that is paid for cannot be paid for twice, and survives a reload of the page', async ({ page }) => {
+    test.setTimeout(150_000);
+    const server = newServer({ job: [{ status: 'done', progress: 1, stems: STEM_NAMES }], failDownloads: 3 });
+    await mockStudio(page, server);
+    await openStemsMode(page);
+    await chooseSong(page);
+    await page.getByTestId('ai-stems-consent').check();
+    await page.getByTestId('ai-stems-start').click();
+    await expect(page.getByTestId('ai-stems-error')).toContainText('could not be downloaded', { timeout: 60_000 });
+    await expect(page.getByTestId('ai-stems-resume')).toBeVisible();
+    await expect(page.getByTestId('ai-stems-start')).toBeDisabled(); // "Try again" is free; "Start" would charge a second time
+    await chooseSong(page); // picking the song again is no way round that
+    await expect(page.getByTestId('ai-stems-resume')).toBeVisible();
+    await expect(page.getByTestId('ai-stems-start')).toBeDisabled();
+
+    await page.reload();
+    await page.getByRole('radio', { name: 'Pro stem mixer' }).click();
+    await expect(page.getByTestId('ai-stems-resume')).toBeVisible({ timeout: 20_000 });
+    await page.getByTestId('ai-stems-resume').click();
+    await expect(page.getByTestId('stem-mixer')).toBeVisible({ timeout: 60_000 });
+    expect(server.started).toHaveLength(1); // still the one payment
+    expect(server.deleted).toBe(1);
+  });
+
+  test('a job the server no longer knows after a reload says so and lets you start again', async ({ page }) => {
+    test.setTimeout(60_000);
+    const server = newServer();
+    await mockStudio(page, server);
+    await page.route('**/api/audio-studio/stems/old-token', (route) => route.fulfill({ status: 404, json: { code: 'JOB_NOT_FOUND', message: 'x' } }));
+    await page.addInitScript(() => { if (!window.sessionStorage.getItem('seeded')) { window.sessionStorage.setItem('seeded', '1'); window.sessionStorage.setItem('cdc-audio-studio-ai-stems-job', JSON.stringify({ token: 'old-token', songName: 'Old' })); } });
+    await openStemsMode(page);
+    await page.getByTestId('ai-stems-resume').click();
+    await expect(page.getByTestId('ai-stems-error')).toContainText('no longer available', { timeout: 30_000 });
+    await expect(page.getByTestId('ai-stems-resume')).toHaveCount(0); // nothing left to pick up: the saved job is forgotten
+    expect(await page.evaluate(() => window.sessionStorage.getItem('cdc-audio-studio-ai-stems-job'))).toBeNull();
+  });
+
   test('a stem that cannot be downloaded is retried, then resumed for free', async ({ page }) => {
     test.setTimeout(120_000);
     const server = newServer({ job: [{ status: 'done', progress: 1, stems: STEM_NAMES }], failDownloads: 3 });
@@ -279,6 +329,37 @@ test.describe('Auto-sync with AI', () => {
     let loud = 0;
     for (const sample of wav.data[0]) loud = Math.max(loud, Math.abs(sample));
     expect(loud).toBeGreaterThan(0.2); // the song itself is in it, not silence
+  });
+
+  test('what was paid for is reused after the pasted text is fixed: no second recording is sent', async ({ page }) => {
+    const server = newServer();
+    await mockStudio(page, server);
+    await openKaraoke(page);
+    await page.getByTestId('karaoke-text').fill('completely unrelated words that were never sung here at all');
+    await page.getByTestId('ai-sync-consent').check();
+    await page.getByTestId('ai-sync-start').click();
+    await expect(page.getByTestId('ai-sync-error')).toContainText('do not match your lyrics');
+    await page.getByTestId('karaoke-text').fill('Hello world\nSecond line');
+    await page.getByTestId('ai-sync-start').click();
+    await expect(page.getByTestId('ai-sync-result')).toContainText('4 of 4 words');
+    expect(server.transcribed).toHaveLength(1);
+  });
+
+  test('at a slower speed the recording sent is still the song as it was (its own timeline)', async ({ page }) => {
+    test.setTimeout(120_000);
+    const server = newServer();
+    await mockStudio(page, server);
+    await openKaraoke(page);
+    await setRange(page.getByTestId('karaoke-speed'), 0.5);
+    await expect(page.getByTestId('karaoke-pitch-status')).toContainText('Rendering', { timeout: 10_000 });
+    await expect(page.getByTestId('karaoke-pitch-status')).not.toContainText('Rendering', { timeout: 60_000 });
+    await expect(page.getByTestId('karaoke-time')).toContainText('/ 0:12'); // the song now lasts twice as long...
+    await page.getByTestId('karaoke-text').fill('Hello world\nSecond line');
+    await page.getByTestId('ai-sync-consent').check();
+    await page.getByTestId('ai-sync-start').click();
+    await expect(page.getByTestId('ai-sync-result')).toContainText('4 of 4 words');
+    const wav = parseWav(audioPart(server.transcribed[0]));
+    expect(wav.frames / wav.sampleRate).toBeCloseTo(6, 1); // ...but what is sent is the original 6 seconds
   });
 
   test('writes the lyrics from the recording when none were pasted, in the chosen language', async ({ page }) => {
