@@ -1,0 +1,96 @@
+{
+  "meta": {
+    "title": "Aia: tu mentora de IA. Aprende justo lo que necesitas hoy",
+    "description": "Diagnóstico gratuito de 3 minutos, un curso personal hecho con módulos listos, una mentora de IA en cada lección, un examen y un certificado que cualquiera puede verificar con un código QR."
+  },
+  "brand": "Aia",
+  "nav": {
+    "diagnostics": "Diagnóstico",
+    "syllabus": "Mi programa",
+    "certificate": "Verificar certificado",
+    "cdc": "Ir al ecosistema CDC",
+    "signIn": "Iniciar sesión",
+    "menu": "Menú"
+  },
+  "hero": {
+    "badge": "Aia, tu mentora de IA",
+    "title": "Aprende justo lo que necesitas hoy",
+    "subtitle": "Cuéntale tu objetivo a Aia, haz el diagnóstico gratuito de 3 minutos y recibe un programa personal de módulos listos: solo lo que todavía no sabes.",
+    "goalLabel": "¿Qué quieres aprender?",
+    "goalPlaceholder": "p. ej., diseño gráfico con IA",
+    "cta": "Empezar el diagnóstico gratuito",
+    "ctaSignedIn": "Abrir mi programa",
+    "note": "Gratis, sin registro, unos 3 minutos.",
+    "flow1": "Tu objetivo",
+    "flow2": "Diagnóstico gratuito de 3 minutos",
+    "flow3": "Programa personal Lego"
+  },
+  "steps": {
+    "title": "De la primera pregunta al certificado en cinco pasos",
+    "subtitle": "Una cuenta, un camino: siempre ves qué viene después.",
+    "step": "Paso {{n}}",
+    "s1": {
+      "title": "Diagnóstico gratuito",
+      "body": "Unas pocas preguntas, sin registro. Ves tu nivel, tus puntos fuertes y tus carencias."
+    },
+    "s2": {
+      "title": "Programa personal Lego",
+      "body": "Aia monta un curso corto con módulos listos y deja fuera lo que ya sabes. Incluido en la prueba gratuita de 7 días."
+    },
+    "s3": {
+      "title": "Chat con la mentora en cada lección",
+      "body": "Pregunta en tu idioma, a cualquier hora. El modo de voz con Aia está en acceso anticipado."
+    },
+    "s4": {
+      "title": "Examen supervisado",
+      "body": "Preguntas generadas por IA. En los cursos dirigidos por IA, una guardia de enfoque registra los cambios de pestaña y el copiar y pegar."
+    },
+    "s5": {
+      "title": "Certificado con código QR",
+      "body": "Aprueba el examen y recibe un certificado que cualquiera puede comprobar en línea con su código QR."
+    }
+  },
+  "practical": {
+    "title": "Cada lección es práctica",
+    "intro": "Aia no solo explica teoría. Te evalúa, revisa tus resultados y te acompaña mientras resuelves tareas reales.",
+    "p1": {
+      "title": "Te evalúa",
+      "body": "Cuestionarios cortos tras cada lección, corregidos al instante y con una explicación de cada opción."
+    },
+    "p2": {
+      "title": "Revisa tus resultados",
+      "body": "Las respuestas escritas y prácticas se califican con una rúbrica, con puntos fuertes, errores y próximos pasos."
+    },
+    "p3": {
+      "title": "Te ayuda a resolver tareas en directo",
+      "body": "Pregunta en el chat de la lección y recibe pistas y preguntas guía en tiempo real, no una respuesta terminada."
+    }
+  },
+  "passport": {
+    "title": "Un certificado que muestra lo que sabes hacer",
+    "intro": "Tras el examen, el certificado y su página pública de verificación detallan los datos, no solo un título.",
+    "i1": "Cada módulo que aprobaste",
+    "i2": "Las herramientas prácticas incluidas en el curso",
+    "i3": "Las competencias verificadas para ti",
+    "i4": "Un código QR y una página pública para empleadores",
+    "note": "La página de verificación sigue el orden del suplemento del certificado Europass. Es un certificado de aprendizaje no formal, no una cualificación acreditada.",
+    "check": {
+      "title": "Verificar un certificado",
+      "label": "Código de verificación",
+      "placeholder": "CDC-CERT-...",
+      "button": "Verificar",
+      "hint": "El código está impreso bajo el código QR del certificado."
+    }
+  },
+  "workspace": {
+    "title": "Tu espacio de Aia",
+    "subtitle": "Continúa donde lo dejaste.",
+    "open": "Abrir"
+  },
+  "footer": {
+    "rights": "Todos los derechos reservados.",
+    "privacy": "Privacidad",
+    "terms": "Condiciones",
+    "refunds": "Reembolsos"
+  }
+}

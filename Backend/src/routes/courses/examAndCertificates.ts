@@ -11,6 +11,7 @@ import {
   CertificateTemplateMissingError,
 } from '../../services/learning/certificateService';
 import { generateCertificateA4Pdf, parseCertificateLang } from '../../services/learning/certificateA4Service';
+import { loadCertificatePassport } from '../../services/learning/certificatePassport';
 import { loadCourseCertificateDetails } from '../../services/learning/certificateCourseDetails';
 import {
   generateExamQuestions,
@@ -502,8 +503,17 @@ router.get('/verify/:code', async (req: Request, res: Response) => {
     certificate.user.legalFirstNameEn && certificate.user.legalLastNameEn
       ? `${certificate.user.legalFirstNameEn} ${certificate.user.legalLastNameEn}`
       : null;
+  // The digital passport part of the check (modules, included tools, verified skills, assessment): additive, and a
+  // failure here must never break the basic "this certificate is real" answer.
+  let passport = null;
+  try {
+    passport = await loadCertificatePassport(certificate.courseId, certificate.userId);
+  } catch (err) {
+    console.error('[verify] could not load the passport details:', err instanceof Error ? err.message : err);
+  }
   res.json({
     data: {
+      passport,
       verificationCode: certificate.verificationCode,
       studentName: certificate.user.name,
       studentNameEn,

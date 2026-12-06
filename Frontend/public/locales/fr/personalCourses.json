@@ -158,7 +158,8 @@
     "generic": "Une erreur s'est produite. Réessaie.",
     "TRIAL_EMAIL_UNVERIFIED": "Confirme d’abord ton adresse e-mail : le lien est dans ta boîte de réception. Ensuite, l’essai démarre en un clic.",
     "TRIAL_ALREADY_USED": "L’essai gratuit a déjà été utilisé avec cette adresse e-mail.",
-    "TRIAL_NETWORK_LIMIT": "Trop d’essais gratuits ont été lancés depuis ton réseau. Tu peux acheter un pass dès maintenant."
+    "TRIAL_NETWORK_LIMIT": "Trop d’essais gratuits ont été lancés depuis ton réseau. Tu peux acheter un pass dès maintenant.",
+    "KNOWLEDGE_GAP": "Notre base de connaissances est encore en cours de remplissage, je ne peux donc pas encore créer de cours sur ce sujet pour vous. Le sujet a été transmis à l'équipe, qui ajoutera les ressources manquantes. Essayez un autre sujet ou revenez un peu plus tard."
   },
   "overview": {
     "modules": "Modules et leçons",

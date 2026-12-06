@@ -158,7 +158,8 @@
     "generic": "Something went wrong. Please try again.",
     "TRIAL_EMAIL_UNVERIFIED": "Please confirm your email address first: the link is in your inbox. Then the trial starts in one click.",
     "TRIAL_ALREADY_USED": "The free trial was already used with this email address.",
-    "TRIAL_NETWORK_LIMIT": "Too many free trials were started from your network. You can buy a pass right away."
+    "TRIAL_NETWORK_LIMIT": "Too many free trials were started from your network. You can buy a pass right away.",
+    "KNOWLEDGE_GAP": "Right now our knowledge base is still being filled, so I can't build a course on this topic for you yet. The topic has been passed to the team, and they will add the missing materials. Please try another topic, or come back a little later."
   },
   "overview": {
     "modules": "Modules and lessons",

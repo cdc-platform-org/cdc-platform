@@ -7,13 +7,15 @@
  * included. withDailyUnit() checks the learner's DAILY caps (small on the trial) and the MONTHLY budget (35 GEL) before the model is
  * called - exceeding either is a 429 and nothing is spent - and gives the unit back if the call fails WITHOUT any tokens billed.
  * The model only DRAFTS: its JSON is validated by types.ts schemas and clamped here; ids, order, priorities and access are code.
+ * With AIA_REQUIRE_KNOWLEDGE=true (off by default) a goal the knowledge base has no material on is refused before the model is called.
  */
+import { knowledgeGapMessage, requireKnowledge } from '../aiaKnowledge';
 import { jsonWithModel } from '../courseMentorAgent/mentorModels';
 import { withDailyUnit } from './dailyUnit';
-import { KnowledgePassage, findPassagesForGoal } from './knowledge';
+import { KnowledgePassage, findPassagesForGoal, recordGoalGap } from './knowledge';
 import { CourseBrief, LessonBrief, lessonPrompt, outlinePrompt } from './prompts';
 import { lessonBudget } from './priority';
-import { LIMITS, LessonContent, Outline, lessonContentSchema, outlineSchema } from './types';
+import { LIMITS, LessonContent, Outline, PersonalCourseError, lessonContentSchema, outlineSchema } from './types';
 
 /** Keeps the syllabus inside LIMITS.maxLessons whatever the model returned; modules left without lessons are dropped. */
 export function clampOutline(outline: Outline, maxLessons: number = LIMITS.maxLessons): Outline {
@@ -34,6 +36,12 @@ export async function buildOutline(userId: string, brief: CourseBrief): Promise<
   // is refused before anything is spent. Embedding lookups are not in the token ledger (negligible, same as the Aia stage demo).
   const { raw, passages } = await withDailyUnit(userId, 'aiCalls', async () => {
     const found = await findPassagesForGoal(brief.goal);
+    if (found.length === 0 && requireKnowledge()) {
+      // Strict mode (AIA_REQUIRE_KNOWLEDGE=true, off by default): no validated material, no course. Nothing was billed, so withDailyUnit gives the
+      // unit back; the topic goes to the admins' "resources to add" list as a real refusal. The text is the fixed sentence of the Aia voice demo.
+      await recordGoalGap(brief.goal, brief.language, [], true);
+      throw new PersonalCourseError(422, knowledgeGapMessage(brief.language), 'KNOWLEDGE_GAP');
+    }
     return { raw: await jsonWithModel('main', outlinePrompt(brief, found, budget), outlineSchema, 3500, { userId, kind: 'TASK' }), passages: found };
   });
   return { outline: clampOutline(raw, budget), passages };

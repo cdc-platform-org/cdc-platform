@@ -5,6 +5,7 @@
 // between the two modes never leaves an old token behind. Used by
 // hooks/useAuth.ts, services/apiClient.ts and services/authService.ts.
 import { setCookie, removeCookie } from './cookies';
+import { publishSharedSession, readSharedSession, revokeSharedSession } from './sharedSession';
 
 export const TOKEN_KEY = 'cdc_access_token';
 export const USER_KEY = 'cdc_user';
@@ -39,6 +40,7 @@ export function saveAuthSession(token: string, user: unknown | undefined, rememb
   store.setItem(TOKEN_KEY, token);
   if (user !== undefined) store.setItem(USER_KEY, JSON.stringify(user));
   setCookie(TOKEN_COOKIE, token, remember ? REMEMBER_DAYS : undefined);
+  publishSharedSession(token, remember);
 }
 
 /** Replaces the token (e.g. after a password change) in the storage it already lives in. */
@@ -48,6 +50,7 @@ export function replaceAuthToken(token: string): void {
   const remember = current !== window.sessionStorage;
   (current ?? window.localStorage).setItem(TOKEN_KEY, token);
   setCookie(TOKEN_COOKIE, token, remember ? REMEMBER_DAYS : undefined);
+  publishSharedSession(token, remember);
 }
 
 /** Updates the cached user next to the token. */
@@ -58,6 +61,38 @@ export function saveStoredUser(user: unknown): void {
 
 /** Logout / 401: removes token and user from both storages and the cookie. */
 export function clearAuthSession(): void {
+  for (const s of stores()) {
+    s.removeItem(TOKEN_KEY);
+    s.removeItem(USER_KEY);
+  }
+  removeCookie(TOKEN_COOKIE);
+  revokeSharedSession();
+}
+
+/**
+ * Single sign-in across the CDC domains (opt-in, see utils/sharedSession.ts): call before reading the token on page load.
+ * Adopts a session another CDC domain published (returns true: the token is new here, the cached user is not), or ends
+ * this domain's session when the user signed out elsewhere. Does nothing when NEXT_PUBLIC_AUTH_COOKIE_DOMAIN is unset.
+ */
+export function syncSharedSession(): boolean {
+  const action = readSharedSession(getAuthToken());
+  if (action.kind === 'adopt') {
+    clearLocalOnly();
+    (action.remember ? window.localStorage : window.sessionStorage).setItem(TOKEN_KEY, action.token);
+    setCookie(TOKEN_COOKIE, action.token, action.remember ? REMEMBER_DAYS : undefined);
+    return true;
+  }
+  if (action.kind === 'signOut') clearLocalOnly();
+  // A session that existed before single sign-in was switched on: share it (localStorage = "remember me" was on).
+  if (action.kind === 'publish') {
+    const token = getAuthToken();
+    if (token) publishSharedSession(token, window.localStorage.getItem(TOKEN_KEY) === token);
+  }
+  return false;
+}
+
+// Like clearAuthSession but leaves the shared cookie alone: used when this domain follows what another one did.
+function clearLocalOnly(): void {
   for (const s of stores()) {
     s.removeItem(TOKEN_KEY);
     s.removeItem(USER_KEY);

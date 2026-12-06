@@ -1,0 +1,72 @@
+// Frame of the standalone Aia site (aia.cdc.org.ge, see middleware.ts): a clean top bar (logo, diagnostic, my syllabus,
+// certificate check, language switcher, profile, and a small link back to the CDC ecosystem) and a small footer, without
+// the CDC courses / marketplace navigation. Links are same-host paths, so every existing page keeps working on this domain
+// (they use the CDC frame there). Copy: public/locales/<lang>/aiaLanding.json. SEO tags: pages/aia/index.tsx.
+import type { ReactNode } from 'react';
+import Link from 'next/link';
+import { useTranslation } from 'next-i18next';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+import { useAuthModal } from '../../context/AuthModalContext';
+import LanguageSwitcher from '../layout/LanguageSwitcher';
+import UserMenu from '../layout/UserMenu';
+import { CDC_MAIN_ORIGIN } from '../../utils/standaloneHosts';
+import AiaMark from './AiaMark';
+
+export default function AiaShell({ children }: { children: ReactNode }) {
+  const { t } = useTranslation('aiaLanding');
+  const { isAuthenticated } = useAuth();
+  const { openAuthModal } = useAuthModal();
+  const nav = [
+    { href: '/skill-test', label: t('nav.diagnostics') },
+    { href: '/dashboard/my-learning', label: t('nav.syllabus') },
+    { href: '/#certificate', label: t('nav.certificate') },
+  ];
+
+  return (
+    <div className="flex min-h-screen flex-col bg-cdc-bg text-cdc-ink">
+      <header className="sticky top-0 z-40 border-b border-cdc-border bg-cdc-surface/95 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 sm:px-6">
+          <Link href="/" className="flex shrink-0 items-center gap-2" aria-label={t('brand')} data-testid="aia-logo">
+            <AiaMark className="h-8 w-8" />
+            <span className="text-lg font-black tracking-tight">{t('brand')}</span>
+          </Link>
+          <nav aria-label={t('brand')} className="order-3 flex w-full gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:order-none md:w-auto">
+            {nav.map((item) => (
+              <Link key={item.href} href={item.href} className="whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold text-cdc-muted hover:bg-cdc-bg hover:text-cdc-ink">{item.label}</Link>
+            ))}
+            {/* The wide screens show the same link in the top bar; on phones it joins the scrolling row. */}
+            <a href={`${CDC_MAIN_ORIGIN}/`} className="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold text-cdc-muted hover:text-cdc-ink lg:hidden">{t('nav.cdc')}<ArrowUpRight className="h-3.5 w-3.5" aria-hidden /></a>
+          </nav>
+          <div className="ml-auto flex items-center gap-1.5">
+            <a href={`${CDC_MAIN_ORIGIN}/`} className="hidden items-center gap-1 text-xs font-semibold text-cdc-muted hover:text-cdc-ink lg:inline-flex" data-testid="aia-to-cdc">
+              {t('nav.cdc')}<ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+            </a>
+            <LanguageSwitcher />
+            <UserMenu
+              loginFallback={
+                <button type="button" onClick={() => openAuthModal()} className="inline-flex items-center gap-1.5 rounded-full bg-cdc-ink px-3.5 py-1.5 text-xs font-semibold text-cdc-surface hover:opacity-90" data-testid="aia-sign-in">
+                  {t('nav.signIn')}<ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                </button>
+              }
+            />
+          </div>
+          {isAuthenticated && <span className="sr-only">{t('nav.menu')}</span>}
+        </div>
+      </header>
+
+      <main className="flex-1">{children}</main>
+
+      <footer className="border-t border-cdc-border bg-cdc-surface">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-5 text-xs text-cdc-muted sm:px-6">
+          <span>© {new Date().getFullYear()} {t('brand')} · <a href={`${CDC_MAIN_ORIGIN}/`} className="font-semibold text-cdc-ink hover:underline">CDC</a> · {t('footer.rights')}</span>
+          <span className="ml-auto flex gap-4">
+            <Link href="/privacy" className="hover:text-cdc-ink">{t('footer.privacy')}</Link>
+            <Link href="/terms" className="hover:text-cdc-ink">{t('footer.terms')}</Link>
+            <Link href="/refund-policy" className="hover:text-cdc-ink">{t('footer.refunds')}</Link>
+          </span>
+        </div>
+      </footer>
+    </div>
+  );
+}

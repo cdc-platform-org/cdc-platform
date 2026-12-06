@@ -1,0 +1,96 @@
+{
+  "meta": {
+    "title": "Aia: dein KI-Mentor. Lerne genau das, was du heute brauchst",
+    "description": "Kostenlose 3-Minuten-Diagnose, ein persönlicher Kurs aus fertigen Modulen, ein KI-Mentor in jeder Lektion, eine Prüfung und ein Zertifikat, das jeder per QR-Code prüfen kann."
+  },
+  "brand": "Aia",
+  "nav": {
+    "diagnostics": "Diagnose",
+    "syllabus": "Mein Lehrplan",
+    "certificate": "Zertifikat prüfen",
+    "cdc": "Zum CDC-Ökosystem",
+    "signIn": "Anmelden",
+    "menu": "Menü"
+  },
+  "hero": {
+    "badge": "Aia, dein KI-Mentor",
+    "title": "Lerne genau das, was du heute brauchst",
+    "subtitle": "Nenne Aia dein Ziel, mache die kostenlose 3-Minuten-Diagnose und erhalte einen persönlichen Lehrplan aus fertigen Modulen: nur das, was du noch nicht kannst.",
+    "goalLabel": "Was möchtest du lernen?",
+    "goalPlaceholder": "z. B. Grafikdesign mit KI",
+    "cta": "Kostenlose Diagnose starten",
+    "ctaSignedIn": "Meinen Lehrplan öffnen",
+    "note": "Kostenlos, ohne Anmeldung, etwa 3 Minuten.",
+    "flow1": "Dein Ziel",
+    "flow2": "Kostenlose 3-Minuten-Diagnose",
+    "flow3": "Persönlicher Lego-Lehrplan"
+  },
+  "steps": {
+    "title": "In fünf Schritten von der ersten Frage zum Zertifikat",
+    "subtitle": "Ein Konto, ein Weg: Du siehst immer, was als Nächstes kommt.",
+    "step": "Schritt {{n}}",
+    "s1": {
+      "title": "Kostenlose Diagnose",
+      "body": "Ein paar Fragen, ohne Anmeldung. Du siehst dein Niveau, deine Stärken und deine Lücken."
+    },
+    "s2": {
+      "title": "Persönlicher Lego-Lehrplan",
+      "body": "Aia baut aus fertigen Modulen einen kurzen Kurs und lässt weg, was du schon kannst. Enthalten in der 7-tägigen kostenlosen Testphase."
+    },
+    "s3": {
+      "title": "Mentor-Chat in jeder Lektion",
+      "body": "Frage in deiner Sprache, jederzeit. Der Sprachmodus mit Aia ist im frühen Zugang."
+    },
+    "s4": {
+      "title": "Beaufsichtigte Prüfung",
+      "body": "KI-generierte Fragen. In KI-geführten Kursen erfasst ein Fokus-Wächter Tabwechsel und Kopieren."
+    },
+    "s5": {
+      "title": "Zertifikat mit QR-Code",
+      "body": "Bestehe die Prüfung und erhalte ein Zertifikat, das jeder online per QR-Code prüfen kann."
+    }
+  },
+  "practical": {
+    "title": "Jede Lektion ist praktisch",
+    "intro": "Aia erklärt nicht nur Theorie. Sie prüft dich, kontrolliert deine Ergebnisse und begleitet dich bei echten Aufgaben.",
+    "p1": {
+      "title": "Sie testet dich",
+      "body": "Kurze Quizze nach jeder Lektion, sofort ausgewertet und mit einer Erklärung zu jeder Option."
+    },
+    "p2": {
+      "title": "Sie prüft deine Ergebnisse",
+      "body": "Schriftliche und praktische Antworten werden nach einem Raster bewertet, mit Stärken, Fehlern und nächsten Schritten."
+    },
+    "p3": {
+      "title": "Sie hilft dir live bei Aufgaben",
+      "body": "Frage im Lektions-Chat und erhalte in Echtzeit Hinweise und Leitfragen, keine fertige Lösung."
+    }
+  },
+  "passport": {
+    "title": "Ein Zertifikat, das zeigt, was du kannst",
+    "intro": "Nach der Prüfung nennen das Zertifikat und seine öffentliche Prüfseite die Einzelheiten, nicht nur einen Titel.",
+    "i1": "Jedes bestandene Modul",
+    "i2": "Die praktischen Werkzeuge des Kurses",
+    "i3": "Die für dich bestätigten Fähigkeiten",
+    "i4": "Ein QR-Code und eine öffentliche Seite für Arbeitgeber",
+    "note": "Die Prüfseite folgt der Reihenfolge des Europass-Zertifikatszusatzes. Es ist ein Nachweis nicht formalen Lernens, keine akkreditierte Qualifikation.",
+    "check": {
+      "title": "Zertifikat prüfen",
+      "label": "Prüfcode",
+      "placeholder": "CDC-CERT-...",
+      "button": "Prüfen",
+      "hint": "Der Code steht unter dem QR-Code des Zertifikats."
+    }
+  },
+  "workspace": {
+    "title": "Dein Aia-Arbeitsbereich",
+    "subtitle": "Mach dort weiter, wo du aufgehört hast.",
+    "open": "Öffnen"
+  },
+  "footer": {
+    "rights": "Alle Rechte vorbehalten.",
+    "privacy": "Datenschutz",
+    "terms": "Bedingungen",
+    "refunds": "Erstattungen"
+  }
+}

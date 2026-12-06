@@ -12,6 +12,7 @@ import {
   saveAuthSession,
   saveStoredUser,
   clearAuthSession,
+  syncSharedSession,
 } from '../utils/authStorage';
 // Token/user storage (localStorage vs sessionStorage for "remember me", plus
 // the mirrored 'token' cookie) lives in utils/authStorage.ts.
@@ -24,14 +25,19 @@ export function useAuthState() {
   // server — factored out of the mount effect so it can also run on a
   // bfcache restore (see the pageshow listener below), not just first load.
   const hydrateFromStorage = useCallback(() => {
+    // Single sign-in across the CDC domains (opt-in; a no-op unless NEXT_PUBLIC_AUTH_COOKIE_DOMAIN is set): may adopt
+    // a session another domain published (then there is a token but no cached user yet) or end one signed out elsewhere.
+    const adopted = syncSharedSession();
     const token = getAuthToken();
     const storedUser = getStoredUserJson();
 
-    if (token && storedUser) {
-      try {
-        setUser(JSON.parse(storedUser));
-      } catch {
-        clearAuthSession();
+    if (token && (storedUser || adopted)) {
+      if (storedUser) {
+        try {
+          setUser(JSON.parse(storedUser));
+        } catch {
+          clearAuthSession();
+        }
       }
       // The cached user can go stale (e.g. role/adminRole/status changed
       // server-side since last login) — silently revalidate against the

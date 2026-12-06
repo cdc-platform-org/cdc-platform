@@ -13,6 +13,7 @@ import { useEscapeToClose } from '../../hooks/useEscapeToClose';
 import { Advice, CourseDetail, ExperienceLevel, Priority, Screening, Urgency, adviseGoal, createCourse, problemOf } from '../../services/personalCourseService';
 import { CARD_CLASS } from '../dashboard/home/dashboardShared';
 import { errorText } from './shared';
+import { readAiaGoal } from '../../utils/aiaGoal';
 
 const LANGUAGES = ['ka', 'en', 'de', 'es', 'fr', 'tr', 'uk', 'az', 'hy'];
 const LEVELS: ExperienceLevel[] = ['NONE', 'BASIC', 'INTERMEDIATE', 'ADVANCED'];
@@ -31,7 +32,8 @@ export default function ScreeningDialog({ onClose, onCreated }: Props) {
   const language = LANGUAGES.includes(router.locale ?? '') ? (router.locale as string) : 'ka';
 
   const [step, setStep] = useState(1);
-  const [goal, setGoal] = useState('');
+  // The goal typed on the Aia landing (aia.cdc.org.ge), if any: prefilled once, the learner can change it.
+  const [goal, setGoal] = useState(() => readAiaGoal());
   const [level, setLevel] = useState<ExperienceLevel>('BASIC');
   const [note, setNote] = useState('');
   const [urgency, setUrgency] = useState<Urgency>('SOON');
