@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CERT_LANGS } from '../services/learning/certificateLangs';
 export const rejectUserSchema = z.object({
   reason: z.string().trim().max(500).optional(),
 });
@@ -128,4 +129,6 @@ export const manualCertificateSchema = z.object({
   // ISO date string — deliberately z.string().datetime() with no minimum, so
   // past dates (retroactive issuance) are always valid.
   issueDate: z.string().datetime(),
+  // Language of the PDF (preview and the e-mailed file); Georgian when absent. Any language can be fetched later by code.
+  lang: z.enum(CERT_LANGS).optional().default('ka'),
 });

@@ -728,7 +728,7 @@ function LearnContent() {
                   setShowDownloadConfirm(false);
                   handleDownloadCertificate();
                 }}
-                disabled={downloadingCert || (certLang === 'en' && !englishName.valid)}
+                disabled={downloadingCert || (certLang !== 'ka' && !englishName.valid)}
                 className="w-full rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-white font-bold text-sm py-3 shadow-lg hover:shadow-xl transition-all disabled:opacity-60"
               >
                 {downloadingCert ? t('generating') : t('confirmDownload')}

@@ -18,22 +18,25 @@
 import { PDFDocument, PDFImage, degrees } from 'pdf-lib';
 import fs from 'fs';
 import path from 'path';
-import { C, COPY, Canvas, MARGIN, PAGE_H, PAGE_W, band, drawFooter, formatDate, langsOf, loadFonts, type CertificateA4Data, type CertificateLang } from './certificateA4Kit';
+import { C, CERT_LANGS, COPY, Canvas, MARGIN, PAGE_H, PAGE_W, band, drawFooter, formatDate, langsOf, loadFonts, type CertificateA4Data, type CertificateLang } from './certificateA4Kit';
 import { pageTwo } from './certificateA4PageTwo';
 import { transliterateGeorgian } from '../../utils/georgianTransliteration';
 
 export type { CertificateA4Data, CertificateLang, CertificateAssessment } from './certificateA4Kit';
 
-/** Certificates are single-language: anything but 'en' (including the retired 'both' and an absent value) is Georgian. */
+/** Certificates are single-language, in any of the platform's 9 languages; anything else (incl. the retired 'both') is Georgian. */
 export function parseCertificateLang(raw: unknown): CertificateLang {
-  return raw === 'en' ? 'en' : 'ka';
+  return CERT_LANGS.find((code) => code === raw) ?? 'ka';
 }
 
 /** The signatory printed on the certificate (owner decision 2026-11-29). */
 export const CERT_SIGNER = {
-  ka: { name: 'ია თავდიშვილი', role: 'დირექტორი, ციფრული პროფესიების ცენტრი (CDC)' },
-  en: { name: 'Ia Tavdishvili', role: 'Director, Center of Digital Careers (CDC)' },
+  ka: { name: 'ია თავდიშვილი', role: COPY.ka.signerRole },
+  en: { name: 'Ia Tavdishvili', role: COPY.en.signerRole },
 } as const;
+/** The director's name is Georgian on the Georgian certificate and Latin (as in the passport) on every other one. */
+const signerOf = (code: keyof typeof COPY) => ({ name: code === 'ka' ? CERT_SIGNER.ka.name : CERT_SIGNER.en.name, role: COPY[code].signerRole });
+const SEAL_TEXT = 'CENTER OF DIGITAL PROFESSIONS';
 
 const LOGO_PATH = path.join(__dirname, '..', '..', '..', 'public', 'templates', 'cdc-certificate-logo.png');
 
@@ -50,11 +53,11 @@ function instructorOf(data: CertificateA4Data): string | null {
 /** A round CDC seal drawn in vector: two rings, the centre's name set around the ring, "CDC" and the year inside. */
 function drawSeal(canvas: Canvas, cx: number, cy: number, r: number, year: number): void {
   const { page } = canvas;
-  const font = canvas.fonts.bold.latin;
+  const font = canvas.fonts.bold[0].pdf; // the Latin face: the seal ring is English on every certificate
   page.drawCircle({ x: cx, y: cy, size: r, borderColor: C.violet, borderWidth: 1.8, color: C.white });
   page.drawCircle({ x: cx, y: cy, size: r - 12, borderColor: C.cyan, borderWidth: 0.8 });
   // Ring text, clockwise from the top: each glyph is centred on its arc position and turned to follow the circle.
-  const phrase = COPY.en.sealText;
+  const phrase = SEAL_TEXT;
   const ring = `${phrase}  •  CDC  •  `;
   const size = 5.6;
   const baseR = r - 8.6;
@@ -98,9 +101,9 @@ function drawSignatures(canvas: Canvas, data: CertificateA4Data, lang: Certifica
   // Director: the date of the electronic signature, the name on the line, the role under it
   const first = COPY[langs[0]];
   canvas.line(`${first.signedOn} ${formatDate(data.issueDate, first.locale)}`, colX, ruleY + 30, colW, 8, 6.5, { color: C.slate });
-  canvas.line(CERT_SIGNER[langs[0]].name, colX, ruleY + 6, colW, 15, 10, { bold: true, color: C.violet });
+  canvas.line(signerOf(langs[0]).name, colX, ruleY + 6, colW, 15, 10, { bold: true, color: C.violet });
   page.drawLine({ start: { x: colX, y: ruleY }, end: { x: colX + colW, y: ruleY }, thickness: 0.7, color: C.slate });
-  canvas.line(CERT_SIGNER[langs[0]].role, colX, ruleY - 12, colW, 8, 6.5, { color: C.ink });
+  canvas.line(signerOf(langs[0]).role, colX, ruleY - 12, colW, 8, 6.5, { color: C.ink });
   if (both) canvas.line(`${CERT_SIGNER.en.name}, ${CERT_SIGNER.en.role}`, colX, ruleY - 24, colW, 7.5, 6, { color: C.slate });
 
   // Instructor: name on the line, role caption under it
@@ -137,9 +140,10 @@ function pageOne(canvas: Canvas, logo: PDFImage, data: CertificateA4Data, lang: 
   for (const code of langs) {
     const copy = COPY[code];
     const primary = code === langs[0];
-    const label = code === 'en' ? copy.certificate.toUpperCase() : copy.certificate;
-    const size = canvas.fit(label, inner, primary ? (both ? 26 : 30) : 14, 12, primary, code === 'en' ? 2 : 0);
-    canvas.text(label, cx, y, size, { bold: primary, align: 'center', color: primary ? C.violet : C.slate, spacing: code === 'en' ? 2 : 0 });
+    const label = code === 'ka' ? copy.certificate : copy.certificate.toLocaleUpperCase(copy.locale);
+    const spacing = code === 'ka' ? 0 : 2; // tracked capitals for the Latin/Cyrillic/Armenian titles
+    const size = canvas.fit(label, inner, primary ? (both ? 26 : 30) : 14, 12, primary, spacing);
+    canvas.text(label, cx, y, size, { bold: primary, align: 'center', color: primary ? C.violet : C.slate, spacing });
     y -= primary && both ? 22 : 26;
   }
   y -= both ? 4 : 10;
@@ -149,7 +153,7 @@ function pageOne(canvas: Canvas, logo: PDFImage, data: CertificateA4Data, lang: 
   const nameEn = data.studentNameEn?.trim() || null;
   const nameLines: Array<{ text: string; size: number; bold: boolean; color: typeof C.ink }> = [];
   if (lang === 'ka') nameLines.push({ text: nameKa, size: 30, bold: true, color: C.ink });
-  else if (lang === 'en') nameLines.push({ text: nameEn ?? nameKa, size: 30, bold: true, color: C.ink });
+  else if (lang !== 'both') nameLines.push({ text: nameEn ?? nameKa, size: 30, bold: true, color: C.ink });
   else {
     nameLines.push({ text: nameKa, size: 26, bold: true, color: C.ink });
     if (nameEn) nameLines.push({ text: nameEn, size: 17, bold: false, color: C.slate });
@@ -171,7 +175,7 @@ function pageOne(canvas: Canvas, logo: PDFImage, data: CertificateA4Data, lang: 
   if (both) { canvas.text(COPY.en.completed, cx, y, 8.5, { align: 'center', color: C.slate }); y -= 14; }
   y -= both ? 8 : 16;
   const titleEn = data.courseTitleEn?.trim() || null;
-  const titles: string[] = lang === 'en' ? [titleEn || data.courseTitle] : lang === 'ka' ? [data.courseTitle] : [data.courseTitle, ...(titleEn && titleEn !== data.courseTitle ? [titleEn] : [])];
+  const titles: string[] = lang === 'ka' ? [data.courseTitle] : lang === 'both' ? [data.courseTitle, ...(titleEn && titleEn !== data.courseTitle ? [titleEn] : [])] : [titleEn || data.courseTitle]; // other languages: English title, else the original
   titles.forEach((title, i) => {
     const primary = i === 0;
     const start = primary ? (both ? 19 : 22) : 13;
@@ -201,7 +205,7 @@ function pageOne(canvas: Canvas, logo: PDFImage, data: CertificateA4Data, lang: 
   // Box = 8pt padding + per language a 20pt heading/gap + its lines; the height left above the signature block is
   // shared out as lines: each language gets what it needs up to an even share, and any slack goes to the others.
   let budget = Math.floor((y - signTop - 12 - 8 - langs.length * 20) / (size + 4));
-  const texts = langs.map((code) => (code === 'en' ? data.descriptionEn?.trim() || data.description : data.description?.trim() || data.descriptionEn)?.trim() ?? '');
+  const texts = langs.map((code) => (code !== 'ka' ? data.descriptionEn?.trim() || data.description : data.description?.trim() || data.descriptionEn)?.trim() ?? '');
   const needs = texts.map((t) => (t ? canvas.wrap(t, boxW - 28, size, 50).length : 0));
   const allowed = needs.map(() => 0);
   for (let i = 0; i < langs.length; i += 1) {
@@ -232,9 +236,9 @@ function pageOne(canvas: Canvas, logo: PDFImage, data: CertificateA4Data, lang: 
 }
 
 export async function generateCertificateA4Pdf(input: CertificateA4Data, lang: CertificateLang = 'ka'): Promise<Buffer> {
-  // The English version must not print Georgian letters: without an English name in the profile the Georgian one is
-  // transliterated (owner decision 2026-12-06); the student can correct it before downloading.
-  const data = lang === 'en'
+  // Every version but the Georgian one must not print Georgian letters: without an English name in the profile the
+  // Georgian one is transliterated (owner decision 2026-12-06); the student can correct it before downloading.
+  const data = lang !== 'ka' && lang !== 'both'
     ? {
         ...input,
         studentNameEn: input.studentNameEn?.trim() || transliterateGeorgian(input.studentName),
@@ -243,8 +247,8 @@ export async function generateCertificateA4Pdf(input: CertificateA4Data, lang: C
     : input;
   const doc = await PDFDocument.create();
   doc.setTitle(`CDC Certificate ${data.verificationCode}`);
-  doc.setAuthor('Center of Digital Careers (CDC)');
-  doc.setSubject(data.courseTitle);
+  doc.setAuthor('Center of Digital Professions (CDC)');
+  doc.setSubject((lang !== 'ka' && data.courseTitleEn?.trim()) || data.courseTitle);
   const fonts = await loadFonts(doc);
   const logo = await doc.embedPng(fs.readFileSync(LOGO_PATH));
 

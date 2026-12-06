@@ -10,10 +10,10 @@ import { C, COPY, Canvas, MARGIN, PAGE_H, PAGE_W, band, formatDate, langsOf, typ
 
 const CONTENT_W = PAGE_W - MARGIN * 2;
 
-function heading(canvas: Canvas, no: number, text: string, y: number): number {
+function heading(canvas: Canvas, locale: string, no: number, text: string, y: number): number {
   canvas.page.drawRectangle({ x: MARGIN, y: y - 3, width: 15, height: 13, color: C.violet });
   canvas.text(String(no), MARGIN + 7.5, y, 8, { bold: true, align: 'center', color: C.white });
-  canvas.line(text.toUpperCase(), MARGIN + 22, y, CONTENT_W - 22, 8, 6.5, { bold: true, color: C.violet, spacing: 0.6 });
+  canvas.line(text.toLocaleUpperCase(locale), MARGIN + 22, y, CONTENT_W - 22, 8, 6.5, { bold: true, color: C.violet, spacing: 0.6 });
   canvas.page.drawRectangle({ x: MARGIN, y: y - 7, width: CONTENT_W, height: 0.8, color: C.line });
   return y - 22;
 }
@@ -55,6 +55,7 @@ export function pageTwo(canvas: Canvas, logo: PDFImage, data: CertificateA4Data,
   const { page } = canvas;
   const langs = langsOf(lang);
   const both = lang === 'both';
+  const locale = COPY[langs[0]].locale; // for upper-casing (Turkish/Azerbaijani dotted i)
 
   band(page, 92);
   const logoH = 80;
@@ -69,18 +70,18 @@ export function pageTwo(canvas: Canvas, logo: PDFImage, data: CertificateA4Data,
 
   // Holder and course
   let y = PAGE_H - 92 - 36;
-  const name = lang === 'en' ? data.studentNameEn?.trim() || data.studentName : data.studentName;
+  const name = lang === 'ka' || lang === 'both' ? data.studentName : data.studentNameEn?.trim() || data.studentName;
   canvas.line(both && data.studentNameEn?.trim() ? `${name} / ${data.studentNameEn.trim()}` : name, MARGIN, y, CONTENT_W, 15, 10, { bold: true });
   y -= 16;
   const titleEn = data.courseTitleEn?.trim() || null;
-  const title = lang === 'en' ? titleEn || data.courseTitle : data.courseTitle;
+  const title = lang === 'ka' || lang === 'both' ? data.courseTitle : titleEn || data.courseTitle; // other languages: English title, else the original
   for (const l of canvas.wrap(title, CONTENT_W, 11, 2, true)) { canvas.text(l, MARGIN, y, 11, { bold: true, color: C.violet }); y -= 14; }
   if (both && titleEn && titleEn !== data.courseTitle) { canvas.line(titleEn, MARGIN, y, CONTENT_W, 9, 7, { color: C.slate }); y -= 13; }
   y -= 10;
 
   // 1. Course details: a two-column grid of soft cards
   let sectionNo = 0;
-  y = heading(canvas, ++sectionNo, headingText(lang, (c) => c.details), y);
+  y = heading(canvas, locale, ++sectionNo, headingText(lang, (c) => c.details), y);
   const rows = facts(data, COPY[langs[0]]);
   const rowsEn = both ? facts(data, COPY.en) : null;
   const colW = CONTENT_W / 2;
@@ -89,7 +90,7 @@ export function pageTwo(canvas: Canvas, logo: PDFImage, data: CertificateA4Data,
     const x = MARGIN + (i % 2) * colW;
     const rowY = y - Math.floor(i / 2) * rowH;
     page.drawRectangle({ x, y: rowY - (both ? 26 : 18), width: colW - 8, height: both ? 35 : 27, color: C.soft });
-    canvas.line(row[0].toUpperCase(), x + 8, rowY, colW - 24, 6.8, 5.5, { bold: true, color: C.violet, spacing: 0.4 });
+    canvas.line(row[0].toLocaleUpperCase(locale), x + 8, rowY, colW - 24, 6.8, 5.5, { bold: true, color: C.violet, spacing: 0.4 });
     canvas.line(row[1], x + 8, rowY - 11, colW - 24, 9.5, 7, { bold: true });
     if (rowsEn) canvas.line(`${rowsEn[i][0]}: ${rowsEn[i][1]}`, x + 8, rowY - 22, colW - 24, 7, 5.5, { color: C.slate });
   });
@@ -130,7 +131,7 @@ export function pageTwo(canvas: Canvas, logo: PDFImage, data: CertificateA4Data,
   };
 
   if (skills.length) {
-    y = heading(canvas, ++sectionNo, headingText(lang, (c) => c.skills), y);
+    y = heading(canvas, locale, ++sectionNo, headingText(lang, (c) => c.skills), y);
     for (const code of langs) {
       canvas.line(COPY[code].skillsIntro, MARGIN, y, CONTENT_W, both && code === 'en' ? 7.5 : 8.5, 6, { color: code === langs[0] ? C.ink : C.slate });
       y -= both && code === 'ka' ? 11 : 15;
@@ -144,11 +145,11 @@ export function pageTwo(canvas: Canvas, logo: PDFImage, data: CertificateA4Data,
     list(skills.map((main) => ({ main })), false, reserve);
   }
   if (modules.length) {
-    y = heading(canvas, ++sectionNo, headingText(lang, (c) => c.moduleList), y);
+    y = heading(canvas, locale, ++sectionNo, headingText(lang, (c) => c.moduleList), y);
     list(modules.map((m) => {
       const ka = m.title.trim();
       const en = m.titleEn?.trim() || null;
-      if (lang === 'en') return { main: en || ka };
+      if (lang !== 'ka' && lang !== 'both') return { main: en || ka };
       return { main: ka, sub: en && en !== ka ? en : null };
     }), true, 0);
   }
@@ -157,11 +158,11 @@ export function pageTwo(canvas: Canvas, logo: PDFImage, data: CertificateA4Data,
   // With no lists to show (e.g. a live training) the two blocks follow the details instead of hugging the footer.
   let by = skills.length || modules.length ? footerTop + 14 + issuerH + assessH : y;
   if (assessLines.length) {
-    by = heading(canvas, ++sectionNo, headingText(lang, (c) => c.assessment), by);
+    by = heading(canvas, locale, ++sectionNo, headingText(lang, (c) => c.assessment), by);
     assessLines.forEach((l, i) => { canvas.line(l, MARGIN, by, CONTENT_W, textSize + 0.7, 6, { bold: i === 0, color: i === 0 ? C.ink : C.slate }); by -= lineH; });
     by -= 8;
   }
-  by = heading(canvas, ++sectionNo, headingText(lang, (c) => c.issuer), by);
+  by = heading(canvas, locale, ++sectionNo, headingText(lang, (c) => c.issuer), by);
   const kaCount = both ? canvas.wrap(COPY.ka.issuerText, CONTENT_W, textSize, 3).length : issuerLines.length;
   issuerLines.forEach((l, i) => { canvas.text(l, MARGIN, by, textSize, { color: i < kaCount ? C.ink : C.slate }); by -= lineH; });
 }

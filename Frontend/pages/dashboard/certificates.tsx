@@ -356,7 +356,7 @@ function CertificatesContent() {
               <button
                 type="button"
                 onClick={() => handleDownloadCertificate(confirmEntry.course.id, confirmEntry.verificationCode)}
-                disabled={downloadingCourseId === confirmEntry.course.id || (certLang === 'en' && !englishName.valid)}
+                disabled={downloadingCourseId === confirmEntry.course.id || (certLang !== 'ka' && !englishName.valid)}
                 className="w-full text-sm font-bold px-4 py-3 rounded-xl bg-slate-950 dark:bg-cyan-600 text-white hover:bg-slate-800 dark:hover:bg-cyan-500 transition disabled:opacity-60"
               >
                 {downloadingCourseId === confirmEntry.course.id ? t.generating : t.confirmDownload}

@@ -1,5 +1,6 @@
 import apiClient from './apiClient';
 import { currentSiteLocale } from '../utils/locale';
+import type { CertificateLang } from '../components/certificates/CertificateLanguagePicker';
 import {
   Course,
   CoursePayload,
@@ -100,10 +101,10 @@ export async function setLessonProgress(lessonId: string, completed: boolean): P
   await apiClient.post(`/courses/lessons/${lessonId}/progress`, { completed });
 }
 
-// `lang` is what the student chose in the confirm dialog; the server prints exactly that (ka / en). `nameEn` is the
-// English spelling confirmed for the English version (ignored for ka).
-export async function downloadCertificate(courseId: string, lang: 'ka' | 'en' = 'ka', nameEn?: string): Promise<Blob> {
-  const response = await apiClient.get(`/courses/${courseId}/certificate`, { params: { lang, ...(lang === 'en' && nameEn ? { nameEn } : {}) }, responseType: 'blob' });
+// `lang` is what the student chose in the confirm dialog (one of the 9 platform languages); the server prints exactly that.
+// `nameEn` is the Latin spelling of the name confirmed for every version but the Georgian one.
+export async function downloadCertificate(courseId: string, lang: CertificateLang = 'ka', nameEn?: string): Promise<Blob> {
+  const response = await apiClient.get(`/courses/${courseId}/certificate`, { params: { lang, ...(lang !== 'ka' && nameEn ? { nameEn } : {}) }, responseType: 'blob' });
   return response.data;
 }
 
