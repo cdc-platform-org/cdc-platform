@@ -116,8 +116,17 @@ const nextConfig = {
   // guarantees every locale namespace file ships inside
   // .next/standalone/public/locales/ for every route, however it's
   // eventually deployed.
+  //
+  // The same blind spot applies to next-i18next.config.js itself:
+  // serverSideTranslations() loads it with a runtime
+  // fs.existsSync(path.resolve('./next-i18next.config.js')) that NFT cannot
+  // see. After the Next 16 upgrade the Vercel function bundles no longer
+  // contained it, so every getServerSideProps page calling
+  // serverSideTranslations (e.g. /store/[id]) answered 500 "next-i18next was
+  // unable to find a user config at /var/task/next-i18next.config.js"
+  // (2026-12-06). Listing it here ships it with every route.
   outputFileTracingIncludes: {
-    '/**': ['./public/locales/**/*.json'],
+    '/**': ['./public/locales/**/*.json', './next-i18next.config.js'],
   },
   // Next's webpack config only auto-derives the "@/*" alias from
   // tsconfig.json when moduleResolution is "node"/"node10"/etc — it doesn't
