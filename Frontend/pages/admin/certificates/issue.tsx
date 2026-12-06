@@ -5,6 +5,9 @@ import AdminGuard from '../../../src/components/admin/AdminGuard';
 import AdminLayout from '../../../src/components/admin/AdminLayout';
 import { previewManualCertificate, issueManualCertificate } from '../../../src/services/adminPanelService';
 import { ManualCertificate } from '../../../src/types/adminPanel';
+import { CERTIFICATE_LANGUAGES } from '../../../src/components/certificates/CertificateLanguagePicker';
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
 
 import { at } from '../../../src/i18n/admin';
 const inputClass =
@@ -19,6 +22,7 @@ const emptyForm = {
   instructorName: '',
   skills: '',
   issueDate: new Date().toISOString().slice(0, 10),
+  lang: 'ka',
 };
 
 function AdminIssueCertificateDashboard() {
@@ -47,6 +51,7 @@ function AdminIssueCertificateDashboard() {
     // One skill or tool per line (commas also split), blanks dropped.
     skills: form.skills.split(/[\r\n,;]+/).map((s) => s.trim()).filter(Boolean),
     issueDate: new Date(`${form.issueDate}T00:00:00.000Z`).toISOString(),
+    lang: form.lang,
   });
 
   const handlePreview = async () => {
@@ -107,6 +112,17 @@ function AdminIssueCertificateDashboard() {
           <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-700">
             {at("Certificate issued — code")}{" "}<span className="font-mono font-semibold">{issued.verificationCode}</span>.
             {issued.emailSent ? at(" Email sent to the student.") : ''}
+            <div className="mt-2 flex flex-wrap gap-2" data-testid="manual-certificate-downloads">
+              {CERTIFICATE_LANGUAGES.map((option) => (
+                <a
+                  key={option.id}
+                  href={`${API_BASE_URL}/courses/certificates/download/${issued.verificationCode}?lang=${option.id}`}
+                  className="rounded-md border border-emerald-300 bg-white px-2.5 py-1 text-xs font-medium text-emerald-800 no-underline hover:bg-emerald-100"
+                >
+                  PDF · {option.label}
+                </a>
+              ))}
+            </div>
           </div>
         )}
 
@@ -189,6 +205,14 @@ function AdminIssueCertificateDashboard() {
             className={inputClass}
           />
           <p className="text-xs text-gray-500 mt-1">{at("Printed on page 2 of the certificate under “Competences developed”. Leave empty to omit the section.")}</p>
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1.5">{at("Certificate language (preview and e-mailed PDF)")}</label>
+          <select value={form.lang} onChange={(e) => setForm({ ...form, lang: e.target.value })} className={inputClass} data-testid="manual-certificate-language">
+            {CERTIFICATE_LANGUAGES.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+          </select>
+          <p className="text-xs text-gray-500 mt-1">{at("After issuing, the certificate can be downloaded in any of the 9 languages. Where a translation is missing, the English text is used, then the original.")}</p>
         </div>
 
         <div className="flex items-center gap-3 pt-2">

@@ -99,6 +99,8 @@ export interface ManualCertificatePayload {
   instructorName: string;
   /** Skills and tools listed on page 2 of the certificate. */
   skills?: string[];
+  /** Language of the PDF (one of the 9 platform languages); Georgian when omitted. */
+  lang?: string;
   // ISO datetime string.
   issueDate: string;
 }

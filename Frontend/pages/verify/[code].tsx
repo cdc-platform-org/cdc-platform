@@ -6,6 +6,7 @@ import Head from 'next/head';
 import BackButton from '../../src/components/common/BackButton';
 import { CertificateVerification } from '../../src/types/lms';
 import { verifyCertificate } from '../../src/services/courseService';
+import { CERTIFICATE_LANGUAGES, type CertificateLang } from '../../src/components/certificates/CertificateLanguagePicker';
 
 // ============================================================
 // Public certificate verification card — reached by anyone scanning the QR
@@ -102,6 +103,8 @@ export default function VerifyCertificatePage() {
   const [data, setData] = useState<CertificateVerification | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  // Language of the downloadable PDF: any of the 9; until chosen it follows the page's own GE/EN switch.
+  const [pdfLang, setPdfLang] = useState<CertificateLang | null>(null);
 
   const load = useCallback(async () => {
     if (!code) return;
@@ -192,8 +195,17 @@ export default function VerifyCertificatePage() {
                 <p className="text-[11px] font-bold uppercase tracking-widest text-slate-500">{t.code}</p>
                 <p className="text-xs font-mono text-slate-400 mt-1 break-all">{data.verificationCode}</p>
               </div>
+              <select
+                value={pdfLang ?? (lang === 'ka' ? 'ka' : 'en')}
+                onChange={(e) => setPdfLang(e.target.value as CertificateLang)}
+                aria-label={t.download}
+                data-testid="verify-pdf-language"
+                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm font-semibold text-slate-200"
+              >
+                {CERTIFICATE_LANGUAGES.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+              </select>
               <a
-                href={`${API_BASE_URL}/courses/certificates/download/${data.verificationCode}`}
+                href={`${API_BASE_URL}/courses/certificates/download/${data.verificationCode}?lang=${pdfLang ?? (lang === 'ka' ? 'ka' : 'en')}`}
                 className="block text-center rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-500 text-slate-950 font-bold text-sm px-6 py-3 no-underline hover:opacity-90 transition-opacity"
               >
                 {t.download}

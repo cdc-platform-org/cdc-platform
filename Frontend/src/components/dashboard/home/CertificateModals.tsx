@@ -42,7 +42,7 @@ export default function CertificateModals({ t, cert, confirmCourse }: Certificat
               <button
                 type="button"
                 onClick={() => cert.handleDownloadCertificate(confirmCourse.id, confirmCourse.title)}
-                disabled={cert.downloadingCourseId === confirmCourse.id || (cert.certLang === 'en' && !cert.englishName.valid)}
+                disabled={cert.downloadingCourseId === confirmCourse.id || (cert.certLang !== 'ka' && !cert.englishName.valid)}
                 className="w-full text-sm font-bold px-4 py-3 rounded-xl bg-slate-950 dark:bg-cyan-600 text-white hover:bg-slate-800 dark:hover:bg-cyan-500 transition disabled:opacity-60"
               >
                 {cert.downloadingCourseId === confirmCourse.id ? t.generating : t.confirmDownload}

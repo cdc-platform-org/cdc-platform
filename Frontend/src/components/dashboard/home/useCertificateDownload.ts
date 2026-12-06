@@ -31,11 +31,8 @@ export function useCertificateDownload({ user, t }: { user: User | null | undefi
   const englishName = useCertificateNameEn(certificateNameKa, certificateNameEn);
 
   /** Course card button: opens the confirm modal, or the limit modal if already downloaded once. */
-  const requestCertificate = (courseId: string, certificateDownloadCount: number) => {
-    if (certificateDownloadCount >= 1) {
-      setCertLimitMessage(t.certLimitMessage);
-      return;
-    }
+  const requestCertificate = (courseId: string, _certificateDownloadCount: number) => {
+    // No download limit any more: the student can fetch the certificate in as many languages as they want.
     setCertDownloadError(null);
     setConfirmCourseId(courseId);
   };

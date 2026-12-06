@@ -10,7 +10,7 @@ import {
   generateVerificationCode,
   CertificateTemplateMissingError,
 } from '../../services/learning/certificateService';
-import { sanitizeEnglishName } from '../../utils/georgianTransliteration';
+import { isPlausibleEnglishName, sanitizeEnglishName } from '../../utils/georgianTransliteration';
 import { generateCertificateA4Pdf, parseCertificateLang } from '../../services/learning/certificateA4Service';
 import { loadCourseCertificateDetails } from '../../services/learning/certificateCourseDetails';
 import {
@@ -381,39 +381,36 @@ router.get('/:id/certificate', authenticate, requireCourseAccess, requireCertifi
 
   const certificate = await getOrCreateCertificate(req.user!.id, courseId);
 
-  // One download per student per course via this authenticated button —
-  // further attempts are turned away with a support-contact message instead
-  // of silently regenerating the PDF (fraud-prevention: stops a certificate
-  // being freely re-downloaded/re-issued with edited legal-name fields).
-  // SuperAdmins bypass this entirely — they need to be able to re-generate
-  // certificates on demand for testing/support, and the fraud concern this
-  // limit exists for doesn't apply to platform staff.
-  if (certificate.downloadCount >= 1 && !isSuperAdmin) {
-    return res.status(403).json({
-      error: 'DOWNLOAD_LIMIT_REACHED',
-      message:
-        'სერტიფიკატის განმეორებით ჩამოტვირთვისთვის ან მონაცემების შესაცვლელად, გთხოვთ დაუკავშირდეთ მხარდაჭერის გუნდს ელფოსტაზე: contact@cdc.org.ge',
+  // Downloads are unlimited and in any of the 9 languages (owner decision 2026-12-06): the student may fetch the
+  // certificate once per language they want. The one thing that must stay controlled is the English spelling of the
+  // name, which the student can correct for the passport: it has to be a variant of their own name (see
+  // isPlausibleEnglishName), otherwise anyone could print another person's name on a genuine, verifiable certificate.
+  const lang = parseCertificateLang(req.query.lang);
+  const typedNameEn = sanitizeEnglishName(req.query.nameEn);
+  if (typedNameEn && !isPlausibleEnglishName(typedNameEn, legalNameKa || student.name, legalNameEn)) {
+    return res.status(400).json({
+      error: 'ENGLISH_NAME_MISMATCH',
+      message: 'The English name does not match the name on your profile. To change the name on the certificate, contact contact@cdc.org.ge.',
     });
   }
 
   try {
-    // The student chooses the language (?lang=ka|en, Georgian by default) before the one allowed download.
     const pdfBuffer = await generateCertificateA4Pdf({
       studentName: legalNameKa || student.name,
-      // The student may correct the English spelling (as in the passport) before the one download; used for this PDF only.
-      studentNameEn: sanitizeEnglishName(req.query.nameEn) ?? legalNameEn,
+      // The student may correct the English spelling (as in the passport); used for this PDF only.
+      studentNameEn: typedNameEn ?? legalNameEn,
       courseTitle: course.title,
       courseTitleEn: course.titleEn,
       ...(await loadCourseCertificateDetails(courseId, req.user!.id)),
       issueDate: certificate.issuedAt,
       verificationCode: certificate.verificationCode,
-    }, parseCertificateLang(req.query.lang));
+    }, lang);
     await prisma.courseCertificate.update({
       where: { id: certificate.id },
       data: { downloadCount: { increment: 1 }, firstDownloadedAt: certificate.firstDownloadedAt ?? new Date() },
     });
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="certificate-${course.title.replace(/[^a-z0-9]+/gi, '-')}.pdf"`);
+    res.setHeader('Content-Disposition', `attachment; filename="certificate-${course.title.replace(/[^a-z0-9]+/gi, '-')}-${lang}.pdf"`);
     res.send(pdfBuffer);
   } catch (err) {
     if (err instanceof CertificateTemplateMissingError) {
@@ -530,7 +527,7 @@ router.get('/verify/:code', async (req: Request, res: Response) => {
 
 router.get('/certificates/download/:code', async (req: Request, res: Response) => {
   const code = req.params.code;
-  const lang = parseCertificateLang(req.query.lang); // ?lang=ka|en, Georgian by default (the e-mail link carries none)
+  const lang = parseCertificateLang(req.query.lang); // ?lang=<any of the 9 languages>, Georgian by default (the e-mail link carries none)
 
   const certificate = await prisma.courseCertificate.findUnique({
     where: { verificationCode: code },
