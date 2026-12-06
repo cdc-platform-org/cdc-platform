@@ -4,9 +4,12 @@
  * The pure parts are in lyrics/ and karaoke/; the screen is karaoke/KaraokePanel.tsx.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { transcribeLyrics, studioErrorOf } from '../../../services/audioStudioService';
 import { exportFileName, saveBytes } from '../engine/download';
 import { chordLabelsAt } from '../karaoke/chordLabel';
 import { VideoUnsupportedError, exportKaraokeVideo, type VideoShape } from '../karaoke/videoExport';
+import { buildLyricsAudio } from '../lyrics/aiAudio';
+import { applyTranscript, asLyricsError, type AiLyricsError } from '../lyrics/aiLyrics';
 import { parseLrc, toLrc } from '../lyrics/lrc';
 import { EMPTY_LYRICS, shift, splitLines, toPlainText, wordCount, type Lyrics } from '../lyrics/model';
 import { applyLineTaps, applyWordTaps } from '../lyrics/tapSync';
@@ -29,6 +32,16 @@ export interface VideoRun {
 
 const IDLE_VIDEO: VideoRun = { running: false, fraction: 0, error: null, fileName: null };
 
+/** Automatic timing by the server's speech service ("Auto-sync with AI"). */
+export interface AiSyncRun {
+  running: boolean;
+  error: AiLyricsError | null;
+  /** How the last run went: the pasted text was timed (`aligned`) or the lyrics were written from the recording (`transcribed`). */
+  outcome: { mode: 'aligned' | 'transcribed'; matched: number; total: number } | null;
+}
+
+const IDLE_AI: AiSyncRun = { running: false, error: null, outcome: null };
+
 export function useKaraoke(stems: StemStudio) {
   // `stems` is a new object on every render; callbacks read it through a ref so they stay stable.
   const stemsRef = useRef(stems);
@@ -42,6 +55,8 @@ export function useKaraoke(stems: StemStudio) {
   const [error, setError] = useState<KaraokeErrorCode | null>(null);
   const [showChords, setShowChords] = useState(true);
   const [video, setVideo] = useState<VideoRun>(IDLE_VIDEO);
+  const [ai, setAi] = useState<AiSyncRun>(IDLE_AI);
+  const aiAbortRef = useRef<AbortController | null>(null);
   const tapsRef = useRef<number[]>([]);
   const textRef = useRef(text);
   textRef.current = text;
@@ -175,7 +190,39 @@ export function useKaraoke(stems: StemStudio) {
   const cancelVideo = useCallback(() => abortRef.current?.abort(), []);
   const dismissVideo = useCallback(() => setVideo(IDLE_VIDEO), []);
 
-  useEffect(() => () => abortRef.current?.abort(), []);
+  useEffect(() => () => { abortRef.current?.abort(); aiAbortRef.current?.abort(); }, []);
+
+  // ---- automatic timing by the speech service ----
+  /**
+   * Sends the song's vocals (16 kHz mono) and times the lyrics with what comes back: the pasted text if there is any, else the
+   * recognised words. The credits are the server's business (it returns them when the service fails). Never throws.
+   */
+  const autoSync = useCallback(async (locale: string | null, maxMinutes: number) => {
+    if (aiAbortRef.current) return;
+    const abort = new AbortController();
+    aiAbortRef.current = abort;
+    setAi({ running: true, error: null, outcome: null });
+    const fail = (error: AiLyricsError) => setAi({ running: false, error, outcome: null });
+    try {
+      const audio = await buildLyricsAudio(stemsRef.current.getBuffers());
+      if (!audio) { fail('NO_AUDIO'); return; }
+      if (audio.seconds > maxMinutes * 60) { fail('TOO_LONG'); return; }
+      const { words } = await transcribeLyrics(audio.wav, locale, abort.signal);
+      const result = applyTranscript(textRef.current, words, audio.seconds);
+      if (!result.ok) { fail(result.error); return; }
+      tapsRef.current = [];
+      setLyrics(result.lyrics);
+      setText(result.text);
+      setAi({ running: false, error: null, outcome: { mode: result.mode, matched: result.matched, total: result.total } });
+    } catch (err) {
+      if (abort.signal.aborted) return;
+      fail(err instanceof Error && err.name === 'AbortError' ? 'FAILED' : asLyricsError((await studioErrorOf(err)).code));
+    } finally {
+      if (aiAbortRef.current === abort) aiAbortRef.current = null;
+    }
+  }, [setLyrics]);
+
+  const dismissAi = useCallback(() => setAi(IDLE_AI), []);
 
   const chordsFor = useCallback((t: number) => {
     const current = stemsRef.current;
@@ -184,7 +231,7 @@ export function useKaraoke(stems: StemStudio) {
 
   const rows = splitLines(text);
   return {
-    text, setText, lyrics, offset, error, showChords, setShowChords, video,
+    text, setText, lyrics, offset, error, showChords, setShowChords, video, ai, autoSync, dismissAi,
     tapMode, tapCount, tapsTotal: tapMode === 'word' ? rows.reduce((sum, row) => sum + row.length, 0) : rows.length,
     synced: lyrics.lines.length > 0,
     /** The lyrics on screen no longer match the text box (it was edited after syncing). */

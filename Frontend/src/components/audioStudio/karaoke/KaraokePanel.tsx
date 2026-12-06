@@ -10,12 +10,14 @@ import { useTranslation } from 'next-i18next';
 import { toolPrimaryButton, toolSecondaryButton } from '../../tools/ToolShell';
 import { formatSemitones, formatSpeed, formatTime } from '../engine/units';
 import { PITCH_MAX, PITCH_MIN, PITCH_STEP, SPEED_MAX, SPEED_MIN, SPEED_STEP } from '../engine/types';
+import type { AiCapabilities } from '../hooks/useAiCapabilities';
 import type { Karaoke } from '../hooks/useKaraoke';
 import type { StemStudio } from '../hooks/useStemStudio';
 import { splitLines } from '../lyrics/model';
 import BackingChooser from '../stems/BackingChooser';
 import { Panel, SliderRow, Toggle } from '../ui';
 import { VIDEO_SIZES } from './videoExport';
+import AiSyncPanel from './AiSyncPanel';
 import { DEFAULT_THEME, drawKaraokeFrame } from './render';
 
 const iconButton = 'inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-xl border border-cdc-border bg-cdc-surface text-cdc-ink hover:border-cdc-primary/40 hover:bg-cdc-primary-soft disabled:opacity-40 cursor-pointer transition-colors';
@@ -23,7 +25,7 @@ const NUDGES: Array<{ id: string; seconds: number }> = [
   { id: 'm05', seconds: -0.5 }, { id: 'm01', seconds: -0.1 }, { id: 'p01', seconds: 0.1 }, { id: 'p05', seconds: 0.5 },
 ];
 
-export default function KaraokePanel({ stems, karaoke }: { stems: StemStudio; karaoke: Karaoke }) {
+export default function KaraokePanel({ stems, karaoke, capabilities }: { stems: StemStudio; karaoke: Karaoke; capabilities: AiCapabilities }) {
   const { t } = useTranslation('audioStudioPro');
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -31,6 +33,8 @@ export default function KaraokePanel({ stems, karaoke }: { stems: StemStudio; ka
   const loaded = stems.status === 'ready' || stems.status === 'rendering';
   const busy = stems.status === 'rendering' || stems.status === 'loading';
   const tapping = karaoke.tapMode !== 'off';
+  // While the AI times the lyrics, the text and the timing are not touched by anything else.
+  const locked = tapping || karaoke.ai.running;
   const { lyrics, showChords, songTime, chordsFor } = karaoke;
 
   // The screen is redrawn every animation frame from the mixer's clock: no React render per frame.
@@ -102,7 +106,7 @@ export default function KaraokePanel({ stems, karaoke }: { stems: StemStudio; ka
       <div className="grid lg:grid-cols-2 gap-4">
         <Panel title={t('karaoke.lyricsTitle')} hint={t('karaoke.lyricsHint')}>
           <textarea
-            value={karaoke.text} onChange={(event) => karaoke.setText(event.target.value)} readOnly={tapping} rows={8} maxLength={20000}
+            value={karaoke.text} onChange={(event) => karaoke.setText(event.target.value)} readOnly={locked} rows={8} maxLength={20000}
             placeholder={t('karaoke.lyricsPlaceholder')} aria-label={t('karaoke.lyricsTitle')} data-testid="karaoke-text"
             className="w-full rounded-xl border border-cdc-border bg-cdc-surface p-3 text-sm text-cdc-ink leading-relaxed focus:outline-none focus:ring-2 focus:ring-cdc-primary/40"
           />
@@ -112,10 +116,10 @@ export default function KaraokePanel({ stems, karaoke }: { stems: StemStudio; ka
             if (file) void karaoke.importLrc(file);
           }} />
           <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" className={toolSecondaryButton} onClick={() => lrcInput.current?.click()} disabled={tapping} data-testid="karaoke-import-lrc"><FileUp className="w-4 h-4" aria-hidden />{t('karaoke.importLrc')}</button>
-            <button type="button" className={toolSecondaryButton} onClick={() => karaoke.exportLrc(false)} disabled={!karaoke.synced || tapping} data-testid="karaoke-export-lrc"><Download className="w-4 h-4" aria-hidden />{t('karaoke.exportLrc')}</button>
-            <button type="button" className={toolSecondaryButton} onClick={() => karaoke.exportLrc(true)} disabled={!karaoke.synced || tapping} data-testid="karaoke-export-lrc-words"><Download className="w-4 h-4" aria-hidden />{t('karaoke.exportLrcWords')}</button>
-            <button type="button" className={toolSecondaryButton} onClick={karaoke.clearLyrics} disabled={tapping || (!karaoke.text && !karaoke.synced)} data-testid="karaoke-clear"><Trash2 className="w-4 h-4" aria-hidden />{t('karaoke.clear')}</button>
+            <button type="button" className={toolSecondaryButton} onClick={() => lrcInput.current?.click()} disabled={locked} data-testid="karaoke-import-lrc"><FileUp className="w-4 h-4" aria-hidden />{t('karaoke.importLrc')}</button>
+            <button type="button" className={toolSecondaryButton} onClick={() => karaoke.exportLrc(false)} disabled={!karaoke.synced || locked} data-testid="karaoke-export-lrc"><Download className="w-4 h-4" aria-hidden />{t('karaoke.exportLrc')}</button>
+            <button type="button" className={toolSecondaryButton} onClick={() => karaoke.exportLrc(true)} disabled={!karaoke.synced || locked} data-testid="karaoke-export-lrc-words"><Download className="w-4 h-4" aria-hidden />{t('karaoke.exportLrcWords')}</button>
+            <button type="button" className={toolSecondaryButton} onClick={karaoke.clearLyrics} disabled={locked || (!karaoke.text && !karaoke.synced)} data-testid="karaoke-clear"><Trash2 className="w-4 h-4" aria-hidden />{t('karaoke.clear')}</button>
           </div>
           {karaoke.synced && <p className="text-xs text-cdc-muted mt-3" data-testid="karaoke-status">{t('karaoke.synced', { lines: lyrics.lines.length, words: karaoke.words })}</p>}
           {karaoke.textChanged && !tapping && <p className="text-xs text-amber-700 dark:text-amber-300 mt-2" data-testid="karaoke-text-changed">{t('karaoke.textChanged')}</p>}
@@ -125,8 +129,8 @@ export default function KaraokePanel({ stems, karaoke }: { stems: StemStudio; ka
         <Panel title={t('karaoke.syncTitle')} hint={t('karaoke.syncHint')}>
           {!tapping ? (
             <div className="flex flex-wrap gap-2">
-              <button type="button" className={toolPrimaryButton} onClick={() => karaoke.startTapping('line')} disabled={busy || karaoke.video.running} data-testid="karaoke-tap-line">{t('karaoke.tapLine')}</button>
-              <button type="button" className={toolSecondaryButton} onClick={() => karaoke.startTapping('word')} disabled={busy || karaoke.video.running} data-testid="karaoke-tap-word">{t('karaoke.tapWord')}</button>
+              <button type="button" className={toolPrimaryButton} onClick={() => karaoke.startTapping('line')} disabled={busy || karaoke.video.running || karaoke.ai.running} data-testid="karaoke-tap-line">{t('karaoke.tapLine')}</button>
+              <button type="button" className={toolSecondaryButton} onClick={() => karaoke.startTapping('word')} disabled={busy || karaoke.video.running || karaoke.ai.running} data-testid="karaoke-tap-word">{t('karaoke.tapWord')}</button>
             </div>
           ) : (
             <div className="space-y-3" data-testid="karaoke-tapping">
@@ -151,7 +155,7 @@ export default function KaraokePanel({ stems, karaoke }: { stems: StemStudio; ka
             <p className="text-xs text-cdc-muted leading-relaxed mb-2">{t('karaoke.nudgeHint')}</p>
             <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('karaoke.nudgeTitle')}>
               {NUDGES.map((n) => (
-                <button key={n.id} type="button" className={`${iconButton} px-3 text-sm font-bold tabular-nums`} disabled={!karaoke.synced || tapping} onClick={() => karaoke.nudge(n.seconds)} data-testid={`karaoke-nudge-${n.id}`}>
+                <button key={n.id} type="button" className={`${iconButton} px-3 text-sm font-bold tabular-nums`} disabled={!karaoke.synced || locked} onClick={() => karaoke.nudge(n.seconds)} data-testid={`karaoke-nudge-${n.id}`}>
                   {n.seconds > 0 ? '+' : '−'}{Math.abs(n.seconds)} s
                 </button>
               ))}
@@ -159,6 +163,8 @@ export default function KaraokePanel({ stems, karaoke }: { stems: StemStudio; ka
             </div>
           </div>
         </Panel>
+
+        <AiSyncPanel stems={stems} karaoke={karaoke} capabilities={capabilities} />
 
         <Panel title={t('stems.pitchTitle')} hint={t('karaoke.pitchHint')}>
           <fieldset disabled={busy || tapping} className="min-w-0 disabled:opacity-50">
@@ -181,8 +187,8 @@ export default function KaraokePanel({ stems, karaoke }: { stems: StemStudio; ka
         <Panel title={t('karaoke.video.title')} hint={t('karaoke.video.hint')}>
           <Toggle testId="karaoke-chords" checked={showChords} onChange={karaoke.setShowChords} label={t('karaoke.video.chords')} hint={stems.chords ? undefined : t('karaoke.video.chordsPending')} disabled={karaoke.video.running} />
           <div className="mt-2 flex flex-wrap gap-2">
-            <button type="button" className={toolPrimaryButton} onClick={() => void karaoke.exportVideo('landscape')} disabled={karaoke.video.running || busy || tapping || !karaoke.synced} data-testid="karaoke-video-landscape">{t('karaoke.video.landscape')}</button>
-            <button type="button" className={toolSecondaryButton} onClick={() => void karaoke.exportVideo('portrait')} disabled={karaoke.video.running || busy || tapping || !karaoke.synced} data-testid="karaoke-video-portrait">{t('karaoke.video.portrait')}</button>
+            <button type="button" className={toolPrimaryButton} onClick={() => void karaoke.exportVideo('landscape')} disabled={karaoke.video.running || busy || locked || !karaoke.synced} data-testid="karaoke-video-landscape">{t('karaoke.video.landscape')}</button>
+            <button type="button" className={toolSecondaryButton} onClick={() => void karaoke.exportVideo('portrait')} disabled={karaoke.video.running || busy || locked || !karaoke.synced} data-testid="karaoke-video-portrait">{t('karaoke.video.portrait')}</button>
           </div>
           {!karaoke.synced && <p className="text-xs text-cdc-muted mt-3">{t('karaoke.video.needLyrics')}</p>}
           {karaoke.video.running && (

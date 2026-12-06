@@ -202,5 +202,72 @@
         "FAILED": "The video could not be made. Try a shorter song or reload the page."
       }
     }
+  },
+  "ai": {
+    "consent": "I may use this recording, and I agree that it is sent to the CDC AI service to be processed.",
+    "consentHint": "It is used for this request only and is not stored.",
+    "cost": "Costs {{credits}} AI credits · you have {{balance}}",
+    "costFree": "Free for the CDC team",
+    "refunded": "Your credits were returned.",
+    "getCredits": "Get more AI credits",
+    "stems": {
+      "title": "Separate with AI",
+      "hint": "Choose one finished song. The AI splits it into vocals, drums, bass, guitar, piano and the rest, and opens them in the mixer. It takes a minute or two.",
+      "choose": "Choose a song",
+      "change": "Choose another song",
+      "limits": "Up to {{minutes}} minutes and {{mb}} MB.",
+      "queue": "The AI service is busy right now, so your song may wait a little.",
+      "start": "Separate with AI",
+      "resume": "Try again (no extra charge)",
+      "unavailable": "AI separation is not available right now. Nothing is charged while it is down. You can still open your own stems.",
+      "sending": "Sending the song…",
+      "working": "Separating the instruments… {{percent}}%",
+      "fetching": "Downloading the stems… {{done}} of {{total}}",
+      "stayHint": "You can switch to another tab of the studio while you wait; keep this page open.",
+      "errors": {
+        "CREDITS_EXHAUSTED": "You do not have enough AI credits for this. Nothing was charged.",
+        "WORKER_DOWN": "The AI service is not available right now. Nothing was charged. Try again later, or open your own stems.",
+        "WORKER_BUSY": "The AI service is busy. Nothing was charged. Try again in a few minutes.",
+        "TOO_LONG": "This song is too long for AI separation (up to {{minutes}} minutes).",
+        "TOO_BIG": "This file is too large for AI separation (up to {{mb}} MB).",
+        "UNREADABLE": "This file could not be read as audio.",
+        "ALREADY_RUNNING": "A song is already being sent. Wait a moment and try again.",
+        "RATE_LIMITED": "Too many AI requests in a short time. Try again later.",
+        "AI_UNAVAILABLE": "AI separation is not switched on yet.",
+        "JOB_EXPIRED": "These results are no longer available. Start again.",
+        "FAILED": "The AI service could not finish this song.",
+        "NETWORK": "The connection was lost while waiting. Your song may still be processing: try again to pick it up (no extra charge).",
+        "TIMEOUT": "The AI service is taking too long. Try again to keep waiting (no extra charge).",
+        "DOWNLOAD_FAILED": "The stems are ready but could not be downloaded. Try again (no extra charge).",
+        "LOAD_FAILED": "The stems were downloaded but could not be opened in this browser. Try again, or use your own stems."
+      }
+    },
+    "lyrics": {
+      "title": "Auto-sync with AI",
+      "hint": "The AI listens to the vocals and puts the times on your lyrics. Paste the lyrics first, or leave the box empty and it writes them from what it hears.",
+      "language": "Language of the song",
+      "languageAuto": "Detect automatically",
+      "modeAlign": "Your pasted lyrics will get their times from the recording.",
+      "modeWrite": "The lyrics box is empty: the AI will write the lyrics from the recording. Check them afterwards, it can mishear.",
+      "needSong": "Open a song in the Stem mixer first.",
+      "start": "Auto-sync with AI",
+      "running": "Listening to the song…",
+      "doneAligned": "Done: {{matched}} of {{total}} words were found in the recording and timed. Listen to it, and fine-tune with the shift buttons if needed.",
+      "doneWritten": "Done: the AI wrote {{words}} words. Check the spelling in the lyrics box.",
+      "errors": {
+        "NO_AUDIO": "There is no song to listen to. Open one in the Stem mixer first.",
+        "TOO_LONG": "This song is too long for automatic timing (up to {{minutes}} minutes).",
+        "NO_SPEECH": "No singing or speech was recognised in this recording. Nothing was charged. Try another language, or tap along instead.",
+        "LOW_MATCH": "The words the AI heard do not match your lyrics, so they were left untimed. Check the language and the text, or tap along instead.",
+        "TOO_LARGE": "These lyrics are too long to match automatically. Tap along instead.",
+        "CREDITS_EXHAUSTED": "You do not have enough AI credits for this. Nothing was charged.",
+        "PROVIDER_FAILED": "The AI service could not listen to this song right now. Nothing was charged. Try again later.",
+        "RATE_LIMITED": "Too many AI requests in a short time. Try again later.",
+        "AI_UNAVAILABLE": "Automatic timing is not switched on yet.",
+        "INVALID_AUDIO": "The recording could not be read.",
+        "NETWORK": "The connection to the AI service was lost. Try again.",
+        "FAILED": "Something went wrong. Try again, or tap along instead."
+      }
+    }
   }
 }

@@ -7,11 +7,14 @@ import { useState } from 'react';
 import { useTranslation } from 'next-i18next';
 import AudioStudio from './AudioStudio';
 import { useAudioStudio } from './hooks/useAudioStudio';
+import { useAiCapabilities } from './hooks/useAiCapabilities';
+import { useAiStems } from './hooks/useAiStems';
 import { useKaraoke } from './hooks/useKaraoke';
 import { useStemStudio } from './hooks/useStemStudio';
 import { useVocalBooth } from './hooks/useVocalBooth';
 import VocalBoothPanel from './booth/VocalBoothPanel';
 import KaraokePanel from './karaoke/KaraokePanel';
+import AiStemsPanel from './stems/AiStemsPanel';
 import StemLoader from './stems/StemLoader';
 import StemMixerPanel from './stems/StemMixerPanel';
 import { Choice } from './ui';
@@ -24,6 +27,8 @@ export default function StudioWorkspace() {
   const stems = useStemStudio();
   const booth = useVocalBooth(stems);
   const karaoke = useKaraoke(stems);
+  const capabilities = useAiCapabilities();
+  const aiStems = useAiStems(stems, capabilities);
   const [mode, setMode] = useState<Mode>('edit');
 
   const changeMode = (next: Mode) => {
@@ -47,9 +52,9 @@ export default function StudioWorkspace() {
         />
       </div>
       {mode === 'edit' && <AudioStudio studio={editor} />}
-      {mode === 'karaoke' && <KaraokePanel stems={stems} karaoke={karaoke} />}
+      {mode === 'karaoke' && <KaraokePanel stems={stems} karaoke={karaoke} capabilities={capabilities} />}
       {mode === 'booth' && <VocalBoothPanel stems={stems} booth={booth} />}
-      {mode === 'stems' && (stems.status === 'empty' || stems.status === 'loading' ? <StemLoader stems={stems} /> : <StemMixerPanel stems={stems} baseName={stems.songName} />)}
+      {mode === 'stems' && (stems.status === 'empty' || stems.status === 'loading' ? <StemLoader stems={stems} aiPanel={<AiStemsPanel ai={aiStems} capabilities={capabilities} stems={stems} />} /> : <StemMixerPanel stems={stems} baseName={stems.songName} />)}
     </div>
   );
 }
