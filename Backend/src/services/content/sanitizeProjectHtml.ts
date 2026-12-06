@@ -13,7 +13,10 @@
  * additionally passes it through DOMPurify (Frontend/pages/projects.tsx), so each layer is only a backstop.
  */
 import * as cheerio from 'cheerio';
-import type { AnyNode, Element } from 'domhandler';
+// domhandler is only a transitive dependency of cheerio: with pnpm's strict node_modules (the Docker build) it cannot be
+// imported directly, so the node types are derived from cheerio's own API instead.
+type AnyNode = ReturnType<cheerio.CheerioAPI['root']>[number];
+type Element = Extract<AnyNode, { attribs: unknown }>;
 
 const ALLOWED_TAGS = new Set(['p', 'br', 'ul', 'ol', 'li', 'strong', 'em', 'b', 'i', 'a', 'h2', 'h3', 'h4', 'blockquote', 'img']);
 const DROP_WITH_CONTENT = new Set(['script', 'style', 'iframe', 'object', 'embed', 'svg', 'math', 'form', 'template', 'noscript', 'link', 'meta', 'base', 'title', 'textarea', 'select', 'button']);
