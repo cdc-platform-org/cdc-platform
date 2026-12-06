@@ -204,6 +204,8 @@
     "send": "Send",
     "thinking": "Այա is thinking…",
     "empty": "Ask anything about this lesson or what to do next.",
-    "you": "You"
+    "you": "You",
+    "messagesLeft": "Այսօրվա մնացած հաղորդագրություններ՝ {{n}}",
+    "lastMessage": "Սա այսօրվա վերջին հաղորդագրությունն էր։ Շարունակիր վաղը։"
   }
 }

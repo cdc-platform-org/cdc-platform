@@ -1,0 +1,85 @@
+{
+  "hero": {
+    "title": "Plataforma de aprendizaje automatizada y multiagente: cursos Lego a tu medida, con un mentor de IA verificado (Aia)",
+    "ctaDiagnostic": "Haz el diagnóstico de IA gratis",
+    "ctaMentor": "Conoce a Aia, tu mentor de IA",
+    "note": "El diagnóstico es gratis, no requiere registro y dura unos 3 minutos."
+  },
+  "pillars": {
+    "title": "Cuatro razones por las que esto no es otro curso en vídeo",
+    "subtitle": "Lo que obtienes al aprender con Aia en la plataforma CDC.",
+    "p1": {
+      "title": "Un plan Lego, no un curso en vídeo de 6 meses",
+      "body": "Aia crea un curso personal breve con módulos ya listos y deja fuera lo que ya sabes."
+    },
+    "p2": {
+      "title": "Conocimiento aprobado por una persona",
+      "body": "Aia enseña desde una base de conocimiento en la que solo cuentan los documentos publicados por un administrador. Los borradores nunca se usan, y los cursos dirigidos por IA revisan su conocimiento cada 7 días por defecto."
+    },
+    "p3": {
+      "title": "Un mentor en cada lección, 24/7",
+      "body": "Pregunta en tu idioma, uno de 9, a cualquier hora. El modo de voz con Aia está en acceso anticipado."
+    },
+    "p4": {
+      "title": "Un certificado que los empleadores pueden comprobar",
+      "body": "Aprueba el examen y obtén un certificado con QR y un pasaporte digital público: módulos, herramientas incluidas y habilidades verificadas."
+    },
+    "practical": {
+      "title": "Práctica, no solo teoría",
+      "body": "Aia te evalúa, revisa tus resultados y te ayuda a resolver tareas en directo."
+    }
+  },
+  "compare": {
+    "title": "En qué se diferencia CDC + Aia",
+    "intro": "Una comparación sencilla de tres formas de aprender una habilidad digital.",
+    "colFeature": "Lo que obtienes",
+    "colCourses": "Cursos en línea corrientes",
+    "colChatgpt": "ChatGPT",
+    "colCdc": "CDC + Aia",
+    "yes": "Sí",
+    "partly": "En parte",
+    "no": "No",
+    "r1": {
+      "label": "Un camino hecho para tu objetivo",
+      "courses": "Un programa fijo",
+      "chatgpt": "Lo planificas tú",
+      "cdc": "Un plan Lego personal"
+    },
+    "r2": {
+      "label": "De dónde salen las respuestas",
+      "courses": "Un autor o una escuela",
+      "chatgpt": "Datos generales de internet, sin comprobar",
+      "cdc": "Una base de conocimiento publicada y revisada por administradores"
+    },
+    "r3": {
+      "label": "Lecciones prácticas",
+      "courses": "Vídeos, a veces cuestionarios",
+      "chatgpt": "Respuestas bajo petición, sin puntuación",
+      "cdc": "Pruebas, revisión de resultados y ayuda en directo"
+    },
+    "r4": {
+      "label": "Cómo enseña",
+      "courses": "Un solo ritmo para todos",
+      "chatgpt": "A menudo da la respuesta hecha",
+      "cdc": "Pistas y preguntas guía"
+    },
+    "r5": {
+      "label": "Mentor disponible",
+      "courses": "Un foro o tutorías",
+      "chatgpt": "24/7, pero no conoce tu curso",
+      "cdc": "24/7 en cada lección, 9 idiomas"
+    },
+    "r6": {
+      "label": "Certificado",
+      "courses": "Un certificado de finalización",
+      "chatgpt": "Ninguno",
+      "cdc": "Examen y certificado con QR y comprobación pública"
+    },
+    "r7": {
+      "label": "Pasaporte digital",
+      "courses": "Rara vez",
+      "chatgpt": "Ninguno",
+      "cdc": "Módulos, herramientas y habilidades verificadas"
+    }
+  }
+}

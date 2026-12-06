@@ -594,6 +594,18 @@ describe('personal mentor inside a lesson', () => {
     expect((await json(refused)).code).toBe('DAILY_LIMIT');
   });
 
+  it('tells the learner how many mentor messages are left today, counted after the answer (the "near the limit" hint; trial cap 20)', async () => {
+    const me = await trial();
+    const lessonId = await openedLesson(me);
+    const where = { studentId_day: { studentId: me.id, day: utcDay() } };
+    await prisma.mentorUsageDay.upsert({ where, create: { studentId: me.id, day: utcDay(), messages: 17 }, update: { messages: 17 } });
+    const res = await ask(me, lessonId, 'a question');
+    expect(res.status).toBe(200);
+    expect((await json(res)).data).toMatchObject({ reply: 'mentor reply', messagesLeft: 2 }); // 17 used before + this one = 18 of 20
+    const last = await ask(me, lessonId, 'a second question');
+    expect((await json(last)).data.messagesLeft).toBe(1);
+  });
+
   it('a paid learner who is lost gets one stronger-model turn (escalation), a calm question stays on the cheap model', async () => {
     const me = await monthly();
     const lessonId = await openedLesson(me);

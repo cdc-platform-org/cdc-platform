@@ -1,0 +1,85 @@
+{
+  "hero": {
+    "title": "Çok ajanlı, otomatik öğrenme platformu: ihtiyaçlarına göre kurulan Lego kurslar ve doğrulanmış yapay zekâ mentoru (Aia)",
+    "ctaDiagnostic": "Ücretsiz yapay zekâ tanılamasını yap",
+    "ctaMentor": "Yapay zekâ mentorun Aia ile tanış",
+    "note": "Tanılama ücretsizdir, kayıt gerektirmez ve yaklaşık 3 dakika sürer."
+  },
+  "pillars": {
+    "title": "Bunun sıradan bir video kursu olmamasının dört nedeni",
+    "subtitle": "CDC platformunda Aia ile öğrenirken neler elde edersin.",
+    "p1": {
+      "title": "6 aylık video kursu yerine Lego müfredat",
+      "body": "Aia, hazır modüllerden kısa bir kişisel kurs kurar ve zaten bildiklerini dışarıda bırakır."
+    },
+    "p2": {
+      "title": "Bir insanın onayladığı bilgi",
+      "body": "Aia, yalnızca bir yönetici tarafından yayımlanan belgelerin sayıldığı bir bilgi tabanından öğretir. Taslaklar asla kullanılmaz; yapay zekâ yönlendirmeli kurslar bilgilerini varsayılan olarak her 7 günde bir yeniden kontrol eder."
+    },
+    "p3": {
+      "title": "Her derste, 7/24 bir mentor",
+      "body": "9 dilden istediğinde, kendi dilinde, istediğin saatte sor. Aia ile sesli mod erken erişimdedir."
+    },
+    "p4": {
+      "title": "İşverenlerin doğrulayabileceği bir sertifika",
+      "body": "Sınavı geç ve QR kodlu sertifika ile herkese açık bir dijital pasaport al: modüller, dahil araçlar ve doğrulanmış beceriler."
+    },
+    "practical": {
+      "title": "Yalnızca teori değil, uygulama",
+      "body": "Aia seni sınar, sonuçlarını kontrol eder ve görevleri canlı çözmene yardım eder."
+    }
+  },
+  "compare": {
+    "title": "CDC + Aia nasıl farklı",
+    "intro": "Dijital bir beceriyi öğrenmenin üç yolunun sade bir karşılaştırması.",
+    "colFeature": "Ne elde edersin",
+    "colCourses": "Sıradan çevrimiçi kurslar",
+    "colChatgpt": "ChatGPT",
+    "colCdc": "CDC + Aia",
+    "yes": "Evet",
+    "partly": "Kısmen",
+    "no": "Hayır",
+    "r1": {
+      "label": "Hedefine göre kurulan yol",
+      "courses": "Sabit bir müfredat",
+      "chatgpt": "Planı kendin yaparsın",
+      "cdc": "Kişisel bir Lego müfredat"
+    },
+    "r2": {
+      "label": "Cevaplar nereden gelir",
+      "courses": "Tek bir yazar veya okul",
+      "chatgpt": "Genel internet verisi, kontrol edilmemiş",
+      "cdc": "Yöneticilerin kontrol ettiği, yayımlanmış bir bilgi tabanı"
+    },
+    "r3": {
+      "label": "Uygulamalı dersler",
+      "courses": "Videolar, bazen testler",
+      "chatgpt": "İstek üzerine cevap, puanlama yok",
+      "cdc": "Testler, sonuç kontrolü ve canlı yardım"
+    },
+    "r4": {
+      "label": "Nasıl öğretir",
+      "courses": "Herkes için tek tempo",
+      "chatgpt": "Çoğu zaman hazır cevabı verir",
+      "cdc": "İpuçları ve yönlendirici sorular"
+    },
+    "r5": {
+      "label": "Mentor erişimi",
+      "courses": "Bir forum veya görüşme saatleri",
+      "chatgpt": "7/24, ama kursunu bilmez",
+      "cdc": "Her derste 7/24, 9 dil"
+    },
+    "r6": {
+      "label": "Sertifika",
+      "courses": "Katılım sertifikası",
+      "chatgpt": "Yok",
+      "cdc": "Sınav ve herkese açık doğrulamalı QR sertifika"
+    },
+    "r7": {
+      "label": "Dijital pasaport",
+      "courses": "Nadiren",
+      "chatgpt": "Yok",
+      "cdc": "Modüller, araçlar ve doğrulanmış beceriler"
+    }
+  }
+}

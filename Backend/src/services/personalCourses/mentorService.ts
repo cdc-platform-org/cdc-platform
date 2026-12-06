@@ -16,7 +16,7 @@
 import { prisma } from '../../lib/prisma';
 import { chatWithMain, chatWithMini, shouldEscalate } from '../courseMentorAgent/mentorModels';
 import { mentorBudgetStatus } from '../courseMentorAgent/aiCostLedger';
-import { tryConsumeUsage, utcDay } from '../courseMentorAgent/usageLimits';
+import { remainingToday, tryConsumeUsage, utcDay } from '../courseMentorAgent/usageLimits';
 import { AzureChatMessage } from '../ai/azureChatCompletionService';
 import { MAX_MESSAGES_PER_LESSON, splitWindow, windowForPrompt } from './contextWindow';
 import { refundUsage, withDailyUnit } from './dailyUnit';
@@ -116,6 +116,9 @@ export async function sendMentorMessage(userId: string, lessonId: string, text: 
     });
     await prisma.personalCourse.update({ where: { id: lesson.courseId }, data: { lastActivityAt: now } });
     await compressIfNeeded(userId, lessonId, lesson.course.language, [...history, { role: 'USER', content: text, createdAt: now }, { role: 'MENTOR', content: reply, createdAt: answeredAt }], lesson.mentorSummary, lesson.mentorSummaryUpTo);
-    return { reply, escalated };
+    // The counter already includes this message (withDailyUnit took the unit up front), so this is what is left AFTER it - the number
+    // behind the "N messages left today" hint. A failed read must not lose the reply the learner already paid a model call for.
+    const messagesLeft = await remainingToday(userId, 'messages').catch(() => undefined);
+    return { reply, escalated, messagesLeft };
   });
 }

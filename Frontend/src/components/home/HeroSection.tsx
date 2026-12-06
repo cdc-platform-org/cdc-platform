@@ -5,15 +5,20 @@
  * Texts can be overridden from /admin/cms/homepage (hero title, subtitle,
  * kicker); the defaults below apply when nothing is set. Under the band: the
  * event-photo slideshow and the featured-course rail.
+ * The default headline, the one-line note and the two main buttons (free AI diagnostic, meet Aia) come from the
+ * `aiaHome` namespace in all nine languages; Aia links go to the Aia domain when NEXT_PUBLIC_AIA_HOSTS is set,
+ * else to the in-site /aia page (utils/aiaHosts.ts).
  */
 import Link from 'next/link';
 import { useRouter } from 'next/router';
+import { useTranslation } from 'next-i18next';
 import { ArrowRight, Play } from 'lucide-react';
 import type { Dispatch, ReactNode, SetStateAction } from 'react';
 import type { TFunction } from 'i18next';
 import type { Course } from '../../types/lms';
 import type { HomepageContent } from '../../types/siteContent';
 import type { Tutorial } from '../../types/tutorial';
+import { aiaLink } from '../../utils/aiaHosts';
 import FeaturedCourseRail from '../courses/FeaturedCourseRail';
 import HeroSlideshow from './HeroSlideshow';
 import HeroPosters from './HeroPosters';
@@ -32,11 +37,6 @@ interface HeroSectionProps {
 const COPY = {
   ka: {
     kicker: 'CDC — ავტომატიზირებული სასწავლო პლატფორმა',
-    lead: 'ისწავლე, განვითარდი, გახდი',
-    highlight: 'ვერიფიცირებული პროფესიონალი',
-    sub: 'ჩვენი პლატფორმა აერთიანებს გამოცდილი მენტორების ცოდნასა და თანამედროვე ციფრულ ინსტრუმენტებს, რათა სწავლა იყოს უფრო მოქნილი, პრაქტიკული და შედეგზე ორიენტირებული.',
-    start: 'დაიწყე უფასოდ',
-    browse: 'კურსების ნახვა',
     graduates: 'კურსდამთავრებული',
     mentor: 'სასწავლო მხარდაჭერა',
     certs: 'გადამოწმებადი სერტიფიკატი',
@@ -45,11 +45,6 @@ const COPY = {
   },
   en: {
     kicker: 'CDC — Automated Learning Platform',
-    lead: 'Learn, grow, become a',
-    highlight: 'verified professional',
-    sub: 'Our platform combines the knowledge of experienced mentors with modern digital tools, so learning is more flexible, hands-on and results-driven.',
-    start: 'Start for free',
-    browse: 'Browse courses',
     graduates: 'graduates',
     mentor: 'learning support',
     certs: 'verifiable certificates',
@@ -60,6 +55,7 @@ const COPY = {
 
 export default function HeroSection({ courses, coursesLoading, cms, translate, promoVideo, setShowPromoVideo }: HeroSectionProps) {
   const { locale } = useRouter();
+  const { t: ta } = useTranslation('aiaHome');
   const lang: 'ka' | 'en' = locale === 'ka' ? 'ka' : 'en';
   const c = COPY[lang];
   const graduates = cms?.stats?.[0] ? translate(cms.stats[0].valueKa, cms.stats[0].valueEn) : '200+';
@@ -80,16 +76,15 @@ export default function HeroSection({ courses, coursesLoading, cms, translate, p
               {cmsTitle ? (
                 translate(cms?.heroTitleKa || cms?.heroTitleEn, cms?.heroTitleEn || cms?.heroTitleKa)
               ) : (
-                <>{c.lead} <span className={styles.chrome}>{c.highlight}</span></>
+                ta('hero.title')
               )}
             </h1>
-            <p className={styles.sub}>{cmsSub ? translate(cms?.heroSubtitleKa || cms?.heroSubtitleEn, cms?.heroSubtitleEn || cms?.heroSubtitleKa) : c.sub}</p>
+            <p className={styles.sub}>{cmsSub ? translate(cms?.heroSubtitleKa || cms?.heroSubtitleEn, cms?.heroSubtitleEn || cms?.heroSubtitleKa) : ta('hero.note')}</p>
             <div className={styles.ctas}>
-              <Link href="/auth/register" className={`${styles.cta} ${styles.main}`}>{c.start}<ArrowRight size={17} aria-hidden="true" /></Link>
-              {promoVideo ? (
-                <button type="button" onClick={() => setShowPromoVideo(true)} className={`${styles.cta} ${styles.alt}`}><Play size={15} aria-hidden="true" />{lang === 'ka' ? 'ნახე როგორ მუშაობს' : 'See how it works'}</button>
-              ) : (
-                <a href="#courses" className={`${styles.cta} ${styles.alt}`}>{c.browse}</a>
+              <Link href="/skill-test" className={`${styles.cta} ${styles.main}`} data-testid="hero-cta-diagnostic">{ta('hero.ctaDiagnostic')}<ArrowRight size={17} aria-hidden="true" /></Link>
+              <Link href={aiaLink('/aia')} className={`${styles.cta} ${styles.alt}`} data-testid="hero-cta-mentor">{ta('hero.ctaMentor')}</Link>
+              {promoVideo && (
+                <button type="button" onClick={() => setShowPromoVideo(true)} className="inline-flex items-center gap-2 px-1 text-sm font-bold text-[color:var(--h-ink)] underline-offset-4 hover:underline"><Play size={15} aria-hidden="true" />{lang === 'ka' ? 'ნახე როგორ მუშაობს' : 'See how it works'}</button>
               )}
             </div>
             <dl className={styles.stats}>
