@@ -10,7 +10,8 @@
  *   issuing body / status of the certificate, again with the ID and QR code.
  * Shared wording, palette, canvas and footer: certificateA4Kit.ts. The older landscape certificate stays in
  * certificateService.ts (generateCertificatePdf), which also owns the Georgian/Latin mixed-script text helpers.
- * Language (chosen by the person, no AI cost): 'ka' Georgian only, 'en' English only, 'both' Georgian with English beneath.
+ * Language (chosen by the person, no AI cost): 'ka' Georgian only, 'en' English only. 'both' (Georgian with English beneath) is
+ * still drawn by the layout code but no route or UI asks for it any more: certificates are single-language.
  * The logo is public/templates/cdc-certificate-logo.png, cut from the repo's CDC logo with soft edges so it melts into
  * the navy band.
  */
@@ -19,11 +20,13 @@ import fs from 'fs';
 import path from 'path';
 import { C, COPY, Canvas, MARGIN, PAGE_H, PAGE_W, band, drawFooter, formatDate, langsOf, loadFonts, type CertificateA4Data, type CertificateLang } from './certificateA4Kit';
 import { pageTwo } from './certificateA4PageTwo';
+import { transliterateGeorgian } from '../../utils/georgianTransliteration';
 
 export type { CertificateA4Data, CertificateLang, CertificateAssessment } from './certificateA4Kit';
 
+/** Certificates are single-language: anything but 'en' (including the retired 'both' and an absent value) is Georgian. */
 export function parseCertificateLang(raw: unknown): CertificateLang {
-  return raw === 'ka' || raw === 'en' ? raw : 'both';
+  return raw === 'en' ? 'en' : 'ka';
 }
 
 /** The signatory printed on the certificate (owner decision 2026-11-29). */
@@ -228,7 +231,16 @@ function pageOne(canvas: Canvas, logo: PDFImage, data: CertificateA4Data, lang: 
   drawSignatures(canvas, data, lang, signTop);
 }
 
-export async function generateCertificateA4Pdf(data: CertificateA4Data, lang: CertificateLang = 'both'): Promise<Buffer> {
+export async function generateCertificateA4Pdf(input: CertificateA4Data, lang: CertificateLang = 'ka'): Promise<Buffer> {
+  // The English version must not print Georgian letters: without an English name in the profile the Georgian one is
+  // transliterated (owner decision 2026-12-06); the student can correct it before downloading.
+  const data = lang === 'en'
+    ? {
+        ...input,
+        studentNameEn: input.studentNameEn?.trim() || transliterateGeorgian(input.studentName),
+        instructorName: input.instructorName ? transliterateGeorgian(input.instructorName) : input.instructorName,
+      }
+    : input;
   const doc = await PDFDocument.create();
   doc.setTitle(`CDC Certificate ${data.verificationCode}`);
   doc.setAuthor('Center of Digital Careers (CDC)');

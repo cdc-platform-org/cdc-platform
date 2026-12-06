@@ -10,6 +10,7 @@ import {
   generateVerificationCode,
   CertificateTemplateMissingError,
 } from '../../services/learning/certificateService';
+import { sanitizeEnglishName } from '../../utils/georgianTransliteration';
 import { generateCertificateA4Pdf, parseCertificateLang } from '../../services/learning/certificateA4Service';
 import { loadCourseCertificateDetails } from '../../services/learning/certificateCourseDetails';
 import {
@@ -396,10 +397,11 @@ router.get('/:id/certificate', authenticate, requireCourseAccess, requireCertifi
   }
 
   try {
-    // The student chooses the language (?lang=ka|en|both) before the one allowed download; both is the default.
+    // The student chooses the language (?lang=ka|en, Georgian by default) before the one allowed download.
     const pdfBuffer = await generateCertificateA4Pdf({
       studentName: legalNameKa || student.name,
-      studentNameEn: legalNameEn,
+      // The student may correct the English spelling (as in the passport) before the one download; used for this PDF only.
+      studentNameEn: sanitizeEnglishName(req.query.nameEn) ?? legalNameEn,
       courseTitle: course.title,
       courseTitleEn: course.titleEn,
       ...(await loadCourseCertificateDetails(courseId, req.user!.id)),
@@ -528,7 +530,7 @@ router.get('/verify/:code', async (req: Request, res: Response) => {
 
 router.get('/certificates/download/:code', async (req: Request, res: Response) => {
   const code = req.params.code;
-  const lang = parseCertificateLang(req.query.lang); // ?lang=ka|en|both, both by default (the e-mail link carries none)
+  const lang = parseCertificateLang(req.query.lang); // ?lang=ka|en, Georgian by default (the e-mail link carries none)
 
   const certificate = await prisma.courseCertificate.findUnique({
     where: { verificationCode: code },
