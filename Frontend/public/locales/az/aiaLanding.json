@@ -25,6 +25,19 @@
     "flow2": "Pulsuz 3 dəqiqəlik diaqnostika",
     "flow3": "Fərdi Lego proqramı"
   },
+  "cover": {
+    "alt": "Aia, süni intellekt mentorun: bu gün məhz lazım olanı öyrən"
+  },
+  "tutorial": {
+    "button": "AIA-dan necə istifadə etməli: video təlimat",
+    "title": "AIA-dan necə istifadə etməli",
+    "close": "Bağla",
+    "step1": "Başla: məqsədini yaz və qeydiyyatsız pulsuz 3 dəqiqəlik diaqnostikadan keç.",
+    "step2": "Sual ver: dərsi aç və söhbətdə Aia-dan maraqlandığın hər şeyi soruş.",
+    "step3": "Cavab al: Aia sənin səviyyənə uyğun izah edir, nümunə göstərir və təcrübi tapşırığını yoxlayır.",
+    "soon": "Video təlimat hazırlanır. Bu arada üç qısa addım aşağıdadır.",
+    "start": "İndi başla"
+  },
   "steps": {
     "title": "İlk sualdan sertifikata beş addımda",
     "subtitle": "Bir hesab, bir yol: növbəti addımı həmişə görürsən.",

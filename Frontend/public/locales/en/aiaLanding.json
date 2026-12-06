@@ -25,6 +25,19 @@
     "flow2": "Free 3-minute diagnostic",
     "flow3": "Personal Lego syllabus"
   },
+  "cover": {
+    "alt": "Aia, your AI mentor: learn exactly what you need today"
+  },
+  "tutorial": {
+    "button": "How to use AIA: video tutorial",
+    "title": "How to use AIA",
+    "close": "Close",
+    "step1": "Start: write your goal and take the free 3-minute diagnostic, no sign-up needed.",
+    "step2": "Ask a question: open a lesson and ask Aia anything in the chat.",
+    "step3": "Get an answer: Aia explains at your level, gives an example and checks your practice task.",
+    "soon": "The video tutorial is being prepared. Meanwhile, the three short steps are below.",
+    "start": "Start now"
+  },
   "steps": {
     "title": "From first question to a certificate in five steps",
     "subtitle": "One account, one path: you always see what comes next.",
