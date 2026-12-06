@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import Head from 'next/head';
 import Link from 'next/link';
-import { Bot, Bug, Sparkles, Calendar, LayoutGrid, Loader2 } from 'lucide-react';
+import { Bot, Bug, Sparkles, Calendar, LayoutGrid, Loader2, Music } from 'lucide-react';
+import { AUDIO_STUDIO_HREF, audioStudioCardCopy } from '../../../src/components/audioStudio/myToolsCard';
 import ProtectedRoute from '../../../src/components/auth/ProtectedRoute';
 import { useAuth } from '../../../src/context/AuthContext';
 import { getAiToolSubscriptionState, AI_TOOL_DESTINATIONS, type AiToolSubscriptionState } from '../../../src/services/aiToolSubscriptionService';
@@ -246,6 +247,21 @@ function MyToolsContent() {
     manageHref: '/dashboard/cyber-security',
   });
 
+  // Free tools need no subscription, so they are not part of the access check above: one fixed card per tool.
+  const studio = audioStudioCardCopy(router.locale);
+  const free: ToolCardData[] = [{
+    key: 'audio-studio',
+    icon: Music,
+    accent: 'purple',
+    title: studio.title,
+    description: studio.description,
+    badge: 'INCLUDED',
+    badgeLabel: studio.free,
+    dateLine: null,
+    manageHref: AUDIO_STUDIO_HREF,
+    actionLabel: studio.open,
+  }];
+
   const mine = cards.filter((c) => c.badge !== 'AVAILABLE' && c.badge !== 'COMING_SOON');
   // Loading also waits for the catalog copy (lazy per-locale chunk).
   const ready = !loading && !!copy;
@@ -273,6 +289,7 @@ function MyToolsContent() {
       ) : (
         <>
           <ToolSection title={t.sectionMine} cards={mine} manageLabel={t.manage} learnMoreLabel={t.learnMore} empty={t.empty} />
+          <ToolSection title={studio.section} cards={free} manageLabel={t.manage} learnMoreLabel={t.learnMore} />
           <ToolSection title={t.sectionAvailable} cards={available} manageLabel={t.manage} learnMoreLabel={t.learnMore} />
           <ToolSection title={t.sectionSoon} cards={soon} manageLabel={t.manage} learnMoreLabel={t.learnMore} />
         </>

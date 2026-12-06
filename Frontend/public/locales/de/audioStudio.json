@@ -19,7 +19,11 @@
     "TOO_LONG": "Dieser Titel ist für dieses Gerät zu lang. Das Limit liegt bei {{minutes}} Minuten.",
     "NO_AUDIO": "In dieser Datei wurde kein Ton gefunden.",
     "UNSUPPORTED": "Dieses Format kann dein Browser nicht öffnen. Versuche MP3, WAV, M4A oder OGG.",
-    "GENERIC": "Die Datei konnte nicht geöffnet werden. Bitte versuche eine andere."
+    "GENERIC": "Die Datei konnte nicht geöffnet werden. Bitte versuche eine andere.",
+    "ENGINE": "Die Audio-Engine konnte in diesem Browser nicht gestartet werden, daher lässt sich die Datei nicht öffnen. Versuche einen aktuellen Chrome, Edge, Firefox oder Safari."
+  },
+  "engine": {
+    "stretchUnavailable": "Tonart- und Tempoänderung sind in diesem Browser nicht verfügbar: Die Tonhöhen-Engine ist nicht innerhalb von 10 Sekunden gestartet. Alles andere funktioniert. Lade die Seite neu, um es erneut zu versuchen, oder nutze einen aktuellen Chrome, Edge, Firefox oder Safari."
   },
   "transport": {
     "label": "Wiedergabe",

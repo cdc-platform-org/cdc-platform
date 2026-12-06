@@ -19,7 +19,11 @@
     "TOO_LONG": "This track is too long for this device. The limit is {{minutes}} minutes.",
     "NO_AUDIO": "No sound was found in this file.",
     "UNSUPPORTED": "This format cannot be opened in your browser. Try MP3, WAV, M4A or OGG.",
-    "GENERIC": "The file could not be opened. Please try another one."
+    "GENERIC": "The file could not be opened. Please try another one.",
+    "ENGINE": "The audio engine could not start in this browser, so the file cannot be opened. Try an up-to-date Chrome, Edge, Firefox or Safari."
+  },
+  "engine": {
+    "stretchUnavailable": "Key and speed changes are not available in this browser: the pitch engine did not start within 10 seconds. Everything else works. Reload the page to try again, or use an up-to-date Chrome, Edge, Firefox or Safari."
   },
   "transport": {
     "label": "Playback controls",

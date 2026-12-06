@@ -19,7 +19,11 @@
     "TOO_LONG": "Bu trek bu cihaz üçün çox uzundur. Limit {{minutes}} dəqiqədir.",
     "NO_AUDIO": "Bu faylda səs tapılmadı.",
     "UNSUPPORTED": "Brauzeriniz bu formatı aça bilmir. MP3, WAV, M4A və ya OGG yoxlayın.",
-    "GENERIC": "Fayl açıla bilmədi. Başqa fayl yoxlayın."
+    "GENERIC": "Fayl açıla bilmədi. Başqa fayl yoxlayın.",
+    "ENGINE": "Audio mühərriki bu brauzerdə işə düşmədi, ona görə fayl açıla bilmir. Chrome, Edge, Firefox və ya Safari-nin güncel versiyasını sınayın."
+  },
+  "engine": {
+    "stretchUnavailable": "Ton və sürət dəyişdirmə bu brauzerdə əlçatan deyil: ton mühərriki 10 saniyə ərzində işə düşmədi. Qalan hər şey işləyir. Yenidən cəhd etmək üçün səhifəni yeniləyin və ya Chrome, Edge, Firefox ya da Safari-nin güncel versiyasından istifadə edin."
   },
   "transport": {
     "label": "Oxutma idarəetməsi",

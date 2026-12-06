@@ -1,5 +1,5 @@
 /**
- * Audio Studio (free, in the browser): composes the dropzone, the waveform, the transport bar and the five tool tabs.
+ * Audio Studio editor mode (free, in the browser): composes the dropzone, the waveform, the transport bar and the five tool tabs.
  * The audio never leaves this tab. State lives in hooks/useAudioStudio.ts (editing), hooks/useStudioExport.ts (export)
  * and hooks/useStudioShortcuts.ts (keys); sound processing in engine/. This file is only layout + wiring.
  */
@@ -10,7 +10,7 @@ import { ToolChip, ToolTabs, type ToolTab } from '../tools/ToolShell';
 import FileDropzone from './FileDropzone';
 import TransportBar from './TransportBar';
 import WaveformView from './WaveformView';
-import { useAudioStudio } from './hooks/useAudioStudio';
+import type { AudioStudio as StudioState } from './hooks/useAudioStudio';
 import { useStudioExport } from './hooks/useStudioExport';
 import { useStudioShortcuts } from './hooks/useStudioShortcuts';
 import EditPanel from './panels/EditPanel';
@@ -23,9 +23,9 @@ type TabKey = 'edit' | 'tone' | 'eq' | 'vocals' | 'export';
 /** Waveform zoom in pixels per second; 0 fits the whole track into the width. */
 const ZOOM_STEPS = [0, 20, 50, 100, 200, 400];
 
-export default function AudioStudio() {
+/** The single-file editor. Its state (`studio`) lives in StudioWorkspace so it survives a switch to another mode. */
+export default function AudioStudio({ studio }: { studio: StudioState }) {
   const { t } = useTranslation('audioStudio');
-  const studio = useAudioStudio();
   const exporter = useStudioExport({
     sourceRef: studio.refs.sourceRef, workingRef: studio.refs.workingRef, playerRef: studio.refs.playerRef,
     fileName: studio.fileName, segments: studio.project.segments, params: studio.project.params,

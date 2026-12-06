@@ -13,7 +13,7 @@ import SEOHead from '../../../src/components/seo/SEOHead';
 import AdminOnlyToolGate from '../../../src/components/tools/AdminOnlyToolGate';
 import ToolShell, { ToolChip, ToolPageHeader } from '../../../src/components/tools/ToolShell';
 
-const AudioStudio = dynamic(() => import('../../../src/components/audioStudio/AudioStudio'), { ssr: false });
+const StudioWorkspace = dynamic(() => import('../../../src/components/audioStudio/StudioWorkspace'), { ssr: false });
 
 export default function AudioStudioPage() {
   const { t } = useTranslation('audioStudio');
@@ -30,7 +30,7 @@ export default function AudioStudioPage() {
               subtitle={t('subtitle')}
               chips={<><ToolChip tone="success">{t('chips.free')}</ToolChip><ToolChip tone="brand">{t('chips.browser')}</ToolChip></>}
             />
-            <AudioStudio />
+            <StudioWorkspace />
             {/* LAME (MP3 export) is LGPL and Mediabunny is MPL-2.0: both ask for a visible notice. */}
             <p className="mt-8 text-center text-xs text-cdc-muted">
               <Link href="/open-source-notices" className="underline hover:text-cdc-ink" data-testid="licenses-link">{t('licenses')}</Link>
@@ -43,5 +43,5 @@ export default function AudioStudioPage() {
 }
 
 export const getStaticProps: GetStaticProps = async ({ locale }) => ({
-  props: { ...(await serverSideTranslations(locale ?? 'ka', ['common', 'audioStudio'])) },
+  props: { ...(await serverSideTranslations(locale ?? 'ka', ['common', 'audioStudio', 'audioStudioPro'])) },
 });

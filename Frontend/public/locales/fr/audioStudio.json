@@ -19,7 +19,11 @@
     "TOO_LONG": "Cette piste est trop longue pour cet appareil. La limite est de {{minutes}} minutes.",
     "NO_AUDIO": "Aucun son n'a été trouvé dans ce fichier.",
     "UNSUPPORTED": "Votre navigateur ne peut pas ouvrir ce format. Essayez MP3, WAV, M4A ou OGG.",
-    "GENERIC": "Le fichier n'a pas pu être ouvert. Essayez-en un autre."
+    "GENERIC": "Le fichier n'a pas pu être ouvert. Essayez-en un autre.",
+    "ENGINE": "Le moteur audio n'a pas pu démarrer dans ce navigateur, le fichier ne peut donc pas être ouvert. Essayez une version récente de Chrome, Edge, Firefox ou Safari."
+  },
+  "engine": {
+    "stretchUnavailable": "Le changement de tonalité et de vitesse n'est pas disponible dans ce navigateur : le moteur de hauteur n'a pas démarré en 10 secondes. Tout le reste fonctionne. Rechargez la page pour réessayer, ou utilisez une version récente de Chrome, Edge, Firefox ou Safari."
   },
   "transport": {
     "label": "Commandes de lecture",

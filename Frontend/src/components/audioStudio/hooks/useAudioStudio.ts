@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { analyzeTrack, type TrackAnalysis } from '../engine/analysis';
 import { DecodeError, decodeFile, type DecodeErrorCode } from '../engine/decode';
+import { EngineStartError } from '../engine/initGuard';
 import { computePeaks } from '../engine/peaks';
 import { StudioPlayer } from '../engine/player';
 import { History, buildWorkingChannels, cutSegments, mergeSegments, sliceSegments } from '../engine/project';
@@ -13,7 +14,8 @@ import { DEFAULT_PARAMS, DEFAULT_SAMPLE_RATE, FADE_MAX_SEC, type EffectParams, t
 import { clamp } from '../engine/units';
 
 export interface Selection { start: number; end: number }
-export type StudioErrorCode = DecodeErrorCode | 'GENERIC';
+/** ENGINE: the audio worklets did not start in this browser (nothing can be played); GENERIC: anything else. */
+export type StudioErrorCode = DecodeErrorCode | 'GENERIC' | 'ENGINE';
 export type SourceData = { channels: Float32Array[]; sampleRate: number };
 
 const EMPTY_PROJECT: ProjectState = { segments: [], params: DEFAULT_PARAMS };
@@ -37,6 +39,8 @@ export function useAudioStudio() {
   const [loop, setLoop] = useState(false);
   const [compare, setCompare] = useState(false);
   const [analysis, setAnalysis] = useState<TrackAnalysis | 'pending' | null>(null);
+  /** The pitch / speed engine did not start in this browser: the editor works, only key and speed changes are off. */
+  const [stretchUnavailable, setStretchUnavailable] = useState(false);
 
   const sourceRef = useRef<SourceData | null>(null);
   const workingRef = useRef<Float32Array[]>([]);
@@ -134,6 +138,7 @@ export function useAudioStudio() {
       workingRef.current = source.channels;
       historyRef.current = new History(initial);
       playerRef.current = player;
+      setStretchUnavailable(!player.stretchAvailable);
       setFileName(file.name);
       setProject(initial);
       syncHistoryFlags();
@@ -144,7 +149,7 @@ export function useAudioStudio() {
       setAnalysis('pending');
       analyzeTrack(source.channels, source.sampleRate).then((result) => { if (token === loadToken.current) setAnalysis(result); }, () => { if (token === loadToken.current) setAnalysis(null); });
     } catch (err) {
-      if (token === loadToken.current) setErrorCode(err instanceof DecodeError ? err.code : 'GENERIC');
+      if (token === loadToken.current) setErrorCode(err instanceof DecodeError ? err.code : err instanceof EngineStartError ? 'ENGINE' : 'GENERIC');
     } finally {
       if (token === loadToken.current) setBusy(false);
     }
@@ -215,7 +220,7 @@ export function useAudioStudio() {
 
   // A plain object, rebuilt every render: the actions above close over the latest state, so none of them can go stale.
   return {
-    busy, ready, errorCode, fileName, project, ...history, duration, peaks, position, playing, selection, loop, compare, analysis,
+    busy, ready, errorCode, stretchUnavailable, fileName, project, ...history, duration, peaks, position, playing, selection, loop, compare, analysis,
     refs: { sourceRef, workingRef, playerRef },
     loadFile, togglePlay, stop, seek, nudge, getPosition, trim, cut, setSelection, setLoop, setCompare: setCompareMode, setFade,
     updateParams, undo: () => travel('undo'), redo: () => travel('redo'),

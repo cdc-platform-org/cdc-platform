@@ -134,9 +134,10 @@ async function decodeWithBrowser(file: File, limit: number): Promise<DecodedAudi
   return { channels, sampleRate: buffer.sampleRate, durationSec: buffer.duration };
 }
 
-export async function decodeFile(file: File): Promise<DecodedAudio> {
+/** `limitSeconds` is the longest audio accepted; the stem mixer passes its own, lower limit (it holds many tracks at once). */
+export async function decodeFile(file: File, limitSeconds: number = maxSeconds()): Promise<DecodedAudio> {
   if (file.size > LIMITS.maxFileBytes) throw new DecodeError('TOO_BIG', 'The file is too big.');
-  const limit = maxSeconds();
+  const limit = limitSeconds;
   try {
     return await decodeWithMediabunny(file, limit);
   } catch (err) {

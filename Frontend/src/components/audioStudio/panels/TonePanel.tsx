@@ -24,20 +24,23 @@ export default function TonePanel({ studio }: { studio: AudioStudio }) {
   return (
     <div className="grid gap-4 md:grid-cols-2">
       <Panel title={t('tone.title')} hint={t('tone.hint')}>
-        <SliderRow
-          testId="pitch" label={t('tone.pitch')} valueText={formatSemitones(semitones)}
-          ariaValueText={t('tone.pitchAria', { value: formatSemitones(semitones) })}
-          value={semitones} min={PITCH_MIN} max={PITCH_MAX} step={PITCH_STEP}
-          onChange={(value) => studio.updateParams({ semitones: snap(value, PITCH_STEP) }, 'pitch')}
-        />
-        <SliderRow
-          testId="speed" label={t('tone.speed')} valueText={formatSpeed(speed)}
-          value={speed} min={SPEED_MIN} max={SPEED_MAX} step={SPEED_STEP}
-          onChange={(value) => studio.updateParams({ speed: snap(value, SPEED_STEP) }, 'speed')}
-        />
-        <button type="button" className={reset} disabled={(semitones === 0 && speed === 1)} data-testid="tone-reset" onClick={() => studio.updateParams({ semitones: 0, speed: 1 })}>
-          <RotateCcw className="w-4 h-4" aria-hidden />{t('tone.reset')}
-        </button>
+        {studio.stretchUnavailable && <p role="alert" data-testid="stretch-unavailable" className="mb-3 rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-500/10 dark:border-amber-400/40 px-3 py-2 text-sm text-amber-800 dark:text-amber-200">{t('engine.stretchUnavailable')}</p>}
+        <fieldset disabled={studio.stretchUnavailable} className="min-w-0 disabled:opacity-50">
+          <SliderRow
+            testId="pitch" label={t('tone.pitch')} valueText={formatSemitones(semitones)}
+            ariaValueText={t('tone.pitchAria', { value: formatSemitones(semitones) })}
+            value={semitones} min={PITCH_MIN} max={PITCH_MAX} step={PITCH_STEP}
+            onChange={(value) => studio.updateParams({ semitones: snap(value, PITCH_STEP) }, 'pitch')}
+          />
+          <SliderRow
+            testId="speed" label={t('tone.speed')} valueText={formatSpeed(speed)}
+            value={speed} min={SPEED_MIN} max={SPEED_MAX} step={SPEED_STEP}
+            onChange={(value) => studio.updateParams({ speed: snap(value, SPEED_STEP) }, 'speed')}
+          />
+          <button type="button" className={reset} disabled={(semitones === 0 && speed === 1)} data-testid="tone-reset" onClick={() => studio.updateParams({ semitones: 0, speed: 1 })}>
+            <RotateCcw className="w-4 h-4" aria-hidden />{t('tone.reset')}
+          </button>
+        </fieldset>
       </Panel>
       <Panel title={t('tone.analysisTitle')} hint={t('tone.analysisHint')}>
         <div className="grid grid-cols-2 gap-3 mb-3">
