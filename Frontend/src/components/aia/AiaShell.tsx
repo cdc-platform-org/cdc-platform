@@ -15,7 +15,9 @@ import { configuredAiaHosts, isAiaHost } from '../../utils/aiaHosts';
 import AiaLogo from './AiaLogo';
 import AiaCodeRain from './AiaCodeRain';
 
-export default function AiaShell({ children }: { children: ReactNode }) {
+// codeRain: the falling-code background is for the home page only (pages/aia/index.tsx turns it on); the diagnostic, the syllabus and every
+// other page that uses this frame keep a clean background, so it is opt-in and off by default.
+export default function AiaShell({ children, codeRain = false }: { children: ReactNode; codeRain?: boolean }) {
   const { t } = useTranslation('aiaLanding');
   const { isAuthenticated } = useAuth();
   const { openAuthModal } = useAuthModal();
@@ -30,9 +32,10 @@ export default function AiaShell({ children }: { children: ReactNode }) {
   ];
 
   return (
-    // isolate: the code rain sits at z-0 behind the page, the content at z-10, and neither leaks into the stacking of other pages.
-    <div className="relative isolate flex min-h-screen flex-col bg-cdc-bg text-cdc-ink">
-      <AiaCodeRain />
+    // -mx-4 sm:-mx-6 cancels _app.tsx's app-shell px-4 sm:px-6 (the same trick as SiteHeader), so the top bar, the cover banner and the
+    // footer run edge to edge. isolate: the code rain sits at z-0 behind the page, the content at z-10, and neither leaks into other pages' stacking.
+    <div className="relative isolate -mx-4 flex min-h-screen flex-col bg-cdc-bg text-cdc-ink sm:-mx-6">
+      {codeRain && <AiaCodeRain />}
       <header className="sticky top-0 z-40 border-b border-cdc-border bg-cdc-surface/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 sm:px-6">
           <Link href={onAiaHost ? '/' : '/aia'} className="flex shrink-0 items-center" aria-label={t('brand')} data-testid="aia-logo">

@@ -1,6 +1,6 @@
 // Page background of the Aia site: a light "code rain", columns of code glyphs falling vertically like in the Matrix, but in the
 // brand colors (violet, cyan, indigo) and almost transparent, so it decorates the page without competing with the text.
-// One fixed canvas behind the page (AiaShell puts the content above it). It is deliberately cheap: ~24 frames per second, a fixed
+// Home page only (AiaShell codeRain prop). One fixed canvas behind the page (AiaShell puts the content above it). It is deliberately cheap: ~24 frames per second, a fixed
 // glyph grid, fewer columns on phones, a device-pixel-ratio cap, paused while the tab is hidden, and not drawn at all when the
 // visitor asks for reduced motion. Trails come from fading the canvas toward transparent each frame, so the page behind shows through.
 import { useEffect, useRef, useState } from 'react';
@@ -12,7 +12,7 @@ const COLORS = {
   dark: ['#a78bfa', '#22d3ee', '#818cf8'],
 };
 const FRAME_MS = 1000 / 24;
-const FADE = 0.07; // share of the trail that disappears each frame
+const FADE = 0.045; // share of the trail that disappears each frame (smaller = longer trails)
 
 interface Column { x: number; row: number; speed: number; color: number }
 
@@ -49,7 +49,7 @@ export default function AiaCodeRain() {
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.font = `${cell - 8}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+      ctx.font = `600 ${cell - 6}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       const rows = Math.ceil(height / cell);
@@ -72,13 +72,15 @@ export default function AiaCodeRain() {
       ctx.fillStyle = `rgba(0,0,0,${FADE})`;
       ctx.fillRect(0, 0, width, height);
       ctx.globalCompositeOperation = 'source-over';
+      // A long gap between frames (slow device, throttled tab) must not skip rows or make columns jump: cap the step, and draw every row it crossed.
+      const step = Math.min(dt, 120);
       for (const col of columns) {
         const before = Math.floor(col.row);
-        col.row += (col.speed * dt) / 1000;
+        col.row += (col.speed * step) / 1000;
         const after = Math.floor(col.row);
-        if (after > before && after >= 0) {
-          ctx.fillStyle = palette[col.color];
-          ctx.fillText(GLYPHS[Math.floor(Math.random() * GLYPHS.length)], col.x, after * cell + cell / 2);
+        ctx.fillStyle = palette[col.color];
+        for (let row = Math.max(before + 1, 0); row <= after; row++) {
+          ctx.fillText(GLYPHS[Math.floor(Math.random() * GLYPHS.length)], col.x, row * cell + cell / 2);
         }
         // Past the bottom: start again from above after a random pause, with a new speed and color.
         if (col.row * cell > height + cell && Math.random() > 0.97) {
@@ -105,5 +107,5 @@ export default function AiaCodeRain() {
 
   if (!enabled) return null;
   // Behind the page (z-0, content is z-10), never catches a click, hidden from screen readers; the CSS opacity keeps it faint.
-  return <canvas ref={canvasRef} aria-hidden className="pointer-events-none fixed inset-0 z-0 h-full w-full opacity-30 dark:opacity-25" data-testid="aia-code-rain" />;
+  return <canvas ref={canvasRef} aria-hidden className="pointer-events-none fixed inset-0 z-0 h-full w-full opacity-[0.45] dark:opacity-40" data-testid="aia-code-rain" />;
 }

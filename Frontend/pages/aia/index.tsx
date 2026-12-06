@@ -49,7 +49,7 @@ export default function AiaPage() {
         <link key="apple-touch-icon" rel="apple-touch-icon" sizes="180x180" href="/aia/apple-touch-icon.png" />
         <meta key="apple-mobile-web-app-title" name="apple-mobile-web-app-title" content={t('brand')} />
       </Head>
-      <AiaShell>
+      <AiaShell codeRain>
         <AiaCover />
         <AiaHero />
         <AiaSteps linked={isAuthenticated} />

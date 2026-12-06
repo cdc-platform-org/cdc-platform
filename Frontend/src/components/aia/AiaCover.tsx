@@ -24,7 +24,7 @@ export default function AiaCover() {
   return (
     <section className="relative mb-7 sm:mb-8" aria-label={t('cover.alt')} data-testid="aia-cover">
       {/* The picture is 2753x1537. On phones it shows whole; from md up it is cropped to a calmer band so it does not push the headline off the screen. */}
-      <div className="relative aspect-[2753/1537] w-full overflow-hidden bg-[#0b1230] md:aspect-auto md:h-[clamp(300px,32vw,460px)]">
+      <div className="relative aspect-[2753/1537] w-full overflow-hidden bg-[#0b1230] md:aspect-auto md:h-[clamp(240px,26vw,380px)]">
         <Image
           src={locale === 'ka' ? COVERS.ka : COVERS.en}
           alt={t('cover.alt')}
