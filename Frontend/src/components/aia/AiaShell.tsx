@@ -33,9 +33,13 @@ export default function AiaShell({ children }: { children: ReactNode }) {
             <span className="text-lg font-black tracking-tight">{t('brand')}</span>
           </Link>
           <nav aria-label={t('brand')} className="order-3 flex w-full gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:order-none md:w-auto">
-            {nav.map((item) => (
-              <Link key={item.href} href={item.href} className="whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold text-cdc-muted hover:bg-cdc-bg hover:text-cdc-ink">{item.label}</Link>
-            ))}
+            {nav.map((item) => {
+              const cls = 'whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold text-cdc-muted hover:bg-cdc-bg hover:text-cdc-ink';
+              // A plain anchor for the in-page link: next/link would resolve "#certificate" against the real page path (/aia) and show it in the address bar of the Aia domain.
+              return item.href.startsWith('#')
+                ? <a key={item.href} href={item.href} className={cls}>{item.label}</a>
+                : <Link key={item.href} href={item.href} className={cls}>{item.label}</Link>;
+            })}
             {/* The wide screens show the same link in the top bar; on phones it joins the scrolling row. */}
             <a href={`${CDC_MAIN_ORIGIN}/`} className="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold text-cdc-muted hover:text-cdc-ink lg:hidden">{t('nav.cdc')}<ArrowUpRight className="h-3.5 w-3.5" aria-hidden /></a>
           </nav>
