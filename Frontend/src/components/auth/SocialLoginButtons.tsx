@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { API_BASE_URL } from '../../services/apiClient';
 import { configuredCncDxfHosts, isCncDxfHost } from '../../utils/standaloneHosts';
+import { configuredAiaHosts, isAiaHost } from '../../utils/aiaHosts';
 import type { SupportedLocale } from '../../utils/locale';
 import { oauthChallenge } from '../../utils/oauthChallenge';
 
@@ -27,7 +28,7 @@ const LABELS: Record<SupportedLocale, { github: string; facebook: string }> = {
 // button — these are plain links, not JS-rendered widgets, so a full page
 // navigation to the backend is correct here, not a click handler.
 export default function SocialLoginButtons({ lang, role }: SocialLoginButtonsProps) {
-  // On a standalone app domain (dxf.cdc.org.ge) the backend is told where to send the browser back (returnTo); it
+  // On a standalone app domain (dxf.cdc.org.ge, aia.cdc.org.ge) the backend is told where to send the browser back (returnTo); it
   // honours only exact standalone origins (Backend config/corsOrigins.ts), so on the main site nothing changes.
   // Set after mount: the server render has no window, and the links work without it.
   const [returnTo, setReturnTo] = useState<string | null>(null);
@@ -38,7 +39,8 @@ export default function SocialLoginButtons({ lang, role }: SocialLoginButtonsPro
     oauthChallenge().then(setChallenge).catch(() => setChallenge(null));
   }, []);
   useEffect(() => {
-    if (isCncDxfHost(window.location.host, configuredCncDxfHosts())) setReturnTo(window.location.origin);
+    const host = window.location.host;
+    if (isCncDxfHost(host, configuredCncDxfHosts()) || isAiaHost(host, configuredAiaHosts())) setReturnTo(window.location.origin);
   }, []);
   const params = new URLSearchParams();
   if (role) params.set('role', role);

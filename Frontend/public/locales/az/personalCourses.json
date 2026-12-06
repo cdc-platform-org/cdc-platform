@@ -158,7 +158,8 @@
     "generic": "Something went wrong. Please try again.",
     "TRIAL_EMAIL_UNVERIFIED": "Əvvəlcə e-poçt ünvanını təsdiqlə: keçid poçt qutundadır. Sonra sınaq bir kliklə başlayır.",
     "TRIAL_ALREADY_USED": "Pulsuz sınaq bu e-poçt ünvanı ilə artıq istifadə olunub.",
-    "TRIAL_NETWORK_LIMIT": "Şəbəkəndən çox sayda pulsuz sınaq başladılıb. Keçidi dərhal ala bilərsən."
+    "TRIAL_NETWORK_LIMIT": "Şəbəkəndən çox sayda pulsuz sınaq başladılıb. Keçidi dərhal ala bilərsən.",
+    "KNOWLEDGE_GAP": "Hazırda bilik bazamız hələ doldurulur, ona görə bu mövzu üzrə sizin üçün hələlik kurs yarada bilmirəm. Mövzu komandaya ötürüldü, çatışmayan materialları əlavə edəcəklər. Başqa mövzu cəhd edin və ya bir az sonra qayıdın."
   },
   "overview": {
     "modules": "Modules and lessons",

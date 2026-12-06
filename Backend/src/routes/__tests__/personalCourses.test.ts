@@ -243,6 +243,23 @@ describe('building a course from the screening', () => {
     expect(await prisma.aiaKnowledgeGap.count({ where: { topic: { contains: `${MARK}q` } } })).toBe(1);
   });
 
+  it('strict mode (AIA_REQUIRE_KNOWLEDGE=true): a goal with no validated material is refused 422 KNOWLEDGE_GAP before any model call, recorded as a real refusal, and the daily unit is given back', async () => {
+    const me = await trial();
+    process.env.AIA_REQUIRE_KNOWLEDGE = 'true';
+    try {
+      const { res, body } = await build(me, { goal: `Quantum ${MARK}s gardening` });
+      expect(res.status).toBe(422);
+      expect(body.code).toBe('KNOWLEDGE_GAP');
+      expect(textModel).not.toHaveBeenCalled();
+      expect(await prisma.personalCourse.count({ where: { userId: me.id } })).toBe(0);
+      expect((await prisma.mentorUsageDay.findUnique({ where: { studentId_day: { studentId: me.id, day: utcDay() } } }))?.aiCalls ?? 0).toBe(0); // the unit came back
+      const gap = await prisma.aiaKnowledgeGap.findFirst({ where: { topic: { contains: `${MARK}s` } } });
+      expect(gap).toMatchObject({ requestCount: 1, blockedCount: 1 });
+    } finally {
+      delete process.env.AIA_REQUIRE_KNOWLEDGE;
+    }
+  });
+
   it('survives a model that first answers with junk or a broken quiz: the retry is validated and metered', async () => {
     const me = await trial();
     textModel.mockReset();

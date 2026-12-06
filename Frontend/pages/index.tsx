@@ -33,6 +33,7 @@ import SmartReader from '@/src/components/tools/SmartReader';
 import HomeOverlays from '../src/components/home/HomeOverlays';
 import SaleCountdownBar from '../src/components/courses/SaleCountdownBar';
 import CareerPathSection from '../src/components/home/CareerPathSection';
+import AiaPractical from '../src/components/aia/AiaPractical';
 import HeroSection from '../src/components/home/HeroSection';
 import CdcIntroSection from '../src/components/cdcIntro/CdcIntroSection';
 import AboutBentoSection from '../src/components/home/AboutBentoSection';
@@ -486,6 +487,9 @@ export default function Home() {
 
       <CareerPathSection />
 
+      {/* Practical teaching (Aia tests, checks results, helps live): the same block and copy (namespace aiaLanding) as the Aia landing page. */}
+      <AiaPractical />
+
       <AboutBentoSection t={t} darkMode={darkMode} cms={cms} translate={translate} />
 
       <GalleryPreviewSection galleryPreview={galleryPreview} t={t} darkMode={darkMode} />
@@ -525,5 +529,5 @@ export default function Home() {
 }
 
 export const getStaticProps: GetStaticProps = async ({ locale }) => ({
-  props: { ...(await serverSideTranslations(locale ?? 'ka', ['home', 'courses', 'cdcIntro'])) },
+  props: { ...(await serverSideTranslations(locale ?? 'ka', ['home', 'courses', 'cdcIntro', 'aiaLanding'])) },
 });

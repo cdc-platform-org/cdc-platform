@@ -89,7 +89,8 @@ function App({ Component, pageProps }: AppProps) {
   const isBareRoute = router.pathname.startsWith('/c/');
   // Standalone product apps on their own domain (pages/dxf, served as "/" on dxf.cdc.org.ge by middleware.ts) bring
   // their own header/footer and SEO tags: no CDC tab bar, floating buttons, beta banner or CDC WebSite schema.
-  const isStandaloneApp = router.pathname === '/dxf';
+  // The Aia site (pages/aia, "/" on aia.cdc.org.ge) is one of them.
+  const isStandaloneApp = router.pathname === '/dxf' || router.pathname === '/aia';
 
   // FloatingButtons only renders on the homepage (see FloatingButtons.tsx) —
   // a fixed bottom-6 right-6 stack of two 48px pills (96px + 12px gap =

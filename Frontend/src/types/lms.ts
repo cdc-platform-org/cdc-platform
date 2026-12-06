@@ -222,6 +222,20 @@ export interface CertificateVerification {
   instructorName: string | null;
   instructorTitle: string | null;
   issuedAt: string;
+  // Digital skill passport part (modules, included tools, verified skills, assessment). Absent on older answers and on
+  // live-training / manual certificates.
+  passport?: CertificatePassport | null;
+}
+
+export interface CertificatePassport {
+  modules: Array<{ title: string; titleEn: string | null }>;
+  tools: Array<{ key: string; label: string }>;
+  skills: string[];
+  // VERIFIED_RECORD: the holder has a verified-skill record for each; COURSE_PROGRAM: only the course's own list.
+  skillsBasis: 'VERIFIED_RECORD' | 'COURSE_PROGRAM';
+  assessment: { kind: 'EXAM'; passingScore: number | null; date: string | null } | { kind: 'COURSE_COMPLETION' } | null;
+  lessonCount: number | null;
+  totalSeconds: number | null;
 }
 
 // --- Admin-facing curriculum (course editor) ---

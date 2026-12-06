@@ -4,6 +4,7 @@ import { useAuth } from '../../src/context/AuthContext';
 import { exchangeOauthCode } from '../../src/services/authService';
 import { takeOauthVerifier } from '../../src/utils/oauthChallenge';
 import { configuredCncDxfHosts, isCncDxfHost } from '../../src/utils/standaloneHosts';
+import { configuredAiaHosts, isAiaHost } from '../../src/utils/aiaHosts';
 
 // Landing point for the GitHub/Facebook redirect-based OAuth flow —
 // routes/auth's /github/callback and /facebook/callback redirect the
@@ -11,7 +12,7 @@ import { configuredCncDxfHosts, isCncDxfHost } from '../../src/utils/standaloneH
 // Google's client-side flow, which never leaves the login page). The code (60 s, single use) is swapped for the
 // session via POST /auth/oauth/exchange and removed from the address bar at once, so no session token ever sits in
 // the URL, the history or a Referer (security audit F9). This page then finishes the same localStorage/cookie session setup login() does,
-// then hands off to the dashboard (on a standalone app domain such as dxf.cdc.org.ge: to that app's home, "/").
+// then hands off to the dashboard (on a standalone app domain such as dxf.cdc.org.ge or aia.cdc.org.ge: to that app's home, "/").
 export default function OAuthCallbackPage() {
   const router = useRouter();
   const { loginWithToken } = useAuth();
@@ -33,7 +34,10 @@ export default function OAuthCallbackPage() {
 
     exchangeOauthCode(code, verifier)
       .then(({ token }) => loginWithToken(token))
-      .then(() => router.replace(isCncDxfHost(window.location.host, configuredCncDxfHosts()) ? '/' : '/dashboard'))
+      .then(() => {
+        const host = window.location.host;
+        return router.replace(isCncDxfHost(host, configuredCncDxfHosts()) || isAiaHost(host, configuredAiaHosts()) ? '/' : '/dashboard');
+      })
       .catch(() => router.replace('/auth/login?error=oauth'));
   }, [router.isReady, router.query.code, loginWithToken, router]);
 

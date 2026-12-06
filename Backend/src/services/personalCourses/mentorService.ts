@@ -80,6 +80,7 @@ export async function sendMentorMessage(userId: string, lessonId: string, text: 
       completedLessons: progress.filter((p) => p.completedAt).length,
       recentScores: progress.filter((p) => p.completedAt && p.quizScore !== null).sort((a, b) => b.completedAt!.getTime() - a.completedAt!.getTime()).map((p) => p.quizScore as number),
       chatSummary: lesson.mentorSummary,
+      grounded: lesson.course.grounded,
     };
     const turns = windowForPrompt(history, lesson.mentorSummaryUpTo);
     const system: AzureChatMessage = { role: 'system', content: mentorSystemPrompt(ctx) };

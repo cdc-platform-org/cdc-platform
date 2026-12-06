@@ -158,7 +158,8 @@
     "generic": "Bir şeyler ters gitti. Lütfen tekrar dene.",
     "TRIAL_EMAIL_UNVERIFIED": "Önce e-posta adresini doğrula: bağlantı gelen kutunda. Ardından deneme tek tıkla başlar.",
     "TRIAL_ALREADY_USED": "Ücretsiz deneme bu e-posta adresiyle zaten kullanıldı.",
-    "TRIAL_NETWORK_LIMIT": "Ağından çok fazla ücretsiz deneme başlatıldı. Hemen bir geçiş satın alabilirsin."
+    "TRIAL_NETWORK_LIMIT": "Ağından çok fazla ücretsiz deneme başlatıldı. Hemen bir geçiş satın alabilirsin.",
+    "KNOWLEDGE_GAP": "Bilgi tabanımız şu anda hâlâ dolduruluyor, bu yüzden bu konuda sizin için henüz bir kurs oluşturamıyorum. Konu ekibe iletildi, eksik materyalleri ekleyecekler. Lütfen başka bir konu deneyin ya da biraz sonra tekrar gelin."
   },
   "overview": {
     "modules": "Modüller ve dersler",

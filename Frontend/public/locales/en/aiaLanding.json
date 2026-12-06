@@ -1,0 +1,96 @@
+{
+  "meta": {
+    "title": "Aia: your AI mentor. Learn exactly what you need today",
+    "description": "Free 3-minute diagnostic, a personal course built from ready modules, an AI mentor in every lesson, an exam and a certificate anyone can verify with a QR code."
+  },
+  "brand": "Aia",
+  "nav": {
+    "diagnostics": "Diagnostic",
+    "syllabus": "My syllabus",
+    "certificate": "Check a certificate",
+    "cdc": "Go to the CDC ecosystem",
+    "signIn": "Sign in",
+    "menu": "Menu"
+  },
+  "hero": {
+    "badge": "Aia, your AI mentor",
+    "title": "Learn exactly what you need today",
+    "subtitle": "Tell Aia your goal, take the free 3-minute diagnostic and get a personal syllabus made of ready modules: only what you do not know yet.",
+    "goalLabel": "What do you want to learn?",
+    "goalPlaceholder": "e.g. graphic design with AI",
+    "cta": "Start the free diagnostic",
+    "ctaSignedIn": "Open my syllabus",
+    "note": "Free, no sign-up, about 3 minutes.",
+    "flow1": "Your goal",
+    "flow2": "Free 3-minute diagnostic",
+    "flow3": "Personal Lego syllabus"
+  },
+  "steps": {
+    "title": "From first question to a certificate in five steps",
+    "subtitle": "One account, one path: you always see what comes next.",
+    "step": "Step {{n}}",
+    "s1": {
+      "title": "Free diagnostic",
+      "body": "A few questions, no sign-up. You see your level, your strengths and your gaps."
+    },
+    "s2": {
+      "title": "Personal Lego syllabus",
+      "body": "Aia builds a short course from ready modules and leaves out what you already know. Included in the 7-day free trial."
+    },
+    "s3": {
+      "title": "Mentor chat in every lesson",
+      "body": "Ask in your own language, at any time. Voice mode with Aia is in early access."
+    },
+    "s4": {
+      "title": "Proctored exam",
+      "body": "AI-generated questions. In AI-led courses a focus guard records tab switches and copy-paste."
+    },
+    "s5": {
+      "title": "QR certificate",
+      "body": "Pass the exam and get a certificate that anyone can check online with its QR code."
+    }
+  },
+  "practical": {
+    "title": "Every lesson is practical",
+    "intro": "Aia does not only explain theory. She tests you, checks your work and stays with you while you solve real tasks.",
+    "p1": {
+      "title": "She tests you",
+      "body": "Short quizzes after each lesson, scored on the spot with an explanation for every option."
+    },
+    "p2": {
+      "title": "She checks your results",
+      "body": "Written and practical answers are graded against a rubric, with strengths, mistakes and next steps."
+    },
+    "p3": {
+      "title": "She helps you solve tasks live",
+      "body": "Ask in the lesson chat and get hints and guiding questions in real time, not a finished answer."
+    }
+  },
+  "passport": {
+    "title": "A certificate that shows what you can do",
+    "intro": "After the exam the certificate and its public check page list the details, not just a title.",
+    "i1": "The modules of the course",
+    "i2": "The practical tools included in the course",
+    "i3": "The skills verified for you",
+    "i4": "A QR code and a public page for employers",
+    "note": "The check page follows the order of the Europass certificate supplement. It is a certificate of non-formal learning, not an accredited qualification.",
+    "check": {
+      "title": "Check a certificate",
+      "label": "Verification code",
+      "placeholder": "CDC-CERT-...",
+      "button": "Check",
+      "hint": "The code is printed under the QR code of the certificate."
+    }
+  },
+  "workspace": {
+    "title": "Your Aia workspace",
+    "subtitle": "Pick up where you stopped.",
+    "open": "Open"
+  },
+  "footer": {
+    "rights": "All rights reserved.",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "refunds": "Refunds"
+  }
+}

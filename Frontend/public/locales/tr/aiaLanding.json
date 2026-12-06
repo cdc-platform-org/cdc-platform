@@ -1,0 +1,96 @@
+{
+  "meta": {
+    "title": "Aia: yapay zekâ mentorun. Bugün tam olarak ihtiyacın olanı öğren",
+    "description": "Ücretsiz 3 dakikalık tanılama, hazır modüllerden oluşan kişisel bir kurs, her derste bir yapay zekâ mentoru, sınav ve herkesin QR kodla doğrulayabileceği bir sertifika."
+  },
+  "brand": "Aia",
+  "nav": {
+    "diagnostics": "Tanılama",
+    "syllabus": "Müfredatım",
+    "certificate": "Sertifika doğrula",
+    "cdc": "CDC ekosistemine git",
+    "signIn": "Giriş yap",
+    "menu": "Menü"
+  },
+  "hero": {
+    "badge": "Aia, yapay zekâ mentorun",
+    "title": "Bugün tam olarak ihtiyacın olanı öğren",
+    "subtitle": "Hedefini Aia'ya söyle, ücretsiz 3 dakikalık tanılamayı yap ve hazır modüllerden oluşan kişisel müfredatını al: yalnızca henüz bilmediklerin.",
+    "goalLabel": "Ne öğrenmek istiyorsun?",
+    "goalPlaceholder": "örn. yapay zekâ ile grafik tasarım",
+    "cta": "Ücretsiz tanılamayı başlat",
+    "ctaSignedIn": "Müfredatımı aç",
+    "note": "Ücretsiz, kayıt gerekmez, yaklaşık 3 dakika.",
+    "flow1": "Hedefin",
+    "flow2": "Ücretsiz 3 dakikalık tanılama",
+    "flow3": "Kişisel Lego müfredatı"
+  },
+  "steps": {
+    "title": "İlk sorudan sertifikaya beş adımda",
+    "subtitle": "Tek hesap, tek yol: sırada ne olduğunu hep görürsün.",
+    "step": "Adım {{n}}",
+    "s1": {
+      "title": "Ücretsiz tanılama",
+      "body": "Birkaç soru, kayıt gerekmez. Seviyeni, güçlü yönlerini ve eksiklerini görürsün."
+    },
+    "s2": {
+      "title": "Kişisel Lego müfredatı",
+      "body": "Aia hazır modüllerden kısa bir kurs kurar ve zaten bildiklerini dışarıda bırakır. 7 günlük ücretsiz denemeye dahildir."
+    },
+    "s3": {
+      "title": "Her derste mentor sohbeti",
+      "body": "Kendi dilinde, istediğin zaman sor. Aia ile sesli mod erken erişimde."
+    },
+    "s4": {
+      "title": "Gözetimli sınav",
+      "body": "Yapay zekâ ile hazırlanan sorular. Yapay zekâ yönetimli kurslarda bir odak koruması sekme değişimlerini ve kopyala-yapıştırı kaydeder."
+    },
+    "s5": {
+      "title": "QR kodlu sertifika",
+      "body": "Sınavı geç ve herkesin QR koduyla çevrimiçi doğrulayabileceği bir sertifika al."
+    }
+  },
+  "practical": {
+    "title": "Her ders uygulamalıdır",
+    "intro": "Aia yalnızca teori anlatmaz. Seni sınar, sonuçlarını kontrol eder ve gerçek görevleri çözerken yanında olur.",
+    "p1": {
+      "title": "Seni sınar",
+      "body": "Her dersten sonra kısa testler, anında puanlanır ve her seçenek için açıklama verilir."
+    },
+    "p2": {
+      "title": "Sonuçlarını kontrol eder",
+      "body": "Yazılı ve uygulamalı yanıtlar bir ölçeğe göre puanlanır; güçlü yönler, hatalar ve sonraki adımlar gösterilir."
+    },
+    "p3": {
+      "title": "Görevleri canlı çözmene yardım eder",
+      "body": "Ders sohbetinde sor, gerçek zamanlı ipuçları ve yönlendirici sorular al; hazır cevap değil."
+    }
+  },
+  "passport": {
+    "title": "Neler yapabildiğini gösteren sertifika",
+    "intro": "Sınavdan sonra sertifika ve herkese açık doğrulama sayfası yalnızca bir başlığı değil, ayrıntıları da listeler.",
+    "i1": "Kursun modülleri",
+    "i2": "Kursa dahil uygulamalı araçlar",
+    "i3": "Senin için doğrulanan beceriler",
+    "i4": "İşverenler için QR kod ve herkese açık sayfa",
+    "note": "Doğrulama sayfası Europass sertifika eki sırasını izler. Örgün olmayan öğrenme sertifikasıdır, akredite bir yeterlilik değildir.",
+    "check": {
+      "title": "Sertifika doğrula",
+      "label": "Doğrulama kodu",
+      "placeholder": "CDC-CERT-...",
+      "button": "Doğrula",
+      "hint": "Kod, sertifikanın QR kodunun altında yazılıdır."
+    }
+  },
+  "workspace": {
+    "title": "Aia çalışma alanın",
+    "subtitle": "Kaldığın yerden devam et.",
+    "open": "Aç"
+  },
+  "footer": {
+    "rights": "Tüm hakları saklıdır.",
+    "privacy": "Gizlilik",
+    "terms": "Koşullar",
+    "refunds": "İadeler"
+  }
+}

@@ -158,7 +158,8 @@
     "generic": "Algo salió mal. Inténtalo de nuevo.",
     "TRIAL_EMAIL_UNVERIFIED": "Primero confirma tu correo electrónico: el enlace está en tu bandeja de entrada. Luego la prueba empieza con un clic.",
     "TRIAL_ALREADY_USED": "La prueba gratuita ya se usó con este correo electrónico.",
-    "TRIAL_NETWORK_LIMIT": "Se iniciaron demasiadas pruebas gratuitas desde tu red. Puedes comprar un pase ahora mismo."
+    "TRIAL_NETWORK_LIMIT": "Se iniciaron demasiadas pruebas gratuitas desde tu red. Puedes comprar un pase ahora mismo.",
+    "KNOWLEDGE_GAP": "Nuestra base de conocimiento todavía se está completando, por lo que aún no puedo crear un curso sobre este tema para usted. El tema se ha pasado al equipo, que añadirá los materiales que faltan. Pruebe con otro tema o vuelva un poco más tarde."
   },
   "overview": {
     "modules": "Módulos y lecciones",

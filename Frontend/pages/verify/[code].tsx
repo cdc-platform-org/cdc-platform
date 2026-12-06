@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Head from 'next/head';
 import BackButton from '../../src/components/common/BackButton';
 import { CertificateVerification } from '../../src/types/lms';
+import CertificatePassportBlock from '../../src/components/verify/CertificatePassportBlock';
 import { verifyCertificate } from '../../src/services/courseService';
 import { CERTIFICATE_LANGUAGES, type CertificateLang } from '../../src/components/certificates/CertificateLanguagePicker';
 
@@ -191,6 +192,7 @@ export default function VerifyCertificatePage() {
                   <p className="text-sm text-slate-200 mt-1">{new Date(data.issuedAt).toISOString().slice(0, 10)}</p>
                 </div>
               </div>
+              <CertificatePassportBlock passport={data.passport} lang={lang} />
               <div className="pt-4 border-t border-slate-800">
                 <p className="text-[11px] font-bold uppercase tracking-widest text-slate-500">{t.code}</p>
                 <p className="text-xs font-mono text-slate-400 mt-1 break-all">{data.verificationCode}</p>

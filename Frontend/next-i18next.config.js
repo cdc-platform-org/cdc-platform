@@ -39,6 +39,7 @@ module.exports = {
     'about',
     'aiCredits',
     'aiaDemo',
+    'aiaLanding',
     'audioStudio',
     'audioStudioPro',
     'auth',

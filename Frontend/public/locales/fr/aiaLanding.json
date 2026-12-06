@@ -1,0 +1,96 @@
+{
+  "meta": {
+    "title": "Aia : ta mentore IA. Apprends exactement ce qu'il te faut aujourd'hui",
+    "description": "Diagnostic gratuit de 3 minutes, un parcours personnel fait de modules prêts à l'emploi, une mentore IA dans chaque leçon, un examen et un certificat que chacun peut vérifier avec un code QR."
+  },
+  "brand": "Aia",
+  "nav": {
+    "diagnostics": "Diagnostic",
+    "syllabus": "Mon programme",
+    "certificate": "Vérifier un certificat",
+    "cdc": "Aller à l'écosystème CDC",
+    "signIn": "Se connecter",
+    "menu": "Menu"
+  },
+  "hero": {
+    "badge": "Aia, ta mentore IA",
+    "title": "Apprends exactement ce qu'il te faut aujourd'hui",
+    "subtitle": "Dis ton objectif à Aia, fais le diagnostic gratuit de 3 minutes et reçois un programme personnel de modules prêts : seulement ce que tu ne sais pas encore.",
+    "goalLabel": "Que veux-tu apprendre ?",
+    "goalPlaceholder": "ex. design graphique avec l'IA",
+    "cta": "Commencer le diagnostic gratuit",
+    "ctaSignedIn": "Ouvrir mon programme",
+    "note": "Gratuit, sans inscription, environ 3 minutes.",
+    "flow1": "Ton objectif",
+    "flow2": "Diagnostic gratuit de 3 minutes",
+    "flow3": "Programme personnel Lego"
+  },
+  "steps": {
+    "title": "De la première question au certificat en cinq étapes",
+    "subtitle": "Un compte, un chemin : tu vois toujours la suite.",
+    "step": "Étape {{n}}",
+    "s1": {
+      "title": "Diagnostic gratuit",
+      "body": "Quelques questions, sans inscription. Tu vois ton niveau, tes points forts et tes lacunes."
+    },
+    "s2": {
+      "title": "Programme personnel Lego",
+      "body": "Aia assemble un court parcours à partir de modules prêts et écarte ce que tu sais déjà. Inclus dans l'essai gratuit de 7 jours."
+    },
+    "s3": {
+      "title": "Chat avec la mentore à chaque leçon",
+      "body": "Pose tes questions dans ta langue, à tout moment. Le mode vocal avec Aia est en accès anticipé."
+    },
+    "s4": {
+      "title": "Examen surveillé",
+      "body": "Questions générées par l'IA. Dans les cours pilotés par l'IA, une garde de concentration note les changements d'onglet et le copier-coller."
+    },
+    "s5": {
+      "title": "Certificat avec code QR",
+      "body": "Réussis l'examen et reçois un certificat que chacun peut vérifier en ligne grâce à son code QR."
+    }
+  },
+  "practical": {
+    "title": "Chaque leçon est pratique",
+    "intro": "Aia ne se contente pas d'expliquer la théorie. Elle te teste, vérifie tes résultats et reste à tes côtés pendant que tu résous de vraies tâches.",
+    "p1": {
+      "title": "Elle te teste",
+      "body": "De courts quiz après chaque leçon, corrigés tout de suite, avec une explication pour chaque option."
+    },
+    "p2": {
+      "title": "Elle vérifie tes résultats",
+      "body": "Les réponses écrites et pratiques sont notées selon une grille, avec points forts, erreurs et prochaines étapes."
+    },
+    "p3": {
+      "title": "Elle t'aide à résoudre les tâches en direct",
+      "body": "Pose ta question dans le chat de la leçon et reçois des indices et des questions guides en temps réel, pas une réponse toute faite."
+    }
+  },
+  "passport": {
+    "title": "Un certificat qui montre ce que tu sais faire",
+    "intro": "Après l'examen, le certificat et sa page publique de vérification détaillent le contenu, pas seulement un titre.",
+    "i1": "Les modules du cours",
+    "i2": "Les outils pratiques inclus dans le cours",
+    "i3": "Les compétences vérifiées pour toi",
+    "i4": "Un code QR et une page publique pour les employeurs",
+    "note": "La page de vérification suit l'ordre du supplément au certificat Europass. C'est un certificat d'apprentissage non formel, pas une qualification accréditée.",
+    "check": {
+      "title": "Vérifier un certificat",
+      "label": "Code de vérification",
+      "placeholder": "CDC-CERT-...",
+      "button": "Vérifier",
+      "hint": "Le code est imprimé sous le code QR du certificat."
+    }
+  },
+  "workspace": {
+    "title": "Ton espace Aia",
+    "subtitle": "Reprends là où tu t'es arrêté.",
+    "open": "Ouvrir"
+  },
+  "footer": {
+    "rights": "Tous droits réservés.",
+    "privacy": "Confidentialité",
+    "terms": "Conditions",
+    "refunds": "Remboursements"
+  }
+}

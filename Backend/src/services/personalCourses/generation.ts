@@ -7,13 +7,15 @@
  * included. withDailyUnit() checks the learner's DAILY caps (small on the trial) and the MONTHLY budget (35 GEL) before the model is
  * called - exceeding either is a 429 and nothing is spent - and gives the unit back if the call fails WITHOUT any tokens billed.
  * The model only DRAFTS: its JSON is validated by types.ts schemas and clamped here; ids, order, priorities and access are code.
+ * With AIA_REQUIRE_KNOWLEDGE=true (off by default) a goal the knowledge base has no material on is refused before the model is called.
  */
+import { knowledgeGapMessage, requireKnowledge } from '../aiaKnowledge';
 import { jsonWithModel } from '../courseMentorAgent/mentorModels';
 import { withDailyUnit } from './dailyUnit';
-import { KnowledgePassage, findPassagesForGoal } from './knowledge';
+import { KnowledgePassage, findPassagesForGoal, recordGoalGap, searchPassagesForGoal } from './knowledge';
 import { CourseBrief, LessonBrief, lessonPrompt, outlinePrompt } from './prompts';
 import { lessonBudget } from './priority';
-import { LIMITS, LessonContent, Outline, lessonContentSchema, outlineSchema } from './types';
+import { LIMITS, LessonContent, Outline, PersonalCourseError, lessonContentSchema, outlineSchema } from './types';
 
 /** Keeps the syllabus inside LIMITS.maxLessons whatever the model returned; modules left without lessons are dropped. */
 export function clampOutline(outline: Outline, maxLessons: number = LIMITS.maxLessons): Outline {
@@ -33,7 +35,14 @@ export async function buildOutline(userId: string, brief: CourseBrief): Promise<
   // The knowledge lookup (it may call the embeddings service) runs INSIDE the gated unit: a learner over the daily cap or the monthly budget
   // is refused before anything is spent. Embedding lookups are not in the token ledger (negligible, same as the Aia stage demo).
   const { raw, passages } = await withDailyUnit(userId, 'aiCalls', async () => {
-    const found = await findPassagesForGoal(brief.goal);
+    const { passages: found, failed } = await searchPassagesForGoal(brief.goal);
+    if (found.length === 0 && !failed && requireKnowledge()) {
+      // Strict mode (AIA_REQUIRE_KNOWLEDGE=true, off by default): no validated material, no course. Nothing was billed, so withDailyUnit gives the
+      // unit back; the topic goes to the admins' "resources to add" list as a real refusal. The text is the fixed sentence of the Aia voice demo,
+      // which says the topic "was passed to the team": so, like the voice demo, the learner is only refused when that is true (the gap was stored)
+      // and when the lookup worked (an outage of the knowledge search is not a gap: the course is built as in the default mode).
+      if (await recordGoalGap(brief.goal, brief.language, [], true)) throw new PersonalCourseError(422, knowledgeGapMessage(brief.language), 'KNOWLEDGE_GAP');
+    }
     return { raw: await jsonWithModel('main', outlinePrompt(brief, found, budget), outlineSchema, 3500, { userId, kind: 'TASK' }), passages: found };
   });
   return { outline: clampOutline(raw, budget), passages };
