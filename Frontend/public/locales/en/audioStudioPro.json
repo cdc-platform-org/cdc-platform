@@ -3,7 +3,8 @@
     "label": "Studio mode",
     "edit": "Editor",
     "stems": "Pro stem mixer",
-    "booth": "Vocal booth"
+    "booth": "Vocal booth",
+    "karaoke": "Karaoke"
   },
   "stems": {
     "names": {
@@ -142,6 +143,64 @@
       "NO_BACKING": "Open a backing track first.",
       "EMPTY_TAKE": "Nothing was recorded. Check that the microphone is on and try again.",
       "ENGINE": "The audio engine could not start. Reload the page and try again."
+    }
+  },
+  "karaoke": {
+    "noSong": "Choose the song to sing (an instrumental or any song), or open stems in the Pro stem mixer first. The karaoke screen plays it and shows the lyrics.",
+    "screenLabel": "Karaoke screen with the lyrics and the chords",
+    "emptyScreen": "Paste the lyrics below, then tap along to time them (or open an .lrc file).",
+    "fullscreen": "Full screen",
+    "seek": "Position in the song",
+    "lyricsTitle": "Lyrics",
+    "lyricsHint": "Paste the words, one line of the song per line. Or open an .lrc file that already has the times.",
+    "lyricsPlaceholder": "First line of the song\nSecond line of the song\n…",
+    "importLrc": "Open .lrc file",
+    "exportLrc": "Save .lrc (lines)",
+    "exportLrcWords": "Save .lrc (word by word)",
+    "clear": "Clear",
+    "synced": "Timed: {{lines}} lines, {{words}} words.",
+    "textChanged": "The text above no longer matches the timed lyrics. Tap along again to time the new text.",
+    "errors": {
+      "NO_TEXT": "Paste the lyrics first, then start tapping.",
+      "NO_LYRICS": "There are no timed lyrics yet. Tap along to time them, or open an .lrc file.",
+      "LRC_EMPTY": "No timed lines were found in this file. Is it an .lrc file?",
+      "LRC_UNREADABLE": "This file could not be read as text.",
+      "LRC_TOO_BIG": "This file is too large for lyrics (the limit is 1 MB)."
+    },
+    "syncTitle": "Time the lyrics",
+    "syncHint": "The song plays from the start and you tap at the start of every line (or word). It works for every language and needs no internet.",
+    "tapLine": "Tap along: line by line",
+    "tapWord": "Tap along: word by word",
+    "tapHelpLine": "Press Space or Enter, or the big button, exactly when each line starts.",
+    "tapHelpWord": "Press Space or Enter, or the big button, exactly when each word starts.",
+    "tapButton": "TAP",
+    "tapProgress": "{{done}} of {{total}}",
+    "tapUndo": "Undo last tap",
+    "tapFinish": "Done",
+    "tapCancel": "Cancel",
+    "nudgeTitle": "Shift all the lyrics",
+    "nudgeHint": "If the words come too early or too late, move them all together.",
+    "offset": "Shifted by {{value}} s",
+    "pitchHint": "The words follow the song when you change the speed, and the chords on the screen follow the key.",
+    "chordsFollow": "The chords shown on the screen change with the key.",
+    "rightsNote": "Make karaoke videos only from songs you own or have permission to use: other people's songs and lyrics are usually protected by copyright.",
+    "video": {
+      "title": "Karaoke video (MP4)",
+      "hint": "A video of this screen with the sound of the current mix, made in this browser.",
+      "chords": "Show the chords",
+      "chordsPending": "The chords are still being analysed, or none were found in this song.",
+      "landscape": "Make video 16:9",
+      "portrait": "Make video 9:16 (phone)",
+      "needLyrics": "Time the lyrics first.",
+      "making": "Making the video… {{percent}}%",
+      "cancel": "Cancel",
+      "done": "Saved {{name}}",
+      "errors": {
+        "NO_LYRICS": "There are no timed lyrics yet.",
+        "UNSUPPORTED_VIDEO": "This browser cannot make MP4 video. Use an up-to-date Chrome, Edge or Safari on a computer.",
+        "UNSUPPORTED_AUDIO": "This browser cannot encode the sound for the video. Use an up-to-date Chrome, Edge or Safari on a computer.",
+        "FAILED": "The video could not be made. Try a shorter song or reload the page."
+      }
     }
   }
 }

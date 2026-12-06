@@ -70,6 +70,8 @@ export interface StemStudio {
   stop: () => void;
   seek: (seconds: number) => void;
   exportMix: (opts: MixExportRequest) => Promise<ExportResult>;
+  /** The audible mix as one stereo buffer, at the current key and speed (the karaoke video's soundtrack); null when nothing is loaded. */
+  renderMixBuffer: () => Promise<AudioBuffer | null>;
 }
 
 export function useStemStudio(): StemStudio {
@@ -287,6 +289,12 @@ export function useStemStudio(): StemStudio {
     setMixState((current) => applyPreset(current, id, TRACK_KEYS.filter((key) => slotsRef.current.has(key))));
   }, []);
 
+  const renderMixBuffer: StemStudio['renderMixBuffer'] = useCallback(async () => {
+    const sources = [...slotsRef.current.entries()].map(([key, slot]) => ({ key, buffer: slot.buffer }));
+    if (sources.length === 0) return null;
+    return renderStemMix(sources, mixRef.current, mixerRef.current?.sampleRate ?? sources[0].buffer.sampleRate);
+  }, []);
+
   const exportMix: StemStudio['exportMix'] = useCallback(async (opts) => {
     const sources = [...slotsRef.current.entries()].map(([key, slot]) => ({ key, buffer: slot.buffer }));
     if (sources.length === 0) throw new Error('There is nothing to export.');
@@ -304,6 +312,6 @@ export function useStemStudio(): StemStudio {
     getBuffers: () => [...slotsRef.current.entries()].map(([key, slot]) => ({ key, buffer: slot.buffer })),
     getMixer: () => mixerRef.current,
     getPosition: () => mixerRef.current?.getPosition() ?? 0,
-    load, clear, patchTrack, setMix: setMixState, preset, setRequested, togglePlay, stop, seek, exportMix,
+    load, clear, patchTrack, setMix: setMixState, preset, setRequested, togglePlay, stop, seek, exportMix, renderMixBuffer,
   };
 }

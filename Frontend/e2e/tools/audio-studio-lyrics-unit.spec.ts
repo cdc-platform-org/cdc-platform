@@ -114,6 +114,32 @@ test.describe('.lrc files', () => {
     expect(back.lines[1].words.map((w) => w.start)).toEqual([4, 4.5, 5]);
   });
 
+  test('an empty time tag ends the line before it; without one a long break is not "sung"', () => {
+    const marked = parseLrc('[00:10.00]one two three four\n[00:13.00]\n[00:30.00]five six\n');
+    expect(marked.lines[0].end).toBe(13);
+    expect(marked.lines[0].words[3].end).toBe(13);
+    // No end tag: the line would last 20 s until the next one starts; it is cut at 8 s so the words do not crawl through the break.
+    const unmarked = parseLrc('[00:10.00]one two three four\n[00:30.00]five six\n');
+    expect(unmarked.lines[0].end).toBe(18);
+    // The last timed word is cut too (2.5 s), a normal gap before the next line is kept as it is.
+    const enhanced = parseLrc('[00:10.00]<00:10.00>one <00:11.00>two\n[00:30.00]<00:30.00>x\n[00:31.00]<00:31.00>y\n');
+    expect(enhanced.lines[0].words[1].end).toBe(13.5);
+    expect(enhanced.lines[1].words[0].end).toBe(31);
+  });
+
+  test('writes an end tag after a pause and after the last line, so the timing survives a round trip', () => {
+    const original = parseLrc('[00:10.00]one two\n[00:12.00]\n[00:20.00]three four\n[00:22.50]\n');
+    expect(original.lines.map((l) => [l.start, l.end])).toEqual([[10, 12], [20, 22.5]]);
+    const text = toLrc(original);
+    expect(text).toContain('[00:12.00]\n');
+    expect(text.trimEnd().endsWith('[00:22.50]')).toBe(true);
+    expect(parseLrc(text).lines.map((l) => [l.start, l.end])).toEqual([[10, 12], [20, 22.5]]);
+    // Lines that follow each other need no end tag between them.
+    const continuous = parseLrc('[00:10.00]a b\n[00:12.00]c d\n[00:14.00]\n');
+    const tags = toLrc(continuous).split('\n').filter((row) => /^\[\d\d:\d\d\.\d\d\]$/u.test(row));
+    expect(tags).toEqual(['[00:14.00]']);
+  });
+
   test('keeps Georgian text and ignores lines without text', () => {
     const lyrics = parseLrc('[00:01.00]სიყვარული არის\n[00:05.00]\n[00:06.00]ცეცხლი\nno tag here\n');
     expect(toPlainText(lyrics)).toBe('სიყვარული არის\nცეცხლი');

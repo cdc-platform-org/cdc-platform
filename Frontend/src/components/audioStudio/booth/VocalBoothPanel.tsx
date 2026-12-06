@@ -4,8 +4,7 @@
  * count-in), set latency compensation and effects, preview, export WAV / MP3. Everything stays in this tab.
  * The recording and effects logic is in booth/ and hooks/useVocalBooth.ts; this file is layout and wiring only.
  */
-import { useRef } from 'react';
-import { Circle, Headphones, Loader2, Mic, Pause, Play, Square, Trash2, Upload } from 'lucide-react';
+import { Circle, Headphones, Loader2, Mic, Pause, Play, Square, Trash2 } from 'lucide-react';
 import { useTranslation } from 'next-i18next';
 import { toolPrimaryButton, toolSecondaryButton } from '../../tools/ToolShell';
 import { useMixExport } from '../hooks/useMixExport';
@@ -14,15 +13,13 @@ import type { VocalBooth } from '../hooks/useVocalBooth';
 import MixExportPanel from '../panels/MixExportPanel';
 import { formatTime } from '../engine/units';
 import { Panel, SliderRow, Toggle } from '../ui';
+import BackingChooser from '../stems/BackingChooser';
 import { PRESET_IDS, detectPreset, presetIsEmpty } from '../stems/presets';
 import { FX_LIMITS } from './effects';
 import { LATENCY_LIMITS } from './latency';
 
-const ACCEPT = 'audio/*,.mp3,.wav,.m4a,.aac,.ogg,.opus,.flac';
-
 export default function VocalBoothPanel({ stems, booth }: { stems: StemStudio; booth: VocalBooth }) {
   const { t } = useTranslation('audioStudioPro');
-  const backingInput = useRef<HTMLInputElement>(null);
   const exporter = useMixExport(booth.exportMix, stems.songName, 'vocal-mix');
   const ready = stems.status === 'ready';
   const recording = booth.phase === 'recording';
@@ -30,22 +27,7 @@ export default function VocalBoothPanel({ stems, booth }: { stems: StemStudio; b
   const active = detectPreset(stems.mix, stems.available);
   const micOn = booth.mic === 'on';
 
-  if (!ready) {
-    return (
-      <Panel title={t('booth.backingTitle')} hint={t('booth.noBacking')}>
-        <input ref={backingInput} type="file" accept={ACCEPT} className="sr-only" tabIndex={-1} data-testid="booth-backing-file" onChange={(event) => {
-          const file = event.target.files?.[0];
-          event.target.value = '';
-          if (file) void stems.load([{ key: 'other', file }]);
-        }} />
-        <button type="button" className={toolPrimaryButton} disabled={stems.status === 'loading'} onClick={() => backingInput.current?.click()} data-testid="booth-choose-backing">
-          {stems.status === 'loading' ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <Upload className="w-4 h-4" aria-hidden />}{t('booth.chooseBacking')}
-        </button>
-        {stems.errorCode && <p role="alert" className="mt-3 text-sm text-red-600 dark:text-red-300">{t(`stems.errors.${stems.errorCode}`, { minutes: 6 })}</p>}
-        <p className="text-xs text-cdc-muted mt-3">{t('booth.privacy')}</p>
-      </Panel>
-    );
-  }
+  if (!ready) return <BackingChooser stems={stems} hint={t('booth.noBacking')} testPrefix="booth" />;
 
   const micMessage: Record<string, string> = { DENIED: t('booth.mic.denied'), NO_DEVICE: t('booth.mic.noDevice'), FAILED: t('booth.mic.failed') };
 
