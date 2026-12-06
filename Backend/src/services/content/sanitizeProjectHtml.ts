@@ -15,7 +15,8 @@
 import * as cheerio from 'cheerio';
 // domhandler is only a transitive dependency of cheerio: with pnpm's strict node_modules (the Docker build) it cannot be
 // imported directly, so the node types are derived from cheerio's own API instead.
-type AnyNode = ReturnType<ReturnType<cheerio.CheerioAPI['root']>['contents']>[number];
+type Doc = ReturnType<cheerio.CheerioAPI['root']>[number];
+type AnyNode = Doc | Doc['children'][number];
 type Element = Extract<AnyNode, { attribs: unknown }>;
 
 const ALLOWED_TAGS = new Set(['p', 'br', 'ul', 'ol', 'li', 'strong', 'em', 'b', 'i', 'a', 'h2', 'h3', 'h4', 'blockquote', 'img']);
