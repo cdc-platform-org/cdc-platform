@@ -10,6 +10,9 @@ export interface MarketProfession {
   kind: MarketKind;
   title: string;
   shortSummary: string;
+  /** Beginner explanations ("what it means" / "what they really do"); empty until the agent's list carries them, the card then falls back to the summary. */
+  whatItMeans?: string;
+  whatTheyDo?: string;
   /** Key skills the Lego syllabus builder can start from (not shown on the cards yet). */
   syllabusSeedTags: string[];
 }
@@ -17,6 +20,7 @@ export interface MarketProfession {
 export const MAX_PER_KIND = 8;
 const MAX_TITLE = 80;
 const MAX_SUMMARY = 320;
+const MAX_EXPLAIN = 900;
 const MAX_SLUG = 64;
 const MAX_TAGS = 10;
 const MAX_TAG = 40;
@@ -40,7 +44,8 @@ export function normalizeMarketProfessions(raw: unknown): MarketProfession[] {
     const tags = Array.isArray(row.syllabusSeedTags)
       ? row.syllabusSeedTags.map((t) => text(t, MAX_TAG)).filter(Boolean).slice(0, MAX_TAGS)
       : [];
-    out.push({ slug, kind, title, shortSummary: text(row.shortSummary, MAX_SUMMARY), syllabusSeedTags: tags });
+    out.push({ slug, kind, title, shortSummary: text(row.shortSummary, MAX_SUMMARY),
+      whatItMeans: text(row.whatItMeans, MAX_EXPLAIN), whatTheyDo: text(row.whatTheyDo || row.detailedExplanation, MAX_EXPLAIN), syllabusSeedTags: tags });
   }
   return out;
 }

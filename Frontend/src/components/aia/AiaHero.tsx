@@ -1,6 +1,8 @@
 // Above the fold of the Aia site: the headline, the goal field and the one call to action. The flow shown is
 // goal -> free 3-minute diagnostic (/skill-test, public, no sign-up) -> personal Lego syllabus (/dashboard/my-learning).
 // The goal is kept in sessionStorage (utils/aiaGoal.ts) and prefills the screening dialog of the syllabus later.
+// Right under the goal field sits the "not sure what to learn?" block (market/MarketProfessions.tsx): a tap on a profession explains it in plain words,
+// and "Learn this profession" puts its name into the goal and starts the same flow as the button above.
 // A signed-in visitor gets "Open my syllabus" instead, because they have usually done the first two steps.
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/router';
@@ -8,6 +10,7 @@ import { useAiaText } from '../../hooks/useAiaText';
 import { ArrowRight, Blocks, ClipboardCheck, Target } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { saveAiaGoal } from '../../utils/aiaGoal';
+import MarketProfessions from '../market/MarketProfessions';
 
 export default function AiaHero() {
   const t = useAiaText();
@@ -23,6 +26,13 @@ export default function AiaHero() {
   const go = (e: FormEvent) => {
     e.preventDefault();
     saveAiaGoal(goal);
+    router.push(isAuthenticated ? '/dashboard/my-learning?new=1' : '/skill-test');
+  };
+
+  // Same as the button, but the goal comes from the chosen profession instead of the field.
+  const pickProfession = (name: string) => {
+    setGoal(name);
+    saveAiaGoal(name);
     router.push(isAuthenticated ? '/dashboard/my-learning?new=1' : '/skill-test');
   };
 
@@ -46,6 +56,8 @@ export default function AiaHero() {
           </div>
           <p className="mt-2 text-xs text-cdc-muted">{t('hero.note')}</p>
         </form>
+
+        <MarketProfessions onPick={pickProfession} className="mt-8 rounded-2xl border border-cdc-border bg-cdc-bg/60 p-4 text-left sm:p-5" />
 
         <ol className="mx-auto mt-8 flex max-w-2xl flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-center" aria-label={t('steps.title')}>
           {flow.map((item, i) => {

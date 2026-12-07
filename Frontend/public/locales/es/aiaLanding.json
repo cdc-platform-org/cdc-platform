@@ -36,7 +36,11 @@
       "title": "Profesiones con demanda en el futuro",
       "subtitle": "Previsión basada en un análisis de IA de hacia dónde va el mercado"
     },
-    "startFor": "Empezar el diagnóstico gratuito de {{title}}"
+    "startFor": "Empezar el diagnóstico gratuito de {{title}}",
+    "refresh": "Information is updated every 10 days",
+    "whatItMeans": "What it means",
+    "whatTheyDo": "What they really do",
+    "learn": "Learn this profession"
   },
   "cover": {
     "alt": "Aia, tu mentora de IA: aprende justo lo que necesitas hoy"

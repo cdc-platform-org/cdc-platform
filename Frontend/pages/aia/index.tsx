@@ -15,7 +15,6 @@ import { useAuth } from '../../src/context/AuthContext';
 import AiaShell from '../../src/components/aia/AiaShell';
 import AiaCover from '../../src/components/aia/AiaCover';
 import AiaHero from '../../src/components/aia/AiaHero';
-import AiaMarketProfessions from '../../src/components/aia/AiaMarketProfessions';
 import AiaSteps from '../../src/components/aia/AiaSteps';
 import AiaPractical from '../../src/components/aia/AiaPractical';
 import AiaPassport from '../../src/components/aia/AiaPassport';
@@ -54,8 +53,6 @@ export default function AiaPage() {
         {/* The cover shows the admin-managed main banner (AiaBanner, Admin -> Main banner) with the tutorial button on its edge; a built-in picture covers an empty slot. */}
         <AiaCover />
         <AiaHero />
-        {/* Professions the market asks for (now / in the future); renders nothing until the market-intelligence list has published ones. */}
-        <AiaMarketProfessions />
         <AiaSteps linked={isAuthenticated} />
         <AiaPractical />
         <AiaPassport />
