@@ -25,6 +25,19 @@
     "flow2": "Diagnóstico gratuito de 3 minutos",
     "flow3": "Programa personal Lego"
   },
+  "cover": {
+    "alt": "Aia, tu mentora de IA: aprende justo lo que necesitas hoy"
+  },
+  "tutorial": {
+    "button": "Cómo usar AIA: tutorial en vídeo",
+    "title": "Cómo usar AIA",
+    "close": "Cerrar",
+    "step1": "Empieza: escribe tu objetivo y haz el diagnóstico gratuito de 3 minutos, sin registrarte.",
+    "step2": "Haz una pregunta: abre una lección y pregúntale a Aia lo que quieras en el chat.",
+    "step3": "Recibe la respuesta: Aia lo explica a tu nivel, pone un ejemplo y revisa tu tarea práctica.",
+    "soon": "El tutorial en vídeo se está preparando. Mientras tanto, abajo tienes los tres pasos.",
+    "start": "Empezar ahora"
+  },
   "steps": {
     "title": "De la primera pregunta al certificado en cinco pasos",
     "subtitle": "Una cuenta, un camino: siempre ves qué viene después.",

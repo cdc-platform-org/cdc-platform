@@ -13,7 +13,7 @@ import { useTranslation } from 'next-i18next';
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import { useAuth } from '../../src/context/AuthContext';
 import AiaShell from '../../src/components/aia/AiaShell';
-import AiaBanner from '../../src/components/aia/AiaBanner';
+import AiaCover from '../../src/components/aia/AiaCover';
 import AiaHero from '../../src/components/aia/AiaHero';
 import AiaSteps from '../../src/components/aia/AiaSteps';
 import AiaPractical from '../../src/components/aia/AiaPractical';
@@ -45,11 +45,13 @@ export default function AiaPage() {
         <meta key="twitter:card" name="twitter:card" content="summary" />
         <meta key="twitter:title" name="twitter:title" content={title} />
         <meta key="twitter:description" name="twitter:description" content={t('meta.description')} />
-        <link key="icon" rel="icon" type="image/svg+xml" href="/aia/favicon.svg" />
+        <link key="icon" rel="icon" type="image/png" sizes="64x64" href="/aia/favicon-64.png" />
+        <link key="apple-touch-icon" rel="apple-touch-icon" sizes="180x180" href="/aia/apple-touch-icon.png" />
         <meta key="apple-mobile-web-app-title" name="apple-mobile-web-app-title" content={t('brand')} />
       </Head>
-      <AiaShell>
-        <AiaBanner />
+      <AiaShell codeRain>
+        {/* The cover shows the admin-managed main banner (AiaBanner, Admin -> Main banner) with the tutorial button on its edge; a built-in picture covers an empty slot. */}
+        <AiaCover />
         <AiaHero />
         <AiaSteps linked={isAuthenticated} />
         <AiaPractical />

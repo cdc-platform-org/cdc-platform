@@ -25,6 +25,19 @@
     "flow2": "Kostenlose 3-Minuten-Diagnose",
     "flow3": "Persönlicher Lego-Lehrplan"
   },
+  "cover": {
+    "alt": "Aia, dein KI-Mentor: lerne genau das, was du heute brauchst"
+  },
+  "tutorial": {
+    "button": "So nutzt du AIA: Video-Tutorial",
+    "title": "So nutzt du AIA",
+    "close": "Schließen",
+    "step1": "Starten: Schreibe dein Ziel auf und mache die kostenlose 3-Minuten-Diagnose, ganz ohne Registrierung.",
+    "step2": "Frage stellen: Öffne eine Lektion und frage Aia im Chat, was immer dich interessiert.",
+    "step3": "Antwort erhalten: Aia erklärt auf deinem Niveau, gibt ein Beispiel und prüft deine Übungsaufgabe.",
+    "soon": "Das Video-Tutorial wird gerade vorbereitet. Die drei kurzen Schritte findest du unten.",
+    "start": "Jetzt starten"
+  },
   "steps": {
     "title": "In fünf Schritten von der ersten Frage zum Zertifikat",
     "subtitle": "Ein Konto, ein Weg: Du siehst immer, was als Nächstes kommt.",

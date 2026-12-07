@@ -1,14 +1,8 @@
 {
   "title": "Free test: check your skills",
-  "metaDescription": "Take the free skill test with no sign-up and get your level, strengths, gaps and a recommended CDC course.",
+  "metaDescription": "Take the free test for your own goal with no sign-up: the AI writes the questions and shows what you already know and what is missing.",
   "subtitle": "Free, no sign-up, about 3 minutes.",
-  "chooseTrack": "Choose a track:",
-  "questionCount": "{{n}} questions",
-  "start": "Start",
-  "loading": "Loading",
-  "errorLoad": "The test could not be loaded. Please try again.",
   "errorSubmit": "That did not work. Please try again.",
-  "busy": "The test is very busy right now. Please try again in a little while.",
   "englishNote": "The questions are shown in English in this language.",
   "questionOf": "Question {{current}} / {{total}}",
   "next": "Next",
@@ -28,12 +22,51 @@
   "noStrengths": "No skill is strong yet - that is normal at the start.",
   "gapsTitle": "What is missing",
   "noGaps": "No clear gap was found.",
-  "recommendedTitle": "Where to start at CDC",
-  "viewCourse": "View course",
   "ctaTrial": "Activate the 7-day free learning trial (no card needed)",
-  "ctaNote": "One free trial per account. The recommended course opens right away.",
   "trialUsed": "The free trial of this account was already used. Choose a course and continue.",
   "retake": "Take the test again",
   "trialEmailUnverified": "Please confirm your email address first: the link is in your inbox. Then the trial starts in one click.",
-  "trialNetworkLimit": "Too many free trials were started from your network. You can buy a pass right away."
+  "trialNetworkLimit": "Too many free trials were started from your network. You can buy a pass right away.",
+  "goal": {
+    "label": "What do you want to learn?",
+    "placeholder": "e.g. I want to become a UX designer",
+    "start": "Start the test",
+    "intro": "Aia writes 6 to 8 questions about exactly your goal and shows what you already know and what is missing.",
+    "preparing": "Aia is writing your questions...",
+    "preparingHint": "This takes about 15 seconds.",
+    "change": "Change the goal",
+    "skip": "I'm starting from zero: skip the diagnostic and build my syllabus",
+    "authMessage": "Create a free account so Aia can build and save your syllabus.",
+    "report": {
+      "improveTitle": "To improve",
+      "noImprove": "No area at this level.",
+      "ctaBuild": "Build my syllabus from my gaps",
+      "ctaFocus": "Aia will focus on: {{areas}}.",
+      "ctaAllStrong": "You are strong in every area, so Aia will build an advanced syllabus.",
+      "trialNote": "One free trial per account, no card needed. It does not build your syllabus; it opens the platform for a week."
+    },
+    "errors": {
+      "ipDaily": "You have reached today's limit of personal tests from this address. Try again tomorrow, or build your syllabus without the test.",
+      "tooMany": "Too many requests from this address. Please try again in a little while.",
+      "busy": "The personal test is very busy right now. Try again in a little while, or build your syllabus without the test.",
+      "unavailable": "The personal test is not available right now. You can build your syllabus without it.",
+      "notSuitable": "We cannot build a test for this goal. Describe in a few words what you want to learn (for example a profession or a program).",
+      "expired": "The test session has expired. Please start the test again.",
+      "invalid": "The goal must be between 3 and 300 characters.",
+      "failed": "The questions could not be prepared. Please try again.",
+      "network": "No connection. Check your internet and try again."
+    }
+  },
+  "handoff": {
+    "intro": "Free diagnostic for this goal: level {{level}}, {{percent}}% correct.",
+    "gaps": "Focus on these gaps: {{list}}.",
+    "improve": "To strengthen: {{list}}.",
+    "strong": "Already strong, keep it brief: {{list}}.",
+    "level": {
+      "BEGINNER": "beginner",
+      "ELEMENTARY": "elementary",
+      "INTERMEDIATE": "intermediate",
+      "ADVANCED": "advanced"
+    }
+  }
 }
