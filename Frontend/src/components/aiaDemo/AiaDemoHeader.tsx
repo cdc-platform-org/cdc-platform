@@ -1,4 +1,4 @@
-// The glass top bar of the Aia stage page: the CDC brick mark with the "CDC / Aia" wordmark (back to the
+// The glass top bar of the Aia stage page: the Aia logo with the "CDC / Aia" wordmark (back to the
 // dashboard), the teaching-language pill (the nine site languages, Georgian by default), a voice
 // on/off switch, "new demo", and - behind one small quiet icon - today's usage. No admin banner,
 // no counters: everything about cost stays inside that popover. Round pill buttons, like a player's chrome.
@@ -8,7 +8,7 @@ import { useTranslation } from 'next-i18next';
 import { Check, ChevronDown, Globe, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { DEMO_LANGUAGES, DemoLanguage } from '../../services/aiaDemoService';
 import type { UsageSnapshot } from '../../services/liveAvatarService';
-import AiaMark from './art/AiaMark';
+import AiaLogo from '../aia/AiaLogo';
 import UsageInfo from './UsageInfo';
 
 interface Props {
@@ -46,7 +46,8 @@ export default function AiaDemoHeader({ language, onLanguage, soundOn, onToggleS
     <header className="sticky top-0 z-40 h-16 border-b border-white/[0.07] bg-aia-base/70 backdrop-blur-2xl">
       <div className="mx-auto flex h-full max-w-[1320px] items-center justify-between gap-3 px-4 sm:px-6">
         <Link href="/dashboard" aria-label={t('header.back')} title={t('header.back')} className="group flex items-center gap-3 rounded-xl no-underline focus:outline-none focus-visible:ring-2 focus-visible:ring-aia-cyan/70">
-          <AiaMark className="h-9 w-9 transition group-hover:scale-105" />
+          {/* The logo is dark violet-blue on a transparent background, so on this dark bar it sits on a small white tile. */}
+          <span className="flex h-9 items-center rounded-xl bg-white px-2 transition group-hover:scale-105"><AiaLogo alt="" className="h-7 w-auto" /></span>
           <span className="flex items-center gap-2.5 text-sm">
             <span className="text-[13px] font-semibold tracking-[0.22em] text-aia-silver">CDC</span>
             <span aria-hidden="true" className="h-4 w-px bg-white/15" />

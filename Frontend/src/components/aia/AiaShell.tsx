@@ -12,9 +12,12 @@ import LanguageSwitcher from '../layout/LanguageSwitcher';
 import UserMenu from '../layout/UserMenu';
 import { CDC_MAIN_ORIGIN } from '../../utils/standaloneHosts';
 import { configuredAiaHosts, isAiaHost } from '../../utils/aiaHosts';
-import AiaMark from './AiaMark';
+import AiaLogo from './AiaLogo';
+import AiaCodeRain from './AiaCodeRain';
 
-export default function AiaShell({ children }: { children: ReactNode }) {
+// codeRain: the falling-code background is for the home page only (pages/aia/index.tsx turns it on); the diagnostic, the syllabus and every
+// other page that uses this frame keep a clean background, so it is opt-in and off by default.
+export default function AiaShell({ children, codeRain = false }: { children: ReactNode; codeRain?: boolean }) {
   const { t } = useTranslation('aiaLanding');
   const { isAuthenticated } = useAuth();
   const { openAuthModal } = useAuthModal();
@@ -29,12 +32,14 @@ export default function AiaShell({ children }: { children: ReactNode }) {
   ];
 
   return (
-    <div className="flex min-h-screen flex-col bg-cdc-bg text-cdc-ink">
+    // -mx-4 sm:-mx-6 cancels _app.tsx's app-shell px-4 sm:px-6 (the same trick as SiteHeader), so the top bar, the cover banner and the
+    // footer run edge to edge. isolate: the code rain sits at z-0 behind the page, the content at z-10, and neither leaks into other pages' stacking.
+    <div className="relative isolate -mx-4 flex min-h-screen flex-col bg-cdc-bg text-cdc-ink sm:-mx-6">
+      {codeRain && <AiaCodeRain />}
       <header className="sticky top-0 z-40 border-b border-cdc-border bg-cdc-surface/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 sm:px-6">
-          <Link href={onAiaHost ? '/' : '/aia'} className="flex shrink-0 items-center gap-2" aria-label={t('brand')} data-testid="aia-logo">
-            <AiaMark className="h-8 w-8" />
-            <span className="text-lg font-black tracking-tight">{t('brand')}</span>
+          <Link href={onAiaHost ? '/' : '/aia'} className="flex shrink-0 items-center" aria-label={t('brand')} data-testid="aia-logo">
+            <AiaLogo alt={t('brand')} priority className="h-9 w-auto sm:h-10" />
           </Link>
           <nav aria-label={t('brand')} className="order-3 flex w-full gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:order-none md:w-auto">
             {nav.map((item) => {
@@ -64,9 +69,9 @@ export default function AiaShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <main className="flex-1">{children}</main>
+      <main className="relative z-10 flex-1">{children}</main>
 
-      <footer className="border-t border-cdc-border bg-cdc-surface">
+      <footer className="relative z-10 border-t border-cdc-border bg-cdc-surface">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-5 text-xs text-cdc-muted sm:px-6">
           <span>© {new Date().getFullYear()} {t('brand')} · <a href={`${CDC_MAIN_ORIGIN}/`} className="font-semibold text-cdc-ink hover:underline">CDC</a> · {t('footer.rights')}</span>
           <span className="ml-auto flex gap-4">

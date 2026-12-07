@@ -7,9 +7,11 @@ interface Props {
   alt: string;
   onBroken?: () => void;
   priority?: boolean;
+  imageClassName?: string; // extra classes for the picture, e.g. a lower max height on wide screens
+  reserveBottom?: boolean; // more room under the text, for a button that overlaps the banner's lower edge
 }
 
-export default function AiaBannerView({ slot, alt, onBroken, priority }: Props) {
+export default function AiaBannerView({ slot, alt, onBroken, priority, imageClassName, reserveBottom }: Props) {
   const text = slot.showText && (slot.title.trim() || slot.slogan.trim());
   return (
     <div className="relative w-full overflow-hidden bg-slate-950" data-testid="aia-banner">
@@ -20,11 +22,11 @@ export default function AiaBannerView({ slot, alt, onBroken, priority }: Props) 
         onError={onBroken}
         loading={priority ? 'eager' : 'lazy'}
         decoding="async"
-        className="block max-h-[460px] min-h-[160px] w-full object-cover object-center"
+        className={`block max-h-[460px] min-h-[160px] w-full object-cover object-center ${imageClassName ?? ''}`}
       />
       {text ? (
         <div className="absolute inset-0 flex items-end bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent">
-          <div className="mx-auto w-full max-w-6xl px-4 pb-5 sm:px-6 sm:pb-8">
+          <div className={`mx-auto w-full max-w-6xl px-4 sm:px-6 ${reserveBottom ? 'pb-9 sm:pb-12' : 'pb-5 sm:pb-8'}`}>
             {slot.title.trim() && <p className="max-w-3xl text-xl font-black leading-tight text-white drop-shadow sm:text-4xl">{slot.title}</p>}
             {slot.slogan.trim() && <p className="mt-1.5 max-w-2xl text-sm font-semibold text-cyan-200 drop-shadow sm:text-lg">{slot.slogan}</p>}
           </div>

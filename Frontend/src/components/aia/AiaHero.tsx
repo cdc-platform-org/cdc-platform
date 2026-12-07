@@ -27,8 +27,9 @@ export default function AiaHero() {
   };
 
   return (
-    <section className="relative overflow-hidden border-b border-cdc-border bg-gradient-to-b from-violet-50 via-cdc-bg to-cdc-bg dark:from-violet-950/30">
-      <div className="mx-auto max-w-4xl px-4 pb-14 pt-12 text-center sm:px-6 sm:pt-16">
+    // The gradient is translucent on purpose: the code rain of the page background (AiaShell) shows through it.
+    <section className="relative overflow-hidden border-b border-cdc-border bg-gradient-to-b from-violet-50/60 via-transparent to-transparent dark:from-violet-950/20">
+      <div className="mx-auto max-w-4xl px-4 pb-14 pt-10 text-center sm:px-6 sm:pt-12">
         <p className="mx-auto inline-flex items-center gap-2 rounded-full border border-violet-200 bg-white px-3 py-1 text-xs font-bold text-violet-700 dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-200">{t('hero.badge')}</p>
         <h1 className="mt-5 text-3xl font-black leading-tight tracking-tight sm:text-5xl" data-testid="aia-headline">{t('hero.title')}</h1>
         <p className="mx-auto mt-4 max-w-2xl text-base text-cdc-muted sm:text-lg">{t('hero.subtitle')}</p>

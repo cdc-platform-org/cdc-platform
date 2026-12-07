@@ -14,7 +14,7 @@ const ITEMS: Array<{ key: 'p1' | 'p2' | 'p3'; icon: LucideIcon }> = [
 export default function AiaPractical({ ns = 'aiaLanding', prefix = 'practical' }: { ns?: string; prefix?: string }) {
   const { t } = useTranslation(ns);
   return (
-    <section className="border-y border-cdc-border bg-cdc-surface" aria-labelledby="aia-practical-title" data-testid="aia-practical">
+    <section className="border-y border-cdc-border bg-cdc-surface/85" aria-labelledby="aia-practical-title" data-testid="aia-practical">
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
         <h2 id="aia-practical-title" className="text-2xl font-black tracking-tight text-cdc-ink sm:text-3xl">{t(`${prefix}.title`)}</h2>
         <p className="mt-2 max-w-2xl text-cdc-muted">{t(`${prefix}.intro`)}</p>

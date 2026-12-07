@@ -25,6 +25,19 @@
     "flow2": "Ücretsiz 3 dakikalık tanılama",
     "flow3": "Kişisel Lego müfredatı"
   },
+  "cover": {
+    "alt": "Aia, yapay zekâ mentorun: bugün tam olarak ihtiyacın olanı öğren"
+  },
+  "tutorial": {
+    "button": "AIA nasıl kullanılır: video eğitim",
+    "title": "AIA nasıl kullanılır",
+    "close": "Kapat",
+    "step1": "Başla: hedefini yaz ve kayıt olmadan ücretsiz 3 dakikalık tanılamayı çöz.",
+    "step2": "Soru sor: bir derse gir ve sohbette Aia'ya merak ettiğin her şeyi sor.",
+    "step3": "Yanıtı al: Aia seviyene göre anlatır, örnek verir ve uygulama ödevini kontrol eder.",
+    "soon": "Video eğitim hazırlanıyor. Bu arada üç kısa adımı aşağıda bulabilirsin.",
+    "start": "Hemen başla"
+  },
   "steps": {
     "title": "İlk sorudan sertifikaya beş adımda",
     "subtitle": "Tek hesap, tek yol: sırada ne olduğunu hep görürsün.",
