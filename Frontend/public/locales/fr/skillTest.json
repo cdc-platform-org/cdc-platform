@@ -1,14 +1,8 @@
 {
   "title": "Test gratuit : évaluez vos compétences",
-  "metaDescription": "Faites le test gratuit sans inscription et obtenez votre niveau, vos points forts, vos lacunes et un cours CDC recommandé.",
+  "metaDescription": "Faites le test gratuit pour votre propre objectif, sans inscription : l'IA écrit les questions et montre ce que vous savez déjà et ce qui vous manque.",
   "subtitle": "Gratuit, sans inscription, environ 3 minutes.",
-  "chooseTrack": "Choisissez un domaine :",
-  "questionCount": "{{n}} questions",
-  "start": "Commencer",
-  "loading": "Chargement",
-  "errorLoad": "Le test n'a pas pu être chargé. Veuillez réessayer.",
   "errorSubmit": "Cela n'a pas fonctionné. Veuillez réessayer.",
-  "busy": "Le test est très sollicité en ce moment. Veuillez réessayer dans un instant.",
   "englishNote": "Les questions s'affichent en anglais dans cette langue.",
   "questionOf": "Question {{current}} / {{total}}",
   "next": "Suivant",
@@ -28,12 +22,51 @@
   "noStrengths": "Aucune compétence n'est encore solide - c'est normal au début.",
   "gapsTitle": "Ce qui manque",
   "noGaps": "Aucune lacune nette n'a été trouvée.",
-  "recommendedTitle": "Par où commencer chez CDC",
-  "viewCourse": "Voir le cours",
   "ctaTrial": "Activez l'essai d'apprentissage gratuit de 7 jours (sans carte)",
-  "ctaNote": "Un essai gratuit par compte. Le cours recommandé s'ouvre tout de suite.",
   "trialUsed": "L'essai gratuit de ce compte a déjà été utilisé. Choisissez un cours et continuez.",
   "retake": "Refaire le test",
   "trialEmailUnverified": "Confirme d’abord ton adresse e-mail : le lien est dans ta boîte de réception. Ensuite, l’essai démarre en un clic.",
-  "trialNetworkLimit": "Trop d’essais gratuits ont été lancés depuis ton réseau. Tu peux acheter un pass dès maintenant."
+  "trialNetworkLimit": "Trop d’essais gratuits ont été lancés depuis ton réseau. Tu peux acheter un pass dès maintenant.",
+  "goal": {
+    "label": "Que voulez-vous apprendre ?",
+    "placeholder": "p. ex. devenir designer UX",
+    "start": "Commencer le test",
+    "intro": "Aia écrit 6 à 8 questions exactement sur votre objectif et vous montre ce que vous savez déjà et ce qui vous manque.",
+    "preparing": "Aia écrit vos questions...",
+    "preparingHint": "Cela prend environ 15 secondes.",
+    "change": "Changer d'objectif",
+    "skip": "Je pars de zéro : passer le diagnostic et créer mon programme",
+    "authMessage": "Créez un compte gratuit pour qu'Aia puisse créer et enregistrer votre programme.",
+    "report": {
+      "improveTitle": "À améliorer",
+      "noImprove": "Aucun domaine à ce niveau.",
+      "ctaBuild": "Créer mon programme à partir de mes lacunes",
+      "ctaFocus": "Aia se concentrera sur : {{areas}}.",
+      "ctaAllStrong": "Vous êtes solide dans tous les domaines : Aia créera donc un programme approfondi.",
+      "trialNote": "Un essai gratuit par compte, sans carte. Il ne crée pas le programme : il ouvre la plateforme pendant une semaine."
+    },
+    "errors": {
+      "ipDaily": "La limite quotidienne de tests personnalisés depuis cette adresse est atteinte. Réessayez demain ou créez votre programme sans test.",
+      "tooMany": "Trop de demandes depuis cette adresse. Réessayez dans un instant.",
+      "busy": "Le test personnalisé est très sollicité en ce moment. Réessayez dans un instant ou créez votre programme sans test.",
+      "unavailable": "Le test personnalisé est indisponible pour le moment. Vous pouvez créer votre programme sans test.",
+      "notSuitable": "Nous ne pouvons pas créer de test pour cet objectif. Décrivez en quelques mots ce que vous voulez apprendre (par exemple un métier ou un logiciel).",
+      "expired": "La session du test a expiré. Recommencez le test.",
+      "invalid": "L'objectif doit contenir entre 3 et 300 caractères.",
+      "failed": "Les questions n'ont pas pu être préparées. Veuillez réessayer.",
+      "network": "Pas de connexion. Vérifiez votre internet et réessayez."
+    }
+  },
+  "handoff": {
+    "intro": "Diagnostic gratuit pour cet objectif : niveau {{level}}, {{percent}} % de réussite.",
+    "gaps": "Se concentrer sur ces lacunes : {{list}}.",
+    "improve": "À renforcer : {{list}}.",
+    "strong": "Déjà solide, rester bref : {{list}}.",
+    "level": {
+      "BEGINNER": "débutant",
+      "ELEMENTARY": "élémentaire",
+      "INTERMEDIATE": "intermédiaire",
+      "ADVANCED": "avancé"
+    }
+  }
 }

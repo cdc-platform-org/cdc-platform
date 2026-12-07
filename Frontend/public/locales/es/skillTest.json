@@ -1,14 +1,8 @@
 {
   "title": "Prueba gratuita: evalúa tus habilidades",
-  "metaDescription": "Haz la prueba gratuita sin registrarte y obtén tu nivel, fortalezas, carencias y un curso CDC recomendado.",
+  "metaDescription": "Haz la prueba gratuita para tu propio objetivo, sin registrarte: la IA escribe las preguntas y te muestra lo que ya sabes y lo que te falta.",
   "subtitle": "Gratis, sin registro, unos 3 minutos.",
-  "chooseTrack": "Elige un área:",
-  "questionCount": "{{n}} preguntas",
-  "start": "Empezar",
-  "loading": "Cargando",
-  "errorLoad": "No se pudo cargar la prueba. Inténtalo de nuevo.",
   "errorSubmit": "No funcionó. Inténtalo de nuevo.",
-  "busy": "La prueba está muy solicitada ahora mismo. Inténtalo de nuevo en un rato.",
   "englishNote": "Las preguntas se muestran en inglés en este idioma.",
   "questionOf": "Pregunta {{current}} / {{total}}",
   "next": "Siguiente",
@@ -28,12 +22,51 @@
   "noStrengths": "Ninguna habilidad es sólida todavía; es normal al empezar.",
   "gapsTitle": "Lo que falta",
   "noGaps": "No se encontró ninguna carencia clara.",
-  "recommendedTitle": "Por dónde empezar en CDC",
-  "viewCourse": "Ver curso",
   "ctaTrial": "Activa la prueba de aprendizaje gratuita de 7 días (sin tarjeta)",
-  "ctaNote": "Una prueba gratuita por cuenta. El curso recomendado se abre al instante.",
   "trialUsed": "La prueba gratuita de esta cuenta ya se usó. Elige un curso y continúa.",
   "retake": "Repetir la prueba",
   "trialEmailUnverified": "Primero confirma tu correo electrónico: el enlace está en tu bandeja de entrada. Luego la prueba empieza con un clic.",
-  "trialNetworkLimit": "Se iniciaron demasiadas pruebas gratuitas desde tu red. Puedes comprar un pase ahora mismo."
+  "trialNetworkLimit": "Se iniciaron demasiadas pruebas gratuitas desde tu red. Puedes comprar un pase ahora mismo.",
+  "goal": {
+    "label": "¿Qué quieres aprender?",
+    "placeholder": "p. ej. quiero ser diseñador/a UX",
+    "start": "Empezar la prueba",
+    "intro": "Aia escribe de 6 a 8 preguntas justo para tu objetivo y te muestra lo que ya sabes y lo que te falta.",
+    "preparing": "Aia está escribiendo tus preguntas...",
+    "preparingHint": "Tarda unos 15 segundos.",
+    "change": "Cambiar el objetivo",
+    "skip": "Empiezo desde cero: omitir el diagnóstico y crear mi plan de estudios",
+    "authMessage": "Crea una cuenta gratuita para que Aia pueda crear y guardar tu plan de estudios.",
+    "report": {
+      "improveTitle": "A mejorar",
+      "noImprove": "Ningún área en este nivel.",
+      "ctaBuild": "Crear mi plan de estudios según mis carencias",
+      "ctaFocus": "Aia se centrará en: {{areas}}.",
+      "ctaAllStrong": "Eres fuerte en todas las áreas, así que Aia creará un plan de estudios más avanzado.",
+      "trialNote": "Una prueba gratuita por cuenta, sin tarjeta. No crea el plan de estudios: abre la plataforma durante una semana."
+    },
+    "errors": {
+      "ipDaily": "Se alcanzó el límite diario de pruebas personales desde esta dirección. Inténtalo mañana o crea tu plan sin la prueba.",
+      "tooMany": "Demasiadas solicitudes desde esta dirección. Inténtalo de nuevo en un rato.",
+      "busy": "La prueba personal está muy ocupada ahora. Inténtalo en un rato o crea tu plan sin la prueba.",
+      "unavailable": "La prueba personal no está disponible ahora. Puedes crear tu plan sin ella.",
+      "notSuitable": "No podemos crear una prueba para este objetivo. Describe en pocas palabras lo que quieres aprender (por ejemplo, una profesión o un programa).",
+      "expired": "La sesión de la prueba caducó. Empieza la prueba de nuevo.",
+      "invalid": "El objetivo debe tener entre 3 y 300 caracteres.",
+      "failed": "No se pudieron preparar las preguntas. Inténtalo de nuevo.",
+      "network": "Sin conexión. Revisa tu internet e inténtalo de nuevo."
+    }
+  },
+  "handoff": {
+    "intro": "Diagnóstico gratuito para este objetivo: nivel {{level}}, {{percent}} % correcto.",
+    "gaps": "Centrarse en estas carencias: {{list}}.",
+    "improve": "A reforzar: {{list}}.",
+    "strong": "Ya fuerte, mantener breve: {{list}}.",
+    "level": {
+      "BEGINNER": "principiante",
+      "ELEMENTARY": "básico",
+      "INTERMEDIATE": "intermedio",
+      "ADVANCED": "avanzado"
+    }
+  }
 }

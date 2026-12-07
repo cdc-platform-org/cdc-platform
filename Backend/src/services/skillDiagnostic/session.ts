@@ -1,6 +1,6 @@
 /**
  * Free skill diagnostic - the anonymous test session (stateless, nothing is stored for a visitor).
- * Exports: SESSION_TTL_MS, DiagnosticSession, PublicQuestion, startSession, readSession, toAnswerIndexes.
+ * Exports: SESSION_TTL_MS, DiagnosticSession, PublicQuestion, shuffled, startSession, readSession, toAnswerIndexes.
  *
  * Starting a test hands out the questions with the options in a random order per visit, plus a signed token that remembers the track,
  * the question ids and the option permutations (HMAC-SHA256 over the payload, key derived from the server secret, like services/passportCode.ts).
@@ -34,7 +34,8 @@ export interface PublicQuestion {
 const b64 = (buf: Buffer) => buf.toString('base64url');
 const sign = (body: string) => b64(createHmac('sha256', key).update(body).digest());
 
-function shuffled(length: number): number[] {
+/** A random permutation of 0..length-1 (also used by the goal flow's sealed session). */
+export function shuffled(length: number): number[] {
   const order = Array.from({ length }, (_, i) => i);
   for (let i = length - 1; i > 0; i--) {
     const j = randomInt(i + 1);

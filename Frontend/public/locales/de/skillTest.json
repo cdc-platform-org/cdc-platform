@@ -1,14 +1,8 @@
 {
   "title": "Kostenloser Test: Prüfe deine Fähigkeiten",
-  "metaDescription": "Mach den kostenlosen Fähigkeitstest ohne Anmeldung und erhalte Niveau, Stärken, Lücken und einen empfohlenen CDC-Kurs.",
+  "metaDescription": "Mach den kostenlosen Test für dein eigenes Ziel ohne Anmeldung: Die KI schreibt die Fragen und zeigt, was du schon kannst und was dir noch fehlt.",
   "subtitle": "Kostenlos, ohne Anmeldung, etwa 3 Minuten.",
-  "chooseTrack": "Wähle einen Bereich:",
-  "questionCount": "{{n}} Fragen",
-  "start": "Starten",
-  "loading": "Lädt",
-  "errorLoad": "Der Test konnte nicht geladen werden. Bitte versuche es erneut.",
   "errorSubmit": "Das hat nicht geklappt. Bitte versuche es erneut.",
-  "busy": "Der Test ist gerade sehr gefragt. Bitte versuche es gleich noch einmal.",
   "englishNote": "Die Fragen werden in dieser Sprache auf Englisch angezeigt.",
   "questionOf": "Frage {{current}} / {{total}}",
   "next": "Weiter",
@@ -28,12 +22,51 @@
   "noStrengths": "Noch keine Fähigkeit ist stark - das ist am Anfang normal.",
   "gapsTitle": "Was fehlt",
   "noGaps": "Es wurde keine klare Lücke gefunden.",
-  "recommendedTitle": "Hier startest du bei CDC",
-  "viewCourse": "Kurs ansehen",
   "ctaTrial": "Aktiviere die 7-tägige kostenlose Lernphase (ohne Karte)",
-  "ctaNote": "Eine kostenlose Testphase pro Konto. Der empfohlene Kurs öffnet sich sofort.",
   "trialUsed": "Die kostenlose Testphase dieses Kontos wurde bereits genutzt. Wähle einen Kurs und mach weiter.",
   "retake": "Test erneut machen",
   "trialEmailUnverified": "Bitte bestätige zuerst deine E-Mail-Adresse: Der Link ist in deinem Postfach. Dann startet die Testphase mit einem Klick.",
-  "trialNetworkLimit": "Aus deinem Netzwerk wurden zu viele Testphasen gestartet. Du kannst sofort einen Pass kaufen."
+  "trialNetworkLimit": "Aus deinem Netzwerk wurden zu viele Testphasen gestartet. Du kannst sofort einen Pass kaufen.",
+  "goal": {
+    "label": "Was möchtest du lernen?",
+    "placeholder": "z. B. UX-Designer werden",
+    "start": "Test starten",
+    "intro": "Aia schreibt 6 bis 8 Fragen genau zu deinem Ziel und zeigt dir, was du schon weißt und was dir fehlt.",
+    "preparing": "Aia schreibt deine Fragen ...",
+    "preparingHint": "Das dauert etwa 15 Sekunden.",
+    "change": "Ziel ändern",
+    "skip": "Ich fange bei null an: Diagnose überspringen und meinen Lehrplan erstellen",
+    "authMessage": "Erstelle ein kostenloses Konto, damit Aia deinen Lehrplan erstellen und speichern kann.",
+    "report": {
+      "improveTitle": "Zu verbessern",
+      "noImprove": "Kein Bereich auf dieser Stufe.",
+      "ctaBuild": "Meinen Lehrplan aus meinen Lücken erstellen",
+      "ctaFocus": "Aia setzt den Schwerpunkt auf: {{areas}}.",
+      "ctaAllStrong": "Du bist in jedem Bereich stark, daher erstellt Aia einen vertiefenden Lehrplan.",
+      "trialNote": "Eine kostenlose Testphase pro Konto, keine Karte nötig. Sie erstellt keinen Lehrplan, sondern öffnet die Plattform für eine Woche."
+    },
+    "errors": {
+      "ipDaily": "Das Tageslimit für persönliche Tests von dieser Adresse ist erreicht. Versuche es morgen oder erstelle deinen Lehrplan ohne Test.",
+      "tooMany": "Von dieser Adresse kamen zu viele Anfragen. Bitte versuche es gleich noch einmal.",
+      "busy": "Der persönliche Test ist gerade sehr ausgelastet. Versuche es gleich noch einmal oder erstelle deinen Lehrplan ohne Test.",
+      "unavailable": "Der persönliche Test ist gerade nicht verfügbar. Du kannst deinen Lehrplan auch ohne Test erstellen.",
+      "notSuitable": "Für dieses Ziel können wir keinen Test erstellen. Beschreibe in wenigen Worten, was du lernen möchtest (z. B. einen Beruf oder ein Programm).",
+      "expired": "Die Testsitzung ist abgelaufen. Bitte starte den Test neu.",
+      "invalid": "Das Ziel muss zwischen 3 und 300 Zeichen lang sein.",
+      "failed": "Die Fragen konnten nicht erstellt werden. Bitte versuche es noch einmal.",
+      "network": "Keine Verbindung. Prüfe dein Internet und versuche es noch einmal."
+    }
+  },
+  "handoff": {
+    "intro": "Kostenlose Diagnose für dieses Ziel: Niveau {{level}}, {{percent}} % richtig.",
+    "gaps": "Schwerpunkt auf diesen Lücken: {{list}}.",
+    "improve": "Zu festigen: {{list}}.",
+    "strong": "Schon stark, kurz halten: {{list}}.",
+    "level": {
+      "BEGINNER": "Anfänger",
+      "ELEMENTARY": "Grundlagen",
+      "INTERMEDIATE": "Mittelstufe",
+      "ADVANCED": "Fortgeschritten"
+    }
+  }
 }
