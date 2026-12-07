@@ -11,7 +11,7 @@ import { prisma } from '../../lib/prisma';
 import { CourseMentorError } from './types';
 import { assertWithinMonthlyBudget } from './aiCostLedger';
 import { resolveLearningPlan } from '../learning/learningAccessService';
-import { TRIAL_DAILY_MENTOR_LIMITS } from '../learning/learningTrialService';
+import { getAiaSettings } from '../aia/aiaSettings';
 
 export const DAILY_LIMITS = {
   messages: 80, // tutor chat turns
@@ -32,7 +32,11 @@ export type UsageKind = keyof typeof DAILY_LIMITS;
 // The daily caps that apply to this learner today: the small trial caps while only the free trial is active, the normal ones otherwise
 // (a paid pass, a purchased course, a teacher's class).
 export async function dailyLimitsFor(studentId: string): Promise<Record<UsageKind, number>> {
-  return (await resolveLearningPlan(studentId)) === 'TRIAL' ? { ...TRIAL_DAILY_MENTOR_LIMITS } : { ...DAILY_LIMITS };
+  // The numbers are admin-editable (Admin -> AIA -> Settings, services/aia/aiaSettings.ts); untouched they equal DAILY_LIMITS / the trial caps.
+  const [plan, s] = await Promise.all([resolveLearningPlan(studentId), getAiaSettings()]);
+  return plan === 'TRIAL'
+    ? { messages: s.trial.dailyMessages, aiCalls: s.trial.dailyAiCalls, escalations: 0 }
+    : { messages: s.mentor.dailyMessages, aiCalls: s.mentor.dailyAiCalls, escalations: s.mentor.dailyEscalations };
 }
 
 export async function consumeUsage(studentId: string, kind: UsageKind, amount = 1): Promise<void> {

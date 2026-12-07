@@ -42,6 +42,8 @@ export const adminDict = {
       nfcCards: 'NFC სავიზიტო ბარათები',
       banners: 'მთავარი ბანერი',
       qrGenerator: 'QR გენერატორი',
+      aiaAnalytics: 'AIA ანალიტიკა',
+      aiaSettings: 'AIA პარამეტრები',
       studioCases: 'CDC Studio ქეისები',
       cyberSentinel: 'Cyber Sentinel Waitlist',
       botKnowledge: 'AI ასისტენტის ცოდნის ბაზა',
@@ -72,6 +74,7 @@ export const adminDict = {
     },
     navSections: {
       overview: 'მიმოხილვა',
+      aia: 'AIA პლატფორმა',
       people: 'მომხმარებლები & წვდომები',
       learning: 'ციფრული კოლეჯი',
       tools: 'ციფრული მარკეტი',
@@ -152,6 +155,8 @@ export const adminDict = {
       nfcCards: 'NFC Business Cards',
       banners: 'Main Banner',
       qrGenerator: 'QR Generator',
+      aiaAnalytics: 'AIA Analytics',
+      aiaSettings: 'AIA Settings',
       studioCases: 'CDC Studio Case Studies',
       cyberSentinel: 'Cyber Sentinel Waitlist',
       botKnowledge: 'AI Assistant Knowledge Base',
@@ -182,6 +187,7 @@ export const adminDict = {
     },
     navSections: {
       overview: 'Overview',
+      aia: 'AIA Platform',
       people: 'Users & Access',
       learning: 'Digital College',
       tools: 'Digital Market',

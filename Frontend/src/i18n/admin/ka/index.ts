@@ -10,6 +10,7 @@ import { KA_LEARNING } from './learning';
 import { KA_MARKET } from './market';
 import { KA_NFC_CARDS } from './nfcCards';
 import { KA_BANNERS_QR } from './bannersQr';
+import { KA_AIA_HUB } from './aiaHub';
 import { KA_PEOPLE } from './people';
 import { KA_STUDIO } from './studio';
 import { KA_STUDIO_FORMATS } from './studioFormats';
@@ -28,6 +29,7 @@ export const KA: Record<string, string> = {
   ...KA_MARKET,
   ...KA_NFC_CARDS,
   ...KA_BANNERS_QR,
+  ...KA_AIA_HUB,
   ...KA_CONTENT,
   ...KA_FINANCE,
   ...KA_ETSY,

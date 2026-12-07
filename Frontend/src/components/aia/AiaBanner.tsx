@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/router';
 import { useTranslation } from 'next-i18next';
 import { getSiteContent } from '../../services/siteContentService';
-import { bannerCandidates, normalizeBanner, type AiaBannerContent } from '../../utils/aiaBanner';
+import { bannerCandidates, isBannerActive, normalizeBanner, type AiaBannerContent } from '../../utils/aiaBanner';
 import AiaBannerView from './AiaBannerView';
 
 interface Props {
@@ -34,7 +34,7 @@ export default function AiaBanner({ placeholder = null, fallback = null, imageCl
   }, []);
 
   const shown = useMemo(
-    () => (content ? bannerCandidates(content, locale).find((c) => !failed.includes(c.slot.imageUrl)) : undefined),
+    () => (content && isBannerActive(content) ? bannerCandidates(content, locale).find((c) => !failed.includes(c.slot.imageUrl)) : undefined),
     [content, locale, failed],
   );
   if (!shown) return <>{settled ? fallback : placeholder}</>;

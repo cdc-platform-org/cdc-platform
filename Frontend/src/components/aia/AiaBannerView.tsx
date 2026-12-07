@@ -1,4 +1,5 @@
-// Presentational part of the Aia main banner: one image, an optional title + slogan overlay, nothing else (no video button, no extra UI).
+// Presentational part of the Aia main banner: one image, an optional title + slogan overlay and an optional call-to-action button
+// (bottom right, lifted above the cover's centred tutorial button); no video button of its own, no extra UI.
 // If the image fails to load, `onBroken` lets the parent switch to the fallback slot. Used by AiaBanner (public) and the admin preview.
 import type { AiaBannerSlot } from '../../utils/aiaBanner';
 
@@ -12,6 +13,7 @@ interface Props {
 }
 
 export default function AiaBannerView({ slot, alt, onBroken, priority, imageClassName, reserveBottom }: Props) {
+  const cta = slot.ctaLabel.trim() !== '' && slot.ctaUrl.trim() !== '';
   const text = slot.showText && (slot.title.trim() || slot.slogan.trim());
   return (
     <div className="relative w-full overflow-hidden bg-slate-950" data-testid="aia-banner">
@@ -30,6 +32,11 @@ export default function AiaBannerView({ slot, alt, onBroken, priority, imageClas
             {slot.title.trim() && <p className="max-w-3xl text-xl font-black leading-tight text-white drop-shadow sm:text-4xl">{slot.title}</p>}
             {slot.slogan.trim() && <p className="mt-1.5 max-w-2xl text-sm font-semibold text-cyan-200 drop-shadow sm:text-lg">{slot.slogan}</p>}
           </div>
+        </div>
+      ) : null}
+      {cta ? (
+        <div className="absolute inset-x-0 bottom-8 flex justify-end px-4 sm:bottom-10 sm:px-6">
+          <a href={slot.ctaUrl} data-testid="aia-banner-cta" className="inline-flex min-h-[44px] items-center rounded-xl bg-cyan-400 px-5 text-sm font-bold text-slate-950 shadow-lg hover:bg-cyan-300">{slot.ctaLabel}</a>
         </div>
       ) : null}
     </div>
