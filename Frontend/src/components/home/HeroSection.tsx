@@ -2,8 +2,8 @@
  * Home page hero "Neon Studio" (2026-11-18): CDC-logo-inspired night/day sky
  * with a moving neon grid, the slogan, CTAs, stats and a rotating
  * poster window (HeroPosters). Georgian on `ka`, English on every other locale.
- * Texts can be overridden from /admin/cms/homepage (hero title, subtitle,
- * kicker); the defaults below apply when nothing is set. Under the band: the
+ * Texts can be overridden from /admin/cms/homepage (hero title, tagline under it, description,
+ * kicker, shown only when set: no built-in kicker); the headline is the short platform name and the lighter tagline sits right under it; the defaults below apply when nothing is set. Under the band: the
  * event-photo slideshow and the featured-course rail.
  * The default headline, the one-line note and the two main buttons (free AI diagnostic, meet Aia) come from the
  * `aiaHome` namespace in all nine languages; Aia links go to the Aia domain when NEXT_PUBLIC_AIA_HOSTS is set,
@@ -36,7 +36,6 @@ interface HeroSectionProps {
 
 const COPY = {
   ka: {
-    kicker: 'CDC — ავტომატიზირებული სასწავლო პლატფორმა',
     graduates: 'კურსდამთავრებული',
     mentor: 'სასწავლო მხარდაჭერა',
     certs: 'გადამოწმებადი სერტიფიკატი',
@@ -44,7 +43,6 @@ const COPY = {
     lifeLink: 'ყველა ფოტო',
   },
   en: {
-    kicker: 'CDC — Automated Learning Platform',
     graduates: 'graduates',
     mentor: 'learning support',
     certs: 'verifiable certificates',
@@ -60,6 +58,7 @@ export default function HeroSection({ courses, coursesLoading, cms, translate, p
   const c = COPY[lang];
   const graduates = cms?.stats?.[0] ? translate(cms.stats[0].valueKa, cms.stats[0].valueEn) : '200+';
   const cmsTitle = cms?.heroTitleKa || cms?.heroTitleEn;
+  const cmsTagline = cms?.heroTaglineKa || cms?.heroTaglineEn;
   const cmsSub = cms?.heroSubtitleKa || cms?.heroSubtitleEn;
   const cmsKicker = cms?.heroKickerKa || cms?.heroKickerEn;
 
@@ -71,7 +70,7 @@ export default function HeroSection({ courses, coursesLoading, cms, translate, p
         <div className={styles.floor} aria-hidden="true"><div className={styles.plane} /></div>
         <div className={styles.wrap}>
           <div>
-            <p className={styles.kicker}><i aria-hidden="true" />{cmsKicker ? translate(cms?.heroKickerKa || cms?.heroKickerEn, cms?.heroKickerEn || cms?.heroKickerKa) : c.kicker}</p>
+            {cmsKicker && <p className={styles.kicker}><i aria-hidden="true" />{translate(cms?.heroKickerKa || cms?.heroKickerEn, cms?.heroKickerEn || cms?.heroKickerKa)}</p>}
             <h1 className={styles.title}>
               {cmsTitle ? (
                 translate(cms?.heroTitleKa || cms?.heroTitleEn, cms?.heroTitleEn || cms?.heroTitleKa)
@@ -79,6 +78,9 @@ export default function HeroSection({ courses, coursesLoading, cms, translate, p
                 ta('hero.title')
               )}
             </h1>
+            <p className={styles.tagline} data-testid="hero-tagline">
+              {cmsTagline ? translate(cms?.heroTaglineKa || cms?.heroTaglineEn, cms?.heroTaglineEn || cms?.heroTaglineKa) : ta('hero.subtitle')}
+            </p>
             <p className={styles.sub}>{cmsSub ? translate(cms?.heroSubtitleKa || cms?.heroSubtitleEn, cms?.heroSubtitleEn || cms?.heroSubtitleKa) : ta('hero.note')}</p>
             <div className={styles.ctas}>
               <Link href="/skill-test" className={`${styles.cta} ${styles.main}`} data-testid="hero-cta-diagnostic">{ta('hero.ctaDiagnostic')}<ArrowRight size={17} aria-hidden="true" /></Link>

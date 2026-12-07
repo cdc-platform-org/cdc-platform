@@ -35,6 +35,9 @@ export interface HeksCardConfig {
 export interface HomepageContent {
   heroTitleKa?: string;
   heroTitleEn?: string;
+  // Lighter line right under the headline (the headline stays the short platform name); empty = the built-in translation (aiaHome hero.subtitle).
+  heroTaglineKa?: string;
+  heroTaglineEn?: string;
   heroSubtitleKa?: string;
   heroSubtitleEn?: string;
   // Small label above the hero headline (e.g. the platform name).
