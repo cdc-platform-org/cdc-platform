@@ -1,6 +1,7 @@
 {
   "hero": {
-    "title": "Multiagenten-gestützte, automatisierte Lernplattform: Lego-Kurse nach Maß, mit einem verifizierten KI-Mentor (Aia)",
+    "title": "Multiagenten-gestützte, automatisierte Lernplattform",
+    "subtitle": "Lego-Kurse nach Maß, mit einem verifizierten KI-Mentor (Aia)",
     "ctaDiagnostic": "Kostenlose KI-Diagnose starten",
     "ctaMentor": "Aia, deinen KI-Mentor, kennenlernen",
     "note": "Die Diagnose ist kostenlos, braucht keine Anmeldung und dauert etwa 3 Minuten."

@@ -1,6 +1,7 @@
 {
   "hero": {
-    "title": "Çok ajanlı, otomatik öğrenme platformu: ihtiyaçlarına göre kurulan Lego kurslar ve doğrulanmış yapay zekâ mentoru (Aia)",
+    "title": "Çok ajanlı, otomatik öğrenme platformu",
+    "subtitle": "İhtiyaçlarına göre kurulan Lego kurslar ve doğrulanmış yapay zekâ mentoru (Aia)",
     "ctaDiagnostic": "Ücretsiz yapay zekâ tanılamasını yap",
     "ctaMentor": "Yapay zekâ mentorun Aia ile tanış",
     "note": "Tanılama ücretsizdir, kayıt gerektirmez ve yaklaşık 3 dakika sürer."

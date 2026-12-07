@@ -1,6 +1,7 @@
 {
   "hero": {
-    "title": "Multi-agent automated learning platform: Lego courses built around your needs, with a verified AI mentor (Aia)",
+    "title": "Multi-Agent Automated Learning Platform",
+    "subtitle": "Lego-courses tailored to your needs with a verified AI mentor (Aia)",
     "ctaDiagnostic": "Take the free AI diagnostic",
     "ctaMentor": "Meet Aia, your AI mentor",
     "note": "The diagnostic is free, needs no sign-up and takes about 3 minutes."

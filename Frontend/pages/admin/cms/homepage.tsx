@@ -118,9 +118,9 @@ function HomepageCmsDashboard() {
           <h2 className="font-semibold text-sm text-gray-900 mb-3">{at("Hero Section")}</h2>
           <KaToEnButton
             className="mb-4"
-            pairs={[{ ka: content.heroTitleKa }, { ka: content.heroSubtitleKa }]}
-            onTranslated={([title, subtitle]) =>
-              setContent({ ...content, ...(title ? { heroTitleEn: title } : {}), ...(subtitle ? { heroSubtitleEn: subtitle } : {}) })
+            pairs={[{ ka: content.heroTitleKa }, { ka: content.heroSubtitleKa }, { ka: content.heroTaglineKa }]}
+            onTranslated={([title, subtitle, tagline]) =>
+              setContent({ ...content, ...(title ? { heroTitleEn: title } : {}), ...(subtitle ? { heroSubtitleEn: subtitle } : {}), ...(tagline ? { heroTaglineEn: tagline } : {}) })
             }
           />
           <div className="grid md:grid-cols-2 gap-4 mb-4">
@@ -140,6 +140,26 @@ function HomepageCmsDashboard() {
                 onChange={(e) => setContent({ ...content, heroTitleEn: e.target.value })}
                 className={inputClass}
                 placeholder="(default) Learn, grow, become a verified professional"
+              />
+            </div>
+          </div>
+          <div className="grid md:grid-cols-2 gap-4 mb-4">
+            <div>
+              <label className="block text-xs font-medium text-gray-500 mb-1.5">{at("Tagline under the title (Georgian)")}</label>
+              <input
+                value={content.heroTaglineKa ?? ''}
+                onChange={(e) => setContent({ ...content, heroTaglineKa: e.target.value })}
+                className={inputClass}
+                placeholder="(default) შენს საჭიროებებზე აწყობილი ლეგო-კურსები ვერიფიცირებული AI მენტორით (აია)"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-gray-500 mb-1.5">{at("Tagline under the title (English)")}</label>
+              <input
+                value={content.heroTaglineEn ?? ''}
+                onChange={(e) => setContent({ ...content, heroTaglineEn: e.target.value })}
+                className={inputClass}
+                placeholder="(default) Lego-courses tailored to your needs with a verified AI mentor (Aia)"
               />
             </div>
           </div>
