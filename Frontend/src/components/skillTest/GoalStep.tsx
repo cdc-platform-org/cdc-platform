@@ -1,6 +1,6 @@
 /**
  * Free diagnostic, step 1 - the visitor's own goal. No track cards: one field, one start button, the always-visible "I'm starting from zero"
- * link, and the (empty) slot where the next stage lists the professions the market asks for.
+ * link, and the professions the market asks for (a tap puts the profession into the field and starts the diagnostic).
  * While the AI writes the questions (`busy`, about 10-20 seconds) the same screen shows what is happening and locks the field.
  */
 import { FormEvent } from 'react';
@@ -14,13 +14,15 @@ interface Props {
   onGoalChange: (goal: string) => void;
   onStart: () => void;
   onSkip: () => void;
+  /** A profession was tapped in the market list: its name is the goal, and the diagnostic starts for it. */
+  onPickProfession: (goal: string) => void;
   busy: boolean;
   error: string | null;
   /** The questions come in English for every language except Georgian and English. */
   englishNote: boolean;
 }
 
-export default function GoalStep({ goal, onGoalChange, onStart, onSkip, busy, error, englishNote }: Props) {
+export default function GoalStep({ goal, onGoalChange, onStart, onSkip, onPickProfession, busy, error, englishNote }: Props) {
   const { t } = useTranslation('skillTest');
   const canStart = goal.trim().length >= 3 && !busy;
   const submit = (e: FormEvent) => {
@@ -70,8 +72,8 @@ export default function GoalStep({ goal, onGoalChange, onStart, onSkip, busy, er
       )}
       {error && <p role="alert" className="mt-4 rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-700" data-testid="skill-goal-error">{error}</p>}
 
-      {/* SLOT (stage "market professions"): intentionally empty here. */}
-      <div className="mt-6"><MarketProfessionsSlot /></div>
+      {/* The professions the market asks for (hidden until the market-intelligence list has published ones). */}
+      <div className="mt-6"><MarketProfessionsSlot onPick={onPickProfession} disabled={busy} /></div>
 
       <div className="mt-6">
         <SkipDiagnosticLink onSkip={onSkip} disabled={busy} />

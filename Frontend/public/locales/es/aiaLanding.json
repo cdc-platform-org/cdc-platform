@@ -25,6 +25,19 @@
     "flow2": "Diagnóstico gratuito de 3 minutos",
     "flow3": "Programa personal Lego"
   },
+  "market": {
+    "title": "¿No sabes qué aprender? Empieza por una profesión",
+    "hint": "Elige una: se convierte en tu objetivo y el diagnóstico gratuito de 3 minutos empieza al instante.",
+    "trending": {
+      "title": "Las profesiones más demandadas ahora",
+      "subtitle": "Según las tendencias actuales del mercado laboral"
+    },
+    "future": {
+      "title": "Profesiones con demanda en el futuro",
+      "subtitle": "Previsión basada en un análisis de IA de hacia dónde va el mercado"
+    },
+    "startFor": "Empezar el diagnóstico gratuito de {{title}}"
+  },
   "cover": {
     "alt": "Aia, tu mentora de IA: aprende justo lo que necesitas hoy"
   },

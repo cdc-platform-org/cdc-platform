@@ -25,6 +25,19 @@
     "flow2": "Ücretsiz 3 dakikalık tanılama",
     "flow3": "Kişisel Lego müfredatı"
   },
+  "market": {
+    "title": "Ne öğreneceğini bilmiyor musun? Bir meslekten başla",
+    "hint": "Birini seç: hedefin olur ve ücretsiz 3 dakikalık tanı hemen başlar.",
+    "trending": {
+      "title": "Şu anda en çok talep gören meslekler",
+      "subtitle": "Güncel iş piyasası eğilimlerine göre"
+    },
+    "future": {
+      "title": "Gelecekte talep görecek meslekler",
+      "subtitle": "Piyasanın nereye gittiğine dair yapay zekâ analizine dayalı tahmin"
+    },
+    "startFor": "{{title}} için ücretsiz tanıyı başlat"
+  },
   "cover": {
     "alt": "Aia, yapay zekâ mentorun: bugün tam olarak ihtiyacın olanı öğren"
   },

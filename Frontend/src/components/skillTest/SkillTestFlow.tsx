@@ -162,7 +162,7 @@ export default function SkillTestFlow() {
     <>
       {/* Returning from registration lands here (?trial=1): a refused trial (unverified e-mail, already used, ...) must be explained on this screen too. */}
       {trialMessage && <p role="alert" className="mb-4 rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-700">{trialMessage}</p>}
-      <GoalStep goal={goal} onGoalChange={setGoal} onStart={() => void begin(goal)} onSkip={() => launchSyllabus(goal, null)} busy={busy} error={error} englishNote={router.locale !== 'ka' && router.locale !== 'en'} />
+      <GoalStep goal={goal} onGoalChange={setGoal} onStart={() => void begin(goal)} onSkip={() => launchSyllabus(goal, null)} onPickProfession={(picked) => { setGoal(picked); void begin(picked); }} busy={busy} error={error} englishNote={router.locale !== 'ka' && router.locale !== 'en'} />
     </>
   );
 }
