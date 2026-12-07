@@ -13,6 +13,19 @@ import MentorPanel from './MentorPanel';
 import QuizBlock from './QuizBlock';
 import { errorText } from './shared';
 
+function renderRichText(text: string) {
+  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return <strong key={idx} className="font-bold text-cdc-ink">{part.slice(2, -2)}</strong>;
+    }
+    if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+      return <em key={idx}>{part.slice(1, -1)}</em>;
+    }
+    return part;
+  });
+}
+
 export default function LessonView({ lessonId }: { lessonId: string }) {
   const { t } = useTranslation('personalCourses');
   const [data, setData] = useState<LessonData | null>(null);
@@ -111,18 +124,18 @@ export default function LessonView({ lessonId }: { lessonId: string }) {
         ) : (
           <>
             <div className={`${CARD_CLASS} p-5`}>
-              <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-cdc-ink">{content.explanation}</p>
+              <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-cdc-ink">{renderRichText(content.explanation)}</p>
             </div>
             <section aria-labelledby="pc-points">
               <h2 id="pc-points" className="mb-2 text-base font-extrabold text-cdc-ink">{t('lesson.keyPoints')}</h2>
               <ul className="list-disc space-y-1 pl-5 text-sm text-cdc-ink">
-                {content.keyPoints.map((p, i) => <li key={i}>{p}</li>)}
+                {content.keyPoints.map((p, i) => <li key={i}>{renderRichText(p)}</li>)}
               </ul>
             </section>
             <section aria-labelledby="pc-practice" className={`${CARD_CLASS} p-4`}>
               <h2 id="pc-practice" className="text-base font-extrabold text-cdc-ink">{t('lesson.practice')}: {content.practice.title}</h2>
-              <p className="mt-1 whitespace-pre-wrap break-words text-sm text-cdc-ink">{content.practice.instructions}</p>
-              {content.practice.deliverable && <p className="mt-2 text-xs text-cdc-muted"><span className="font-bold">{t('lesson.deliverable')}:</span> {content.practice.deliverable}</p>}
+              <p className="mt-1 whitespace-pre-wrap break-words text-sm text-cdc-ink">{renderRichText(content.practice.instructions)}</p>
+              {content.practice.deliverable && <p className="mt-2 text-xs text-cdc-muted"><span className="font-bold">{t('lesson.deliverable')}:</span> {renderRichText(content.practice.deliverable)}</p>}
             </section>
             <QuizBlock key={lesson.id} lessonId={lesson.id} questions={content.quiz} disabled={readOnly} bestScore={lesson.quizScore} onAttempt={() => void load()} />
             {!readOnly && (
