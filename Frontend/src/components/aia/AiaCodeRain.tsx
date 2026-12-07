@@ -2,7 +2,10 @@
 // brand colors (violet, cyan, indigo) and almost transparent, so it decorates the page without competing with the text.
 // Home page only (AiaShell codeRain prop). One fixed canvas behind the page (AiaShell puts the content above it). It is deliberately cheap: ~24 frames per second, a fixed
 // glyph grid, fewer columns on phones, a device-pixel-ratio cap, paused while the tab is hidden, and not drawn at all when the
-// visitor asks for reduced motion. Trails come from fading the canvas toward transparent each frame, so the page behind shows through.
+// visitor asks for reduced motion.
+// Two variants: 'page' (the Aia site: one fixed canvas over the whole window) and 'edges' (the CDC home hero: a fainter rain that fills ONLY the two side margins
+// next to the 1280px content column, fading out toward the text, so it never covers a heading, a button or the poster window; narrow screens, where there
+// is no free margin, get no rain at all). Trails come from fading the canvas toward transparent each frame, so the page behind shows through.
 import { useEffect, useRef, useState } from 'react';
 
 const GLYPHS = '01{}()[]<>/\\=;:+-*&|~^#$%?!_'.split('');
@@ -16,7 +19,11 @@ const FADE = 0.045; // share of the trail that disappears each frame (smaller = 
 
 interface Column { x: number; row: number; speed: number; color: number }
 
-export default function AiaCodeRain() {
+const CONTENT_MAX = 1280; // the hero's content column (HeroSection.module.css .wrap)
+const EDGE_MAX = 240; // widest rain strip on each side, in CSS pixels
+
+export default function AiaCodeRain({ variant = 'page' }: { variant?: 'page' | 'edges' }) {
+  const edges = variant === 'edges';
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [enabled, setEnabled] = useState(false);
 
@@ -43,8 +50,9 @@ export default function AiaCodeRain() {
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      width = window.innerWidth;
-      height = window.innerHeight;
+      const host = edges ? canvas.parentElement?.getBoundingClientRect() : null;
+      width = host ? host.width : window.innerWidth;
+      height = host ? host.height : window.innerHeight;
       cell = width < 640 ? 26 : 22; // fewer, wider columns on phones
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
@@ -53,12 +61,20 @@ export default function AiaCodeRain() {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       const rows = Math.ceil(height / cell);
+      // Edges: only the free margins beside the content column; the strip fades toward the text (mask), so its inner edge is soft.
+      const strip = edges ? Math.min(EDGE_MAX, Math.floor((width - CONTENT_MAX) / 2) - 8) : width;
+      const inStrip = (x: number) => !edges || (strip >= cell && (x < strip || x > width - strip));
+      if (edges) {
+        const pct = width > 0 ? Math.max(strip, 0) / width * 100 : 0;
+        canvas.style.maskImage = `linear-gradient(90deg, #000 0, #000 ${pct * 0.45}%, transparent ${pct}%, transparent ${100 - pct}%, #000 ${100 - pct * 0.45}%, #000 100%)`;
+        canvas.style.webkitMaskImage = canvas.style.maskImage;
+      }
       columns = Array.from({ length: Math.ceil(width / cell) }, (_, i) => ({
         x: i * cell + cell / 2,
         row: -Math.random() * rows, // start above the screen at different heights, so the columns do not fall in step
         speed: 5 + Math.random() * 8, // rows per second
         color: Math.floor(Math.random() * COLORS.light.length),
-      }));
+      })).filter((col) => inStrip(col.x));
     };
 
     const tick = (now: number) => {
@@ -97,15 +113,20 @@ export default function AiaCodeRain() {
     resize();
     start();
     window.addEventListener('resize', resize);
+    // The hero grows and shrinks with its content (fonts, images, language): follow the host box, not only the window.
+    const observer = edges && canvas.parentElement && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
+    if (observer && canvas.parentElement) observer.observe(canvas.parentElement);
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener('resize', resize);
+      observer?.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [enabled]);
+  }, [enabled, edges]);
 
   if (!enabled) return null;
   // Behind the page (z-0, content is z-10), never catches a click, hidden from screen readers; the CSS opacity keeps it faint.
-  return <canvas ref={canvasRef} aria-hidden className="pointer-events-none fixed inset-0 z-0 h-full w-full opacity-[0.45] dark:opacity-40" data-testid="aia-code-rain" />;
+  const cls = edges ? 'pointer-events-none absolute inset-0 z-[1] h-full w-full opacity-[0.3] dark:opacity-[0.28]' : 'pointer-events-none fixed inset-0 z-0 h-full w-full opacity-[0.45] dark:opacity-40';
+  return <canvas ref={canvasRef} aria-hidden className={cls} data-testid={edges ? 'home-code-rain' : 'aia-code-rain'} />;
 }

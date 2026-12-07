@@ -22,6 +22,7 @@ import { aiaLink } from '../../utils/aiaHosts';
 import FeaturedCourseRail from '../courses/FeaturedCourseRail';
 import HeroSlideshow from './HeroSlideshow';
 import HeroPosters from './HeroPosters';
+import AiaCodeRain from '../aia/AiaCodeRain';
 import styles from './HeroSection.module.css';
 
 interface HeroSectionProps {
@@ -68,6 +69,8 @@ export default function HeroSection({ courses, coursesLoading, cms, translate, p
         <div className={styles.sky} aria-hidden="true" />
         <div className={styles.stars} aria-hidden="true" />
         <div className={styles.floor} aria-hidden="true"><div className={styles.plane} /></div>
+        {/* Faint code rain in the two side margins only (the content column stays clear); Aia site uses the same component as a page background. */}
+        <AiaCodeRain variant="edges" />
         <div className={styles.wrap}>
           <div>
             {cmsKicker && <p className={styles.kicker}><i aria-hidden="true" />{translate(cms?.heroKickerKa || cms?.heroKickerEn, cms?.heroKickerEn || cms?.heroKickerKa)}</p>}
