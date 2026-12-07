@@ -36,7 +36,11 @@
       "title": "Métiers demandés demain",
       "subtitle": "Prévision fondée sur une analyse par IA de l’évolution du marché"
     },
-    "startFor": "Lancer le diagnostic gratuit pour {{title}}"
+    "startFor": "Lancer le diagnostic gratuit pour {{title}}",
+    "refresh": "Information is updated every 10 days",
+    "whatItMeans": "What it means",
+    "whatTheyDo": "What they really do",
+    "learn": "Learn this profession"
   },
   "cover": {
     "alt": "Aia, ta mentore IA : apprends exactement ce qu'il te faut aujourd'hui"

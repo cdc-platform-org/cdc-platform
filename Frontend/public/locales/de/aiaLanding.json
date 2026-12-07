@@ -36,7 +36,11 @@
       "title": "Berufe mit künftigem Bedarf",
       "subtitle": "Prognose auf Basis einer KI-Analyse, wohin sich der Markt entwickelt"
     },
-    "startFor": "Kostenlose Diagnose starten für {{title}}"
+    "startFor": "Kostenlose Diagnose starten für {{title}}",
+    "refresh": "Information is updated every 10 days",
+    "whatItMeans": "What it means",
+    "whatTheyDo": "What they really do",
+    "learn": "Learn this profession"
   },
   "cover": {
     "alt": "Aia, dein KI-Mentor: lerne genau das, was du heute brauchst"

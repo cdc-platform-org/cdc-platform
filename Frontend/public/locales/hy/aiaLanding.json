@@ -36,7 +36,11 @@
       "title": "Ապագայում պահանջված մասնագիտությունները",
       "subtitle": "AI վերլուծության վրա հիմնված կանխատեսում՝ ուր է գնում շուկան"
     },
-    "startFor": "Սկսել անվճար ախտորոշումը՝ {{title}}"
+    "startFor": "Սկսել անվճար ախտորոշումը՝ {{title}}",
+    "refresh": "Information is updated every 10 days",
+    "whatItMeans": "What it means",
+    "whatTheyDo": "What they really do",
+    "learn": "Learn this profession"
   },
   "cover": {
     "alt": "Այա, քո արհեստական բանականության մենթորը. սովորիր հենց այն, ինչ այսօր պետք է"

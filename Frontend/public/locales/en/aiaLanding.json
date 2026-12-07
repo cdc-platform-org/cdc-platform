@@ -26,17 +26,21 @@
     "flow3": "Personal Lego syllabus"
   },
   "market": {
-    "title": "Not sure what to learn? Start from a profession",
-    "hint": "Pick one: it becomes your goal and the free 3-minute diagnostic starts at once.",
+    "title": "Not sure what to learn? Explore the most in-demand digital professions",
+    "hint": "Tap a profession to read a simple explanation, then start the free diagnostic in one tap.",
     "trending": {
-      "title": "Most in-demand professions right now",
+      "title": "Most in-demand professions today",
       "subtitle": "Based on current job-market trends"
     },
     "future": {
       "title": "Professions in demand in the future",
       "subtitle": "A forecast based on AI analysis of where the market is heading"
     },
-    "startFor": "Start the free diagnostic for {{title}}"
+    "startFor": "Start the free diagnostic for {{title}}",
+    "refresh": "Information is updated every 10 days",
+    "whatItMeans": "What it means",
+    "whatTheyDo": "What they really do",
+    "learn": "Learn this profession"
   },
   "cover": {
     "alt": "Aia, your AI mentor: learn exactly what you need today"

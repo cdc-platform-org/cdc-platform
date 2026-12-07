@@ -36,7 +36,11 @@
       "title": "Професії, які будуть затребувані в майбутньому",
       "subtitle": "Прогноз на основі аналізу ШІ про те, куди рухається ринок"
     },
-    "startFor": "Почати безкоштовну діагностику: {{title}}"
+    "startFor": "Почати безкоштовну діагностику: {{title}}",
+    "refresh": "Information is updated every 10 days",
+    "whatItMeans": "What it means",
+    "whatTheyDo": "What they really do",
+    "learn": "Learn this profession"
   },
   "cover": {
     "alt": "Айя, твій ШІ-ментор: вчи саме те, що потрібно сьогодні"
