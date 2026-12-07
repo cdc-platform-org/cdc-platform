@@ -14,6 +14,7 @@ import { Advice, CourseDetail, ExperienceLevel, Priority, Screening, Urgency, ad
 import { CARD_CLASS } from '../dashboard/home/dashboardShared';
 import { errorText } from './shared';
 import { readAiaGoal, saveAiaGoal } from '../../utils/aiaGoal';
+import { clearDiagnosticHandoff, readDiagnosticHandoff } from '../../utils/aiaDiagnosticHandoff';
 
 const LANGUAGES = ['ka', 'en', 'de', 'es', 'fr', 'tr', 'uk', 'az', 'hy'];
 const LEVELS: ExperienceLevel[] = ['NONE', 'BASIC', 'INTERMEDIATE', 'ADVANCED'];
@@ -34,8 +35,11 @@ export default function ScreeningDialog({ onClose, onCreated }: Props) {
   const [step, setStep] = useState(1);
   // The goal typed on the Aia landing (aia.cdc.org.ge), if any: prefilled once, the learner can change it.
   const [goal, setGoal] = useState(() => readAiaGoal());
-  const [level, setLevel] = useState<ExperienceLevel>('BASIC');
-  const [note, setNote] = useState('');
+  // After the free diagnostic (/skill-test) the level and the gap summary of THAT goal come along: prefilled in step 2, visible and editable,
+  // and the syllabus prompt receives them as the learner's experience note, so the course is built from the gaps. Without one: as before.
+  const [handoff] = useState(() => readDiagnosticHandoff(readAiaGoal()));
+  const [level, setLevel] = useState<ExperienceLevel>(handoff?.level ?? 'BASIC');
+  const [note, setNote] = useState(handoff?.note ?? '');
   const [urgency, setUrgency] = useState<Urgency>('SOON');
   const [deadline, setDeadline] = useState('');
   const [deadlineNote, setDeadlineNote] = useState('');
@@ -86,6 +90,7 @@ export default function ScreeningDialog({ onClose, onCreated }: Props) {
     try {
       const created = await createCourse({ ...screening(), priority: chosen, swap });
       saveAiaGoal(''); // the goal typed on the Aia landing page is used up: the next "new goal" dialog starts empty
+      clearDiagnosticHandoff();
       onCreated(created);
     } catch (err) {
       if (problemOf(err).code === 'FOCUS_OCCUPIED') {
