@@ -52,6 +52,15 @@ const nextConfig = {
       },
     ];
   },
+  // /login and /register used to be unfinished stub pages (a form with no handler and no Google button), so anyone
+  // who typed them on aia.cdc.org.ge or www.cdc.org.ge met a dead form. The real pages live under /auth/*; this sends
+  // the bare URLs there (temporary redirect, locale prefix and query such as ?redirect= are kept by Next).
+  async redirects() {
+    return [
+      { source: '/login', destination: '/auth/login', permanent: false },
+      { source: '/register', destination: '/auth/register', permanent: false },
+    ];
+  },
   async rewrites() {
     const target = process.env.NEXT_LOCAL_API_PROXY_TARGET;
     if (!target || process.env.NODE_ENV === 'production') return [];

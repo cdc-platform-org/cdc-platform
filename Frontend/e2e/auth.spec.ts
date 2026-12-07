@@ -45,6 +45,14 @@ test.describe('User Authentication', () => {
     await expect(page).toHaveURL(/\/auth\/login/);
   });
 
+  test('the bare /login and /register URLs reach the real auth pages and keep ?redirect=', async ({ page }) => {
+    // They used to be dead stub forms (no handler, no Google button); next.config.mjs now redirects them to /auth/*.
+    await page.goto('/login?redirect=%2Fskill-test');
+    await expect(page).toHaveURL(/\/auth\/login\?redirect=%2Fskill-test/);
+    await page.goto('/register');
+    await expect(page).toHaveURL(/\/auth\/register/);
+  });
+
   test('logs out and returns to a guest header state', async ({ page }) => {
     await loginViaUI(page);
     await page.goto('/dashboard');
