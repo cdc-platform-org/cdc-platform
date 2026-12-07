@@ -4,13 +4,13 @@
 // A signed-in visitor gets "Open my syllabus" instead, because they have usually done the first two steps.
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/router';
-import { useTranslation } from 'next-i18next';
+import { useAiaText } from '../../hooks/useAiaText';
 import { ArrowRight, Blocks, ClipboardCheck, Target } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { saveAiaGoal } from '../../utils/aiaGoal';
 
 export default function AiaHero() {
-  const { t } = useTranslation('aiaLanding');
+  const t = useAiaText();
   const router = useRouter();
   const { isAuthenticated } = useAuth();
   const [goal, setGoal] = useState('');

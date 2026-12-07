@@ -2,7 +2,7 @@
 // certificate. For a signed-in visitor each card is a real link into the product (the same pages work on this domain).
 // Only what exists is promised: voice mode is labelled early access in the copy (the Voice Orb is a closed test today).
 import Link from 'next/link';
-import { useTranslation } from 'next-i18next';
+import { useAiaText } from '../../hooks/useAiaText';
 import { Blocks, ClipboardCheck, MessagesSquare, QrCode, ShieldCheck, type LucideIcon } from 'lucide-react';
 
 const STEPS: Array<{ key: 's1' | 's2' | 's3' | 's4' | 's5'; icon: LucideIcon; href: string; tile: string }> = [
@@ -14,7 +14,7 @@ const STEPS: Array<{ key: 's1' | 's2' | 's3' | 's4' | 's5'; icon: LucideIcon; hr
 ];
 
 export default function AiaSteps({ linked }: { linked: boolean }) {
-  const { t } = useTranslation('aiaLanding');
+  const t = useAiaText();
   return (
     <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6" aria-labelledby="aia-steps-title" data-testid="aia-steps">
       {/* A light plate under the heading: it sits straight on the code rain of the page background, like the hero card above it. */}
