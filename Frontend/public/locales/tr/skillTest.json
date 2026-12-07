@@ -1,14 +1,8 @@
 {
   "title": "Ücretsiz test: becerilerini ölç",
-  "metaDescription": "Kayıt olmadan ücretsiz beceri testini çöz; seviyeni, güçlü yönlerini, eksiklerini ve önerilen CDC kursunu öğren.",
+  "metaDescription": "Kendi hedefin için ücretsiz testi kayıt olmadan çöz: yapay zekâ soruları yazar, neyi bildiğini ve neyin eksik olduğunu gösterir.",
   "subtitle": "Ücretsiz, kayıt gerekmez, yaklaşık 3 dakika.",
-  "chooseTrack": "Bir alan seç:",
-  "questionCount": "{{n}} soru",
-  "start": "Başla",
-  "loading": "Yükleniyor",
-  "errorLoad": "Test yüklenemedi. Lütfen tekrar dene.",
   "errorSubmit": "İşlem başarısız oldu. Lütfen tekrar dene.",
-  "busy": "Test şu anda çok yoğun. Lütfen biraz sonra tekrar dene.",
   "englishNote": "Bu dilde sorular İngilizce gösterilir.",
   "questionOf": "Soru {{current}} / {{total}}",
   "next": "İleri",
@@ -28,12 +22,51 @@
   "noStrengths": "Henüz güçlü bir beceri yok; başlangıçta bu normaldir.",
   "gapsTitle": "Eksik olanlar",
   "noGaps": "Belirgin bir eksik bulunmadı.",
-  "recommendedTitle": "CDC'de nereden başlamalı",
-  "viewCourse": "Kursu gör",
   "ctaTrial": "7 günlük ücretsiz öğrenme denemesini başlat (kart gerekmez)",
-  "ctaNote": "Hesap başına bir ücretsiz deneme. Önerilen kurs hemen açılır.",
   "trialUsed": "Bu hesabın ücretsiz denemesi zaten kullanıldı. Bir kurs seç ve devam et.",
   "retake": "Testi yeniden çöz",
   "trialEmailUnverified": "Önce e-posta adresini doğrula: bağlantı gelen kutunda. Ardından deneme tek tıkla başlar.",
-  "trialNetworkLimit": "Ağından çok fazla ücretsiz deneme başlatıldı. Hemen bir geçiş satın alabilirsin."
+  "trialNetworkLimit": "Ağından çok fazla ücretsiz deneme başlatıldı. Hemen bir geçiş satın alabilirsin.",
+  "goal": {
+    "label": "Ne öğrenmek istiyorsun?",
+    "placeholder": "örneğin: UX tasarımcısı olmak istiyorum",
+    "start": "Testi başlat",
+    "intro": "Aia, tam olarak hedefin için 6 ila 8 soru yazar ve neyi bildiğini, neyin eksik olduğunu gösterir.",
+    "preparing": "Aia sorularını yazıyor...",
+    "preparingHint": "Bu yaklaşık 15 saniye sürer.",
+    "change": "Hedefi değiştir",
+    "skip": "Sıfırdan başlıyorum: tanılamayı atla ve müfredatımı hemen oluştur",
+    "authMessage": "Aia'nın müfredatını oluşturup kaydedebilmesi için ücretsiz bir hesap oluştur.",
+    "report": {
+      "improveTitle": "Geliştirilmeli",
+      "noImprove": "Bu düzeyde alan yok.",
+      "ctaBuild": "Müfredatımı eksiklerime göre oluştur",
+      "ctaFocus": "Aia şunlara odaklanacak: {{areas}}.",
+      "ctaAllStrong": "Her alanda güçlüsün, bu yüzden Aia ileri düzey bir müfredat oluşturacak.",
+      "trialNote": "Hesap başına bir ücretsiz deneme, kart gerekmez. Müfredat oluşturmaz; platformu bir hafta boyunca açar."
+    },
+    "errors": {
+      "ipDaily": "Bu adresten kişisel test için günlük sınır doldu. Yarın tekrar dene ya da müfredatını testsiz oluştur.",
+      "tooMany": "Bu adresten çok fazla istek geldi. Biraz sonra tekrar dene.",
+      "busy": "Kişisel test şu an çok yoğun. Biraz sonra tekrar dene ya da müfredatını testsiz oluştur.",
+      "unavailable": "Kişisel test şu an kullanılamıyor. Müfredatını testsiz de oluşturabilirsin.",
+      "notSuitable": "Bu hedef için test oluşturamıyoruz. Ne öğrenmek istediğini birkaç kelimeyle anlat (örneğin bir meslek ya da program).",
+      "expired": "Test oturumunun süresi doldu. Testi yeniden başlat.",
+      "invalid": "Hedef 3 ile 300 karakter arasında olmalı.",
+      "failed": "Sorular hazırlanamadı. Lütfen tekrar dene.",
+      "network": "Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene."
+    }
+  },
+  "handoff": {
+    "intro": "Bu hedef için ücretsiz tanılama: seviye {{level}}, doğru oranı %{{percent}}.",
+    "gaps": "Şu eksiklere odaklan: {{list}}.",
+    "improve": "Güçlendirilecek: {{list}}.",
+    "strong": "Zaten güçlü, kısa tut: {{list}}.",
+    "level": {
+      "BEGINNER": "başlangıç",
+      "ELEMENTARY": "temel",
+      "INTERMEDIATE": "orta",
+      "ADVANCED": "ileri"
+    }
+  }
 }
