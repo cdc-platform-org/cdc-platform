@@ -3,7 +3,7 @@
  * with a moving neon grid, the slogan, CTAs, stats and a rotating
  * poster window (HeroPosters). Georgian on `ka`, English on every other locale.
  * Texts can be overridden from /admin/cms/homepage (hero title, tagline under it, description,
- * kicker); the headline is the short platform name and the lighter tagline sits right under it; the defaults below apply when nothing is set. Under the band: the
+ * kicker, shown only when set: no built-in kicker); the headline is the short platform name and the lighter tagline sits right under it; the defaults below apply when nothing is set. Under the band: the
  * event-photo slideshow and the featured-course rail.
  * The default headline, the one-line note and the two main buttons (free AI diagnostic, meet Aia) come from the
  * `aiaHome` namespace in all nine languages; Aia links go to the Aia domain when NEXT_PUBLIC_AIA_HOSTS is set,
@@ -36,7 +36,6 @@ interface HeroSectionProps {
 
 const COPY = {
   ka: {
-    kicker: 'CDC — ავტომატიზირებული სასწავლო პლატფორმა',
     graduates: 'კურსდამთავრებული',
     mentor: 'სასწავლო მხარდაჭერა',
     certs: 'გადამოწმებადი სერტიფიკატი',
@@ -44,7 +43,6 @@ const COPY = {
     lifeLink: 'ყველა ფოტო',
   },
   en: {
-    kicker: 'CDC — Automated Learning Platform',
     graduates: 'graduates',
     mentor: 'learning support',
     certs: 'verifiable certificates',
@@ -72,7 +70,7 @@ export default function HeroSection({ courses, coursesLoading, cms, translate, p
         <div className={styles.floor} aria-hidden="true"><div className={styles.plane} /></div>
         <div className={styles.wrap}>
           <div>
-            <p className={styles.kicker}><i aria-hidden="true" />{cmsKicker ? translate(cms?.heroKickerKa || cms?.heroKickerEn, cms?.heroKickerEn || cms?.heroKickerKa) : c.kicker}</p>
+            {cmsKicker && <p className={styles.kicker}><i aria-hidden="true" />{translate(cms?.heroKickerKa || cms?.heroKickerEn, cms?.heroKickerEn || cms?.heroKickerKa)}</p>}
             <h1 className={styles.title}>
               {cmsTitle ? (
                 translate(cms?.heroTitleKa || cms?.heroTitleEn, cms?.heroTitleEn || cms?.heroTitleKa)
