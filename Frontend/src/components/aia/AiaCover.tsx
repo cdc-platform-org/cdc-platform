@@ -16,16 +16,19 @@ const COVERS = {
   ka: 'https://res.cloudinary.com/dmcabui00/image/upload/v1796592023/u8y0nfup8ruatb6krywu.jpg',
   en: 'https://res.cloudinary.com/dmcabui00/image/upload/v1796592033/aywt0s4dynipgumcr79z.jpg',
 };
-// The pictures are about 16:9. On phones they show whole; from md up they are cropped to a calmer band, so the headline and the goal field stay on the first screen.
-const WIDE_HEIGHT = 'md:h-[clamp(240px,26vw,380px)]';
-const FRAME = `relative aspect-[2753/1537] w-full overflow-hidden bg-[#0b1230] md:aspect-auto ${WIDE_HEIGHT}`;
+// The pictures are about 16:9 (the admin banner is the same shape, 2048x1143) and are always shown whole, never cropped: the frame keeps
+// that proportion, its height is capped to the screen like the banner's (AiaBannerView), and on very wide screens the side bars are
+// filled with a blurred copy of the picture. The loading placeholder uses the same frame, so nothing jumps when the banner arrives.
+const FRAME = 'relative aspect-[2753/1537] max-h-[min(60vh,580px)] w-full overflow-hidden bg-[#0b1230]';
 
 function DefaultCover() {
   const { t } = useTranslation('aiaLanding');
   const { locale } = useRouter();
+  const src = locale === 'ka' ? COVERS.ka : COVERS.en;
   return (
     <div className={FRAME}>
-      <Image src={locale === 'ka' ? COVERS.ka : COVERS.en} alt={t('cover.alt')} fill priority sizes="100vw" className="object-cover object-center" />
+      <Image src={src} alt="" aria-hidden fill sizes="100vw" className="scale-125 transform-gpu object-cover opacity-70 blur-2xl" />
+      <Image src={src} alt={t('cover.alt')} fill priority sizes="100vw" className="object-contain object-center" />
     </div>
   );
 }
@@ -37,7 +40,7 @@ export default function AiaCover() {
 
   return (
     <section className="relative mb-7 sm:mb-8" aria-label={t('cover.alt')} data-testid="aia-cover">
-      <AiaBanner placeholder={<div className={FRAME} aria-hidden />} fallback={<DefaultCover />} imageClassName="md:max-h-[clamp(240px,26vw,380px)]" reserveBottom />
+      <AiaBanner placeholder={<div className={FRAME} aria-hidden />} fallback={<DefaultCover />} reserveBottom />
       <div className="absolute inset-x-0 bottom-0 z-10 flex translate-y-1/2 justify-center px-4">
         <button
           type="button"

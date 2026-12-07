@@ -17,8 +17,11 @@ export default function AiaSteps({ linked }: { linked: boolean }) {
   const { t } = useTranslation('aiaLanding');
   return (
     <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6" aria-labelledby="aia-steps-title" data-testid="aia-steps">
-      <h2 id="aia-steps-title" className="text-2xl font-black tracking-tight sm:text-3xl">{t('steps.title')}</h2>
-      <p className="mt-2 max-w-2xl text-cdc-muted">{t('steps.subtitle')}</p>
+      {/* A light plate under the heading: it sits straight on the code rain of the page background, like the hero card above it. */}
+      <div className="inline-block max-w-full rounded-2xl bg-cdc-surface/90 px-4 py-3 backdrop-blur-sm">
+        <h2 id="aia-steps-title" className="text-2xl font-black tracking-tight sm:text-3xl">{t('steps.title')}</h2>
+        <p className="mt-2 max-w-2xl text-cdc-muted">{t('steps.subtitle')}</p>
+      </div>
       <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         {STEPS.map((step, i) => {
           const Icon = step.icon;

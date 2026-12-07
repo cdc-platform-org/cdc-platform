@@ -13,11 +13,10 @@ import AiaBannerView from './AiaBannerView';
 interface Props {
   placeholder?: ReactNode; // while the banner is still being fetched
   fallback?: ReactNode; // when the fetch is over and no slot has a working image
-  imageClassName?: string; // extra classes for the picture (the cover narrows its height on wide screens)
   reserveBottom?: boolean; // keep the text overlay clear of a button sitting on the banner's lower edge
 }
 
-export default function AiaBanner({ placeholder = null, fallback = null, imageClassName, reserveBottom }: Props) {
+export default function AiaBanner({ placeholder = null, fallback = null, reserveBottom }: Props) {
   const { t } = useTranslation('aiaLanding');
   const { locale } = useRouter();
   const [content, setContent] = useState<AiaBannerContent | null>(null);
@@ -38,5 +37,5 @@ export default function AiaBanner({ placeholder = null, fallback = null, imageCl
     [content, locale, failed],
   );
   if (!shown) return <>{settled ? fallback : placeholder}</>;
-  return <AiaBannerView slot={shown.slot} alt={t('cover.alt')} priority imageClassName={imageClassName} reserveBottom={reserveBottom} onBroken={() => setFailed((f) => [...f, shown.slot.imageUrl])} />;
+  return <AiaBannerView slot={shown.slot} alt={t('cover.alt')} priority reserveBottom={reserveBottom} onBroken={() => setFailed((f) => [...f, shown.slot.imageUrl])} />;
 }
