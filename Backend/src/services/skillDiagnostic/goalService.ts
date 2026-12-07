@@ -3,14 +3,16 @@
  * Exports: GoalStartResult, startGoalDiagnostic, submitGoalDiagnostic.
  *
  * start: cache hit -> no model call and no budget; same goal already being generated for someone else -> wait for that one call; otherwise check
- * that the AI is configured, take one generation unit (per-address daily + global daily, goalLimits.ts), call the model once (goalQuestions.ts),
- * cache the draft, and hand out a fresh shuffle in a fresh sealed token (goalSession.ts). A failed generation is never cached.
+ * that the AI is configured, take one generation unit (per-address daily + global daily, goalLimits.ts), ask the model (goalQuestions.ts: a second
+ * attempt after an unusable answer takes a second unit), cache the draft, and hand out a fresh shuffle in a fresh sealed token (goalSession.ts).
+ * A failed generation is never cached; a unit is given back when the provider itself refused the attempt (429 / 503: nothing was generated).
  * submit: open the token, score, return the report; null for a token that does not open. Nothing about the visitor is stored.
  */
 import { isAiAgentConfigured } from '../ai/aiAgentService';
 import type { DiagnosticLang } from '../../data/skillDiagnostic';
 import { GoalDiagnosticError, GoalDraft, generateGoalDraft } from './goalQuestions';
-import { goalCacheKey, readGoalCache, takeGoalGeneration, writeGoalCache } from './goalLimits';
+import { cleanGoal } from '../../schemas/skillDiagnosticGoalSchemas';
+import { goalCacheKey, readGoalCache, refundGoalGeneration, takeGoalGeneration, writeGoalCache } from './goalLimits';
 import { PublicGoalQuestion, readGoalSession, startGoalSession } from './goalSession';
 import { GoalReport, scoreGoalAnswers } from './goalScoring';
 
@@ -39,13 +41,15 @@ async function draftFor(goal: string, lang: DiagnosticLang, ip: string): Promise
   if (verdict === 'IP_DAILY') throw new GoalDiagnosticError(429, 'You have reached today\'s limit of personal tests from this address. Please try again tomorrow, or build your syllabus without the test.', 'IP_DAILY_LIMIT');
   if (verdict === 'GLOBAL') throw new GoalDiagnosticError(503, 'The personal test is very busy today. Please try again later, or build your syllabus without it.', 'DAILY_CEILING');
 
-  const generation = generateGoalDraft(goal, lang).then(
+  const generation = generateGoalDraft(goal, lang, () => takeGoalGeneration(ip) === 'ok').then(
     (draft) => {
       writeGoalCache(key, draft);
       return draft;
     },
     (err) => {
       if (err instanceof GoalDiagnosticError && err.code === 'GOAL_NOT_SUITABLE') writeGoalCache(key, 'UNSUITABLE');
+      // A provider outage must not eat anyone's budget: the attempt that was refused generated nothing, so its unit goes back.
+      if (err instanceof GoalDiagnosticError && err.code === 'AI_BUSY') refundGoalGeneration(ip);
       throw err;
     }
   );
@@ -57,11 +61,12 @@ async function draftFor(goal: string, lang: DiagnosticLang, ip: string): Promise
   }
 }
 
-/** `goal` is already cleaned (schemas/skillDiagnosticGoalSchemas.ts); `lang` is ka or en. */
+/** `lang` is ka or en. The goal is cleaned again here (idempotent), so the text that is cached under, shown to the model and echoed back is always the same one. */
 export async function startGoalDiagnostic(input: { goal: string; lang: DiagnosticLang; ip: string }): Promise<GoalStartResult> {
-  const draft = await draftFor(input.goal, input.lang, input.ip);
-  const { token, questions } = startGoalSession(draft, input.goal, input.lang);
-  return { kind: 'goal', goal: input.goal, lang: input.lang, token, questions };
+  const goal = cleanGoal(input.goal);
+  const draft = await draftFor(goal, input.lang, input.ip);
+  const { token, questions } = startGoalSession(draft, goal, input.lang);
+  return { kind: 'goal', goal, lang: input.lang, token, questions };
 }
 
 export function submitGoalDiagnostic(token: string, answers: Record<string, unknown>): GoalReport | null {

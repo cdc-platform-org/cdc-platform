@@ -80,6 +80,12 @@ export default function ScreeningDialog({ onClose, onCreated }: Props) {
 
   function goTo(next: number) {
     setError(null);
+    // The hand-off was made for ONE goal. If the learner changed the goal in step 1 and has not touched the prefilled level / note, drop them: they
+    // describe another goal and must not shape this syllabus.
+    if (next === 2 && handoff && goal.trim() !== handoff.goal.trim() && level === handoff.level && note === handoff.note) {
+      setLevel('BASIC');
+      setNote('');
+    }
     if (next < 4) setAdvice(null); // the advice depends on the answers: ask again when the learner comes back to step 4
     setStep(next);
   }
