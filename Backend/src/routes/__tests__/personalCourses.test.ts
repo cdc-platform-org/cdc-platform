@@ -69,11 +69,13 @@ beforeEach(async () => {
 const DAY = 24 * 3600 * 1000;
 // Two modules x two lessons; the quiz keys are [1, 0] for every lesson.
 const outlineJson = (title = 'Figma for beginners') => ({ title, summary: 'You will design screens.', modules: [{ title: 'Basics', summary: 's', lessons: [{ title: 'Interface', objective: 'o1', minutes: 30 }, { title: 'Frames', objective: 'o2', minutes: 30 }] }, { title: 'Practice', summary: 's', lessons: [{ title: 'Components', objective: 'o3', minutes: 30 }, { title: 'Prototype', objective: 'o4', minutes: 30 }] }] });
+const moduleJson = () => ({ title: 'Advanced tricks', summary: 's', lessons: [{ title: 'Auto layout', objective: 'o5', minutes: 30 }, { title: 'Variants', objective: 'o6', minutes: 30 }] });
 const lessonJson = () => ({ explanation: 'EXPLANATION '.repeat(10), keyPoints: ['point'], practice: { title: 'Do it', instructions: 'Build a small screen step by step.', deliverable: 'a screen' }, quiz: [{ question: 'Q1?', options: ['a', 'b', 'c'], correctIndex: 1, explanation: 'because b' }, { question: 'Q2?', options: ['a', 'b'], correctIndex: 0, explanation: 'because a' }] });
 // Each call reports token usage like a provider would; the prompt decides which answer it gets.
-function modelStub(opts: { outline?: unknown; lesson?: unknown } = {}) {
+function modelStub(opts: { outline?: unknown; lesson?: unknown; module?: unknown } = {}) {
   return (async (prompt: string, _t?: number, _x?: unknown, o?: { onUsage?: (u: { promptTokens: number; completionTokens: number }) => void }) => {
     o?.onUsage?.({ promptTokens: 2000, completionTokens: 1500 });
+    if (prompt.includes('Design ONE new module')) return JSON.stringify(opts.module ?? moduleJson());
     if (prompt.includes('Design exactly')) return JSON.stringify(opts.outline ?? outlineJson());
     if (prompt.includes('ONE lesson')) return JSON.stringify(opts.lesson ?? lessonJson());
     throw new Error(`unexpected prompt: ${prompt.slice(0, 60)}`);
@@ -774,5 +776,62 @@ describe('archiving', () => {
     expect((await call(me, 'GET', `/${courseId}`)).status).toBe(404);
     expect(await prisma.personalCourseLesson.count({ where: { courseId } })).toBe(4);
     expect((await build(me, { goal: `Python ${MARK}` })).res.status).toBe(201); // the slot is free again
+  });
+});
+
+describe('adding a module to a course the learner already has', () => {
+  it('appends ONE metered AI module at the end, keeps finished lessons and recomputes progress; the course context is fenced data in the prompt', async () => {
+    const me = await trial();
+    const { courseId, lessonIds } = await builtCourse(me);
+    await call(me, 'POST', `/lessons/${lessonIds[0]}/open`);
+    await call(me, 'PATCH', `/lessons/${lessonIds[0]}/complete`, { completed: true });
+    textModel.mockClear();
+    const res = await call(me, 'POST', `/${courseId}/modules`, { topic: `Auto layout ${MARK}` });
+    expect(res.status).toBe(201);
+    const body = (await json(res)).data;
+    expect(body.modules).toHaveLength(3);
+    expect(body.modules[2].lessons.map((l: any) => l.title)).toEqual(['Auto layout', 'Variants']);
+    expect(body.modules[0].lessons[0].completed).toBe(true); // earlier progress untouched
+    expect(body.course).toMatchObject({ lessonCount: 6, completedLessons: 1, progressPercent: 17 });
+    expect(textModel).toHaveBeenCalledTimes(1);
+    expect(promptsSent()[0]).toContain('Interface'); // the lessons the course already has are in the prompt (so nothing repeats)
+    expect(await prisma.mentorAiUsage.count({ where: { userId: me.id } })).toBe(3); // syllabus + lesson + module, all in the ledger
+  });
+
+  it("validates the body, needs a trial or pass, and someone else's course is a plain 404 (no model call in any of those cases)", async () => {
+    const me = await trial();
+    const { courseId } = await builtCourse(me);
+    textModel.mockClear();
+    expect((await call(me, 'POST', `/${courseId}/modules`, { topic: 'x' })).status).toBe(400);
+    const stranger = await trial();
+    expect((await call(stranger, 'POST', `/${courseId}/modules`, { topic: `Valid topic ${MARK}` })).status).toBe(404);
+    const nobody = await person();
+    expect((await call(nobody, 'POST', `/${courseId}/modules`, { topic: `Valid topic ${MARK}` })).status).toBe(404);
+    expect(textModel).not.toHaveBeenCalled();
+  });
+
+  it('a failed model leaves the course unchanged', async () => {
+    const me = await trial();
+    const { courseId } = await builtCourse(me);
+    textModel.mockReset();
+    textModel.mockRejectedValue(new Error('provider down'));
+    const res = await call(me, 'POST', `/${courseId}/modules`, { topic: `Auto layout ${MARK}` });
+    expect(res.status).toBeGreaterThanOrEqual(500);
+    expect(await prisma.personalCourseModule.count({ where: { courseId } })).toBe(2);
+  });
+
+  it('a course is bounded: the module cap is refused BEFORE any AI call', async () => {
+    const me = await trial();
+    const { courseId } = await builtCourse(me);
+    const last = await prisma.personalCourseLesson.findFirstOrThrow({ where: { courseId }, orderBy: { orderIndex: 'desc' } });
+    for (let i = 2; i < 10; i++) {
+      const mod = await prisma.personalCourseModule.create({ data: { courseId, orderIndex: i, title: `M${i}` } });
+      await prisma.personalCourseLesson.create({ data: { courseId, moduleId: mod.id, orderIndex: last.orderIndex + i - 1, title: `L${i}` } });
+    }
+    textModel.mockClear();
+    const res = await call(me, 'POST', `/${courseId}/modules`, { topic: `Auto layout ${MARK}` });
+    expect(res.status).toBe(409);
+    expect((await json(res)).code).toBe('COURSE_FULL');
+    expect(textModel).not.toHaveBeenCalled();
   });
 });

@@ -68,7 +68,8 @@
       "NEEDS_MONTHLY": "Waits for the 30-day pass (parallel learning).",
       "COMPLETED": "Completed",
       "ARCHIVED": "Archived"
-    }
+    },
+    "continue": "Continue learning"
   },
   "next": {
     "title": "Այա's step for today",
@@ -159,7 +160,8 @@
     "TRIAL_EMAIL_UNVERIFIED": "Նախ հաստատիր էլ. հասցեդ․ հղումը փոստարկղումդ է։ Հետո փորձաշրջանը կսկսվի մեկ սեղմումով։",
     "TRIAL_ALREADY_USED": "Անվճար փորձաշրջանն արդեն օգտագործվել է այս էլ. հասցեով։",
     "TRIAL_NETWORK_LIMIT": "Քո ցանցից չափազանց շատ անվճար փորձաշրջաններ են սկսվել։ Կարող ես անմիջապես գնել անցագիր։",
-    "KNOWLEDGE_GAP": "Այս պահին մեր գիտելիքների բազան դեռ լրացվում է, ուստի դեռևս չեմ կարող ձեզ համար դասընթաց ստեղծել այս թեմայով։ Թեման փոխանցվել է թիմին, և նրանք կավելացնեն անհրաժեշտ նյութերը։ Փորձեք մեկ այլ թեմա կամ վերադարձեք ավելի ուշ։"
+    "KNOWLEDGE_GAP": "Այս պահին մեր գիտելիքների բազան դեռ լրացվում է, ուստի դեռևս չեմ կարող ձեզ համար դասընթաց ստեղծել այս թեմայով։ Թեման փոխանցվել է թիմին, և նրանք կավելացնեն անհրաժեշտ նյութերը։ Փորձեք մեկ այլ թեմա կամ վերադարձեք ավելի ուշ։",
+    "COURSE_FULL": "This course already has the most modules or lessons a course can hold. Create a new course for a new topic."
   },
   "overview": {
     "modules": "Modules and lessons",
@@ -169,7 +171,14 @@
     "goal": "Your goal",
     "sources": "Sources",
     "priorityTitle": "Priority",
-    "done": "Done"
+    "done": "Done",
+    "switcher": "Switch to another course",
+    "addModule": "+ Add a new module",
+    "addTopic": "What topic or skill do you want to add to this course?",
+    "addPlaceholder": "e.g. formulas and filters",
+    "addSubmit": "Add module",
+    "addBusy": "Aia is writing the new module, about half a minute...",
+    "addDone": "The new module was added at the end of the course. Your earlier progress is kept."
   },
   "lesson": {
     "of": "Lesson {{n}} of {{total}}",

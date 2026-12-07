@@ -148,6 +148,9 @@ export const adviseGoal = async (s: Screening) => data(await apiClient.post<{ da
 export const createCourse = async (s: Screening & { priority: Priority; swap?: boolean }) =>
   data(await apiClient.post<{ data: CourseDetail }>('/personal-courses', s, { timeout: 150_000 }));
 export const getCourse = async (id: string) => data(await apiClient.get<{ data: CourseDetail }>(`/personal-courses/${encodeURIComponent(id)}`));
+/** Adds ONE new AI-written module (2-5 lessons) at the end of a course the learner already has (one AI call, about half a minute). */
+export const addModule = async (id: string, topic: string) =>
+  data(await apiClient.post<{ data: CourseDetail }>(`/personal-courses/${encodeURIComponent(id)}/modules`, { topic }, { timeout: 150_000 }));
 export const setPriority = async (id: string, priority: Priority, swap = false) =>
   data(await apiClient.patch<{ data: CourseDetail }>(`/personal-courses/${encodeURIComponent(id)}/priority`, { priority, swap }));
 export const archiveCourse = async (id: string) => data(await apiClient.post<{ data: { archived: true } }>(`/personal-courses/${encodeURIComponent(id)}/archive`, {}));

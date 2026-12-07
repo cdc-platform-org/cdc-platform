@@ -1,6 +1,6 @@
 /**
  * Personal courses - the two AI jobs that build a course: the syllabus ("outline") and the content of one lesson.
- * Exports: buildOutline, buildLessonContent, clampOutline.
+ * Exports: buildOutline, buildModule, buildLessonContent, clampOutline.
  *
  * Both run through courseMentorAgent/mentorModels.jsonWithModel on the main model (Georgian a person reads comes from the capable
  * tier), so every call is written to the mentor token ledger (MentorAiUsage, kind TASK) with real provider token counts, retries
@@ -13,9 +13,9 @@ import { knowledgeGapMessage, requireKnowledge } from '../aiaKnowledge';
 import { jsonWithModel } from '../courseMentorAgent/mentorModels';
 import { withDailyUnit } from './dailyUnit';
 import { KnowledgePassage, findPassagesForGoal, recordGoalGap, searchPassagesForGoal } from './knowledge';
-import { CourseBrief, LessonBrief, lessonPrompt, outlinePrompt } from './prompts';
+import { CourseBrief, ExistingCourse, LessonBrief, lessonPrompt, modulePrompt, outlinePrompt } from './prompts';
 import { lessonBudget } from './priority';
-import { LIMITS, LessonContent, Outline, PersonalCourseError, lessonContentSchema, outlineSchema } from './types';
+import { LIMITS, LessonContent, NewModule, Outline, PersonalCourseError, lessonContentSchema, newModuleSchema, outlineSchema } from './types';
 
 /** Keeps the syllabus inside LIMITS.maxLessons whatever the model returned; modules left without lessons are dropped. */
 export function clampOutline(outline: Outline, maxLessons: number = LIMITS.maxLessons): Outline {
@@ -46,6 +46,15 @@ export async function buildOutline(userId: string, brief: CourseBrief): Promise<
     return { raw: await jsonWithModel('main', outlinePrompt(brief, found, budget), outlineSchema, 3500, { userId, kind: 'TASK' }), passages: found };
   });
   return { outline: clampOutline(raw, budget), passages };
+}
+
+/** One AI call that writes ONE new module for an existing course (daily caps + monthly budget are checked first, like the syllabus). */
+export async function buildModule(userId: string, brief: CourseBrief, course: ExistingCourse, topic: string): Promise<{ module: NewModule; passages: KnowledgePassage[] }> {
+  const { raw, passages } = await withDailyUnit(userId, 'aiCalls', async () => {
+    const { passages: found } = await searchPassagesForGoal(`${topic} ${brief.goal}`.slice(0, 300));
+    return { raw: await jsonWithModel('main', modulePrompt(brief, course, topic, found, LIMITS.maxLessonsPerAddedModule), newModuleSchema, 2500, { userId, kind: 'TASK' }), passages: found };
+  });
+  return { module: raw, passages };
 }
 
 export async function buildLessonContent(userId: string, brief: LessonBrief): Promise<{ content: LessonContent; passages: KnowledgePassage[] }> {

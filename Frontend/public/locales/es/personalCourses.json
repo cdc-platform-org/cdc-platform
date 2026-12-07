@@ -68,7 +68,8 @@
       "NEEDS_MONTHLY": "Espera al pase de 30 días (aprendizaje en paralelo).",
       "COMPLETED": "Completado",
       "ARCHIVED": "Archivado"
-    }
+    },
+    "continue": "Continue learning"
   },
   "next": {
     "title": "El paso de Aia para hoy",
@@ -159,7 +160,8 @@
     "TRIAL_EMAIL_UNVERIFIED": "Primero confirma tu correo electrónico: el enlace está en tu bandeja de entrada. Luego la prueba empieza con un clic.",
     "TRIAL_ALREADY_USED": "La prueba gratuita ya se usó con este correo electrónico.",
     "TRIAL_NETWORK_LIMIT": "Se iniciaron demasiadas pruebas gratuitas desde tu red. Puedes comprar un pase ahora mismo.",
-    "KNOWLEDGE_GAP": "Nuestra base de conocimiento todavía se está completando, por lo que aún no puedo crear un curso sobre este tema para usted. El tema se ha pasado al equipo, que añadirá los materiales que faltan. Pruebe con otro tema o vuelva un poco más tarde."
+    "KNOWLEDGE_GAP": "Nuestra base de conocimiento todavía se está completando, por lo que aún no puedo crear un curso sobre este tema para usted. El tema se ha pasado al equipo, que añadirá los materiales que faltan. Pruebe con otro tema o vuelva un poco más tarde.",
+    "COURSE_FULL": "This course already has the most modules or lessons a course can hold. Create a new course for a new topic."
   },
   "overview": {
     "modules": "Módulos y lecciones",
@@ -169,7 +171,14 @@
     "goal": "Tu objetivo",
     "sources": "Fuentes",
     "priorityTitle": "Prioridad",
-    "done": "Hecho"
+    "done": "Hecho",
+    "switcher": "Switch to another course",
+    "addModule": "+ Add a new module",
+    "addTopic": "What topic or skill do you want to add to this course?",
+    "addPlaceholder": "e.g. formulas and filters",
+    "addSubmit": "Add module",
+    "addBusy": "Aia is writing the new module, about half a minute...",
+    "addDone": "The new module was added at the end of the course. Your earlier progress is kept."
   },
   "lesson": {
     "of": "Lección {{n}} de {{total}}",

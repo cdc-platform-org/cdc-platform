@@ -1,7 +1,7 @@
 {
   "pageTitle": "My learning goals",
   "pageSubtitle": "Tell Aia what you want to learn. She builds a course for it and keeps your priorities in order.",
-  "newGoal": "+ New learning goal / idea",
+  "newGoal": "+ Create a new course",
   "back": "Back",
   "loading": "Loading…",
   "loadFailed": "Could not load. Please try again.",
@@ -68,7 +68,8 @@
       "NEEDS_MONTHLY": "Waits for the 30-day pass (parallel learning).",
       "COMPLETED": "Completed",
       "ARCHIVED": "Archived"
-    }
+    },
+    "continue": "Continue learning"
   },
   "next": {
     "title": "Aia's step for today",
@@ -159,7 +160,8 @@
     "TRIAL_EMAIL_UNVERIFIED": "Please confirm your email address first: the link is in your inbox. Then the trial starts in one click.",
     "TRIAL_ALREADY_USED": "The free trial was already used with this email address.",
     "TRIAL_NETWORK_LIMIT": "Too many free trials were started from your network. You can buy a pass right away.",
-    "KNOWLEDGE_GAP": "Right now our knowledge base is still being filled, so I can't build a course on this topic for you yet. The topic has been passed to the team, and they will add the missing materials. Please try another topic, or come back a little later."
+    "KNOWLEDGE_GAP": "Right now our knowledge base is still being filled, so I can't build a course on this topic for you yet. The topic has been passed to the team, and they will add the missing materials. Please try another topic, or come back a little later.",
+    "COURSE_FULL": "This course already has the most modules or lessons a course can hold. Create a new course for a new topic."
   },
   "overview": {
     "modules": "Modules and lessons",
@@ -169,7 +171,14 @@
     "goal": "Your goal",
     "sources": "Sources",
     "priorityTitle": "Priority",
-    "done": "Done"
+    "done": "Done",
+    "switcher": "Switch to another course",
+    "addModule": "+ Add a new module",
+    "addTopic": "What topic or skill do you want to add to this course?",
+    "addPlaceholder": "e.g. formulas and filters",
+    "addSubmit": "Add module",
+    "addBusy": "Aia is writing the new module, about half a minute...",
+    "addDone": "The new module was added at the end of the course. Your earlier progress is kept."
   },
   "lesson": {
     "of": "Lesson {{n}} of {{total}}",

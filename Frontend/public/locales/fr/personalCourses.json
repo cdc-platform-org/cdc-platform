@@ -68,7 +68,8 @@
       "NEEDS_MONTHLY": "Attend le pass de 30 jours (apprentissage en parallèle).",
       "COMPLETED": "Terminé",
       "ARCHIVED": "Archivé"
-    }
+    },
+    "continue": "Continue learning"
   },
   "next": {
     "title": "L'étape d'Aia pour aujourd'hui",
@@ -159,7 +160,8 @@
     "TRIAL_EMAIL_UNVERIFIED": "Confirme d’abord ton adresse e-mail : le lien est dans ta boîte de réception. Ensuite, l’essai démarre en un clic.",
     "TRIAL_ALREADY_USED": "L’essai gratuit a déjà été utilisé avec cette adresse e-mail.",
     "TRIAL_NETWORK_LIMIT": "Trop d’essais gratuits ont été lancés depuis ton réseau. Tu peux acheter un pass dès maintenant.",
-    "KNOWLEDGE_GAP": "Notre base de connaissances est encore en cours de remplissage, je ne peux donc pas encore créer de cours sur ce sujet pour vous. Le sujet a été transmis à l'équipe, qui ajoutera les ressources manquantes. Essayez un autre sujet ou revenez un peu plus tard."
+    "KNOWLEDGE_GAP": "Notre base de connaissances est encore en cours de remplissage, je ne peux donc pas encore créer de cours sur ce sujet pour vous. Le sujet a été transmis à l'équipe, qui ajoutera les ressources manquantes. Essayez un autre sujet ou revenez un peu plus tard.",
+    "COURSE_FULL": "This course already has the most modules or lessons a course can hold. Create a new course for a new topic."
   },
   "overview": {
     "modules": "Modules et leçons",
@@ -169,7 +171,14 @@
     "goal": "Ton objectif",
     "sources": "Sources",
     "priorityTitle": "Priorité",
-    "done": "Terminé"
+    "done": "Terminé",
+    "switcher": "Switch to another course",
+    "addModule": "+ Add a new module",
+    "addTopic": "What topic or skill do you want to add to this course?",
+    "addPlaceholder": "e.g. formulas and filters",
+    "addSubmit": "Add module",
+    "addBusy": "Aia is writing the new module, about half a minute...",
+    "addDone": "The new module was added at the end of the course. Your earlier progress is kept."
   },
   "lesson": {
     "of": "Leçon {{n}} sur {{total}}",
