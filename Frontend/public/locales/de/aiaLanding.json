@@ -25,6 +25,19 @@
     "flow2": "Kostenlose 3-Minuten-Diagnose",
     "flow3": "Persönlicher Lego-Lehrplan"
   },
+  "market": {
+    "title": "Du weißt nicht, was du lernen sollst? Starte bei einem Beruf",
+    "hint": "Wähle einen aus: Er wird dein Ziel, und die kostenlose 3-Minuten-Diagnose startet sofort.",
+    "trending": {
+      "title": "Aktuell am stärksten gefragte Berufe",
+      "subtitle": "Nach den aktuellen Trends am Arbeitsmarkt"
+    },
+    "future": {
+      "title": "Berufe mit künftigem Bedarf",
+      "subtitle": "Prognose auf Basis einer KI-Analyse, wohin sich der Markt entwickelt"
+    },
+    "startFor": "Kostenlose Diagnose starten für {{title}}"
+  },
   "cover": {
     "alt": "Aia, dein KI-Mentor: lerne genau das, was du heute brauchst"
   },

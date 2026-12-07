@@ -25,6 +25,19 @@
     "flow2": "Free 3-minute diagnostic",
     "flow3": "Personal Lego syllabus"
   },
+  "market": {
+    "title": "Not sure what to learn? Start from a profession",
+    "hint": "Pick one: it becomes your goal and the free 3-minute diagnostic starts at once.",
+    "trending": {
+      "title": "Most in-demand professions right now",
+      "subtitle": "Based on current job-market trends"
+    },
+    "future": {
+      "title": "Professions in demand in the future",
+      "subtitle": "A forecast based on AI analysis of where the market is heading"
+    },
+    "startFor": "Start the free diagnostic for {{title}}"
+  },
   "cover": {
     "alt": "Aia, your AI mentor: learn exactly what you need today"
   },

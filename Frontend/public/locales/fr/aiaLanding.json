@@ -25,6 +25,19 @@
     "flow2": "Diagnostic gratuit de 3 minutes",
     "flow3": "Programme personnel Lego"
   },
+  "market": {
+    "title": "Vous ne savez pas quoi apprendre ? Partez d’un métier",
+    "hint": "Choisissez-en un : il devient votre objectif et le diagnostic gratuit de 3 minutes démarre aussitôt.",
+    "trending": {
+      "title": "Les métiers les plus demandés en ce moment",
+      "subtitle": "D’après les tendances actuelles du marché du travail"
+    },
+    "future": {
+      "title": "Métiers demandés demain",
+      "subtitle": "Prévision fondée sur une analyse par IA de l’évolution du marché"
+    },
+    "startFor": "Lancer le diagnostic gratuit pour {{title}}"
+  },
   "cover": {
     "alt": "Aia, ta mentore IA : apprends exactement ce qu'il te faut aujourd'hui"
   },

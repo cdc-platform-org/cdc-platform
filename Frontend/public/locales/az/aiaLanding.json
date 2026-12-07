@@ -25,6 +25,19 @@
     "flow2": "Pulsuz 3 dəqiqəlik diaqnostika",
     "flow3": "Fərdi Lego proqramı"
   },
+  "market": {
+    "title": "Nə öyrənəcəyini bilmirsən? Peşədən başla",
+    "hint": "Birini seç: o, məqsədin olur və pulsuz 3 dəqiqəlik diaqnostika dərhal başlayır.",
+    "trending": {
+      "title": "İndi ən çox tələb olunan peşələr",
+      "subtitle": "Əmək bazarının cari meyllərinə əsasən"
+    },
+    "future": {
+      "title": "Gələcəkdə tələb olunacaq peşələr",
+      "subtitle": "Bazarın hara getdiyinə dair süni intellekt təhlilinə əsaslanan proqnoz"
+    },
+    "startFor": "{{title}} üçün pulsuz diaqnostikanı başlat"
+  },
   "cover": {
     "alt": "Aia, süni intellekt mentorun: bu gün məhz lazım olanı öyrən"
   },
