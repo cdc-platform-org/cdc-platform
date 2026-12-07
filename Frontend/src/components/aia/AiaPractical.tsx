@@ -2,7 +2,7 @@
 // quizzes scored on the spot with an explanation per option (personalCourses lessonPrompt quiz / courseMentorAgent QUIZ tasks),
 // written and practical answers graded against a rubric (courseMentorAgent/taskService.ts), and the in-lesson mentor chat that gives
 // hints and guiding questions instead of a finished answer (the Socratic rules in the mentor prompts). Shared with the CDC homepage.
-import { useTranslation } from 'next-i18next';
+import { useAiaText } from '../../hooks/useAiaText';
 import { ClipboardList, FileCheck2, LifeBuoy, type LucideIcon } from 'lucide-react';
 
 const ITEMS: Array<{ key: 'p1' | 'p2' | 'p3'; icon: LucideIcon }> = [
@@ -12,7 +12,7 @@ const ITEMS: Array<{ key: 'p1' | 'p2' | 'p3'; icon: LucideIcon }> = [
 ];
 
 export default function AiaPractical({ ns = 'aiaLanding', prefix = 'practical' }: { ns?: string; prefix?: string }) {
-  const { t } = useTranslation(ns);
+  const t = useAiaText(ns);
   return (
     <section className="border-y border-cdc-border bg-cdc-surface/85" aria-labelledby="aia-practical-title" data-testid="aia-practical">
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">

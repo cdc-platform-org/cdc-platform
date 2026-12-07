@@ -14,6 +14,8 @@ import { extractBunnyStorageUrls, deleteBunnyStorageUrlIfManaged } from '../../s
 import { aboutHubSchema } from '../../services/cms/aboutHubSchema';
 import { aiaBannerSchema, AIA_BANNER_PAGE } from '../../services/cms/aiaBannerSchema';
 
+import { aiaTextsSchema, AIA_TEXTS_PAGE } from '../../services/cms/aiaTextsSchema';
+
 const router = Router();
 
 function isHttpsUrl(value: string): boolean {
@@ -45,6 +47,11 @@ router.put('/:page', async (req: Request, res: Response) => {
     const about = aboutHubSchema.safeParse(result.data.content);
     if (!about.success) return res.status(400).json({ errors: about.error.issues });
     result.data.content = about.data;
+  }
+  if (req.params.page === AIA_TEXTS_PAGE) {
+    const texts = aiaTextsSchema.safeParse(result.data.content);
+    if (!texts.success) return res.status(400).json({ errors: texts.error.issues });
+    result.data.content = texts.data;
   }
   if (req.params.page === AIA_BANNER_PAGE) {
     const banner = aiaBannerSchema.safeParse(result.data.content);

@@ -8,7 +8,7 @@
  */
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
-import { useTranslation } from 'next-i18next';
+import { useAiaText } from '../../hooks/useAiaText';
 import { ArrowRight, Sparkles, TrendingUp } from 'lucide-react';
 import { fetchMarketProfessions } from '../../services/marketProfessionsService';
 import { splitByKind, type MarketProfession } from '../../utils/marketProfessions';
@@ -23,7 +23,7 @@ interface Props {
 }
 
 export default function MarketProfessions({ onPick, disabled = false, className = '' }: Props) {
-  const { t } = useTranslation('aiaLanding');
+  const t = useAiaText();
   const lang = useRouter().locale === 'ka' ? 'ka' : 'en';
   const [list, setList] = useState<MarketProfession[]>([]);
 

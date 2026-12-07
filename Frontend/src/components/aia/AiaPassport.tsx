@@ -4,7 +4,7 @@
 // note says "follows the order of the Europass supplement" and "not an accredited qualification" on purpose.
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/router';
-import { useTranslation } from 'next-i18next';
+import { useAiaText } from '../../hooks/useAiaText';
 import { BadgeCheck, Boxes, ListChecks, QrCode, Search, type LucideIcon } from 'lucide-react';
 
 const ITEMS: Array<{ key: 'i1' | 'i2' | 'i3' | 'i4'; icon: LucideIcon }> = [
@@ -15,7 +15,7 @@ const ITEMS: Array<{ key: 'i1' | 'i2' | 'i3' | 'i4'; icon: LucideIcon }> = [
 ];
 
 export default function AiaPassport() {
-  const { t } = useTranslation('aiaLanding');
+  const t = useAiaText();
   const router = useRouter();
   const [code, setCode] = useState('');
 
