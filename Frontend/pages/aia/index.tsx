@@ -50,6 +50,7 @@ export default function AiaPage() {
         <meta key="apple-mobile-web-app-title" name="apple-mobile-web-app-title" content={t('brand')} />
       </Head>
       <AiaShell codeRain>
+        {/* The cover shows the admin-managed main banner (AiaBanner, Admin -> Main banner) with the tutorial button on its edge; a built-in picture covers an empty slot. */}
         <AiaCover />
         <AiaHero />
         <AiaSteps linked={isAuthenticated} />

@@ -12,6 +12,7 @@ import { logAdminAction } from '../../services/account/auditLogService';
 import { invalidateToolVisibilityCache } from '../../middleware/toolVisibility';
 import { extractBunnyStorageUrls, deleteBunnyStorageUrlIfManaged } from '../../services/integrations/bunnyStorage';
 import { aboutHubSchema } from '../../services/cms/aboutHubSchema';
+import { aiaBannerSchema, AIA_BANNER_PAGE } from '../../services/cms/aiaBannerSchema';
 
 const router = Router();
 
@@ -44,6 +45,11 @@ router.put('/:page', async (req: Request, res: Response) => {
     const about = aboutHubSchema.safeParse(result.data.content);
     if (!about.success) return res.status(400).json({ errors: about.error.issues });
     result.data.content = about.data;
+  }
+  if (req.params.page === AIA_BANNER_PAGE) {
+    const banner = aiaBannerSchema.safeParse(result.data.content);
+    if (!banner.success) return res.status(400).json({ errors: banner.error.issues });
+    result.data.content = banner.data;
   }
 
   // CMS content is unstructured JSON (each page owns its own shape), so

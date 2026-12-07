@@ -188,6 +188,7 @@ function App({ Component, pageProps }: AppProps) {
         // effect has nothing to retry on. This event lets it react once the
         // script actually becomes available instead of silently giving up.
         onLoad={() => window.dispatchEvent(new Event('google-gsi-ready'))}
+        onError={() => window.dispatchEvent(new Event('google-gsi-failed'))}
       />
       <div className={`app-shell ${headingFont.variable} ${fallbackFont.variable} ${georgianSafeFont.variable} px-4 sm:px-6`}>
         <AuthProvider>
