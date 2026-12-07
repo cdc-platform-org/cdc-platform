@@ -27,10 +27,11 @@ export default function AiaHero() {
   };
 
   return (
-    // The gradient is translucent on purpose: the code rain of the page background (AiaShell) shows through it.
-    <section className="relative overflow-hidden border-b border-cdc-border bg-gradient-to-b from-violet-50/60 via-transparent to-transparent dark:from-violet-950/20">
-      <div className="mx-auto max-w-4xl px-4 pb-14 pt-10 text-center sm:px-6 sm:pt-12">
-        <p className="mx-auto inline-flex items-center gap-2 rounded-full border border-violet-200 bg-white px-3 py-1 text-xs font-bold text-violet-700 dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-200">{t('hero.badge')}</p>
+    // Everything the visitor has to read first sits in one clear card: the code rain of the page background (AiaShell) used to run straight
+    // through the headline, the subtitle and the goal field and made them hard to read. The rain stays visible around the card.
+    <section className="relative px-4 pb-10 pt-8 sm:px-6 sm:pt-10">
+      <div className="mx-auto max-w-4xl rounded-3xl border border-cdc-border bg-cdc-surface/95 px-5 pb-8 pt-8 text-center shadow-xl backdrop-blur-md sm:px-10 sm:pb-10 sm:pt-10" data-testid="aia-hero-card">
+        <p className="mx-auto inline-flex items-center gap-2 rounded-full border border-violet-200 bg-violet-50 px-3 py-1 text-xs font-bold text-violet-700 dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-200">{t('hero.badge')}</p>
         <h1 className="mt-5 text-3xl font-black leading-tight tracking-tight sm:text-5xl" data-testid="aia-headline">{t('hero.title')}</h1>
         <p className="mx-auto mt-4 max-w-2xl text-base text-cdc-muted sm:text-lg">{t('hero.subtitle')}</p>
 
@@ -38,7 +39,7 @@ export default function AiaHero() {
           <label htmlFor="aia-goal" className="block text-sm font-bold">{t('hero.goalLabel')}</label>
           <div className="mt-2 flex flex-col gap-2 sm:flex-row">
             <input id="aia-goal" value={goal} onChange={(e) => setGoal(e.target.value)} maxLength={300} placeholder={t('hero.goalPlaceholder')} data-testid="aia-goal"
-              className="min-h-[48px] flex-1 rounded-xl border border-cdc-border bg-cdc-surface px-4 text-base text-cdc-ink placeholder:text-cdc-muted focus:outline-none focus:ring-2 focus:ring-violet-500" />
+              className="min-h-[48px] flex-1 rounded-xl border border-slate-300 bg-white px-4 text-base text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-400" />
             <button type="submit" data-testid="aia-cta" className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-violet-600 px-5 text-sm font-bold text-white hover:bg-violet-700">
               {isAuthenticated ? t('hero.ctaSignedIn') : t('hero.cta')}<ArrowRight className="h-4 w-4" aria-hidden />
             </button>
@@ -50,9 +51,10 @@ export default function AiaHero() {
           {flow.map((item, i) => {
             const Icon = item.icon;
             return (
-              <li key={item.label} className="flex flex-1 items-center gap-2 rounded-xl border border-cdc-border bg-cdc-surface px-3 py-2 text-left text-sm font-semibold">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-violet-100 text-violet-700 dark:bg-violet-950/50 dark:text-violet-200"><Icon className="h-4 w-4" aria-hidden /></span>
-                <span><span className="mr-1 text-cdc-muted">{i + 1}.</span>{item.label}</span>
+              // Sharper than the card around them: a violet border and tint, and a solid icon tile, so the three steps stand out on the white.
+              <li key={item.label} className="flex flex-1 items-center gap-2.5 rounded-xl border-2 border-violet-300 bg-violet-50 px-3 py-2.5 text-left text-sm font-bold text-slate-900 shadow-sm dark:border-violet-700 dark:bg-violet-950/40 dark:text-slate-100">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-violet-600 text-white"><Icon className="h-4 w-4" aria-hidden /></span>
+                <span><span className="mr-1 text-violet-700 dark:text-violet-300">{i + 1}.</span>{item.label}</span>
               </li>
             );
           })}

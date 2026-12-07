@@ -1,5 +1,8 @@
 // Presentational part of the Aia main banner: one image, an optional title + slogan overlay and an optional call-to-action button
 // (bottom right, lifted above the cover's centred tutorial button); no video button of its own, no extra UI.
+// The picture is always shown whole (object-contain, natural proportions, height capped to the screen): a fixed-height crop used to cut
+// the top and bottom off wide-screen banners, taking the baked-in caption with it. On screens wider than the picture the side bars are
+// filled with a blurred copy of the same image (cached, no second download), so there is no visible seam between picture and bar.
 // If the image fails to load, `onBroken` lets the parent switch to the fallback slot. Used by AiaBanner (public) and the admin preview.
 import type { AiaBannerSlot } from '../../utils/aiaBanner';
 
@@ -8,15 +11,15 @@ interface Props {
   alt: string;
   onBroken?: () => void;
   priority?: boolean;
-  imageClassName?: string; // extra classes for the picture, e.g. a lower max height on wide screens
   reserveBottom?: boolean; // more room under the text, for a button that overlaps the banner's lower edge
 }
 
-export default function AiaBannerView({ slot, alt, onBroken, priority, imageClassName, reserveBottom }: Props) {
+export default function AiaBannerView({ slot, alt, onBroken, priority, reserveBottom }: Props) {
   const cta = slot.ctaLabel.trim() !== '' && slot.ctaUrl.trim() !== '';
   const text = slot.showText && (slot.title.trim() || slot.slogan.trim());
   return (
     <div className="relative w-full overflow-hidden bg-slate-950" data-testid="aia-banner">
+      <div aria-hidden className="absolute inset-0 scale-125 transform-gpu bg-cover bg-center opacity-70 blur-2xl" style={{ backgroundImage: `url(${JSON.stringify(slot.imageUrl)})` }} />
       {/* eslint-disable-next-line @next/next/no-img-element -- admin-uploaded CDN image of unknown size; next/image would need every host allow-listed */}
       <img
         src={slot.imageUrl}
@@ -24,7 +27,7 @@ export default function AiaBannerView({ slot, alt, onBroken, priority, imageClas
         onError={onBroken}
         loading={priority ? 'eager' : 'lazy'}
         decoding="async"
-        className={`block max-h-[460px] min-h-[160px] w-full object-cover object-center ${imageClassName ?? ''}`}
+        className="relative block h-auto max-h-[min(60vh,580px)] w-full object-contain object-center"
       />
       {text ? (
         <div className="absolute inset-0 flex items-end bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent">
