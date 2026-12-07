@@ -10,6 +10,7 @@ import SocialLoginButtons from './SocialLoginButtons';
 import { useEscapeToClose } from '../../hooks/useEscapeToClose';
 import { forgotPassword } from '../../services/authService';
 import { resolveLocale } from '../../utils/locale';
+import { postAuthPath, safeRedirectPath } from '../../utils/postAuthRedirect';
 import kaAuth from '../../../public/locales/ka/auth.json';
 import enAuth from '../../../public/locales/en/auth.json';
 import deAuth from '../../../public/locales/de/auth.json';
@@ -79,7 +80,7 @@ export default function AuthModal() {
     closeAuthModal();
     const params = new URLSearchParams();
     if (role === 'Client') params.set('intent', 'EMPLOYER');
-    const effectiveRedirect = redirectPath ?? (typeof router.query.redirect === 'string' ? router.query.redirect : undefined);
+    const effectiveRedirect = safeRedirectPath(redirectPath ?? router.query.redirect);
     if (effectiveRedirect) params.set('redirect', effectiveRedirect);
     const qs = params.toString();
     router.push(`/auth/register${qs ? `?${qs}` : ''}`);
@@ -88,28 +89,33 @@ export default function AuthModal() {
   // Runs once login (email/password or Google) succeeds. A pending onSuccess
   // (e.g. "resume checkout for the course I was trying to buy") always wins
   // over the default redirect — the user had a specific intent, don't bounce
-  // them somewhere else. Otherwise an explicit ?redirect= (set by
-  // ProtectedRoute when it bounced a guest into the modal) wins next, same
-  // precedence as pages/auth/login.tsx; admin-team members land in the Admin
-  // Workspace, everyone else in the dashboard.
+  // them somewhere else. Otherwise the shared rules in utils/postAuthRedirect.ts
+  // apply, same as pages/auth/login.tsx: a safe ?redirect= (set by ProtectedRoute
+  // when it bounced a guest into the modal) first, admin-team members in the
+  // Admin Workspace, everyone else on the home page ("/": the Aia landing on
+  // aia.cdc.org.ge, the CDC home on the main site).
   const handlePostLogin = (loggedInUser: User) => {
     if (onSuccess) {
       closeAuthModal();
       onSuccess(loggedInUser);
       return;
     }
-    const explicitRedirect = typeof router.query.redirect === 'string' ? router.query.redirect : undefined;
-    if (loggedInUser.adminRole && !explicitRedirect) {
+    const adminTeam = !!loggedInUser.adminRole;
+    const destination = postAuthPath({ redirect: router.query.redirect, adminTeam });
+    if (adminTeam && !safeRedirectPath(router.query.redirect)) {
       setRedirectingAdmin(true);
       if (redirectTimeoutRef.current) clearTimeout(redirectTimeoutRef.current);
       redirectTimeoutRef.current = setTimeout(() => {
         closeAuthModal();
-        router.push('/admin');
+        router.push(destination);
       }, 900);
       return;
     }
     closeAuthModal();
-    router.push(explicitRedirect || '/dashboard');
+    // Already on the home page (the Aia landing is "/" on aia.cdc.org.ge and /aia on the main site): there is nothing to navigate
+    // to. login() has stored the session and updated the auth state before this runs, so the header already shows the signed-in menu.
+    if (destination === '/' && (router.pathname === '/' || router.pathname === '/aia')) return;
+    router.push(destination);
   };
 
   useEffect(() => {

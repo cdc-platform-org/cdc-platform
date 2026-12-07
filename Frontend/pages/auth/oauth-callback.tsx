@@ -3,8 +3,7 @@ import { useRouter } from 'next/router';
 import { useAuth } from '../../src/context/AuthContext';
 import { exchangeOauthCode } from '../../src/services/authService';
 import { takeOauthVerifier } from '../../src/utils/oauthChallenge';
-import { configuredCncDxfHosts, isCncDxfHost } from '../../src/utils/standaloneHosts';
-import { configuredAiaHosts, isAiaHost } from '../../src/utils/aiaHosts';
+import { POST_AUTH_HOME } from '../../src/utils/postAuthRedirect';
 
 // Landing point for the GitHub/Facebook redirect-based OAuth flow —
 // routes/auth's /github/callback and /facebook/callback redirect the
@@ -12,7 +11,8 @@ import { configuredAiaHosts, isAiaHost } from '../../src/utils/aiaHosts';
 // Google's client-side flow, which never leaves the login page). The code (60 s, single use) is swapped for the
 // session via POST /auth/oauth/exchange and removed from the address bar at once, so no session token ever sits in
 // the URL, the history or a Referer (security audit F9). This page then finishes the same localStorage/cookie session setup login() does,
-// then hands off to the dashboard (on a standalone app domain such as dxf.cdc.org.ge or aia.cdc.org.ge: to that app's home, "/").
+// then hands off to the home page like every other sign-in path (utils/postAuthRedirect.ts): "/" is the Aia landing on aia.cdc.org.ge,
+// the app's own home on dxf.cdc.org.ge and the CDC home on the main site.
 export default function OAuthCallbackPage() {
   const router = useRouter();
   const { loginWithToken } = useAuth();
@@ -34,10 +34,7 @@ export default function OAuthCallbackPage() {
 
     exchangeOauthCode(code, verifier)
       .then(({ token }) => loginWithToken(token))
-      .then(() => {
-        const host = window.location.host;
-        return router.replace(isCncDxfHost(host, configuredCncDxfHosts()) || isAiaHost(host, configuredAiaHosts()) ? '/' : '/dashboard');
-      })
+      .then(() => router.replace(POST_AUTH_HOME))
       .catch(() => router.replace('/auth/login?error=oauth'));
   }, [router.isReady, router.query.code, loginWithToken, router]);
 

@@ -14,6 +14,7 @@ import { useTranslation } from 'next-i18next';
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import { GetStaticProps } from 'next';
 import { resolveLocale } from '../../src/utils/locale';
+import { postAuthPath } from '../../src/utils/postAuthRedirect';
 
 // AUDIT NOTE (removed): this page used to gate the actual form behind a
 // 2-step wizard (Step 1: "Learning & Career" vs "Hiring & B2B"; Step 2, TALENT
@@ -73,23 +74,14 @@ function RegisterPage() {
     document.documentElement.classList.toggle('dark', next);
   };
 
-  const postSignupRedirect = (status: string) => {
-    // A pending-approval account can't actually use whatever page it was
-    // trying to reach yet — this hard gate always wins over ?redirect=.
-    if (status === 'PENDING_APPROVAL') return '/auth/pending-approval';
-    // An explicit ?redirect= (set by AuthModal.tsx's goToRegister when a
-    // guest chose "Register" instead of logging in, e.g. from /career-test)
-    // always wins next — the visitor had a specific destination in mind.
-    // Previously dropped entirely: registering never returned anyone to
-    // where they came from, unlike the equivalent login flow.
-    const explicitRedirect = typeof router.query.redirect === 'string' ? router.query.redirect : undefined;
-    if (explicitRedirect) return explicitRedirect;
-    // Every Employer signup (role: Client — reachable only via the
-    // ?intent=EMPLOYER deep-link now, see this file's header comment) gets
-    // the company-KYC prompt.
-    if (role === 'Client') return '/onboarding';
-    return '/courses';
-  };
+  // Rules in utils/postAuthRedirect.ts, same as login: a pending-approval account hits its hard gate first (it can't use
+  // whatever page it was trying to reach yet); an explicit, same-site ?redirect= (set by AuthModal.tsx's goToRegister when a
+  // guest chose "Register" instead of logging in, e.g. from /career-test) next; every Employer signup (role: Client, reachable
+  // only via the ?intent=EMPLOYER deep-link, see this file's header comment) gets the company-KYC prompt; everyone else lands
+  // straight on the home page ("/": the Aia landing on aia.cdc.org.ge). register()/loginWithGoogle() have already stored the
+  // session and updated the auth state, so the header shows the signed-in menu as soon as the page changes.
+  const postSignupRedirect = (status: string) =>
+    postAuthPath({ redirect: router.query.redirect, pendingApproval: status === 'PENDING_APPROVAL', onboarding: role === 'Client' });
 
   const handleGoogleCredential = async (idToken: string) => {
     setError(null);

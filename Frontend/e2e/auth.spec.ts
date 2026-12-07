@@ -4,8 +4,9 @@ import { loginViaUI, TEST_EMAIL, TEST_PASSWORD } from './fixtures/auth';
 test.describe('User Authentication', () => {
   test('registers a new self-serve Student account and lands authenticated', async ({ page }) => {
     // Self-serve Student/Client signups are auto-approved (see backend's
-    // routes/auth/) — a fresh registration should reach /courses already
-    // logged in, no admin-approval interstitial.
+    // routes/auth/) — a fresh registration should reach the home page ("/")
+    // already logged in, no admin-approval interstitial and no page in between
+    // (rules: src/utils/postAuthRedirect.ts).
     const uniqueEmail = `qa-e2e-register-${Date.now()}@cdc.test`;
 
     // register.tsx's 2-step role/account-type wizard was removed — every
@@ -22,13 +23,15 @@ test.describe('User Authentication', () => {
     await page.locator('form input[type="checkbox"]').check();
     await page.locator('button[type="submit"]').click();
 
-    await expect(page).toHaveURL(/\/courses/, { timeout: 15000 });
+    await expect(page).toHaveURL('/', { timeout: 15000 });
     // Authenticated header state — the guest-only login pill must be gone.
     await expect(page.locator('button[aria-label="Notifications"]')).toBeVisible();
   });
 
   test('logs in with valid seeded credentials', async ({ page }) => {
     await loginViaUI(page);
+    // A normal login goes straight to the home page, no dashboard / catalog in between.
+    await expect(page).toHaveURL('/');
     await expect(page.locator('button[aria-label="Notifications"]')).toBeVisible();
   });
 
