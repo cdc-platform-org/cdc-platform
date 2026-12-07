@@ -7,7 +7,7 @@ import { ImagePlus, Loader2, Save, Trash2 } from 'lucide-react';
 import AiaBannerView from '../../aia/AiaBannerView';
 import { getAdminSiteContent, updateSiteContent } from '../../../services/siteContentService';
 import { MEDIA_LIMITS, uploadAdminMedia, validateMediaFile } from '../../../services/adminMediaService';
-import { EMPTY_BANNER, bannerCandidates, normalizeBanner, type AiaBannerContent, type AiaBannerLang, type AiaBannerSlot } from '../../../utils/aiaBanner';
+import { EMPTY_BANNER, bannerCandidates, isBannerActive, normalizeBanner, type AiaBannerContent, type AiaBannerLang, type AiaBannerSlot } from '../../../utils/aiaBanner';
 import { at } from '../../../i18n/admin';
 
 const PAGE = 'aia-banner';
@@ -91,6 +91,22 @@ function SlotEditor({ lang, slot, onChange }: { lang: AiaBannerLang; slot: AiaBa
             placeholder={lang === 'ka' ? 'ააწყვე პრაქტიკული უნარები მოდულურად.' : 'Build practical skills module by module.'} />
         </div>
       </div>
+
+      <div className="mt-5 border-t border-slate-700/70 pt-4">
+        <h3 className="text-sm font-bold text-white">{at('Button on the banner')}</h3>
+        <p className="mt-0.5 text-xs text-slate-400">{at('Shown only when both the text and the link are filled.')}</p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <div>
+            <label htmlFor={`banner-cta-label-${lang}`} className="mb-1 block text-xs font-semibold text-slate-300">{at('Button text')}</label>
+            <input id={`banner-cta-label-${lang}`} className={input} maxLength={40} value={slot.ctaLabel} onChange={(e) => onChange({ ...slot, ctaLabel: e.target.value })}
+              placeholder={lang === 'ka' ? 'დაიწყე უფასოდ' : 'Start for free'} />
+          </div>
+          <div>
+            <label htmlFor={`banner-cta-url-${lang}`} className="mb-1 block text-xs font-semibold text-slate-300">{at('Button link')}</label>
+            <input id={`banner-cta-url-${lang}`} className={input} maxLength={2048} value={slot.ctaUrl} onChange={(e) => onChange({ ...slot, ctaUrl: e.target.value })} placeholder="/skill-test" inputMode="url" spellCheck={false} />
+          </div>
+        </div>
+      </div>
     </section>
   );
 }
@@ -122,6 +138,8 @@ export default function BannerManagerView() {
   useEffect(() => { load(); }, [load]);
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
+  const active = isBannerActive(draft);
+  const invalidWindow = !!draft.activeFrom && !!draft.activeTo && draft.activeTo < draft.activeFrom;
   const patch = (lang: AiaBannerLang) => (next: AiaBannerSlot) => { setSaveMsg(null); setDraft((d) => ({ ...d, [lang]: next })); };
 
   const save = async () => {
@@ -164,6 +182,25 @@ export default function BannerManagerView() {
         <SlotEditor lang="en" slot={draft.en} onChange={patch('en')} />
       </div>
 
+      <section className={card} aria-label={at('Active period')}>
+        <h2 className="text-base font-bold text-white">{at('Active period')}</h2>
+        <p className="mt-0.5 text-xs text-slate-400">{at('The banner is shown only between these days (UTC, both included). Leave empty for no limit.')}</p>
+        <div className="mt-3 grid gap-3 sm:max-w-md sm:grid-cols-2">
+          <div>
+            <label htmlFor="banner-from" className="mb-1 block text-xs font-semibold text-slate-300">{at('Start date')}</label>
+            <input id="banner-from" type="date" className={input} value={draft.activeFrom} onChange={(e) => { setSaveMsg(null); setDraft((d) => ({ ...d, activeFrom: e.target.value })); }} />
+          </div>
+          <div>
+            <label htmlFor="banner-to" className="mb-1 block text-xs font-semibold text-slate-300">{at('End date')}</label>
+            <input id="banner-to" type="date" className={input} value={draft.activeTo} min={draft.activeFrom || undefined} onChange={(e) => { setSaveMsg(null); setDraft((d) => ({ ...d, activeTo: e.target.value })); }} />
+          </div>
+        </div>
+        <p className={`mt-3 text-xs font-semibold ${active ? 'text-emerald-300' : 'text-amber-300'}`} data-testid="banner-active-status">
+          {active ? at('Active today.') : at('Not active today: the landing page shows no banner.')}
+        </p>
+        {invalidWindow && <p role="alert" className="mt-2 text-sm text-red-300">{at('The end date must not precede the start date.')}</p>}
+      </section>
+
       <section className={card} aria-label={at('Preview')}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-base font-bold text-white">{at('Preview')}</h2>
@@ -184,7 +221,7 @@ export default function BannerManagerView() {
       </section>
 
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={save} disabled={!dirty || saving} data-testid="banner-save"
+        <button type="button" onClick={save} disabled={!dirty || saving || invalidWindow} data-testid="banner-save"
           className="inline-flex items-center gap-2 rounded-lg bg-violet-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-50">
           {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Save className="h-4 w-4" aria-hidden />}{at('Save')}
         </button>

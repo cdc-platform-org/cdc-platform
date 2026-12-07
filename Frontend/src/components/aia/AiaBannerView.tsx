@@ -10,6 +10,7 @@ interface Props {
 }
 
 export default function AiaBannerView({ slot, alt, onBroken, priority }: Props) {
+  const cta = slot.ctaLabel.trim() !== '' && slot.ctaUrl.trim() !== '';
   const text = slot.showText && (slot.title.trim() || slot.slogan.trim());
   return (
     <div className="relative w-full overflow-hidden bg-slate-950" data-testid="aia-banner">
@@ -28,6 +29,11 @@ export default function AiaBannerView({ slot, alt, onBroken, priority }: Props) 
             {slot.title.trim() && <p className="max-w-3xl text-xl font-black leading-tight text-white drop-shadow sm:text-4xl">{slot.title}</p>}
             {slot.slogan.trim() && <p className="mt-1.5 max-w-2xl text-sm font-semibold text-cyan-200 drop-shadow sm:text-lg">{slot.slogan}</p>}
           </div>
+        </div>
+      ) : null}
+      {cta ? (
+        <div className="absolute inset-x-0 bottom-3 flex justify-center px-4 sm:bottom-5 sm:justify-end sm:pr-6">
+          <a href={slot.ctaUrl} data-testid="aia-banner-cta" className="inline-flex min-h-[44px] items-center rounded-xl bg-cyan-400 px-5 text-sm font-bold text-slate-950 shadow-lg hover:bg-cyan-300">{slot.ctaLabel}</a>
         </div>
       ) : null}
     </div>

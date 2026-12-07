@@ -13,6 +13,7 @@ import {
   PenTool,
   Image as ImageIcon,
   PanelTop,
+  SlidersHorizontal,
   QrCode,
   Building2,
   ClipboardList,
@@ -101,6 +102,12 @@ interface NavItem {
 // highlight their parent entry. Money pages are SUPER_ADMIN-only, and the
 // API enforces the same (Backend/src/middleware/moneyVisibility.ts).
 const NAV_ITEMS: NavItem[] = [
+  // AIA platform: one place for everything about the Aia site (analytics, banner, QR codes, parameters)
+  { href: '/admin/aia/analytics', labelKey: 'aiaAnalytics', icon: BarChart3, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aia' },
+  { href: '/admin/banners', labelKey: 'banners', icon: PanelTop, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aia' },
+  { href: '/admin/qr-generator', labelKey: 'qrGenerator', icon: QrCode, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aia' },
+  { href: '/admin/aia/settings', labelKey: 'aiaSettings', icon: SlidersHorizontal, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aia' },
+
   // Overview
   { href: '/admin', labelKey: 'dashboard', icon: LayoutDashboard, section: 'overview' },
   { href: '/admin/analytics', labelKey: 'analytics', icon: BarChart3, tiers: ['SUPER_ADMIN'], section: 'overview' },
@@ -135,7 +142,6 @@ const NAV_ITEMS: NavItem[] = [
   { href: '/admin/products', labelKey: 'products', icon: ShoppingBag, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'tools', badgeKey: 'pendingProducts' },
   { href: '/admin/product-reviews', labelKey: 'productReviews', icon: Star, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'tools' },
   { href: '/admin/etsy-access', labelKey: 'etsyAccess', icon: ShieldCheck, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'tools' },
-  { href: '/admin/qr-generator', labelKey: 'qrGenerator', icon: QrCode, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'tools' },
   { href: '/admin/access-pdf', labelKey: 'accessPdf', icon: FileText, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'tools' },
 
   // Jobs (site: დასაქმება)
@@ -154,7 +160,6 @@ const NAV_ITEMS: NavItem[] = [
 
   // About us & site content (site: მთავარი, ჩვენ შესახებ, ბლოგი)
   { href: '/admin/cms/homepage', labelKey: 'cms', icon: PenTool, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'content' },
-  { href: '/admin/banners', labelKey: 'banners', icon: PanelTop, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'content' },
   { href: '/admin/cms/about', labelKey: 'aboutCms', icon: FileText, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'content' },
   { href: '/admin/team-trainers', labelKey: 'teamTrainers', icon: UsersRound, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'content' },
   { href: '/admin/success-stories', labelKey: 'successStories', icon: Award, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'content' },
@@ -186,6 +191,7 @@ const NAV_ITEMS: NavItem[] = [
 
 const SECTION_ORDER: (keyof typeof adminDict.en.navSections)[] = [
   'overview',
+  'aia',
   'aiTools',
   'learning',
   'tools',

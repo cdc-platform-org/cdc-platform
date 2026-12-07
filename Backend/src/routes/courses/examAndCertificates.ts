@@ -24,6 +24,7 @@ import { createExamSessionToken, verifyExamSessionToken, ExamSessionError } from
 import { logAdminAction } from '../../services/account/auditLogService';
 import { requireCourseAccess, requireCertificationAccess } from './shared';
 import { getOrSyncCourseReadiness, toStudentReadinessView } from '../../services/readinessScoringService';
+import { getAiaSettings } from '../../services/aia/aiaSettings';
 
 const router = Router();
 
@@ -131,7 +132,8 @@ router.put('/:id/exam', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER')
   const exam = await prisma.exam.upsert({
     where: { courseId: req.params.id },
     update: result.data,
-    create: { ...result.data, courseId: req.params.id },
+    // A NEW exam without a typed pass mark gets the AIA default (Admin -> AIA -> Settings); an existing exam is updated as before.
+    create: { ...result.data, ...(req.body?.passingScore === undefined ? { passingScore: (await getAiaSettings()).exam.defaultPassMark } : {}), courseId: req.params.id },
   });
   res.json({ data: exam });
 });
