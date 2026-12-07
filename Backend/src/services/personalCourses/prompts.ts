@@ -65,6 +65,35 @@ export function outlinePrompt(brief: CourseBrief, passages: KnowledgePassage[], 
   ].join('\n');
 }
 
+export interface ExistingCourse {
+  title: string;
+  summary: string | null;
+  modules: Array<{ title: string; lessons: string[] }>;
+}
+
+/** "Add a module to my course": ONE new module that fits the course as it is now (what is already taught is listed as data, so nothing repeats). */
+export function modulePrompt(brief: CourseBrief, course: ExistingCourse, topic: string, passages: KnowledgePassage[], lessonCount: number): string {
+  const outline = course.modules.map((m, i) => `${i + 1}. ${m.title}: ${m.lessons.join('; ')}`).join('\n');
+  return [
+    'You are Aia, the AI course architect of the CDC learning platform. A learner asks to ADD one new module to a course they are already taking.',
+    DATA_RULE,
+    `Write every learner-facing string in ${languageOf(brief.language)}, with correct grammar (for Georgian: correct cases, no word-for-word English calques).`,
+    NO_MONEY_RULE,
+    '',
+    fence('course', `${course.title}${course.summary ? `\n${course.summary}` : ''}\nModules and lessons the course already has:\n${outline}`),
+    fence('learner_goal', brief.goal),
+    fence('learner_experience', `${EXPERIENCE[brief.experienceLevel] ?? EXPERIENCE.BASIC}${brief.experienceNote ? `. ${brief.experienceNote}` : ''}`),
+    fence('requested_topic', topic),
+    '',
+    'Knowledge-base material to build on (prefer it over your own knowledge; do not copy long passages):',
+    sourcesBlock(passages),
+    '',
+    `Design ONE new module on the requested topic with ${lessonCount} lessons (2 to ${lessonCount}), practical, in teaching order, at the learner's level. It must continue the course: do not repeat a lesson the course already has, and build on what it already taught. Every lesson ends with something the learner can DO.`,
+    'Return ONLY JSON of this shape (the module itself, not a whole course):',
+    '{"title": "module title", "summary": "one sentence", "lessons": [{"title": "...", "objective": "one sentence: what the learner can do after it", "minutes": 20-60}]}',
+  ].join('\n');
+}
+
 export interface LessonBrief extends CourseBrief {
   courseTitle: string;
   moduleTitle: string;

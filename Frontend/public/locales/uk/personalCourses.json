@@ -68,7 +68,8 @@
       "NEEDS_MONTHLY": "Чекає на 30-денний пропуск (паралельне навчання).",
       "COMPLETED": "Завершено",
       "ARCHIVED": "Заархівовано"
-    }
+    },
+    "continue": "Continue learning"
   },
   "next": {
     "title": "Крок Айї на сьогодні",
@@ -159,7 +160,8 @@
     "TRIAL_EMAIL_UNVERIFIED": "Спершу підтвердь свою електронну адресу: посилання у твоїй поштовій скриньці. Потім пробний період запуститься одним кліком.",
     "TRIAL_ALREADY_USED": "Безкоштовний пробний період уже використано з цією адресою.",
     "TRIAL_NETWORK_LIMIT": "З твоєї мережі запущено забагато пробних періодів. Ти можеш придбати пропуск одразу.",
-    "KNOWLEDGE_GAP": "Наша база знань наразі ще наповнюється, тому поки що не вдається створити для вас курс із цієї теми. Тему передано команді, і вона додасть потрібні матеріали. Спробуйте іншу тему або поверніться трохи пізніше."
+    "KNOWLEDGE_GAP": "Наша база знань наразі ще наповнюється, тому поки що не вдається створити для вас курс із цієї теми. Тему передано команді, і вона додасть потрібні матеріали. Спробуйте іншу тему або поверніться трохи пізніше.",
+    "COURSE_FULL": "This course already has the most modules or lessons a course can hold. Create a new course for a new topic."
   },
   "overview": {
     "modules": "Модулі та уроки",
@@ -169,7 +171,14 @@
     "goal": "Твоя ціль",
     "sources": "Джерела",
     "priorityTitle": "Пріоритет",
-    "done": "Виконано"
+    "done": "Виконано",
+    "switcher": "Switch to another course",
+    "addModule": "+ Add a new module",
+    "addTopic": "What topic or skill do you want to add to this course?",
+    "addPlaceholder": "e.g. formulas and filters",
+    "addSubmit": "Add module",
+    "addBusy": "Aia is writing the new module, about half a minute...",
+    "addDone": "The new module was added at the end of the course. Your earlier progress is kept."
   },
   "lesson": {
     "of": "Урок {{n}} з {{total}}",

@@ -8,6 +8,7 @@
  *   POST  /                          build a course from the screening (one metered AI call); 402 PLAN_REQUIRED without trial / pass
  *   GET   /:id                       one course with its modules and lessons (the syllabus)
  *   PATCH /:id/priority              { priority, swap? } move between Focus now / Active / Backlog
+ *   POST  /:id/modules               { topic } add ONE new module (2-5 lessons, one metered AI call) at the end of this course; progress is kept
  *   POST  /:id/archive               soft delete
  *   GET   /lessons/:lessonId         the lesson (content null until opened) + its mentor chat
  *   POST  /lessons/:lessonId/open    generate the lesson content (one metered AI call, once)
@@ -20,8 +21,8 @@ import { Router, Request, Response, NextFunction } from 'express';
 import { authenticate, requireNotBannedOrDeleted } from '../middleware/auth';
 import { rateLimit } from '../middleware/rateLimit';
 import { CourseMentorError } from '../services/courseMentorAgent/types';
-import { PersonalCourseError, adviseNewCourse, archiveCourse, createCourse, getBoard, getCourseDetail, getLesson, openLesson, sendMentorMessage, setLessonCompleted, setPriority, submitQuiz } from '../services/personalCourses';
-import { completeSchema, createCourseSchema, idSchema, mentorMessageSchema, prioritySchema, quizSubmitSchema, screeningSchema } from '../schemas/personalCourseSchemas';
+import { PersonalCourseError, addModule, adviseNewCourse, archiveCourse, createCourse, getBoard, getCourseDetail, getLesson, openLesson, sendMentorMessage, setLessonCompleted, setPriority, submitQuiz } from '../services/personalCourses';
+import { addModuleSchema, completeSchema, createCourseSchema, idSchema, mentorMessageSchema, prioritySchema, quizSubmitSchema, screeningSchema } from '../schemas/personalCourseSchemas';
 
 const router = Router();
 router.use(authenticate, requireNotBannedOrDeleted);
@@ -118,6 +119,13 @@ router.patch('/:id/priority', generalLimit, handle(async (req, res) => {
   const parsed = prioritySchema.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ errors: parsed.error.issues }); return; }
   res.json({ data: await setPriority(req.user!.id, courseId, parsed.data.priority, parsed.data.swap) });
+}));
+
+router.post('/:id/modules', generalLimit, buildLimit, handle(async (req, res) => {
+  const courseId = idParam(req, 'id');
+  const parsed = addModuleSchema.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ errors: parsed.error.issues }); return; }
+  res.status(201).json({ data: await addModule(req.user!.id, courseId, parsed.data.topic) });
 }));
 
 router.post('/:id/archive', generalLimit, handle(async (req, res) => {

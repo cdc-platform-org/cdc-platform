@@ -1,6 +1,6 @@
 /**
  * Personal courses ("Lego Aia") - shared constants, the error type and the shapes the AI must return.
- * Exports: PersonalCourseError, PRIORITIES, Priority, LIMITS, LANGUAGE_NAMES, outlineSchema, lessonContentSchema,
+ * Exports: PersonalCourseError, PRIORITIES, Priority, LIMITS, LANGUAGE_NAMES, outlineSchema, newModuleSchema, lessonContentSchema,
  *          Outline, LessonContent, publicLessonContent, quizAnswerKey.
  *
  * Everything a model writes goes through these zod schemas before it is stored or shown (model output is
@@ -37,6 +37,11 @@ export const LIMITS = {
   totalOpen: 12,
   /** Syllabus size. */
   maxLessons: 16,
+  /** A course grown by "add a module" stays bounded: modules and lessons in total (each new module is one metered AI call). */
+  maxModulesPerCourse: 10,
+  maxLessonsPerCourse: 32,
+  /** Lessons in ONE added module. */
+  maxLessonsPerAddedModule: 5,
   /** A deadline within this many days makes a goal "urgent". */
   urgentDays: 14,
 } as const;
@@ -84,6 +89,11 @@ export const outlineSchema = z.object({
     .max(6),
 });
 export type Outline = z.infer<typeof outlineSchema>;
+
+/** One module the learner asked to add to an existing course (2-5 lessons; the same field rules as a module of the outline). */
+export const newModuleSchema = outlineSchema.shape.modules.element
+  .extend({ lessons: outlineSchema.shape.modules.element.shape.lessons.min(2).max(LIMITS.maxLessonsPerAddedModule) });
+export type NewModule = z.infer<typeof newModuleSchema>;
 
 const quizQuestionSchema = z
   .object({

@@ -43,6 +43,9 @@ export const createCourseSchema = screeningSchema.extend({
   swap: z.boolean().default(false),
 });
 
+/** "Add a module to this course": what the learner wants added. */
+export const addModuleSchema = z.object({ topic: text(3, 300) });
+
 export const prioritySchema = z.object({ priority: z.enum(PRIORITIES), swap: z.boolean().default(false) });
 export const quizSubmitSchema = z.object({ answers: z.array(z.number().int().min(0).max(3)).min(1).max(5) });
 export const completeSchema = z.object({ completed: z.boolean() });

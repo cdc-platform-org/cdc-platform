@@ -3,6 +3,7 @@
 // The goal is kept in sessionStorage (utils/aiaGoal.ts) and prefills the screening dialog of the syllabus later.
 // A signed-in visitor gets "Open my syllabus" instead, because they have usually done the first two steps.
 import { useState, type FormEvent } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useAiaText } from '../../hooks/useAiaText';
 import { ArrowRight, Blocks, ClipboardCheck, Target } from 'lucide-react';
@@ -44,6 +45,10 @@ export default function AiaHero() {
               {isAuthenticated ? t('hero.ctaSignedIn') : t('hero.cta')}<ArrowRight className="h-4 w-4" aria-hidden />
             </button>
           </div>
+          {isAuthenticated && (
+            // A signed-in learner can start one more course next to the ones they already have: nothing of the earlier courses is touched.
+            <Link href="/dashboard/my-learning?new=1" data-testid="aia-new-course" className="mt-3 inline-flex min-h-[44px] items-center justify-center rounded-xl border-2 border-violet-300 px-4 text-sm font-bold text-violet-700 no-underline hover:bg-violet-50 dark:border-violet-700 dark:text-violet-200 dark:hover:bg-violet-950/40">{t('hero.ctaNewCourse')}</Link>
+          )}
           <p className="mt-2 text-xs text-cdc-muted">{t('hero.note')}</p>
         </form>
 

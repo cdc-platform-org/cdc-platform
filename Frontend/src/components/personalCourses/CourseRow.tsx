@@ -70,7 +70,7 @@ export default function CourseRow({ course, busy, onMove, onArchive }: Props) {
           </button>
         ))}
         <Link href={`/dashboard/my-learning/${course.id}`} className="vip-btn-secondary no-underline">
-          {course.canLearn ? t('course.open') : t('course.syllabus')}
+          {course.canLearn ? (course.completedLessons > 0 && open ? t('course.continue') : t('course.open')) : t('course.syllabus')}
         </Link>
       </div>
     </div>
