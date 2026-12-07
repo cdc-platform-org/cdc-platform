@@ -2,8 +2,10 @@
  * Free skill diagnostic (/skill-test) - the whole public flow on one page, built around the visitor's OWN goal instead of fixed tracks:
  *   goal (typed here, or carried from the Aia landing / ?goal=) -> 5-8 AI-written questions for exactly that goal -> report (strong / improve / gap
  *   per skill area) -> the main button builds the personal Lego syllabus from the gaps, the 7-day free trial stays as a secondary button.
- * A goal that arrives with the visitor starts the questions by itself (the server caches a repeated goal, so a reload costs nothing); a visit
- * without one shows only the goal field. "I'm starting from zero" skips everything and goes straight to the syllabus builder.
+ * A goal this browser carried over itself (typed on the Aia landing, kept in sessionStorage) starts the questions by itself (the server caches a
+ * repeated goal, so a reload costs nothing). A goal that arrives in the LINK (?goal=) is only filled in: the visitor presses Start, so a crafted link
+ * cannot spend anyone's daily budget or put a stranger's text into the questions unseen. A visit without a goal shows only the goal field.
+ * "I'm starting from zero" skips everything and goes straight to the syllabus builder.
  * Parts: GoalStep / GoalQuestions / GoalReport (screens), useSyllabusLauncher (the way out to the builder), handoffNote (what the builder learns
  * from the report), goalErrors (messages). Texts: namespace `skillTest` (9 languages). The API is public (src/services/skillDiagnosticService.ts);
  * only the trial button needs an account: a visitor registers first and the page re-opens with ?trial=1 to start it by itself.
@@ -65,7 +67,8 @@ export default function SkillTestFlow() {
     [lang, t]
   );
 
-  // Arrival, once: the goal comes from ?goal= or from the Aia landing (sessionStorage). A returning-from-registration visit (?trial=1) only starts the trial.
+  // Arrival, once: the goal comes from ?goal= (filled in, never auto-started) or from the Aia landing (sessionStorage, starts by itself).
+  // A returning-from-registration visit (?trial=1) only starts the trial.
   useEffect(() => {
     if (!router.isReady || arrived.current) return;
     arrived.current = true;
@@ -73,7 +76,7 @@ export default function SkillTestFlow() {
     const initial = fromQuery || readAiaGoal();
     if (!initial) return;
     setGoal(initial);
-    if (router.query.trial !== '1') void begin(initial);
+    if (!fromQuery && router.query.trial !== '1') void begin(initial);
   }, [router.isReady, router.query.goal, router.query.trial, begin]);
 
   const finish = async () => {
@@ -155,5 +158,11 @@ export default function SkillTestFlow() {
     );
   }
 
-  return <GoalStep goal={goal} onGoalChange={setGoal} onStart={() => void begin(goal)} onSkip={() => launchSyllabus(goal, null)} busy={busy} error={error} englishNote={router.locale !== 'ka' && router.locale !== 'en'} />;
+  return (
+    <>
+      {/* Returning from registration lands here (?trial=1): a refused trial (unverified e-mail, already used, ...) must be explained on this screen too. */}
+      {trialMessage && <p role="alert" className="mb-4 rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-700">{trialMessage}</p>}
+      <GoalStep goal={goal} onGoalChange={setGoal} onStart={() => void begin(goal)} onSkip={() => launchSyllabus(goal, null)} busy={busy} error={error} englishNote={router.locale !== 'ka' && router.locale !== 'en'} />
+    </>
+  );
 }

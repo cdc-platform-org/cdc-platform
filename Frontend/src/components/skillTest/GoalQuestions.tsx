@@ -57,7 +57,7 @@ export default function GoalQuestions({ session, answers, onAnswer, onFinish, on
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />{t('back')}
         </button>
         {last ? (
-          <button type="button" disabled={busy || Object.keys(answers).length === 0} onClick={onFinish} className={primary}>
+          <button type="button" disabled={busy || picked === undefined} onClick={onFinish} className={primary}>
             {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}{t('finish')}
           </button>
         ) : (

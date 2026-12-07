@@ -22,6 +22,7 @@ import { scoreAnswers } from '../services/skillDiagnostic/scoring';
 import { recommendCourses } from '../services/skillDiagnostic/recommend';
 import { GoalDiagnosticError } from '../services/skillDiagnostic/goalQuestions';
 import { startGoalDiagnostic, submitGoalDiagnostic } from '../services/skillDiagnostic/goalService';
+import { budgetAddress } from '../services/skillDiagnostic/goalLimits';
 import { goalStartSchema, goalSubmitSchema } from '../schemas/skillDiagnosticGoalSchemas';
 
 const router = Router();
@@ -87,8 +88,10 @@ router.post('/submit', submitLimit, async (req: Request, res: Response) => {
 
 // ---- Goal flow: AI-written questions for the visitor's own goal -------------------------------------------------------------------------------------
 // The hourly limiter counts every request (cache hits too); the daily per-address and global budgets of REAL model calls are in goalService / goalLimits.
-const goalStartLimit = rateLimit({ windowMs: 60 * 60 * 1000, max: 10, message: 'Too many tests started from this address. Please try again later.' });
-const goalSubmitLimit = rateLimit({ windowMs: 60 * 60 * 1000, max: 60, message: 'Too many submissions from this address. Please try again later.' });
+// Both count by budgetAddress(): an IPv6 visitor's whole /64 is one bucket and an "ip:port" form is the plain address, so rotating addresses does not reset them.
+const byAddress = (req: Request) => budgetAddress(req.ip ?? 'unknown');
+const goalStartLimit = rateLimit({ windowMs: 60 * 60 * 1000, max: 10, keyGenerator: byAddress, message: 'Too many tests started from this address. Please try again later.' });
+const goalSubmitLimit = rateLimit({ windowMs: 60 * 60 * 1000, max: 60, keyGenerator: byAddress, message: 'Too many submissions from this address. Please try again later.' });
 
 router.post('/goal/start', goalStartLimit, async (req: Request, res: Response) => {
   const parsed = goalStartSchema.safeParse(req.body ?? {});

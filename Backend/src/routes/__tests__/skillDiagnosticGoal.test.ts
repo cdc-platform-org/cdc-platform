@@ -94,6 +94,11 @@ describe('POST /goal/start (public)', () => {
     expect(model).not.toHaveBeenCalled();
     const ok = await start('  learn \u0000 sql  \n basics ');
     expect(ok.goal).toBe('learn sql basics');
+    // Hidden text (Unicode "tag" characters, zero-width marks) never reaches the model or comes back in the goal.
+    const hidden = String.fromCodePoint(0xe0069, 0xe0067, 0xe006e, 0x200b);
+    const clean = await start('learn docker' + hidden);
+    expect(clean.goal).toBe('learn docker');
+    expect(model.mock.calls.every((call) => !String(call[0]).includes(String.fromCodePoint(0xe0069)))).toBe(true);
   });
 
   it('every language other than ka gets English, ka gets Georgian questions requested', async () => {
@@ -141,6 +146,14 @@ describe('abuse protection of /goal/start', () => {
     expect(statuses.slice(0, 10).every((s) => s === 201)).toBe(true);
     expect(statuses.slice(10)).toEqual([429, 429]);
     expect(model).toHaveBeenCalledTimes(1); // the same goal came from the cache
+  });
+
+  it('counts an IPv6 visitor /64 as one address, so rotating addresses inside it does not reset the hourly limit', async () => {
+    model.mockResolvedValue(modelAnswer());
+    const statuses: number[] = [];
+    for (let i = 0; i < 12; i++) statuses.push((await post('/goal/start', { goal: 'learn blender' }, '2001:db8:77:9::' + (i + 1))).status);
+    expect(statuses.slice(0, 10).every((s) => s === 201)).toBe(true);
+    expect(statuses.slice(10)).toEqual([429, 429]);
   });
 
   it('limits real generations per address per day with a 429 and a code, without blocking cached goals', async () => {
