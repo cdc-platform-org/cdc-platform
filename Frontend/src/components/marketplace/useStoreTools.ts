@@ -6,7 +6,7 @@
 // can override text, cover, status and the store "highlight" flag.
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'next-i18next';
-import { AudioLines, BookOpen, Crown, Mic, ShieldCheck, Sparkles, type LucideIcon } from 'lucide-react';
+import { AudioLines, BookOpen, Crown, Mic, QrCode, ShieldCheck, Sparkles, type LucideIcon } from 'lucide-react';
 import { getSiteContent } from '../../services/siteContentService';
 import { ToolCatalogContent, ToolCatalogEntry } from '../../types/siteContent';
 import { findToolEntry, isHiddenAdminOnly, overrideText, overrideList } from '../../utils/toolCatalog';
@@ -25,6 +25,8 @@ const STORE_TOOLS = [
   { id: 'smart-reader', href: '/dashboard/tools/smart-reader', icon: BookOpen, accent: 'from-cyan-500 to-emerald-600' },
   // Free, runs entirely in the browser (no access state, no backend): see pages/dashboard/tools/audio-studio.tsx.
   { id: 'audio-studio', href: '/dashboard/tools/audio-studio', icon: AudioLines, accent: 'from-pink-500 to-purple-600' },
+  // Free for every signed-in user (link QR only): the public face of the admin QR generator, see pages/tools/qr-generator.tsx.
+  { id: 'qr-generator', href: '/tools/qr-generator', icon: QrCode, accent: 'from-cyan-500 to-violet-600' },
   // Self-service practice version, distinct from the Business-gated
   // candidate-screening system at /dashboard/ai-tools.
   { id: 'proctoring', href: '/dashboard/tools/proctored-exam', icon: ShieldCheck, accent: 'from-cyan-500 to-purple-600' },
@@ -36,7 +38,7 @@ type ToolId = (typeof STORE_TOOLS)[number]['id'];
 
 // Free tools have no price, trial or access state, so their card is a plain "Open" link instead of AiToolSubscriptionActions
 // (which looks the tool up in the paid-tool catalog and would show an error for it).
-const FREE_STORE_TOOLS: ReadonlySet<ToolId> = new Set<ToolId>(['audio-studio']);
+const FREE_STORE_TOOLS: ReadonlySet<ToolId> = new Set<ToolId>(['audio-studio', 'qr-generator']);
 
 export interface StoreTool {
   id: ToolId;
@@ -94,6 +96,12 @@ export function useStoreTools(lang: 'ka' | 'en', viewerIsAdmin: boolean): { tool
         title: ka ? 'აუდიო და კარაოკე სტუდია' : 'Audio & Karaoke Studio',
         desc: ka ? 'გაჭერი, შეცვალე ტონალობა და სიჩქარე, მოაშორე ვოკალი და გადმოწერე MP3/WAV — პირდაპირ ბრაუზერში.' : 'Cut, change key and speed, remove vocals and export MP3/WAV — right in your browser.',
         badge: ka ? 'უფასო' : 'Free',
+      },
+      'qr-generator': {
+        title: ka ? 'LEGO QR გენერატორი' : 'LEGO QR Generator',
+        desc: ka ? 'შექმენი წვრილი LEGO სტილის QR კოდი ნებისმიერი ბმულისთვის და გადმოწერე PNG ან SVG ფორმატში.' : 'Create a micro-LEGO style QR code for any link and download it as PNG or SVG.',
+        badge: ka ? 'უფასო' : 'Free',
+        features: ka ? ['უფასოა და ულიმიტოა რეგისტრირებული მომხმარებლებისთვის', 'PNG და SVG გადმოწერა', 'ფერები და შეცდომის კორექციის დონე'] : ['Free and unlimited for registered users', 'PNG and SVG download', 'Colours and error-correction level'],
       },
       proctoring: { title: t('proctoringTitle'), desc: t('proctoringDesc'), badge: t('proctoringBadge') },
       'childrens-book': {
