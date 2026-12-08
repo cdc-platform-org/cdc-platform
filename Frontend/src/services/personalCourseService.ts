@@ -97,8 +97,17 @@ export interface CourseDetail {
 export interface LessonContent {
   explanation: string;
   keyPoints: string[];
-  practice: { title: string; instructions: string; deliverable: string };
+  // steps: 2-3 stages (lessons written since 2026-12-08; absent in older ones).
+  practice: { title: string; instructions: string; deliverable: string; steps?: Array<{ title: string; instructions: string; deliverable: string }> };
   quiz: Array<{ question: string; options: string[] }>;
+  // Open-ended questions, answered in the learner's own words (absent / empty in older lessons). No answers are sent.
+  openQuestions?: Array<{ question: string }>;
+}
+/** The no-AI check of an open answer: the sample answer and which points of a good answer the learner's text covers. */
+export interface OpenAnswerCheck {
+  sampleAnswer: string;
+  points: Array<{ text: string; covered: boolean }>;
+  coveredCount: number;
 }
 export interface MentorLine {
   id: string;
@@ -158,6 +167,8 @@ export const archiveCourse = async (id: string) => data(await apiClient.post<{ d
 export const getLesson = async (id: string) => data(await apiClient.get<{ data: LessonView }>(`/personal-courses/lessons/${encodeURIComponent(id)}`));
 export const openLesson = async (id: string) => data(await apiClient.post<{ data: LessonView }>(`/personal-courses/lessons/${encodeURIComponent(id)}/open`, {}, { timeout: 150_000 }));
 export const submitQuiz = async (id: string, answers: number[]) => data(await apiClient.post<{ data: QuizResult }>(`/personal-courses/lessons/${encodeURIComponent(id)}/quiz`, { answers }));
+export const checkOpenAnswer = async (id: string, index: number, answer: string) =>
+  data(await apiClient.post<{ data: OpenAnswerCheck }>(`/personal-courses/lessons/${encodeURIComponent(id)}/open-answer`, { index, answer }));
 export const setLessonDone = async (id: string, completed: boolean) =>
   data(await apiClient.patch<{ data: { completed: boolean; progressPercent: number; courseCompleted: boolean } }>(`/personal-courses/lessons/${encodeURIComponent(id)}/complete`, { completed }));
 export const askMentor = async (id: string, message: string) =>

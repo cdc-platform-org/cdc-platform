@@ -61,7 +61,7 @@ export async function buildLessonContent(userId: string, brief: LessonBrief): Pr
   // Material for THIS lesson and for the course goal: each is searched on its own, the best excerpts win.
   const { content, passages } = await withDailyUnit(userId, 'aiCalls', async () => {
     const found = await findPassagesForGoal(brief.lessonTitle, brief.goal);
-    return { content: await jsonWithModel('main', lessonPrompt(brief, found), lessonContentSchema, 4500, { userId, kind: 'TASK' }), passages: found };
+    return { content: await jsonWithModel('main', lessonPrompt(brief, found), lessonContentSchema, 7500, { userId, kind: 'TASK' }), passages: found };
   });
   return { content, passages };
 }

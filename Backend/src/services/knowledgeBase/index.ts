@@ -11,6 +11,7 @@
  *   embeddingIndex.ts  chunk rows and embeddings, reindex
  *   folders.ts         the folder tree
  *   documents.ts       list / create / edit / publish / delete a document
+ *   hubEntries.ts      Aia hub entries: tools, links, media (one row each in reserved folders)
  * Callers: routes/admin/adminKnowledge.ts + adminKnowledgeLibrary.ts, services/aiaKnowledge (coverage + grounding),
  * services/knowledgeCurator (drafts).
  */
@@ -25,3 +26,5 @@ export { createDocumentRows, deleteDocument, listDocuments, updateDocument, link
 export type { DocumentFilter, DocumentPatch, DocumentView, LinkState, NewDocument } from './documents';
 export { KnowledgeLibraryError } from './errors';
 export { splitIntoChunks } from './chunking';
+export { HUB_CATEGORIES, createHubEntry, deleteHubEntry, listHubEntries, parseHubContent, renderHubContent, setHubEntryEnabled, updateHubEntry } from './hubEntries';
+export type { HubCategory, HubEntry, HubEntryInput, MediaKind } from './hubEntries';

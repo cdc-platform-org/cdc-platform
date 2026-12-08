@@ -47,7 +47,10 @@ export const createCourseSchema = screeningSchema.extend({
 export const addModuleSchema = z.object({ topic: text(3, 300) });
 
 export const prioritySchema = z.object({ priority: z.enum(PRIORITIES), swap: z.boolean().default(false) });
-export const quizSubmitSchema = z.object({ answers: z.array(z.number().int().min(0).max(3)).min(1).max(5) });
+export const quizSubmitSchema = z.object({ answers: z.array(z.number().int().min(0).max(3)).min(1).max(7) });
+
+/** An answer to one open-ended question of a lesson (checked without AI, see lessonService.checkOpenAnswer). */
+export const openAnswerSchema = z.object({ index: z.number().int().min(0).max(2), answer: z.string().trim().min(1).max(2000) }).strict();
 export const completeSchema = z.object({ completed: z.boolean() });
 export const mentorMessageSchema = z.object({ message: text(1, 2000) });
 export const idSchema = z.string().uuid();

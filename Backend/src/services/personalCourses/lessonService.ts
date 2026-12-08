@@ -1,6 +1,6 @@
 /**
  * Personal courses - one lesson: read it, open it (generate its content), self-check quiz, mark done.
- * Exports: loadLesson, getLesson, openLesson, submitQuiz, setLessonCompleted, assertLearnable.
+ * Exports: loadLesson, getLesson, openLesson, submitQuiz, checkOpenAnswer, setLessonCompleted, assertLearnable.
  *
  * Rules shared by every function: the lesson must belong to a course of the caller (404 otherwise); the lesson of a course that
  * is locked by the learner's plan (BACKLOG idea, no pass, ...) answers 403 LOCKED with the reason - a syllabus preview is all a
@@ -14,6 +14,7 @@ import { publicLessonContent, lessonContentSchema, LessonContent, PersonalCourse
 import { resolvePersonalPlan, upgradeOffers } from './plan';
 import { daysUntil, lockReasonOf } from './priority';
 import { publicPlan } from './board';
+import { checkOpenAnswerText } from './openAnswer';
 
 const lessonInclude = {
   course: true,
@@ -131,6 +132,17 @@ export async function submitQuiz(userId: string, lessonId: string, answers: numb
   await prisma.personalCourseLesson.updateMany({ where: { id: lessonId, OR: [{ quizScore: null }, { quizScore: { lt: score } }] }, data: { quizScore: score } });
   const stored = await prisma.personalCourseLesson.update({ where: { id: lessonId }, data: { quizAttempts: { increment: 1 } }, select: { quizScore: true } });
   return { score, bestScore: stored.quizScore ?? score, results };
+}
+
+/** Checks the learner's own answer to an open-ended question against the stored sample (no AI, nothing stored). */
+export async function checkOpenAnswer(userId: string, lessonId: string, index: number, answer: string) {
+  const lesson = await loadLesson(userId, lessonId);
+  await assertLearnable(userId, lesson);
+  const content = parsedContent(lesson);
+  if (!content) throw new PersonalCourseError(409, 'Open the lesson first.', 'LESSON_NOT_OPENED');
+  const question = content.openQuestions?.[index];
+  if (!question) throw new PersonalCourseError(404, 'No such question.', 'NO_QUESTION');
+  return checkOpenAnswerText(answer, question);
 }
 
 /** Marks a lesson done / not done and recomputes the course progress; the last lesson finishes the course (frees the focus slot). */

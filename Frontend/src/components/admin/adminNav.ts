@@ -34,6 +34,7 @@ import {
   UsersRound,
   Layers,
   BrainCircuit,
+  Library,
   Bell,
   Mail,
   ShoppingBag,
@@ -103,6 +104,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: '/admin/analytics', labelKey: 'analytics', icon: BarChart3, tiers: ['SUPER_ADMIN'], section: 'overview' },
 
   // AIA & Lego agents: the Aia site, its texts, the knowledge base (RAG) and every agent that works for it
+  { href: '/admin/aia/knowledge', labelKey: 'aiaKnowledge', icon: Library, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aia' },
   { href: '/admin/aia/analytics', labelKey: 'aiaAnalytics', icon: BarChart3, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aia' },
   { href: '/admin/banners', labelKey: 'banners', icon: PanelTop, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aia' },
   { href: '/admin/qr-generator', labelKey: 'qrGenerator', icon: QrCode, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aia' },

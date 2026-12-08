@@ -74,7 +74,7 @@ export async function sendMentorMessage(userId: string, lessonId: string, text: 
       lessonTitle: lesson.title,
       objective: lesson.objective,
       explanation: content.explanation,
-      practiceInstructions: content.practice.instructions,
+      practiceInstructions: [content.practice.instructions, ...(content.practice.steps ?? []).map((step, i) => `${i + 1}. ${step.title}: ${step.instructions}`)].join(' | '),
       lessonNumber: lesson.orderIndex + 1,
       lessonCount: progress.length,
       completedLessons: progress.filter((p) => p.completedAt).length,
