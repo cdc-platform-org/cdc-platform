@@ -175,7 +175,8 @@ export async function ingestDocuments(mentorCourseId: string, docs: readonly Ver
 
 export async function loadStudioTools(): Promise<StudioTool[]> {
   const entries = await listHubEntries('tools').catch(() => []);
-  return entries.map((e) => ({ title: e.title, url: e.url, topics: `${e.topics}, ${e.title}`, enabled: e.enabled }));
+  // Only a VERIFIED (published) tool is linked from a course: PENDING and TRASH entries are not live. This was `enabled` before PR 201.
+  return entries.map((e) => ({ title: e.title, url: e.url, topics: `${e.topics}, ${e.title}`, enabled: e.stage === 'VERIFIED' }));
 }
 
 export function lessonText(lesson: { title: string; topics: string[]; objectives: string[] }): string {
