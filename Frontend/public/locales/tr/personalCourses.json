@@ -191,6 +191,8 @@
     "openStudio": "Çalışma alanında aç (Aia rehberliğinde)",
     "openStudioVector": "Vektör düzenleyiciyi açar (Illustrator gibi); Aia nereye tıklayacağınızı adım adım gösterir.",
     "openStudioPhoto": "Fotoğraf düzenleyiciyi açar (Photoshop gibi); Aia nereye tıklayacağınızı adım adım gösterir.",
+    "openCodeStudio": "Kod Stüdyosunda aç (Aia rehberliğinde)",
+    "openCodeStudioHint": "Canlı sonuç ve konsollu bir HTML/CSS/JS stüdyosu açar; hiçbir şey indirmeniz gerekmez. Çalışmanız bu cihazda otomatik kaydedilir; tek tuşla teslim edin.",
     "quiz": "Kendini değerlendir",
     "quizHint": "Dersi ne kadar anladığını görmek için yanıtla.",
     "check": "Yanıtlarımı kontrol et",

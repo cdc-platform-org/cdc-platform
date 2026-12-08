@@ -64,6 +64,8 @@ export async function getLesson(userId: string, lessonId: string, now = new Date
       completed: lesson.completedAt !== null,
       quizScore: lesson.quizScore,
       quizAttempts: lesson.quizAttempts,
+      // When the Code Studio work was last handed in (the code itself is not sent back here).
+      codeSubmittedAt: lesson.codeSubmittedAt?.toISOString() ?? null,
       prevId: siblings[at - 1]?.id ?? null,
       nextId: siblings[at + 1]?.id ?? null,
     },

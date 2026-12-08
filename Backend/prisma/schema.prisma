@@ -8139,6 +8139,10 @@ model PersonalCourseLesson {
   // Sliding window of the mentor chat: the older turns, compressed into a short running summary.
   mentorSummary     String?                 @db.Text
   mentorSummaryUpTo DateTime?
+  // The learner's code from the Code Studio, stored only when they press "submit" ({ html, css, js }, at most 150 KB in all).
+  // Drafts never reach the server: the browser keeps them in localStorage (components/courses/codeStudio/codeDraft.ts).
+  codeSubmission    Json?
+  codeSubmittedAt   DateTime?
   createdAt         DateTime                @default(now())
   updatedAt         DateTime                @updatedAt
 

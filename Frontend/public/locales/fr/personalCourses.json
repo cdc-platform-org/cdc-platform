@@ -191,6 +191,8 @@
     "openStudio": "Ouvrir dans l'espace de travail (avec le guide d'Aia)",
     "openStudioVector": "Ouvre l'éditeur vectoriel (comme Illustrator) ; Aia vous montre pas à pas où cliquer.",
     "openStudioPhoto": "Ouvre l'éditeur photo (comme Photoshop) ; Aia vous montre pas à pas où cliquer.",
+    "openCodeStudio": "Ouvrir dans le Code Studio (avec le guide d'Aia)",
+    "openCodeStudioHint": "Ouvre un studio HTML/CSS/JS avec résultat en direct et console - rien à télécharger. Votre travail est enregistré automatiquement sur cet appareil ; rendez-le en un clic.",
     "quiz": "Auto-évaluation",
     "quizHint": "Réponds pour voir à quel point tu as compris la leçon.",
     "check": "Vérifier mes réponses",

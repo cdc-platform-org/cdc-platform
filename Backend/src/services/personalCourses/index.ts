@@ -16,3 +16,4 @@ export { archiveCourse, createCourse, setPriority } from './courseService';
 export { addModule } from './moduleService';
 export { checkOpenAnswer, getLesson, openLesson, setLessonCompleted, submitQuiz } from './lessonService';
 export { sendMentorMessage } from './mentorService';
+export { submitCode } from './codeSubmission';
