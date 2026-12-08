@@ -50,12 +50,13 @@ router.get('/sources', async (_req: Request, res: Response) => {
   try {
     const [folders, rows] = await Promise.all([
       listFolders(),
-      prisma.cdcKnowledgeDocument.findMany({ where: { chunkIndex: 0 }, orderBy: { title: 'asc' }, select: { sourceFilename: true, title: true, folderId: true, status: true, updatedAt: true } }),
+      prisma.cdcKnowledgeDocument.findMany({ where: { chunkIndex: 0 }, orderBy: { title: 'asc' }, select: { sourceFilename: true, title: true, folderId: true, status: true, visibility: true, updatedAt: true } }),
     ]);
     res.json({
       data: {
-        folders: folders.map((f) => ({ id: f.id, nameKa: f.nameKa, nameEn: f.nameEn, parentId: f.parentId, verifiedCount: f.counts.published })),
-        documents: rows.map((r) => ({ key: r.sourceFilename, title: r.title ?? r.sourceFilename, folderId: r.folderId, status: r.status, verified: isVerifiedStatus(r.status), updatedAt: r.updatedAt })),
+        // Usable = published AND public: the same rule as services/readyCourseAgent/ragSources.ts.
+        folders: folders.map((f) => ({ id: f.id, nameKa: f.nameKa, nameEn: f.nameEn, parentId: f.parentId, verifiedCount: rows.filter((r) => r.folderId === f.id && isVerifiedStatus(r.status) && r.visibility === 'PUBLIC').length })),
+        documents: rows.map((r) => ({ key: r.sourceFilename, title: r.title ?? r.sourceFilename, folderId: r.folderId, status: r.status, visibility: r.visibility, verified: isVerifiedStatus(r.status) && r.visibility === 'PUBLIC', updatedAt: r.updatedAt })),
       },
     });
   } catch (err) {

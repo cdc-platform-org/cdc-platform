@@ -91,7 +91,7 @@ function NewReadyCourse() {
 
         <section className="space-y-3 rounded-xl border border-gray-200 bg-white p-4">
           <h2 className="flex items-center gap-2 text-sm font-bold text-gray-900"><ShieldCheck className="h-4 w-4 text-emerald-600" /> ვერიფიცირებული ცოდნა</h2>
-          <p className="text-xs text-gray-500">მხოლოდ დადასტურებული (გამოქვეყნებული) მასალა ჩანს და გამოიყენება.{pendingCount > 0 ? ` ${pendingCount} დოკუმენტი მოლოდინშია ან სანაგვეშია და კურსში არ მოხვდება.` : ''} მასალის მართვა: <Link href="/admin/aia/knowledge" className="text-indigo-700">ცოდნის ცენტრი</Link>.</p>
+          <p className="text-xs text-gray-500">მხოლოდ დადასტურებული (გამოქვეყნებული) და საჯარო მასალა ჩანს და გამოიყენება: კურსის სახელი, აღწერა და გაკვეთილების სათაურები კატალოგში ყველასთვის ჩანს.{pendingCount > 0 ? ` ${pendingCount} დოკუმენტი მოლოდინშია, სანაგვეშია ან შიდაა და კურსში არ მოხვდება.` : ''} მასალის მართვა: <Link href="/admin/aia/knowledge" className="text-indigo-700">ცოდნის ცენტრი</Link>.</p>
           {!sources && !error && <p className="text-sm text-gray-400">იტვირთება…</p>}
           {sources && (
             <>

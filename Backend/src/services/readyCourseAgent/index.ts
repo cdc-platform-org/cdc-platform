@@ -8,8 +8,8 @@
  *   publish.ts      one-click publish, LIVE / AI lists, settings, version decisions that also touch lessons
  */
 export { createReadyCourse, startReadyCourseBuild, runReadyCourseBuild, BUILD_INSTRUCTIONS } from './build';
-export { previewRagUpdate, createRagUpdateDraft, applyRagUpdate, discardRagUpdate } from './update';
-export type { UpdatePreview, RagUpdateDiff } from './update';
+export { previewRagUpdate, createRagUpdateDraft, prepareRagApply, applyRagUpdateInTx, discardRagUpdate } from './update';
+export type { UpdatePreview, RagUpdateDiff, PreparedApply } from './update';
 export {
   publishReadyCourse, unpublishReadyCourse, listCoursesByKind, setDeliveryMode, updateReadyCourseSettings, publishCourseVersion, rejectCourseVersion, publishBlockers,
 } from './publish';

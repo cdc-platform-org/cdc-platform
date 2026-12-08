@@ -17,6 +17,8 @@ const BLOCKER_TEXT: Record<string, string> = {
   LESSONS_NOT_LINKED: 'AI მასწავლებლის ყველა გაკვეთილი კატალოგის გაკვეთილს არ ებმის.',
   NO_EXAM: 'გამოცდა არ არის მიბმული.',
   NO_PRICE: 'ფასი არ არის მითითებული.',
+  HAS_STUDENTS: 'კურსს უკვე ჰყავს სტუდენტები: თავიდან აწყობა მათ პროგრესს წაშლიდა. გამოიყენე „განახლება ახალი ცოდნით“.',
+  BUILD_RUNNING: 'კურსი ჯერ კიდევ იწყობა.',
 };
 
 const gel = (tetri: number) => `${(tetri / 100).toLocaleString('ka-GE', { maximumFractionDigits: 2 })} ₾`;

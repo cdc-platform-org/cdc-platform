@@ -106,9 +106,13 @@ export async function startReadyCourseBuild(courseId: string): Promise<void> {
   const course = await prisma.course.findUnique({ where: { id: courseId }, select: { status: true } });
   if (!course) throw new ReadyCourseError(404, 'Course not found.');
   if (course.status === 'PUBLISHED') throw new ReadyCourseError(409, 'A published course is changed with "update with new knowledge", not rebuilt.');
+  // A rebuild replaces every lesson (and with them students' progress and homework): never once anyone has enrolled.
+  if (await prisma.courseEnrollment.count({ where: { courseId } })) throw new ReadyCourseError(409, 'The course has students: change it with "update with new knowledge", a rebuild would erase their progress.', 'HAS_STUDENTS');
   const claimed = await prisma.courseAgentConfig.updateMany({
     where: {
       courseId,
+      // Re-checked in the claim itself, so a publish or a first enrollment between the checks above and here still wins.
+      course: { status: { not: 'PUBLISHED' }, enrollments: { none: {} } },
       OR: [{ ragBuildStatus: 'FAILED' }, { ragBuildStatus: 'READY' }, { ragBuildStatus: 'BUILDING', updatedAt: { lt: new Date(Date.now() - BUILD_STALE_MS) } }],
     },
     data: { ragBuildStatus: 'BUILDING', ragBuildError: null },
@@ -154,13 +158,14 @@ export async function runReadyCourseBuild(courseId: string): Promise<void> {
 }
 
 /** Each document becomes one READY source document of the AI teacher (sequential: embeddings calls stay one at a time). */
-export async function ingestDocuments(mentorCourseId: string, docs: readonly VerifiedDocument[]): Promise<RagSourceState> {
+export async function ingestDocuments(mentorCourseId: string, docs: readonly VerifiedDocument[], createdIds: string[] = []): Promise<RagSourceState> {
   const state: RagSourceState = {};
   for (const doc of docs) {
     const created = await prisma.mentorSourceDocument.create({
       data: { courseId: mentorCourseId, filename: doc.title, mimeType: 'text/plain', sizeBytes: Buffer.byteLength(doc.text), status: 'PROCESSING', note: 'Verified knowledge hub document' },
       select: { id: true },
     });
+    createdIds.push(created.id);
     await processDocument(created.id, mentorCourseId, { kind: 'text', text: `${doc.title}\n\n${doc.text}` });
     const done = await prisma.mentorSourceDocument.findUnique({ where: { id: created.id }, select: { status: true } });
     if (done?.status === 'READY') state[doc.sourceFilename] = { hash: doc.hash, title: doc.title, mentorDocumentId: created.id };
@@ -191,8 +196,9 @@ export async function materializeCourse(courseId: string): Promise<void> {
 
   await prisma.$transaction(
     async (tx) => {
-      const course = await tx.course.findUniqueOrThrow({ where: { id: courseId }, select: { status: true, description: true, title: true } });
+      const course = await tx.course.findUniqueOrThrow({ where: { id: courseId }, select: { status: true, description: true, title: true, _count: { select: { enrollments: true } } } });
       if (course.status === 'PUBLISHED') throw new Error('A published course is not rebuilt.');
+      if (course._count.enrollments > 0) throw new Error('The course has students: a rebuild would erase their progress.');
       await tx.courseSection.deleteMany({ where: { courseId } });
       for (const mod of modules) {
         const section = await tx.courseSection.create({ data: { courseId, title: mod.title, titleEn: mod.title, order: mod.position }, select: { id: true } });

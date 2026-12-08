@@ -32,7 +32,8 @@ export interface AdminKindCourse {
 
 export interface KnowledgeSources {
   folders: { id: string; nameKa: string; nameEn: string; parentId: string | null; verifiedCount: number }[];
-  documents: { key: string; title: string; folderId: string | null; status: string; verified: boolean; updatedAt: string }[];
+  // verified = published AND public (only those can be picked).
+  documents: { key: string; title: string; folderId: string | null; status: string; visibility: string; verified: boolean; updatedAt: string }[];
 }
 
 export interface CreateReadyCourseBody {

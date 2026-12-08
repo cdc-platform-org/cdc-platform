@@ -12,7 +12,8 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { publishVersion, rejectVersion } from '../courseKnowledge';
 import { notifyCoursePublished } from '../updateNotifications';
-import { applyRagUpdate, discardRagUpdate } from './update';
+import { applyRagUpdateInTx, discardRagUpdate, prepareRagApply } from './update';
+import { clearRetrievalCache } from '../courseMentorAgent/retrieval';
 import { folderSubtreeIds } from './ragSources';
 import { ReadyCourseError } from './types';
 
@@ -65,9 +66,18 @@ export async function publishReadyCourse(courseId: string): Promise<void> {
   const { blockers, status } = await blockersOf(courseId);
   if (status === 'PUBLISHED') return;
   if (blockers.length) throw new ReadyCourseError(409, `The course cannot be published yet: ${blockers.join(', ')}.`, blockers[0]);
-  const updated = await prisma.course.updateMany({ where: { id: courseId, status: { not: 'PUBLISHED' } }, data: { status: 'PUBLISHED' } });
+  // Conditional on the build state too: a rebuild claimed between the check above and this write keeps the course off sale.
+  const updated = await prisma.course.updateMany({
+    where: {
+      id: courseId,
+      status: { not: 'PUBLISHED' },
+      OR: [{ agentConfig: { is: null } }, { agentConfig: { is: { ragBuildStatus: null } } }, { agentConfig: { is: { ragBuildStatus: 'READY' } } }],
+    },
+    data: { status: 'PUBLISHED' },
+  });
+  if (updated.count === 0) throw new ReadyCourseError(409, 'The course changed while publishing (a build started?): reload and try again.', 'BUILD_NOT_READY');
   // Same rule as routes/courses/catalog.ts: only the moment a course BECOMES published notifies, never a restore from ARCHIVED.
-  if (updated.count === 1 && status !== 'ARCHIVED') notifyCoursePublished(courseId);
+  if (status !== 'ARCHIVED') notifyCoursePublished(courseId);
 }
 
 export async function unpublishReadyCourse(courseId: string): Promise<void> {
@@ -136,8 +146,11 @@ export async function updateReadyCourseSettings(courseId: string, patch: { price
 
 /** Publishes any knowledge version; a ready-made course's update proposal first rewrites the outdated modules' lessons. */
 export async function publishCourseVersion(versionId: string, adminId: string): Promise<void> {
-  await applyRagUpdate(versionId);
-  await publishVersion(versionId, adminId);
+  // Read-only preparation outside the transaction (studio tools, modules); the writes happen inside publishVersion's locked
+  // transaction, so the lessons change exactly when - and only if - the version is published.
+  const prepared = await prepareRagApply(versionId);
+  await publishVersion(versionId, adminId, prepared ? (tx) => applyRagUpdateInTx(tx, prepared) : undefined);
+  if (prepared) clearRetrievalCache(prepared.mentorCourseId);
 }
 
 export async function rejectCourseVersion(versionId: string, reason: string, adminId: string): Promise<void> {

@@ -16,7 +16,9 @@ ALTER TABLE "course_agent_configs"
 -- Data fix: a catalog course that an AI teacher leads (its agent config has an AI-teacher structure) is a ready-made AI course,
 -- not a live workshop. Such courses were created before Course.deliveryMode existed (e.g. the AI Business English seed) and kept
 -- the LIVE_WORKSHOP default, so they showed up among live courses in the catalog and in /admin/course-agent.
--- A ready-made course has no seat limit (same rule as routes/courses/shared.ts withDeliveryModeRules).
-UPDATE "courses" SET "deliveryMode" = 'AI_AGENT_COURSE', "maxCapacity" = NULL
+-- A course WITH a seat limit is a real cohort workshop and is left alone (its limit is never erased); an admin can still move it
+-- with the "move to ready-made AI courses" button in /admin/course-agent.
+UPDATE "courses" SET "deliveryMode" = 'AI_AGENT_COURSE'
 WHERE "deliveryMode" = 'LIVE_WORKSHOP'
+  AND "maxCapacity" IS NULL
   AND "id" IN (SELECT "courseId" FROM "course_agent_configs" WHERE "mentorCourseId" IS NOT NULL);

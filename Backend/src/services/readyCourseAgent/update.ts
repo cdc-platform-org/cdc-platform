@@ -1,7 +1,7 @@
 /**
  * Ready-made course agent - "update with new knowledge": compares an agent-built course with the knowledge hub and
  * re-plans ONLY the modules that are out of date. Never a full rewrite, never live before an admin publishes it.
- * Exports: UpdatePreview, previewRagUpdate, createRagUpdateDraft, applyRagUpdate, discardRagUpdate, RagUpdateDiff.
+ * Exports: UpdatePreview, previewRagUpdate, createRagUpdateDraft, prepareRagApply, applyRagUpdateInTx, discardRagUpdate, RagUpdateDiff, PreparedApply.
  *
  *  - previewRagUpdate: which verified documents changed (text hash differs from ragSourceState), which are new in the picked
  *    folders, which were withdrawn (no longer verified, moved, deleted); a module is OUTDATED when its lessons were planned
@@ -10,7 +10,7 @@
  *    the same number of lessons (the planner's lesson designer prompt, restricted to current sources), and the result is a
  *    DRAFT knowledge version N+1: every item of the live version is copied, only the outdated modules' items are new. The
  *    admin reviews it Before / After in /admin/course-agent/[courseId] (review.ts) like any other proposal.
- *  - applyRagUpdate (called by publish.ts before the version is published): lessons are rewritten IN PLACE (same ids, same
+ *  - applyRagUpdateInTx (inside the publish transaction, publish.ts): lessons are rewritten IN PLACE (same ids, same
  *    positions), so students keep their progress and certificates; retired sources are removed and ragSourceState moves on.
  *    A rollback of the knowledge version does not rewrite the lessons back.
  */
@@ -137,16 +137,22 @@ export async function createRagUpdateDraft(courseId: string): Promise<{ versionI
   if (a.preview.openDraftVersionId) throw new ReadyCourseError(409, 'An update proposal is already waiting for a decision: publish or reject it first.', 'DRAFT_OPEN');
   if (a.preview.upToDate) throw new ReadyCourseError(409, 'The course already matches its verified knowledge.', 'UP_TO_DATE');
 
-  // New and changed documents become sources now (the old text of a changed one stays until the update is published).
-  const fresh = await ingestDocuments(a.mentorCourseId, [...a.changed, ...a.added]);
-  clearRetrievalCache(a.mentorCourseId);
-  const newMentorDocumentIds = Object.values(fresh).map((v) => v.mentorDocumentId);
+  // Withdrawing everything is not an update: an empty source list would make the search below unfiltered (all old sources).
+  if (a.changed.length + a.added.length === 0 && Object.keys(a.state).length === a.removed.length) {
+    throw new ReadyCourseError(409, 'No verified knowledge is left in the picked folders and documents.', 'NO_SOURCES_LEFT');
+  }
+  // Every source document created here is collected as it is made, so a failure part-way leaves none behind.
+  const newMentorDocumentIds: string[] = [];
   try {
+    // New and changed documents become sources now (the old text of a changed one stays until the update is published).
+    const fresh = await ingestDocuments(a.mentorCourseId, [...a.changed, ...a.added], newMentorDocumentIds);
+    clearRetrievalCache(a.mentorCourseId);
     const retire = [...a.changed.filter((d) => fresh[d.sourceFilename]).map((d) => a.state[d.sourceFilename].mentorDocumentId), ...a.removed.map((r) => r.mentorDocumentId)];
     const nextState: RagSourceState = { ...a.state, ...fresh };
     for (const r of a.removed) delete nextState[r.key];
     // Searches see only what stays: the untouched documents and the fresh ones.
     const allowedDocIds = Object.values(nextState).map((v) => v.mentorDocumentId);
+    if (allowedDocIds.length === 0) throw new ReadyCourseError(409, 'None of the verified documents could be read.', 'NO_SOURCES_LEFT');
 
     const mentor = await prisma.mentorCourse.findUniqueOrThrow({ where: { id: a.mentorCourseId } });
     const brief: CourseBrief = {
@@ -169,7 +175,7 @@ export async function createRagUpdateDraft(courseId: string): Promise<{ versionI
     const modulePlans = Object.fromEntries(a.modules.filter((m) => replanned.has(m.position)).map((m) => [`module:${m.position}`, replanned.get(m.position)!]));
     const diff: RagUpdateDiff = {
       added: [], updated: newItems.map((i) => i.stableKey), expired: [], unchanged: keptItems.length,
-      rag: { nextState, retireMentorDocumentIds: retire, newMentorDocumentIds, changed: a.changed.map((d) => d.sourceFilename), added: a.added.map((d) => d.sourceFilename), removed: a.removed.map((r) => r.key), modules: modulePlans },
+      rag: { nextState, retireMentorDocumentIds: retire, newMentorDocumentIds: [...newMentorDocumentIds], changed: a.changed.map((d) => d.sourceFilename), added: a.added.map((d) => d.sourceFilename), removed: a.removed.map((r) => r.key), modules: modulePlans },
     };
     const last = await prisma.courseKnowledgeVersion.findFirst({ where: { courseId }, orderBy: { version: 'desc' }, select: { version: true } });
     const version = await prisma.courseKnowledgeVersion.create({
@@ -220,58 +226,66 @@ function readDiff(value: unknown): RagUpdateDiff | null {
   return d && d.rag && Array.isArray(d.updated) ? d : null;
 }
 
-/** Writes a RAG_UPDATE draft into the course's lessons. Idempotent: running it twice leaves the same lessons. */
-export async function applyRagUpdate(versionId: string): Promise<void> {
-  const version = await prisma.courseKnowledgeVersion.findUnique({ where: { id: versionId }, include: { items: true } });
-  if (!version || version.generatedBy !== 'RAG_UPDATE') return;
-  if (version.status !== 'DRAFT') throw new ReadyCourseError(409, `Only a DRAFT update can be applied (this one is ${version.status}).`);
-  const diff = readDiff(version.diff);
-  if (!diff) throw new ReadyCourseError(400, 'This update proposal has no change set.');
-  const { mentorCourseId } = await loadContext(version.courseId);
-  const modules = await loadModules(mentorCourseId);
-  const tools = await loadStudioTools();
-  const courseId = version.courseId;
+export interface PreparedApply {
+  versionId: string;
+  courseId: string;
+  mentorCourseId: string;
+  tools: Awaited<ReturnType<typeof loadStudioTools>>;
+}
 
-  await prisma.$transaction(
-    async (tx) => {
-      for (const key of diff.updated) {
-        const item = version.items.find((i) => i.stableKey === key);
-        const mod = modules.find((m) => `module:${m.position}` === key);
-        const text = item?.payload as { title?: string; summary?: string } | undefined;
-        const plan = diff.rag.modules?.[key];
-        if (!mod || !plan) continue;
-        const payload = { title: text?.title, summary: text?.summary, lessons: plan.lessons, chunkIds: plan.chunkIds };
-        await tx.mentorModule.update({ where: { id: mod.id }, data: { title: payload.title ?? mod.title, summary: payload.summary ?? mod.summary } });
-        for (const [li, lesson] of mod.lessons.entries()) {
-          const blueprint = payload.lessons[li];
-          if (!blueprint) continue;
-          const { kind, title, objectives, topics, ...plan } = blueprint;
-          const links = matchStudioLinks(lessonText({ title, topics, objectives }), tools);
-          await tx.mentorLesson.update({
-            where: { id: lesson.id },
-            data: { kind, title, objectives, topics, plan: { ...plan, workspaceLinks: links } as unknown as Prisma.InputJsonValue, sourceChunkIds: payload.chunkIds?.[li] ?? [], teacherEdited: false },
-          });
-          if (lesson.catalogLessonId) {
-            await tx.lesson.updateMany({
-              where: { id: lesson.catalogLessonId, section: { courseId } },
-              data: { title, titleEn: title, resources: links.map((l) => l.url), assignmentPrompt: plan.homework?.description ?? null },
-            });
-          }
-        }
-        const firstCatalog = mod.lessons.find((l) => l.catalogLessonId)?.catalogLessonId;
-        if (firstCatalog) {
-          const lesson = await tx.lesson.findUnique({ where: { id: firstCatalog }, select: { sectionId: true } });
-          if (lesson) await tx.courseSection.update({ where: { id: lesson.sectionId }, data: { title: payload.title ?? mod.title, titleEn: payload.title ?? mod.title } });
-        }
+/** Read-only checks before publishing a RAG_UPDATE draft (null = not such a draft: nothing to apply). */
+export async function prepareRagApply(versionId: string): Promise<PreparedApply | null> {
+  const version = await prisma.courseKnowledgeVersion.findUnique({ where: { id: versionId }, select: { generatedBy: true, courseId: true, diff: true } });
+  if (!version || version.generatedBy !== 'RAG_UPDATE') return null;
+  if (!readDiff(version.diff)) throw new ReadyCourseError(400, 'This update proposal has no change set.');
+  const { mentorCourseId } = await loadContext(version.courseId);
+  return { versionId, courseId: version.courseId, mentorCourseId, tools: await loadStudioTools() };
+}
+
+/**
+ * Writes a RAG_UPDATE draft into the course's lessons. Runs inside publishVersion's transaction, after its version and
+ * course locks and its DRAFT check (publish.ts), so it happens exactly when the version is published and never for a
+ * version a parallel reject closed. Idempotent: running it twice leaves the same lessons.
+ */
+export async function applyRagUpdateInTx(tx: Prisma.TransactionClient, prepared: PreparedApply): Promise<void> {
+  const { courseId, mentorCourseId, tools } = prepared;
+  const version = await tx.courseKnowledgeVersion.findUniqueOrThrow({ where: { id: prepared.versionId }, include: { items: true } });
+  const diff = readDiff(version.diff)!;
+  const modules = await tx.mentorModule.findMany({ where: { courseId: mentorCourseId }, orderBy: { position: 'asc' }, include: { lessons: { orderBy: { position: 'asc' } } } });
+  for (const key of diff.updated) {
+    const item = version.items.find((i) => i.stableKey === key);
+    const mod = modules.find((m) => `module:${m.position}` === key);
+    const text = item?.payload as { title?: string; summary?: string } | undefined;
+    const plan = diff.rag.modules?.[key];
+    if (!mod || !plan) continue;
+    const payload = { title: text?.title, summary: text?.summary, lessons: plan.lessons, chunkIds: plan.chunkIds };
+    await tx.mentorModule.update({ where: { id: mod.id }, data: { title: payload.title ?? mod.title, summary: payload.summary ?? mod.summary } });
+    for (const [li, lesson] of mod.lessons.entries()) {
+      const blueprint = payload.lessons[li];
+      if (!blueprint) continue;
+      const { kind, title, objectives, topics, ...plan } = blueprint;
+      const links = matchStudioLinks(lessonText({ title, topics, objectives }), tools);
+      await tx.mentorLesson.update({
+        where: { id: lesson.id },
+        data: { kind, title, objectives, topics, plan: { ...plan, workspaceLinks: links } as unknown as Prisma.InputJsonValue, sourceChunkIds: payload.chunkIds?.[li] ?? [], teacherEdited: false },
+      });
+      if (lesson.catalogLessonId) {
+        await tx.lesson.updateMany({
+          where: { id: lesson.catalogLessonId, section: { courseId } },
+          data: { title, titleEn: title, resources: links.map((l) => l.url), assignmentPrompt: plan.homework?.description ?? null },
+        });
       }
-      if (diff.rag.retireMentorDocumentIds.length) await tx.mentorSourceDocument.deleteMany({ where: { courseId: mentorCourseId, id: { in: diff.rag.retireMentorDocumentIds } } });
-      await tx.courseAgentConfig.update({ where: { courseId }, data: { ragSourceState: diff.rag.nextState as unknown as Prisma.InputJsonValue, ragSyncedAt: new Date() } });
-      const titles = (await tx.mentorModule.findMany({ where: { courseId: mentorCourseId }, orderBy: { position: 'asc' }, select: { title: true } })).map((m) => m.title);
-      await tx.exam.updateMany({ where: { courseId }, data: { aiPromptContext: `Ask only about what this course teaches: ${titles.join('; ')}. The course was built from verified sources; do not test outside knowledge.`.slice(0, 2000) } });
-    },
-    { timeout: 60_000 }
-  );
-  clearRetrievalCache(mentorCourseId);
+    }
+    const firstCatalog = mod.lessons.find((l) => l.catalogLessonId)?.catalogLessonId;
+    if (firstCatalog) {
+      const lesson = await tx.lesson.findFirst({ where: { id: firstCatalog, section: { courseId } }, select: { sectionId: true } });
+      if (lesson) await tx.courseSection.update({ where: { id: lesson.sectionId }, data: { title: payload.title ?? mod.title, titleEn: payload.title ?? mod.title } });
+    }
+  }
+  if (diff.rag.retireMentorDocumentIds.length) await tx.mentorSourceDocument.deleteMany({ where: { courseId: mentorCourseId, id: { in: diff.rag.retireMentorDocumentIds } } });
+  await tx.courseAgentConfig.update({ where: { courseId }, data: { ragSourceState: diff.rag.nextState as unknown as Prisma.InputJsonValue, ragSyncedAt: new Date() } });
+  const titles = (await tx.mentorModule.findMany({ where: { courseId: mentorCourseId }, orderBy: { position: 'asc' }, select: { title: true } })).map((m) => m.title);
+  await tx.exam.updateMany({ where: { courseId }, data: { aiPromptContext: `Ask only about what this course teaches: ${titles.join('; ')}. The course was built from verified sources; do not test outside knowledge.`.slice(0, 2000) } });
 }
 
 /** A rejected update leaves no new sources behind (the old ones were never removed). */

@@ -6,6 +6,12 @@ import Link from 'next/link';
 import { RefreshCw } from 'lucide-react';
 import { apiError, createUpdateDraft, getUpdatePreview, type UpdatePreview } from '../../../services/readyCourseService';
 
+const CODE_TEXT: Record<string, string> = {
+  NO_SOURCES_LEFT: 'არჩეულ საქაღალდეებსა და დოკუმენტებში ვერიფიცირებული მასალა აღარ დარჩა.',
+  UP_TO_DATE: 'კურსი უკვე ემთხვევა ვერიფიცირებულ ცოდნას.',
+  DRAFT_OPEN: 'წინა განახლება ჯერ გადასახედია: გამოაქვეყნე ან უარყავი.',
+};
+
 export default function UpdatePanel({ courseId, onDone }: { courseId: string; onDone: () => void }) {
   const [preview, setPreview] = useState<UpdatePreview | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -24,7 +30,8 @@ export default function UpdatePanel({ courseId, onDone }: { courseId: string; on
       setDraftId(versionId);
       onDone();
     } catch (err) {
-      setError(apiError(err, 'განახლება ვერ შეიქმნა.').message);
+      const { message, code } = apiError(err, 'განახლება ვერ შეიქმნა.');
+      setError((code && CODE_TEXT[code]) || message);
     } finally {
       setBusy(false);
     }

@@ -7,7 +7,9 @@ import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { DIGITAL_TOOLS } from '../../config/digitalTools';
-import { publishVersion, refreshCourseKnowledge, rejectVersion, rollbackToVersion } from '../courseKnowledge';
+import { refreshCourseKnowledge, rollbackToVersion } from '../courseKnowledge';
+// A ready-made course's update proposal rewrites its outdated lessons on publish and drops its fresh sources on reject.
+import { publishCourseVersion, rejectCourseVersion } from '../readyCourseAgent';
 import { isOfficialUrl } from '../knowledgeCurator/sourceRegistry';
 import { CopilotError, WriteTool, change } from './types';
 
@@ -137,8 +139,8 @@ const versionAction: WriteTool = {
     };
   },
   async apply(args: z.infer<typeof versionSchema>, ctx) {
-    if (args.op === 'publish') await publishVersion(args.versionId, ctx.adminId);
-    else if (args.op === 'reject') await rejectVersion(args.versionId, args.reason as string, ctx.adminId);
+    if (args.op === 'publish') await publishCourseVersion(args.versionId, ctx.adminId);
+    else if (args.op === 'reject') await rejectCourseVersion(args.versionId, args.reason as string, ctx.adminId);
     else await rollbackToVersion(args.versionId, ctx.adminId);
   },
 };

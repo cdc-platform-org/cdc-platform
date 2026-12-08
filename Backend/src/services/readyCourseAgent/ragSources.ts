@@ -5,7 +5,9 @@
  * VERIFIED = a document the admin approved in the knowledge library (admin -> AIA -> knowledge). Today that is status
  * PUBLISHED (KnowledgeDocStatus DRAFT / PUBLISHED / ARCHIVED); when the library gets its own VERIFIED / PENDING / TRASH
  * statuses, isVerifiedStatus is the ONE place to switch. A DRAFT (pending) or ARCHIVED (trash) document never reaches a course.
- * Visibility is not filtered: INTERNAL material is exactly the paid, closed material a paid course may teach.
+ * Only PUBLIC documents: a course's title, description and lesson titles are shown in the public catalog to people who
+ * have not bought it, and INTERNAL material never leaves the admin panel (schema.prisma, KnowledgeVisibility). Teaching
+ * INTERNAL material in paid courses would be an owner decision that changes that rule.
  * A document is all rows of one sourceFilename (knowledgeBase/documents.ts); every row must be verified.
  * Callers: build.ts, update.ts.
  */
@@ -55,13 +57,13 @@ export async function loadVerifiedDocuments(selection: { folderIds: readonly str
   const rows = await prisma.cdcKnowledgeDocument.findMany({
     where: { OR: [...(folderIds.length ? [{ folderId: { in: folderIds } }] : []), ...(selection.sourceKeys.length ? [{ sourceFilename: { in: [...selection.sourceKeys] } }] : [])] },
     orderBy: [{ createdAt: 'asc' }, { chunkIndex: 'asc' }],
-    select: { sourceFilename: true, chunkIndex: true, content: true, status: true, title: true, folderId: true },
+    select: { sourceFilename: true, chunkIndex: true, content: true, status: true, visibility: true, title: true, folderId: true },
   });
   const byKey = new Map<string, typeof rows>();
   for (const row of rows) byKey.set(row.sourceFilename, [...(byKey.get(row.sourceFilename) ?? []), row]);
   const docs: VerifiedDocument[] = [];
   for (const [key, parts] of byKey) {
-    if (!parts.every((p) => isVerifiedStatus(p.status))) continue;
+    if (!parts.every((p) => isVerifiedStatus(p.status) && p.visibility === 'PUBLIC')) continue;
     const sorted = [...parts].sort((a, b) => a.chunkIndex - b.chunkIndex);
     const title = (sorted[0].title ?? key).slice(0, 250);
     const text = sorted.map((p) => p.content).join('\n\n').trim();

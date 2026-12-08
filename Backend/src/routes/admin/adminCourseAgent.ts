@@ -150,7 +150,12 @@ router.put('/:courseId/config', async (req: Request, res: Response) => {
       const bad = findForbiddenCopy(text, locale);
       if (bad.length > 0) return res.status(400).json({ message: `Description (${locale}) uses a forbidden phrase: "${bad[0]}". Use "free lessons for N days".` });
     }
-    const before = await prisma.courseAgentConfig.findUnique({ where: { courseId }, select: { officialSourcesOnly: true, autoPublish: true, lessonPassScore: true, newsWindowDays: true } });
+    const before = await prisma.courseAgentConfig.findUnique({ where: { courseId }, select: { officialSourcesOnly: true, autoPublish: true, lessonPassScore: true, newsWindowDays: true, ragBuildStatus: true, mentorCourseId: true } });
+    // A course built by the ready-made course agent owns its AI-teacher structure (a rebuild or update rewrites it): pointing it at
+    // another structure, e.g. a teacher's own class, would let a rebuild overwrite that class.
+    if (before?.ragBuildStatus && rest.mentorCourseId !== undefined && rest.mentorCourseId !== before.mentorCourseId) {
+      return res.status(409).json({ message: 'The AI-teacher structure of an agent-built course cannot be changed.' });
+    }
     // A course that reads official sources only has a human in the loop for every change: a machine never publishes it.
     if ((rest.officialSourcesOnly ?? before?.officialSourcesOnly ?? false) && (rest.autoPublish ?? before?.autoPublish ?? false)) {
       return res.status(400).json({ message: 'A course with official sources only needs an admin decision for every update: turn auto-publish off.' });

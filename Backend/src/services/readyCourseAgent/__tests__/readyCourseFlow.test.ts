@@ -16,6 +16,7 @@ import { createUser } from '../../../test/factories';
 import { callJson, runCoursePlanning } from '../../courseMentorAgent/curriculumPlanner';
 import { createReadyCourse, createRagUpdateDraft, previewRagUpdate, publishCourseVersion, publishReadyCourse } from '..';
 import { updateReadyCourseSettings } from '../publish';
+import { startReadyCourseBuild } from '../build';
 
 const suffix = randomUUID().slice(0, 8);
 let folderId: string;
@@ -132,4 +133,12 @@ test('an update re-plans only the module whose source changed, as version N+1, a
   expect((await previewRagUpdate(courseId)).upToDate).toBe(true);
   // The old text of the changed document is gone from the AI teacher's sources; two sources remain.
   expect(await prisma.mentorSourceDocument.count({ where: { courseId: cfg.mentorCourseId! } })).toBe(2);
+
+  // Once a student enrolled, even an unpublished course is never rebuilt (it would erase their progress).
+  const learner = await createUser();
+  await prisma.course.update({ where: { id: courseId }, data: { status: 'DRAFT' } });
+  await prisma.courseEnrollment.create({ data: { userId: learner.id, courseId } });
+  await expect(startReadyCourseBuild(courseId)).rejects.toMatchObject({ code: 'HAS_STUDENTS' });
+  await prisma.courseEnrollment.deleteMany({ where: { courseId } });
+  await prisma.user.delete({ where: { id: learner.id } });
 });
