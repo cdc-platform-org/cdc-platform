@@ -5,11 +5,14 @@
  * Both run in same-origin iframes that stay mounted once opened, so switching
  * modes keeps each document. Work moves between modes as a new layer/image
  * (editorBridge.ts). The AI mentor (MentorPanel.tsx) answers in the site locale.
+ * The Aia guided tour (tour/) is an optional coachmark layer over both editors.
  * Used by /dashboard/tools/design-studio, the course player and live classroom.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeftRight, Download, Image as ImageIcon, Maximize2, Minimize2, PenTool, Sparkles, Upload } from 'lucide-react';
+import { ArrowLeftRight, Compass, Download, Image as ImageIcon, Maximize2, Minimize2, PenTool, Sparkles, Upload } from 'lucide-react';
 import MentorPanel from './MentorPanel';
+import GuidedTour from './tour/GuidedTour';
+import { tourStrings } from './tour/tourStrings';
 import { studioStrings } from './strings';
 import {
   StudioMode, editorContext, editorUrl, exportWork, fitVectorArtboard, insertImageIntoPhoto,
@@ -21,10 +24,16 @@ export interface DesignStudioProps {
   /** When set (course player), shows "Submit assignment" with the current work as a file. */
   onSubmitWork?: (file: File) => Promise<void>;
   initialMode?: StudioMode;
+  /** Start with the Aia guided tour open (lesson link: ?tour=1). */
+  tour?: boolean;
+  /** The lesson's practice task, shown on the tour's first card. */
+  taskText?: string | null;
 }
 
-export default function DesignStudio({ lang = 'ka', onSubmitWork, initialMode = 'photo' }: DesignStudioProps) {
+export default function DesignStudio({ lang = 'ka', onSubmitWork, initialMode = 'photo', tour = false, taskText }: DesignStudioProps) {
   const t = studioStrings(lang);
+  const tt = tourStrings(lang);
+  const [tourOpen, setTourOpen] = useState(tour);
   const rootRef = useRef<HTMLDivElement>(null);
   const frames = { photo: useRef<HTMLIFrameElement>(null), vector: useRef<HTMLIFrameElement>(null) };
   const [mode, setMode] = useState<StudioMode>(initialMode);
@@ -174,7 +183,12 @@ export default function DesignStudio({ lang = 'ka', onSubmitWork, initialMode = 
         </button>
 
         <div className="ml-auto flex items-center gap-1">
-          <button type="button" className={toolButton} onClick={download} title={t.download}>
+          <button type="button" onClick={() => setTourOpen((v) => !v)} aria-pressed={tourOpen} title={tt.guideHint}
+            className={`${toolButton} ${tourOpen ? 'bg-cyan-500/20 text-cyan-200' : ''}`}>
+            <Compass className="h-4 w-4" aria-hidden />
+            <span className="hidden lg:inline">{tt.guide}</span>
+          </button>
+          <button type="button" data-tour="export" className={toolButton} onClick={download} title={t.download}>
             <Download className="h-4 w-4" aria-hidden />
             <span className="hidden xl:inline">{t.download}</span>
           </button>
@@ -232,6 +246,18 @@ export default function DesignStudio({ lang = 'ka', onSubmitWork, initialMode = 
           />
         )}
       </div>
+
+      {tourOpen && (
+        <GuidedTour
+          lang={lang}
+          mode={mode}
+          ready={ready[mode]}
+          frame={frames[mode]}
+          root={rootRef}
+          taskText={taskText}
+          onClose={() => setTourOpen(false)}
+        />
+      )}
     </div>
   );
 }
