@@ -131,6 +131,7 @@ import adminUpdateAnnouncementRoutes from './routes/admin/adminUpdateAnnouncemen
 import learningTrialRoutes from './routes/learningTrial';
 import skillDiagnosticRoutes from './routes/skillDiagnostic';
 import personalCoursesRoutes from './routes/personalCourses';
+import englishVoiceRoutes from './routes/englishVoice';
 import adminNotificationRoutes from './routes/admin/adminNotifications';
 import productRoutes from './routes/products';
 import adminProductRoutes from './routes/admin/adminProducts';
@@ -444,6 +445,8 @@ app.use('/api/learning-trial', learningTrialRoutes);
 app.use('/api/skill-diagnostic', skillDiagnosticRoutes);
 // "Lego Aia": the learner's own AI-built courses with a priority (focus / active / backlog) + the in-lesson mentor - see routes/personalCourses.ts.
 app.use('/api/personal-courses', personalCoursesRoutes);
+// Voice practice (drill + roleplay) with the AI English mentor for English-course lessons; speech stays in the browser.
+app.use('/api/english-voice', englishVoiceRoutes);
 app.use('/api/admin/notifications', adminNotificationRoutes);
 app.use('/api/admin/update-announcements', adminUpdateAnnouncementRoutes);
 app.use('/api/products', productRoutes);
