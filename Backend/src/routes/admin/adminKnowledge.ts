@@ -8,6 +8,7 @@
  *   GET /gaps?status=OPEN|ADDED|DISMISSED|ALL   - "resources to add": topics Aia found no material for (+ whether the base covers them now)
  *   PATCH /gaps/:id                             - mark a topic added / dismissed / open again
  *   ...everything of routes/admin/adminKnowledgeLibrary.ts (folders, documents, reindex, curator), mounted after the admin guard
+ *   /hub/...                                   - Aia's tools, links and media (routes/admin/adminAiaHub.ts), after the admin guard
  * The gaps come from services/aiaKnowledge (the check Aia runs before showing a new course);
  * uploading, deleting or publishing a document resets the knowledge index at once.
  */
@@ -21,6 +22,7 @@ import { listKnowledgeGaps, setKnowledgeGapStatus } from '../../services/aiaKnow
 import { DEFAULT_FOLDER_SLUG, EMBED_BATCH_LIMIT, createDocumentRows, deleteDocument, embedPendingChunks, folderIdBySlug, indexDocument } from '../../services/knowledgeBase';
 import { gapListQuerySchema, gapUpdateSchema } from '../../schemas/aiaKnowledgeGapSchemas';
 import knowledgeLibraryRouter from './adminKnowledgeLibrary';
+import aiaHubRouter from './adminAiaHub';
 
 const router = Router();
 
@@ -50,6 +52,7 @@ router.get('/', async (req: Request, res: Response) => {
 
 router.use(authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'));
 router.use(knowledgeLibraryRouter);
+router.use('/hub', aiaHubRouter);
 
 // Grouped by source file, one row per uploaded document — the admin UI's
 // "list of active learned documents" view (not the raw per-chunk rows).
