@@ -3,15 +3,19 @@
  * for good), the key points, the practice task, the self-check quiz, "mark as done", previous / next, and the personal mentor on the side.
  * The server decides access: a locked course answers 403 LOCKED (shown as a notice with the way back), a finished course is read-only.
  * Lesson text is plain text from the model: it is rendered as text, never as HTML.
+ * A graphic-design lesson (Photoshop, Illustrator, logo, vector) gets a button that opens the Design Studio
+ * in the matching mode with the Aia guided tour, handing over the practice task (studio/DesignStudio/tour).
  */
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useTranslation } from 'next-i18next';
+import { Compass } from 'lucide-react';
 import { LessonView as LessonData, getLesson, openLesson, problemOf, setLessonDone } from '../../services/personalCourseService';
 import { CARD_CLASS } from '../dashboard/home/dashboardShared';
 import MentorPanel from './MentorPanel';
 import QuizBlock from './QuizBlock';
 import { errorText, InlineMarkdown } from './shared';
+import { designStudioModeFor, rememberStudioTask, studioTourHref } from '../studio/DesignStudio/tour/designLesson';
 
 export default function LessonView({ lessonId }: { lessonId: string }) {
   const { t } = useTranslation('personalCourses');
@@ -81,6 +85,9 @@ export default function LessonView({ lessonId }: { lessonId: string }) {
 
   const { lesson, course, content, readOnly } = data;
   const base = '/dashboard/my-learning/lessons';
+  const studioMode = content
+    ? designStudioModeFor([content.practice.title, content.practice.instructions, lesson.title, lesson.objective, lesson.moduleTitle, course.title])
+    : null;
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
@@ -123,6 +130,20 @@ export default function LessonView({ lessonId }: { lessonId: string }) {
               <h2 id="pc-practice" className="text-base font-extrabold text-cdc-ink">{t('lesson.practice')}: {content.practice.title}</h2>
               <p className="mt-1 whitespace-pre-wrap break-words text-sm text-cdc-ink"><InlineMarkdown text={content.practice.instructions} /></p>
               {content.practice.deliverable && <p className="mt-2 text-xs text-cdc-muted"><span className="font-bold">{t('lesson.deliverable')}:</span> <InlineMarkdown text={content.practice.deliverable} /></p>}
+              {studioMode && (
+                <div className="mt-3">
+                  <Link
+                    href={studioTourHref(studioMode)}
+                    onClick={() => rememberStudioTask(`${content.practice.title}
+${content.practice.instructions}`)}
+                    className="vip-btn-primary inline-flex items-center gap-2 no-underline"
+                  >
+                    <Compass className="h-4 w-4" aria-hidden />
+                    {t('lesson.openStudio')}
+                  </Link>
+                  <p className="mt-1 text-xs text-cdc-muted">{t(studioMode === 'vector' ? 'lesson.openStudioVector' : 'lesson.openStudioPhoto')}</p>
+                </div>
+              )}
             </section>
             <QuizBlock key={lesson.id} lessonId={lesson.id} questions={content.quiz} disabled={readOnly} bestScore={lesson.quizScore} onAttempt={() => void load()} />
             {!readOnly && (
