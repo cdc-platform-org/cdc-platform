@@ -52,14 +52,21 @@ export interface DocumentOutlineForPrompt {
   opening: string;
 }
 
+// Document text must never close (or open) its own <source> fence: a literal "</source>" inside a document would turn the
+// rest of it into instructions. The tag is neutralised in every piece of document text and in attribute values.
+export function fenceText(text: string): string {
+  return text.replace(/<\s*(\/?)\s*source/gi, '[$1source');
+}
+const attr = (value: string) => fenceText(value).replace(/["<>]/g, "'");
+
 export function buildCurriculumPrompt(brief: CourseBrief, documents: DocumentOutlineForPrompt[]): string {
   const docs = documents
     .map(
-      (d) => `<source document="${d.number}" file="${d.filename.replace(/"/g, "'")}">
+      (d) => `<source document="${d.number}" file="${attr(d.filename)}">
 TABLE OF CONTENTS:
-${d.headings.join('\n') || '(no headings detected)'}
+${fenceText(d.headings.join('\n')) || '(no headings detected)'}
 OPENING TEXT:
-${d.opening}
+${fenceText(d.opening)}
 </source>`
     )
     .join('\n\n');
@@ -106,7 +113,7 @@ export interface ModuleContextForPrompt {
 
 export function buildModuleLessonsPrompt(brief: CourseBrief, ctx: ModuleContextForPrompt): string {
   const excerpts = ctx.excerpts
-    .map((e, i) => `<source excerpt="${i + 1}" section="${(e.heading ?? '').replace(/"/g, "'")}">\n${e.text}\n</source>`)
+    .map((e, i) => `<source excerpt="${i + 1}" section="${attr(e.heading ?? '')}">\n${fenceText(e.text)}\n</source>`)
     .join('\n');
   const alreadyPlanned = ctx.alreadyPlanned.length
     ? `Lessons of this module already planned (continue after them, do not repeat):\n- ${ctx.alreadyPlanned.join('\n- ')}`

@@ -1329,6 +1329,14 @@ enum CourseDeliveryMode {
   AI_AGENT_COURSE
 }
 
+// How a catalog course is paid for. ONE_TIME = one payment, lasting access (every course so far). MONTHLY = a 30-day
+// access period paid again each month; chosen by the ready-made course agent (services/readyCourseAgent), and refused at
+// publish time until the monthly renewal checkout exists (services/readyCourseAgent/publish.ts).
+enum CourseBillingType {
+  ONE_TIME
+  MONTHLY
+}
+
 // What the Focus Guard (Frontend/src/components/courseProctoring) reports.
 // Browser-detectable signals only — nothing here involves a camera or an AI call.
 // RULES_ACCEPTED / LIMIT_REACHED are written by the server flow, not counted as warnings.
@@ -1538,6 +1546,7 @@ model Course {
   // fields below; AI_AGENT_COURSE is an individual, self-paced course taught by
   // the AI teacher (see CourseAgentConfig) with unlimited seats.
   deliveryMode          CourseDeliveryMode @default(LIVE_WORKSHOP)
+  billingType           CourseBillingType  @default(ONE_TIME)
   // Academic-integrity guard (Focus Guard) for AI_AGENT_COURSE lessons and its
   // exam: client-side detection + CourseProctoringEvent log, zero AI cost.
   // Only takes effect when deliveryMode is AI_AGENT_COURSE — a live workshop
@@ -7417,6 +7426,17 @@ model CourseAgentConfig {
   newsWindowDays           Int?
   // Minimum average score (0-100) of a lesson's graded tasks to finish the lesson; null = no bar (a lesson can always be finished).
   lessonPassScore          Int?
+  // Ready-made course agent (services/readyCourseAgent): the course was BUILT from verified knowledge-hub documents.
+  // ragBuildStatus null = not built by the agent; BUILDING | READY | FAILED otherwise (ragBuildError says why it failed).
+  // ragFolderIds / ragSourceKeys = what the admin picked (folders, single documents by sourceFilename); new verified
+  // documents in those folders are what "update with new knowledge" looks for. ragSourceState = per document the hash of
+  // the text the course was built from and the AI-teacher source document it became ({ [sourceFilename]: { hash, title, mentorDocumentId } }).
+  ragBuildStatus           String?
+  ragBuildError            String?
+  ragFolderIds             String[]  @default([])
+  ragSourceKeys            String[]  @default([])
+  ragSourceState           Json?
+  ragSyncedAt              DateTime?
   createdAt                DateTime  @default(now())
   updatedAt                DateTime  @updatedAt
 

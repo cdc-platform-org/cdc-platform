@@ -20,8 +20,10 @@ import { prisma } from '../../lib/prisma';
 import { authenticate, requireNotBannedOrDeleted, requireAdminRole } from '../../middleware/auth';
 import { logAdminAction } from '../../services/account/auditLogService';
 import { findForbiddenCopy } from '../../config/courseCopyStandards';
-import { refreshCourseKnowledge, publishVersion, rejectVersion, rollbackToVersion, KnowledgeError, getReviewView, listPendingUpdates, editDraftItem, editSchema } from '../../services/courseKnowledge';
+import { refreshCourseKnowledge, rollbackToVersion, KnowledgeError, getReviewView, listPendingUpdates, editDraftItem, editSchema } from '../../services/courseKnowledge';
 import { isOfficialUrl } from '../../services/knowledgeCurator/sourceRegistry';
+// A ready-made course's update proposal also rewrites its outdated modules' lessons on publish, and drops its fresh sources on reject.
+import { publishCourseVersion, rejectCourseVersion, ReadyCourseError } from '../../services/readyCourseAgent';
 
 const router = Router();
 router.use(authenticate, requireNotBannedOrDeleted, requireAdminRole('SUPER_ADMIN', 'MANAGER'));
@@ -54,7 +56,7 @@ const sourceSchema = z.object({
 });
 
 function handle(err: unknown, res: Response) {
-  if (err instanceof KnowledgeError) return res.status(err.status).json({ message: err.message });
+  if (err instanceof KnowledgeError || err instanceof ReadyCourseError) return res.status(err.status).json({ message: err.message });
   if (err instanceof z.ZodError) return res.status(400).json({ message: 'Invalid input.', issues: err.issues });
   console.error('[admin/course-agent]', err);
   return res.status(500).json({ message: 'Unexpected error.' });
@@ -91,7 +93,7 @@ router.get('/versions/:versionId', async (req: Request, res: Response) => {
 
 router.post('/versions/:versionId/publish', async (req: Request, res: Response) => {
   try {
-    await publishVersion(req.params.versionId, req.user!.id);
+    await publishCourseVersion(req.params.versionId, req.user!.id);
     void logAdminAction({ action: 'COURSE_KNOWLEDGE_PUBLISH', targetType: 'CourseKnowledgeVersion', targetId: req.params.versionId, performedById: req.user!.id });
     res.json({ message: 'Published.' });
   } catch (err) {
@@ -102,7 +104,7 @@ router.post('/versions/:versionId/publish', async (req: Request, res: Response) 
 router.post('/versions/:versionId/reject', async (req: Request, res: Response) => {
   try {
     const { reason } = z.object({ reason: z.string().min(3).max(500) }).parse(req.body);
-    await rejectVersion(req.params.versionId, reason, req.user!.id);
+    await rejectCourseVersion(req.params.versionId, reason, req.user!.id);
     void logAdminAction({ action: 'COURSE_KNOWLEDGE_REJECT', targetType: 'CourseKnowledgeVersion', targetId: req.params.versionId, performedById: req.user!.id, metadata: { reason } });
     res.json({ message: 'Rejected.' });
   } catch (err) {
@@ -148,7 +150,12 @@ router.put('/:courseId/config', async (req: Request, res: Response) => {
       const bad = findForbiddenCopy(text, locale);
       if (bad.length > 0) return res.status(400).json({ message: `Description (${locale}) uses a forbidden phrase: "${bad[0]}". Use "free lessons for N days".` });
     }
-    const before = await prisma.courseAgentConfig.findUnique({ where: { courseId }, select: { officialSourcesOnly: true, autoPublish: true, lessonPassScore: true, newsWindowDays: true } });
+    const before = await prisma.courseAgentConfig.findUnique({ where: { courseId }, select: { officialSourcesOnly: true, autoPublish: true, lessonPassScore: true, newsWindowDays: true, ragBuildStatus: true, mentorCourseId: true } });
+    // A course built by the ready-made course agent owns its AI-teacher structure (a rebuild or update rewrites it): pointing it at
+    // another structure, e.g. a teacher's own class, would let a rebuild overwrite that class.
+    if (before?.ragBuildStatus && rest.mentorCourseId !== undefined && rest.mentorCourseId !== before.mentorCourseId) {
+      return res.status(409).json({ message: 'The AI-teacher structure of an agent-built course cannot be changed.' });
+    }
     // A course that reads official sources only has a human in the loop for every change: a machine never publishes it.
     if ((rest.officialSourcesOnly ?? before?.officialSourcesOnly ?? false) && (rest.autoPublish ?? before?.autoPublish ?? false)) {
       return res.status(400).json({ message: 'A course with official sources only needs an admin decision for every update: turn auto-publish off.' });

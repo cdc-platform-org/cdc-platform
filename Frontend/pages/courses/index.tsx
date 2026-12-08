@@ -36,7 +36,9 @@ import { bestsellerId } from '../../src/utils/courseBadges';
 import SaleCountdownBar from '../../src/components/courses/SaleCountdownBar';
 import { IMIAKO_OFFER_VARS } from '@/src/config/aiToolOffer';
 
-type ContentTab = 'all' | 'courses' | 'live' | 'ai-teachers';
+// 'ready-made' = AI_AGENT_COURSE courses (self-paced with the AI teacher); 'courses' = instructor-led LIVE_WORKSHOP courses.
+// The two never share a tab (Course.deliveryMode; absent on an old API response = a live workshop).
+type ContentTab = 'all' | 'ready-made' | 'courses' | 'live' | 'ai-teachers';
 const INTERNAL_TEST_CATEGORY = /(?:^|[^a-z0-9])(?:qa|e2e|test(?:ing)?|fixture|fixtures|demo|seed)(?:$|[^a-z0-9])/i;
 
 // Personalized AI learning products shown under the "AI Teachers" tab — not
@@ -179,6 +181,9 @@ export default function CoursesPage() {
     if (contentTab === 'live') return [];
     const q = search.trim().toLowerCase();
     let result = courses.filter((c) => {
+      const readyMade = c.deliveryMode === 'AI_AGENT_COURSE';
+      if (contentTab === 'ready-made' && !readyMade) return false;
+      if (contentTab === 'courses' && readyMade) return false;
       if (category && c.category !== category) return false;
       if (language && c.language !== language) return false;
       if (discountedOnly && !c.saleActive) return false;
@@ -204,7 +209,7 @@ export default function CoursesPage() {
   // doesn't semantically apply. `language` now applies to both (LiveTraining
   // gained its own `language` column alongside Course's).
   const filteredLiveTrainings = useMemo(() => {
-    if (contentTab === 'courses') return [];
+    if (contentTab === 'courses' || contentTab === 'ready-made') return [];
     const q = search.trim().toLowerCase();
     return liveTrainings.filter((tr) => {
       if (category && tr.category !== category) return false;
@@ -364,6 +369,7 @@ export default function CoursesPage() {
         <div className="mt-5 mb-8 flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
           {([
             ['all', t('tabAll')],
+            ['ready-made', t('tabReadyMadeCourses')],
             ['courses', t('tabVideoCourses')],
             ['live', t('tabLiveTrainings')],
             ['ai-teachers', t('tabAiTeachers')],
