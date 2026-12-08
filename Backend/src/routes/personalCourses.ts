@@ -13,6 +13,7 @@
  *   GET   /lessons/:lessonId         the lesson (content null until opened) + its mentor chat
  *   POST  /lessons/:lessonId/open    generate the lesson content (one metered AI call, once)
  *   POST  /lessons/:lessonId/quiz    { answers } graded on the server
+ *   POST  /lessons/:lessonId/open-answer  { index, answer } an open question checked against the stored sample (no AI)
  *   PATCH /lessons/:lessonId/complete  { completed }
  *   POST  /lessons/:lessonId/mentor  { message } one turn with the personal mentor
  * Thin: validation here, rules in services/personalCourses/.
@@ -21,8 +22,8 @@ import { Router, Request, Response, NextFunction } from 'express';
 import { authenticate, requireNotBannedOrDeleted } from '../middleware/auth';
 import { rateLimit } from '../middleware/rateLimit';
 import { CourseMentorError } from '../services/courseMentorAgent/types';
-import { PersonalCourseError, addModule, adviseNewCourse, archiveCourse, createCourse, getBoard, getCourseDetail, getLesson, openLesson, sendMentorMessage, setLessonCompleted, setPriority, submitQuiz } from '../services/personalCourses';
-import { addModuleSchema, completeSchema, createCourseSchema, idSchema, mentorMessageSchema, prioritySchema, quizSubmitSchema, screeningSchema } from '../schemas/personalCourseSchemas';
+import { PersonalCourseError, addModule, adviseNewCourse, archiveCourse, checkOpenAnswer, createCourse, getBoard, getCourseDetail, getLesson, openLesson, sendMentorMessage, setLessonCompleted, setPriority, submitQuiz } from '../services/personalCourses';
+import { addModuleSchema, completeSchema, createCourseSchema, idSchema, mentorMessageSchema, openAnswerSchema, prioritySchema, quizSubmitSchema, screeningSchema } from '../schemas/personalCourseSchemas';
 
 const router = Router();
 router.use(authenticate, requireNotBannedOrDeleted);
@@ -94,6 +95,13 @@ router.post('/lessons/:lessonId/quiz', generalLimit, handle(async (req, res) => 
   const parsed = quizSubmitSchema.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ errors: parsed.error.issues }); return; }
   res.json({ data: await submitQuiz(req.user!.id, lessonId, parsed.data.answers) });
+}));
+
+router.post('/lessons/:lessonId/open-answer', generalLimit, handle(async (req, res) => {
+  const lessonId = idParam(req, 'lessonId');
+  const parsed = openAnswerSchema.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ errors: parsed.error.issues }); return; }
+  res.json({ data: await checkOpenAnswer(req.user!.id, lessonId, parsed.data.index, parsed.data.answer) });
 }));
 
 router.patch('/lessons/:lessonId/complete', generalLimit, handle(async (req, res) => {

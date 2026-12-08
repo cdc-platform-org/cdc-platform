@@ -108,6 +108,23 @@ const quizQuestionSchema = z
   .refine((q) => q.correctIndex < q.options.length, { message: 'correctIndex must point at an option' })
   .transform((q) => (q.optionNotes && q.optionNotes.length !== q.options.length ? { ...q, optionNotes: undefined } : q));
 
+/** One stage of a multi-stage practice task (lessons written since 2026-12-08; older lessons have none). */
+const practiceStepSchema = z.object({
+  title: line(120).pipe(z.string().min(1)),
+  instructions: clip(1200).pipe(z.string().min(10)),
+  deliverable: line(300).default(''),
+});
+
+/**
+ * An open-ended question: the learner answers in their own words. The sample answer and the points a good answer
+ * covers stay on the server until the learner has written an answer (checkOpenAnswer), like the quiz key.
+ */
+const openQuestionSchema = z.object({
+  question: line(300).pipe(z.string().min(3)),
+  sampleAnswer: clip(1200).pipe(z.string().min(3)),
+  keyPoints: z.array(line(200).pipe(z.string().min(1))).min(1).max(5),
+});
+
 export const lessonContentSchema = z.object({
   explanation: clip(6000).pipe(z.string().min(20)),
   keyPoints: z.array(line(220).pipe(z.string().min(1))).min(1).max(6),
@@ -115,8 +132,14 @@ export const lessonContentSchema = z.object({
     title: line(120).pipe(z.string().min(1)),
     instructions: clip(1500).pipe(z.string().min(10)),
     deliverable: line(300).default(''),
+    // 2-3 stages with a concrete result each. Optional, and a malformed list is dropped rather than failing the whole
+    // lesson: stored lessons from before keep parsing, and a slip of the model never costs the learner the lesson.
+    steps: z.array(practiceStepSchema).min(2).max(3).optional().catch(undefined),
   }),
-  quiz: z.array(quizQuestionSchema).min(2).max(5),
+  // 5-7 questions in total since 2026-12-08: multiple choice here (older lessons have 2-5) ...
+  quiz: z.array(quizQuestionSchema).min(2).max(7),
+  // ... plus 1-2 open-ended ones (none in older lessons; dropped, not fatal, when malformed).
+  openQuestions: z.array(openQuestionSchema).min(1).max(3).optional().catch(undefined),
 });
 export type LessonContent = z.infer<typeof lessonContentSchema>;
 
@@ -127,6 +150,7 @@ export function publicLessonContent(content: LessonContent) {
     keyPoints: content.keyPoints,
     practice: content.practice,
     quiz: content.quiz.map((q) => ({ question: q.question, options: q.options })),
+    openQuestions: (content.openQuestions ?? []).map((q) => ({ question: q.question })),
   };
 }
 

@@ -14,5 +14,5 @@ export { PersonalCourseError } from './types';
 export { adviseNewCourse, getBoard, getCourseDetail } from './board';
 export { archiveCourse, createCourse, setPriority } from './courseService';
 export { addModule } from './moduleService';
-export { getLesson, openLesson, setLessonCompleted, submitQuiz } from './lessonService';
+export { checkOpenAnswer, getLesson, openLesson, setLessonCompleted, submitQuiz } from './lessonService';
 export { sendMentorMessage } from './mentorService';

@@ -123,9 +123,11 @@ export function lessonPrompt(brief: LessonBrief, passages: KnowledgePassage[]): 
     'Return ONLY JSON of this shape:',
     '{"explanation": "the lesson itself, 250-500 words, short paragraphs, concrete examples, plain text (no HTML)",',
     ' "keyPoints": ["3-5 short takeaways"],',
-    ' "practice": {"title": "...", "instructions": "a hands-on task doable in 10-25 minutes, step by step", "deliverable": "what the learner should end up with"},',
-    ' "quiz": [{"question": "...", "options": ["3-4 options"], "correctIndex": 0, "explanation": "2-3 sentences: why this answer is right", "optionNotes": ["one short line per option, same order: why it is right or wrong"]}]}',
-    'The quiz is a SELF-CHECK of 3-4 questions about this lesson; exactly one option is correct; spread the correct positions.',
+    ' "practice": {"title": "...", "instructions": "one or two sentences: what the whole task is and why", "deliverable": "what the learner should end up with", "steps": [{"title": "...", "instructions": "a hands-on stage, step by step", "deliverable": "the concrete result of this stage"}]},',
+    ' "quiz": [{"question": "...", "options": ["3-4 options"], "correctIndex": 0, "explanation": "2-3 sentences: why this answer is right", "optionNotes": ["one short line per option, same order: why it is right or wrong"]}],',
+    ' "openQuestions": [{"question": "an open question the learner answers in 2-5 sentences of their own", "sampleAnswer": "a good model answer", "keyPoints": ["2-4 short points a good answer covers"]}]}',
+    'The practice has 2-3 stages ("steps") that build on each other, each with its own concrete result, together doable in 20-45 minutes; vary the kind of work (do, analyse, create, explain).',
+    'The quiz is a SELF-CHECK of 4-5 multiple-choice questions about this lesson; exactly one option is correct; spread the correct positions. Add 1-2 openQuestions that ask the learner to explain, compare or apply in their own words (so 5-7 questions in total).',
   ]
     .filter(Boolean)
     .join('\n');
@@ -170,7 +172,7 @@ export function mentorSystemPrompt(c: MentorContext): string {
     '',
     fence('course', `${c.courseTitle}\nLearner goal: ${c.goal}\nLevel: ${EXPERIENCE[c.experienceLevel] ?? EXPERIENCE.BASIC}${c.daysLeft !== null ? `\nDeadline in ${c.daysLeft} day(s)` : ''}`),
     fence('progress', `Lessons finished: ${c.completedLessons} of ${c.lessonCount}${c.recentScores.length ? `\nRecent self-check scores (%): ${c.recentScores.slice(0, 5).join(', ')}` : ''}`),
-    fence('lesson', `${c.lessonTitle}\nObjective: ${c.objective}\n\n${c.explanation.slice(0, 6000)}\n\nPractice task: ${c.practiceInstructions.slice(0, 1500)}`),
+    fence('lesson', `${c.lessonTitle}\nObjective: ${c.objective}\n\n${c.explanation.slice(0, 6000)}\n\nPractice task: ${c.practiceInstructions.slice(0, 3000)}`),
     c.chatSummary ? fence('earlier_conversation', c.chatSummary) : '',
   ]
     .filter(Boolean)
