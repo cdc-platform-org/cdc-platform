@@ -1,13 +1,13 @@
 /**
  * "Lego Aia" - the personal AI mentor inside a lesson. The server builds what Aia knows each turn (the learner's level, the course goal and
  * deadline, THIS lesson's material, progress, and a sliding window of the chat with older turns summarized), so the browser only sends the
- * new message. Text is shown as plain text (never as HTML). Limits (daily, monthly AI budget) come back as codes and are shown as sentences.
+ * new message. Text is never parsed as HTML; mentor replies get inline **bold** / *italic* / `code` via InlineMarkdown. Limits (daily, monthly AI budget) come back as codes and are shown as sentences.
  */
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'next-i18next';
 import { MentorLine, askMentor } from '../../services/personalCourseService';
 import { CARD_CLASS } from '../dashboard/home/dashboardShared';
-import { errorText } from './shared';
+import { errorText, InlineMarkdown } from './shared';
 
 // The "N messages left today" hint appears from this many remaining (the free trial allows 20 a day, a pass 80).
 const NEAR_LIMIT = 5;
@@ -65,7 +65,7 @@ export default function MentorPanel({ lessonId, initial, disabled }: Props) {
         {lines.length === 0 && <p className="text-sm text-cdc-muted">{t('mentor.empty')}</p>}
         {lines.map((l) => (
           <div key={l.id} className={`rounded-xl px-3 py-2 text-sm ${l.role === 'user' ? 'ml-6 bg-cdc-primary-soft text-cdc-primary-ink' : 'mr-6 bg-cdc-bg text-cdc-ink'}`}>
-            <p className="whitespace-pre-wrap break-words">{l.text}</p>
+            <p className="whitespace-pre-wrap break-words">{l.role === 'mentor' ? <InlineMarkdown text={l.text} /> : l.text}</p>
           </div>
         ))}
         {busy && <p className="text-xs text-cdc-muted">{t('mentor.thinking')}</p>}
