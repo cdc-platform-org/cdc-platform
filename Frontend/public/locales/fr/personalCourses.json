@@ -207,7 +207,14 @@
     "answerCorrect": "Correct",
     "answerWrong": "Pas tout à fait",
     "correctAnswer": "Bonne réponse",
-    "explanationFree": "Les explications sont enregistrées avec le cours et ne consomment aucun crédit IA : elles restent accessibles même quand tes crédits sont épuisés."
+    "explanationFree": "Les explications sont enregistrées avec le cours et ne consomment aucun crédit IA : elles restent accessibles même quand tes crédits sont épuisés.",
+    "stage": "Stage {{n}}",
+    "openQuestions": "Answer in your own words",
+    "openHint": "Write a short answer (2-5 sentences), then compare it with a sample answer. This is for practice and is not graded.",
+    "openPlaceholder": "Your answer…",
+    "openCheck": "Compare with the sample",
+    "openCovered": "Your answer covers {{n}} of {{total}} points of a good answer",
+    "openSample": "Sample answer"
   },
   "mentor": {
     "title": "Aia, ta mentore personnelle",
@@ -219,5 +226,45 @@
     "you": "Toi",
     "messagesLeft": "Messages restants aujourd'hui : {{n}}",
     "lastMessage": "C'était votre dernier message pour aujourd'hui. Reprenez demain."
+  },
+  "lessonTour": {
+    "guide": "Aia guide",
+    "close": "Close the guide",
+    "next": "Next step",
+    "back": "Back",
+    "finish": "Finish",
+    "stepOf": "Step {{n}} of {{total}}",
+    "explanation": {
+      "title": "1. Read the lesson",
+      "body": "Start here: Aia wrote this lesson for your goal. Read it calmly, examples included."
+    },
+    "keyPoints": {
+      "title": "2. Key points",
+      "body": "The most important ideas in a few lines. Come back to them before the quiz."
+    },
+    "practice": {
+      "title": "3. Practice task",
+      "body": "Do the task stage by stage. Each stage ends with a concrete result."
+    },
+    "studio": {
+      "title": "Work in the workspace",
+      "body": "This lesson has a ready workspace. Open it and Aia will show you there where to click."
+    },
+    "quiz": {
+      "title": "4. Self-check quiz",
+      "body": "Answer every question and press Check. You see right away why each answer is right or wrong."
+    },
+    "open": {
+      "title": "5. Open questions",
+      "body": "Write the answer in your own words, then compare it with the sample answer."
+    },
+    "mentor": {
+      "title": "Your mentor",
+      "body": "Stuck? Ask Aia here. She will not give the finished answer, but she will guide you to it."
+    },
+    "done": {
+      "title": "Mark as done",
+      "body": "When you have finished the task and the quiz, mark the lesson as done to move on."
+    }
   }
 }
