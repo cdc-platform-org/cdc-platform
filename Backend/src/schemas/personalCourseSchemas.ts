@@ -55,5 +55,17 @@ export const completeSchema = z.object({ completed: z.boolean() });
 export const mentorMessageSchema = z.object({ message: text(1, 2000) });
 export const idSchema = z.string().uuid();
 
+/** The most code one Code Studio submission may carry: html + css + js together, counted in UTF-8 bytes. */
+export const CODE_SUBMISSION_MAX_BYTES = 150 * 1024;
+/** "Submit the assignment" from the Code Studio: the three editors as plain text. Drafts never come here (they stay in localStorage). */
+export const codeSubmissionSchema = z
+  .object({ html: z.string().max(CODE_SUBMISSION_MAX_BYTES), css: z.string().max(CODE_SUBMISSION_MAX_BYTES), js: z.string().max(CODE_SUBMISSION_MAX_BYTES) })
+  .strict()
+  .refine((c) => c.html.trim() || c.css.trim() || c.js.trim(), 'Nothing to submit')
+  .refine((c) => codeBytes(c) <= CODE_SUBMISSION_MAX_BYTES, `At most ${CODE_SUBMISSION_MAX_BYTES / 1024} KB of code`);
+export const codeBytes = (c: { html: string; css: string; js: string }): number =>
+  Buffer.byteLength(c.html, 'utf8') + Buffer.byteLength(c.css, 'utf8') + Buffer.byteLength(c.js, 'utf8');
+export type CodeSubmission = z.infer<typeof codeSubmissionSchema>;
+
 export type Screening = z.infer<typeof screeningSchema>;
 export type CreateCourseInput = z.infer<typeof createCourseSchema>;

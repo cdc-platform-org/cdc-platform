@@ -4,7 +4,8 @@
  * The server decides access: a locked course answers 403 LOCKED (shown as a notice with the way back), a finished course is read-only.
  * Lesson text is plain text from the model: it is rendered as text, never as HTML.
  * A graphic-design lesson (Photoshop, Illustrator, logo, vector) gets a button that opens the Design Studio
- * in the matching mode with the Aia guided tour, handing over the practice task (studio/DesignStudio/tour).
+ * in the matching mode with the Aia guided tour, handing over the practice task (studio/DesignStudio/tour); a web-programming
+ * lesson (HTML, CSS, JavaScript) gets the Code Studio button instead (courses/codeStudio/codeLesson.ts).
  * Every lesson has Aia's page tour (LessonTour.tsx): it starts once by itself, then from the "Aia guide" button.
  */
 import { useCallback, useEffect, useState } from 'react';
@@ -20,6 +21,7 @@ import QuizBlock from './QuizBlock';
 import LessonTour, { lessonTourNotSeen } from './LessonTour';
 import { errorText, InlineMarkdown } from './shared';
 import { designStudioModeFor } from '../studio/DesignStudio/tour/designLesson';
+import { isCodeLesson } from '../courses/codeStudio/codeLesson';
 
 export default function LessonView({ lessonId }: { lessonId: string }) {
   const { t } = useTranslation('personalCourses');
@@ -100,6 +102,7 @@ export default function LessonView({ lessonId }: { lessonId: string }) {
   const studioMode = content
     ? designStudioModeFor([content.practice.title, content.practice.instructions, lesson.title, lesson.objective, lesson.moduleTitle, course.title])
     : null;
+  const codeLesson = !!content && !studioMode && isCodeLesson([content.practice.title, content.practice.instructions, lesson.title, lesson.objective, lesson.moduleTitle, course.title]);
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
@@ -146,7 +149,7 @@ export default function LessonView({ lessonId }: { lessonId: string }) {
                 {content.keyPoints.map((p, i) => <li key={i}><InlineMarkdown text={p} /></li>)}
               </ul>
             </section>
-            <PracticeBlock practice={content.practice} studioMode={studioMode} />
+            <PracticeBlock practice={content.practice} studioMode={studioMode} codeLessonId={codeLesson && !readOnly ? lesson.id : null} />
             <div data-lesson-tour="quiz">
               <QuizBlock key={lesson.id} lessonId={lesson.id} questions={content.quiz} disabled={readOnly} bestScore={lesson.quizScore} onAttempt={() => void load()} />
             </div>

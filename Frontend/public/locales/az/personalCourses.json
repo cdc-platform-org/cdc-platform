@@ -191,6 +191,8 @@
     "openStudio": "İş sahəsində aç (Aia bələdçisi ilə)",
     "openStudioVector": "Vektor redaktorunu açır (Illustrator kimi); Aia addım-addım hara klikləməyi göstərir.",
     "openStudioPhoto": "Foto redaktorunu açır (Photoshop kimi); Aia addım-addım hara klikləməyi göstərir.",
+    "openCodeStudio": "Kod Studiyasında aç (Aia bələdçisi ilə)",
+    "openCodeStudioHint": "Canlı nəticə və konsolu olan HTML/CSS/JS studiyasını açır - heç nə yükləmək lazım deyil. İşiniz bu cihazda avtomatik saxlanılır; bir düymə ilə təhvil verin.",
     "quiz": "Self-check",
     "quizHint": "Answer to see how well you understood the lesson.",
     "check": "Check my answers",

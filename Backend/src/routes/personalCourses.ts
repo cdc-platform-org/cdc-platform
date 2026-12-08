@@ -16,14 +16,15 @@
  *   POST  /lessons/:lessonId/open-answer  { index, answer } an open question checked against the stored sample (no AI)
  *   PATCH /lessons/:lessonId/complete  { completed }
  *   POST  /lessons/:lessonId/mentor  { message } one turn with the personal mentor
+ *   POST  /lessons/:lessonId/code-submission  { html, css, js } hand in the Code Studio work (max 150 KB; drafts stay in the browser)
  * Thin: validation here, rules in services/personalCourses/.
  */
 import { Router, Request, Response, NextFunction } from 'express';
 import { authenticate, requireNotBannedOrDeleted } from '../middleware/auth';
 import { rateLimit } from '../middleware/rateLimit';
 import { CourseMentorError } from '../services/courseMentorAgent/types';
-import { PersonalCourseError, addModule, adviseNewCourse, archiveCourse, checkOpenAnswer, createCourse, getBoard, getCourseDetail, getLesson, openLesson, sendMentorMessage, setLessonCompleted, setPriority, submitQuiz } from '../services/personalCourses';
-import { addModuleSchema, completeSchema, createCourseSchema, idSchema, mentorMessageSchema, openAnswerSchema, prioritySchema, quizSubmitSchema, screeningSchema } from '../schemas/personalCourseSchemas';
+import { PersonalCourseError, addModule, adviseNewCourse, archiveCourse, checkOpenAnswer, createCourse, getBoard, getCourseDetail, getLesson, openLesson, sendMentorMessage, setLessonCompleted, setPriority, submitCode, submitQuiz } from '../services/personalCourses';
+import { addModuleSchema, codeSubmissionSchema, completeSchema, createCourseSchema, idSchema, mentorMessageSchema, openAnswerSchema, prioritySchema, quizSubmitSchema, screeningSchema } from '../schemas/personalCourseSchemas';
 
 const router = Router();
 router.use(authenticate, requireNotBannedOrDeleted);
@@ -34,6 +35,7 @@ const generalLimit = limit(240, 'Too many requests. Please wait a few minutes.')
 const buildLimit = limit(10, 'Too many new courses. Please wait a few minutes.');
 const openLimit = limit(40, 'Too many lessons opened. Please wait a few minutes.');
 const chatLimit = limit(60, 'Too many messages. Please wait a few minutes.');
+const submitLimit = limit(30, 'Too many submissions. Please wait a few minutes.');
 
 // Typed errors become their HTTP answer (the daily / monthly AI limits come as CourseMentorError 429); provider errors become a generic 502; everything else goes to the error middleware.
 const handle = (fn: (req: Request, res: Response) => Promise<void>) => async (req: Request, res: Response, next: NextFunction) => {
@@ -116,6 +118,13 @@ router.post('/lessons/:lessonId/mentor', generalLimit, chatLimit, handle(async (
   const parsed = mentorMessageSchema.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ errors: parsed.error.issues }); return; }
   res.json({ data: await sendMentorMessage(req.user!.id, lessonId, parsed.data.message) });
+}));
+
+router.post('/lessons/:lessonId/code-submission', generalLimit, submitLimit, handle(async (req, res) => {
+  const lessonId = idParam(req, 'lessonId');
+  const parsed = codeSubmissionSchema.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ code: 'BAD_CODE', errors: parsed.error.issues }); return; }
+  res.json({ data: await submitCode(req.user!.id, lessonId, parsed.data) });
 }));
 
 router.get('/:id', generalLimit, handle(async (req, res) => {

@@ -116,7 +116,7 @@ export interface MentorLine {
   createdAt: string;
 }
 export interface LessonView {
-  lesson: { id: string; title: string; objective: string; minutes: number; moduleTitle: string; number: number; total: number; completed: boolean; quizScore: number | null; quizAttempts: number; prevId: string | null; nextId: string | null };
+  lesson: { id: string; title: string; objective: string; minutes: number; moduleTitle: string; number: number; total: number; completed: boolean; quizScore: number | null; quizAttempts: number; codeSubmittedAt?: string | null; prevId: string | null; nextId: string | null };
   course: { id: string; title: string; goal: string; status: 'ACTIVE' | 'COMPLETED' | 'ARCHIVED'; priority: Priority; daysLeft: number | null };
   content: LessonContent | null;
   readOnly: boolean;
@@ -164,6 +164,9 @@ export const setPriority = async (id: string, priority: Priority, swap = false) 
   data(await apiClient.patch<{ data: CourseDetail }>(`/personal-courses/${encodeURIComponent(id)}/priority`, { priority, swap }));
 export const archiveCourse = async (id: string) => data(await apiClient.post<{ data: { archived: true } }>(`/personal-courses/${encodeURIComponent(id)}/archive`, {}));
 
+/** Hands in the Code Studio work of a lesson (Backend codeSubmission.ts; at most 150 KB). Drafts never come here: they stay in localStorage. */
+export const submitLessonCode = async (id: string, code: { html: string; css: string; js: string }) =>
+  data(await apiClient.post<{ data: { submittedAt: string; bytes: number } }>(`/personal-courses/lessons/${encodeURIComponent(id)}/code-submission`, code, { timeout: 60_000 }));
 export const getLesson = async (id: string) => data(await apiClient.get<{ data: LessonView }>(`/personal-courses/lessons/${encodeURIComponent(id)}`));
 export const openLesson = async (id: string) => data(await apiClient.post<{ data: LessonView }>(`/personal-courses/lessons/${encodeURIComponent(id)}/open`, {}, { timeout: 150_000 }));
 export const submitQuiz = async (id: string, answers: number[]) => data(await apiClient.post<{ data: QuizResult }>(`/personal-courses/lessons/${encodeURIComponent(id)}/quiz`, { answers }));

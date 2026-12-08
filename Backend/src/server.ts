@@ -310,6 +310,9 @@ app.use(
 app.use(['/api/designs', '/api/admin/product-templates', '/api/live-classroom', '/api/cnc-dxf'], express.json({ limit: '2mb' }));
 // Personal Mentor: teachers may paste whole transcripts / articles as material.
 app.use('/api/course-mentor/courses', express.json({ limit: '3mb' }));
+// Code Studio hand-ins: up to 150 KB of code (checked in personalCourseSchemas.ts), which JSON escaping makes larger than the 100 KB default.
+// Only this one route: every other personal-course route keeps the 100 KB default.
+app.use(/^\/api\/personal-courses\/lessons\/[^/]+\/code-submission\/?$/, express.json({ limit: '600kb' }));
 app.use(express.json({ verify: (req, _res, buf) => { (req as express.Request).rawBody = buf; } }));
 registerCmo(app);
 app.use('/uploads', express.static(path.join(__dirname, '..', 'public', 'uploads')));
