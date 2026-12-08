@@ -59,6 +59,8 @@ const nextConfig = {
     return [
       { source: '/login', destination: '/auth/login', permanent: false },
       { source: '/register', destination: '/auth/register', permanent: false },
+      // The RAG knowledge base page was merged into the Aia knowledge centre (one place for tools, links, sources, media, agents).
+      { source: '/admin/bot-knowledge', destination: '/admin/aia/knowledge?tab=sources', permanent: false },
     ];
   },
   async rewrites() {

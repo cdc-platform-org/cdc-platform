@@ -25,6 +25,7 @@ export async function uploadKnowledgeSource(file: File, options: { folderId?: st
   return response.data.data;
 }
 
+/** Deletes a document for good - the server accepts it only when the document is in the trash (ARCHIVED). */
 export async function deleteKnowledgeSource(sourceFilename: string): Promise<void> {
   await apiClient.delete(`/admin/knowledge/sources/${encodeURIComponent(sourceFilename)}`);
 }
@@ -146,7 +147,7 @@ export interface CuratorStatus {
 
 export interface CuratorRunResult {
   topic: string;
-  created: Array<{ sourceFilename: string; title: string; folderSlug: string; resourceType: string }>;
+  created: Array<{ sourceFilename: string; title: string; folderSlug: string; resourceType: string; stage?: 'VERIFIED' | 'PENDING' }>;
   skipped: Array<{ source: string; reason: string }>;
   failed: Array<{ source: string; reason: string }>;
   pagesFetched: number;
@@ -158,6 +159,8 @@ export interface FreshnessResult {
   checked: number;
   ok: number;
   broken: Array<{ sourceFilename: string; url: string; reason: string }>;
+  /** Agent entries the run moved to the trash (their links failed twice in a row). */
+  trashed?: string[];
   notDue: number;
 }
 

@@ -148,11 +148,11 @@ export default function FolderTree({ folders, selectedId, onSelect, onCreate, on
 function Counts({ published, draft, internal }: { published: number; draft: number; internal: number }) {
   return (
     <span className="flex shrink-0 items-center gap-1 text-[10px] font-semibold">
-      <span title="გამოქვეყნებული" className="rounded bg-green-50 px-1.5 py-0.5 text-green-700">
+      <span title="VERIFIED · დადასტურებული" className="rounded bg-green-50 px-1.5 py-0.5 text-green-700">
         {published}
       </span>
       {draft > 0 && (
-        <span title="დრაფტი - დასადასტურებელი" className="rounded bg-amber-100 px-1.5 py-0.5 text-amber-800">
+        <span title="PENDING · მოლოდინში" className="rounded bg-amber-100 px-1.5 py-0.5 text-amber-800">
           {draft}
         </span>
       )}

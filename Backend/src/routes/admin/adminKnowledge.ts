@@ -4,7 +4,7 @@
  *   GET /                                       - PUBLIC (no auth): only documents with status PUBLISHED and visibility PUBLIC
  *   GET /sources
  *   POST /upload                                - optional form fields folderId and visibility (PUBLIC | INTERNAL)
- *   DELETE /sources/:filename
+ *   DELETE /sources/:filename                   - delete for good: only a document in the trash (ARCHIVED), else 409 NOT_IN_TRASH
  *   GET /gaps?status=OPEN|ADDED|DISMISSED|ALL   - "resources to add": topics Aia found no material for (+ whether the base covers them now)
  *   PATCH /gaps/:id                             - mark a topic added / dismissed / open again
  *   ...everything of routes/admin/adminKnowledgeLibrary.ts (folders, documents, reindex, curator), mounted after the admin guard
@@ -19,7 +19,7 @@ import { authenticate, requireAdminRole } from '../../middleware/auth';
 import { parseDocumentToMarkdown, chunkMarkdown, DocumentParseError } from '../../services/ai/documentParserService';
 import { logAdminAction } from '../../services/account/auditLogService';
 import { listKnowledgeGaps, setKnowledgeGapStatus } from '../../services/aiaKnowledge';
-import { DEFAULT_FOLDER_SLUG, EMBED_BATCH_LIMIT, createDocumentRows, deleteDocument, embedPendingChunks, folderIdBySlug, indexDocument } from '../../services/knowledgeBase';
+import { DEFAULT_FOLDER_SLUG, EMBED_BATCH_LIMIT, KnowledgeLibraryError, createDocumentRows, embedPendingChunks, folderIdBySlug, indexDocument, purgeDocument } from '../../services/knowledgeBase';
 import { gapListQuerySchema, gapUpdateSchema } from '../../schemas/aiaKnowledgeGapSchemas';
 import knowledgeLibraryRouter from './adminKnowledgeLibrary';
 import aiaHubRouter from './adminAiaHub';
@@ -155,8 +155,13 @@ router.post(
 
 router.delete('/sources/:filename', async (req: Request, res: Response) => {
   const sourceFilename = decodeURIComponent(req.params.filename);
-  const count = await deleteDocument(sourceFilename); // chunk rows go with it; the knowledge index is cleared
-  if (count === 0) return res.status(404).json({ message: 'No document found with that filename.' });
+  // Hard delete is a human admin's act and only from the trash (services/knowledgeBase/lifecycle.ts); chunk rows go with it.
+  try {
+    await purgeDocument(sourceFilename);
+  } catch (err) {
+    if (err instanceof KnowledgeLibraryError) return res.status(err.status).json({ message: err.message, code: err.code });
+    throw err;
+  }
 
   await logAdminAction({
     action: 'cdc-knowledge.delete',

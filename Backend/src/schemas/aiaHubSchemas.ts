@@ -14,13 +14,15 @@ export const hubEntryBodySchema = z
     description: z.string().trim().min(1).max(2000),
     topics: z.string().trim().max(400).optional(),
     mediaKind: z.enum(['video', 'image']).optional(),
-    enabled: z.boolean().optional(),
+    stage: z.enum(['VERIFIED', 'PENDING', 'TRASH']).optional(),
   })
   .strict();
 
 export const hubEntryCreateSchema = hubEntryBodySchema.extend({ category: hubCategorySchema }).strict();
 
-export const hubEntryToggleSchema = z.object({ enabled: z.boolean() }).strict();
+export const hubEntryStageSchema = z.object({ stage: z.enum(['VERIFIED', 'PENDING', 'TRASH']) }).strict();
+
+export const hubEntryMoveSchema = z.object({ category: hubCategorySchema }).strict();
 
 /** Entry ids are the document names "aia-hub/<category>/<slug>"; anything else is not a hub entry. */
 export const hubEntryIdSchema = z.string().regex(/^aia-hub\/(tools|links|media)\/[a-z0-9-]{1,80}$/);

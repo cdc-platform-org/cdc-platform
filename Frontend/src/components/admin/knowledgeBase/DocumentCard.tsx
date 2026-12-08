@@ -1,9 +1,11 @@
 // One document of the knowledge library: where it lives (folder), whether the public can see it (status + visibility), where
 // it came from (domain, verified link badge, official install link), a short preview with hand editing for single-part
-// documents, and the actions - "Publish + Reindex", change folder, archive, make INTERNAL / PUBLIC, reject or delete.
+// documents, and the actions - verify ("Publish + Reindex"), back to pending, change folder, move to the trash, make INTERNAL /
+// PUBLIC; in the trash: restore, or delete for good (the server refuses that for a document outside the trash). A tool / link /
+// media entry of Aia's hub (aia-hub/...) changes its folder in its own tab, so the folder select is not offered for it.
 // Nothing here talks to the server: KnowledgeLibrary.tsx passes the actions in and shows their result.
 import { useState } from 'react';
-import { Archive, CheckCircle2, ExternalLink, Globe2, Lock, RefreshCw, Save, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react';
+import { ArchiveRestore, CheckCircle2, Clock3, ExternalLink, Globe2, Lock, RefreshCw, Save, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react';
 import type { KnowledgeDocument, KnowledgeDocumentPatch, KnowledgeFolder } from '../../../services/adminKnowledgeService';
 import { adminLocale } from '../../../i18n/admin';
 import { STATUS_LABEL, TYPE_LABEL, VISIBILITY_LABEL, embeddingText, linkBadge, orderFolders } from './knowledgeLibraryLabels';
@@ -28,9 +30,11 @@ export default function DocumentCard({ doc, folders, busy, onPatch, onDelete, on
   const isDraft = doc.status === 'DRAFT';
   const isPublic = doc.status === 'PUBLISHED' && doc.visibility === 'PUBLIC';
   const fromAgent = doc.createdBy === 'CURATOR_AGENT';
+  const inTrash = doc.status === 'ARCHIVED';
+  const hubEntry = doc.sourceFilename.startsWith('aia-hub/');
 
   return (
-    <li data-testid="knowledge-doc" data-status={doc.status} data-visibility={doc.visibility} className={`rounded-xl border p-4 ${isDraft ? 'border-amber-300 bg-amber-50/40' : 'border-gray-200 bg-white'}`}>
+    <li data-testid="knowledge-doc" data-status={doc.status} data-visibility={doc.visibility} className={`rounded-xl border p-4 ${isDraft ? 'border-amber-300 bg-amber-50/40' : inTrash ? 'border-gray-200 bg-gray-50' : 'border-gray-200 bg-white'}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="break-words text-sm font-semibold text-gray-900">{doc.title}</p>
@@ -93,56 +97,89 @@ export default function DocumentCard({ doc, folders, busy, onPatch, onDelete, on
       <p className="mt-2 text-[11px] text-gray-400">{embeddingText(doc.chunks)}</p>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        {doc.status !== 'PUBLISHED' && (
-          <button type="button" disabled={busy} onClick={() => onPatch({ status: 'PUBLISHED' })} data-testid="doc-publish" className={`${BTN} border-green-300 bg-green-600 text-white hover:bg-green-700`}>
-            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-            დადასტურება (Publish + Reindex)
-          </button>
-        )}
-        {doc.status === 'PUBLISHED' && (
-          <button type="button" disabled={busy} onClick={() => onPatch({ status: 'ARCHIVED' })} className={`${BTN} border-gray-200 text-gray-700 hover:bg-gray-50`}>
-            <Archive className="h-3.5 w-3.5" aria-hidden="true" />
-            დაარქივება
-          </button>
-        )}
-        <button type="button" disabled={busy} onClick={() => onPatch({ visibility: doc.visibility === 'PUBLIC' ? 'INTERNAL' : 'PUBLIC' })} className={`${BTN} border-gray-200 text-gray-700 hover:bg-gray-50`}>
-          {doc.visibility === 'PUBLIC' ? <Lock className="h-3.5 w-3.5" aria-hidden="true" /> : <Globe2 className="h-3.5 w-3.5" aria-hidden="true" />}
-          {doc.visibility === 'PUBLIC' ? 'გახდეს INTERNAL' : 'გახდეს PUBLIC'}
-        </button>
-        <label className="inline-flex items-center gap-1.5 text-xs text-gray-600">
-          საქაღალდის შეცვლა
-          <select value={doc.folderId ?? ''} disabled={busy} onChange={(e) => e.target.value && onPatch({ folderId: e.target.value })} aria-label="საქაღალდის შეცვლა" className="rounded-md border border-gray-300 px-2 py-1 text-xs focus:border-indigo-500 focus:outline-none">
-            {!doc.folderId && <option value="">—</option>}
-            {orderFolders(folders).map(({ folder, depth }) => (
-              <option key={folder.id} value={folder.id}>{`${'— '.repeat(depth)}${folder.nameKa}`}</option>
-            ))}
-          </select>
-        </label>
-        {doc.editable && text === null && (
-          <button type="button" disabled={busy} onClick={() => setText(doc.content ?? '')} className={`${BTN} border-gray-200 text-gray-700 hover:bg-gray-50`}>
-            ტექსტის რედაქტირება
-          </button>
-        )}
-        {doc.createdBy === 'ADMIN' && doc.resourceType === 'MANUAL_UPLOAD' && (
-          <label title="ატვირთეთ იგივე ფაილის ახალი ვერსია" className={`${BTN} cursor-pointer border-gray-200 text-gray-700 hover:bg-gray-50`}>
-            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-            ხელახლა ატვირთვა
-            <input type="file" accept=".pdf,.docx,.md,.txt" className="hidden" disabled={busy} onChange={(e) => { const file = e.target.files?.[0]; if (file) onResync(file); e.target.value = ''; }} />
-          </label>
-        )}
-        {confirmDelete ? (
-          <span className="inline-flex items-center gap-1.5 text-xs">
-            <span className="text-red-700">დარწმუნებული ხართ?</span>
-            <button type="button" disabled={busy} onClick={onDelete} data-testid="doc-delete-confirm" className={`${BTN} border-red-300 bg-red-600 text-white hover:bg-red-700`}>
-              დიახ, წაშალე
+        {inTrash ? (
+          <>
+            <button type="button" disabled={busy} onClick={() => onPatch({ status: 'DRAFT' })} data-testid="doc-restore" className={`${BTN} border-gray-200 text-gray-700 hover:bg-white`}>
+              <ArchiveRestore className="h-3.5 w-3.5" aria-hidden="true" />
+              აღდგენა მოლოდინში (PENDING)
             </button>
-            <button type="button" onClick={() => setConfirmDelete(false)} className={`${BTN} border-gray-200 text-gray-600 hover:bg-gray-50`}>არა</button>
-          </span>
+            <button type="button" disabled={busy} onClick={() => onPatch({ status: 'PUBLISHED' })} className={`${BTN} border-green-200 text-green-700 hover:bg-green-50`}>
+              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+              აღდგენა დადასტურებულად (VERIFIED)
+            </button>
+            {confirmDelete ? (
+              <span className="inline-flex items-center gap-1.5 text-xs">
+                <span className="text-red-700">სამუდამოდ წაიშლება და ვეღარ აღდგება. დარწმუნებული ხართ?</span>
+                <button type="button" disabled={busy} onClick={onDelete} data-testid="doc-delete-confirm" className={`${BTN} border-red-300 bg-red-600 text-white hover:bg-red-700`}>
+                  დიახ, სამუდამოდ წაშალე
+                </button>
+                <button type="button" onClick={() => setConfirmDelete(false)} className={`${BTN} border-gray-200 text-gray-600 hover:bg-gray-50`}>არა</button>
+              </span>
+            ) : (
+              <button type="button" disabled={busy} onClick={() => setConfirmDelete(true)} data-testid="doc-delete" className={`${BTN} border-red-200 text-red-600 hover:bg-red-50`}>
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                სამუდამოდ წაშლა
+              </button>
+            )}
+          </>
         ) : (
-          <button type="button" disabled={busy} onClick={() => setConfirmDelete(true)} data-testid="doc-delete" className={`${BTN} border-red-200 text-red-600 hover:bg-red-50`}>
-            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-            {isDraft ? 'უარყოფა / წაშლა' : 'წაშლა'}
-          </button>
+          <>
+            {doc.status === 'DRAFT' ? (
+              <button type="button" disabled={busy} onClick={() => onPatch({ status: 'PUBLISHED' })} data-testid="doc-publish" className={`${BTN} border-green-300 bg-green-600 text-white hover:bg-green-700`}>
+                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                დადასტურება (VERIFIED + Reindex)
+              </button>
+            ) : (
+              <button type="button" disabled={busy} onClick={() => onPatch({ status: 'DRAFT' })} className={`${BTN} border-amber-200 text-amber-800 hover:bg-amber-50`}>
+                <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />
+                მოლოდინში დაბრუნება (PENDING)
+              </button>
+            )}
+            <button type="button" disabled={busy} onClick={() => onPatch({ visibility: doc.visibility === 'PUBLIC' ? 'INTERNAL' : 'PUBLIC' })} className={`${BTN} border-gray-200 text-gray-700 hover:bg-gray-50`}>
+              {doc.visibility === 'PUBLIC' ? <Lock className="h-3.5 w-3.5" aria-hidden="true" /> : <Globe2 className="h-3.5 w-3.5" aria-hidden="true" />}
+              {doc.visibility === 'PUBLIC' ? 'გახდეს INTERNAL' : 'გახდეს PUBLIC'}
+            </button>
+            {hubEntry ? (
+              <span className="text-[11px] text-gray-500">საქაღალდე იცვლება შესაბამის ჩანართში (ინსტრუმენტები / ბმულები / მედია)</span>
+            ) : (
+              <label className="inline-flex items-center gap-1.5 text-xs text-gray-600">
+                საქაღალდის შეცვლა
+                <select value={doc.folderId ?? ''} disabled={busy} onChange={(e) => e.target.value && onPatch({ folderId: e.target.value })} aria-label="საქაღალდის შეცვლა" className="rounded-md border border-gray-300 px-2 py-1 text-xs focus:border-indigo-500 focus:outline-none">
+                  {!doc.folderId && <option value="">—</option>}
+                  {orderFolders(folders).map(({ folder, depth }) => (
+                    <option key={folder.id} value={folder.id}>{`${'— '.repeat(depth)}${folder.nameKa}`}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                const next = window.prompt('ახალი სათაური', doc.title)?.trim();
+                if (next && next !== doc.title) onPatch({ title: next.slice(0, 160) });
+              }}
+              className={`${BTN} border-gray-200 text-gray-700 hover:bg-gray-50`}
+            >
+              სათაურის შეცვლა
+            </button>
+            {doc.editable && text === null && (
+              <button type="button" disabled={busy} onClick={() => setText(doc.content ?? '')} className={`${BTN} border-gray-200 text-gray-700 hover:bg-gray-50`}>
+                ტექსტის რედაქტირება
+              </button>
+            )}
+            {doc.createdBy === 'ADMIN' && doc.resourceType === 'MANUAL_UPLOAD' && (
+              <label title="ატვირთეთ იგივე ფაილის ახალი ვერსია" className={`${BTN} cursor-pointer border-gray-200 text-gray-700 hover:bg-gray-50`}>
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                ხელახლა ატვირთვა
+                <input type="file" accept=".pdf,.docx,.md,.txt" className="hidden" disabled={busy} onChange={(e) => { const file = e.target.files?.[0]; if (file) onResync(file); e.target.value = ''; }} />
+              </label>
+            )}
+            <button type="button" disabled={busy} onClick={() => onPatch({ status: 'ARCHIVED' })} data-testid="doc-trash" className={`${BTN} border-gray-200 text-gray-600 hover:bg-gray-100`}>
+              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              ურნაში გადატანა
+            </button>
+          </>
         )}
       </div>
     </li>

@@ -1,4 +1,4 @@
-// Admin panel block "ჩასამატებელი რესურსები" (resources to add), shown at the top of /admin/bot-knowledge:
+// Admin panel block "ჩასამატებელი რესურსები" (resources to add), shown in the sources tab of /admin/aia/knowledge:
 // the topics Aia was asked to build a personal course on while the platform knowledge base held no
 // material (Backend services/aiaKnowledge). Admins upload the missing documents with the form right
 // below, then mark the topic "added"; the list also says when the base already covers a topic, so
@@ -101,7 +101,7 @@ export default function KnowledgeGapsPanel({ onCurated }: Props = {}) {
       <p className="text-xs leading-relaxed text-gray-500">
         როცა აია ცოდნის ბაზაში თემაზე მასალას ვერ პოულობს, თემა აქ ჩნდება. ატვირთეთ შესაბამისი დოკუმენტები ქვემოთ და მონიშნეთ „დამატებულია“.
         მასალაში თემის სახელი და მისი ინსტრუმენტები ისე ჩაწერეთ, როგორც მომხმარებელი ეძებს (ძიება სიტყვებითაც მუშაობს და, ვექტორული ინდექსის ჩართვისას, მნიშვნელობითაც — სხვა ენაზე დასმული კითხვაც პოულობს ქართულ ან ინგლისურ მასალას).
-        ღილაკი „მოძებნე აგენტით“ კურატორ აგენტს უშვებს: ის მხოლოდ ოფიციალურ, საჯარო წყაროებს კითხულობს, ყველა ბმულს რეალურად ამოწმებს და შედეგს <strong>დრაფტად</strong> ათავსებს ბიბლიოთეკაში — საჯაროდ მხოლოდ თქვენი დადასტურების შემდეგ გადადის.
+        ღილაკი „მოძებნე აგენტით“ კურატორ აგენტს უშვებს: ის მხოლოდ ოფიციალურ, საჯარო წყაროებს კითხულობს, ყველა ბმულს რეალურად ამოწმებს; ოფიციალური წყაროების რეესტრიდან აწყობილი მასალა <strong>VERIFIED</strong> სტატუსით ჩადის ბიბლიოთეკაში, დანარჩენი კი <strong>PENDING</strong>-ში ელოდება თქვენს შემოწმებას.
       </p>
       <p data-testid="knowledge-gaps-public-note" className="mt-2 text-xs font-medium text-amber-700">
         ყურადღება: PUBLIC მასალა საჯაროა — მას მთავარი გვერდის AI ასისტენტიც იყენებს. ფასიანი ან კონფიდენციალური მასალა PUBLIC სტატუსით არ ატვირთოთ.

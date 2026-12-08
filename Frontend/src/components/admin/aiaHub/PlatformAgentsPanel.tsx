@@ -1,13 +1,10 @@
-import { useState, useEffect, useCallback, useRef, DragEvent, FormEvent } from 'react';
-import Head from 'next/head';
-import { UploadCloud, Trash2, Bot, Star } from 'lucide-react';
-import AdminGuard from '../../src/components/admin/AdminGuard';
-import AdminLayout from '../../src/components/admin/AdminLayout';
-import KnowledgeGapsPanel from '../../src/components/admin/knowledgeGaps/KnowledgeGapsPanel';
-import KnowledgeLibrary from '../../src/components/admin/knowledgeBase/KnowledgeLibrary';
-import { orderFolders } from '../../src/components/admin/knowledgeBase/knowledgeLibraryLabels';
-import { useAuth } from '../../src/context/AuthContext';
-import { getKnowledgeSources, getKnowledgeFolders, uploadKnowledgeSource, KnowledgeFolder, KnowledgeSource, KnowledgeVisibility } from '../../src/services/adminKnowledgeService';
+// The platform's own AI agents (homepage assistant personas) of the Aia knowledge centre (/admin/aia/knowledge, "AI agents" tab):
+// switch on/off, edit the persona (system prompt), pick the knowledge documents each agent may use, set the homepage default.
+// Moved here unchanged from the old /admin/bot-knowledge page (now a redirect). API: services/adminAiAgentsService.ts.
+import { useState, useEffect, useCallback, FormEvent } from 'react';
+import { Trash2, Bot, Star } from 'lucide-react';
+import { useAuth } from '../../../context/AuthContext';
+import { getKnowledgeSources, KnowledgeSource } from '../../../services/adminKnowledgeService';
 import {
   getPlatformAgents,
   createPlatformAgent,
@@ -17,128 +14,8 @@ import {
   setPlatformAgentKnowledgeSources,
   deletePlatformAgent,
   PlatformAgent,
-} from '../../src/services/adminAiAgentsService';
-
-import { at, atf } from '../../src/i18n/admin';
-const ALLOWED_EXT = /\.(pdf|docx|md|txt)$/i;
-
-function AdminBotKnowledgeDashboard() {
-  const [uploading, setUploading] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const [dragActive, setDragActive] = useState(false);
-  // New uploads go to the folder the admin is looking at (null = the default "uncategorized" folder) and are PUBLIC unless chosen otherwise.
-  const [uploadFolderId, setUploadFolderId] = useState<string | null>(null);
-  // '' = "not chosen": the server then keeps the visibility of an existing file with that name (a re-upload of an INTERNAL document must never
-  // turn it public) and makes a NEW file PUBLIC. Only an explicit choice is sent.
-  const [uploadVisibility, setUploadVisibility] = useState<KnowledgeVisibility | ''>('');
-  const [uploadFolders, setUploadFolders] = useState<KnowledgeFolder[]>([]);
-  // Bumped when something outside the library changed it (an upload, a curator run): the library reloads.
-  const [refreshKey, setRefreshKey] = useState(0);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    getKnowledgeFolders().then(setUploadFolders).catch(() => setUploadFolders([]));
-  }, [refreshKey]);
-
-  const handleFile = async (file: File) => {
-    if (!ALLOWED_EXT.test(file.name)) {
-      setUploadError('დაშვებულია მხოლოდ PDF, DOCX ან Markdown (.md) ფაილები.');
-      return;
-    }
-    setUploading(true);
-    setUploadError(null);
-    try {
-      await uploadKnowledgeSource(file, { folderId: uploadFolderId ?? undefined, visibility: uploadVisibility || undefined });
-      setRefreshKey((key) => key + 1);
-    } catch (err: any) {
-      setUploadError(err?.response?.data?.message ?? 'ატვირთვა ვერ მოხერხდა.');
-    } finally {
-      setUploading(false);
-      if (fileInputRef.current) fileInputRef.current.value = '';
-    }
-  };
-
-  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setDragActive(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file) handleFile(file);
-  };
-
-  return (
-    <>
-      <div className="max-w-6xl">
-        <div className="mb-8">
-          <h1 className="text-2xl font-semibold text-gray-900">AI ასისტენტის ცოდნის ბაზა</h1>
-          <p className="text-sm text-gray-500 mt-1">
-            ატვირთეთ დოკუმენტები (PDF, DOCX, Markdown) — ავტომატურად გარდაიქმნება სუფთა Markdown-ად, დაიყოფა ძიებად ნაწილებად და გამოიყენება CDC-ის
-            მთავარი AI ასისტენტის და აიას პასუხებში, მხოლოდ თუ დოკუმენტი გამოქვეყნებულია და PUBLIC-ია.
-          </p>
-        </div>
-
-        {/* Topics Aia found no material for: the to-do list for the upload form just below; "find with the agent" drafts them into the library. */}
-        <KnowledgeGapsPanel onCurated={() => setRefreshKey((key) => key + 1)} />
-
-        <div
-          onDragOver={(e) => {
-            e.preventDefault();
-            setDragActive(true);
-          }}
-          onDragLeave={() => setDragActive(false)}
-          onDrop={handleDrop}
-          className={`rounded-2xl border-2 border-dashed p-8 text-center transition-colors mb-4 ${
-            dragActive ? 'border-indigo-500 bg-indigo-50' : 'border-gray-300 bg-white'
-          }`}
-        >
-          <UploadCloud className={`w-10 h-10 mx-auto mb-3 ${dragActive ? 'text-indigo-500' : 'text-gray-400'}`} />
-          <div className="mb-4 flex flex-wrap items-center justify-center gap-3 text-xs text-gray-600">
-            <label className="inline-flex items-center gap-1.5">
-              საქაღალდე
-              <select value={uploadFolderId ?? ''} onChange={(e) => setUploadFolderId(e.target.value || null)} aria-label="საქაღალდე ატვირთვისთვის" data-testid="upload-folder" className="rounded-md border border-gray-300 px-2 py-1 text-xs focus:border-indigo-500 focus:outline-none">
-                <option value="">ზოგადი / დაუხარისხებელი</option>
-                {orderFolders(uploadFolders).map(({ folder, depth }) => (
-                  <option key={folder.id} value={folder.id}>{`${'— '.repeat(depth)}${folder.nameKa}`}</option>
-                ))}
-              </select>
-            </label>
-            <label className="inline-flex items-center gap-1.5">
-              ხილვადობა
-              <select value={uploadVisibility} onChange={(e) => setUploadVisibility(e.target.value as KnowledgeVisibility | '')} aria-label="ხილვადობა ატვირთვისას" data-testid="upload-visibility" className="rounded-md border border-gray-300 px-2 py-1 text-xs focus:border-indigo-500 focus:outline-none">
-                <option value="">ავტომატური (ახალი — PUBLIC, არსებული ინარჩუნებს)</option>
-                <option value="PUBLIC">PUBLIC · საჯარო</option>
-                <option value="INTERNAL">INTERNAL · მხოლოდ ადმინისთვის</option>
-              </select>
-            </label>
-          </div>
-          <p className="text-sm text-gray-600 mb-3">
-            ჩააგდეთ ფაილი აქ, ან
-            <label className="text-indigo-600 font-medium cursor-pointer hover:text-indigo-800 ml-1">
-              აირჩიეთ ფაილი
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".pdf,.docx,.md,.txt"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) handleFile(file);
-                }}
-                className="hidden"
-                disabled={uploading}
-              />
-            </label>
-          </p>
-          <p className="text-xs text-gray-400">PDF, DOCX, ან Markdown (.md) — მაქს. 20MB</p>
-          {uploading && <p className="text-xs font-medium text-indigo-600 mt-3">იტვირთება და მუშავდება…</p>}
-        </div>
-        {uploadError && (
-          <div className="mb-6 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{uploadError}</div>
-        )}
-
-        <KnowledgeLibrary refreshKey={refreshKey} onFolderChange={setUploadFolderId} />
-      </div>
-    </>
-  );
-}
+} from '../../../services/adminAiAgentsService';
+import { at, atf } from '../../../i18n/admin';
 
 function AgentCard({
   agent,
@@ -311,7 +188,7 @@ function AgentCard({
   );
 }
 
-function AiAgentsSection() {
+export default function PlatformAgentsPanel() {
   const { user: viewer } = useAuth();
   const isSuperAdmin = viewer?.adminRole === 'SUPER_ADMIN';
   const [agents, setAgents] = useState<PlatformAgent[]>([]);
@@ -388,7 +265,7 @@ function AiAgentsSection() {
   return (
     <div className="max-w-4xl">
       <div className="mb-8">
-        <h1 className="text-2xl font-semibold text-gray-900">AI აგენტები</h1>
+        <h2 className="text-xl font-semibold text-gray-900">AI აგენტები</h2>
         <p className="text-sm text-gray-500 mt-1">
           მართეთ CDC-ის საკუთარი AI ასისტენტები — გადართეთ სტატუსი, დაარედაქტირეთ პერსონა (system prompt) და მიანიჭეთ
           კონკრეტული ცოდნის ბაზის დოკუმენტები თითოეულს. ერთი აგენტი შეიძლება იყოს მთავარი გვერდის ასისტენტის
@@ -467,41 +344,5 @@ function AiAgentsSection() {
         </div>
       )}
     </div>
-  );
-}
-
-export default function AdminBotKnowledgePage() {
-  const [tab, setTab] = useState<'knowledge' | 'agents'>('knowledge');
-  return (
-    <AdminGuard requiredTiers={['SUPER_ADMIN', 'MANAGER']}>
-      <AdminLayout>
-        <Head>
-          <title>{tab === 'knowledge' ? at("AI Assistant Knowledge Base") : at("AI Agents")} {at("| Admin")}</title>
-        </Head>
-        <div className="max-w-4xl mb-6">
-          <div className="flex gap-1.5 border-b border-gray-200">
-            <button
-              type="button"
-              onClick={() => setTab('knowledge')}
-              className={`px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors bg-transparent cursor-pointer ${
-                tab === 'knowledge' ? 'border-cyan-500 text-cyan-700' : 'border-transparent text-gray-500 hover:text-gray-700'
-              }`}
-            >
-              ცოდნის ბაზა / Knowledge Base
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab('agents')}
-              className={`px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors bg-transparent cursor-pointer ${
-                tab === 'agents' ? 'border-cyan-500 text-cyan-700' : 'border-transparent text-gray-500 hover:text-gray-700'
-              }`}
-            >
-              AI აგენტები / AI Agents
-            </button>
-          </div>
-        </div>
-        {tab === 'knowledge' ? <AdminBotKnowledgeDashboard /> : <AiAgentsSection />}
-      </AdminLayout>
-    </AdminGuard>
   );
 }

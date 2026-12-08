@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 // @ts-expect-error TS5097: Node's built-in type stripping needs the explicit .ts extension.
-import { embeddingText, filterOfView, linkBadge, orderFolders, STATUS_LABEL, TYPE_LABEL, VISIBILITY_LABEL } from '../knowledgeLibraryLabels.ts';
+import { embeddingText, filterOfView, inView, linkBadge, orderFolders, STATUS_LABEL, TYPE_LABEL, VISIBILITY_LABEL } from '../knowledgeLibraryLabels.ts';
 
 const folder = (id: string, parentId: string | null, nameKa: string, sortOrder = 0) => ({ id, parentId, nameKa, sortOrder });
 type Row = { folder: { id: string }; depth: number };
@@ -24,6 +24,13 @@ test('every tab maps to the right API filter (INTERNAL is a visibility, not a st
   assert.deepEqual(filterOfView('PUBLISHED'), { status: 'PUBLISHED' });
   assert.deepEqual(filterOfView('DRAFT'), { status: 'DRAFT' });
   assert.deepEqual(filterOfView('INTERNAL'), { visibility: 'INTERNAL' });
+  assert.deepEqual(filterOfView('ARCHIVED'), { status: 'ARCHIVED' });
+  // the trash has its own tab: "all" and INTERNAL never show it
+  assert.equal(inView('ALL', { status: 'ARCHIVED' }), false);
+  assert.equal(inView('INTERNAL', { status: 'ARCHIVED' }), false);
+  assert.equal(inView('ALL', { status: 'DRAFT' }), true);
+  assert.equal(inView('ARCHIVED', { status: 'ARCHIVED' }), true);
+  assert.equal(inView('ARCHIVED', { status: 'PUBLISHED' }), false);
 });
 
 test('link badges: verified is green with the date, broken is red, unverified is gray, no links shows nothing', () => {

@@ -1,6 +1,7 @@
-// The knowledge library of /admin/bot-knowledge: folder tree on the left; on the right the filters (status / INTERNAL, type, search),
-// the vector index and link-freshness buttons, and the documents - including the DRAFTS the curator agent made, which an admin
-// reads, edits, publishes ("Publish + Reindex") or rejects. Only PUBLISHED + PUBLIC documents reach visitors, the homepage
+// The knowledge library of the Aia knowledge centre (/admin/aia/knowledge, sources tab): folder tree on the left; on the right the
+// filters (VERIFIED / PENDING / INTERNAL / trash, type, search), the vector index and link-freshness buttons, and the documents -
+// including the PENDING ones the curator agent made, which an admin reads, edits, verifies ("Publish + Reindex") or trashes.
+// Deleting for good happens only in the trash tab (the server refuses it elsewhere). Only PUBLISHED + PUBLIC documents reach visitors, the homepage
 // assistant and Aia; the banner says so. API: services/adminKnowledgeService.ts (Backend routes/admin/adminKnowledgeLibrary.ts).
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, RefreshCw, ShieldCheck, Sparkles, TriangleAlert } from 'lucide-react';
@@ -23,7 +24,7 @@ import {
 } from '../../../services/adminKnowledgeService';
 import DocumentCard from './DocumentCard';
 import FolderTree from './FolderTree';
-import { TYPE_LABEL, VIEW_TABS, ViewKey, filterOfView } from './knowledgeLibraryLabels';
+import { TYPE_LABEL, VIEW_TABS, ViewKey, filterOfView, inView } from './knowledgeLibraryLabels';
 
 interface Props {
   /** Bumped by the page when something outside changed the library (an upload, a curator run). */
@@ -73,7 +74,7 @@ export default function KnowledgeLibrary({ refreshKey, onFolderChange }: Props) 
       ]);
       if (mine !== requestId.current) return; // a newer filter already asked
       setFolders(folderList);
-      setDocuments(docs);
+      setDocuments(docs.filter((doc) => inView(view, doc)));
     } catch (err) {
       if (mine === requestId.current) setMessage({ tone: 'error', text: errorText(err, 'ბიბლიოთეკის ჩატვირთვა ვერ მოხერხდა.') });
     } finally {
@@ -102,6 +103,8 @@ export default function KnowledgeLibrary({ refreshKey, onFolderChange }: Props) 
       if (patch.status === 'PUBLISHED') {
         const note = result.indexing?.embedding === 'done' ? 'ვექტორული ინდექსი განახლდა.' : result.indexing?.embedding === 'pending' ? 'ვექტორების ნაწილი ჯერ დარჩა: დააჭირეთ „ინდექსის განახლებას“.' : 'ვექტორული სერვისი მიუწვდომელია: ძიება ამ დროისთვის საკვანძო სიტყვებით მუშაობს.';
         setMessage({ tone: result.visibility === 'PUBLIC' ? (result.indexing?.embedding === 'unavailable' ? 'warn' : 'ok') : 'warn', text: result.visibility === 'PUBLIC' ? `გამოქვეყნდა: ${doc.title}. ${note}` : `სტატუსი: გამოქვეყნებული, მაგრამ INTERNAL — ის საჯაროდ არ ჩანს: ${doc.title}.` });
+      } else if (patch.status === 'ARCHIVED') {
+        setMessage({ tone: 'ok', text: `ურნაში გადავიდა: ${doc.title}. აღდგენა ან სამუდამო წაშლა - „ურნის“ ჩანართში.` });
       } else {
         setMessage({ tone: 'ok', text: `შენახულია: ${doc.title}.` });
       }
@@ -118,7 +121,7 @@ export default function KnowledgeLibrary({ refreshKey, onFolderChange }: Props) 
     setMessage(null);
     try {
       await deleteKnowledgeSource(doc.sourceFilename);
-      setMessage({ tone: 'ok', text: `წაიშალა: ${doc.title}.` });
+      setMessage({ tone: 'ok', text: `სამუდამოდ წაიშალა: ${doc.title}.` });
       await load();
     } catch (err) {
       setMessage({ tone: 'error', text: errorText(err, 'წაშლა ვერ მოხერხდა.') });
@@ -166,8 +169,9 @@ export default function KnowledgeLibrary({ refreshKey, onFolderChange }: Props) 
     setMessage(null);
     try {
       const r = await checkKnowledgeFreshness(true);
+      const trashed = r.trashed?.length ? ` ურნაში გადავიდა (აგენტის, ორჯერ გაფუჭებული): ${r.trashed.join(', ')}.` : '';
       setMessage(r.broken.length > 0
-        ? { tone: 'warn', text: `შემოწმდა ${r.checked} დოკუმენტი; გაფუჭებული ბმული: ${r.broken.map((b) => b.sourceFilename).join(', ')}.` }
+        ? { tone: 'warn', text: `შემოწმდა ${r.checked} დოკუმენტი; გაფუჭებული ბმული: ${r.broken.map((b) => b.sourceFilename).join(', ')}.${trashed}` }
         : { tone: 'ok', text: r.checked === 0 ? 'შესამოწმებელი ბმულიანი დოკუმენტი არ არის.' : `შემოწმდა ${r.checked} დოკუმენტი: ყველა ბმული მუშაობს.` });
       await load();
     } catch (err) {
@@ -184,7 +188,7 @@ export default function KnowledgeLibrary({ refreshKey, onFolderChange }: Props) 
       <div role="note" data-testid="public-warning" className="mb-4 flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-900">
         <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         <p>
-          <strong>PUBLIC საქაღალდეები საჯაროა</strong> — მათ ხედავს ნებისმიერი ვიზიტორი, მთავარი გვერდის ასისტენტი და აია. ფასიანი ან კონფიდენციალური კონტენტი არ ატვირთოთ PUBLIC სტატუსით: მისთვის აირჩიეთ INTERNAL. კურატორი აგენტის მასალა ყოველთვის დრაფტად ჩნდება და საჯაროდ მხოლოდ თქვენი დადასტურების შემდეგ გადადის.
+          <strong>PUBLIC საქაღალდეები საჯაროა</strong> — მათ ხედავს ნებისმიერი ვიზიტორი, მთავარი გვერდის ასისტენტი და აია. ფასიანი ან კონფიდენციალური კონტენტი არ ატვირთოთ PUBLIC სტატუსით: მისთვის აირჩიეთ INTERNAL. კურატორი აგენტი მხოლოდ ოფიციალური წყაროების რეესტრიდან აწყობილ მასალას ათავსებს პირდაპირ VERIFIED-ში; დანარჩენი PENDING-ში ელოდება თქვენს შემოწმებას. სამუდამოდ წაშლა მხოლოდ ადმინს შეუძლია და მხოლოდ ურნიდან.
         </p>
       </div>
 
@@ -259,7 +263,7 @@ export default function KnowledgeLibrary({ refreshKey, onFolderChange }: Props) 
             <p className="text-sm text-gray-400">იტვირთება…</p>
           ) : documents.length === 0 ? (
             <p data-testid="library-empty" className="rounded-xl border border-dashed border-gray-300 px-4 py-8 text-center text-xs text-gray-400">
-              ამ ფილტრით დოკუმენტი არ არის. ატვირთეთ ფაილი ზემოთ ან გაუშვით კურატორი აგენტი „ჩასამატებელი რესურსების“ ბლოკიდან.
+              {view === 'ARCHIVED' ? 'ურნა ცარიელია.' : 'ამ ფილტრით დოკუმენტი არ არის. ატვირთეთ ფაილი ზემოთ ან გაუშვით კურატორი აგენტი.'}
             </p>
           ) : (
             <ul className="space-y-3" aria-busy={busyDoc !== null}>
