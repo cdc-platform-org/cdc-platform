@@ -90,6 +90,8 @@ export async function setupCourse(opts: SetupOptions): Promise<SetupReport> {
           language: 'BOTH',
           teachingLanguages: [...LOCALES],
           learnTools: [],
+          // Led by the AI teacher, self-paced: a ready-made AI course, never a live workshop (catalog tab, admin list, Focus Guard).
+          deliveryMode: 'AI_AGENT_COURSE',
         },
       }));
     report.courseId = course.id;

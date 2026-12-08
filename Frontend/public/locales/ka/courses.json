@@ -134,6 +134,8 @@
   "signInToEnroll": "გთხოვთ გაიაროთ ავტორიზაცია კურსზე ჩასარიცხად",
   "tabAll": "ყველა",
   "tabVideoCourses": "ვიდეო კურსები",
+  "tabReadyMadeCourses": "მზა AI კურსები",
+  "readyMadeBadge": "მზა AI კურსი",
   "tabLiveTrainings": "ლაივ ტრენინგები",
   "tabAiTeachers": "AI მასწავლებლები",
   "aiTeachersSubtitle": "ისწავლე პერსონალური AI რეპეტიტორობითა და ეტაპობრივი სავარჯიშოებით.",

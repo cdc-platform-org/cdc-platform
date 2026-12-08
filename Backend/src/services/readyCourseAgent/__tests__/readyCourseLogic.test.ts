@@ -1,0 +1,74 @@
+/** Pure parts of the ready-made course agent: verified folders, workspace links, the change set, module matching, publish rules. */
+jest.mock('../../../lib/prisma', () => ({ prisma: {} }));
+jest.mock('../../courseMentorAgent/documentIngestion', () => ({ processDocument: jest.fn() }));
+jest.mock('../../courseMentorAgent/curriculumPlanner', () => ({ runCoursePlanning: jest.fn(), callJson: jest.fn(), normalizeHeading: (s: string) => s, normalizeLessonCount: jest.fn() }));
+jest.mock('../../courseMentorAgent/retrieval', () => ({ searchCourseChunks: jest.fn(), clearRetrievalCache: jest.fn() }));
+jest.mock('../../updateNotifications', () => ({ notifyCoursePublished: jest.fn() }));
+
+import { folderSubtreeIds, hashDocument, isVerifiedStatus } from '../ragSources';
+import { matchStudioLinks } from '../studioLinks';
+import { bestModuleFor, compareSources } from '../update';
+import { publishBlockers } from '../publish';
+import { readSourceState } from '../types';
+
+const doc = (key: string, text: string) => ({ sourceFilename: key, title: key, folderId: null, text, hash: hashDocument(key, text) });
+
+test('only PUBLISHED knowledge counts as verified (DRAFT = pending, ARCHIVED = trash)', () => {
+  expect(isVerifiedStatus('PUBLISHED')).toBe(true);
+  expect(isVerifiedStatus('DRAFT')).toBe(false);
+  expect(isVerifiedStatus('ARCHIVED')).toBe(false);
+});
+
+test('a picked folder brings its sub-folders, an unknown id brings nothing', () => {
+  const folders = [{ id: 'a', parentId: null }, { id: 'b', parentId: 'a' }, { id: 'c', parentId: 'b' }, { id: 'd', parentId: null }];
+  expect(folderSubtreeIds(['a'], folders).sort()).toEqual(['a', 'b', 'c']);
+  expect(folderSubtreeIds(['x'], folders)).toEqual([]);
+});
+
+test('workspace links: only enabled site paths whose topics occur in the lesson, at most two', () => {
+  const tools = [
+    { title: 'Design', url: '/dashboard/tools/design-studio', topics: 'logo design, ვექტორული გრაფიკა', enabled: true },
+    { title: 'Outside', url: 'https://evil.example/x', topics: 'logo design', enabled: true },
+    { title: 'Off', url: '/dashboard/tools/audio-studio', topics: 'logo design', enabled: false },
+    { title: 'Code', url: '/dashboard/tools/code-studio', topics: 'SQL', enabled: true },
+  ];
+  expect(matchStudioLinks('Lesson 3: Logo Design basics', tools)).toEqual([{ title: 'Design', url: '/dashboard/tools/design-studio' }]);
+  expect(matchStudioLinks('ვექტორული გრაფიკა და SQL', tools).map((l) => l.title)).toEqual(['Design', 'Code']);
+  expect(matchStudioLinks('Negotiation in English', tools)).toEqual([]);
+});
+
+test('change set: changed text, new document, withdrawn document', () => {
+  const keep = doc('keep', 'same text');
+  const changedOld = doc('chg', 'old text');
+  const state = { keep: { hash: keep.hash, title: 'keep', mentorDocumentId: 'm1' }, chg: { hash: changedOld.hash, title: 'chg', mentorDocumentId: 'm2' }, gone: { hash: 'h', title: 'gone', mentorDocumentId: 'm3' } };
+  const { changed, added, removed } = compareSources(state, [keep, doc('chg', 'new text'), doc('new', 'brand new')]);
+  expect(changed.map((d) => d.sourceFilename)).toEqual(['chg']);
+  expect(added.map((d) => d.sourceFilename)).toEqual(['new']);
+  expect(removed).toEqual([{ key: 'gone', title: 'gone', mentorDocumentId: 'm3' }]);
+});
+
+test('a new document goes to the module that shares most terms, or to none', () => {
+  const modules = [
+    { position: 1, title: 'Pitch deck structure', summary: 'slides and story', lessons: [{ title: 'Problem slide', topics: ['problem'] }] },
+    { position: 2, title: 'Investor emails', summary: 'cold emails and follow-ups', lessons: [{ title: 'Follow-up email', topics: ['email etiquette'] }] },
+  ];
+  expect(bestModuleFor('How to write a follow-up email to an investor after a meeting', modules)).toBe(2);
+  expect(bestModuleFor('ქართული ხალხური ცეკვა', modules)).toBeNull();
+});
+
+test('publish rules: a ready course passes, monthly and unfinished ones are refused', () => {
+  const ready = { ragBuildStatus: 'READY', originalPrice: 9900, billingType: 'ONE_TIME' as const, catalogLessons: 12, mentorLessons: 12, linkedMentorLessons: 12, hasExam: true };
+  expect(publishBlockers(ready)).toEqual([]);
+  expect(publishBlockers({ ...ready, billingType: 'MONTHLY' })).toEqual(['MONTHLY_NOT_AVAILABLE']);
+  expect(publishBlockers({ ...ready, ragBuildStatus: 'BUILDING' })).toContain('BUILD_NOT_READY');
+  expect(publishBlockers({ ...ready, linkedMentorLessons: 11 })).toContain('LESSONS_NOT_LINKED');
+  expect(publishBlockers({ ...ready, hasExam: false, originalPrice: 0 })).toEqual(['NO_EXAM', 'NO_PRICE']);
+  // A hand-made course (no agent build) is judged on lessons, exam and price only.
+  expect(publishBlockers({ ...ready, ragBuildStatus: null, mentorLessons: 0, linkedMentorLessons: 0 })).toEqual([]);
+});
+
+test('source state from the DB: malformed entries are dropped', () => {
+  expect(readSourceState({ a: { hash: 'h', title: 't', mentorDocumentId: 'm' }, b: { hash: 1 }, c: null })).toEqual({ a: { hash: 'h', title: 't', mentorDocumentId: 'm' } });
+  expect(readSourceState(null)).toEqual({});
+  expect(readSourceState([1])).toEqual({});
+});

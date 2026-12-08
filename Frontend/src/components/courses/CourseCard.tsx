@@ -41,6 +41,7 @@ export default function CourseCard({ course, lang, enrolling = false, onEnroll, 
             {bestseller && <span className="rounded-md bg-amber-400 px-2 py-1 text-[10px] font-extrabold text-amber-950 shadow-sm">{lang === 'ka' ? 'ბესტსელერი' : 'Bestseller'}</span>}
             {price.isNew && !bestseller && <span className="rounded-md bg-emerald-500 px-2 py-1 text-[10px] font-extrabold text-white shadow-sm">{t('detailPage.new')}</span>}
             {price.saleActive && <span className="rounded-md bg-rose-600 px-2 py-1 text-[10px] font-extrabold text-white shadow-sm">−{course.discountPercent}%</span>}
+            {course.deliveryMode === 'AI_AGENT_COURSE' && <span className="rounded-md bg-violet-600 px-2 py-1 text-[10px] font-extrabold text-white shadow-sm">{t('readyMadeBadge')}</span>}
           </div>
         </Link>
         <button type="button" onClick={toggle} aria-pressed={saved} aria-label={t(saved ? 'academy.unsave' : 'academy.save', { title })} title={t('academy.deviceSaved')} className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-cdc-surface text-cdc-ink shadow-sm hover:text-cdc-primary-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-cdc-primary"><Bookmark className={`h-4 w-4 ${saved ? 'fill-current text-cdc-primary-ink' : ''}`} /></button>
