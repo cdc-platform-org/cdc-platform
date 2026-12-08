@@ -1,5 +1,5 @@
 // Knowledge curator agent, on the real database with the network, the model and the search provider injected:
-// what it writes (always a DRAFT, public-safe, links only from pages it really fetched), what it refuses (invented links,
+// what it writes (a DRAFT with KNOWLEDGE_AGENT_AUTONOMY=false; a VERIFIED entry only for registry-only sources otherwise; public-safe, links only from pages it really fetched), what it refuses (invented links,
 // copied text, login walls, unusable pages, duplicates) and its limits (pages, time, topic words, AI configured).
 import { prisma } from '../../../lib/prisma';
 import { KnowledgeLibraryError } from '../../knowledgeBase/errors';
@@ -16,11 +16,16 @@ const note = (over: Record<string, unknown> = {}) =>
   });
 
 const createdFiles: string[] = [];
+// Most cases pin the strict mode (the agent only drafts); 'agent autonomy' below covers the default.
+const autonomyBefore = process.env.KNOWLEDGE_AGENT_AUTONOMY;
 beforeEach(async () => {
+  process.env.KNOWLEDGE_AGENT_AUTONOMY = 'false';
   await prisma.cdcKnowledgeDocument.deleteMany({ where: { sourceFilename: { startsWith: 'curator--' } } });
   await prisma.aiaKnowledgeGap.deleteMany({ where: { topicKey: { startsWith: 'curtest' } } });
 });
 afterAll(async () => {
+  if (autonomyBefore === undefined) delete process.env.KNOWLEDGE_AGENT_AUTONOMY;
+  else process.env.KNOWLEDGE_AGENT_AUTONOMY = autonomyBefore;
   await prisma.cdcKnowledgeDocument.deleteMany({ where: { sourceFilename: { startsWith: 'curator--' } } });
   await prisma.aiaKnowledgeGap.deleteMany({ where: { topicKey: { startsWith: 'curtest' } } });
   await prisma.$disconnect();
@@ -247,5 +252,25 @@ describe('search layer (Layer B)', () => {
   it('is not used at all when none is configured', async () => {
     const { d } = deps({ search: null });
     expect((await curateTopic({ topic: 'Python' }, d)).usedSearch).toBe(false);
+  });
+});
+
+describe('agent autonomy (the default): official registry sources are VERIFIED, the rest waits as PENDING', () => {
+  it('an entry built only from Verified Source Registry pages is published straight away', async () => {
+    process.env.KNOWLEDGE_AGENT_AUTONOMY = '';
+    const { d } = deps();
+    await curateTopic({ topic: 'Python programming' }, d);
+    expect(await rowOf('curator--python.md')).toMatchObject({ status: 'PUBLISHED', visibility: 'PUBLIC', createdBy: 'CURATOR_AGENT' });
+  });
+
+  it('an entry found by the search layer stays PENDING in the same run, even with autonomy on', async () => {
+    process.env.KNOWLEDGE_AGENT_AUTONOMY = 'true';
+    const search: SearchProvider = { name: 'brave', search: jest.fn(async () => [{ url: 'https://docs.python.org/3/library/functions.html', title: 'Built-ins' }]) };
+    const { d } = deps({ search });
+    const result = await curateTopic({ topic: 'Python' }, d);
+    const web = result.created.filter((c) => c.sourceFilename.startsWith('curator--web-'));
+    expect(web).toHaveLength(1);
+    expect(await rowOf(web[0].sourceFilename)).toMatchObject({ status: 'DRAFT', createdBy: 'CURATOR_AGENT' });
+    expect(await rowOf('curator--python.md')).toMatchObject({ status: 'PUBLISHED' });
   });
 });

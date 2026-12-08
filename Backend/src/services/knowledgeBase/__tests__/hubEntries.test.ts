@@ -47,7 +47,9 @@ describe('validateHubInput', () => {
 });
 
 describe('migration 20261208120000_aia_knowledge_hub', () => {
-  const sql = readFileSync(join(__dirname, '../../../../prisma/migrations/20261208120000_aia_knowledge_hub/migration.sql'), 'utf8').replace(/''/g, "'");
+  const sql = readFileSync(join(__dirname, '../../../../prisma/migrations/20261208120000_aia_knowledge_hub/migration.sql'), 'utf8')
+    .replace(/\r\n/g, '\n') // a Windows checkout (core.autocrlf) adds CR; the committed file is LF
+    .replace(/''/g, "'");
 
   it.each(HUB_DEFAULT_ENTRIES.map((e) => [e.id, e] as const))('writes %s exactly as renderHubContent renders it', (_id, e) => {
     expect(sql).toContain(renderHubContent(e.category, e.input));

@@ -22,6 +22,8 @@ import { callTextModel } from '../ai/aiAgentService';
 import { isAzureOpenAiConfigured } from '../ai/azureOpenAiService';
 import { parseModelJson } from '../aiaDemo/prompts';
 import { createDocumentRows } from '../knowledgeBase/documents';
+import { indexDocument } from '../knowledgeBase/embeddingIndex';
+import { isAgentAutonomyOn } from '../knowledgeBase/lifecycle';
 import { KnowledgeLibraryError } from '../knowledgeBase/errors';
 import { DEFAULT_FOLDER_SLUG, folderIdBySlug } from '../knowledgeBase/folders';
 import { scrubPersonalData, topicKey } from '../knowledgeBase/textTerms';
@@ -56,7 +58,7 @@ export interface CuratorDeps {
 
 export interface CuratorRunResult {
   topic: string;
-  created: Array<{ sourceFilename: string; title: string; folderSlug: string; resourceType: string }>;
+  created: Array<{ sourceFilename: string; title: string; folderSlug: string; resourceType: string; stage: 'VERIFIED' | 'PENDING' }>;
   skipped: Array<{ source: string; reason: string }>;
   failed: Array<{ source: string; reason: string }>;
   pagesFetched: number;
@@ -226,11 +228,15 @@ export async function curateTopic(input: CuratorRunInput, deps: CuratorDeps = {}
     const resourceType = group.entry?.seeds.some((seed) => seed.type === 'AI_TOOL') ? 'AI_TOOL' : installPage ? 'OFFICIAL_INSTALL' : (docsPage?.seed.type === 'TUTORIAL' ? 'TUTORIAL' : 'OFFICIAL_DOCS');
     const folderSlug = group.entry?.folderSlug ?? (note.folderSlug && folderSlugs.includes(note.folderSlug) ? note.folderSlug : DEFAULT_FOLDER_SLUG);
     const verifiedAt = now();
+    // VERIFIED by the agent itself only for a "100 % trusted" entry: every page comes from the Verified Source Registry (Layer A,
+    // never a search result) and answered 200 just now. Everything else is PENDING for a human. KNOWLEDGE_AGENT_AUTONOMY=false
+    // switches the shortcut off (then everything is PENDING).
+    const autoVerify = isAgentAutonomyOn() && group.entry !== null && pages.every((item) => group.entry!.seeds.some((seed) => seed.url === item.seed.url));
     await createDocumentRows({
       sourceFilename,
       chunks: [renderNote(note)],
       folderId: await folderIdBySlug(folderSlug),
-      status: 'DRAFT', // fixed here on purpose: the agent can never publish
+      status: autoVerify ? 'PUBLISHED' : 'DRAFT', // PENDING unless the rule above holds (services/knowledgeBase/lifecycle.ts)
       visibility: 'PUBLIC',
       resourceType,
       createdBy: 'CURATOR_AGENT',
@@ -243,8 +249,9 @@ export async function curateTopic(input: CuratorRunInput, deps: CuratorDeps = {}
       freshnessCheckedAt: verifiedAt,
       sourceGapId: gapId,
     });
+    if (autoVerify) await indexDocument(sourceFilename).catch((err) => console.error('[knowledgeCurator] indexing failed:', err instanceof Error ? err.message : err));
     for (const item of pages) knownUrls.add(normalizeSourceUrl(item.seed.url));
-    result.created.push({ sourceFilename, title: note.title, folderSlug, resourceType });
+    result.created.push({ sourceFilename, title: note.title, folderSlug, resourceType, stage: autoVerify ? 'VERIFIED' : 'PENDING' });
   }
   return result;
 }

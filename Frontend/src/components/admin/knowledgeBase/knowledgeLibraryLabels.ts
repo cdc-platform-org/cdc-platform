@@ -1,14 +1,15 @@
-// Knowledge library (admin -> bot knowledge): the words the admin sees and the small pure helpers behind the folder tree.
-// Plain Georgian strings like the rest of /admin/bot-knowledge. Pure (no imports) so it runs under `node --test`.
+// Knowledge library (admin -> AIA -> knowledge centre, sources tab): the words the admin sees and the small pure helpers behind the folder tree.
+// Plain Georgian strings like the rest of the library. Pure (no imports) so it runs under `node --test`.
 export type DocStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
 export type DocVisibility = 'PUBLIC' | 'INTERNAL';
 export type DocType = 'OFFICIAL_INSTALL' | 'OFFICIAL_DOCS' | 'TUTORIAL' | 'AI_TOOL' | 'MANUAL_UPLOAD';
 export type LinkStateName = 'none' | 'unverified' | 'verified' | 'broken';
 
+// The admin speaks of three validation stages; they are the stored statuses (Backend services/knowledgeBase/lifecycle.ts).
 export const STATUS_LABEL: Record<DocStatus, string> = {
-  PUBLISHED: 'გამოქვეყნებული',
-  DRAFT: 'დრაფტი - დასადასტურებელი',
-  ARCHIVED: 'დაარქივებული',
+  PUBLISHED: 'VERIFIED · დადასტურებული',
+  DRAFT: 'PENDING · მოლოდინში',
+  ARCHIVED: 'TRASH · ურნაში',
 };
 
 export const VISIBILITY_LABEL: Record<DocVisibility, string> = {
@@ -24,12 +25,13 @@ export const TYPE_LABEL: Record<DocType, string> = {
   MANUAL_UPLOAD: 'ატვირთული ფაილი',
 };
 
-/** The filter tabs of the library: what the admin may want to look at. */
+/** The filter tabs of the library: what the admin may want to look at. "All" and INTERNAL leave the trash out; it has its own tab. */
 export const VIEW_TABS = [
   { key: 'ALL', label: 'ყველა' },
-  { key: 'PUBLISHED', label: 'გამოქვეყნებული' },
-  { key: 'DRAFT', label: 'დრაფტი - დასადასტურებელი' },
+  { key: 'PUBLISHED', label: 'VERIFIED · დადასტურებული' },
+  { key: 'DRAFT', label: 'PENDING · მოლოდინში' },
   { key: 'INTERNAL', label: 'INTERNAL' },
+  { key: 'ARCHIVED', label: 'ურნა' },
 ] as const;
 export type ViewKey = (typeof VIEW_TABS)[number]['key'];
 
@@ -37,8 +39,14 @@ export type ViewKey = (typeof VIEW_TABS)[number]['key'];
 export function filterOfView(view: ViewKey): { status?: DocStatus; visibility?: DocVisibility } {
   if (view === 'PUBLISHED') return { status: 'PUBLISHED' };
   if (view === 'DRAFT') return { status: 'DRAFT' };
+  if (view === 'ARCHIVED') return { status: 'ARCHIVED' };
   if (view === 'INTERNAL') return { visibility: 'INTERNAL' };
   return {};
+}
+
+/** Whether a document belongs in a tab: the API filter above, plus "nothing from the trash" outside the trash tab. */
+export function inView(view: ViewKey, doc: { status: DocStatus }): boolean {
+  return view === 'ARCHIVED' ? doc.status === 'ARCHIVED' : doc.status !== 'ARCHIVED';
 }
 
 export interface FolderLike {

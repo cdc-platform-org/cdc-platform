@@ -238,6 +238,8 @@ export async function updateDocument(
   const data: Prisma.CdcKnowledgeDocumentUncheckedUpdateManyInput = {};
 
   if (patch.folderId !== undefined) {
+    // A hub entry (tools / links / media) lives in its reserved folder; it changes "folder" by moving category (hubEntries.moveHubEntry).
+    if (sourceFilename.startsWith('aia-hub/')) throw new KnowledgeLibraryError('HUB_ENTRY', 'Move a tool, link or media entry between categories in its own tab.', 409);
     if (!(await prisma.knowledgeFolder.findUnique({ where: { id: patch.folderId }, select: { id: true } }))) throw new KnowledgeLibraryError('FOLDER_NOT_FOUND', 'No such folder.', 404);
     data.folderId = patch.folderId;
   }

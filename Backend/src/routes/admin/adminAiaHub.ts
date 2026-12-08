@@ -1,18 +1,19 @@
 /**
  * Aia knowledge hub admin API - mounted INSIDE routes/admin/adminKnowledge.ts at /hub, after its admin guard
  * (`/api/admin/knowledge/hub`, SUPER_ADMIN / MANAGER only). Tools, links and media that Aia knows about:
- *   GET    /?category=tools|links|media     the entries of one category (enabled and disabled)
+ *   GET    /?category=tools|links|media     the entries of one category, every stage (VERIFIED / PENDING / TRASH)
  *   POST   /                                new entry (body has category)
  *   PUT    /entry?id=aia-hub/...            replace an entry's fields
- *   PATCH  /entry?id=aia-hub/...            { enabled } - switch on (published, Aia reads it) / off (archived)
- *   DELETE /entry?id=aia-hub/...            delete
+ *   PATCH  /entry?id=aia-hub/...            { stage } - VERIFIED (Aia reads it) / PENDING / TRASH
+ *   POST   /entry/move?id=aia-hub/...       { category } - move to another category (its folder); answers the new id
+ *   DELETE /entry?id=aia-hub/...            delete for good: only an entry in the trash (409 NOT_IN_TRASH otherwise)
  * The id travels in the query because it contains slashes. Documents ("knowledge sources") use the library API
  * (adminKnowledgeLibrary.ts). Thin: validation here, logic in services/knowledgeBase/hubEntries.ts.
  */
 import { NextFunction, Request, Response, Router } from 'express';
 import { logAdminAction } from '../../services/account/auditLogService';
-import { KnowledgeLibraryError, createHubEntry, deleteHubEntry, listHubEntries, setHubEntryEnabled, updateHubEntry } from '../../services/knowledgeBase';
-import { hubCategorySchema, hubEntryBodySchema, hubEntryCreateSchema, hubEntryIdSchema, hubEntryToggleSchema } from '../../schemas/aiaHubSchemas';
+import { KnowledgeLibraryError, createHubEntry, deleteHubEntry, listHubEntries, moveHubEntry, setHubEntryStage, updateHubEntry } from '../../services/knowledgeBase';
+import { hubCategorySchema, hubEntryBodySchema, hubEntryCreateSchema, hubEntryIdSchema, hubEntryMoveSchema, hubEntryStageSchema } from '../../schemas/aiaHubSchemas';
 
 const router = Router();
 
@@ -61,11 +62,21 @@ router.put('/entry', handle(async (req, res) => {
 router.patch('/entry', handle(async (req, res) => {
   const id = entryId(req, res);
   if (!id) return undefined;
-  const parsed = hubEntryToggleSchema.safeParse(req.body);
+  const parsed = hubEntryStageSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
-  await setHubEntryEnabled(id, parsed.data.enabled);
-  await logAdminAction({ action: parsed.data.enabled ? 'aia-hub.enable' : 'aia-hub.disable', targetType: 'CdcKnowledgeDocument', targetId: id, performedById: req.user!.id });
-  res.json({ data: { id, enabled: parsed.data.enabled } });
+  await setHubEntryStage(id, parsed.data.stage);
+  await logAdminAction({ action: 'aia-hub.stage', targetType: 'CdcKnowledgeDocument', targetId: id, performedById: req.user!.id, metadata: { stage: parsed.data.stage } });
+  res.json({ data: { id, stage: parsed.data.stage } });
+}));
+
+router.post('/entry/move', handle(async (req, res) => {
+  const id = entryId(req, res);
+  if (!id) return undefined;
+  const parsed = hubEntryMoveSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
+  const newId = await moveHubEntry(id, parsed.data.category);
+  await logAdminAction({ action: 'aia-hub.move', targetType: 'CdcKnowledgeDocument', targetId: newId, performedById: req.user!.id, metadata: { from: id, category: parsed.data.category } });
+  res.json({ data: { id: newId } });
 }));
 
 router.delete('/entry', handle(async (req, res) => {

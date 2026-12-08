@@ -438,7 +438,7 @@ function ToolsCmsDashboard() {
             ['/admin/tutor', 'tutor'], ['/admin/iako/profiles', 'iakoProfiles'], ['/admin/iako/usage', 'iakoUsage'],
             ['/admin/course-agent', 'courseAgent'], ['/admin/course-updates', 'courseUpdates'],
             ['/admin/product-agent', 'productAgent'], ['/admin/studio-pipeline', 'studioPipeline'],
-            ['/admin/cyber-sentinel', 'cyberSentinel'], ['/admin/bot-knowledge', 'botKnowledge'],
+            ['/admin/cyber-sentinel', 'cyberSentinel'], ['/admin/aia/knowledge', 'aiaKnowledge'],
             ['/admin/marketing', 'marketing'], ['/admin/marketing-planner', 'marketingPlanner'],
           ] as const).map(([href, key]) => <Link key={href} href={href} className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-100">{nav[key]}</Link>)}
         </nav>

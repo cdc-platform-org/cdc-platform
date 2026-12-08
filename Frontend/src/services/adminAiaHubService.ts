@@ -4,6 +4,8 @@ import apiClient from './apiClient';
 
 export type HubCategory = 'tools' | 'links' | 'media';
 export type MediaKind = 'video' | 'image';
+/** VERIFIED: Aia uses it. PENDING: waits for a human check. TRASH: Aia ignores it; restorable; only here can it be deleted for good. */
+export type KnowledgeStage = 'VERIFIED' | 'PENDING' | 'TRASH';
 
 export interface HubEntry {
   id: string;
@@ -13,7 +15,7 @@ export interface HubEntry {
   description: string;
   topics: string;
   mediaKind: MediaKind | null;
-  enabled: boolean;
+  stage: KnowledgeStage;
   updatedAt: string;
 }
 
@@ -23,7 +25,7 @@ export interface HubEntryInput {
   description: string;
   topics?: string;
   mediaKind?: MediaKind;
-  enabled?: boolean;
+  stage?: KnowledgeStage;
 }
 
 const BASE = '/admin/knowledge/hub';
@@ -42,10 +44,17 @@ export async function updateHubEntry(id: string, input: HubEntryInput): Promise<
   await apiClient.put(`${BASE}/entry`, input, { params: { id } });
 }
 
-export async function setHubEntryEnabled(id: string, enabled: boolean): Promise<void> {
-  await apiClient.patch(`${BASE}/entry`, { enabled }, { params: { id } });
+export async function setHubEntryStage(id: string, stage: KnowledgeStage): Promise<void> {
+  await apiClient.patch(`${BASE}/entry`, { stage }, { params: { id } });
 }
 
+/** Moves an entry to another category (its folder); answers the entry's new id. */
+export async function moveHubEntry(id: string, category: HubCategory): Promise<string> {
+  const { data } = await apiClient.post<{ data: { id: string } }>(`${BASE}/entry/move`, { category }, { params: { id } });
+  return data.data.id;
+}
+
+/** Deletes for good - the server accepts it only for an entry in the trash. */
 export async function deleteHubEntry(id: string): Promise<void> {
   await apiClient.delete(`${BASE}/entry`, { params: { id } });
 }

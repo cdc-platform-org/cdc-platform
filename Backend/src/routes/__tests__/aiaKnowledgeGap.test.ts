@@ -495,6 +495,9 @@ describe('admin list: GET and PATCH /api/admin/knowledge/gaps', () => {
     const user = await admin();
     await fillBase('gap-test-del.md');
     expect((await findTopicCoverage(GOAL)).covered).toBe(true);
+    // Only a document in the trash can be deleted for good (services/knowledgeBase/lifecycle.ts).
+    expect((await call(user, 'DELETE', '/api/admin/knowledge/sources/gap-test-del.md')).status).toBe(409);
+    await prisma.cdcKnowledgeDocument.updateMany({ where: { sourceFilename: 'gap-test-del.md' }, data: { status: 'ARCHIVED' } });
     const res = await call(user, 'DELETE', '/api/admin/knowledge/sources/gap-test-del.md');
     expect(res.status).toBe(204);
     expect((await findTopicCoverage(GOAL)).covered).toBe(false);
