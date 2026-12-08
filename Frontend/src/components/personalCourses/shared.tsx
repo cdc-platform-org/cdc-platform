@@ -1,6 +1,6 @@
 /**
  * "Lego Aia" personal courses - small shared pieces: priority badge, error text from an API error code, days-left label.
- * Exports: PRIORITY_ORDER, PriorityBadge, errorText, daysLeftText, CourseTitleLink.
+ * Exports: PRIORITY_ORDER, PriorityBadge, errorText, daysLeftText, CourseTitleLink, InlineMarkdown.
  * Everything the learner reads comes from the `personalCourses` namespace (public/locales/<lang>/personalCourses.json); the server only
  * ever sends codes (priority, lock reason, advice reason, error code), never prose, so every language gets the same behaviour.
  */
@@ -40,5 +40,26 @@ export function CourseTitleLink({ id, title }: { id: string; title: string }) {
     <Link href={`/dashboard/my-learning/${id}`} className="font-bold text-cdc-ink no-underline hover:underline">
       {title}
     </Link>
+  );
+}
+
+// AI text (lesson body, quiz, mentor replies) often carries inline Markdown. Only **bold**, *italic* and `code` are turned
+// into React elements; everything else stays a plain string, so React escapes it and no HTML from the model is ever parsed.
+// A marker must hug its text (`2 * 3 * 4` stays as typed); unclosed markers are left as they are.
+const INLINE_MD = /(`[^`\n]+`|\*\*[^*\s](?:[^*\n]*[^*\s])?\*\*|\*[^*\s](?:[^*\n]*[^*\s])?\*)/g;
+
+export function InlineMarkdown({ text }: { text: string | null | undefined }) {
+  if (!text) return null;
+  const parts = text.split(INLINE_MD);
+  return (
+    <>
+      {parts.map((part, i) => {
+        // split() with one capture group puts the matches at the odd indexes.
+        if (i % 2 === 0) return part;
+        if (part.startsWith('`')) return <code key={i} className="rounded bg-slate-100 px-1 font-mono text-[0.9em] dark:bg-slate-800">{part.slice(1, -1)}</code>;
+        if (part.startsWith('**')) return <strong key={i} className="font-bold">{part.slice(2, -2)}</strong>;
+        return <em key={i}>{part.slice(1, -1)}</em>;
+      })}
+    </>
   );
 }
