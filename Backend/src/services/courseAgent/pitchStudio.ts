@@ -14,13 +14,21 @@ import { consumeUsage } from '../courseMentorAgent/usageLimits';
 import { CourseMentorError } from '../courseMentorAgent/types';
 import { assertAgentCourseAccess, normalizeLocale } from './access';
 import { loadKnowledgeForPrompt, renderKnowledgeBlock } from './knowledgeBlock';
+import { loadCourseSources, renderStudentContext } from './studentContext';
 import { buildPitchEvaluationPrompt, PITCH_SECTIONS, PitchProfile, PitchSection } from './prompts';
 
 const field = z.string().trim().max(1500).optional();
+export const STARTUP_STAGES = ['IDEA', 'PRE_SEED', 'SEED', 'GROWTH'] as const;
+export const FUNDRAISING_GOALS = ['GRANT', 'ANGEL', 'SEED', 'DEMO_DAY'] as const;
 export const projectSchema = z.object({
   startupName: z.string().trim().min(1).max(120),
   oneLiner: z.string().trim().max(300).optional(),
-  profile: z.object({ idea: field, problem: field, solution: field, market: field, traction: field, businessModel: field, ask: field }),
+  profile: z.object({
+    idea: field, problem: field, solution: field, market: field, traction: field, businessModel: field, ask: field,
+    industry: z.string().trim().max(120).optional(),
+    stage: z.enum(STARTUP_STAGES).optional(),
+    fundraisingGoal: z.enum(FUNDRAISING_GOALS).optional(),
+  }),
 });
 export type ProjectInput = z.infer<typeof projectSchema>;
 
@@ -75,6 +83,8 @@ export async function evaluateDraft(userId: string, courseId: string, input: { s
       targetLanguage: config.targetLanguage,
       explanationLocale: locale,
       knowledgeBlock: renderKnowledgeBlock(knowledge, 14),
+      studentBlock: renderStudentContext(project),
+      sourcesBlock: await loadCourseSources(courseId, `${section.replace(/_/g, ' ')} pitch ${text.slice(0, 300)}`),
     }),
     evaluationSchema,
     2200

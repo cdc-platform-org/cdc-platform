@@ -76,7 +76,8 @@
     "grammar": "Grammar",
     "vocabulary": "Vocabulary",
     "arguments": "Arguments",
-    "again": "Practise again"
+    "again": "Practise again",
+    "improved": "Your version → stronger"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -88,5 +89,6 @@
     "SESSION_FULL": "This roleplay is over. Start a new one.",
     "BAD_HISTORY": "The conversation got out of sync. Start again.",
     "LESSON_NOT_OPENED": "Open the lesson first."
-  }
+  },
+  "courseBrief": "This practice uses the brief and deck you saved in the course."
 }

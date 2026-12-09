@@ -247,5 +247,13 @@
     "cta": "Enroll in the course",
     "banner": "You are learning with the free lessons. Enroll to unlock the rest, the exam and the AI features.",
     "locked": "Locked"
+  },
+  "selfCheck": {
+    "title": "Self-check",
+    "right": "Correct.",
+    "wrong": "Not quite.",
+    "score": "Result: {{right}} / {{total}}",
+    "again": "Try again",
+    "task": "Short open answer"
   }
 }

@@ -1,6 +1,6 @@
 /**
- * /courses/:id/ai-teacher — the workspace of an AI-led course: lessons with the AI teacher, Pitch Studio and
- * Investor Q&A. The explanation language defaults to the site language and can be switched at any time;
+ * /courses/:id/ai-teacher — the workspace of an AI-led course: lessons with the AI teacher, the learner's startup
+ * brief and deck, Pitch Studio and Investor Q&A. The explanation language defaults to the site language and can be switched at any time;
  * practice stays in the course's target language.
  */
 import { useEffect, useState } from 'react';
@@ -18,11 +18,12 @@ import ToolErrorBoundary from '../../../src/components/common/ToolErrorBoundary'
 import ExplanationLanguageSwitch from '../../../src/components/courseAgent/ExplanationLanguageSwitch';
 import PitchStudio from '../../../src/components/courseAgent/PitchStudio';
 import InvestorQa from '../../../src/components/courseAgent/InvestorQa';
+import StartupWorkspace from '../../../src/components/courseAgent/StartupWorkspace';
 import {
   AgentLocale, LOCALE_NATIVE_NAMES, getPreferredExplanationLocale, joinAgentCourse, setPreferredExplanationLocale,
 } from '../../../src/services/courseAgentService';
 
-type Tab = 'lessons' | 'pitch' | 'qa';
+type Tab = 'lessons' | 'brief' | 'pitch' | 'qa';
 
 function Workspace({ courseId }: { courseId: string }) {
   const { t } = useTranslation('courseAgent');
@@ -52,7 +53,7 @@ function Workspace({ courseId }: { courseId: string }) {
   };
 
   const targetName = LOCALE_NATIVE_NAMES[target as AgentLocale] ?? target;
-  const tabs: Array<[Tab, string]> = [['lessons', t('page.tabLessons')], ['pitch', t('page.tabPitch')], ['qa', t('page.tabQa')]];
+  const tabs: Array<[Tab, string]> = [['lessons', t('page.tabLessons')], ['brief', t('page.tabBrief')], ['pitch', t('page.tabPitch')], ['qa', t('page.tabQa')]];
 
   return (
     <div className="max-w-4xl mx-auto w-full py-8 space-y-6">
@@ -69,10 +70,10 @@ function Workspace({ courseId }: { courseId: string }) {
       ) : (
         <>
           <ExplanationLanguageSwitch value={locale} onChange={change} targetLanguageName={targetName} />
-          <div role="tablist" className="flex gap-2 border-b border-cdc-border">
+          <div role="tablist" className="flex gap-2 overflow-x-auto border-b border-cdc-border">
             {tabs.map(([key, label]) => (
               <button key={key} role="tab" aria-selected={tab === key} type="button" onClick={() => setTab(key)}
-                className={`px-4 py-2 text-sm font-bold bg-transparent border-none cursor-pointer border-b-2 ${tab === key ? 'text-cdc-primary-ink border-b-cdc-primary' : 'text-cdc-muted border-b-transparent'}`}>
+                className={`shrink-0 px-4 py-2 text-sm font-bold bg-transparent border-none cursor-pointer border-b-2 ${tab === key ? 'text-cdc-primary-ink border-b-cdc-primary' : 'text-cdc-muted border-b-transparent'}`}>
                 {label}
               </button>
             ))}
@@ -84,7 +85,8 @@ function Workspace({ courseId }: { courseId: string }) {
                 <Link href={`/dashboard/tools/course-mentor/learn/${mentorCourseId}`} className="inline-flex rounded-xl bg-cdc-primary px-5 py-2.5 text-sm font-bold text-white no-underline">{t('page.openLessons')}</Link>
               </div>
             )}
-            {tab === 'pitch' && <PitchStudio courseId={courseId} locale={locale} />}
+            {tab === 'brief' && <StartupWorkspace courseId={courseId} />}
+            {tab === 'pitch' && <PitchStudio courseId={courseId} locale={locale} onOpenWorkspace={() => setTab('brief')} />}
             {tab === 'qa' && <InvestorQa courseId={courseId} locale={locale} />}
           </div>
         </>

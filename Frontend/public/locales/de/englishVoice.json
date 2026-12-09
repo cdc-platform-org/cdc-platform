@@ -76,7 +76,8 @@
     "grammar": "Grammatik",
     "vocabulary": "Wortschatz",
     "arguments": "Argumente",
-    "again": "Nochmal üben"
+    "again": "Nochmal üben",
+    "improved": "Deine Version → stärker"
   },
   "errors": {
     "generic": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
@@ -88,5 +89,6 @@
     "SESSION_FULL": "Dieses Rollenspiel ist beendet. Starte ein neues.",
     "BAD_HISTORY": "Das Gespräch ist durcheinandergeraten. Starte neu.",
     "LESSON_NOT_OPENED": "Öffne zuerst die Lektion."
-  }
+  },
+  "courseBrief": "Diese Übung nutzt dein im Kurs gespeichertes Briefing und Deck."
 }

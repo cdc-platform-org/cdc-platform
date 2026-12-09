@@ -60,6 +60,19 @@ router.get('/:id/curriculum', authenticate, requireNotBannedOrDeleted, async (re
   });
 });
 
+// The lesson's self-check (multiple choice + short open task) of a curated course: same access as the lesson itself.
+// Scored in the browser; it is practice, not the certificate gate (that stays with the AI teacher's tasks).
+router.get('/lessons/:lessonId/self-check', authenticate, requireNotBannedOrDeleted, async (req: Request, res: Response) => {
+  const lesson = await prisma.lesson.findUnique({ where: { id: req.params.lessonId }, select: { id: true, section: { select: { courseId: true } } } });
+  if (!lesson) return res.status(404).json({ message: 'Lesson not found.' });
+  const { allowed } = await checkCourseAccess(req.user!.id, lesson.section.courseId);
+  if (!allowed && !(await freeLessonIds(lesson.section.courseId)).includes(lesson.id)) {
+    return res.status(403).json({ message: 'You are not enrolled in this course.' });
+  }
+  const aiLesson = await prisma.mentorLesson.findFirst({ where: { catalogLessonId: lesson.id }, select: { plan: true } });
+  res.json({ data: (aiLesson?.plan as { selfCheck?: unknown } | null | undefined)?.selfCheck ?? null });
+});
+
 router.get('/:id/progress', authenticate, requireCourseAccess, async (req: Request, res: Response) => {
   const totalLessons = await prisma.lesson.count({ where: { section: { courseId: req.params.id } } });
   const completedLessons = await prisma.lessonProgress.count({

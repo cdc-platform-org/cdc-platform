@@ -359,3 +359,13 @@ export async function createCourseDiscussionPost(
 export async function deleteCourseDiscussionPost(postId: string): Promise<void> {
   await apiClient.delete(`/courses/discussion/${postId}`);
 }
+
+export interface LessonSelfCheckData {
+  quiz: Array<{ q: string; options: string[]; answer: number; whyKa: string; whyEn: string }>;
+  taskKa: string;
+  taskEn: string;
+}
+/** The quiz and open task of a curated lesson (null for lessons without one). */
+export async function getLessonSelfCheck(lessonId: string): Promise<LessonSelfCheckData | null> {
+  return (await apiClient.get<{ data: LessonSelfCheckData | null }>(`/courses/lessons/${lessonId}/self-check`)).data.data;
+}

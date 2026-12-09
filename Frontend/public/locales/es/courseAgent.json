@@ -21,7 +21,8 @@
     "lessonsHint": "El profesor de IA explica cada lección, propone ejercicios, califica tus respuestas y guarda tu progreso.",
     "back": "Volver al curso",
     "notEnrolled": "Inscríbete en este curso para usar el profesor de IA.",
-    "loadError": "No se pudo cargar el profesor de IA. Inténtalo de nuevo."
+    "loadError": "No se pudo cargar el profesor de IA. Inténtalo de nuevo.",
+    "tabBrief": "Mi resumen y deck"
   },
   "language": {
     "label": "Idioma de las explicaciones",
@@ -100,7 +101,48 @@
     "phrases": "Frases para usar",
     "nextSteps": "Próximos pasos",
     "again": "Iniciar una nueva simulación",
-    "needProfile": "Guarda primero el perfil de tu startup en Pitch Studio.",
+    "needProfile": "Guarda primero el perfil de tu startup.",
     "error": "Algo salió mal. Inténtalo de nuevo."
+  },
+  "brief": {
+    "intro": "Describe tu startup y añade tu deck. El profesor de IA, Pitch Studio, la simulación del inversor y la práctica de voz lo usan.",
+    "title": "Resumen de la startup",
+    "industry": "Sector",
+    "stage": "Etapa",
+    "goal": "Objetivo de financiación",
+    "choose": "Elegir",
+    "deckTitle": "Pitch deck",
+    "upload": "Sube un PDF o PPTX (máx. 15 MB)",
+    "reading": "Leyendo tus diapositivas...",
+    "paste": "O pega el texto de las diapositivas",
+    "saveText": "Guardar el texto",
+    "link": "O un enlace público de Google Slides",
+    "readLink": "Leer el enlace",
+    "deckSaved": "Guardado: {{name}} ({{n}} caracteres)",
+    "pasted": "texto pegado",
+    "deckPreview": "Ver el texto extraído",
+    "remove": "Eliminar el deck",
+    "privacy": "Solo se guarda el texto, no el archivo. Lo usa tu profesor de IA; al responder, el texto se envía al modelo de IA.",
+    "stages": {
+      "IDEA": "Idea",
+      "PRE_SEED": "Pre-seed",
+      "SEED": "Seed",
+      "GROWTH": "Crecimiento"
+    },
+    "goals": {
+      "GRANT": "Subvención",
+      "ANGEL": "Inversor ángel",
+      "SEED": "Ronda seed",
+      "DEMO_DAY": "Demo Day"
+    },
+    "errors": {
+      "DECK_TYPE": "Sube un archivo PDF o PPTX.",
+      "DECK_TOO_BIG": "El archivo es demasiado grande (máx. 15 MB y 80 diapositivas).",
+      "DECK_SCANNED": "No hay texto legible (las diapositivas son imágenes). Pega el texto.",
+      "DECK_UNREADABLE": "No se pudo leer el archivo. Pega el texto.",
+      "DECK_LINK": "No se pudo leer el enlace. Debe ser un enlace público de Google Slides.",
+      "DECK_SHORT": "Pega un poco más de texto.",
+      "NO_PROJECT": "Primero guarda tu resumen."
+    }
   }
 }
