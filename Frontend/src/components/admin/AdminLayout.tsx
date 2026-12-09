@@ -1,5 +1,5 @@
 import { ReactNode, useLayoutEffect, useRef, useState, useEffect, useCallback } from 'react';
-import { ChevronDown, Search } from 'lucide-react';
+import { ChevronDown, Menu, Search, X } from 'lucide-react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import { useAuth } from '../../context/AuthContext';
@@ -19,9 +19,11 @@ const TIER_BADGE: Record<string, string> = {
   MODERATOR: 'bg-gradient-to-r from-purple-500 to-indigo-600 text-white',
 };
 
+// `responsive` is kept so existing pages that pass it still compile; the layout is now responsive everywhere (below lg the menu is a
+// slide-over drawer opened from the top bar, from lg up it is the fixed sidebar it always was).
 interface AdminLayoutProps { children: ReactNode; responsive?: boolean }
 
-function AdminLayoutInner({ children, responsive = false }: AdminLayoutProps) {
+function AdminLayoutInner({ children }: AdminLayoutProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const router = useRouter();
   const { user, logout } = useAuth();
@@ -111,16 +113,47 @@ function AdminLayoutInner({ children, responsive = false }: AdminLayoutProps) {
     return () => el.removeEventListener('scroll', onScroll);
   }, []);
 
+  // Mobile drawer: closes on route change (a page switch), on Escape, and while it is open the page behind it does not scroll.
+  const closeMobileNav = useCallback(() => setMobileNavOpen(false), []);
+  useEffect(() => {
+    router.events.on('routeChangeStart', closeMobileNav);
+    return () => router.events.off('routeChangeStart', closeMobileNav);
+  }, [router.events, closeMobileNav]);
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMobileNavOpen(false); };
+    document.addEventListener('keydown', onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [mobileNavOpen]);
+
   return (
-    <div className={`min-h-screen flex ${responsive ? 'flex-col lg:flex-row' : ''} bg-gray-50 dark:bg-[#0b0f19] transition-colors`}>
+    <div className="min-h-screen flex bg-gray-50 dark:bg-[#0b0f19] transition-colors">
       {/* SIDEBAR — sticky + independently scrolling so navigating (or a long
           nav list) never yanks the whole page's scroll position back to top. */}
+      {/* Backdrop of the mobile drawer (below lg only): a tap outside the menu closes it. */}
+      {mobileNavOpen && <div className="fixed inset-0 z-40 bg-black/60 lg:hidden" aria-hidden="true" onClick={closeMobileNav} />}
       <aside
         ref={sidebarRef}
-        id={responsive ? 'admin-navigation' : undefined}
-        className={`${responsive ? `${mobileNavOpen ? 'flex' : 'hidden lg:flex'} w-full lg:w-64 max-h-[60vh] lg:max-h-none lg:h-screen lg:sticky` : 'flex w-64 h-screen sticky'} shrink-0 top-0 overflow-y-auto bg-gradient-to-b from-slate-950 to-slate-900 text-slate-200 flex-col`}
+        id="admin-navigation"
+        // Below lg: a fixed slide-over drawer (hidden off-screen by default). From lg: the same sticky 16rem sidebar as before.
+        className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] transition-transform duration-200 ${
+          mobileNavOpen ? 'translate-x-0' : '-translate-x-full invisible lg:visible'
+        } lg:translate-x-0 lg:sticky lg:top-0 lg:bottom-auto lg:left-auto lg:z-auto lg:w-64 lg:max-w-none lg:h-screen flex shrink-0 overflow-y-auto bg-gradient-to-b from-slate-950 to-slate-900 text-slate-200 flex-col`}
       >
-        <div className="px-6 py-6 border-b border-slate-800">
+        <div className="relative px-6 py-6 border-b border-slate-800">
+          <button
+            type="button"
+            onClick={closeMobileNav}
+            aria-label={lang === 'ka' ? 'მენიუს დახურვა' : at("Close menu")}
+            className="lg:hidden absolute right-3 top-3 inline-flex h-9 w-9 items-center justify-center rounded-lg border-none bg-slate-800/70 text-slate-300 hover:text-white cursor-pointer"
+          >
+            <X className="w-4 h-4" aria-hidden="true" />
+          </button>
           <div className="flex items-center gap-2.5">
             <div className="relative">
               <div className="absolute inset-0 bg-cyan-500/40 blur-lg rounded-lg" aria-hidden="true" />
@@ -181,6 +214,7 @@ function AdminLayoutInner({ children, responsive = false }: AdminLayoutProps) {
                       key={item.href}
                       href={item.href}
                       scroll={false}
+                      onClick={closeMobileNav}
                       className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium no-underline transition-colors ${
                         isActive
                           ? 'bg-gradient-to-r from-cyan-500/20 to-purple-600/20 text-white border border-cyan-500/30 shadow-[0_0_16px_rgba(34,211,238,0.15)]'
@@ -239,10 +273,19 @@ function AdminLayoutInner({ children, responsive = false }: AdminLayoutProps) {
       </aside>
 
       {/* MAIN CONTENT */}
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div className="flex-1 min-w-0 w-full flex flex-col">
         {/* TOPBAR */}
-        <header className={`h-14 shrink-0 sticky top-0 z-10 border-b border-gray-200 dark:border-slate-800 bg-white/80 dark:bg-[#0e1422]/80 backdrop-blur-md flex items-center ${responsive ? 'justify-between lg:justify-end' : 'justify-end'} px-6 transition-colors`}>
-          {responsive && <button type="button" className="lg:hidden rounded border border-gray-300 dark:border-slate-700 px-3 py-1.5 text-xs" aria-expanded={mobileNavOpen} aria-controls="admin-navigation" onClick={() => setMobileNavOpen(open => !open)}>{lang === 'ka' ? 'მენიუ' : at("Menu")}</button>}
+        <header className={`h-14 shrink-0 sticky top-0 z-10 border-b border-gray-200 dark:border-slate-800 bg-white/80 dark:bg-[#0e1422]/80 backdrop-blur-md flex items-center justify-between lg:justify-end px-3 sm:px-6 transition-colors`}>
+          <button
+            type="button"
+            className="lg:hidden inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-300 dark:border-slate-700 bg-transparent text-gray-700 dark:text-slate-200 cursor-pointer"
+            aria-label={lang === 'ka' ? 'მენიუს გახსნა' : at("Open menu")}
+            aria-expanded={mobileNavOpen}
+            aria-controls="admin-navigation"
+            onClick={() => setMobileNavOpen(true)}
+          >
+            <Menu className="w-5 h-5" aria-hidden="true" />
+          </button>
           <div className="flex items-center rounded-lg border border-gray-200 dark:border-slate-700 overflow-hidden text-xs font-bold">
             <button
               type="button"
@@ -278,7 +321,7 @@ function AdminLayoutInner({ children, responsive = false }: AdminLayoutProps) {
           </div>
         </header>
 
-        <main className={`flex-1 min-w-0 ${responsive ? 'px-3 py-4 sm:px-8 sm:py-8' : 'px-8 py-8'}`}>{children}</main>
+        <main className="flex-1 min-w-0 w-full px-3 py-4 sm:px-8 sm:py-8">{children}</main>
         {/* Admin assistant "Iako": SUPER_ADMIN only (it reads money data and prepares price changes). */}
         {user?.adminRole === 'SUPER_ADMIN' && <AdminCopilotPanel />}
       </div>
@@ -286,10 +329,10 @@ function AdminLayoutInner({ children, responsive = false }: AdminLayoutProps) {
   );
 }
 
-export default function AdminLayout({ children, responsive = false }: AdminLayoutProps) {
+export default function AdminLayout({ children }: AdminLayoutProps) {
   return (
     <AdminLangProvider>
-      <AdminLayoutInner responsive={responsive}>{children}</AdminLayoutInner>
+      <AdminLayoutInner>{children}</AdminLayoutInner>
     </AdminLangProvider>
   );
 }
