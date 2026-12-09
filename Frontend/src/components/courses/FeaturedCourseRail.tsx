@@ -4,11 +4,12 @@ import { useTranslation } from 'next-i18next';
 import type { Course } from '../../types/lms';
 import CourseCard, { CourseCardSkeleton } from './CourseCard';
 import { bestsellerId } from '../../utils/courseBadges';
+import { popularCourses } from '../../utils/courseCatalog';
 
 export default function FeaturedCourseRail({ courses, lang, loading = false }: { courses: Course[]; lang: 'ka' | 'en'; loading?: boolean }) {
   const { t } = useTranslation('courses');
   const rail = useRef<HTMLDivElement>(null);
-  const featured = useMemo(() => [...courses].sort((a, b) => (b.enrolledCount || 0) - (a.enrolledCount || 0)).slice(0, 8), [courses]);
+  const featured = useMemo(() => popularCourses(courses), [courses]);
   const topId = bestsellerId(featured);
   if (!loading && !featured.length) return null;
   const move = (direction: number) => rail.current?.scrollBy({ left: direction * rail.current.clientWidth * 0.8, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });

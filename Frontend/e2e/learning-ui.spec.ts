@@ -22,7 +22,8 @@ test('catalog has four desktop columns and device bookmarks stay synchronized', 
   await page.goto('/en/courses');
   const grid = page.getByTestId('course-grid');
   await expect(grid.locator('[data-course-card]')).toHaveCount(8);
-  expect(await grid.evaluate(element => getComputedStyle(element).gridTemplateColumns.split(' ').length)).toBe(4);
+  // One grid per kind of product (AI ready-made / video / live / AI teacher), never one mixed grid.
+  expect(await grid.locator('[data-testid="catalog-section-courses"] > div').evaluate(element => getComputedStyle(element).gridTemplateColumns.split(' ').length)).toBe(4);
   const cards = page.locator('[data-course-card="learning-ui-0"]');
   await cards.last().getByRole('button', { name: 'Save Creative design foundations', exact: true }).click();
   for (const card of await cards.all()) await expect(card.getByRole('button', { name: 'Remove Creative design foundations from saved courses', exact: true })).toHaveAttribute('aria-pressed', 'true');

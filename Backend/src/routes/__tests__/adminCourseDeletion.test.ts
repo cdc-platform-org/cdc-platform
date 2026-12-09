@@ -71,11 +71,58 @@ it('requires a super admin and force confirmation and atomically removes draft t
   expect(await prisma.auditLog.count({ where: { targetId: course.id, action: 'course.force-delete' } })).toBe(1);
 });
 
-it('preserves pending gateway payments even when force is requested', async () => {
-  const { admin, student, course, remove } = await setup();
+it('lets a super admin force-delete a published AI course with money, refunds and a mentor structure', async () => {
+  const { admin, manager, student, course, remove } = await setup();
+  await prisma.course.update({ where: { id: course.id }, data: { status: 'PUBLISHED', deliveryMode: 'AI_AGENT_COURSE' } });
+  const mentor = await prisma.mentorCourse.create({ data: { teacherId: admin.id, title: 'T', audience: 'a', goals: 'g', teachingLocale: 'ka', startDate: new Date(), endDate: new Date(), weekdays: [1], minutesPerLesson: 30, taskTypes: [], excludedDates: [], joinCode: randomUUID().slice(0, 12) } });
+  await prisma.courseAgentConfig.create({ data: { courseId: course.id, mentorCourseId: mentor.id, topic: 'test', ragBuildStatus: 'READY' } });
+  await prisma.courseEnrollment.create({ data: { courseId: course.id, userId: student.id } });
+  const paid = await prisma.bogPayment.create({ data: { userId: student.id, purpose: 'COURSE', paymentModel: 'DIRECT', referenceId: course.id, bogOrderId: randomUUID(), amount: 1000, currency: 'GEL', status: 'COMPLETED' } });
+  await prisma.bogRefund.create({ data: { bogPaymentId: paid.id, amount: 500, requestedById: admin.id } });
   await prisma.bogPayment.create({ data: { userId: student.id, purpose: 'COURSE', paymentModel: 'DIRECT', referenceId: course.id, bogOrderId: randomUUID(), amount: 1000, currency: 'GEL' } });
-  const response = await remove(admin, true);
-  expect(response.status).toBe(409);
-  expect(await response.json()).toMatchObject({ code: 'PENDING_GATEWAY_PAYMENT' });
-  expect(await prisma.course.findUnique({ where: { id: course.id } })).not.toBeNull();
+
+  expect((await remove(manager, true)).status).toBe(403);
+  const plain = await remove(admin);
+  expect(plain.status).toBe(409);
+  expect((await remove(admin, true)).status).toBe(204);
+
+  expect(await prisma.course.findUnique({ where: { id: course.id } })).toBeNull();
+  expect(await prisma.bogPayment.count({ where: { referenceId: course.id } })).toBe(0);
+  expect(await prisma.bogRefund.count({ where: { bogPaymentId: paid.id } })).toBe(0);
+  expect(await prisma.mentorCourse.findUnique({ where: { id: mentor.id } })).toBeNull();
+  const log = await prisma.auditLog.findFirstOrThrow({ where: { targetId: course.id, action: 'course.force-delete' } });
+  expect(JSON.stringify(log.metadata)).toContain(paid.bogOrderId);
+});
+
+it("only unlinks a teacher's own class that was linked to the course by hand", async () => {
+  const { admin, course, remove } = await setup();
+  const mentor = await prisma.mentorCourse.create({ data: { teacherId: admin.id, title: 'Own class', audience: 'a', goals: 'g', teachingLocale: 'ka', startDate: new Date(), endDate: new Date(), weekdays: [1], minutesPerLesson: 30, taskTypes: [], excludedDates: [], joinCode: randomUUID().slice(0, 12) } });
+  await prisma.courseAgentConfig.create({ data: { courseId: course.id, mentorCourseId: mentor.id, topic: 'test' } });
+  expect((await remove(admin, true)).status).toBe(204);
+  expect(await prisma.mentorCourse.findUnique({ where: { id: mentor.id } })).not.toBeNull();
+  await prisma.mentorCourse.delete({ where: { id: mentor.id } });
+});
+
+it('takes the course pass payments and returns a held gift card, but leaves other money and shared orders alone', async () => {
+  const { admin, student, course, remove } = await setup();
+  const other = await createCourse({});
+  courses.push(other.id);
+  const gift = await prisma.promoCode.create({ data: { code: `GC-${randomUUID()}`, discountAmount: 0, currentUses: 1, isGiftCard: true } });
+  const pay = (purpose: 'COURSE' | 'LEARNING_PASS', referenceId: string, extra: Record<string, unknown> = {}) =>
+    prisma.bogPayment.create({ data: { userId: student.id, purpose, paymentModel: 'DIRECT', referenceId, bogOrderId: randomUUID(), amount: 1000, currency: 'GEL', ...extra } });
+  const passPayment = await pay('LEARNING_PASS', `PAYG_7_DAY:${course.id}`, { promoCodeId: gift.id, giftCardAmount: 3000 });
+  const monthly = await pay('LEARNING_PASS', 'MONTHLY_30_DAY');
+  const elsewhere = await pay('COURSE', other.id);
+  const shared = await prisma.order.create({ data: { enterprise: 'test', contactEmail: 'test@example.com', quantity: 1, totalPrice: 0, courses: { connect: [{ id: course.id }, { id: other.id }] } } });
+
+  expect((await remove(admin)).status).toBe(409);
+  expect((await remove(admin, true)).status).toBe(204);
+
+  expect(await prisma.bogPayment.findUnique({ where: { id: passPayment.id } })).toBeNull();
+  expect(await prisma.promoCode.findUniqueOrThrow({ where: { id: gift.id } })).toMatchObject({ discountAmount: 3000, currentUses: 0 });
+  expect(await prisma.bogPayment.count({ where: { id: { in: [monthly.id, elsewhere.id] } } })).toBe(2);
+  expect(await prisma.order.findUnique({ where: { id: shared.id } })).not.toBeNull();
+
+  await prisma.bogPayment.deleteMany({ where: { id: { in: [monthly.id, elsewhere.id] } } });
+  await prisma.promoCode.delete({ where: { id: gift.id } });
 });

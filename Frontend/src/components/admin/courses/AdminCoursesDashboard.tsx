@@ -7,8 +7,9 @@ import Head from 'next/head';
 import { Sparkles } from 'lucide-react';
 import LaunchKitDrawer from '../LaunchKitDrawer';
 import { Course, CourseDeliveryMode } from '../../../types/lms';
-import { getCourses, updateCourse, deleteCourse } from '../../../services/courseService';
+import { getCourses, updateCourse } from '../../../services/courseService';
 import { CourseForm } from './CourseForm';
+import { DeleteCourseDialog } from './DeleteCourseDialog';
 import { ExamSettingsPanel } from './ExamSettingsPanel';
 import { CurriculumEditor } from './CurriculumEditor';
 import { CourseProctoringPanel } from './CourseProctoringPanel';
@@ -27,10 +28,6 @@ export function AdminCoursesDashboard() {
   // Tells the two formats apart in the list: all / live workshops / individual AI-agent courses.
   const [formatFilter, setFormatFilter] = useState<'ALL' | CourseDeliveryMode>('ALL');
   const [deletingCourse, setDeletingCourse] = useState<Course | null>(null);
-  const [deleteError, setDeleteError] = useState('');
-  const [deleting, setDeleting] = useState(false);
-  const [forceAvailable, setForceAvailable] = useState(false);
-  const [confirmForce, setConfirmForce] = useState(false);
   const formCardRef = useRef<HTMLDivElement>(null);
   const visibleCourses = courses.filter((c) => formatFilter === 'ALL' || (c.deliveryMode ?? 'LIVE_WORKSHOP') === formatFilter);
 
@@ -56,20 +53,16 @@ export function AdminCoursesDashboard() {
     if (!managingCourse) setManagingCourse(course);
   };
 
-  const handleDelete = async (id: string, force = false) => {
-    setDeleting(true);
-    setDeleteError('');
-    try {
-      await deleteCourse(id, force);
-      setCourses((prev) => prev.filter((c) => c.id !== id));
-      if (managingCourse?.id === id) setManagingCourse(null);
-      if (editingCourse?.id === id) setEditingCourse(null);
-      setDeletingCourse(null);
-    } catch (error: any) {
-      setDeleteError(error?.response?.data?.message || 'კურსის წაშლა ვერ მოხერხდა. სცადეთ ხელახლა.');
-      setForceAvailable(!force && error?.response?.data?.code === 'COURSE_HAS_RECORDS');
-      setConfirmForce(false);
-    } finally { setDeleting(false); }
+  // Only the picture fields change, so the open form (and its unsaved edits) stays as it is.
+  const handleImagesChanged = ({ id, thumbnailUrl, coverImageUrl, mentorAvatarUrl }: Course) => {
+    setCourses((prev) => prev.map((c) => (c.id === id ? { ...c, thumbnailUrl, coverImageUrl, mentorAvatarUrl } : c)));
+  };
+
+  const handleDeleted = (id: string) => {
+    setCourses((prev) => prev.filter((c) => c.id !== id));
+    if (managingCourse?.id === id) setManagingCourse(null);
+    if (editingCourse?.id === id) setEditingCourse(null);
+    setDeletingCourse(null);
   };
 
   const handleEdit = (course: Course) => {
@@ -103,7 +96,7 @@ export function AdminCoursesDashboard() {
 
         <div ref={formCardRef} className="bg-white/95 backdrop-blur-md rounded-2xl border border-gray-200/80 shadow-md shadow-slate-200/40 transition-all duration-300 hover:border-cyan-400/50 hover:shadow-lg hover:shadow-cyan-500/10 p-6 md:p-8 mb-10">
           <h2 className="text-base font-semibold text-gray-900 mb-6">{editingCourse ? at("Edit Course") : at("New Course")}</h2>
-          <CourseForm editingCourse={editingCourse} onSaved={handleSaved} onCancel={() => setEditingCourse(null)} />
+          <CourseForm key={editingCourse?.id ?? 'new'} editingCourse={editingCourse} onSaved={handleSaved} onImagesChanged={handleImagesChanged} onCancel={() => setEditingCourse(null)} />
           {managingCourse && <CurriculumEditor course={managingCourse} />}
           {managingCourse && <ExamSettingsPanel course={managingCourse} />}
           {managingCourse?.deliveryMode === 'AI_AGENT_COURSE' && <CourseProctoringPanel course={managingCourse} />}
@@ -131,6 +124,10 @@ export function AdminCoursesDashboard() {
             <div className="space-y-3">
               {visibleCourses.map((course) => (
                 <div key={course.id} className="bg-white/90 dark:bg-slate-900/70 backdrop-blur-sm border border-gray-200 dark:border-slate-800 rounded-xl p-4 flex items-center gap-4 transition-colors">
+                  {(course.thumbnailUrl || course.coverImageUrl) && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={course.thumbnailUrl || course.coverImageUrl || ''} alt="" className="hidden sm:block aspect-video w-24 shrink-0 rounded-md object-cover" />
+                  )}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">
@@ -182,7 +179,7 @@ export function AdminCoursesDashboard() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => { setDeleteError(''); setForceAvailable(false); setConfirmForce(false); setDeletingCourse(course); }}
+                      onClick={() => setDeletingCourse(course)}
                       className="text-xs font-medium text-red-500 hover:text-red-700 px-3 py-1.5 rounded-lg hover:bg-red-50"
                     >
                       {at("Delete")}
@@ -195,22 +192,12 @@ export function AdminCoursesDashboard() {
         </div>
       </div>
       {deletingCourse && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="delete-course-title">
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
-            <h2 id="delete-course-title" className="text-lg font-bold">კურსის წაშლა: {deletingCourse.title}</h2>
-            <p className="mt-3 text-sm text-gray-700">წაიშლება კურსი და მისი სასწავლო პროგრამა და პროგრესი. თუ კურსს დაკავშირებული ჩანაწერები აქვს, ჩვეულებრივი წაშლა დაიბლოკება.</p>
-            {deleteError && <p role="alert" className="mt-3 text-sm text-red-700">{deleteError}</p>}
-            {confirmForce && <p className="mt-3 text-sm font-semibold text-red-700">დაადასტურეთ, რომ ეს სატესტო მონახაზია. წაიშლება დაკავშირებული ჩარიცხვები, გადაუხდელი წვდომები, სატესტო შეკვეთები, სერტიფიკატები და პროგრესი. მოქმედება შეუქცევადია. მიმდინარე საბანკო გადახდები და ფასიანი ჩანაწერები დაცულია.</p>}
-            <div className="mt-5 flex justify-end gap-3">
-              <button type="button" disabled={deleting} onClick={() => setDeletingCourse(null)} className="rounded-lg border px-4 py-2">გაუქმება</button>
-              {forceAvailable && user?.adminRole === 'SUPER_ADMIN' && deletingCourse.status === 'DRAFT' ? (
-                <button type="button" disabled={deleting} onClick={() => confirmForce ? handleDelete(deletingCourse.id, true) : setConfirmForce(true)} className="rounded-lg bg-red-700 px-4 py-2 text-white disabled:opacity-50">{deleting ? 'იშლება…' : confirmForce ? 'დადასტურება — სატესტო კურსის წაშლა' : 'სატესტო კურსის იძულებით წაშლა'}</button>
-              ) : (
-                <button type="button" disabled={deleting} onClick={() => handleDelete(deletingCourse.id)} className="rounded-lg bg-red-700 px-4 py-2 text-white disabled:opacity-50">{deleting ? 'იშლება…' : 'წაშლა'}</button>
-              )}
-            </div>
-          </div>
-        </div>
+        <DeleteCourseDialog
+          course={deletingCourse}
+          isSuperAdmin={user?.adminRole === 'SUPER_ADMIN'}
+          onClose={() => setDeletingCourse(null)}
+          onDeleted={handleDeleted}
+        />
       )}
       {launchKitCourse && (
         <LaunchKitDrawer target={{ courseId: launchKitCourse.id }} title={launchKitCourse.title} onClose={() => setLaunchKitCourse(null)} />

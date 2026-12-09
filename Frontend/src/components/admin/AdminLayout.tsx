@@ -9,7 +9,8 @@ import { ADMIN_LANGS } from '../../i18n/admin';
 import type { AdminLang } from '../../i18n/admin';
 import { ADMIN_LANG_NAMES } from '../../i18n/admin/locales';
 import { adminDict } from '../../data/adminDict';
-import { BADGE_COLOR_CLASS, NAV_ITEMS, SECTION_ORDER, activeHref } from './adminNav';
+import { NAV_ITEMS, SECTION_ORDER, activeHref } from './adminNav';
+import AdminNavItems from './AdminNavItems';
 import { getSidebarBadgeCounts, markSidebarSectionSeen, AdminSidebarBadgeCounts } from '../../services/adminPanelService';
 
 import { at } from '../../i18n/admin';
@@ -186,7 +187,7 @@ function AdminLayoutInner({ children }: AdminLayoutProps) {
           </label>
         </div>
 
-        <nav className="flex-1 px-3 py-4 space-y-5">
+        <nav className="flex-1 px-3 py-4 space-y-3">
           {groupedNav.length === 0 && <p className="px-3 text-xs text-slate-500">{t.common.noResults}</p>}
           {groupedNav.map(({ section, items }) => (
             <div key={section}>
@@ -204,38 +205,7 @@ function AdminLayoutInner({ children }: AdminLayoutProps) {
                 <span>{t.navSections[section]}</span>
                 <ChevronDown className={`h-3 w-3 transition-transform ${expanded ? '' : '-rotate-90'}`} aria-hidden="true" />
               </button>
-              {expanded && <div className="space-y-1">
-                {items.map((item) => {
-                  const isActive = currentHref === item.href;
-                  const Icon = item.icon;
-                  const badgeCount = item.badgeKey ? badgeCounts?.[item.badgeKey] : undefined;
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      scroll={false}
-                      onClick={closeMobileNav}
-                      className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium no-underline transition-colors ${
-                        isActive
-                          ? 'bg-gradient-to-r from-cyan-500/20 to-purple-600/20 text-white border border-cyan-500/30 shadow-[0_0_16px_rgba(34,211,238,0.15)]'
-                          : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
-                      }`}
-                    >
-                      <Icon className="w-4 h-4 shrink-0" />
-                      <span className="flex-1 min-w-0">{t.nav[item.labelKey]}</span>
-                      {!!badgeCount && (
-                        <span
-                          className={`shrink-0 inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1.5 rounded-full text-[10px] font-black ${
-                            BADGE_COLOR_CLASS[item.badgeColor ?? 'red']
-                          }`}
-                        >
-                          {badgeCount > 9 ? '9+' : badgeCount}
-                        </span>
-                      )}
-                    </Link>
-                  );
-                })}
-              </div>}
+              {expanded && <AdminNavItems items={items} currentHref={currentHref} labels={t.nav} badgeCounts={badgeCounts} searching={!!q} onNavigate={closeMobileNav} />}
                   </>
                 );
               })()}
