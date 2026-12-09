@@ -1,6 +1,33 @@
 // KA strings — Digital College admin pages: courses, curriculum, course
 // moderation, assignments, certificates, live trainings, mentorship.
 export const KA_LEARNING: Record<string, string> = {
+  // lecturer grading
+  "Lecturer Grading | Admin": "ლექტორის შეფასება | ადმინი",
+  "Lecturer Grading": "ლექტორის შეფასება",
+  "The lecturer score is one of the four readiness parts. The certificate exam needs {0}% readiness and every lesson completed.": "ლექტორის ქულა მზადყოფნის ოთხი ნაწილიდან ერთ-ერთია. სასერტიფიკაციო გამოცდისთვის საჭიროა მზადყოფნა {0}%-დან და ყველა გაკვეთილის დასრულება.",
+  "Course": "კურსი",
+  "Search by name or email": "ძებნა სახელით ან ელფოსტით",
+  "Search": "ძებნა",
+  "No course with an exam yet.": "გამოცდიანი კურსი ჯერ არ არის.",
+  "No students here.": "სტუდენტები აქ არ არიან.",
+  "Could not load. Try again.": "ჩატვირთვა ვერ მოხერხდა. სცადე თავიდან.",
+  "Not graded yet": "ჯერ არ შეფასებულა",
+  "Graded by {0}": "შეაფასა: {0}",
+  "Attendance": "დასწრება",
+  "Assignments score": "დავალებები",
+  "AI mentor": "AI მენტორი",
+  "Lecturer": "ლექტორი",
+  "Total": "ჯამი",
+  "Readiness reached": "მზადყოფნა საკმარისია",
+  "Readiness not reached": "მზადყოფნა არასაკმარისია",
+  "Lecturer score (0-100)": "ლექტორის ქულა (0-100)",
+  "Comment for the student (optional)": "კომენტარი სტუდენტისთვის (არასავალდებულო)",
+  "Save grade": "ქულის შენახვა",
+  "Enter a whole number from 0 to 100.": "შეიყვანე მთელი რიცხვი 0-დან 100-მდე.",
+  "The grade was not saved. The student may no longer have access to this course.": "ქულა არ შეინახა. შესაძლოა სტუდენტს ამ კურსზე წვდომა აღარ აქვს.",
+  "Previous": "წინა",
+  "Next": "შემდეგი",
+  "Page {0} of {1}": "გვერდი {0} / {1}",
   // assignments
   "Failed to save grading.": "შეფასების შენახვა ვერ მოხერხდა.",
   "Uploaded file →": "ატვირთული ფაილი →",

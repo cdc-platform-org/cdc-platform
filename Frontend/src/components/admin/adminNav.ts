@@ -57,6 +57,7 @@ import {
   CalendarDays,
   Workflow,
   Nfc,
+  ClipboardCheck,
 } from 'lucide-react';
 import type { adminDict } from '../../data/adminDict';
 import type { AdminSidebarBadgeCounts, AdminSeenSection } from '../../services/adminPanelService';
@@ -119,6 +120,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: '/admin/course-updates', labelKey: 'courseUpdates', icon: Bot, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
   { href: '/admin/live-trainings', labelKey: 'liveTrainings', icon: Video, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning', badgeKey: 'newLiveTrainingLeads', badgeColor: 'blue', seenSection: 'liveTrainings' },
   { href: '/admin/assignments', labelKey: 'assignments', icon: FileText, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
+  { href: '/admin/lecturer-grading', labelKey: 'lecturerGrading', icon: ClipboardCheck, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
   { href: '/admin/certificates/issue', labelKey: 'certificates', icon: Award, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
   { href: '/admin/mentorship', labelKey: 'mentorship', icon: GraduationCap, section: 'learning' },
   { href: '/admin/tutorials', labelKey: 'tutorials', icon: PlayCircle, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
