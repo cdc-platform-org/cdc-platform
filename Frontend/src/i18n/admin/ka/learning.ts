@@ -98,6 +98,8 @@ export const KA_LEARNING: Record<string, string> = {
   "Mentor Title": "მენტორის პოზიცია",
   "Thumbnail": "მინიატურა",
   "Replace image": "სურათის შეცვლა",
+  "Remove image": "სურათის წაშლა",
+  "Image link (URL)": "სურათის ბმული (URL)",
   "Upload image": "სურათის ატვირთვა",
   "Save the course first, then you can upload a thumbnail image directly.": "ჯერ შეინახე კურსი, შემდეგ შეძლებ მინიატურის ატვირთვას.",
   "Cover Image (Hero Banner)": "ქავერი (ბანერი)",

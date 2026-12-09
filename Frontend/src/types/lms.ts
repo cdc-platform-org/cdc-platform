@@ -125,7 +125,7 @@ export interface CoursePayload {
   // '' clears it (see Backend's toPrismaDiscountBadgeText()).
   discountBadgeText?: string | null;
   published?: boolean;
-  status?: 'DRAFT' | 'PUBLISHED';
+  status?: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
   mentorName?: string;
   mentorTitle?: string;
   thumbnailUrl?: string;

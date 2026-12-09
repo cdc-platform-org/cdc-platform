@@ -18,6 +18,14 @@ import { withCourseRatings } from '../../services/learning/learningRatingService
 import { notifyCoursePublished } from '../../services/updateNotifications';
 import { checkCourseAccess, toPrismaDiscountEndDate, toPrismaDiscountBadgeText, withCapacityInfo, withDeliveryModeRules } from './shared';
 
+// '' from the admin form means "remove this image": store null, leave an omitted field untouched.
+function emptyImageToNull(data: { thumbnailUrl?: string; coverImageUrl?: string }) {
+  const out: { thumbnailUrl?: string | null; coverImageUrl?: string | null } = {};
+  if (data.thumbnailUrl === '') out.thumbnailUrl = null;
+  if (data.coverImageUrl === '') out.coverImageUrl = null;
+  return out;
+}
+
 const router = Router();
 
 router.get('/', optionalAuthenticate, async (req, res) => {
@@ -185,6 +193,7 @@ router.post('/', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), hideM
   const course = await prisma.course.create({
     data: {
       ...withDeliveryModeRules(result.data),
+      ...emptyImageToNull(result.data),
       discountEndDate: toPrismaDiscountEndDate(result.data.discountEndDate),
       discountBadgeText: toPrismaDiscountBadgeText(result.data.discountBadgeText),
     },
@@ -231,10 +240,14 @@ router.put('/:id', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), hid
       where: { id: req.params.id },
       data: {
         ...withDeliveryModeRules(result.data, existing.deliveryMode),
+        ...emptyImageToNull(result.data),
         discountEndDate: toPrismaDiscountEndDate(result.data.discountEndDate),
         discountBadgeText: toPrismaDiscountBadgeText(result.data.discountBadgeText),
       },
     });
+    // A removed image: free the stored file too (only files we uploaded are touched by deleteManagedImage).
+    if (result.data.thumbnailUrl === '' && existing.thumbnailUrl) deleteManagedImage(existing.thumbnailUrl).catch(() => {});
+    if (result.data.coverImageUrl === '' && existing.coverImageUrl) deleteManagedImage(existing.coverImageUrl).catch(() => {});
     // Only the moment a course BECOMES published notifies subscribers. Re-saving a published course changes
     // nothing here, and a restore from ARCHIVED is not a new course (the event key also stops any repeat).
     if (course.status === 'PUBLISHED' && existing.status !== 'PUBLISHED' && existing.status !== 'ARCHIVED') {
