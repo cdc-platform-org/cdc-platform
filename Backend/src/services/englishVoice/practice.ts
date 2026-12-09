@@ -15,7 +15,7 @@ import { chatWithMini, jsonWithModel } from '../courseMentorAgent/mentorModels';
 import type { AzureChatMessage } from '../ai/azureChatCompletionService';
 import { CourseMentorError } from '../courseMentorAgent/types';
 import { withDailyUnit } from '../personalCourses/dailyUnit';
-import { STARTUP_MAX } from '../../schemas/englishVoiceSchemas';
+import { LINE_MAX, STARTUP_MAX } from '../../schemas/englishVoiceSchemas';
 import { loadVoiceLesson, VoiceLesson, VoiceSource } from './lessonContext';
 import { LEARNER_ANSWERS_PER_SESSION, MAX_ROLEPLAY_REPLICAS, PracticeMode, ROLES, RoleKey, extractEnglishPhrases, practiceModeFor, roleFor } from './scenario';
 
@@ -114,7 +114,10 @@ export async function roleplayTurn(userId: string, source: VoiceSource, history:
         ...history.map((l): AzureChatMessage => (l.role === 'agent' ? { role: 'assistant', content: l.text } : { role: 'user', content: fenced('learner', l.text) })),
         ...(text === null ? [{ role: 'user' as const, content: 'Start the conversation now: greet me briefly in your role and ask your first question.' }] : [{ role: 'user' as const, content: fenced('learner', text) }]),
       ];
-      return (await chatWithMini(messages, 220, meter)).replace(/\s+/g, ' ').trim();
+      // The line comes back to us in `history` (1..LINE_MAX characters): clip it, and treat an empty (filtered) reply as a failed call.
+      const line = (await chatWithMini(messages, 220, meter)).replace(/\s+/g, ' ').trim().slice(0, LINE_MAX);
+      if (!line) throw new CourseMentorError(502, 'The AI service could not answer right now. Please try again.', 'AI_UNAVAILABLE');
+      return line;
     });
     return { reply, done: false as const, answersLeft: LEARNER_ANSWERS_PER_SESSION - answers };
   }

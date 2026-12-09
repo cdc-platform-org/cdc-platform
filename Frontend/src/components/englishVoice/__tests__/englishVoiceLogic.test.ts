@@ -22,7 +22,7 @@ test('missing and wrong words lower the score and are marked', () => {
 test('words out of order do not count twice; nothing heard is 0; a one-letter slip on a long word is forgiven', () => {
   assert.equal(scorePhrase('We sell coffee.', '').score, 0);
   assert.equal(scorePhrase('We deliver quickly.', 'we deliver quickky').score, 100);
-  assert.ok(scorePhrase('one two three four', 'four three two one').score <= 25);
+  assert.ok(scorePhrase('red green blue yellow', 'yellow blue green red').score <= 25);
 });
 
 test('the startup brief is cut to the cap, links are dropped, an empty brief sends nothing', () => {
@@ -38,4 +38,9 @@ test('English courses are recognised in several site languages', () => {
   assert.equal(isEnglishCourse(['Photoshop basics', null]), false);
   assert.equal(isEnglishCourse(['ბიზნეს ინგლისური']), true);
   assert.equal(isEnglishCourse(['Startup English: pitch']), true);
+});
+
+test('numbers are not scored: digits heard for spelled-out numbers (and the reverse) cost nothing', () => {
+  assert.equal(scorePhrase('Our MRR is twelve thousand dollars.', 'our MRR is $12,000').score, 100);
+  assert.equal(scorePhrase('We have 18 months of runway.', 'we have eighteen months of runway').score, 100);
 });

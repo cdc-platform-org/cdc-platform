@@ -34,6 +34,7 @@ export default function EnglishVoicePractice({ source, onClose }: { source: Voic
   const changeStartup = (next: StartupContext) => { setStartup(next); saveStartup(user?.id ?? 'anon', next); };
   const changeAccent = (a: Accent) => { setAccent(a); try { localStorage.setItem(ACCENT_KEY, a); } catch { /* not remembered */ } };
   const compact = compactStartup(startup);
+  const hasDrill = !!start && start.phrases.length > 0;
 
   async function begin() {
     setBusy(true);
@@ -41,7 +42,7 @@ export default function EnglishVoicePractice({ source, onClose }: { source: Voic
     try {
       const res = await startVoicePractice(source, compact || undefined);
       setStart(res);
-      setTab(res.mode);
+      setTab(res.mode === 'DRILL' && res.phrases.length === 0 ? 'ROLEPLAY' : res.mode);
     } catch (err) {
       setError(t(`errors.${voiceErrorCode(err) ?? 'generic'}`, { defaultValue: t('errors.generic') }));
     } finally {
@@ -78,15 +79,17 @@ export default function EnglishVoicePractice({ source, onClose }: { source: Voic
           ) : (
             <>
               <div role="tablist" className="flex gap-2">
-                {(['DRILL', 'ROLEPLAY'] as const).map((m) => (
+                {(['DRILL', 'ROLEPLAY'] as const).filter((m) => m !== 'DRILL' || hasDrill).map((m) => (
                   <button key={m} type="button" role="tab" aria-selected={tab === m} onClick={() => setTab(m)} className={`cursor-pointer rounded-full px-4 py-1.5 text-sm font-bold ${tab === m ? 'bg-cdc-primary text-white' : 'bg-cdc-bg text-cdc-muted'}`}>
                     {t(`tabs.${m}`)}{start.mode === m ? ` · ${t('suggested')}` : ''}
                   </button>
                 ))}
               </div>
-              {tab === 'DRILL'
-                ? <DrillPanel phrases={start.phrases} accent={accent} />
-                : <RoleplayPanel source={source} role={start.role} accent={accent} locale={i18n.language} startup={compact} maxReplicas={start.maxReplicas} />}
+              {/* Both panels stay mounted (hidden): switching tabs must not throw away a running roleplay or the drill scores. */}
+              {hasDrill && <div hidden={tab !== 'DRILL'}><DrillPanel phrases={start.phrases} accent={accent} /></div>}
+              <div hidden={tab !== 'ROLEPLAY'}>
+                <RoleplayPanel source={source} role={start.role} accent={accent} locale={i18n.language} startup={compact} maxReplicas={start.maxReplicas} />
+              </div>
             </>
           )}
         </div>

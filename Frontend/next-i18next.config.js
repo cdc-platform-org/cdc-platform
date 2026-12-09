@@ -56,6 +56,7 @@ module.exports = {
     'courseMentor',
     'courseProctoring',
     'courses',
+    'englishVoice',
     'educatorHub',
     'emailUpdates',
     'forum',

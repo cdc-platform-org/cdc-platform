@@ -6,7 +6,7 @@ import { prisma } from '../../lib/prisma';
 import { authenticate, requireNotBannedOrDeleted } from '../../middleware/auth';
 import { lessonProgressUpdateSchema } from '../../schemas/courseSchemas';
 import { requireCourseAccess, checkCourseAccess, lessonWithPlayback } from './shared';
-import { freeLessonIds, redactLockedLesson } from '../../services/learning/freeLessons';
+import { freeLessonIds, freeQuota, pickFree, redactLockedLesson } from '../../services/learning/freeLessons';
 
 const router = Router();
 
@@ -16,21 +16,23 @@ const router = Router();
 // content; the others are sent as a locked shell (title + length), so the video, notes and tasks never leave the server.
 router.get('/:id/curriculum', authenticate, requireNotBannedOrDeleted, async (req: Request, res: Response) => {
   const { allowed } = await checkCourseAccess(req.user!.id, req.params.id);
-  const freeIds = allowed ? [] : await freeLessonIds(req.params.id);
-  if (!allowed && freeIds.length === 0) {
+  const quota = allowed ? 0 : await freeQuota(req.params.id);
+  if (!allowed && quota === 0) {
     const exists = await prisma.course.findUnique({ where: { id: req.params.id }, select: { id: true } });
     return res.status(exists ? 403 : 404).json({ message: exists ? 'You are not enrolled in this course.' : 'Course not found.' });
   }
   const sections = await prisma.courseSection.findMany({
     where: { courseId: req.params.id },
-    orderBy: { order: 'asc' },
+    orderBy: [{ order: 'asc' }, { id: 'asc' }],
     include: {
       lessons: {
-        orderBy: { order: 'asc' },
+        orderBy: [{ order: 'asc' }, { id: 'asc' }],
         include: { progress: { where: { userId: req.user!.id } } },
       },
     },
   });
+  // The free lessons are the first ones of the list THIS response shows (same order as the player), never a different pair.
+  const freeIds = allowed ? [] : pickFree(sections.flatMap((s) => s.lessons.map((l) => l.id)), quota);
 
   res.json({
     // fullAccess=false: the learner sees the free lessons only (the UI shows the enroll / pay step instead of the AI features).

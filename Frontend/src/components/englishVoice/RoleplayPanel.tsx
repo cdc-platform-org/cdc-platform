@@ -25,7 +25,11 @@ export default function RoleplayPanel({ source, role, accent, locale, startup, m
   const started = history.length > 0;
   const answersLeft = maxReplicas / 2 - history.filter((l) => l.role === 'learner').length;
 
-  useEffect(() => () => { stopRef.current?.(); stopSpeaking(); }, []);
+  const aliveRef = useRef(true);
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => { aliveRef.current = false; stopRef.current?.(); stopSpeaking(); };
+  }, []);
   useEffect(() => { endRef.current?.scrollIntoView?.({ block: 'nearest' }); }, [history.length, feedback]);
 
   async function turn(text: string | null) {
@@ -34,12 +38,14 @@ export default function RoleplayPanel({ source, role, accent, locale, startup, m
     const base = history;
     try {
       const res = await roleplayTurn(source, base, text, locale, startup || undefined);
+      if (!aliveRef.current) return; // the dialog was closed while the answer was on its way: no state, no voice
       const next: RoleplayLine[] = [...base, ...(text === null ? [] : [{ role: 'learner' as const, text }]), { role: 'agent', text: res.reply }];
       setHistory(next);
       setDraft('');
       if (res.done && res.feedback) setFeedback(res.feedback);
       void speak(res.reply, accent);
     } catch (err) {
+      if (!aliveRef.current) return;
       const code = voiceErrorCode(err);
       setError(t(`errors.${code ?? 'generic'}`, { defaultValue: t('errors.generic') }));
     } finally {

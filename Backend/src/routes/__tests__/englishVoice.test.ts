@@ -166,7 +166,12 @@ describe('a roleplay', () => {
 
     // A 13th replica is refused before any model call; so is a conversation out of order.
     const before = mini.mock.calls.length;
-    expect((await call(me, '/roleplay', { source: personal(lessonId), history: history.slice(0, 11), text: 'one more', locale: 'ka' })).status).toBe(200);
+    const feedbackCalls = json.mock.calls.length;
+    // `history` now holds 13 lines (the opening + 6 x answer/question): anything over 12 is refused by the schema, before any model call.
+    expect(history).toHaveLength(13);
+    expect((await call(me, '/roleplay', { source: personal(lessonId), history, text: 'a 13th line', locale: 'ka' })).status).toBe(400);
+    expect((await call(me, '/roleplay', { source: personal(lessonId), history: history.slice(0, 12), text: 'a 13th line', locale: 'ka' })).status).toBe(400);
+    expect(json.mock.calls.length).toBe(feedbackCalls);
     expect((await call(me, '/roleplay', { source: personal(lessonId), history: [...history.slice(0, 11), { role: 'learner', text: 'x' }], text: 'more', locale: 'ka' })).status).toBe(400);
     expect((await call(me, '/roleplay', { source: personal(lessonId), history: [{ role: 'learner', text: 'hi' }], text: 'hello', locale: 'ka' })).status).toBe(400);
     expect((await call(me, '/roleplay', { source: personal(lessonId), history: [], text: 'skipping the agent', locale: 'ka' })).status).toBe(400);

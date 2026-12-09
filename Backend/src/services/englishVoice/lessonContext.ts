@@ -47,7 +47,7 @@ async function personalLesson(userId: string, lessonId: string): Promise<VoiceLe
 async function catalogLesson(userId: string, lessonId: string): Promise<VoiceLesson & { english: boolean }> {
   const lesson = await prisma.lesson.findUnique({
     where: { id: lessonId },
-    select: { id: true, title: true, titleEn: true, assignmentPrompt: true, assignmentPromptEn: true, conspectusEn: true, section: { select: { courseId: true, course: { select: { title: true, description: true, category: true } } } } },
+    select: { id: true, title: true, titleEn: true, assignmentPrompt: true, assignmentPromptEn: true, conspectusEn: true, section: { select: { courseId: true, course: { select: { title: true, category: true } } } } },
   });
   if (!lesson) throw new CourseMentorError(404, 'No such lesson.', 'NOT_FOUND');
   const course = lesson.section.course;
@@ -61,7 +61,7 @@ async function catalogLesson(userId: string, lessonId: string): Promise<VoiceLes
     lessonTitle: lesson.title,
     lessonNumber: ordered.findIndex((l) => l.id === lessonId) + 1,
     text: clip([lesson.title, lesson.titleEn, ...(mentor?.objectives ?? []), ...(mentor?.topics ?? []), lesson.assignmentPrompt, lesson.assignmentPromptEn, lesson.conspectusEn]),
-    english: isEnglishCourse([course.title, course.category, course.description, lesson.title, lesson.titleEn]),
+    english: isEnglishCourse([course.title, course.category, lesson.title, lesson.titleEn]),
   };
 }
 

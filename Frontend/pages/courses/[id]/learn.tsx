@@ -451,7 +451,7 @@ function LearnContent() {
           <h1 className="blog-heading-safe text-xl font-bold mt-6">{activeLesson?.title ?? course.title}</h1>
           {activeLesson && fullAccess && !activeLesson.locked && (
             <div className="mt-3">
-              <VoicePracticeButton source={{ kind: 'COURSE', lessonId: activeLesson.id }} texts={[course.title, course.category, course.description, activeLesson.title]} />
+              <VoicePracticeButton source={{ kind: 'COURSE', lessonId: activeLesson.id }} texts={[course.title, course.category, activeLesson.title]} />
             </div>
           )}
           {activeLesson && !activeLesson.locked && (
@@ -467,7 +467,7 @@ function LearnContent() {
 
           {!activeLesson?.locked && (<>
           <div className="flex gap-2 overflow-x-auto mt-6 border-b border-cdc-border">
-            {(['overview', 'studio', 'code', 'conspectus', 'resources', 'assignment', 'discussion'] as const).filter((tab) => tab === 'studio' ? learnTools.includes('design') : tab === 'code' ? learnTools.includes('code') : fullAccess || (tab !== 'assignment' && tab !== 'discussion')).map((tab) => (
+            {(['overview', 'studio', 'code', 'conspectus', 'resources', 'assignment', 'discussion'] as const).filter((tab) => tab === 'studio' ? fullAccess && learnTools.includes('design') : tab === 'code' ? fullAccess && learnTools.includes('code') : fullAccess || (tab !== 'assignment' && tab !== 'discussion')).map((tab) => (
               <button
                 key={tab}
                 type="button"

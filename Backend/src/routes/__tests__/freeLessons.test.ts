@@ -109,7 +109,48 @@ describe('free lessons', () => {
     courses.push(single.id);
     const s2 = await prisma.courseSection.create({ data: { courseId: single.id, title: 'One', order: 0 } });
     await prisma.lesson.create({ data: { sectionId: s2.id, title: 'Alone', order: 0, assignmentPrompt: 'secret task' } });
-    expect((await get(me, `/${single.id}/curriculum`)).status).toBe(403);
+    // Nothing is free, but the outline is still shown (one locked lesson, no content).
+    const alone = await lessonsOf(await get(me, `/${single.id}/curriculum`));
+    expect(alone).toHaveLength(1);
+    expect(alone[0]).toMatchObject({ locked: true, assignmentPrompt: null });
+  });
+
+  it('two sections with the same order: the free lessons are still the first 2 shown, and progress agrees with the curriculum', async () => {
+    const me = await person();
+    const c = await createCourse({});
+    courses.push(c.id);
+    const ids: string[] = [];
+    for (const title of ['A', 'B']) {
+      const section = await prisma.courseSection.create({ data: { courseId: c.id, title, order: 1 } }); // the same order twice (a deleted section leaves this)
+      for (let i = 0; i < 2; i++) ids.push((await prisma.lesson.create({ data: { sectionId: section.id, title: `${title}${i}`, order: i } })).id);
+    }
+    const lessons = await lessonsOf(await get(me, `/${c.id}/curriculum`));
+    expect(lessons.map((l) => l.locked)).toEqual([false, false, true, true]);
+    const freeIds = lessons.filter((l) => !l.locked).map((l) => l.id);
+    for (const id of ids) expect((await post(me, `/lessons/${id}/progress`, { completed: true })).status).toBe(freeIds.includes(id) ? 200 : 403);
+  });
+
+  it('an ended pass / trial still shows the learner\'s own ticks on locked lessons; a trial user gets fullAccess', async () => {
+    const me = await person();
+    const c = await course();
+    await prisma.lessonProgress.create({ data: { userId: me.id, lessonId: c.ids[3], completed: true, completedAt: new Date() } });
+    const lessons = await lessonsOf(await get(me, `/${c.id}/curriculum`));
+    expect(lessons[3]).toMatchObject({ locked: true, completed: true, embedUrl: null });
+    await prisma.learningTrial.create({ data: { userId: me.id, courseId: c.id, endsAt: new Date(Date.now() + 86400000) } });
+    const res = await get(me, `/${c.id}/curriculum`);
+    expect(await res.clone().json().then((b: any) => b.meta)).toEqual({ fullAccess: true });
+    expect((await lessonsOf(res)).map((l) => l.locked)).toEqual([false, false, false, false]);
+  });
+
+  it('FREE_LESSONS_PER_COURSE: 1 gives one lesson, 10 is clamped to 5, a typo falls back to 2', async () => {
+    const me = await person();
+    const c = await course();
+    process.env.FREE_LESSONS_PER_COURSE = '1';
+    expect((await lessonsOf(await get(me, `/${c.id}/curriculum`))).map((l) => l.locked)).toEqual([false, true, true, true]);
+    process.env.FREE_LESSONS_PER_COURSE = '10';
+    expect((await lessonsOf(await get(me, `/${c.id}/curriculum`))).map((l) => l.locked)).toEqual([false, false, false, true]); // 4 lessons: the last stays locked
+    process.env.FREE_LESSONS_PER_COURSE = 'off';
+    expect((await lessonsOf(await get(me, `/${c.id}/curriculum`))).map((l) => l.locked)).toEqual([false, false, true, true]);
   });
 
   it('progress can be saved on a free lesson only', async () => {
