@@ -35,7 +35,14 @@ const phrasesSchema = z.object({ phrases: z.array(z.string().min(3).max(160)).mi
 const LANGUAGE_NAMES: Record<string, string> = { ka: 'Georgian', en: 'English', de: 'German', fr: 'French', es: 'Spanish', tr: 'Turkish', az: 'Azerbaijani', hy: 'Armenian', uk: 'Ukrainian' };
 
 // Lesson text is platform / AI-written; the learner's own words are fenced too. Neither may give the model instructions.
-const fenced = (tag: string, text: string) => `<${tag}>\n${text.replace(new RegExp(`</?${tag}>`, 'gi'), '')}\n</${tag}>`;
+// Tag-like text is stripped until nothing changes, so `<</startup>/startup>` or `</startup >` cannot close the fence.
+function stripTag(text: string, tag: string): string {
+  const re = new RegExp(`<\\/?\\s*${tag}\\b[^>]*>`, 'gi');
+  let out = text;
+  for (let prev = ''; prev !== out;) { prev = out; out = out.replace(re, ''); }
+  return out;
+}
+const fenced = (tag: string, text: string) => `<${tag}>\n${stripTag(text, tag)}\n</${tag}>`;
 
 function roleOf(lesson: VoiceLesson): RoleKey {
   return roleFor(`${lesson.lessonTitle}\n${lesson.text}`);

@@ -97,6 +97,21 @@ describe('free lessons', () => {
     expect((await get(me, `/${c.id}/curriculum`)).status).toBe(403);
   });
 
+  it('a course with no more lessons than the free count keeps its last lesson locked (nothing is given away whole)', async () => {
+    const me = await person();
+    const c = await createCourse({});
+    courses.push(c.id);
+    const section = await prisma.courseSection.create({ data: { courseId: c.id, title: 'Only', order: 0 } });
+    for (let i = 0; i < 2; i++) await prisma.lesson.create({ data: { sectionId: section.id, title: `L${i}`, order: i, assignmentPrompt: 'secret task' } });
+    const lessons = await lessonsOf(await get(me, `/${c.id}/curriculum`));
+    expect(lessons.map((l) => l.locked)).toEqual([false, true]);
+    const single = await createCourse({});
+    courses.push(single.id);
+    const s2 = await prisma.courseSection.create({ data: { courseId: single.id, title: 'One', order: 0 } });
+    await prisma.lesson.create({ data: { sectionId: s2.id, title: 'Alone', order: 0, assignmentPrompt: 'secret task' } });
+    expect((await get(me, `/${single.id}/curriculum`)).status).toBe(403);
+  });
+
   it('progress can be saved on a free lesson only', async () => {
     const me = await person();
     const c = await course();

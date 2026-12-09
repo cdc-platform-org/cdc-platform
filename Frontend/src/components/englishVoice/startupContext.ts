@@ -25,9 +25,12 @@ export class StartupFileError extends Error {
   }
 }
 
-export function loadStartup(): StartupContext {
+/** The brief belongs to ONE account: the key carries the user id, so another login on a shared browser never sees it. */
+const keyFor = (userId: string) => `${KEY}.${userId}`;
+
+export function loadStartup(userId: string): StartupContext {
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<StartupContext> | null;
+    const raw = JSON.parse(localStorage.getItem(keyFor(userId)) ?? 'null') as Partial<StartupContext> | null;
     if (!raw || typeof raw !== 'object') return EMPTY_STARTUP;
     const goal = raw.goal === 'INVESTOR' || raw.goal === 'CLIENT' || raw.goal === 'PARTNER' ? raw.goal : '';
     return {
@@ -42,9 +45,9 @@ export function loadStartup(): StartupContext {
   }
 }
 
-export function saveStartup(ctx: StartupContext): void {
+export function saveStartup(userId: string, ctx: StartupContext): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(ctx));
+    localStorage.setItem(keyFor(userId), JSON.stringify(ctx));
   } catch {
     /* storage blocked or full: the brief just is not remembered */
   }

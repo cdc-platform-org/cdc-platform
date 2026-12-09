@@ -4,6 +4,7 @@
  * Exports: freeLessonCount, freeLessonIds, isFreeLesson, redactLockedLesson.
  * The decision is made on the server: a locked lesson is sent WITHOUT its video, resources, assignment and notes, so nothing protected
  * reaches the browser. The AI features (teacher, mentor, voice practice) stay behind real access: they cost money per call.
+ * A course with no more lessons than the free count keeps its last lesson locked (nothing to sell otherwise).
  * FREE_LESSONS_PER_COURSE (env, default 2; 0 switches the freemium off) is the single lever.
  */
 import { prisma } from '../../lib/prisma';
@@ -21,11 +22,12 @@ export async function freeLessonIds(courseId: string): Promise<string[]> {
   if (course?.status !== 'PUBLISHED') return [];
   const lessons = await prisma.lesson.findMany({
     where: { section: { courseId } },
-    orderBy: [{ section: { order: 'asc' } }, { order: 'asc' }],
+    orderBy: [{ section: { order: 'asc' } }, { order: 'asc' }, { id: 'asc' }], // id: a stable pick when two order values tie
     select: { id: true },
-    take: count,
+    take: count + 1,
   });
-  return lessons.map((l) => l.id);
+  // At least ONE lesson stays locked: a course with <= count lessons would otherwise be given away whole.
+  return lessons.slice(0, Math.min(count, lessons.length - 1)).map((l) => l.id);
 }
 
 export async function isFreeLesson(courseId: string, lessonId: string): Promise<boolean> {

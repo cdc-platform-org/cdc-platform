@@ -53,7 +53,7 @@ async function catalogLesson(userId: string, lessonId: string): Promise<VoiceLes
   const course = lesson.section.course;
   await assertCatalogCourseAccess(userId, lesson.section.courseId);
   const [ordered, mentor] = await Promise.all([
-    prisma.lesson.findMany({ where: { section: { courseId: lesson.section.courseId } }, orderBy: [{ section: { order: 'asc' } }, { order: 'asc' }], select: { id: true } }),
+    prisma.lesson.findMany({ where: { section: { courseId: lesson.section.courseId } }, orderBy: [{ section: { order: 'asc' } }, { order: 'asc' }, { id: 'asc' }], select: { id: true } }),
     prisma.mentorLesson.findFirst({ where: { catalogLessonId: lessonId }, select: { objectives: true, topics: true } }),
   ]);
   return {

@@ -467,7 +467,7 @@ function LearnContent() {
 
           {!activeLesson?.locked && (<>
           <div className="flex gap-2 overflow-x-auto mt-6 border-b border-cdc-border">
-            {(['overview', 'studio', 'code', 'conspectus', 'resources', 'assignment', 'discussion'] as const).filter((tab) => tab === 'studio' ? learnTools.includes('design') : tab === 'code' ? learnTools.includes('code') : true).map((tab) => (
+            {(['overview', 'studio', 'code', 'conspectus', 'resources', 'assignment', 'discussion'] as const).filter((tab) => tab === 'studio' ? learnTools.includes('design') : tab === 'code' ? learnTools.includes('code') : fullAccess || (tab !== 'assignment' && tab !== 'discussion')).map((tab) => (
               <button
                 key={tab}
                 type="button"

@@ -5,6 +5,7 @@
  */
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'next-i18next';
+import { useAuth } from '../../context/AuthContext';
 import { useEscapeToClose } from '../../hooks/useEscapeToClose';
 import { CARD_CLASS } from '../dashboard/home/dashboardShared';
 import { VoiceSource, VoiceStart, startVoicePractice, voiceErrorCode } from '../../services/englishVoiceService';
@@ -19,9 +20,10 @@ const ACCENT_KEY = 'cdc.englishVoice.accent';
 export default function EnglishVoicePractice({ source, onClose }: { source: VoiceSource; onClose: () => void }) {
   const { t, i18n } = useTranslation('englishVoice');
   useEscapeToClose(true, onClose);
+  const { user } = useAuth();
   // Loaded with ssr:false (VoicePracticeButton), so localStorage is available on first render.
   const [accent, setAccent] = useState<Accent>(() => { try { return localStorage.getItem(ACCENT_KEY) === 'en-GB' ? 'en-GB' : 'en-US'; } catch { return 'en-US'; } });
-  const [startup, setStartup] = useState<StartupContext>(() => loadStartup());
+  const [startup, setStartup] = useState<StartupContext>(() => loadStartup(user?.id ?? 'anon'));
   const [start, setStart] = useState<VoiceStart | null>(null);
   const [tab, setTab] = useState<'DRILL' | 'ROLEPLAY'>('DRILL');
   const [busy, setBusy] = useState(false);
@@ -29,7 +31,7 @@ export default function EnglishVoicePractice({ source, onClose }: { source: Voic
 
   useEffect(() => () => stopSpeaking(), []);
 
-  const changeStartup = (next: StartupContext) => { setStartup(next); saveStartup(next); };
+  const changeStartup = (next: StartupContext) => { setStartup(next); saveStartup(user?.id ?? 'anon', next); };
   const changeAccent = (a: Accent) => { setAccent(a); try { localStorage.setItem(ACCENT_KEY, a); } catch { /* not remembered */ } };
   const compact = compactStartup(startup);
 
