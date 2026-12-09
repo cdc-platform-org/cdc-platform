@@ -48,9 +48,11 @@ async function getDelegationKey(): Promise<UserDelegationKey> {
   return key;
 }
 
-export async function uploadPrivateBlob(blobName: string, buffer: Buffer, mimetype: string): Promise<void> {
+export async function uploadPrivateBlob(blobName: string, buffer: Buffer, mimetype: string, cacheControl?: string): Promise<void> {
   await privateContainerReady;
-  await containerClient.getBlockBlobClient(blobName).uploadData(buffer, { blobHTTPHeaders: { blobContentType: mimetype } });
+  await containerClient
+    .getBlockBlobClient(blobName)
+    .uploadData(buffer, { blobHTTPHeaders: { blobContentType: mimetype, ...(cacheControl ? { blobCacheControl: cacheControl } : {}) } });
 }
 
 // createIfNotExists does not change the ACL of an existing container.

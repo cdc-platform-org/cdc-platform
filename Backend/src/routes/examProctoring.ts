@@ -7,6 +7,7 @@
  *   POST /submissions/:submissionToken/events
  *   POST /submissions/:submissionToken/submit
  *   GET /submissions/:submissionToken/results
+ *   (camera frames kept with a violation: routes/examEvidence.ts, mounted at /api/exam-proctoring/evidence)
  *   POST /sessions/parse-source
  *   POST /sessions/parse-source-video
  *   POST /sessions/parse-source-image
@@ -59,6 +60,7 @@ import { buildCandidateResults, ensureMcqExplanations, ensureCleanQuestionText, 
 import { computeExamTotalScore } from '../utils/examScoring';
 import { sendExamResultsEmail, examResultsUrl } from '../services/integrations/emailService';
 import { resolveNotificationLocale } from '../utils/notificationLocale';
+import { deleteSessionEvidence, evidenceRetentionDays, isExamEvidenceEnabled } from '../services/examEvidence';
 
 const router = Router();
 
@@ -138,6 +140,9 @@ router.get('/candidate/:candidateToken', examLinkRateLimit, async (req: Request,
       description: session.description,
       durationMinutes: session.durationMinutes,
       showResultsToCandidate: session.showResultsToCandidate,
+      // Whether the page must show the "a camera frame is saved with every violation" notice and send frames.
+      evidenceEnabled: isExamEvidenceEnabled(),
+      evidenceRetentionDays: evidenceRetentionDays(),
     },
   });
 });
@@ -155,6 +160,8 @@ router.post('/candidate/:candidateToken/start', examLinkRateLimit, async (req: R
       examSessionId: session.id,
       candidateName: result.data.candidateName,
       candidateEmail: result.data.candidateEmail,
+      // Frames are only ever accepted for an attempt whose student ticked the notice (services/examEvidence).
+      evidenceConsentAt: isExamEvidenceEnabled() && result.data.evidenceConsent === true ? new Date() : null,
     },
   });
   // Repairs garbled Georgian words in older exams before the student sees
@@ -731,12 +738,14 @@ router.get('/sessions/:id', async (req: Request, res: Response) => {
     prisma.examQuestion.findMany({ where: { examSessionId: session.id }, orderBy: { order: 'asc' } }),
     prisma.examSubmission.findMany({
       where: { examSessionId: session.id },
-      include: { studyGuide: true },
+      include: { studyGuide: true, _count: { select: { evidence: true } } },
+      // The per-attempt token is the candidate's key (answers, results, picture upload); the report never needs it.
+      omit: { candidateToken: true },
       orderBy: { startedAt: 'desc' },
     }),
   ]);
 
-  res.json({ data: { ...session, questions, submissions } });
+  res.json({ data: { ...session, questions, submissions, evidenceRetentionDays: evidenceRetentionDays() } });
 });
 
 router.patch('/sessions/:id', async (req: Request, res: Response) => {
@@ -754,6 +763,8 @@ router.delete('/sessions/:id', async (req: Request, res: Response) => {
   const session = await loadOwnedSession(req.params.id, req.user!.id);
   if (!session) return res.status(404).json({ message: 'Exam session not found.' });
 
+  // The rows would cascade away with the session, but the stored pictures would stay in the private container.
+  await deleteSessionEvidence(session.id);
   await prisma.examSession.delete({ where: { id: session.id } });
   res.status(204).send();
 });

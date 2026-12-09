@@ -16,7 +16,7 @@ const ka: LegalSection[] = [
     paragraphs: [
       'ანგარიში: სახელი, ელ-ფოსტა, ტელეფონი, პაროლი (დაშიფრული სახით).',
       'ვერიფიკაცია (თუ გაივლით): პირადობის მოწმობის/პასპორტის ან საჯარო რეესტრის ამონაწერის ასლი, პირადი ნომერი ან საიდენტიფიკაციო კოდი.',
-      'სწავლა და გამოცდები: ჩარიცხვები, პროგრესი, სერტიფიკატები, ტესტის შედეგები. AI ზედამხედველობის დროს კამერისა და მიკროფონის ნაკადი მუშავდება თქვენს მოწყობილობაზე; ჩვენ ვინახავთ მხოლოდ დარღვევის ტიპსა და დროს, ვიდეოსა და აუდიოს არა.',
+      'სწავლა და გამოცდები: ჩარიცხვები, პროგრესი, სერტიფიკატები, ტესტის შედეგები. AI ზედამხედველობის დროს კამერისა და მიკროფონის ნაკადი მუშავდება თქვენს მოწყობილობაზე; ვიდეოსა და აუდიოს არ ვინახავთ. ვინახავთ დარღვევის ტიპსა და დროს და, თუ გამოცდაზე ეს ფუნქცია ჩართულია და გამოცდის დაწყებამდე დაეთანხმეთ, თითოეული დარღვევის მომენტის კამერის ერთ კადრს. კადრს ხედავს მხოლოდ გამოცდის ორგანიზატორი და პლატფორმის ადმინისტრატორი, ის ინახება დახურულ საცავში და ნაგულისხმევად 30 დღეში ავტომატურად იშლება.',
       'AI ხელსაწყოები: თქვენ მიერ შეყვანილი ტექსტი, ატვირთული ფაილები და მიღებული პასუხები, სერვისის მიწოდებისა და ხარისხის კონტროლისთვის.',
       'აიას პერსონალური სასწავლო გეგმა: თქვენი მიზანი, დიაგნოსტიკის შედეგი, გეგმა, პროგრესი და აიასთან საუბრის ტექსტი ინახება თქვენს ანგარიშზე, რათა გვერდის გადატვირთვის შემდეგ გააგრძელოთ; საუბრის ტექსტს ვშლით 12 თვის შემდეგ, ხოლო გეგმას — ანგარიშის წაშლისას.',
       'საბავშვო წიგნები: ბავშვის სახელი, ასაკი, ფოტო და სხვა დეტალები, რომლებსაც მშობელი ან კანონიერი წარმომადგენელი ატვირთავს.',
@@ -80,7 +80,7 @@ const en: LegalSection[] = [
     paragraphs: [
       'Account: name, email, phone number, password (stored encrypted).',
       'Verification (if you choose it): a copy of your ID card/passport or Public Registry extract, your personal ID number or company ID code.',
-      'Learning and exams: enrollments, progress, certificates, test results. During AI proctoring, the camera and microphone stream is processed on your device; we store only the type and time of flagged events, never the video or audio.',
+      'Learning and exams: enrollments, progress, certificates, test results. During AI proctoring, the camera and microphone stream is processed on your device; we never store video or audio. We store the type and time of flagged events and, where the exam has this turned on and you agreed to it before starting, one camera picture taken at the moment of each violation. Only the exam organizer and platform administrators can see it; it is kept in private storage and deleted automatically after 30 days by default.',
       'AI tools: the text you enter, files you upload and the responses you receive, to provide the service and for quality control.',
       'Aia personal learning plan: your goal, diagnostic result, plan, progress and the text of your conversation with Aia are stored on your account so you can continue after a reload; the conversation text is deleted after 12 months and the plan when your account is deleted.',
       "Children's books: the child's name, age, photo and other details uploaded by a parent or legal guardian.",
