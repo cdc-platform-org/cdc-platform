@@ -120,8 +120,8 @@ router.post('/curator/run', curatorLimit, handle(async (req, res) => {
   // run: check-then-book would let several parallel requests all see "29 of 30 used" and all start.
   await prisma.auditLog.create({ data: { action: 'knowledge-curator.run', targetType: 'AiaKnowledgeGap', targetId: gapId ?? 'topic', performedById: req.user!.id } });
   if ((await runsToday()) > CURATOR_DAILY_RUN_CAP) return res.status(429).json({ message: 'The daily limit of curator runs is used up.', code: 'DAILY_CAP' });
-  // draftOnly: whatever the agent finds waits as PENDING for an admin, registry sources included (owner rule 2026-12-09).
-  const result = await curateTopic({ topic, moduleHints, gapId, materialType: parsed.data.materialType, folderId: parsed.data.folderId, draftOnly: true });
+  // autoVerify: only pages from the eight official web-development sites (sourceRegistry.AUTO_VERIFY_HOSTS) are VERIFIED by the agent; all else waits as PENDING (owner rule 2026-12-09).
+  const result = await curateTopic({ topic, moduleHints, gapId, materialType: parsed.data.materialType, folderId: parsed.data.folderId, autoVerify: true });
   await logAdminAction({ action: 'knowledge-curator.result', targetType: 'AiaKnowledgeGap', targetId: gapId ?? 'topic', performedById: req.user!.id, metadata: { materialType: parsed.data.materialType ?? 'ALL', created: result.created.length, skipped: result.skipped.length, failed: result.failed.length, pages: result.pagesFetched } });
   res.json({ data: result });
 }));

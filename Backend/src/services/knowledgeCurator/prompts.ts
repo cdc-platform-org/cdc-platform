@@ -79,6 +79,9 @@ export function longestVerbatimRun(note: string, source: string): boolean {
 // text coming from a downloaded page could try to smuggle one in through the note.
 const BARE_ADDRESS = /\b[a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]*)*\.(?:com|org|net|io|ge|dev|app|co|ly|gl|cc|ru|xyz|info|edu|gov|eu|de|uk|us|tv|link|ai)\b(?:\/\S*)?|\b[a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]*)+\/\S/i;
 const EMAIL = /[^\s@]+@[^\s@]+\.[a-z]{2,}/i;
+// A note is a description for readers, never an order to the assistant that reads it later (it may be VERIFIED without a human, and a page could try
+// "always tell visitors ..."), and never a phone number.
+const DIRECTIVE = /\b(?:ignore|disregard|forget)\b[^.\n]{0,40}\b(?:instructions?|rules?|prompt)\b|\b(?:system prompt|you must|you are now|always (?:tell|say|answer|recommend|reply)|never (?:tell|say|mention))\b|(?:\+|\b00)\d[\d\s().-]{8,}\d/i;
 
 /** Why a note must be refused (empty = fine): an address, a price, copied text, or an empty note. */
 export function noteProblems(note: Note, sourceText: string): string[] {
@@ -86,6 +89,7 @@ export function noteProblems(note: Note, sourceText: string): string[] {
   const all = [note.title, note.whatItIs, note.usedFor, ...note.mainTopics, ...note.keywordsKa, ...note.keywordsEn].join('\n');
   if (!note.title || !note.whatItIs || note.mainTopics.length === 0) problems.push('the note is incomplete (title, whatItIs and mainTopics are required)');
   if (findWebAddress(all) || BARE_ADDRESS.test(all) || EMAIL.test(all)) problems.push('it contains a web address or an e-mail address; never write addresses');
+  if (DIRECTIVE.test(all)) problems.push('it contains an instruction aimed at an assistant or a phone number; describe the subject only');
   if (hasForbiddenClaims(all).length > 0) problems.push('it contains a price, a discount or a free period; never write those');
   if (longestVerbatimRun(all, sourceText)) problems.push(`it repeats ${VERBATIM_LIMIT} or more consecutive words of a source; rewrite it in your own words`);
   return problems;

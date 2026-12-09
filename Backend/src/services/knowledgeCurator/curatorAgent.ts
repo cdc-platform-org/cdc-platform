@@ -10,8 +10,8 @@
  *  3. Azure OpenAI (azureOnly) writes a SHORT note in its own words from the text that was really downloaded; the note
  *     is refused if it holds a web address, a price or a stretch copied from the source (prompts.noteProblems);
  *  4. the document is written as a DRAFT, visibility PUBLIC, createdBy CURATOR_AGENT - the status is fixed in this file
- *     and is not an input: an admin publishes it (documents.updateDocument). Only a caller that does NOT pass draftOnly can get a
- *     registry-only entry VERIFIED (lifecycle.isAgentAutonomyOn); the admin route always passes draftOnly.
+ *     and is not an input: an admin publishes it (documents.updateDocument). Only a caller that passes autoVerify can get an entry
+ *     VERIFIED (lifecycle.isAgentAutonomyOn on), and only when every page came from sourceRegistry.AUTO_VERIFY_HOSTS.
  *  Photo / video runs (input.materialType) are handled by mediaDrafts.ts and end as PENDING media-hub entries. The links on it (sourceUrl,
  *     officialInstallUrl) are the pages THIS run fetched; the model never writes a link.
  * Limits: DEFAULT_MAX_PAGES pages per run (never more than HARD_MAX_PAGES), RUN_DEADLINE_MS in total, at most one model
@@ -31,7 +31,7 @@ import { DEFAULT_FOLDER_SLUG, folderIdBySlug } from '../knowledgeBase/folders';
 import { scrubPersonalData, topicKey } from '../knowledgeBase/textTerms';
 import { CuratorFetchError, FETCH_TIMEOUT_MS, FetchedPage, fetchPublicPage } from './curatorFetch';
 import { Note, NoteSource, noteProblems, notePrompt, noteSchema } from './prompts';
-import { RegistryEntry, RegistrySeed, SOURCE_REGISTRY, isOfficialUrl, matchRegistry, ALLOWED_DOMAINS } from './sourceRegistry';
+import { RegistryEntry, RegistrySeed, SOURCE_REGISTRY, isAutoVerifyUrl, isOfficialUrl, matchRegistry, ALLOWED_DOMAINS } from './sourceRegistry';
 import { SearchProvider, getSearchProvider } from './searchProviders';
 import { MediaDeps, curateMedia } from './mediaDrafts';
 import { domainOf, normalizeSourceUrl } from './urlGuard';
@@ -50,8 +50,12 @@ export interface CuratorRunInput {
   materialType?: MaterialType;
   /** Library folder the drafts go to (documents only; media always goes to the media hub). Unknown id = the entry's own folder. */
   folderId?: string | null;
-  /** The admin panel always sets this: nothing the agent writes is VERIFIED, even a registry-only entry. */
-  draftOnly?: boolean;
+  /**
+   * Opt-in "safe auto-verify": a document whose every page is a registry seed that was fetched from AUTO_VERIFY_HOSTS (MDN, react.dev,
+   * nextjs.org, typescriptlang.org, nodejs.org, tailwindcss.com, web.dev, postgresql.org) is VERIFIED by the agent. Everything else - any other
+   * host, a search result, photo / video - stays PENDING. Omitted = everything is PENDING.
+   */
+  autoVerify?: boolean;
 }
 
 export type MaterialType = 'TEXT' | 'DOCS' | 'PHOTO' | 'VIDEO';
@@ -254,7 +258,9 @@ export async function curateTopic(input: CuratorRunInput, deps: CuratorDeps = {}
     // VERIFIED by the agent itself only for a "100 % trusted" entry: every page comes from the Verified Source Registry (Layer A,
     // never a search result) and answered 200 just now. Everything else is PENDING for a human. KNOWLEDGE_AGENT_AUTONOMY=false
     // switches the shortcut off (then everything is PENDING).
-    const autoVerify = !input.draftOnly && isAgentAutonomyOn() && group.entry !== null && pages.every((item) => group.entry!.seeds.some((seed) => seed.url === item.seed.url));
+    // The final address (after redirects) must be on an auto-verify host too, so a redirect to another allow-listed host cannot slip in.
+    // The rule covers the WHOLE entry: a seed that was skipped or failed to download (page cap, deadline) must not let a mixed entry through.
+    const autoVerify = input.autoVerify === true && isAgentAutonomyOn() && group.entry !== null && group.seeds.every((seed) => isAutoVerifyUrl(seed.url)) && pages.every((item) => group.entry!.seeds.some((seed) => seed.url === item.seed.url) && isAutoVerifyUrl(item.seed.url) && isAutoVerifyUrl(item.page.finalUrl));
     await createDocumentRows({
       sourceFilename,
       chunks: [renderNote(note)],

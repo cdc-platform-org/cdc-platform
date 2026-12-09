@@ -194,7 +194,7 @@ export default function KnowledgeLibrary({ refreshKey, onFolderChange, viewReque
       <div role="note" data-testid="public-warning" className="mb-4 flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-900">
         <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         <p>
-          <strong>PUBLIC საქაღალდეები საჯაროა</strong> — მათ ხედავს ნებისმიერი ვიზიტორი, მთავარი გვერდის ასისტენტი და აია. ფასიანი ან კონფიდენციალური კონტენტი არ ატვირთოთ PUBLIC სტატუსით: მისთვის აირჩიეთ INTERNAL. კურატორი აგენტი ყველაფერს PENDING-ში ათავსებს და თქვენს დადასტურებას ელოდება. სამუდამოდ წაშლა მხოლოდ ადმინს შეუძლია და მხოლოდ ურნიდან.
+          <strong>PUBLIC საქაღალდეები საჯაროა</strong> — მათ ხედავს ნებისმიერი ვიზიტორი, მთავარი გვერდის ასისტენტი და აია. ფასიანი ან კონფიდენციალური კონტენტი არ ატვირთოთ PUBLIC სტატუსით: მისთვის აირჩიეთ INTERNAL. კურატორი აგენტი მასალას PENDING-ში ათავსებს და თქვენს დადასტურებას ელოდება; გამონაკლისია მხოლოდ რვა ოფიციალური ვებ-დეველოპმენტის საიტი (MDN, react.dev, nextjs.org და სხვ.), რომლებიც პირდაპირ VERIFIED ხდება. სამუდამოდ წაშლა მხოლოდ ადმინს შეუძლია და მხოლოდ ურნიდან.
         </p>
       </div>
 
