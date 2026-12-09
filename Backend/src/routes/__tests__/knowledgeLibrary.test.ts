@@ -157,6 +157,8 @@ describe('admin API access', () => {
       expect((await call(user, 'PATCH', '/documents', { sourceFilename: 'a.md', ...extra })).status).toBe(400);
     }
     expect((await call(user, 'POST', '/curator/run', { topic: 'python', status: 'PUBLISHED' })).status).toBe(400);
+    expect((await call(user, 'POST', '/curator/run', { topic: 'python', materialType: 'EXE' })).status).toBe(400);
+    expect((await call(user, 'POST', '/curator/run', { topic: 'python', folderId: 'not-a-uuid' })).status).toBe(400);
   });
 });
 

@@ -104,6 +104,8 @@ router.post('/curator/run', curatorLimit, handle(async (req, res) => {
   const parsed = curatorRunSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
 
+  // Photo / video runs write the topic into text Aia may read later: only a topic an admin typed, never a gap's guest-written one.
+  if ((parsed.data.materialType === 'PHOTO' || parsed.data.materialType === 'VIDEO') && !parsed.data.topic) return res.status(400).json({ message: 'Photo and video runs need a typed topic.', code: 'TOPIC_REQUIRED' });
   let topic = parsed.data.topic ?? '';
   let moduleHints: string[] = [];
   let gapId: string | null = null;
@@ -118,8 +120,9 @@ router.post('/curator/run', curatorLimit, handle(async (req, res) => {
   // run: check-then-book would let several parallel requests all see "29 of 30 used" and all start.
   await prisma.auditLog.create({ data: { action: 'knowledge-curator.run', targetType: 'AiaKnowledgeGap', targetId: gapId ?? 'topic', performedById: req.user!.id } });
   if ((await runsToday()) > CURATOR_DAILY_RUN_CAP) return res.status(429).json({ message: 'The daily limit of curator runs is used up.', code: 'DAILY_CAP' });
-  const result = await curateTopic({ topic, moduleHints, gapId });
-  await logAdminAction({ action: 'knowledge-curator.result', targetType: 'AiaKnowledgeGap', targetId: gapId ?? 'topic', performedById: req.user!.id, metadata: { created: result.created.length, skipped: result.skipped.length, failed: result.failed.length, pages: result.pagesFetched } });
+  // draftOnly: whatever the agent finds waits as PENDING for an admin, registry sources included (owner rule 2026-12-09).
+  const result = await curateTopic({ topic, moduleHints, gapId, materialType: parsed.data.materialType, folderId: parsed.data.folderId, draftOnly: true });
+  await logAdminAction({ action: 'knowledge-curator.result', targetType: 'AiaKnowledgeGap', targetId: gapId ?? 'topic', performedById: req.user!.id, metadata: { materialType: parsed.data.materialType ?? 'ALL', created: result.created.length, skipped: result.skipped.length, failed: result.failed.length, pages: result.pagesFetched } });
   res.json({ data: result });
 }));
 

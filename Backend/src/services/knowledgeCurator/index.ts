@@ -14,7 +14,8 @@
  * Callers: routes/admin/adminKnowledgeLibrary.ts (the admin panel), services/knowledgeBase/documents.ts (link checks).
  */
 export { curateTopic, DEFAULT_MAX_PAGES, HARD_MAX_PAGES, RUN_DEADLINE_MS } from './curatorAgent';
-export type { CuratorDeps, CuratorRunInput, CuratorRunResult } from './curatorAgent';
+export type { CuratorDeps, CuratorRunInput, CuratorRunResult, MaterialType } from './curatorAgent';
+export { MAX_MEDIA_PER_RUN } from './mediaDrafts';
 export { checkFreshness, FRESHNESS_CYCLE_DAYS, MAX_CHECKS_PER_RUN } from './freshness';
 export type { FreshnessResult } from './freshness';
 export { validateOfficialLink } from './linkValidator';

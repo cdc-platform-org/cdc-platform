@@ -31,6 +31,8 @@ interface Props {
   refreshKey: number;
   /** The folder the admin is looking at: the upload form files new documents there. */
   onFolderChange?: (folderId: string | null) => void;
+  /** The page asks for a tab (e.g. PENDING after a discovery run); `n` changes on every ask so the same tab can be asked twice. */
+  viewRequest?: { key: ViewKey; n: number };
 }
 
 interface Message {
@@ -44,7 +46,7 @@ const errorText = (err: unknown, fallback: string): string => {
 };
 const MESSAGE_TONE = { ok: 'border-green-200 bg-green-50 text-green-800', warn: 'border-amber-200 bg-amber-50 text-amber-800', error: 'border-red-200 bg-red-50 text-red-700' } as const;
 
-export default function KnowledgeLibrary({ refreshKey, onFolderChange }: Props) {
+export default function KnowledgeLibrary({ refreshKey, onFolderChange, viewRequest }: Props) {
   const [folders, setFolders] = useState<KnowledgeFolder[]>([]);
   const [documents, setDocuments] = useState<KnowledgeDocument[]>([]);
   const [folderId, setFolderId] = useState<string | null>(null);
@@ -58,6 +60,10 @@ export default function KnowledgeLibrary({ refreshKey, onFolderChange }: Props) 
   const [message, setMessage] = useState<Message | null>(null);
   const [curator, setCurator] = useState<CuratorStatus | null>(null);
   const requestId = useRef(0);
+
+  useEffect(() => {
+    if (viewRequest) setView(viewRequest.key);
+  }, [viewRequest]);
 
   // The search box waits a moment after typing.
   useEffect(() => {
@@ -188,7 +194,7 @@ export default function KnowledgeLibrary({ refreshKey, onFolderChange }: Props) 
       <div role="note" data-testid="public-warning" className="mb-4 flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-900">
         <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         <p>
-          <strong>PUBLIC საქაღალდეები საჯაროა</strong> — მათ ხედავს ნებისმიერი ვიზიტორი, მთავარი გვერდის ასისტენტი და აია. ფასიანი ან კონფიდენციალური კონტენტი არ ატვირთოთ PUBLIC სტატუსით: მისთვის აირჩიეთ INTERNAL. კურატორი აგენტი მხოლოდ ოფიციალური წყაროების რეესტრიდან აწყობილ მასალას ათავსებს პირდაპირ VERIFIED-ში; დანარჩენი PENDING-ში ელოდება თქვენს შემოწმებას. სამუდამოდ წაშლა მხოლოდ ადმინს შეუძლია და მხოლოდ ურნიდან.
+          <strong>PUBLIC საქაღალდეები საჯაროა</strong> — მათ ხედავს ნებისმიერი ვიზიტორი, მთავარი გვერდის ასისტენტი და აია. ფასიანი ან კონფიდენციალური კონტენტი არ ატვირთოთ PUBLIC სტატუსით: მისთვის აირჩიეთ INTERNAL. კურატორი აგენტი ყველაფერს PENDING-ში ათავსებს და თქვენს დადასტურებას ელოდება. სამუდამოდ წაშლა მხოლოდ ადმინს შეუძლია და მხოლოდ ურნიდან.
         </p>
       </div>
 
