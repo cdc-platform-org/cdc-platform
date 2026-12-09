@@ -162,6 +162,8 @@ router.post('/candidate/:candidateToken/start', examLinkRateLimit, async (req: R
       candidateEmail: result.data.candidateEmail,
       // Frames are only ever accepted for an attempt whose student ticked the notice (services/examEvidence).
       evidenceConsentAt: isExamEvidenceEnabled() && result.data.evidenceConsent === true ? new Date() : null,
+      // The retention period the notice named; the frames expire on this even if the setting changes mid-exam.
+      evidenceRetentionDays: isExamEvidenceEnabled() && result.data.evidenceConsent === true ? evidenceRetentionDays() : null,
     },
   });
   // Repairs garbled Georgian words in older exams before the student sees

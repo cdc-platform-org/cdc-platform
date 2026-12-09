@@ -13,6 +13,7 @@ import { createUser } from '../../test/factories';
 import { errorHandler } from '../../middleware/errorHandler';
 import examEvidenceRouter from '../examEvidence';
 import examProctoringRouter from '../examProctoring';
+import { uploadToSpace } from '../../services/storage';
 import { deleteLiveTrainingEvidence, deleteOwnerEvidence, deleteSessionEvidence, purgeExpiredEvidence } from '../../services/examEvidence';
 
 const store = new Map<string, Buffer>();
@@ -206,6 +207,49 @@ describe('candidate frame upload', () => {
     expect(res.status).toBe(429);
     expect(res.body.code).toBe('EVIDENCE_CAP');
     expect(store.size).toBe(0);
+  });
+});
+
+describe('review follow-ups (orphan pictures, audit, retention promise)', () => {
+  it('a refused frame never reaches storage, and a failed upload leaves no row behind', async () => {
+    const { submission } = await makeAttempt();
+    const mockedUpload = uploadToSpace as unknown as jest.Mock;
+    mockedUpload.mockClear();
+    expect((await upload(submission.candidateToken, { type: 'TAB_SWITCH' }, await frame())).status).toBe(201);
+    expect(mockedUpload).toHaveBeenCalledTimes(1);
+    // Same type inside the cooldown: refused before anything is stored.
+    mockedUpload.mockClear();
+    expect((await upload(submission.candidateToken, { type: 'TAB_SWITCH' }, await frame())).status).toBe(429);
+    expect(mockedUpload).not.toHaveBeenCalled();
+    // Storage failing after the row was reserved: the row is taken back.
+    mockedUpload.mockRejectedValueOnce(new Error('storage down'));
+    const failed = await upload(submission.candidateToken, { type: 'FACE_MISSING' }, await frame());
+    expect(failed.status).toBeGreaterThanOrEqual(500);
+    expect(await prisma.proctoringEvidence.count({ where: { submissionId: submission.id, type: 'FACE_MISSING' } })).toBe(0);
+  });
+
+  it('an admin opening someone else frames is refused (503) when the audit row cannot be written, and nothing is returned', async () => {
+    const { submission } = await makeAttempt();
+    await upload(submission.candidateToken, { type: 'TAB_SWITCH' }, await frame());
+    const admin = await createUser({ adminRole: 'MANAGER' });
+    const spy = jest.spyOn(prisma.auditLog, 'create').mockRejectedValueOnce(new Error('db blip'));
+    const res = await authed('GET', `/submissions/${submission.id}`, tokenFor(admin));
+    spy.mockRestore();
+    expect(res.status).toBe(503);
+    expect(res.body.code).toBe('AUDIT_UNAVAILABLE');
+    // and the normal path still writes the trace
+    expect((await authed('GET', `/submissions/${submission.id}`, tokenFor(admin))).status).toBe(200);
+    expect(await prisma.auditLog.count({ where: { performedById: admin.id, action: 'examEvidence.list', targetId: submission.id } })).toBe(1);
+  });
+
+  it('frames expire on the retention period named at consent, not on a later setting', async () => {
+    const { submission } = await makeAttempt();
+    await prisma.examSubmission.update({ where: { id: submission.id }, data: { evidenceRetentionDays: 7 } });
+    process.env.EXAM_EVIDENCE_RETENTION_DAYS = '90';
+    expect((await upload(submission.candidateToken, { type: 'TAB_SWITCH' }, await frame())).status).toBe(201);
+    const row = await prisma.proctoringEvidence.findFirstOrThrow({ where: { submissionId: submission.id } });
+    const days = (row.expiresAt!.getTime() - row.capturedAt.getTime()) / 86_400_000;
+    expect(Math.round(days)).toBe(7);
   });
 });
 

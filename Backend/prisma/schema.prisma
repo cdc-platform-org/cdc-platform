@@ -4027,6 +4027,9 @@ model ExamSubmission {
   // When the student ticked the "a camera frame is saved with every violation" notice before starting. Null = no
   // consent, and the server then refuses every frame upload for this attempt (services/examEvidence).
   evidenceConsentAt     DateTime?
+  // Retention period (days) that was shown to the student when they consented; frames of this attempt expire on it, whatever
+  // EXAM_EVIDENCE_RETENTION_DAYS becomes later. Null on attempts made before this column existed (the current setting is used).
+  evidenceRetentionDays Int?
 
   usageRecords     UsageRecord[]
   studyGuide       AdaptiveStudyGuide?

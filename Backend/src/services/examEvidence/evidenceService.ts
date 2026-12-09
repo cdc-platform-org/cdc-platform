@@ -20,7 +20,6 @@ import { randomUUID } from 'crypto';
 import { Prisma, PrismaClient, ProctoringEventType } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { assertPrivateBlobContainer } from '../integrations/privateBlobStorage';
-import { logAdminAction } from '../account/auditLogService';
 import { requireAssignedTraining, TrainerAccessError } from '../learning/trainerAuthService';
 import { getStorage, uploadToSpace } from '../storage';
 import { normalizeEvidenceImage } from './image';
@@ -69,6 +68,8 @@ interface RecordInput {
 interface AcceptingSubmission {
   id: string;
   examSessionId: string;
+  /** Retention shown to the student at consent; null = attempt predates the column (use the current setting). */
+  retentionDays: number | null;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -92,6 +93,7 @@ export async function assertAcceptingFrames(submissionToken: string, db: Db = pr
       startedAt: true,
       completedAt: true,
       evidenceConsentAt: true,
+      evidenceRetentionDays: true,
       examSession: { select: { status: true, durationMinutes: true } },
     },
   });
@@ -105,7 +107,7 @@ export async function assertAcceptingFrames(submissionToken: string, db: Db = pr
   }
   if (submission.examSession.status !== 'ACTIVE') throw new EvidenceError(409, 'EXAM_CLOSED', 'This exam is closed.');
   if (!submission.evidenceConsentAt) throw new EvidenceError(403, 'NO_CONSENT', 'The notice about saved pictures was not accepted.');
-  return { id: submission.id, examSessionId: submission.examSessionId };
+  return { id: submission.id, examSessionId: submission.examSessionId, retentionDays: submission.evidenceRetentionDays };
 }
 
 /** Throws 429 when this attempt or this exam already has enough pictures, or one of the same type was taken a moment ago. */
@@ -142,54 +144,59 @@ export async function recordEvidence(submissionToken: string, input: RecordInput
   const image = await normalizeEvidenceImage(input.image);
   await assertPrivateContainerRecently();
 
-  const stored = await uploadToSpace(SPACE, {
-    buffer: image.buffer,
-    contentType: 'image/jpeg',
-    filename: `${randomUUID()}.jpg`,
-    folder: `exam-evidence/${submission.examSessionId}/${submission.id}`,
-    cacheControl: 'private, no-store',
-  });
+  const filename = `${randomUUID()}.jpg`;
+  const folder = `exam-evidence/${submission.examSessionId}/${submission.id}`;
+  // ROW FIRST, blob second. The checks (cap, cooldown, exam still open) and the insert happen in one locked transaction BEFORE
+  // anything is stored, so a refused frame never reaches storage at all (no orphan blob, no wasted upload when a burst of the same
+  // type races), and a crash after this point leaves a row - which the retention purge finds - instead of a picture nobody
+  // knows about. The key is built from server values only (the private space has no extra prefix).
+  const row = await prisma.$transaction(
+    async (tx) => {
+      // Two uploads of one attempt arriving together must not both pass the checks below.
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${`pev:${submission.id}`}))::text AS locked`;
+      const now = new Date();
+      // The attempt may have been submitted or the exam closed/deleted while the picture was being processed.
+      await assertAcceptingFrames(submissionToken, tx, now);
+      await assertRoomForFrame(tx, submission, input.type, now);
+      // The violation row is logged by a separate request a moment earlier; link the picture to it when it is there.
+      const event = await tx.proctoringEvent.findFirst({
+        where: { submissionId: submission.id, type: input.type, occurredAt: { gte: new Date(now.getTime() - EVIDENCE_EVENT_MATCH_MS) }, evidence: { none: {} } },
+        orderBy: { occurredAt: 'desc' },
+        select: { id: true },
+      });
+      // Retention: the period named in the notice this student accepted (stored at consent), so raising the setting during an
+      // exam never keeps their pictures longer than they were told. Attempts from before that column use the current setting.
+      const days = submission.retentionDays ?? evidenceRetentionDays();
+      return tx.proctoringEvidence.create({
+        data: {
+          submissionId: submission.id,
+          eventId: event?.id ?? null,
+          type: input.type,
+          severity: evidenceSeverity(input.type),
+          confidence: input.confidence ?? null,
+          reason: input.reason ?? null,
+          blobKey: `${folder}/${filename}`,
+          bytes: image.buffer.length,
+          clientDetectedAt: input.clientDetectedAt ?? null,
+          capturedAt: now,
+          expiresAt: new Date(now.getTime() + days * DAY_MS),
+        },
+        select: { id: true, capturedAt: true },
+      });
+    },
+    { timeout: 15_000 }
+  );
 
   try {
-    return await prisma.$transaction(
-      async (tx) => {
-        // Two uploads of one attempt arriving together must not both pass the checks below.
-        await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${`pev:${submission.id}`}))::text AS locked`;
-        const now = new Date();
-        // The attempt may have been submitted or the exam closed/deleted while the picture was being processed.
-        await assertAcceptingFrames(submissionToken, tx, now);
-        await assertRoomForFrame(tx, submission, input.type, now);
-        // The violation row is logged by a separate request a moment earlier; link the picture to it when it is there.
-        const event = await tx.proctoringEvent.findFirst({
-          where: { submissionId: submission.id, type: input.type, occurredAt: { gte: new Date(now.getTime() - EVIDENCE_EVENT_MATCH_MS) }, evidence: { none: {} } },
-          orderBy: { occurredAt: 'desc' },
-          select: { id: true },
-        });
-        return tx.proctoringEvidence.create({
-          data: {
-            submissionId: submission.id,
-            eventId: event?.id ?? null,
-            type: input.type,
-            severity: evidenceSeverity(input.type),
-            confidence: input.confidence ?? null,
-            reason: input.reason ?? null,
-            blobKey: stored.key,
-            bytes: image.buffer.length,
-            clientDetectedAt: input.clientDetectedAt ?? null,
-            capturedAt: now,
-            // The period shown to the student at the start; the purge deletes on this, whatever the setting becomes later.
-            expiresAt: new Date(now.getTime() + evidenceRetentionDays() * DAY_MS),
-          },
-          select: { id: true, capturedAt: true },
-        });
-      },
-      { timeout: 15_000 }
-    );
+    const stored = await uploadToSpace(SPACE, { buffer: image.buffer, contentType: 'image/jpeg', filename, folder, cacheControl: 'private, no-store' });
+    // Another provider (local dev) may name the object differently: the row must hold the real key or the purge misses it.
+    if (stored.key !== `${folder}/${filename}`) await prisma.proctoringEvidence.update({ where: { id: row.id }, data: { blobKey: stored.key } });
   } catch (err) {
-    // Refused (cap / cooldown / exam over after a race) or the insert failed: do not leave the stored picture behind.
-    await getStorage(SPACE).delete(SPACE, stored.key).catch(() => undefined);
+    // Nothing was stored: take the row back so the reviewer never sees a picture that is not there.
+    await prisma.proctoringEvidence.delete({ where: { id: row.id } }).catch(() => undefined);
     throw err;
   }
+  return row;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -226,8 +233,16 @@ async function assertCanReview(viewerId: string, session: ReviewSession): Promis
   throw new EvidenceError(404, 'NOT_FOUND', 'Not found.');
 }
 
+// An admin opening someone else's candidate pictures must leave a trace: the audit row is written BEFORE anything is returned or
+// deleted and a failed write fails the request (logAdminAction would swallow it and the access would go unrecorded).
 async function audit(access: 'OWNER' | 'ADMIN', viewerId: string, action: string, targetType: string, targetId: string) {
-  if (access === 'ADMIN') await logAdminAction({ action: `examEvidence.${action}`, targetType, targetId, performedById: viewerId });
+  if (access !== 'ADMIN') return;
+  try {
+    await prisma.auditLog.create({ data: { action: `examEvidence.${action}`, targetType, targetId, performedById: viewerId } });
+  } catch (err) {
+    console.error('[exam-evidence] audit log write failed; admin access refused:', err instanceof Error ? err.message : err);
+    throw new EvidenceError(503, 'AUDIT_UNAVAILABLE', 'The access could not be recorded. Please try again.');
+  }
 }
 
 async function loadReviewableSubmission(viewerId: string, submissionId: string) {
