@@ -1,9 +1,9 @@
 // "უახლესი წყაროების მოძიება (AI აგენტი)" at the top of the Aia knowledge centre's sources tab (/admin/aia/knowledge): the admin gives a
 // topic, a folder and a material type (text / official docs / photo / video link); the curator agent reads only official, allow-listed
-// sources, checks every link for real and writes what it finds as PENDING drafts - NEVER straight to VERIFIED. Text drafts wait in the
+// sources, checks every link for real and writes what it finds as PENDING drafts; only pages from the eight official web-development sites are VERIFIED by the agent itself. Text drafts wait in the
 // library's PENDING tab, photo / video drafts in the "Videos and photos" tab; there the admin reads the source link and the link check,
 // edits, verifies with one click or trashes. Topics Aia herself missed are curated from KnowledgeGapsPanel.tsx just below.
-// API: services/adminKnowledgeService.ts runKnowledgeCurator (Backend routes/admin/adminKnowledgeLibrary.ts, draftOnly).
+// API: services/adminKnowledgeService.ts runKnowledgeCurator (Backend routes/admin/adminKnowledgeLibrary.ts, autoVerify).
 import { FormEvent, useEffect, useState } from 'react';
 import { Loader2, Sparkles } from 'lucide-react';
 import { CuratorMaterialType, CuratorRunResult, KnowledgeFolder, getKnowledgeFolders, runKnowledgeCurator } from '../../../services/adminKnowledgeService';
@@ -67,7 +67,7 @@ export default function CuratorTopicRun({ onCurated, onOpenDrafts }: Props) {
         უახლესი წყაროების მოძიება (AI აგენტი)
       </h3>
       <p className="mt-1 text-xs leading-relaxed text-slate-600">
-        აგენტი კითხულობს მხოლოდ ოფიციალურ, საჯარო წყაროებს და ყველა ბმულს რეალურად ამოწმებს (გატეხილი ან უცხო საიტის ბმული არ შემოდის). ნაპოვნი მასალა <strong>ყოველთვის PENDING</strong> სტატუსით ჩადის - VERIFIED-ში მას მხოლოდ თქვენ გადაიტანთ. ერთ მოძიებაზე მაქსიმუმ რამდენიმე გვერდი/ბმული მუშავდება.
+        აგენტი კითხულობს მხოლოდ ოფიციალურ, საჯარო წყაროებს და ყველა ბმულს რეალურად ამოწმებს (გატეხილი ან უცხო საიტის ბმული არ შემოდის). ნაპოვნი მასალა <strong>PENDING</strong> სტატუსით ჩადის და თქვენს დადასტურებას ელოდება. გამონაკლისია მხოლოდ ოფიციალური ვებ-დეველოპმენტის დოკუმენტაცია (MDN, react.dev, nextjs.org, typescriptlang.org, nodejs.org, tailwindcss.com, web.dev, postgresql.org): ის პირდაპირ <strong>VERIFIED</strong> ხდება. ერთ მოძიებაზე მაქსიმუმ რამდენიმე გვერდი/ბმული მუშავდება.
       </p>
       <form onSubmit={run} className="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_200px_200px_auto]">
         <input

@@ -9,8 +9,10 @@
  * Rights:
  *   - an admin (a human, through the admin API) may do everything, and is the ONLY one who can delete for good,
  *     and only from the trash (purgeDocument refuses anything that is not in TRASH);
- *   - the curator agent may add new knowledge: an entry drawn solely from the Verified Source Registry (official sources,
- *     every link answering 200 just now) goes straight to VERIFIED, anything else to PENDING for a human to check
+ *   - the curator agent may add new knowledge: an entry whose every page is a registry seed on one of the eight official
+ *     web-development sites (sourceRegistry.AUTO_VERIFY_HOSTS: MDN, react.dev, nextjs.org, typescriptlang.org, nodejs.org,
+ *     tailwindcss.com, web.dev, postgresql.org), each answering 200 just now, goes straight to VERIFIED when the caller opts in
+ *     (input.autoVerify); anything else - any other host, a search result, photo / video - is PENDING for a human to check
  *     (curatorAgent.ts); it moves its OWN entries whose links failed two checks in a row to TRASH (freshness.ts).
  *     Both extra rights (verify, trash) are on by default (the owner's rule, 2026-12-08) and switched off with
  *     KNOWLEDGE_AGENT_AUTONOMY=false (then the agent only adds PENDING drafts). It never deletes: knowledgeCurator imports

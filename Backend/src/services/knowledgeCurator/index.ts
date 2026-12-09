@@ -20,5 +20,5 @@ export { checkFreshness, FRESHNESS_CYCLE_DAYS, MAX_CHECKS_PER_RUN } from './fres
 export type { FreshnessResult } from './freshness';
 export { validateOfficialLink } from './linkValidator';
 export type { LinkCheck, LinkValidator } from './linkValidator';
-export { ALLOWED_DOMAINS, SOURCE_REGISTRY, isOfficialUrl, isOfficialUrlForTool, matchRegistry } from './sourceRegistry';
+export { ALLOWED_DOMAINS, AUTO_VERIFY_HOSTS, SOURCE_REGISTRY, isAutoVerifyUrl, isOfficialUrl, isOfficialUrlForTool, matchRegistry } from './sourceRegistry';
 export { getSearchProvider } from './searchProviders';

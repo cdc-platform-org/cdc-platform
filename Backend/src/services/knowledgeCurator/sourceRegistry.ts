@@ -1,6 +1,6 @@
 /**
  * Knowledge curator - the Verified Source Registry ("Layer A"): official, public sources only (pure, no I/O).
- * Exports: SOURCE_REGISTRY, ALLOWED_DOMAINS, RegistryEntry, RegistrySeed, FolderSlug, matchRegistry, isOfficialUrl, isOfficialUrlForTool.
+ * Exports: SOURCE_REGISTRY, ALLOWED_DOMAINS, AUTO_VERIFY_HOSTS, RegistryEntry, RegistrySeed, FolderSlug, matchRegistry, isOfficialUrl, isOfficialUrlForTool, isAutoVerifyUrl.
  *
  * Every seed is the official download page or the official documentation / learning hub of a tool or subject.
  * The registry needs no key and no search engine: the curator picks the entries that match a topic, fetches their
@@ -80,6 +80,39 @@ export const SOURCE_REGISTRY: readonly RegistryEntry[] = [
   { key: 'microsoft-learn', name: 'Microsoft Learn', folderSlug: 'programming-web', domains: ['learn.microsoft.com'],
     keywords: ['microsoft', 'azure', 'cloud', 'ღრუბელი', 'c#', 'dotnet', 'training', 'სწავლება'],
     seeds: [{ url: 'https://learn.microsoft.com/en-us/training/', type: 'TUTORIAL' }] },
+
+  // ---- modern full-stack web development (the stack of the Code / SQL studio) -----------------------------------------------------
+  // The first eight hosts below (MDN, react.dev, nextjs.org, typescriptlang.org, nodejs.org, tailwindcss.com, web.dev, postgresql.org) are
+  // also in AUTO_VERIFY_HOSTS: pages read from them are VERIFIED by the agent itself. prisma.io and owasp.org are on the list for reading
+  // only: what they give stays PENDING for a human. Known limit: postgresql.org and owasp.org also carry third-party pages (mailing-list archive,
+  // community projects); only the fixed seeds below can ever be auto-verified, everything else found there goes through a human step.
+  { key: 'mdn-web-docs', name: 'MDN Web Docs (HTML, CSS, JavaScript)', folderSlug: 'programming-web', domains: ['developer.mozilla.org'],
+    keywords: ['html', 'css', 'javascript', 'js', 'mdn', 'web', 'ვებ', 'frontend', 'accessibility', 'flexbox', 'grid', 'dom', 'es2025', 'ecmascript', 'semantic'],
+    seeds: [{ url: 'https://developer.mozilla.org/en-US/docs/Web/HTML', type: 'OFFICIAL_DOCS' }, { url: 'https://developer.mozilla.org/en-US/docs/Web/CSS', type: 'OFFICIAL_DOCS' }, { url: 'https://developer.mozilla.org/en-US/docs/Web/JavaScript', type: 'OFFICIAL_DOCS' }] },
+  { key: 'react', name: 'React', folderSlug: 'programming-web', domains: ['react.dev', 'www.react.dev'],
+    keywords: ['react', 'რეაქტი', 'component', 'კომპონენტი', 'hooks', 'jsx', 'frontend', 'ui', 'state'],
+    seeds: [{ url: 'https://react.dev/learn', type: 'TUTORIAL' }, { url: 'https://react.dev/reference/react', type: 'OFFICIAL_DOCS' }] },
+  { key: 'nextjs', name: 'Next.js', folderSlug: 'programming-web', domains: ['nextjs.org', 'www.nextjs.org'],
+    keywords: ['next', 'nextjs', 'next.js', 'fullstack', 'full-stack', 'react', 'routing', 'ssr', 'server', 'components', 'web', 'ვებ'],
+    seeds: [{ url: 'https://nextjs.org/docs', type: 'OFFICIAL_DOCS' }, { url: 'https://nextjs.org/learn', type: 'TUTORIAL' }] },
+  { key: 'typescript', name: 'TypeScript', folderSlug: 'programming-web', domains: ['www.typescriptlang.org', 'typescriptlang.org'],
+    keywords: ['typescript', 'ts', 'types', 'ტიპები', 'static', 'typing', 'javascript', 'generics', 'programming', 'პროგრამირება'],
+    seeds: [{ url: 'https://www.typescriptlang.org/docs/handbook/intro.html', type: 'OFFICIAL_DOCS' }, { url: 'https://www.typescriptlang.org/docs/handbook/typescript-from-scratch.html', type: 'TUTORIAL' }] },
+  { key: 'tailwind', name: 'Tailwind CSS', folderSlug: 'programming-web', domains: ['tailwindcss.com', 'www.tailwindcss.com'],
+    keywords: ['tailwind', 'tailwindcss', 'css', 'utility', 'styling', 'responsive', 'design', 'დიზაინი', 'frontend'],
+    seeds: [{ url: 'https://tailwindcss.com/docs/installation', type: 'OFFICIAL_DOCS' }] },
+  { key: 'web-dev-google', name: 'web.dev (performance, accessibility, modern CSS)', folderSlug: 'programming-web', domains: ['web.dev', 'www.web.dev'],
+    keywords: ['web', 'ვებ', 'performance', 'accessibility', 'responsive', 'pwa', 'seo', 'css', 'html', 'core', 'vitals', 'best', 'practices'],
+    seeds: [{ url: 'https://web.dev/learn', type: 'TUTORIAL' }] },
+  { key: 'postgresql', name: 'PostgreSQL', folderSlug: 'programming-web', domains: ['www.postgresql.org', 'postgresql.org'],
+    keywords: ['postgres', 'postgresql', 'sql', 'database', 'ბაზა', 'მონაცემთა', 'query', 'queries', 'index', 'transactions', 'relational'],
+    seeds: [{ url: 'https://www.postgresql.org/docs/current/tutorial.html', type: 'OFFICIAL_DOCS' }, { url: 'https://www.postgresql.org/download/', type: 'OFFICIAL_INSTALL' }] },
+  { key: 'prisma', name: 'Prisma ORM', folderSlug: 'programming-web', domains: ['www.prisma.io', 'prisma.io'],
+    keywords: ['prisma', 'orm', 'sql', 'database', 'ბაზა', 'schema', 'migrations', 'postgres', 'typescript', 'node'],
+    seeds: [{ url: 'https://www.prisma.io/docs/orm/overview/introduction/what-is-prisma', type: 'OFFICIAL_DOCS' }] },
+  { key: 'owasp', name: 'OWASP (web security)', folderSlug: 'programming-web', domains: ['owasp.org', 'www.owasp.org', 'cheatsheetseries.owasp.org'],
+    keywords: ['security', 'უსაფრთხოება', 'owasp', 'xss', 'csrf', 'injection', 'authentication', 'authorization', 'vulnerabilities', 'web'],
+    seeds: [{ url: 'https://owasp.org/www-project-top-ten/', type: 'OFFICIAL_DOCS' }, { url: 'https://cheatsheetseries.owasp.org/', type: 'TUTORIAL' }] },
 
   // ---- video, audio & 3D --------------------------------------------------------------------------------------
   { key: 'blender', name: 'Blender', folderSlug: 'video-audio-3d', toolKey: 'blender', domains: ['www.blender.org', 'blender.org', 'docs.blender.org'],
@@ -165,6 +198,27 @@ export function isOfficialUrlForTool(toolKey: string, raw: string): boolean {
   try {
     const url = new URL(raw);
     return isHttpsDefaultPort(url) && isAllowedHost(url.hostname, entry.domains);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The ONLY hosts whose pages the curator may VERIFY by itself (no human), when the caller opts in (curatorAgent: input.autoVerify).
+ * Exactly these site names - MDN, react.dev, nextjs.org, typescriptlang.org, nodejs.org, tailwindcss.com, web.dev, postgresql.org - written
+ * once here on purpose (a new name is a trust decision, like a registry entry). Every other allow-listed host stays PENDING.
+ */
+export const AUTO_VERIFY_HOSTS: readonly string[] = ['developer.mozilla.org', 'react.dev', 'nextjs.org', 'www.typescriptlang.org', 'nodejs.org', 'tailwindcss.com', 'web.dev', 'www.postgresql.org'];
+// typescriptlang.org and postgresql.org answer on their "www." name: "www." is accepted for these site names and for no other prefix.
+const AUTO_VERIFY_SITES = new Set(AUTO_VERIFY_HOSTS.map((host) => host.replace(/^www\./, '')));
+
+/** https (default port, no credentials) on one of the AUTO_VERIFY sites - exact host or its "www." twin, never a subdomain or look-alike. */
+export function isAutoVerifyUrl(raw: string): boolean {
+  try {
+    const url = new URL(raw);
+    if (!isHttpsDefaultPort(url)) return false;
+    const host = url.hostname.replace(/\.$/, '').toLowerCase();
+    return AUTO_VERIFY_SITES.has(host) || (host.startsWith('www.') && AUTO_VERIFY_SITES.has(host.slice(4)));
   } catch {
     return false;
   }

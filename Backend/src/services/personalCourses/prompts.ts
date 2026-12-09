@@ -8,6 +8,7 @@
  * written by the model (money and links belong to deterministic code).
  */
 import { KnowledgePassage } from './knowledge';
+import { STUDIO_LESSON_RULES, STUDIO_MENTOR_RULES, isCodingContext } from './studioMethod';
 import { LANGUAGE_NAMES } from './types';
 
 // Look-alikes of < and >: the text stays readable (code in a document, "a < b"), but nothing inside can form a tag.
@@ -114,6 +115,7 @@ export function lessonPrompt(brief: LessonBrief, passages: KnowledgePassage[]): 
     fence('learner_goal', brief.goal),
     fence('learner_experience', `${EXPERIENCE[brief.experienceLevel] ?? EXPERIENCE.BASIC}${brief.experienceNote ? `. ${brief.experienceNote}` : ''}`),
     brief.daysLeft !== null ? `The learner's deadline is in ${brief.daysLeft} day(s): stay focused on what is needed for it.` : '',
+    isCodingContext(brief.courseTitle, brief.moduleTitle, brief.lessonTitle, brief.objective, brief.goal) ? STUDIO_LESSON_RULES : '',
     '',
     passages.length > 0
       ? 'Validated knowledge-base material (do not copy long passages): every fact, definition, rule, number and name in the explanation and the quiz must come from it. Use your own knowledge only to structure, simplify and give examples, and never invent a source.'
@@ -166,6 +168,7 @@ export function mentorSystemPrompt(c: MentorContext): string {
     'Style: short and practical, step by step, one idea at a time; at most about 150 words unless the learner asks for more. Ask one small check question when it helps. Encourage, never lecture.',
     'Stay on this lesson and the learner\'s goal; if asked about something unrelated, steer back politely.',
     MENTOR_TEACHING_RULES,
+    isCodingContext(c.courseTitle, c.lessonTitle, c.objective, c.goal) ? STUDIO_MENTOR_RULES : '',
     c.grounded === false ? 'This course was written without validated knowledge-base material: be conservative, mark anything uncertain as such, and advise checking important facts against an official source.' : '',
     DATA_RULE,
     NO_MONEY_RULE,
