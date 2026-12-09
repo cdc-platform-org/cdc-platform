@@ -3,12 +3,13 @@
 // API: services/readyCourseService.ts -> Backend routes/admin/adminReadyCourses.ts.
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeftRight, Bot, CheckCircle2, Loader2, RefreshCw, Rocket, Settings2, TriangleAlert, Undo2 } from 'lucide-react';
+import { ArrowLeftRight, Bot, CheckCircle2, Image as ImageIcon, Loader2, RefreshCw, Rocket, Settings2, TriangleAlert, Undo2 } from 'lucide-react';
 import {
   apiError, listCoursesByKind, publishReadyCourse, rebuildReadyCourse, setCourseDeliveryMode, unpublishReadyCourse,
   type AdminKindCourse, type CourseKind,
 } from '../../../services/readyCourseService';
 import UpdatePanel from './UpdatePanel';
+import CourseImagesPanel from './CourseImagesPanel';
 
 const BLOCKER_TEXT: Record<string, string> = {
   MONTHLY_NOT_AVAILABLE: 'ყოველთვიური გადახდა ჯერ არ იყიდება (30-დღიანი განახლების გადახდა ცალკე ეტაპია). აირჩიე ერთჯერადი ან დაელოდე.',
@@ -29,6 +30,7 @@ export default function CourseKindList({ kind }: { kind: CourseKind }) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [rowError, setRowError] = useState<Record<string, string>>({});
   const [openUpdate, setOpenUpdate] = useState<string | null>(null);
+  const [openImages, setOpenImages] = useState<string | null>(null);
 
   const load = useCallback(() => {
     listCoursesByKind(kind).then(setCourses).catch(() => setError('კურსები ვერ ჩაიტვირთა.'));
@@ -106,6 +108,9 @@ export default function CourseKindList({ kind }: { kind: CourseKind }) {
                   <CheckCircle2 className="h-3.5 w-3.5" /> განახლება ახალი ცოდნით
                 </button>
               )}
+              <button type="button" aria-expanded={openImages === c.id} onClick={() => setOpenImages(openImages === c.id ? null : c.id)} className="inline-flex items-center gap-1 rounded-md border border-gray-300 px-3 py-1.5 text-gray-700">
+                <ImageIcon className="h-3.5 w-3.5" /> სურათები
+              </button>
               <Link href={`/admin/course-agent/${c.id}`} className="inline-flex items-center gap-1 rounded-md border border-gray-300 px-3 py-1.5 text-gray-700 no-underline">
                 {kind === 'AI_READY_MADE' ? <Bot className="h-3.5 w-3.5" /> : <Settings2 className="h-3.5 w-3.5" />} AI მასწავლებელი და ვერსიები
               </Link>
@@ -121,6 +126,7 @@ export default function CourseKindList({ kind }: { kind: CourseKind }) {
             </div>
           </div>
           {openUpdate === c.id && <UpdatePanel courseId={c.id} onDone={load} />}
+          {openImages === c.id && <CourseImagesPanel courseId={c.id} />}
         </li>
       ))}
     </ul>

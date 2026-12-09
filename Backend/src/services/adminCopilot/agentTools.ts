@@ -47,6 +47,9 @@ const updateAgentConfig: WriteTool = {
     if (args.mentorCourseId && (await prisma.courseAgentConfig.findFirst({ where: { mentorCourseId: args.mentorCourseId, courseId: { not: args.courseId } }, select: { id: true } }))) {
       throw new CopilotError('This AI-teacher structure already belongs to another course.', 409);
     }
+    if (config.ragBuildStatus && args.mentorCourseId !== undefined && args.mentorCourseId !== config.mentorCourseId) {
+      throw new CopilotError('The AI-teacher structure of an agent-built course cannot be re-linked.', 409);
+    }
     const warnings = args.autoPublish === true ? ['Auto-publish skips admin review: new knowledge versions go live by themselves when validation passes.'] : undefined;
     return { args, preview: { summary: 'Change AI teacher agent settings', target: { type: 'Course agent', id: config.courseId, label: config.course.title }, changes, warnings } };
   },

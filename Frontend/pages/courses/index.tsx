@@ -31,7 +31,8 @@ import CatalogFilters, { type PriceFilter, type SortMode } from '../../src/compo
 import PromoCheckoutModal from '../../src/components/shared/PromoCheckoutModal';
 import FeaturedCourseRail from '../../src/components/courses/FeaturedCourseRail';
 import { CourseCardSkeleton } from '../../src/components/courses/CourseCard';
-import { isPublishedCourse } from '../../src/utils/courseCatalog';
+import { isPublishedCourse, isReadyMadeAiCourse } from '../../src/utils/courseCatalog';
+import CatalogSections from '../../src/components/courses/catalog/CatalogSections';
 import { bestsellerId } from '../../src/utils/courseBadges';
 import SaleCountdownBar from '../../src/components/courses/SaleCountdownBar';
 import { IMIAKO_OFFER_VARS } from '@/src/config/aiToolOffer';
@@ -164,11 +165,10 @@ export default function CoursesPage() {
   // only join the combined ALL grid when no category/language/discount
   // filter is narrowing the catalog to something they can't match — same
   // rule a real course would be held to if it had none of those fields.
-  // They're priced as free, so a "paid" filter excludes them the same way
-  // a free course would be excluded.
+  // They are paid products with a free trial, so a "free" filter excludes them.
   const filteredAiTeachers = useMemo(() => {
     if (contentTab !== 'all') return [];
-    if (category || language || discountedOnly || priceFilter === 'paid') return [];
+    if (category || language || discountedOnly || priceFilter === 'free') return [];
     const q = search.trim().toLowerCase();
     return AI_TEACHERS.filter(({ id }) => {
       const copy = aiTeacherCopy[id];
@@ -178,10 +178,10 @@ export default function CoursesPage() {
   }, [contentTab, category, language, discountedOnly, priceFilter, search, aiTeacherCopy]);
 
   const filteredCourses = useMemo(() => {
-    if (contentTab === 'live') return [];
+    if (contentTab === 'live' || contentTab === 'ai-teachers') return [];
     const q = search.trim().toLowerCase();
     let result = courses.filter((c) => {
-      const readyMade = c.deliveryMode === 'AI_AGENT_COURSE';
+      const readyMade = isReadyMadeAiCourse(c);
       if (contentTab === 'ready-made' && !readyMade) return false;
       if (contentTab === 'courses' && readyMade) return false;
       if (category && c.category !== category) return false;
@@ -209,7 +209,7 @@ export default function CoursesPage() {
   // doesn't semantically apply. `language` now applies to both (LiveTraining
   // gained its own `language` column alongside Course's).
   const filteredLiveTrainings = useMemo(() => {
-    if (contentTab === 'courses' || contentTab === 'ready-made') return [];
+    if (contentTab === 'courses' || contentTab === 'ready-made' || contentTab === 'ai-teachers') return [];
     const q = search.trim().toLowerCase();
     return liveTrainings.filter((tr) => {
       if (category && tr.category !== category) return false;
@@ -307,6 +307,10 @@ export default function CoursesPage() {
         />
       );
     });
+
+  const courseCard = (course: Course) => (
+    <CatalogCourseCard key={course.id} course={course} lang={lang} t={t} enrolling={enrollingId === course.id} onEnroll={handleEnroll} bestseller={course.id === topId} />
+  );
 
   return (
     <div className="learning-surface -mx-4 sm:-mx-6 px-4 sm:px-6 min-h-dvh bg-cdc-bg text-cdc-ink flex flex-col">
@@ -435,15 +439,27 @@ export default function CoursesPage() {
               {totalResultsCount === 0 ? (
                 <p className="text-cdc-muted text-sm">{t('noResults')}</p>
               ) : (
-                <div data-testid="course-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6">
-                  {filteredCourses.map((course) => (
-                    <CatalogCourseCard key={course.id} course={course} lang={lang} t={t} enrolling={enrollingId === course.id} onEnroll={handleEnroll} bestseller={course.id === topId} />
-                  ))}
-                  {filteredLiveTrainings.map((tr) => (
-                    <CatalogLiveTrainingCard key={tr.id} training={tr} lang={lang} t={t} />
-                  ))}
-                  {aiTeacherCards(filteredAiTeachers)}
-                </div>
+                <CatalogSections
+                  sections={[
+                    {
+                      key: 'ready-made',
+                      title: t('tabReadyMadeCourses'),
+                      cards: filteredCourses.filter(isReadyMadeAiCourse).map(courseCard),
+                    },
+                    {
+                      key: 'courses',
+                      title: t('tabVideoCourses'),
+                      cards: filteredCourses.filter((c) => !isReadyMadeAiCourse(c)).map(courseCard),
+                    },
+                    {
+                      key: 'live',
+                      title: t('tabLiveTrainings'),
+                      cards: filteredLiveTrainings.map((tr) => <CatalogLiveTrainingCard key={tr.id} training={tr} lang={lang} t={t} />),
+                    },
+                    { key: 'ai-teachers', title: t('tabAiTeachers'), cards: aiTeacherCards(filteredAiTeachers) },
+                  ]}
+                  showHeadings={contentTab === 'all'}
+                />
               )}
             </div>
           </div>
