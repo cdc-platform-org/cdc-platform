@@ -28,6 +28,8 @@ router.get('/', async (req: Request, res: Response) => {
       include: {
         examSession: { select: { id: true, title: true, topic: true, business: businessSelect } },
       },
+      // The per-attempt token is the candidate's key (it can also upload evidence frames); never ship it to a list view.
+      omit: { candidateToken: true },
       orderBy: { startedAt: 'desc' },
       // Recent-first cap, not a paginated ledger — same posture as
       // adminDisputes.ts's unbounded-but-filtered list; exam proctoring

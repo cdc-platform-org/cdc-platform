@@ -44,6 +44,7 @@ import { completeLiveTrainingEnrollment } from '../../services/learning/liveTrai
 import { createExamSessionSchema, updateExamSessionSchema } from '../../schemas/examProctoringSchemas';
 import { processLiveTrainingSynopsis } from '../../services/learning/liveTrainingSynopsisService';
 import { generateExamQuestions, ExamProctoringAiError, isExamProctoringConfigured } from '../../services/exams/examProctoringService';
+import { deleteLiveTrainingEvidence, deleteSessionEvidence } from '../../services/examEvidence';
 import { setupCourseWorkspace } from '../../services/ai/googleAgentService';
 import { withCurrentLiveTrainingPrice, validateLiveTrainingDiscount, LiveTrainingPricingInput } from '../../services/learning/liveTrainingPricing';
 
@@ -330,6 +331,7 @@ router.delete('/:id', async (req: Request, res: Response) => {
     });
   }
   try {
+    await deleteLiveTrainingEvidence(req.params.id); // its final exams' camera frames (services/examEvidence)
     await prisma.liveTraining.delete({ where: { id: req.params.id } });
     await logAdminAction({ action: 'liveTraining.delete', targetType: 'LiveTraining', targetId: req.params.id, performedById: req.user!.id });
     res.status(204).send();
@@ -613,6 +615,7 @@ router.delete('/:id/exam-sessions/:sessionId', async (req: Request, res: Respons
   const session = await loadTrainingExamSession(req.params.id, req.params.sessionId);
   if (!session) return res.status(404).json({ message: 'Exam session not found.' });
 
+  await deleteSessionEvidence(session.id); // stored camera frames would outlive the cascade (services/examEvidence)
   await prisma.examSession.delete({ where: { id: session.id } });
   res.status(204).send();
 });

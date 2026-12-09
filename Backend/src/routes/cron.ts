@@ -2,6 +2,7 @@
  * Express router mounted at `/api/cron` (see server.ts).
  * Endpoints:
  *   POST /auto-approve
+ *   POST /purge-exam-evidence
  *   POST /cleanup-deleted-accounts
  *   POST /pause-expired-trial-agents
  *   POST /sweep-expired-billing-trials
@@ -38,6 +39,7 @@ import { sweepExpiredTutorSubscriptions } from '../services/educator/englishTuto
 import { runDueRefreshes } from '../services/courseKnowledge';
 import { sweepUpdateNotifications } from '../services/updateNotifications';
 import { IngestBusyError, runIngest, startIngestRun } from '../services/officeTutor/ingest';
+import { purgeExpiredEvidence } from '../services/examEvidence';
 const router = Router();
 const expectedSecretBuffer = Buffer.from(CRON_SECRET);
 
@@ -229,6 +231,13 @@ router.post('/refresh-office-tutor-knowledge', requireCronSecret, async (_req: R
 router.post('/send-update-notifications', requireCronSecret, async (_req: Request, res: Response) => {
   const result = await sweepUpdateNotifications();
   res.json({ message: `${result.due} update e-mail(s) due, ${result.closed} exhausted row(s) closed.`, ...result });
+});
+
+// Exam violation evidence retention (services/examEvidence): deletes camera frames past their expiry (taken + EXAM_EVIDENCE_RETENTION_DAYS,
+// default 30). server.ts also runs this hourly in-process; this route is for an external scheduler. Safe to repeat.
+router.post('/purge-exam-evidence', requireCronSecret, async (_req: Request, res: Response) => {
+  const removed = await purgeExpiredEvidence();
+  res.json({ message: `${removed} expired exam evidence frame(s) deleted.`, removed });
 });
 
 export default router;

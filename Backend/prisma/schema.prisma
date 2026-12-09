@@ -4024,10 +4024,14 @@ model ExamSubmission {
   status                ExamSubmissionStatus @default(IN_PROGRESS)
   startedAt             DateTime             @default(now())
   completedAt           DateTime?
+  // When the student ticked the "a camera frame is saved with every violation" notice before starting. Null = no
+  // consent, and the server then refuses every frame upload for this attempt (services/examEvidence).
+  evidenceConsentAt     DateTime?
 
   usageRecords     UsageRecord[]
   studyGuide       AdaptiveStudyGuide?
   proctoringEvents ProctoringEvent[]
+  evidence         ProctoringEvidence[]
 
   @@index([examSessionId])
   @@map("exam_submissions")
@@ -4061,9 +4065,52 @@ model ProctoringEvent {
   submission   ExamSubmission      @relation(fields: [submissionId], references: [id], onDelete: Cascade)
   type         ProctoringEventType
   occurredAt   DateTime            @default(now())
+  evidence     ProctoringEvidence[]
 
   @@index([submissionId])
   @@map("proctoring_events")
+}
+
+enum ProctoringEvidenceSeverity {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+// One camera frame captured by the candidate's browser at the moment a violation was reported (exam violation
+// evidence). The image lives in the private Azure container (space 'private-media', prefix exam-evidence/); this row
+// holds only its blob KEY, never a URL - the viewer gets a short-lived signed link after an owner/admin check
+// (services/examEvidence). Rows are deleted by the retention job and with the exam; the violation counts on
+// ProctoringEvent / ExamSubmission are separate and stay. eventId is a best-effort link to the violation row that was
+// logged a moment earlier (SetNull so an event delete never erases the picture's own record). capturedAt is server
+// receipt time; clientDetectedAt is what the browser claimed and is informational only.
+model ProctoringEvidence {
+  id               String                     @id @default(uuid())
+  submissionId     String
+  submission       ExamSubmission             @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  eventId          String?
+  event            ProctoringEvent?           @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  type             ProctoringEventType
+  severity         ProctoringEvidenceSeverity
+  // 0..1 detector confidence reported by the browser's face model (null for signals without one, e.g. tab switch).
+  confidence       Float?
+  // Short whitelisted code (no_face, multiple_faces, ...), never free text from the candidate.
+  reason           String?
+  source           String                     @default("CAMERA")
+  blobKey          String
+  bytes            Int
+  mime             String                     @default("image/jpeg")
+  clientDetectedAt DateTime?
+  capturedAt       DateTime                   @default(now())
+  // capturedAt + the retention period that was in force (and shown to the student) at capture time; the purge deletes on this,
+  // so changing the setting later never lengthens a promise already made. Null only on rows made before this column existed.
+  expiresAt        DateTime?
+
+  @@index([submissionId, capturedAt])
+  @@index([capturedAt])
+  @@index([expiresAt])
+  @@index([eventId])
+  @@map("proctoring_evidence")
 }
 
 // ---- AI Educator VIP Hub — shareable student quizzes ----

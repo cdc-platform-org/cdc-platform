@@ -6,6 +6,7 @@ import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../../lib/prisma';
 import { forgetCachedRevocation, revocationUpdate } from './sessionRevocation';
+import { deleteOwnerEvidence } from '../examEvidence';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const HARD_DELETE_AFTER_DAYS = 60;
@@ -51,6 +52,8 @@ export async function cleanupExpiredDeletedAccounts(): Promise<CleanupResult> {
 
   for (const { id } of expiredUsers) {
     try {
+      // Camera frames kept with this account's exams live in private storage and would outlive the cascade below.
+      await deleteOwnerEvidence(id);
       await prisma.user.delete({ where: { id } });
       hardDeletedUserIds.push(id);
       continue;

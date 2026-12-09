@@ -171,6 +171,7 @@ import audioStudioRoutes from './routes/audioStudio';
 import bookAnimationRoutes from './routes/bookAnimation';
 import { resumeBookAnimations } from './services/childrensBook/bookAnimationService';
 import examProctoringRoutes from './routes/examProctoring';
+import examEvidenceRoutes from './routes/examEvidence';
 import proctoredPracticeRoutes from './routes/proctoredPractice';
 import { errorHandler } from './middleware/errorHandler';
 import { PORT } from './utils/env';
@@ -355,6 +356,8 @@ app.use('/api/messages', messageRoutes);
 app.use('/api/chat-requests', chatRequestRoutes);
 app.use('/api/cron', cronRoutes);
 app.use('/api/billing', billingRoutes);
+// Camera frames kept with a violation. Mounted first so its candidate-token and owner routes never meet the proctoring tool-access gate.
+app.use('/api/exam-proctoring/evidence', examEvidenceRoutes);
 app.use('/api/exam-proctoring', examProctoringRoutes);
 app.use('/api/proctored-practice', requireToolVisible('proctoring'), proctoredPracticeRoutes);
 app.use('/api/payments', paymentRoutes);
@@ -578,6 +581,7 @@ import { ffmpegVersion } from './services/productAgent/video/render';
 import { runWeeklyAutoPlan } from './services/marketingPlanner';
 import { sweepScheduledGiftCards } from './services/payments/giftCardService';
 import { purgeOldAnalyticsEvents } from './services/analytics/retention';
+import { purgeExpiredEvidence } from './services/examEvidence';
 
 // Gift cards scheduled for a later date (e.g. a birthday) are emailed by
 // this sweep; deliverGiftCard's atomic claim makes overlapping runs safe.
@@ -594,6 +598,14 @@ scheduleJob('sweepScheduledGiftCards', '*/15 * * * *', async () => {
 scheduleJob('purgeAnalyticsEvents', '41 3 * * *', async () => {
   const removed = await purgeOldAnalyticsEvents();
   if (removed > 0) console.log(`[analytics] purged ${removed} old events`);
+});
+
+// Exam violation evidence (services/examEvidence/): camera frames past their expiry (taken + EXAM_EVIDENCE_RETENTION_DAYS,
+// default 30) are deleted hourly, blobs and rows - hourly so a picture never outlives the promised period by more than an hour.
+// POST /api/cron/purge-exam-evidence does the same for an external scheduler.
+scheduleJob('purgeExamEvidence', '23 * * * *', async () => {
+  const removed = await purgeExpiredEvidence();
+  if (removed > 0) console.log(`[exam-evidence] purged ${removed} expired frames`);
 });
 
 // Product agent (services/productAgent/): hourly check that tops each

@@ -31,6 +31,7 @@ jest.mock('../../integrations/privateBlobStorage', () => ({
   uploadPrivateBlob: jest.fn(),
   getSignedBlobUrl: jest.fn(),
   privateBlobExists: jest.fn(),
+  deletePrivateBlob: jest.fn(),
   privateContainerReady: Promise.resolve(),
   assertPrivateBlobContainer: jest.fn(),
 }));
@@ -133,6 +134,12 @@ describe('azure-blob adapter (private product files — existing behavior)', () 
     expect(privateBlobStorage.getSignedBlobUrl).toHaveBeenCalledWith('product-file-1-abc.pdf', 10);
     expect(download.expiresInMinutes).toBe(10);
     expect(download.url).toContain('?sig=xxx');
+  });
+
+  it('delete removes the blob by its key (used by exam violation evidence retention)', async () => {
+    jest.mocked(privateBlobStorage.deletePrivateBlob).mockResolvedValue(undefined);
+    await getStorage('private-media').delete('private-media', 'exam-evidence/s/a/frame.jpg');
+    expect(privateBlobStorage.deletePrivateBlob).toHaveBeenCalledWith('exam-evidence/s/a/frame.jpg');
   });
 
   it('getPublicUrl is refused for private spaces', () => {
