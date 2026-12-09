@@ -1,0 +1,92 @@
+{
+  "button": "Practise by voice with the AI mentor",
+  "title": "Voice practice with the AI mentor",
+  "close": "Close",
+  "lesson": "Lesson {{n}}: {{title}}",
+  "accent": "Accent",
+  "accentUS": "American (en-US)",
+  "accentGB": "British (en-GB)",
+  "begin": "Start practice",
+  "preparing": "Preparing…",
+  "suggested": "suggested",
+  "tabs": {
+    "DRILL": "Phrase drill",
+    "ROLEPLAY": "Roleplay"
+  },
+  "noMic": "Your browser cannot listen to the microphone (try Chrome or Edge). You can type your answers instead.",
+  "micDenied": "Microphone access is blocked. Allow it in the browser, or type your answer.",
+  "micError": "The microphone did not work. Try again or type your answer.",
+  "roles": {
+    "INVESTOR": "Investor",
+    "CLIENT": "Client",
+    "PARTNER": "Partner",
+    "CONTACT": "Industry contact"
+  },
+  "startup": {
+    "title": "My startup context",
+    "hint": "Optional. Tell the mentor about your startup so the practice is about your business. It stays in this browser.",
+    "idea": "Idea / product",
+    "ideaPlaceholder": "We help clinics book patients online…",
+    "customer": "Target customer",
+    "customerPlaceholder": "Private clinics in Tbilisi",
+    "goal": "Goal of the conversation",
+    "goals": {
+      "none": "Not chosen",
+      "INVESTOR": "Investor",
+      "CLIENT": "Client",
+      "PARTNER": "Partner"
+    },
+    "file": "Presentation or description (optional)",
+    "fileHint": ".txt, .md or .docx, up to {{kb}} KB",
+    "fileRemove": "Remove {{name}}",
+    "fileErrors": {
+      "TYPE": "Use a .txt, .md or .docx file.",
+      "TOO_BIG": "The file is too big.",
+      "EMPTY": "No text found in the file.",
+      "UNREADABLE": "The file could not be read."
+    },
+    "privacy": "Only a short summary (up to {{n}} characters) is sent.",
+    "sending": "{{n}} characters will be sent"
+  },
+  "drill": {
+    "intro": "Listen to the phrase, say it out loud and see your score. The score is calculated in your browser.",
+    "listen": "Listen",
+    "say": "Say it",
+    "stop": "Stop",
+    "listening": "Listening…",
+    "heard": "Heard",
+    "typePlaceholder": "Type what you would say",
+    "check": "Check",
+    "average": "Average score: {{n}}%"
+  },
+  "roleplay": {
+    "intro": "You are a founder talking to this person: {{role}}. 6 questions, then written feedback.",
+    "begin": "Start the conversation with the {{role}}",
+    "starting": "Starting…",
+    "you": "You",
+    "replay": "Play again",
+    "answersLeft": "{{n}} answer(s) left",
+    "placeholder": "Your answer in English",
+    "speak": "Speak",
+    "send": "Send",
+    "thinking": "Thinking…"
+  },
+  "feedback": {
+    "title": "Feedback",
+    "grammar": "Grammar",
+    "vocabulary": "Vocabulary",
+    "arguments": "Arguments",
+    "again": "Practise again"
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "NOT_ENGLISH": "Voice practice is only for English courses.",
+    "NOT_ENROLLED": "Enroll in the course to practise by voice.",
+    "NOT_IN_PLAN": "Your plan does not include this yet.",
+    "DAILY_LIMIT": "You reached today's limit. Come back tomorrow.",
+    "MONTHLY_AI_BUDGET": "The monthly AI allowance is used up.",
+    "SESSION_FULL": "This roleplay is over. Start a new one.",
+    "BAD_HISTORY": "The conversation got out of sync. Start again.",
+    "LESSON_NOT_OPENED": "Open the lesson first."
+  }
+}

@@ -6,11 +6,15 @@ import { z } from 'zod';
 import { MAX_ROLEPLAY_REPLICAS } from '../services/englishVoice/scenario';
 
 export const LINE_MAX = 600;
+/** The learner's startup brief (idea, customer, goal, a short excerpt of a file): the browser compresses it; the server enforces the cap. */
+export const STARTUP_MAX = 900;
 const SITE_LOCALES = ['ka', 'en', 'de', 'fr', 'es', 'tr', 'az', 'hy', 'uk'] as const;
 
 export const voiceSourceSchema = z.object({ kind: z.enum(['PERSONAL', 'COURSE']), lessonId: z.string().uuid() }).strict();
 
-export const startPracticeSchema = z.object({ source: voiceSourceSchema }).strict();
+const startup = z.string().transform((v) => v.replace(/\s+/g, ' ').trim()).pipe(z.string().max(STARTUP_MAX)).optional();
+
+export const startPracticeSchema = z.object({ source: voiceSourceSchema, startup }).strict();
 
 const line = z.string().transform((s) => s.replace(/\s+/g, ' ').trim()).pipe(z.string().min(1).max(LINE_MAX));
 
@@ -21,5 +25,6 @@ export const roleplayTurnSchema = z
     /** null = start the roleplay (the agent's opening question). */
     text: line.nullable(),
     locale: z.enum(SITE_LOCALES).default('ka'),
+    startup,
   })
   .strict();

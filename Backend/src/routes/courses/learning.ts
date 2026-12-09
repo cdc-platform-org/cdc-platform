@@ -6,12 +6,21 @@ import { prisma } from '../../lib/prisma';
 import { authenticate, requireNotBannedOrDeleted } from '../../middleware/auth';
 import { lessonProgressUpdateSchema } from '../../schemas/courseSchemas';
 import { requireCourseAccess, checkCourseAccess, lessonWithPlayback } from './shared';
+import { freeLessonIds, redactLockedLesson } from '../../services/learning/freeLessons';
 
 const router = Router();
 
 // Curriculum for the /learn player — sections + lessons in order, with the
 // current user's per-lesson completion merged in.
-router.get('/:id/curriculum', authenticate, requireCourseAccess, async (req: Request, res: Response) => {
+// A signed-in learner without access still gets the outline, but only the first free lessons (services/learning/freeLessons.ts) come with their
+// content; the others are sent as a locked shell (title + length), so the video, notes and tasks never leave the server.
+router.get('/:id/curriculum', authenticate, requireNotBannedOrDeleted, async (req: Request, res: Response) => {
+  const { allowed } = await checkCourseAccess(req.user!.id, req.params.id);
+  const freeIds = allowed ? [] : await freeLessonIds(req.params.id);
+  if (!allowed && freeIds.length === 0) {
+    const exists = await prisma.course.findUnique({ where: { id: req.params.id }, select: { id: true } });
+    return res.status(exists ? 403 : 404).json({ message: exists ? 'You are not enrolled in this course.' : 'Course not found.' });
+  }
   const sections = await prisma.courseSection.findMany({
     where: { courseId: req.params.id },
     orderBy: { order: 'asc' },
@@ -24,11 +33,14 @@ router.get('/:id/curriculum', authenticate, requireCourseAccess, async (req: Req
   });
 
   res.json({
+    // fullAccess=false: the learner sees the free lessons only (the UI shows the enroll / pay step instead of the AI features).
+    meta: { fullAccess: allowed },
     data: sections.map((section) => ({
       id: section.id,
       title: section.title,
       order: section.order,
-      lessons: section.lessons.map((lesson) => ({
+      lessons: section.lessons.map((lesson) => (!allowed && !freeIds.includes(lesson.id) ? redactLockedLesson(lesson) : {
+        locked: false,
         id: lesson.id,
         title: lesson.title,
         durationSeconds: lesson.durationSeconds,
@@ -66,7 +78,8 @@ router.post('/lessons/:lessonId/progress', authenticate, requireNotBannedOrDelet
   if (!lesson) return res.status(404).json({ message: 'Lesson not found.' });
 
   const { allowed } = await checkCourseAccess(req.user!.id, lesson.section.courseId);
-  if (!allowed) {
+  const free = allowed ? false : (await freeLessonIds(lesson.section.courseId)).includes(lesson.id);
+  if (!allowed && !free) {
     return res.status(403).json({ message: 'You are not enrolled in this course.' });
   }
 

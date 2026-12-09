@@ -2,8 +2,9 @@
  * Express router mounted at `/api/english-voice` (see server.ts): voice practice with the AI English mentor for the lessons of
  * English courses - a phrase-pronunciation drill and a roleplay (investor, client, partner, contact) of at most 12 replicas with
  * written feedback at the end. Speech is recognised and spoken in the browser (free Web Speech API); only text comes here.
- *   POST /start     { source: { kind: PERSONAL | COURSE, lessonId } }  -> mode, role, phrases
- *   POST /roleplay  { source, history[], text | null, locale }         -> the agent's next line, or the closing line + feedback
+ *   POST /start     { source: { kind: PERSONAL | COURSE, lessonId }, startup? }  -> mode, role, phrases
+ *   POST /roleplay  { source, history[], text | null, locale, startup? }         -> the agent's next line, or the closing line + feedback
+ * `startup` = the learner's short startup brief (<= 900 chars, fenced as data in the prompts).
  * Access is the lesson's own (services/englishVoice/lessonContext.ts); model calls take daily units and count against the monthly
  * AI budget. Thin: validation here, rules in services/englishVoice/.
  */
@@ -43,14 +44,14 @@ const handle = (fn: (req: Request, res: Response) => Promise<void>) => async (re
 router.post('/start', startLimit, handle(async (req, res) => {
   const parsed = startPracticeSchema.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ errors: parsed.error.issues }); return; }
-  res.json({ data: await startPractice(req.user!.id, parsed.data.source) });
+  res.json({ data: await startPractice(req.user!.id, parsed.data.source, parsed.data.startup) });
 }));
 
 router.post('/roleplay', turnLimit, handle(async (req, res) => {
   const parsed = roleplayTurnSchema.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ errors: parsed.error.issues }); return; }
-  const { source, history, text, locale } = parsed.data;
-  res.json({ data: await roleplayTurn(req.user!.id, source, history, text, locale) });
+  const { source, history, text, locale, startup } = parsed.data;
+  res.json({ data: await roleplayTurn(req.user!.id, source, history, text, locale, startup) });
 }));
 
 export default router;

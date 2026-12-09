@@ -1,0 +1,92 @@
+{
+  "button": "Per Sprache mit dem KI-Mentor üben",
+  "title": "Sprechübung mit dem KI-Mentor",
+  "close": "Schließen",
+  "lesson": "Lektion {{n}}: {{title}}",
+  "accent": "Akzent",
+  "accentUS": "Amerikanisch (en-US)",
+  "accentGB": "Britisch (en-GB)",
+  "begin": "Übung starten",
+  "preparing": "Wird vorbereitet…",
+  "suggested": "empfohlen",
+  "tabs": {
+    "DRILL": "Satzübung",
+    "ROLEPLAY": "Rollenspiel"
+  },
+  "noMic": "Dein Browser kann das Mikrofon nicht nutzen (versuche Chrome oder Edge). Du kannst deine Antworten tippen.",
+  "micDenied": "Der Mikrofonzugriff ist blockiert. Erlaube ihn im Browser oder tippe deine Antwort.",
+  "micError": "Das Mikrofon hat nicht funktioniert. Versuche es erneut oder tippe deine Antwort.",
+  "roles": {
+    "INVESTOR": "Investor",
+    "CLIENT": "Kunde",
+    "PARTNER": "Partner",
+    "CONTACT": "Branchenkontakt"
+  },
+  "startup": {
+    "title": "Mein Startup-Kontext",
+    "hint": "Optional. Erzähl dem Mentor von deinem Startup, damit die Übung dein Geschäft behandelt. Bleibt in diesem Browser.",
+    "idea": "Idee / Produkt",
+    "ideaPlaceholder": "Wir helfen Kliniken, Patienten online zu buchen…",
+    "customer": "Zielkunde",
+    "customerPlaceholder": "Privatkliniken in Tiflis",
+    "goal": "Ziel des Gesprächs",
+    "goals": {
+      "none": "Nicht gewählt",
+      "INVESTOR": "Investor",
+      "CLIENT": "Kunde",
+      "PARTNER": "Partner"
+    },
+    "file": "Präsentation oder Beschreibung (optional)",
+    "fileHint": ".txt, .md oder .docx, bis {{kb}} KB",
+    "fileRemove": "{{name}} entfernen",
+    "fileErrors": {
+      "TYPE": "Nutze eine .txt-, .md- oder .docx-Datei.",
+      "TOO_BIG": "Die Datei ist zu groß.",
+      "EMPTY": "Kein Text in der Datei gefunden.",
+      "UNREADABLE": "Die Datei konnte nicht gelesen werden."
+    },
+    "privacy": "Es wird nur eine kurze Zusammenfassung gesendet (bis {{n}} Zeichen).",
+    "sending": "{{n}} Zeichen werden gesendet"
+  },
+  "drill": {
+    "intro": "Höre den Satz, sprich ihn laut und sieh deine Bewertung. Die Bewertung wird in deinem Browser berechnet.",
+    "listen": "Anhören",
+    "say": "Sprechen",
+    "stop": "Stopp",
+    "listening": "Ich höre zu…",
+    "heard": "Verstanden",
+    "typePlaceholder": "Tippe, was du sagen würdest",
+    "check": "Prüfen",
+    "average": "Durchschnitt: {{n}} %"
+  },
+  "roleplay": {
+    "intro": "Du bist Gründer und sprichst mit dieser Person: {{role}}. 6 Fragen, danach schriftliches Feedback.",
+    "begin": "Gespräch beginnen: {{role}}",
+    "starting": "Startet…",
+    "you": "Du",
+    "replay": "Nochmal abspielen",
+    "answersLeft": "Noch {{n}} Antwort(en)",
+    "placeholder": "Deine Antwort auf Englisch",
+    "speak": "Sprechen",
+    "send": "Senden",
+    "thinking": "Denke nach…"
+  },
+  "feedback": {
+    "title": "Feedback",
+    "grammar": "Grammatik",
+    "vocabulary": "Wortschatz",
+    "arguments": "Argumente",
+    "again": "Nochmal üben"
+  },
+  "errors": {
+    "generic": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
+    "NOT_ENGLISH": "Die Sprechübung gibt es nur für Englischkurse.",
+    "NOT_ENROLLED": "Melde dich zum Kurs an, um per Sprache zu üben.",
+    "NOT_IN_PLAN": "Dein Tarif enthält das noch nicht.",
+    "DAILY_LIMIT": "Du hast das Tageslimit erreicht. Komm morgen wieder.",
+    "MONTHLY_AI_BUDGET": "Das monatliche KI-Kontingent ist aufgebraucht.",
+    "SESSION_FULL": "Dieses Rollenspiel ist beendet. Starte ein neues.",
+    "BAD_HISTORY": "Das Gespräch ist durcheinandergeraten. Starte neu.",
+    "LESSON_NOT_OPENED": "Öffne zuerst die Lektion."
+  }
+}

@@ -148,6 +148,8 @@ export interface CoursePayload {
 // --- Student-facing curriculum (learn page) ---
 
 export interface LmsLesson {
+  /** true = a lesson after the free ones for a learner without access: the server sent only its title and length. */
+  locked?: boolean;
   id: string;
   title: string;
   durationSeconds: number;

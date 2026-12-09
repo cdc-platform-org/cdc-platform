@@ -92,6 +92,15 @@ export async function getCurriculum(courseId: string): Promise<LmsSection[]> {
   return response.data.data;
 }
 
+/**
+ * The curriculum plus whether the learner has FULL access. Without it (not enrolled, no pass / trial) the server still answers with the
+ * free lessons (the first 2 of the course) and sends the other lessons as locked shells (`locked: true`, no video / notes / tasks).
+ */
+export async function getCurriculumAccess(courseId: string): Promise<{ sections: LmsSection[]; fullAccess: boolean }> {
+  const response = await apiClient.get<{ data: LmsSection[]; meta?: { fullAccess?: boolean } }>(`/courses/${courseId}/curriculum`);
+  return { sections: response.data.data, fullAccess: response.data.meta?.fullAccess !== false };
+}
+
 export async function getProgressSummary(courseId: string): Promise<CourseProgressSummary> {
   const response = await apiClient.get<{ data: CourseProgressSummary }>(`/courses/${courseId}/progress`);
   return response.data.data;

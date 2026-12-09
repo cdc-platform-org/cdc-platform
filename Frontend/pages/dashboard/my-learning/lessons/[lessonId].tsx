@@ -19,5 +19,5 @@ export default function MyLearningLessonPage() {
 }
 
 export const getServerSideProps: GetServerSideProps = async ({ locale }) => ({
-  props: { ...(await serverSideTranslations(locale ?? 'ka', ['common', 'personalCourses'])) },
+  props: { ...(await serverSideTranslations(locale ?? 'ka', ['common', 'personalCourses', 'englishVoice'])) },
 });

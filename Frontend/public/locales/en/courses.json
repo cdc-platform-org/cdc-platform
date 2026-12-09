@@ -239,5 +239,13 @@
     "lastDay": "Free trial · last day",
     "expired": "Your free trial has ended. Your progress is saved.",
     "cta": "Continue with full access"
+  },
+  "freeLessons": {
+    "free": "Free",
+    "lockedTitle": "Enroll to open this lesson",
+    "lockedBody": "The first 2 lessons of every course are free. Enroll in the course to open this lesson and all the next ones.",
+    "cta": "Enroll in the course",
+    "banner": "You are learning with the free lessons. Enroll to unlock the rest, the exam and the AI features.",
+    "locked": "Locked"
   }
 }

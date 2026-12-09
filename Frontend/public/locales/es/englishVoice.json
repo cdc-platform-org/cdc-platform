@@ -1,0 +1,92 @@
+{
+  "button": "Practica con voz con el mentor IA",
+  "title": "Práctica de voz con el mentor IA",
+  "close": "Cerrar",
+  "lesson": "Lección {{n}}: {{title}}",
+  "accent": "Acento",
+  "accentUS": "Americano (en-US)",
+  "accentGB": "Británico (en-GB)",
+  "begin": "Empezar práctica",
+  "preparing": "Preparando…",
+  "suggested": "sugerido",
+  "tabs": {
+    "DRILL": "Ejercicio de frases",
+    "ROLEPLAY": "Juego de roles"
+  },
+  "noMic": "Tu navegador no puede escuchar el micrófono (prueba Chrome o Edge). Puedes escribir tus respuestas.",
+  "micDenied": "El acceso al micrófono está bloqueado. Permítelo en el navegador o escribe tu respuesta.",
+  "micError": "El micrófono no funcionó. Inténtalo de nuevo o escribe tu respuesta.",
+  "roles": {
+    "INVESTOR": "Inversor",
+    "CLIENT": "Cliente",
+    "PARTNER": "Socio",
+    "CONTACT": "Contacto del sector"
+  },
+  "startup": {
+    "title": "El contexto de mi startup",
+    "hint": "Opcional. Cuéntale al mentor sobre tu startup para que la práctica trate de tu negocio. Se queda en este navegador.",
+    "idea": "Idea / producto",
+    "ideaPlaceholder": "Ayudamos a las clínicas a reservar pacientes en línea…",
+    "customer": "Cliente objetivo",
+    "customerPlaceholder": "Clínicas privadas de Tiflis",
+    "goal": "Objetivo de la conversación",
+    "goals": {
+      "none": "Sin elegir",
+      "INVESTOR": "Inversor",
+      "CLIENT": "Cliente",
+      "PARTNER": "Socio"
+    },
+    "file": "Presentación o descripción (opcional)",
+    "fileHint": ".txt, .md o .docx, hasta {{kb}} KB",
+    "fileRemove": "Quitar {{name}}",
+    "fileErrors": {
+      "TYPE": "Usa un archivo .txt, .md o .docx.",
+      "TOO_BIG": "El archivo es demasiado grande.",
+      "EMPTY": "No se encontró texto en el archivo.",
+      "UNREADABLE": "No se pudo leer el archivo."
+    },
+    "privacy": "Solo se envía un resumen corto (hasta {{n}} caracteres).",
+    "sending": "Se enviarán {{n}} caracteres"
+  },
+  "drill": {
+    "intro": "Escucha la frase, dila en voz alta y mira tu puntuación. La puntuación se calcula en tu navegador.",
+    "listen": "Escuchar",
+    "say": "Decir",
+    "stop": "Parar",
+    "listening": "Escuchando…",
+    "heard": "Oído",
+    "typePlaceholder": "Escribe lo que dirías",
+    "check": "Comprobar",
+    "average": "Puntuación media: {{n}} %"
+  },
+  "roleplay": {
+    "intro": "Eres fundador y hablas con esta persona: {{role}}. 6 preguntas y después comentarios por escrito.",
+    "begin": "Empezar la conversación: {{role}}",
+    "starting": "Empezando…",
+    "you": "Tú",
+    "replay": "Volver a escuchar",
+    "answersLeft": "Quedan {{n}} respuesta(s)",
+    "placeholder": "Tu respuesta en inglés",
+    "speak": "Hablar",
+    "send": "Enviar",
+    "thinking": "Pensando…"
+  },
+  "feedback": {
+    "title": "Comentarios",
+    "grammar": "Gramática",
+    "vocabulary": "Vocabulario",
+    "arguments": "Argumentos",
+    "again": "Practicar otra vez"
+  },
+  "errors": {
+    "generic": "Algo salió mal. Inténtalo de nuevo.",
+    "NOT_ENGLISH": "La práctica de voz es solo para cursos de inglés.",
+    "NOT_ENROLLED": "Inscríbete en el curso para practicar con voz.",
+    "NOT_IN_PLAN": "Tu plan aún no lo incluye.",
+    "DAILY_LIMIT": "Alcanzaste el límite de hoy. Vuelve mañana.",
+    "MONTHLY_AI_BUDGET": "Se agotó el cupo mensual de IA.",
+    "SESSION_FULL": "Este juego de roles terminó. Empieza uno nuevo.",
+    "BAD_HISTORY": "La conversación se desordenó. Empieza de nuevo.",
+    "LESSON_NOT_OPENED": "Abre primero la lección."
+  }
+}
