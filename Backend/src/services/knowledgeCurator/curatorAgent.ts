@@ -10,7 +10,9 @@
  *  3. Azure OpenAI (azureOnly) writes a SHORT note in its own words from the text that was really downloaded; the note
  *     is refused if it holds a web address, a price or a stretch copied from the source (prompts.noteProblems);
  *  4. the document is written as a DRAFT, visibility PUBLIC, createdBy CURATOR_AGENT - the status is fixed in this file
- *     and is not an input: an admin publishes it (documents.updateDocument). The links on it (sourceUrl,
+ *     and is not an input: an admin publishes it (documents.updateDocument). Only a caller that does NOT pass draftOnly can get a
+ *     registry-only entry VERIFIED (lifecycle.isAgentAutonomyOn); the admin route always passes draftOnly.
+ *  Photo / video runs (input.materialType) are handled by mediaDrafts.ts and end as PENDING media-hub entries. The links on it (sourceUrl,
  *     officialInstallUrl) are the pages THIS run fetched; the model never writes a link.
  * Limits: DEFAULT_MAX_PAGES pages per run (never more than HARD_MAX_PAGES), RUN_DEADLINE_MS in total, at most one model
  * call (two with a correction) per source group, no duplicates (same file name or already-known source URL).
@@ -31,6 +33,7 @@ import { CuratorFetchError, FETCH_TIMEOUT_MS, FetchedPage, fetchPublicPage } fro
 import { Note, NoteSource, noteProblems, notePrompt, noteSchema } from './prompts';
 import { RegistryEntry, RegistrySeed, SOURCE_REGISTRY, isOfficialUrl, matchRegistry, ALLOWED_DOMAINS } from './sourceRegistry';
 import { SearchProvider, getSearchProvider } from './searchProviders';
+import { MediaDeps, curateMedia } from './mediaDrafts';
 import { domainOf, normalizeSourceUrl } from './urlGuard';
 
 export const DEFAULT_MAX_PAGES = 4;
@@ -43,13 +46,23 @@ export interface CuratorRunInput {
   moduleHints?: string[];
   /** The "resource to add" this run answers (aia_knowledge_gaps.id): kept on the drafts as sourceGapId. */
   gapId?: string | null;
+  /** What to look for: TEXT = guides and tutorials, DOCS = official documentation, PHOTO / VIDEO = media links (mediaDrafts.ts). Default: everything the registry has. */
+  materialType?: MaterialType;
+  /** Library folder the drafts go to (documents only; media always goes to the media hub). Unknown id = the entry's own folder. */
+  folderId?: string | null;
+  /** The admin panel always sets this: nothing the agent writes is VERIFIED, even a registry-only entry. */
+  draftOnly?: boolean;
 }
+
+export type MaterialType = 'TEXT' | 'DOCS' | 'PHOTO' | 'VIDEO';
+const SEED_TYPES: Record<'TEXT' | 'DOCS', RegistrySeed['type'][]> = { TEXT: ['TUTORIAL', 'AI_TOOL', 'OFFICIAL_DOCS'], DOCS: ['OFFICIAL_DOCS', 'OFFICIAL_INSTALL'] };
 
 export interface CuratorDeps {
   fetchPage?: (url: string) => Promise<FetchedPage>;
   askModel?: (prompt: string) => Promise<string>;
   /** null = no search layer (the registry only); undefined = whatever the environment configures. */
   search?: SearchProvider | null;
+  media?: Pick<MediaDeps, 'validateLink' | 'createEntry'>;
   aiConfigured?: () => boolean;
   maxPages?: number;
   deadlineMs?: number;
@@ -101,6 +114,10 @@ export async function curateTopic(input: CuratorRunInput, deps: CuratorDeps = {}
 
   const result: CuratorRunResult = { topic, created: [], skipped: [], failed: [], pagesFetched: 0, maxPages, usedSearch: false };
 
+  if (input.materialType === 'PHOTO' || input.materialType === 'VIDEO') {
+    return curateMedia(topic, input.materialType === 'VIDEO' ? 'video' : 'image', { search, ...deps.media }, result);
+  }
+
   // ---- 1. candidates ------------------------------------------------------------------------------------------
   // Entries that already have their document are dropped BEFORE the top MAX_GROUPS are taken: otherwise a topic like "graphic design" keeps
   // choosing the same three entries (and every later run creates nothing) while canva, gimp and inkscape are never reached.
@@ -108,7 +125,10 @@ export async function curateTopic(input: CuratorRunInput, deps: CuratorDeps = {}
   const doneFiles = new Set((await prisma.cdcKnowledgeDocument.findMany({ where: { sourceFilename: { in: matched.map((entry) => `curator--${entry.key}.md`) } }, select: { sourceFilename: true }, distinct: ['sourceFilename'] })).map((row) => row.sourceFilename));
   const fresh = matched.filter((entry) => !doneFiles.has(`curator--${entry.key}.md`));
   for (const entry of matched) if (doneFiles.has(`curator--${entry.key}.md`) && fresh.length < MAX_GROUPS) result.skipped.push({ source: entry.name, reason: 'Already in the library.' });
-  const groups: Group[] = fresh.slice(0, MAX_GROUPS).map((entry) => ({ key: entry.key, name: entry.name, entry, seeds: [...entry.seeds] }));
+  // A chosen material type narrows the pages read; an entry that has none of that type keeps all its pages rather than being dropped.
+  const wanted = input.materialType === 'TEXT' || input.materialType === 'DOCS' ? SEED_TYPES[input.materialType] : null;
+  const seedsFor = (entry: RegistryEntry) => (wanted && entry.seeds.some((seed) => wanted.includes(seed.type)) ? entry.seeds.filter((seed) => wanted.includes(seed.type)) : [...entry.seeds]);
+  const groups: Group[] = fresh.slice(0, MAX_GROUPS).map((entry) => ({ key: entry.key, name: entry.name, entry, seeds: seedsFor(entry) }));
   if (search && groups.length < MAX_GROUPS) {
     try {
       const found = await search.search(topic, ALLOWED_DOMAINS);
@@ -132,7 +152,10 @@ export async function curateTopic(input: CuratorRunInput, deps: CuratorDeps = {}
   // ---- what the library already has -----------------------------------------------------------------------------
   const knownRows = await prisma.cdcKnowledgeDocument.findMany({ where: { OR: [{ sourceUrl: { not: null } }, { officialInstallUrl: { not: null } }] }, select: { sourceUrl: true, officialInstallUrl: true }, distinct: ['sourceFilename'] });
   const knownUrls = new Set(knownRows.flatMap((row) => [row.sourceUrl, row.officialInstallUrl]).filter((url): url is string => !!url).map(normalizeSourceUrl));
-  const folderSlugs = (await prisma.knowledgeFolder.findMany({ select: { slug: true } })).map((folder) => folder.slug);
+  const folderSlugs = (await prisma.knowledgeFolder.findMany({ select: { slug: true } })).map((folder) => folder.slug).filter((slug) => !slug.startsWith('aia-')); // hub folders are never offered to the model
+  // The reserved hub folders (aia-tools / aia-links / aia-media) belong to hubEntries.ts: a document is never filed there.
+  const chosenFolder = input.folderId ? await prisma.knowledgeFolder.findUnique({ where: { id: input.folderId }, select: { id: true, slug: true } }) : null;
+  const targetFolderId = chosenFolder && !chosenFolder.slug.startsWith('aia-') ? chosenFolder.id : null;
   const gapId = input.gapId && (await prisma.aiaKnowledgeGap.findUnique({ where: { id: input.gapId }, select: { id: true } })) ? input.gapId : null;
 
   let pagesLeft = maxPages;
@@ -231,11 +254,11 @@ export async function curateTopic(input: CuratorRunInput, deps: CuratorDeps = {}
     // VERIFIED by the agent itself only for a "100 % trusted" entry: every page comes from the Verified Source Registry (Layer A,
     // never a search result) and answered 200 just now. Everything else is PENDING for a human. KNOWLEDGE_AGENT_AUTONOMY=false
     // switches the shortcut off (then everything is PENDING).
-    const autoVerify = isAgentAutonomyOn() && group.entry !== null && pages.every((item) => group.entry!.seeds.some((seed) => seed.url === item.seed.url));
+    const autoVerify = !input.draftOnly && isAgentAutonomyOn() && group.entry !== null && pages.every((item) => group.entry!.seeds.some((seed) => seed.url === item.seed.url));
     await createDocumentRows({
       sourceFilename,
       chunks: [renderNote(note)],
-      folderId: await folderIdBySlug(folderSlug),
+      folderId: targetFolderId ?? (await folderIdBySlug(folderSlug)),
       status: autoVerify ? 'PUBLISHED' : 'DRAFT', // PENDING unless the rule above holds (services/knowledgeBase/lifecycle.ts)
       visibility: 'PUBLIC',
       resourceType,

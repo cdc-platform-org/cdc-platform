@@ -55,6 +55,8 @@ export const curatorRunSchema = z
   .object({
     gapId: z.string().uuid().optional(),
     topic: z.string().trim().min(2).max(160).optional(),
+    materialType: z.enum(['TEXT', 'DOCS', 'PHOTO', 'VIDEO']).optional(),
+    folderId: z.string().uuid().optional(),
   })
   .strict()
   .refine((body) => body.gapId || body.topic, { message: 'Give a gapId or a topic.' });

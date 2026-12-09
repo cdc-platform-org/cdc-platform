@@ -103,48 +103,40 @@ export const NAV_ITEMS: NavItem[] = [
   { href: '/admin', labelKey: 'dashboard', icon: LayoutDashboard, section: 'overview' },
   { href: '/admin/analytics', labelKey: 'analytics', icon: BarChart3, tiers: ['SUPER_ADMIN'], section: 'overview' },
 
-  // AIA & Lego agents: the Aia site, its texts, the knowledge base (RAG) and every agent that works for it
+  // RAG & knowledge centre (Aia): the knowledge base with its source-discovery agent, Aia analytics / settings / banners, platform assistants
   { href: '/admin/aia/knowledge', labelKey: 'aiaKnowledge', icon: Library, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aia' },
-  { href: '/admin/aia/analytics', labelKey: 'aiaAnalytics', icon: BarChart3, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aia' },
-  { href: '/admin/banners', labelKey: 'banners', icon: PanelTop, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aia' },
-  { href: '/admin/qr-generator', labelKey: 'qrGenerator', icon: QrCode, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aia' },
-  { href: '/admin/aia/settings', labelKey: 'aiaSettings', icon: SlidersHorizontal, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aia' },
-  { href: '/admin/tutor', labelKey: 'tutor', icon: BrainCircuit, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aia' },
   { href: '/admin/iako/profiles', labelKey: 'iakoProfiles', icon: Bot, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aia' },
   { href: '/admin/iako/usage', labelKey: 'iakoUsage', icon: Gauge, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aia' },
-  { href: '/admin/course-agent', labelKey: 'courseAgent', icon: Bot, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aia' },
-  { href: '/admin/course-updates', labelKey: 'courseUpdates', icon: Bot, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aia' },
-  // /admin/bot-knowledge was merged into /admin/aia/knowledge (one menu item; the old address redirects, next.config.mjs).
+  { href: '/admin/aia/analytics', labelKey: 'aiaAnalytics', icon: BarChart3, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aia' },
+  { href: '/admin/aia/settings', labelKey: 'aiaSettings', icon: SlidersHorizontal, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aia' },
+  { href: '/admin/banners', labelKey: 'banners', icon: PanelTop, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aia' },
+  { href: '/admin/qr-generator', labelKey: 'qrGenerator', icon: QrCode, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aia' },
 
-  // Digital College
+  // Courses & agents: the college plus the agents that build, update and mentor courses
   { href: '/admin/courses', labelKey: 'courses', icon: GraduationCap, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning', badgeKey: 'newCourseEnrollments', badgeColor: 'blue', seenSection: 'courses' },
   { href: '/admin/course-moderation', labelKey: 'courseModeration', icon: ClipboardList, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning', badgeKey: 'pendingCourseReviews', badgeColor: 'yellow' },
+  { href: '/admin/course-agent', labelKey: 'courseAgent', icon: Bot, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
+  { href: '/admin/course-updates', labelKey: 'courseUpdates', icon: Bot, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
   { href: '/admin/live-trainings', labelKey: 'liveTrainings', icon: Video, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning', badgeKey: 'newLiveTrainingLeads', badgeColor: 'blue', seenSection: 'liveTrainings' },
   { href: '/admin/assignments', labelKey: 'assignments', icon: FileText, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
   { href: '/admin/certificates/issue', labelKey: 'certificates', icon: Award, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
   { href: '/admin/mentorship', labelKey: 'mentorship', icon: GraduationCap, section: 'learning' },
   { href: '/admin/tutorials', labelKey: 'tutorials', icon: PlayCircle, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
+  { href: '/admin/tutor', labelKey: 'tutor', icon: BrainCircuit, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
 
-  // AI tools & automation
+  // AI tools & marketplace: tools, automation agents, products and listings
   { href: '/admin/tools', labelKey: 'toolsCms', icon: Wrench, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools' },
   { href: '/admin/ecosystem-tools', labelKey: 'ecosystemTools', icon: KeyRound, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools' },
   { href: '/admin/office-tutor', labelKey: 'officeTutor', icon: Sheet, tiers: ['SUPER_ADMIN'], section: 'aiTools' },
   { href: '/admin/product-agent', labelKey: 'productAgent', icon: Bot, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools' },
   { href: '/admin/studio-pipeline', labelKey: 'studioPipeline', icon: Workflow, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools' },
   { href: '/admin/cyber-sentinel', labelKey: 'cyberSentinel', icon: Bug, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools', badgeKey: 'waitlistEntries', seenSection: 'waitlist' },
-  { href: '/admin/marketing', labelKey: 'marketing', icon: Megaphone, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools' },
-  { href: '/admin/marketing-planner', labelKey: 'marketingPlanner', icon: CalendarDays, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools' },
+  { href: '/admin/products', labelKey: 'products', icon: ShoppingBag, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools', badgeKey: 'pendingProducts' },
+  { href: '/admin/product-reviews', labelKey: 'productReviews', icon: Star, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools' },
+  { href: '/admin/etsy-access', labelKey: 'etsyAccess', icon: ShieldCheck, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools' },
+  { href: '/admin/access-pdf', labelKey: 'accessPdf', icon: FileText, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools' },
 
-  // Users & access (incl. verifications)
-  { href: '/admin/mentor-applications', labelKey: 'mentorApplications', icon: UserCheck, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'people', badgeKey: 'pendingMentorApplications' },
-  { href: '/admin/companies', labelKey: 'companies', icon: ShieldCheck, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'people', badgeKey: 'businessVerifications' },
-  { href: '/admin/candidate-verifications', labelKey: 'candidateVerifications', icon: UserCheck, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'people' },
-  { href: '/admin/users', labelKey: 'users', icon: Users, section: 'people' },
-  { href: '/admin/trainers', labelKey: 'trainers', icon: UserCog, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'people' },
-  { href: '/admin/access-grants', labelKey: 'accessGrants', icon: KeyRound, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'people' },
-  { href: '/admin/nfc-cards', labelKey: 'nfcCards', icon: Nfc, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'people' },
-
-  // Site content & CMS
+  // Site content, CMS & marketing
   { href: '/admin/cms/homepage', labelKey: 'cms', icon: PenTool, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'content' },
   { href: '/admin/cms/about', labelKey: 'aboutCms', icon: FileText, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'content' },
   { href: '/admin/team-trainers', labelKey: 'teamTrainers', icon: UsersRound, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'content' },
@@ -154,12 +146,21 @@ export const NAV_ITEMS: NavItem[] = [
   { href: '/admin/cms/agency', labelKey: 'agencyCms', icon: Building2, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'content' },
   { href: '/admin/studio-cases', labelKey: 'studioCases', icon: Layers, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'content' },
   { href: '/admin/blog', labelKey: 'blog', icon: FileText, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'content' },
+  { href: '/admin/marketing', labelKey: 'marketing', icon: Megaphone, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'content' },
+  { href: '/admin/marketing-planner', labelKey: 'marketingPlanner', icon: CalendarDays, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'content' },
 
-  // Finance & products (money pages are SUPER_ADMIN only)
-  { href: '/admin/products', labelKey: 'products', icon: ShoppingBag, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'commerce', badgeKey: 'pendingProducts' },
-  { href: '/admin/product-reviews', labelKey: 'productReviews', icon: Star, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'commerce' },
-  { href: '/admin/etsy-access', labelKey: 'etsyAccess', icon: ShieldCheck, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'commerce' },
-  { href: '/admin/access-pdf', labelKey: 'accessPdf', icon: FileText, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'commerce' },
+  // Users, access & settings (incl. verifications, admin team, translation status)
+  { href: '/admin/mentor-applications', labelKey: 'mentorApplications', icon: UserCheck, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'people', badgeKey: 'pendingMentorApplications' },
+  { href: '/admin/companies', labelKey: 'companies', icon: ShieldCheck, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'people', badgeKey: 'businessVerifications' },
+  { href: '/admin/candidate-verifications', labelKey: 'candidateVerifications', icon: UserCheck, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'people' },
+  { href: '/admin/users', labelKey: 'users', icon: Users, section: 'people' },
+  { href: '/admin/trainers', labelKey: 'trainers', icon: UserCog, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'people' },
+  { href: '/admin/access-grants', labelKey: 'accessGrants', icon: KeyRound, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'people' },
+  { href: '/admin/nfc-cards', labelKey: 'nfcCards', icon: Nfc, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'people' },
+  { href: '/admin/team', labelKey: 'team', icon: Lock, tiers: ['SUPER_ADMIN'], section: 'people' },
+  { href: '/admin/i18n', labelKey: 'i18n', icon: Languages, tiers: ['SUPER_ADMIN'], section: 'people' },
+
+  // Finance (money pages are SUPER_ADMIN only)
   { href: '/admin/finance', labelKey: 'finance', icon: CreditCard, tiers: ['SUPER_ADMIN'], section: 'commerce' },
   { href: '/admin/financials', labelKey: 'financials', icon: Wallet, tiers: ['SUPER_ADMIN'], section: 'commerce' },
   { href: '/admin/finance/payouts', labelKey: 'payouts', icon: Landmark, tiers: ['SUPER_ADMIN'], section: 'commerce' },
@@ -179,10 +180,6 @@ export const NAV_ITEMS: NavItem[] = [
   { href: '/admin/messages', labelKey: 'messages', icon: ShieldAlert, section: 'moderation' },
   { href: '/admin/notifications', labelKey: 'notifications', icon: Bell, section: 'moderation' },
   { href: '/admin/update-emails', labelKey: 'updateEmails', icon: Mail, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'moderation' },
-
-  // System
-  { href: '/admin/team', labelKey: 'team', icon: Lock, tiers: ['SUPER_ADMIN'], section: 'admin' },
-  { href: '/admin/i18n', labelKey: 'i18n', icon: Languages, tiers: ['SUPER_ADMIN'], section: 'admin' },
 ];
 
 export const SECTION_ORDER: (keyof typeof adminDict.en.navSections)[] = [
@@ -190,12 +187,11 @@ export const SECTION_ORDER: (keyof typeof adminDict.en.navSections)[] = [
   'aia',
   'learning',
   'aiTools',
-  'people',
   'content',
+  'people',
   'commerce',
   'career',
   'moderation',
-  'admin',
 ];
 
 // The nav entry for the current page: exact match, otherwise the longest

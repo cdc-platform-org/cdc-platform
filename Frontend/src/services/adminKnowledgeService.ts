@@ -203,7 +203,9 @@ export async function getCuratorStatus(): Promise<CuratorStatus> {
 }
 
 // The curator reads official pages and writes DRAFTS only - nothing is published without an admin.
-export async function runKnowledgeCurator(target: { gapId: string } | { topic: string }): Promise<CuratorRunResult> {
+export type CuratorMaterialType = 'TEXT' | 'DOCS' | 'PHOTO' | 'VIDEO';
+
+export async function runKnowledgeCurator(target: { gapId: string } | { topic: string; materialType?: CuratorMaterialType; folderId?: string }): Promise<CuratorRunResult> {
   return (await apiClient.post<{ data: CuratorRunResult }>(`${KNOWLEDGE}/curator/run`, target, { timeout: 120_000 })).data.data;
 }
 

@@ -274,3 +274,47 @@ describe('agent autonomy (the default): official registry sources are VERIFIED, 
     expect(await rowOf('curator--python.md')).toMatchObject({ status: 'PUBLISHED' });
   });
 });
+
+describe('admin discovery run: draftOnly, material type, folder, media', () => {
+  it('draftOnly keeps even a registry-only entry PENDING when autonomy is on', async () => {
+    process.env.KNOWLEDGE_AGENT_AUTONOMY = 'true';
+    const { d } = deps();
+    const result = await curateTopic({ topic: 'Python programming', draftOnly: true }, d);
+    expect(result.created.every((c) => c.stage === 'PENDING')).toBe(true);
+    expect(await rowOf('curator--python.md')).toMatchObject({ status: 'DRAFT', createdBy: 'CURATOR_AGENT' });
+  });
+
+  it('DOCS reads only the documentation / install pages of an entry, TEXT the guides', async () => {
+    const docs = deps();
+    await curateTopic({ topic: 'Python programming', materialType: 'DOCS', draftOnly: true }, docs.d);
+    expect(docs.fetcher.mock.calls.map((c) => c[0])).toEqual(expect.arrayContaining(['https://docs.python.org/3/tutorial/index.html']));
+  });
+
+  it('PHOTO / VIDEO without a search layer writes nothing and says why', async () => {
+    const { d, fetcher, model } = deps();
+    const result = await curateTopic({ topic: 'Python programming', materialType: 'VIDEO', draftOnly: true }, d);
+    expect(result.created).toHaveLength(0);
+    expect(result.skipped[0].reason).toMatch(/search layer/);
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(model).not.toHaveBeenCalled();
+  });
+
+  it('VIDEO: only allow-listed links whose check passes become PENDING media entries, capped per run', async () => {
+    const search: SearchProvider = { name: 'brave', search: jest.fn(async () => [
+      { url: 'https://evil.example.com/v', title: 'x' },
+      { url: 'https://docs.python.org/3/a', title: 'a' },
+      { url: 'https://docs.python.org/3/broken', title: 'b' },
+      { url: 'https://docs.python.org/3/c', title: 'c' },
+      { url: 'https://docs.python.org/3/d', title: 'd' },
+      { url: 'https://docs.python.org/3/e', title: 'e' },
+    ]) };
+    const validateLink = jest.fn(async (url: string) => (url.endsWith('broken') ? { ok: false, finalUrl: null, status: 404, reason: 'HTTP_ERROR: 404', checkedAt: new Date() } : { ok: true, finalUrl: url, status: 200, reason: null, checkedAt: new Date() }));
+    const createEntry = jest.fn(async () => 'aia-hub/media/x-1');
+    const { d } = deps({ search, media: { validateLink, createEntry } });
+    const result = await curateTopic({ topic: 'Python programming', materialType: 'VIDEO', draftOnly: true }, d);
+    expect(validateLink).not.toHaveBeenCalledWith('https://evil.example.com/v');
+    expect(result.failed.map((f) => f.source)).toContain('https://docs.python.org/3/broken');
+    expect(createEntry).toHaveBeenCalledTimes(3);
+    for (const call of createEntry.mock.calls as unknown as Array<[string, { stage: string; mediaKind: string }]>) expect(call[1]).toMatchObject({ stage: 'PENDING', mediaKind: 'video' });
+  });
+});

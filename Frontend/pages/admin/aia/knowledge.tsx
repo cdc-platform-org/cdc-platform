@@ -16,6 +16,7 @@ import KnowledgeLibrary from '../../../src/components/admin/knowledgeBase/Knowle
 import KnowledgeUpload from '../../../src/components/admin/knowledgeBase/KnowledgeUpload';
 import CuratorTopicRun from '../../../src/components/admin/knowledgeGaps/CuratorTopicRun';
 import KnowledgeGapsPanel from '../../../src/components/admin/knowledgeGaps/KnowledgeGapsPanel';
+import type { ViewKey } from '../../../src/components/admin/knowledgeBase/knowledgeLibraryLabels';
 import { at } from '../../../src/i18n/admin';
 
 type Tab = 'tools' | 'links' | 'sources' | 'media' | 'agents';
@@ -34,6 +35,7 @@ function AiaKnowledgeCentre() {
   const [tab, setTab] = useState<Tab>('tools');
   const [refreshKey, setRefreshKey] = useState(0);
   const [folderId, setFolderId] = useState<string | null>(null);
+  const [viewRequest, setViewRequest] = useState<{ key: ViewKey; n: number }>();
   const refresh = () => setRefreshKey((key) => key + 1);
 
   // The tab in the address (?tab=sources, also where the old /admin/bot-knowledge lands) wins on load.
@@ -78,10 +80,16 @@ function AiaKnowledgeCentre() {
         {tab === 'agents' && <PlatformAgentsPanel />}
         {tab === 'sources' && (
           <div className="space-y-6">
-            <CuratorTopicRun onCurated={refresh} />
+            <CuratorTopicRun
+              onCurated={refresh}
+              onOpenDrafts={(kind) => {
+                if (kind === 'media') choose('media');
+                else setViewRequest((prev) => ({ key: 'DRAFT', n: (prev?.n ?? 0) + 1 }));
+              }}
+            />
             <KnowledgeGapsPanel onCurated={refresh} />
             <KnowledgeUpload folderId={folderId} refreshKey={refreshKey} onUploaded={refresh} />
-            <KnowledgeLibrary refreshKey={refreshKey} onFolderChange={setFolderId} />
+            <KnowledgeLibrary refreshKey={refreshKey} onFolderChange={setFolderId} viewRequest={viewRequest} />
           </div>
         )}
       </div>
