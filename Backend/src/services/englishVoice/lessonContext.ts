@@ -13,7 +13,8 @@ import { CourseMentorError } from '../courseMentorAgent/types';
 import { assertCatalogCourseAccess } from '../courseAgent/progressBridge';
 import { assertLearnable, loadLesson } from '../personalCourses/lessonService';
 import { lessonContentSchema } from '../personalCourses/types';
-import { isEnglishCourse } from './scenario';
+import { loadStudentContext, renderSources } from '../courseAgent/studentContext';
+import { isEnglishCourse, PracticeMode, ROLES, RoleKey } from './scenario';
 
 export type VoiceSource = { kind: 'PERSONAL' | 'COURSE'; lessonId: string };
 
@@ -24,6 +25,11 @@ export interface VoiceLesson {
   lessonNumber: number;
   /** What the lesson teaches, clipped: the model sees it as fenced data. */
   text: string;
+  /** Set by a curated course: the mode, role and drill phrases of this lesson (else derived from the lesson number and text). */
+  voice?: { mode: PracticeMode; role: RoleKey; phrases: string[] };
+  /** The course's source excerpts and the learner's brief + deck for this course, both as fenced data blocks. */
+  sources?: string;
+  studentContext?: string;
 }
 
 const TEXT_MAX = 4000;
@@ -44,6 +50,13 @@ async function personalLesson(userId: string, lessonId: string): Promise<VoiceLe
   };
 }
 
+function curatedVoice(plan: unknown): VoiceLesson['voice'] {
+  const voice = (plan as { voice?: { mode?: string; role?: string; phrases?: unknown } } | null | undefined)?.voice;
+  if (!voice || (voice.mode !== 'DRILL' && voice.mode !== 'ROLEPLAY') || !voice.role || !(voice.role in ROLES)) return undefined;
+  const phrases = Array.isArray(voice.phrases) ? voice.phrases.filter((p): p is string => typeof p === 'string').slice(0, 8) : [];
+  return { mode: voice.mode, role: voice.role as RoleKey, phrases };
+}
+
 async function catalogLesson(userId: string, lessonId: string): Promise<VoiceLesson & { english: boolean }> {
   const lesson = await prisma.lesson.findUnique({
     where: { id: lessonId },
@@ -54,14 +67,20 @@ async function catalogLesson(userId: string, lessonId: string): Promise<VoiceLes
   await assertCatalogCourseAccess(userId, lesson.section.courseId);
   const [ordered, mentor] = await Promise.all([
     prisma.lesson.findMany({ where: { section: { courseId: lesson.section.courseId } }, orderBy: [{ section: { order: 'asc' } }, { order: 'asc' }, { id: 'asc' }], select: { id: true } }),
-    prisma.mentorLesson.findFirst({ where: { catalogLessonId: lessonId }, select: { objectives: true, topics: true } }),
+    prisma.mentorLesson.findFirst({ where: { catalogLessonId: lessonId }, select: { objectives: true, topics: true, plan: true, sourceChunkIds: true } }),
   ]);
+  const chunks = mentor?.sourceChunkIds.length
+    ? await prisma.mentorSourceChunk.findMany({ where: { id: { in: mentor.sourceChunkIds.slice(0, 2) } }, select: { content: true } })
+    : [];
   return {
     courseTitle: course.title,
     lessonTitle: lesson.title,
     lessonNumber: ordered.findIndex((l) => l.id === lessonId) + 1,
     text: clip([lesson.title, lesson.titleEn, ...(mentor?.objectives ?? []), ...(mentor?.topics ?? []), lesson.assignmentPrompt, lesson.assignmentPromptEn, lesson.conspectusEn]),
     english: isEnglishCourse([course.title, course.category, lesson.title, lesson.titleEn]),
+    voice: curatedVoice(mentor?.plan),
+    sources: renderSources(chunks, 600),
+    studentContext: await loadStudentContext(userId, lesson.section.courseId, 2500),
   };
 }
 

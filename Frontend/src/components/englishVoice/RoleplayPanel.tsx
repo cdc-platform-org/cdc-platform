@@ -118,6 +118,16 @@ export default function RoleplayPanel({ source, role, accent, locale, startup, m
               <ul className="list-disc pl-5 text-sm text-cdc-ink">{feedback[k].map((x, i) => <li key={i}>{x}</li>)}</ul>
             </div>
           ))}
+          {!!feedback.improved?.length && (
+            <div>
+              <p className="text-xs font-extrabold uppercase text-cdc-muted">{t('feedback.improved')}</p>
+              <ul className="space-y-2 text-sm text-cdc-ink">
+                {feedback.improved.map((x, i) => (
+                  <li key={i} lang="en" className="rounded-lg bg-cdc-bg p-2"><span className="text-cdc-muted">{x.said}</span><br /><span className="font-semibold">→ {x.better}</span></li>
+                ))}
+              </ul>
+            </div>
+          )}
           <p className="text-sm font-semibold text-cdc-ink">{feedback.overall}</p>
           <button type="button" onClick={restart} className="vip-btn-secondary cursor-pointer text-sm">{t('feedback.again')}</button>
         </section>

@@ -247,5 +247,13 @@
     "cta": "Zum Kurs anmelden",
     "banner": "Du lernst mit den kostenlosen Lektionen. Melde dich an, um den Rest, die Prüfung und die KI-Funktionen freizuschalten.",
     "locked": "Gesperrt"
+  },
+  "selfCheck": {
+    "title": "Selbsttest",
+    "right": "Richtig.",
+    "wrong": "Nicht ganz.",
+    "score": "Ergebnis: {{right}} / {{total}}",
+    "again": "Noch einmal",
+    "task": "Kurze offene Antwort"
   }
 }

@@ -50,3 +50,47 @@ export async function pingAttendanceCheckpoint(
   });
   return res.data;
 }
+// ---- Admin: lecturer grading (/admin/lecturer-grading) ----
+
+export interface GradableCourse {
+  id: string;
+  title: string;
+  status: string;
+}
+
+export interface GradingStudent {
+  studentId: string;
+  name: string;
+  email: string;
+  aiMentorScore: number;
+  attendanceScore: number;
+  assignmentsScore: number;
+  lecturerScore: number;
+  totalScore: number;
+  eligibleForExam: boolean;
+  graded: boolean;
+  lecturerNote: string | null;
+  lecturerName: string | null;
+}
+
+export interface GradingPage {
+  students: GradingStudent[];
+  total: number;
+  page: number;
+  pages: number;
+  threshold: number;
+}
+
+export async function getGradableCourses(): Promise<GradableCourse[]> {
+  const res = await api.get('/readiness/admin/courses');
+  return res.data.data;
+}
+
+export async function getGradingStudents(courseId: string, search: string, page: number): Promise<GradingPage> {
+  const res = await api.get(`/readiness/admin/courses/${encodeURIComponent(courseId)}/students`, { params: { search: search || undefined, page } });
+  return res.data.data;
+}
+
+export async function saveLecturerGrade(courseId: string, studentId: string, lecturerScore: number, lecturerNote: string): Promise<void> {
+  await api.post(`/readiness/${encodeURIComponent(courseId)}/lecturer-grade`, { studentId, lecturerScore, lecturerNote });
+}

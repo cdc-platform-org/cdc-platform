@@ -78,6 +78,7 @@ export default function EnglishVoicePractice({ source, onClose }: { source: Voic
             </>
           ) : (
             <>
+              {start.courseBrief && <p role="status" className="rounded-lg bg-cdc-primary-soft p-2 text-xs font-semibold text-cdc-primary-ink">{t('courseBrief')}</p>}
               <div role="tablist" className="flex gap-2">
                 {(['DRILL', 'ROLEPLAY'] as const).filter((m) => m !== 'DRILL' || hasDrill).map((m) => (
                   <button key={m} type="button" role="tab" aria-selected={tab === m} onClick={() => setTab(m)} className={`cursor-pointer rounded-full px-4 py-1.5 text-sm font-bold ${tab === m ? 'bg-cdc-primary text-white' : 'bg-cdc-bg text-cdc-muted'}`}>

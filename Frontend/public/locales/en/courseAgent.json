@@ -21,7 +21,8 @@
     "lessonsHint": "The AI teacher explains each lesson, gives exercises, grades your answers and keeps your progress.",
     "back": "Back to the course",
     "notEnrolled": "Enroll in this course to use the AI teacher.",
-    "loadError": "Could not load the AI teacher. Please try again."
+    "loadError": "Could not load the AI teacher. Please try again.",
+    "tabBrief": "My brief and deck"
   },
   "language": {
     "label": "Explanation language",
@@ -100,7 +101,48 @@
     "phrases": "Phrases to use",
     "nextSteps": "Next steps",
     "again": "Start a new simulation",
-    "needProfile": "Save your startup profile in Pitch Studio first.",
+    "needProfile": "Save your startup profile first.",
     "error": "Something went wrong. Please try again."
+  },
+  "brief": {
+    "intro": "Describe your startup and add your deck. The AI teacher, Pitch Studio, the investor simulation and the voice practice all use it.",
+    "title": "Startup brief",
+    "industry": "Industry",
+    "stage": "Stage",
+    "goal": "Fundraising goal",
+    "choose": "Choose",
+    "deckTitle": "Pitch deck",
+    "upload": "Upload a PDF or PPTX (15 MB at most)",
+    "reading": "Reading your slides...",
+    "paste": "Or paste the slide text",
+    "saveText": "Save the text",
+    "link": "Or a public Google Slides link",
+    "readLink": "Read the link",
+    "deckSaved": "Saved: {{name}} ({{n}} characters)",
+    "pasted": "pasted text",
+    "deckPreview": "Show the extracted text",
+    "remove": "Remove the deck",
+    "privacy": "Only the text is kept, not the file. It is used by your own AI teacher; the text is sent to the AI model when it answers.",
+    "stages": {
+      "IDEA": "Idea",
+      "PRE_SEED": "Pre-seed",
+      "SEED": "Seed",
+      "GROWTH": "Growth"
+    },
+    "goals": {
+      "GRANT": "Grant",
+      "ANGEL": "Angel investor",
+      "SEED": "Seed round",
+      "DEMO_DAY": "Demo Day"
+    },
+    "errors": {
+      "DECK_TYPE": "Upload a PDF or PPTX file.",
+      "DECK_TOO_BIG": "The file is too large (15 MB and 80 slides at most).",
+      "DECK_SCANNED": "No readable text (the slides look like images). Paste the slide text instead.",
+      "DECK_UNREADABLE": "The file could not be read. Paste the slide text instead.",
+      "DECK_LINK": "The link could not be read. It must be a public Google Slides link.",
+      "DECK_SHORT": "Paste a bit more text.",
+      "NO_PROJECT": "Save your startup brief first."
+    }
   }
 }

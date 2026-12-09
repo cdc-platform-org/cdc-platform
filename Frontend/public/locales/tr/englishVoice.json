@@ -76,7 +76,8 @@
     "grammar": "Dil bilgisi",
     "vocabulary": "Kelime bilgisi",
     "arguments": "Argümanlar",
-    "again": "Tekrar pratik yap"
+    "again": "Tekrar pratik yap",
+    "improved": "Sizin sürümünüz → daha güçlü"
   },
   "errors": {
     "generic": "Bir şeyler ters gitti. Lütfen tekrar dene.",
@@ -88,5 +89,6 @@
     "SESSION_FULL": "Bu rol yapma bitti. Yenisini başlat.",
     "BAD_HISTORY": "Konuşma karıştı. Baştan başla.",
     "LESSON_NOT_OPENED": "Önce dersi aç."
-  }
+  },
+  "courseBrief": "Bu pratik, kursta kaydettiğiniz özeti ve sunumu kullanır."
 }

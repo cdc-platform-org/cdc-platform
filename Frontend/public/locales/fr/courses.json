@@ -247,5 +247,13 @@
     "cta": "S’inscrire au cours",
     "banner": "Vous suivez les leçons gratuites. Inscrivez-vous pour débloquer la suite, l’examen et les fonctions IA.",
     "locked": "Verrouillé"
+  },
+  "selfCheck": {
+    "title": "Auto-évaluation",
+    "right": "Correct.",
+    "wrong": "Pas tout à fait.",
+    "score": "Résultat : {{right}} / {{total}}",
+    "again": "Recommencer",
+    "task": "Réponse ouverte courte"
   }
 }

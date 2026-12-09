@@ -1,5 +1,5 @@
 /**
- * AI-led course: Pitch Studio. The learner describes the startup once, then writes each part of the
+ * AI-led course: Pitch Studio. The startup is described once in StartupWorkspace; here the learner writes each part of the
  * pitch in the practice language and gets a score, feedback (in the chosen explanation language) and a
  * stronger version. Every evaluated draft is kept as a version.
  */
@@ -7,58 +7,30 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'next-i18next';
 import { Loader2 } from 'lucide-react';
 import {
-  PITCH_SECTIONS, PitchDraft, PitchProfile, PitchSection, evaluatePitchDraft, getPitchProject, listPitchDrafts, savePitchProject,
+  PITCH_SECTIONS, PitchDraft, PitchSection, evaluatePitchDraft, getPitchProject, listPitchDrafts,
 } from '../../services/courseAgentService';
 import { inputClass } from '../tools/courseMentor/CourseForm';
 
-const PROFILE_FIELDS: Array<keyof PitchProfile> = ['idea', 'problem', 'solution', 'market', 'traction', 'businessModel', 'ask'];
 const SCORE_KEYS = ['hook', 'clarity', 'evidence', 'specificity', 'language'] as const;
 
 const errText = (err: unknown, fallback: string) => (err as { response?: { data?: { message?: string } } })?.response?.data?.message || fallback;
 
-export default function PitchStudio({ courseId, locale }: { courseId: string; locale: string }) {
+export default function PitchStudio({ courseId, locale, onOpenWorkspace }: { courseId: string; locale: string; onOpenWorkspace: () => void }) {
   const { t } = useTranslation('courseAgent');
-  const [name, setName] = useState('');
-  const [oneLiner, setOneLiner] = useState('');
-  const [profile, setProfile] = useState<PitchProfile>({});
   const [hasProject, setHasProject] = useState(false);
-  const [saved, setSaved] = useState(false);
   const [section, setSection] = useState<PitchSection>('HOOK');
   const [text, setText] = useState('');
   const [result, setResult] = useState<PitchDraft | null>(null);
   const [drafts, setDrafts] = useState<PitchDraft[]>([]);
-  const [busy, setBusy] = useState<'save' | 'eval' | null>(null);
+  const [busy, setBusy] = useState<'eval' | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const loadDrafts = useCallback(() => listPitchDrafts(courseId).then(setDrafts).catch(() => undefined), [courseId]);
 
   useEffect(() => {
-    getPitchProject(courseId)
-      .then((p) => {
-        if (!p) return;
-        setHasProject(true);
-        setName(p.startupName);
-        setOneLiner(p.oneLiner ?? '');
-        setProfile(p.profile ?? {});
-      })
-      .catch(() => undefined);
+    getPitchProject(courseId).then((p) => setHasProject(!!p)).catch(() => undefined);
     loadDrafts();
   }, [courseId, loadDrafts]);
-
-  const saveProfile = async () => {
-    setBusy('save');
-    setError(null);
-    try {
-      await savePitchProject(courseId, { startupName: name.trim(), oneLiner: oneLiner.trim() || undefined, profile });
-      setHasProject(true);
-      setSaved(true);
-      window.setTimeout(() => setSaved(false), 2500);
-    } catch (err) {
-      setError(errText(err, t('studio.error')));
-    } finally {
-      setBusy(null);
-    }
-  };
 
   const evaluate = async () => {
     setBusy('eval');
@@ -82,28 +54,7 @@ export default function PitchStudio({ courseId, locale }: { courseId: string; lo
       <p className="text-sm text-cdc-muted">{t('studio.intro')}</p>
       {error && <p role="alert" className="text-sm font-semibold text-red-600">{error}</p>}
 
-      <section className="rounded-2xl border border-cdc-border bg-cdc-surface p-4 space-y-3">
-        <label className="block text-sm font-semibold">
-          {t('studio.startupName')}
-          <input className={inputClass} value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
-        </label>
-        <label className="block text-sm font-semibold">
-          {t('studio.oneLiner')}
-          <input className={inputClass} value={oneLiner} maxLength={300} onChange={(e) => setOneLiner(e.target.value)} />
-        </label>
-        <div className="grid gap-3 md:grid-cols-2">
-          {PROFILE_FIELDS.map((f) => (
-            <label key={f} className="block text-sm font-semibold">
-              {t(`studio.${f}`)}
-              <textarea className={inputClass} rows={3} maxLength={1500} value={profile[f] ?? ''} onChange={(e) => setProfile({ ...profile, [f]: e.target.value })} />
-            </label>
-          ))}
-        </div>
-        <button type="button" onClick={saveProfile} disabled={!name.trim() || busy === 'save'} className="inline-flex items-center gap-2 rounded-xl bg-cdc-primary px-5 py-2.5 text-sm font-bold text-white border-none cursor-pointer disabled:opacity-60">
-          {busy === 'save' && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-          {saved ? t('studio.saved') : t('studio.saveProfile')}
-        </button>
-      </section>
+      <button type="button" onClick={onOpenWorkspace} className="cursor-pointer border-none bg-transparent p-0 text-sm font-bold text-cdc-primary-ink underline">{t('page.tabBrief')}</button>
 
       <section className="rounded-2xl border border-cdc-border bg-cdc-surface p-4 space-y-3">
         {!hasProject && <p className="text-sm font-semibold text-cdc-muted">{t('studio.needProfile')}</p>}

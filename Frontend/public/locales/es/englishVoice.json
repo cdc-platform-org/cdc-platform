@@ -76,7 +76,8 @@
     "grammar": "Gramática",
     "vocabulary": "Vocabulario",
     "arguments": "Argumentos",
-    "again": "Practicar otra vez"
+    "again": "Practicar otra vez",
+    "improved": "Tu versión → más fuerte"
   },
   "errors": {
     "generic": "Algo salió mal. Inténtalo de nuevo.",
@@ -88,5 +89,6 @@
     "SESSION_FULL": "Este juego de roles terminó. Empieza uno nuevo.",
     "BAD_HISTORY": "La conversación se desordenó. Empieza de nuevo.",
     "LESSON_NOT_OPENED": "Abre primero la lección."
-  }
+  },
+  "courseBrief": "Esta práctica usa el resumen y el deck guardados en el curso."
 }

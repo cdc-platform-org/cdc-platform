@@ -247,5 +247,13 @@
     "cta": "Kursa qeydiyyatdan keç",
     "banner": "Pulsuz dərslərlə öyrənirsən. Qalanını, imtahanı və süni intellekt funksiyalarını açmaq üçün qeydiyyatdan keç.",
     "locked": "Bağlıdır"
+  },
+  "selfCheck": {
+    "title": "Özünüyoxlama",
+    "right": "Düzgündür.",
+    "wrong": "Səhvdir.",
+    "score": "Nəticə: {{right}} / {{total}}",
+    "again": "Yenidən",
+    "task": "Qısa açıq cavab"
   }
 }

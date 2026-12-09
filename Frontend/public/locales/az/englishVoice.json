@@ -76,7 +76,8 @@
     "grammar": "Qrammatika",
     "vocabulary": "Lüğət",
     "arguments": "Arqumentlər",
-    "again": "Yenidən məşq et"
+    "again": "Yenidən məşq et",
+    "improved": "Sizin versiya → daha güclü"
   },
   "errors": {
     "generic": "Nəsə alınmadı. Yenidən cəhd et.",
@@ -88,5 +89,6 @@
     "SESSION_FULL": "Bu rol oyunu bitdi. Yenisini başla.",
     "BAD_HISTORY": "Söhbət pozuldu. Yenidən başla.",
     "LESSON_NOT_OPENED": "Əvvəlcə dərsi aç."
-  }
+  },
+  "courseBrief": "Bu məşq kursda saxladığınız brif və təqdimatdan istifadə edir."
 }
