@@ -16,6 +16,12 @@ export const lessonSchema = z.object({
   resources: z.array(z.string().url()).optional()
 });
 
+// Course image link (thumbnail / cover): a managed upload path or an http(s) URL; '' means "remove the image".
+// Anything else (javascript:, data:) is rejected so a pasted link can never become a script URL.
+const courseImageUrlField = z.string().trim().max(2000)
+  .refine((v) => v === '' || /^https?:\/\//i.test(v) || v.startsWith('/'), { message: 'Image link must start with http(s):// or /' })
+  .optional();
+
 const coursePricingFields = {
   originalPrice: z.number().int().min(0),
   isOnSale: z.boolean().optional().default(false),
@@ -58,8 +64,8 @@ export const courseCreateSchema = z
     status: z.enum(['DRAFT', 'PENDING_REVIEW', 'NEEDS_REVISION', 'APPROVED', 'PUBLISHED', 'REJECTED', 'ARCHIVED']).optional().default('DRAFT'),
     mentorName: z.string().trim().max(200).optional(),
     mentorTitle: z.string().trim().max(200).optional(),
-    thumbnailUrl: z.string().trim().max(2000).optional(),
-    coverImageUrl: z.string().trim().max(2000).optional(),
+    thumbnailUrl: courseImageUrlField,
+    coverImageUrl: courseImageUrlField,
     introVideoUrl: z.string().trim().max(2000).optional(),
     mentorAvatarUrl: z.string().trim().max(2000).optional(),
     language: z.enum(['GEORGIAN', 'ENGLISH', 'BOTH']).optional(),
@@ -92,8 +98,8 @@ export const courseUpdateSchema = z
     status: z.enum(['DRAFT', 'PENDING_REVIEW', 'NEEDS_REVISION', 'APPROVED', 'PUBLISHED', 'REJECTED', 'ARCHIVED']).optional(),
     mentorName: z.string().trim().max(200).optional(),
     mentorTitle: z.string().trim().max(200).optional(),
-    thumbnailUrl: z.string().trim().max(2000).optional(),
-    coverImageUrl: z.string().trim().max(2000).optional(),
+    thumbnailUrl: courseImageUrlField,
+    coverImageUrl: courseImageUrlField,
     introVideoUrl: z.string().trim().max(2000).optional(),
     mentorAvatarUrl: z.string().trim().max(2000).optional(),
     language: z.enum(['GEORGIAN', 'ENGLISH', 'BOTH']).optional(),

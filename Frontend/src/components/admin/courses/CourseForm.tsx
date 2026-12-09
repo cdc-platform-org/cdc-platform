@@ -165,11 +165,12 @@ export function CourseForm({
         deliveryMode: form.deliveryMode,
         // The guard settings only exist for the AI-agent format; a live workshop leaves them untouched.
         ...(isAiAgentCourse ? { proctoringEnabled: form.proctoringEnabled, proctoringMaxWarnings: form.proctoringMaxWarnings } : {}),
-        status: form.published ? 'PUBLISHED' : 'DRAFT',
+        // An ARCHIVED course stays archived unless the admin ticks "Published" (it must not silently become a draft).
+        status: form.published ? 'PUBLISHED' : editingCourse?.status === 'ARCHIVED' ? 'ARCHIVED' : 'DRAFT',
         mentorName: form.mentorName.trim() || undefined,
         mentorTitle: form.mentorTitle.trim() || undefined,
-        thumbnailUrl: form.thumbnailUrl.trim() || undefined,
-        coverImageUrl: form.coverImageUrl.trim() || undefined,
+        thumbnailUrl: form.thumbnailUrl.trim() || (editingCourse ? '' : undefined),
+        coverImageUrl: form.coverImageUrl.trim() || (editingCourse ? '' : undefined),
         introVideoUrl: form.introVideoUrl.trim() || undefined,
         mentorAvatarUrl: form.mentorAvatarUrl.trim() || undefined,
         language: deriveLanguageEnum(form.teachingLanguages),
@@ -381,6 +382,19 @@ export function CourseForm({
                   {thumbnailUploading ? at("Uploading…") : form.thumbnailUrl ? at("Replace image") : at("Upload image")}
                 </label>
                 {thumbnailError && <p className="text-xs text-red-600 mt-1">{thumbnailError}</p>}
+                <input
+                  type="url"
+                  value={form.thumbnailUrl}
+                  onChange={(e) => setForm({ ...form, thumbnailUrl: e.target.value })}
+                  placeholder="https://…"
+                  aria-label={at("Image link (URL)")}
+                  className={`${inputClass} mt-2`}
+                />
+                {form.thumbnailUrl && (
+                  <button type="button" onClick={() => setForm({ ...form, thumbnailUrl: '' })} className="mt-1 text-xs font-medium text-rose-600 hover:underline">
+                    {at("Remove image")}
+                  </button>
+                )}
               </div>
             </div>
           ) : (
@@ -406,6 +420,19 @@ export function CourseForm({
                   {coverImageUploading ? at("Uploading…") : form.coverImageUrl ? at("Replace image") : at("Upload image")}
                 </label>
                 {coverImageError && <p className="text-xs text-red-600 mt-1">{coverImageError}</p>}
+                <input
+                  type="url"
+                  value={form.coverImageUrl}
+                  onChange={(e) => setForm({ ...form, coverImageUrl: e.target.value })}
+                  placeholder="https://…"
+                  aria-label={at("Image link (URL)")}
+                  className={`${inputClass} mt-2`}
+                />
+                {form.coverImageUrl && (
+                  <button type="button" onClick={() => setForm({ ...form, coverImageUrl: '' })} className="mt-1 text-xs font-medium text-rose-600 hover:underline">
+                    {at("Remove image")}
+                  </button>
+                )}
               </div>
             </div>
           ) : (
