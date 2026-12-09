@@ -159,13 +159,13 @@ describe('what the trial and the passes open', () => {
     const other = await course('Other');
     await call(me, 'POST', '/learning-trial/activate', { courseId: chosen.id });
     expect((await call(me, 'GET', `/courses/${chosen.id}/curriculum`)).status).toBe(200);
-    expect((await call(me, 'GET', `/courses/${other.id}/curriculum`)).status).toBe(403);
+    expect((await call(me, 'GET', `/courses/${other.id}/progress`)).status).toBe(403);
     const lessonId = chosen.sections[0].lessons[0].id;
     expect((await call(me, 'POST', `/courses/lessons/${lessonId}/progress`, { completed: true })).status).toBe(200);
     expect((await call(me, 'GET', `/courses/${chosen.id}/progress`)).status).toBe(200);
 
     await prisma.learningTrial.update({ where: { userId: me.id }, data: { endsAt: new Date(Date.now() - 1000) } });
-    expect((await call(me, 'GET', `/courses/${chosen.id}/curriculum`)).status).toBe(403);
+    expect((await call(me, 'GET', `/courses/${chosen.id}/progress`)).status).toBe(403);
     expect(await prisma.lessonProgress.count({ where: { userId: me.id, lessonId, completed: true } })).toBe(1); // nothing was deleted
   });
 
@@ -195,12 +195,12 @@ describe('what the trial and the passes open', () => {
     const b = await course('B');
     await prisma.learningPass.create({ data: { userId: payg.id, kind: 'PAYG_7_DAY', courseId: a.id, endsAt: new Date(Date.now() + 7 * DAY) } });
     expect((await call(payg, 'GET', `/courses/${a.id}/curriculum`)).status).toBe(200);
-    expect((await call(payg, 'GET', `/courses/${b.id}/curriculum`)).status).toBe(403);
+    expect((await call(payg, 'GET', `/courses/${b.id}/progress`)).status).toBe(403);
     await prisma.learningPass.create({ data: { userId: monthly.id, kind: 'MONTHLY_30_DAY', endsAt: new Date(Date.now() + 30 * DAY) } });
     for (const c of [a, b]) expect((await call(monthly, 'GET', `/courses/${c.id}/curriculum`)).status).toBe(200);
     await prisma.learningPass.updateMany({ where: { userId: { in: [payg.id, monthly.id] } }, data: { endsAt: new Date(Date.now() - 1000) } });
-    expect((await call(payg, 'GET', `/courses/${a.id}/curriculum`)).status).toBe(403);
-    expect((await call(monthly, 'GET', `/courses/${b.id}/curriculum`)).status).toBe(403);
+    expect((await call(payg, 'GET', `/courses/${a.id}/progress`)).status).toBe(403);
+    expect((await call(monthly, 'GET', `/courses/${b.id}/progress`)).status).toBe(403);
   });
 });
 

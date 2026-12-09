@@ -22,6 +22,7 @@ import LessonTour, { lessonTourNotSeen } from './LessonTour';
 import { errorText, InlineMarkdown } from './shared';
 import { designStudioModeFor } from '../studio/DesignStudio/tour/designLesson';
 import { isCodeLesson } from '../courses/codeStudio/codeLesson';
+import VoicePracticeButton from '../englishVoice/VoicePracticeButton';
 
 export default function LessonView({ lessonId }: { lessonId: string }) {
   const { t } = useTranslation('personalCourses');
@@ -113,10 +114,13 @@ export default function LessonView({ lessonId }: { lessonId: string }) {
           <div className="mt-1 flex flex-wrap items-start justify-between gap-2">
             <h1 className="text-2xl font-extrabold text-cdc-ink">{lesson.title}</h1>
             {content && (
+              <div className="flex flex-wrap gap-2">
+                <VoicePracticeButton source={{ kind: 'PERSONAL', lessonId: lesson.id }} texts={[course.title, course.goal, lesson.moduleTitle, lesson.title]} disabled={readOnly} />
               <button type="button" onClick={() => setTourOpen(true)} className="vip-btn-secondary inline-flex shrink-0 cursor-pointer items-center gap-1.5 text-sm">
                 <Compass className="h-4 w-4" aria-hidden />
                 {t('lessonTour.guide')}
               </button>
+              </div>
             )}
           </div>
           {lesson.objective && <p className="mt-1 text-sm text-cdc-muted">{lesson.objective}</p>}

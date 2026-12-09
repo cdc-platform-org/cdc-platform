@@ -239,5 +239,13 @@
     "lastDay": "Pulsuz sınaq · son gün",
     "expired": "Pulsuz sınağın bitdi. İrəliləyişin saxlanılıb.",
     "cta": "Tam girişlə davam et"
+  },
+  "freeLessons": {
+    "free": "Pulsuz",
+    "lockedTitle": "Bu dərsi açmaq üçün qeydiyyatdan keç",
+    "lockedBody": "Hər kursun ilk 2 dərsi pulsuzdur. Bu və sonrakı dərsləri açmaq üçün kursa qeydiyyatdan keç.",
+    "cta": "Kursa qeydiyyatdan keç",
+    "banner": "Pulsuz dərslərlə öyrənirsən. Qalanını, imtahanı və süni intellekt funksiyalarını açmaq üçün qeydiyyatdan keç.",
+    "locked": "Bağlıdır"
   }
 }

@@ -1,0 +1,92 @@
+{
+  "button": "Süni intellekt mentorla səslə məşq et",
+  "title": "Süni intellekt mentorla səsli məşq",
+  "close": "Bağla",
+  "lesson": "Dərs {{n}}: {{title}}",
+  "accent": "Aksent",
+  "accentUS": "Amerika (en-US)",
+  "accentGB": "Britaniya (en-GB)",
+  "begin": "Məşqə başla",
+  "preparing": "Hazırlanır…",
+  "suggested": "tövsiyə olunur",
+  "tabs": {
+    "DRILL": "İfadə məşqi",
+    "ROLEPLAY": "Rol oyunu"
+  },
+  "noMic": "Brauzerin mikrofonu dinləyə bilmir (Chrome və ya Edge sına). Cavablarını yaza bilərsən.",
+  "micDenied": "Mikrofona giriş bloklanıb. Brauzerdə icazə ver və ya cavabını yaz.",
+  "micError": "Mikrofon işləmədi. Yenidən cəhd et və ya cavabını yaz.",
+  "roles": {
+    "INVESTOR": "İnvestor",
+    "CLIENT": "Müştəri",
+    "PARTNER": "Tərəfdaş",
+    "CONTACT": "Sahə təmsilçisi"
+  },
+  "startup": {
+    "title": "Startapımın konteksti",
+    "hint": "İstəyə bağlı. Məşq sənin biznesin haqqında olsun deyə mentora startapından danış. Yalnız bu brauzerdə saxlanır.",
+    "idea": "İdeya / məhsul",
+    "ideaPlaceholder": "Klinikalara xəstələri onlayn yazmağa kömək edirik…",
+    "customer": "Hədəf müştəri",
+    "customerPlaceholder": "Tbilisidəki özəl klinikalar",
+    "goal": "Söhbətin məqsədi",
+    "goals": {
+      "none": "Seçilməyib",
+      "INVESTOR": "İnvestor",
+      "CLIENT": "Müştəri",
+      "PARTNER": "Tərəfdaş"
+    },
+    "file": "Təqdimat və ya təsvir (istəyə bağlı)",
+    "fileHint": ".txt, .md və ya .docx, ən çox {{kb}} KB",
+    "fileRemove": "{{name}} faylını sil",
+    "fileErrors": {
+      "TYPE": ".txt, .md və ya .docx faylı istifadə et.",
+      "TOO_BIG": "Fayl çox böyükdür.",
+      "EMPTY": "Faylda mətn tapılmadı.",
+      "UNREADABLE": "Fayl oxuna bilmədi."
+    },
+    "privacy": "Yalnız qısa xülasə göndərilir (ən çox {{n}} simvol).",
+    "sending": "{{n}} simvol göndəriləcək"
+  },
+  "drill": {
+    "intro": "İfadəni dinlə, ucadan de və qiymətini gör. Qiymət brauzerdə hesablanır.",
+    "listen": "Dinlə",
+    "say": "De",
+    "stop": "Dayandır",
+    "listening": "Dinləyirəm…",
+    "heard": "Eşidildi",
+    "typePlaceholder": "Deyəcəyin cümləni yaz",
+    "check": "Yoxla",
+    "average": "Orta qiymət: {{n}}%"
+  },
+  "roleplay": {
+    "intro": "Sən təsisçisən və bu şəxslə danışırsan: {{role}}. 6 sual, sonra yazılı rəy.",
+    "begin": "Söhbətə başla: {{role}}",
+    "starting": "Başlayır…",
+    "you": "Sən",
+    "replay": "Yenidən dinlə",
+    "answersLeft": "{{n}} cavab qalıb",
+    "placeholder": "İngiliscə cavabın",
+    "speak": "Danış",
+    "send": "Göndər",
+    "thinking": "Düşünürəm…"
+  },
+  "feedback": {
+    "title": "Rəy",
+    "grammar": "Qrammatika",
+    "vocabulary": "Lüğət",
+    "arguments": "Arqumentlər",
+    "again": "Yenidən məşq et"
+  },
+  "errors": {
+    "generic": "Nəsə alınmadı. Yenidən cəhd et.",
+    "NOT_ENGLISH": "Səsli məşq yalnız ingilis dili kursları üçündür.",
+    "NOT_ENROLLED": "Səsli məşq üçün kursa qeydiyyatdan keç.",
+    "NOT_IN_PLAN": "Planın bunu hələ əhatə etmir.",
+    "DAILY_LIMIT": "Bugünkü limitə çatdın. Sabah qayıt.",
+    "MONTHLY_AI_BUDGET": "Aylıq süni intellekt limiti bitdi.",
+    "SESSION_FULL": "Bu rol oyunu bitdi. Yenisini başla.",
+    "BAD_HISTORY": "Söhbət pozuldu. Yenidən başla.",
+    "LESSON_NOT_OPENED": "Əvvəlcə dərsi aç."
+  }
+}

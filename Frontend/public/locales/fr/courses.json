@@ -239,5 +239,13 @@
     "lastDay": "Essai gratuit · dernier jour",
     "expired": "Votre essai gratuit est terminé. Votre progression est enregistrée.",
     "cta": "Continuer avec un accès complet"
+  },
+  "freeLessons": {
+    "free": "Gratuit",
+    "lockedTitle": "Inscrivez-vous pour ouvrir cette leçon",
+    "lockedBody": "Les 2 premières leçons de chaque cours sont gratuites. Inscrivez-vous au cours pour ouvrir celle-ci et les suivantes.",
+    "cta": "S’inscrire au cours",
+    "banner": "Vous suivez les leçons gratuites. Inscrivez-vous pour débloquer la suite, l’examen et les fonctions IA.",
+    "locked": "Verrouillé"
   }
 }

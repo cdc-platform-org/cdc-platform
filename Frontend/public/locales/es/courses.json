@@ -239,5 +239,13 @@
     "lastDay": "Prueba gratuita · último día",
     "expired": "Tu prueba gratuita ha terminado. Tu progreso está guardado.",
     "cta": "Continuar con acceso completo"
+  },
+  "freeLessons": {
+    "free": "Gratis",
+    "lockedTitle": "Inscríbete para abrir esta lección",
+    "lockedBody": "Las 2 primeras lecciones de cada curso son gratis. Inscríbete en el curso para abrir esta y las siguientes.",
+    "cta": "Inscribirme en el curso",
+    "banner": "Estás aprendiendo con las lecciones gratis. Inscríbete para desbloquear el resto, el examen y las funciones de IA.",
+    "locked": "Bloqueada"
   }
 }

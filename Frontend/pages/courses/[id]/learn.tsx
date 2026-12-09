@@ -24,6 +24,8 @@ import VIPAudioNarrator from '../../../src/components/ui/VIPAudioNarrator';
 import { useAuth } from '../../../src/context/AuthContext';
 import { useAgentStatus } from '../../../src/components/courseAgent/AgentStatusBanner';
 import AgentLauncher from '../../../src/components/courseAgent/AgentLauncher';
+import FreeLessonGate from '../../../src/components/courses/FreeLessonGate';
+import VoicePracticeButton from '../../../src/components/englishVoice/VoicePracticeButton';
 import { resolveLearnTools } from '../../../src/utils/courseLearnTools';
 import { useEscapeToClose } from '../../../src/hooks/useEscapeToClose';
 import { LmsSection, LmsLesson, CourseProgressSummary, Course, ExamStatus, AssignmentSubmission } from '../../../src/types/lms';
@@ -31,7 +33,7 @@ import api from '../../../src/services/apiClient';
 import { evaluateWorkWithAi } from '../../../src/services/readinessPassportService';
 import {
   getCourse,
-  getCurriculum,
+  getCurriculumAccess,
   getProgressSummary,
   setLessonProgress,
   downloadCertificate,
@@ -196,6 +198,8 @@ function LearnContent() {
   const [sections, setSections] = useState<LmsSection[]>([]);
   const [progress, setProgress] = useState<CourseProgressSummary | null>(null);
   const [examStatus, setExamStatus] = useState<ExamStatus | null>(null);
+  // false = the learner sees the free lessons only (no enrollment / pass / trial): locked lessons, no AI helpers.
+  const [fullAccess, setFullAccess] = useState(true);
   const [submittedLessonIds, setSubmittedLessonIds] = useState<Set<string>>(new Set());
   const missingAssignmentLessons = sections.flatMap((s) => s.lessons ?? []).filter((l) => !!l.assignmentPrompt && !submittedLessonIds.has(l.id));
   const allAssignmentsDone = missingAssignmentLessons.length === 0;
@@ -235,13 +239,16 @@ function LearnContent() {
     setLoading(true);
     setError(null);
     try {
-      const [courseData, curriculumData, progressData, examStatusData] = await Promise.all([
+      const [courseData, curriculumAccess, progressData, examStatusData] = await Promise.all([
         getCourse(courseId, true),
-        getCurriculum(courseId),
-        getProgressSummary(courseId),
+        getCurriculumAccess(courseId),
+        // Without full access the summary is refused (403): the free lessons must still open.
+        getProgressSummary(courseId).catch(() => null),
         // The exam belongs to a purchase or the monthly pass: for the free trial / the 7-day pass the server answers 403 here, which must not block the lessons.
         getExamStatus(courseId).catch(() => null),
       ]);
+      const curriculumData = curriculumAccess.sections;
+      setFullAccess(curriculumAccess.fullAccess);
       setCourse(courseData);
       setSections(curriculumData);
       setProgress(progressData);
@@ -313,8 +320,12 @@ function LearnContent() {
     try {
       await setLessonProgress(lesson.id, nextCompleted);
       if (courseId) {
-        setProgress(await getProgressSummary(courseId));
-        setReadinessData((await api.get(`/readiness/${courseId}`)).data);
+        try {
+          setProgress(await getProgressSummary(courseId));
+          setReadinessData((await api.get(`/readiness/${courseId}`)).data);
+        } catch {
+          /* a free lesson: the progress summary and readiness need full access; the tick itself is saved */
+        }
       }
       return true;
     } catch {
@@ -433,11 +444,17 @@ function LearnContent() {
             <BackButton fallbackHref={`/courses/${courseId}`} className="text-cdc-muted hover:text-cdc-ink" />
           </div>
           <TrialBanner courseId={courseId} />
+          {!fullAccess && <p role="status" className="mb-3 rounded-xl bg-cdc-primary-soft p-3 text-sm font-semibold text-cdc-primary-ink">{t('freeLessons.banner')}</p>}
           <LessonProgressHeader flow={lessonFlow} />
-          <CourseVideoPlayer embedUrl={activeLesson?.embedUrl ?? null} title={activeLesson?.title ?? course.title} />
+          {activeLesson?.locked ? <FreeLessonGate courseId={courseId} /> : <CourseVideoPlayer embedUrl={activeLesson?.embedUrl ?? null} title={activeLesson?.title ?? course.title} />}
 
           <h1 className="blog-heading-safe text-xl font-bold mt-6">{activeLesson?.title ?? course.title}</h1>
-          {activeLesson && (
+          {activeLesson && fullAccess && !activeLesson.locked && (
+            <div className="mt-3">
+              <VoicePracticeButton source={{ kind: 'COURSE', lessonId: activeLesson.id }} texts={[course.title, course.category, activeLesson.title]} />
+            </div>
+          )}
+          {activeLesson && !activeLesson.locked && (
             <LessonNextStep
               flow={lessonFlow}
               lessonTitle={activeLesson.title}
@@ -448,8 +465,9 @@ function LearnContent() {
             />
           )}
 
+          {!activeLesson?.locked && (<>
           <div className="flex gap-2 overflow-x-auto mt-6 border-b border-cdc-border">
-            {(['overview', 'studio', 'code', 'conspectus', 'resources', 'assignment', 'discussion'] as const).filter((tab) => tab === 'studio' ? learnTools.includes('design') : tab === 'code' ? learnTools.includes('code') : true).map((tab) => (
+            {(['overview', 'studio', 'code', 'conspectus', 'resources', 'assignment', 'discussion'] as const).filter((tab) => tab === 'studio' ? fullAccess && learnTools.includes('design') : tab === 'code' ? fullAccess && learnTools.includes('code') : fullAccess || (tab !== 'assignment' && tab !== 'discussion')).map((tab) => (
               <button
                 key={tab}
                 type="button"
@@ -532,6 +550,7 @@ function LearnContent() {
               ))}
             {activeTab === 'discussion' && courseId && <CourseDiscussionPanel courseId={courseId} lang={lang} />}
           </div>
+          </>)}
         </div>
 
         {/* SIDEBAR — ~30% */}
@@ -689,7 +708,7 @@ function LearnContent() {
                           <span
                             role="checkbox"
                             aria-checked={lesson.completed}
-                            onClick={(e) => toggleLessonComplete(lesson, e)}
+                            onClick={(e) => (lesson.locked ? e.stopPropagation() : toggleLessonComplete(lesson, e))}
                             className={`shrink-0 w-4 h-4 rounded border flex items-center justify-center text-[10px] ${
                               lesson.completed ? 'bg-cyan-500 border-cyan-500 text-white' : 'border-slate-600 text-transparent'
                             }`}
@@ -697,6 +716,7 @@ function LearnContent() {
                             ✓
                           </span>
                           <span className="flex-1 truncate">{lesson.title}</span>
+                          {lesson.locked ? <span aria-label={t('freeLessons.locked')} title={t('freeLessons.locked')}>🔒</span> : !fullAccess && <span className="shrink-0 rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-bold text-green-800">{t('freeLessons.free')}</span>}
                           <span className="shrink-0 text-slate-500">{formatDuration(lesson.durationSeconds)}</span>
                         </button>
                       ))}
@@ -785,8 +805,8 @@ function LearnContent() {
       )}
 
       {/* AI-led courses show the AI teacher launcher at all times; the generic lesson tutor serves other courses. */}
-      {courseId && agentStatus && <AgentLauncher courseId={courseId} />}
-      {courseId && !agentStatus && (activeLesson ?? allLessons[0]) && (
+      {courseId && fullAccess && agentStatus && <AgentLauncher courseId={courseId} />}
+      {courseId && fullAccess && !agentStatus && (activeLesson ?? allLessons[0]) && (
         <CourseTutorPanel
           courseId={courseId}
           lessonId={(activeLesson ?? allLessons[0]).id}
@@ -811,5 +831,5 @@ export default function LearnPage() {
 }
 
 export const getServerSideProps: GetServerSideProps = async ({ locale }) => ({
-  props: { ...(await serverSideTranslations(locale ?? 'ka', ['courses', 'courseAgent', 'learningPass'])) },
+  props: { ...(await serverSideTranslations(locale ?? 'ka', ['courses', 'courseAgent', 'learningPass', 'englishVoice'])) },
 });

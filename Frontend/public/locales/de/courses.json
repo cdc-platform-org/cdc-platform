@@ -239,5 +239,13 @@
     "lastDay": "Kostenlose Testphase · letzter Tag",
     "expired": "Deine kostenlose Testphase ist beendet. Dein Fortschritt ist gespeichert.",
     "cta": "Mit vollem Zugang weitermachen"
+  },
+  "freeLessons": {
+    "free": "Kostenlos",
+    "lockedTitle": "Melde dich an, um diese Lektion zu öffnen",
+    "lockedBody": "Die ersten 2 Lektionen jedes Kurses sind kostenlos. Melde dich zum Kurs an, um diese und alle weiteren Lektionen zu öffnen.",
+    "cta": "Zum Kurs anmelden",
+    "banner": "Du lernst mit den kostenlosen Lektionen. Melde dich an, um den Rest, die Prüfung und die KI-Funktionen freizuschalten.",
+    "locked": "Gesperrt"
   }
 }

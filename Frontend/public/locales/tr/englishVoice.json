@@ -1,0 +1,92 @@
+{
+  "button": "Yapay zekâ mentorla sesli pratik yap",
+  "title": "Yapay zekâ mentorla sesli pratik",
+  "close": "Kapat",
+  "lesson": "Ders {{n}}: {{title}}",
+  "accent": "Aksan",
+  "accentUS": "Amerikan (en-US)",
+  "accentGB": "İngiliz (en-GB)",
+  "begin": "Pratiği başlat",
+  "preparing": "Hazırlanıyor…",
+  "suggested": "önerilen",
+  "tabs": {
+    "DRILL": "Cümle alıştırması",
+    "ROLEPLAY": "Rol yapma"
+  },
+  "noMic": "Tarayıcın mikrofonu dinleyemiyor (Chrome veya Edge dene). Cevaplarını yazabilirsin.",
+  "micDenied": "Mikrofon erişimi engellendi. Tarayıcıda izin ver veya cevabını yaz.",
+  "micError": "Mikrofon çalışmadı. Tekrar dene veya cevabını yaz.",
+  "roles": {
+    "INVESTOR": "Yatırımcı",
+    "CLIENT": "Müşteri",
+    "PARTNER": "Ortak",
+    "CONTACT": "Sektör bağlantısı"
+  },
+  "startup": {
+    "title": "Girişimimin bağlamı",
+    "hint": "İsteğe bağlı. Pratiğin işinle ilgili olması için mentora girişiminden bahset. Yalnızca bu tarayıcıda kalır.",
+    "idea": "Fikir / ürün",
+    "ideaPlaceholder": "Kliniklerin hastaları çevrimiçi kaydetmesine yardım ediyoruz…",
+    "customer": "Hedef müşteri",
+    "customerPlaceholder": "Tiflis’teki özel klinikler",
+    "goal": "Konuşmanın amacı",
+    "goals": {
+      "none": "Seçilmedi",
+      "INVESTOR": "Yatırımcı",
+      "CLIENT": "Müşteri",
+      "PARTNER": "Ortak"
+    },
+    "file": "Sunum veya açıklama (isteğe bağlı)",
+    "fileHint": ".txt, .md veya .docx, en fazla {{kb}} KB",
+    "fileRemove": "{{name}} dosyasını kaldır",
+    "fileErrors": {
+      "TYPE": ".txt, .md veya .docx dosyası kullan.",
+      "TOO_BIG": "Dosya çok büyük.",
+      "EMPTY": "Dosyada metin bulunamadı.",
+      "UNREADABLE": "Dosya okunamadı."
+    },
+    "privacy": "Yalnızca kısa bir özet gönderilir (en fazla {{n}} karakter).",
+    "sending": "{{n}} karakter gönderilecek"
+  },
+  "drill": {
+    "intro": "Cümleyi dinle, yüksek sesle söyle ve puanını gör. Puan tarayıcında hesaplanır.",
+    "listen": "Dinle",
+    "say": "Söyle",
+    "stop": "Durdur",
+    "listening": "Dinliyorum…",
+    "heard": "Duyulan",
+    "typePlaceholder": "Söyleyeceğin cümleyi yaz",
+    "check": "Kontrol et",
+    "average": "Ortalama puan: %{{n}}"
+  },
+  "roleplay": {
+    "intro": "Bir kurucusun ve bu kişiyle konuşuyorsun: {{role}}. 6 soru, sonra yazılı geri bildirim.",
+    "begin": "Konuşmayı başlat: {{role}}",
+    "starting": "Başlıyor…",
+    "you": "Sen",
+    "replay": "Tekrar dinle",
+    "answersLeft": "{{n}} cevap kaldı",
+    "placeholder": "İngilizce cevabın",
+    "speak": "Konuş",
+    "send": "Gönder",
+    "thinking": "Düşünüyorum…"
+  },
+  "feedback": {
+    "title": "Geri bildirim",
+    "grammar": "Dil bilgisi",
+    "vocabulary": "Kelime bilgisi",
+    "arguments": "Argümanlar",
+    "again": "Tekrar pratik yap"
+  },
+  "errors": {
+    "generic": "Bir şeyler ters gitti. Lütfen tekrar dene.",
+    "NOT_ENGLISH": "Sesli pratik yalnızca İngilizce kursları içindir.",
+    "NOT_ENROLLED": "Sesli pratik için kursa kaydol.",
+    "NOT_IN_PLAN": "Planın bunu henüz içermiyor.",
+    "DAILY_LIMIT": "Bugünkü limite ulaştın. Yarın tekrar gel.",
+    "MONTHLY_AI_BUDGET": "Aylık yapay zekâ hakkı doldu.",
+    "SESSION_FULL": "Bu rol yapma bitti. Yenisini başlat.",
+    "BAD_HISTORY": "Konuşma karıştı. Baştan başla.",
+    "LESSON_NOT_OPENED": "Önce dersi aç."
+  }
+}
