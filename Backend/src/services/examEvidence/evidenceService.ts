@@ -33,6 +33,8 @@ import {
   EVIDENCE_LINK_MINUTES,
   EVIDENCE_MAX_PER_ATTEMPT,
   EVIDENCE_MAX_PER_SESSION,
+  EVIDENCE_RESERVED_PER_ATTEMPT,
+  EVIDENCE_HARD_MAX_PER_SESSION,
   EVIDENCE_PURGE_BATCH,
   evidenceRetentionDays,
   evidenceSeverity,
@@ -116,7 +118,10 @@ async function assertRoomForFrame(db: Db, submission: AcceptingSubmission, type:
       select: { id: true },
     }),
   ]);
-  if (attemptCount >= EVIDENCE_MAX_PER_ATTEMPT || sessionCount >= EVIDENCE_MAX_PER_SESSION) {
+  // Past the shared ceiling an attempt still gets its first few pictures (see EVIDENCE_RESERVED_PER_ATTEMPT), up to the hard cap.
+  const sessionFull =
+    sessionCount >= EVIDENCE_HARD_MAX_PER_SESSION || (sessionCount >= EVIDENCE_MAX_PER_SESSION && attemptCount >= EVIDENCE_RESERVED_PER_ATTEMPT);
+  if (attemptCount >= EVIDENCE_MAX_PER_ATTEMPT || sessionFull) {
     throw new EvidenceError(429, 'EVIDENCE_CAP', 'Enough pictures were already saved for this exam.');
   }
   if (recent) throw new EvidenceError(429, 'EVIDENCE_COOLDOWN', 'A picture of this kind was just saved.');

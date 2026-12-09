@@ -209,6 +209,33 @@ describe('candidate frame upload', () => {
   });
 });
 
+describe('exam-wide ceiling (someone filling it must not lock out real students)', () => {
+  const rows = (submissionId: string, n: number, tag: string) => {
+    const old = new Date(Date.now() - 10 * 60_000);
+    return Array.from({ length: n }, (_, i) => ({ submissionId, type: 'TAB_SWITCH' as const, severity: 'MEDIUM' as const, blobKey: `${tag}/${i}`, bytes: 10, capturedAt: old }));
+  };
+  const newAttempt = (examSessionId: string) =>
+    prisma.examSubmission.create({ data: { examSessionId, candidateName: 'S', candidateEmail: 's@example.test', evidenceConsentAt: new Date() } });
+
+  it('at the ceiling a fresh attempt still gets its reserved pictures, then is refused', async () => {
+    const { session, submission: attacker } = await makeAttempt();
+    // The ceiling is filled by many attempts (40 each is the per-attempt cap).
+    for (let i = 0; i < 125; i++) {
+      const a = i === 0 ? attacker : await newAttempt(session.id);
+      await prisma.proctoringEvidence.createMany({ data: rows(a.id, 40, `fill/${i}`) });
+    }
+    expect(await prisma.proctoringEvidence.count({ where: { submission: { examSessionId: session.id } } })).toBe(5000);
+
+    const student = await newAttempt(session.id);
+    const first = await upload(student.candidateToken, { type: 'FACE_MISSING' }, await frame());
+    expect(first.status).toBe(201);
+    await prisma.proctoringEvidence.createMany({ data: rows(student.id, 4, 'own') });
+    const sixth = await upload(student.candidateToken, { type: 'MULTIPLE_FACES' }, await frame());
+    expect(sixth.status).toBe(429);
+    expect(sixth.body.code).toBe('EVIDENCE_CAP');
+  }, 120_000);
+});
+
 describe('reading evidence (owner and admin only)', () => {
   async function withFrame() {
     const ctx = await makeAttempt();

@@ -24,6 +24,14 @@ export const EVIDENCE_MAX_PER_ATTEMPT = 40;
  * Checked without a lock across attempts, so a burst of parallel uploads can overshoot it slightly - it is a ceiling, not a count.
  */
 export const EVIDENCE_MAX_PER_SESSION = 5000;
+/**
+ * Fair share once the exam-wide ceiling above is reached: an attempt that has fewer pictures than this still gets them. Without it,
+ * someone with the exam link could open many attempts, fill the ceiling and make every real student's violation pictures be
+ * refused (the exam-wide count says nothing about who filled it). Bounded by EVIDENCE_HARD_MAX_PER_SESSION.
+ */
+export const EVIDENCE_RESERVED_PER_ATTEMPT = 5;
+/** Absolute ceiling per exam, fair share included: the storage bound however many attempts are opened. */
+export const EVIDENCE_HARD_MAX_PER_SESSION = 10_000;
 /** Extra time after the exam's own duration during which an unfinished attempt may still send pictures (slow network, late submit). */
 export const EVIDENCE_GRACE_MS = 5 * 60 * 1000;
 /** A picture may arrive this long AFTER the attempt was submitted: the violation that ends the exam (3rd strike) submits in the same tick. */
