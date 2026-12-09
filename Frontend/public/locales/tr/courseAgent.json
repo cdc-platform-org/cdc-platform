@@ -21,7 +21,8 @@
     "lessonsHint": "Yapay zekâ öğretmeni her dersi anlatır, alıştırmalar verir, cevaplarınızı değerlendirir ve ilerlemenizi kaydeder.",
     "back": "Kursa dön",
     "notEnrolled": "Yapay zekâ öğretmenini kullanmak için bu kursa kayıt olun.",
-    "loadError": "Yapay zekâ öğretmeni yüklenemedi. Lütfen tekrar deneyin."
+    "loadError": "Yapay zekâ öğretmeni yüklenemedi. Lütfen tekrar deneyin.",
+    "tabBrief": "Özetim ve sunumum"
   },
   "language": {
     "label": "Açıklama dili",
@@ -100,7 +101,48 @@
     "phrases": "Kullanılacak ifadeler",
     "nextSteps": "Sonraki adımlar",
     "again": "Yeni simülasyon başlat",
-    "needProfile": "Önce Pitch Studio'da girişim profilinizi kaydedin.",
+    "needProfile": "Önce girişim profilinizi kaydedin.",
     "error": "Bir şeyler ters gitti. Lütfen tekrar deneyin."
+  },
+  "brief": {
+    "intro": "Girişiminizi anlatın ve sunumunuzu ekleyin. Yapay zekâ öğretmeni, Pitch Studio, yatırımcı simülasyonu ve sesli pratik bunu kullanır.",
+    "title": "Girişim özeti",
+    "industry": "Sektör",
+    "stage": "Aşama",
+    "goal": "Yatırım hedefi",
+    "choose": "Seçin",
+    "deckTitle": "Pitch deck",
+    "upload": "PDF veya PPTX yükleyin (en çok 15 MB)",
+    "reading": "Slaytlar okunuyor...",
+    "paste": "Veya slayt metnini yapıştırın",
+    "saveText": "Metni kaydet",
+    "link": "Veya herkese açık Google Slides bağlantısı",
+    "readLink": "Bağlantıyı oku",
+    "deckSaved": "Kaydedildi: {{name}} ({{n}} karakter)",
+    "pasted": "yapıştırılan metin",
+    "deckPreview": "Çıkarılan metni göster",
+    "remove": "Sunumu kaldır",
+    "privacy": "Yalnızca metin saklanır, dosya değil. Yapay zekâ öğretmeniniz kullanır; yanıt verirken metin yapay zekâ modeline gönderilir.",
+    "stages": {
+      "IDEA": "Fikir",
+      "PRE_SEED": "Pre-seed",
+      "SEED": "Seed",
+      "GROWTH": "Büyüme"
+    },
+    "goals": {
+      "GRANT": "Hibe",
+      "ANGEL": "Melek yatırımcı",
+      "SEED": "Tohum turu",
+      "DEMO_DAY": "Demo Day"
+    },
+    "errors": {
+      "DECK_TYPE": "Bir PDF veya PPTX dosyası yükleyin.",
+      "DECK_TOO_BIG": "Dosya çok büyük (en çok 15 MB ve 80 slayt).",
+      "DECK_SCANNED": "Okunabilir metin yok (slaytlar görsel). Slayt metnini yapıştırın.",
+      "DECK_UNREADABLE": "Dosya okunamadı. Slayt metnini yapıştırın.",
+      "DECK_LINK": "Bağlantı okunamadı. Herkese açık bir Google Slides bağlantısı olmalı.",
+      "DECK_SHORT": "Biraz daha metin yapıştırın.",
+      "NO_PROJECT": "Önce özetinizi kaydedin."
+    }
   }
 }

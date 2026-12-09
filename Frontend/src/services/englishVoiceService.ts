@@ -15,9 +15,11 @@ export interface VoiceStart {
   lessonNumber: number;
   maxReplicas: number;
   phrases: string[];
+  /** true = the server uses the brief and deck saved in the course workspace. */
+  courseBrief?: boolean;
 }
 export interface RoleplayLine { role: 'agent' | 'learner'; text: string }
-export interface RoleplayFeedback { grammar: string[]; vocabulary: string[]; arguments: string[]; overall: string; score: number }
+export interface RoleplayFeedback { grammar: string[]; vocabulary: string[]; arguments: string[]; overall: string; score: number; improved?: Array<{ said: string; better: string }> }
 export interface RoleplayTurn { reply: string; done: boolean; answersLeft: number; feedback?: RoleplayFeedback }
 
 export async function startVoicePractice(source: VoiceSource, startup?: string): Promise<VoiceStart> {

@@ -40,17 +40,21 @@ export function extensionOf(filename: string): string {
 // A PDF with less text than this per page is treated as a scan.
 const MIN_CHARS_PER_PAGE = 80;
 
-async function extractPdf(buffer: Buffer, allowOcr: boolean): Promise<ExtractedText> {
+export class TooManyPagesError extends Error {}
+
+async function extractPdf(buffer: Buffer, allowOcr: boolean, maxPages?: number): Promise<ExtractedText> {
   const parser = new PDFParse({ data: buffer });
   let text = '';
   let pages = 1;
   try {
-    const res = await parser.getText();
+    // With a limit, pages past it are never parsed.
+    const res = await parser.getText(maxPages ? { first: 1, last: maxPages } : undefined);
     text = res.text ?? '';
     pages = res.total || 1;
   } finally {
     await parser.destroy();
   }
+  if (maxPages && pages > maxPages) throw new TooManyPagesError(`The PDF has more than ${maxPages} pages.`);
   const meaningful = text.replace(/--\s*\d+\s+of\s+\d+\s*--/g, '').replace(/\s+/g, '');
   if (meaningful.length / pages >= MIN_CHARS_PER_PAGE || !allowOcr) return { text };
   const ocr = await ocrScannedPdf(buffer);
@@ -149,6 +153,9 @@ function rtfToText(rtf: string): string {
 }
 
 export interface ExtractOptions {
+  /** PDF only: refuse (TooManyPagesError) a longer file, parsing no page past the limit. */
+  maxPages?: number;
+ 
   // false = never call the OCR model (scanned PDFs return only their text
   // layer, images throw). Used for files inside a student's ZIP, to bound cost.
   ocr?: boolean;
@@ -159,7 +166,7 @@ export async function extractTextFromFile(buffer: Buffer, filename: string, mime
   const allowOcr = opts.ocr !== false;
   switch (ext) {
     case 'pdf':
-      return extractPdf(buffer, allowOcr);
+      return extractPdf(buffer, allowOcr, opts.maxPages);
     case 'docx':
       return { text: await parseDocumentToMarkdown(buffer, mimeType, filename) };
     case 'doc': {

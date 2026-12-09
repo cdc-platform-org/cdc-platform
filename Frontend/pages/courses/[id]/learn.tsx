@@ -25,6 +25,7 @@ import { useAuth } from '../../../src/context/AuthContext';
 import { useAgentStatus } from '../../../src/components/courseAgent/AgentStatusBanner';
 import AgentLauncher from '../../../src/components/courseAgent/AgentLauncher';
 import FreeLessonGate from '../../../src/components/courses/FreeLessonGate';
+import LessonSelfCheck from '../../../src/components/courses/LessonSelfCheck';
 import VoicePracticeButton from '../../../src/components/englishVoice/VoicePracticeButton';
 import { resolveLearnTools } from '../../../src/utils/courseLearnTools';
 import { useEscapeToClose } from '../../../src/hooks/useEscapeToClose';
@@ -233,6 +234,12 @@ function LearnContent() {
   // visitors get the English conspectus, same as they already get English
   // course descriptions.
   const conspectusText = activeLesson ? (lang === 'ka' ? activeLesson.conspectusKa : activeLesson.conspectusEn) : null;
+  // A text lesson opens on its notes: there is no video to watch first.
+  const textLesson = !!activeLesson && !activeLesson.embedUrl && !!conspectusText;
+  const textLessonId = textLesson ? activeLesson.id : null;
+  useEffect(() => {
+    if (textLessonId) setActiveTab('conspectus');
+  }, [textLessonId]);
 
   const load = useCallback(async () => {
     if (!courseId) return;
@@ -446,7 +453,8 @@ function LearnContent() {
           <TrialBanner courseId={courseId} />
           {!fullAccess && <p role="status" className="mb-3 rounded-xl bg-cdc-primary-soft p-3 text-sm font-semibold text-cdc-primary-ink">{t('freeLessons.banner')}</p>}
           <LessonProgressHeader flow={lessonFlow} />
-          {activeLesson?.locked ? <FreeLessonGate courseId={courseId} /> : <CourseVideoPlayer embedUrl={activeLesson?.embedUrl ?? null} title={activeLesson?.title ?? course.title} />}
+          {/* A text lesson (notes, no video) shows no empty player. */}
+          {activeLesson?.locked ? <FreeLessonGate courseId={courseId} /> : !activeLesson?.embedUrl && conspectusText ? null : <CourseVideoPlayer embedUrl={activeLesson?.embedUrl ?? null} title={activeLesson?.title ?? course.title} />}
 
           <h1 className="blog-heading-safe text-xl font-bold mt-6">{activeLesson?.title ?? course.title}</h1>
           {activeLesson && fullAccess && !activeLesson.locked && (
@@ -525,6 +533,7 @@ function LearnContent() {
               ) : (
                 <p className="text-slate-500">{t('conspectusEmpty')}</p>
               ))}
+            {activeTab === 'conspectus' && activeLesson && !activeLesson.locked && conspectusText && <LessonSelfCheck lessonId={activeLesson.id} lang={lang} />}
             {activeTab === 'resources' &&
               (activeLesson?.resources.length ? (
                 <ul className="space-y-2">

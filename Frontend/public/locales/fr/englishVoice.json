@@ -76,7 +76,8 @@
     "grammar": "Grammaire",
     "vocabulary": "Vocabulaire",
     "arguments": "Arguments",
-    "again": "Recommencer"
+    "again": "Recommencer",
+    "improved": "Votre version → plus forte"
   },
   "errors": {
     "generic": "Une erreur est survenue. Réessayez.",
@@ -88,5 +89,6 @@
     "SESSION_FULL": "Ce jeu de rôle est terminé. Commencez-en un nouveau.",
     "BAD_HISTORY": "La conversation est désynchronisée. Recommencez.",
     "LESSON_NOT_OPENED": "Ouvrez d’abord la leçon."
-  }
+  },
+  "courseBrief": "Cet exercice utilise le brief et le deck enregistrés dans le cours."
 }

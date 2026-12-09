@@ -5114,6 +5114,9 @@ model CdcKnowledgeDocument {
   sourceUrl           String?
   officialInstallUrl  String?
   sourceDomain        String?
+  // Course source catalogue metadata (services/startupEnglish): article | video | image | quiz_bank, and the module it serves.
+  sourceType          String?
+  moduleSlug          String?
   // Last time sourceUrl / officialInstallUrl answered 200 over HTTPS on an allow-listed host.
   verifiedAt          DateTime?
   // Last time the links were checked at all (broken = checked after the last success).
@@ -7597,8 +7600,12 @@ model PitchProject {
   course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
   startupName String
   oneLiner    String?
-  // { idea, problem, solution, market, traction, businessModel, ask } free text
+  // { idea, problem, solution, market, traction, businessModel, ask, industry, stage, fundraisingGoal }
   profile     Json
+  // The learner's pitch deck as TEXT (the uploaded file itself is not kept); fed to the AI teacher and simulators as data.
+  deckText      String?   @db.Text
+  deckFileName  String?
+  deckUpdatedAt DateTime?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

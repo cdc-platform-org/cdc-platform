@@ -22,6 +22,7 @@ import { assertLessonPassed, assertLinkedCourseAccess, lessonPassBar, markCatalo
 import { isGuardedCourse } from '../courseProctoring/policy';
 import { assertLessonNotPaused } from '../courseProctoring/eventLog';
 import { publicTask } from './taskView';
+import { loadStudentContext } from '../courseAgent/studentContext';
 
 export const SAFE_LOCALES = ['ka', 'en', 'de', 'es', 'fr', 'tr', 'uk', 'az', 'hy'];
 const HISTORY_TURNS = 16;
@@ -57,8 +58,12 @@ export async function loadLessonContext(enrollmentId: string, lessonId: string, 
     include: { course: { select: { deliveryMode: true, proctoringEnabled: true, proctoringMaxWarnings: true } } },
   });
   const safeLocale = SAFE_LOCALES.includes(locale) ? locale : 'ka';
+  // The learner's own startup brief and deck (if they filled the course workspace).
+  const learner = agentConfig ? await prisma.mentorEnrollment.findUnique({ where: { id: enrollmentId }, select: { studentId: true } }) : null;
+  const studentContext = agentConfig && learner ? await loadStudentContext(learner.studentId, agentConfig.courseId, 4000) : '';
   const agent = agentConfig
     ? {
+        studentContext,
         targetLanguage: agentConfig.targetLanguage,
         knowledgeBlock: renderKnowledgeBlock(await loadKnowledgeForPrompt(agentConfig.courseId), 24),
         languageRule: languageRuleBlock(agentConfig.targetLanguage, safeLocale),
