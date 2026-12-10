@@ -325,6 +325,8 @@ router.post('/course-tutor', authenticate, courseTutorRateLimit, async (req: Req
       lessonTitle: lesson.title,
       assignmentPrompt: lesson.assignmentPrompt,
       resources: lesson.resources,
+      generatedContent: lesson.generatedContent,
+      lessonTitleEn: lesson.titleEn,
       history: chatHistory,
       message: userMessage,
       locale,

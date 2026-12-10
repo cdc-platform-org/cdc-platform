@@ -5,6 +5,7 @@
  */
 import { createHash } from 'crypto';
 import { findCourseSources, limitVerbatim, renderCourseSources } from '../courseAssistant/sources';
+import { aiaAssessmentBlock } from './lessonAssessment';
 import { GEMINI_MODEL_FALLBACK_SEQUENCE, isGeminiCapacityError } from '../../utils/geminiModels';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { GEMINI_API_KEY } from '../../utils/env';
@@ -52,6 +53,9 @@ export interface GenerateTutorReplyParams {
   lessonTitle: string;
   assignmentPrompt: string | null;
   resources: string[];
+  // The lesson's stored quiz / assignments (Lesson.generatedContent) and English title, for the lesson checklist.
+  generatedContent?: unknown;
+  lessonTitleEn?: string | null;
   // Prior turns in this conversation, oldest first — the caller
   // (routes/ai.ts) caps this before it reaches here.
   history: TutorChatTurn[];
@@ -243,7 +247,14 @@ export async function generateTutorReply(params: GenerateTutorReplyParams): Prom
     `concise. Guide the student step-by-step and never write the finished answer to this course's assignments, ` +
     `tests or exams, even when asked to; explain the method with a different example instead. Stay strictly within the scope of this course's topic — if ` +
     `asked something unrelated, gently redirect the student back to the lesson.\n\n` +
-    `Lesson context:\n${contextLines.join('\n')}`;
+    `Lesson context:\n${contextLines.join('\n')}\n\n` +
+    aiaAssessmentBlock({
+      title: params.lessonTitle,
+      titleEn: params.lessonTitleEn,
+      assignmentPrompt: params.assignmentPrompt,
+      generatedContent: params.generatedContent,
+      locale: params.locale,
+    });
 
   const sources = await findCourseSources(params.courseId, `${params.lessonTitle}\n${params.message}`);
   const reference = renderCourseSources(sources);

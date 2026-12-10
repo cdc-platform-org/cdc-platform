@@ -24,6 +24,7 @@ import { assertLearnable, loadLesson } from './lessonService';
 import { MentorContext, mentorSystemPrompt, summaryPrompt } from './prompts';
 import { daysUntil } from './priority';
 import { PersonalCourseError, lessonContentSchema } from './types';
+import { aiaAssessmentBlock } from '../learning/lessonAssessment';
 
 const SUMMARY_MAX_CHARS = 1200;
 
@@ -81,6 +82,8 @@ export async function sendMentorMessage(userId: string, lessonId: string, text: 
       recentScores: progress.filter((p) => p.completedAt && p.quizScore !== null).sort((a, b) => b.completedAt!.getTime() - a.completedAt!.getTime()).map((p) => p.quizScore as number),
       chatSummary: lesson.mentorSummary,
       grounded: lesson.course.grounded,
+      // No stored answers here: the self-check is graded, so its key never enters the chat.
+      checklist: aiaAssessmentBlock({ title: lesson.title, titleEn: lesson.objective }),
     };
     const turns = windowForPrompt(history, lesson.mentorSummaryUpTo);
     const system: AzureChatMessage = { role: 'system', content: mentorSystemPrompt(ctx) };

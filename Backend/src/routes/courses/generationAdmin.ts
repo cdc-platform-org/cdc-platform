@@ -1,5 +1,5 @@
 /**
- * Admin: queue AI lesson generation (video, slides, audio drill, practice) for one lesson, a section or a
+ * Admin: queue AI lesson generation (video, slides, audio drill, quiz, typed assignments) for one lesson, a section or a
  * course, and read its progress. Work runs in services/learning/lessonGenerationJobs.ts.
  */
 import { Router, Request, Response } from 'express';
@@ -7,7 +7,7 @@ import { prisma } from '../../lib/prisma';
 import { authenticate, requireAdminRole } from '../../middleware/auth';
 import { LessonFormat, courseGenerateSchema, lessonGenerateSchema } from '../../schemas/lessonGenerationSchemas';
 import { isBunnyConfigured } from '../../services/integrations/bunnyStreamService';
-import { getGenerationStatus, planCourseGeneration, startGeneration } from '../../services/learning/lessonGenerationJobs';
+import { getGenerationStatus, planCourseGeneration, resolveRequest, startGeneration } from '../../services/learning/lessonGenerationJobs';
 
 const router = Router();
 const admin = [authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER')];
@@ -19,7 +19,8 @@ const BUSY_MESSAGE = 'Generation is already running for this course.';
 router.post('/lessons/:lessonId/generate-video', ...admin, async (req: Request, res: Response) => {
   const body = lessonGenerateSchema.safeParse(req.body ?? {});
   if (!body.success) return res.status(400).json({ errors: body.error.issues });
-  const { language, formats } = body.data;
+  const { language } = body.data;
+  const { formats, assignmentTypes } = resolveRequest(body.data.formats, body.data.assignmentTypes);
   if (needsBunny(formats)) return res.status(501).json({ message: BUNNY_MESSAGE });
 
   const lesson = await prisma.lesson.findUnique({
@@ -28,7 +29,7 @@ router.post('/lessons/:lessonId/generate-video', ...admin, async (req: Request, 
   });
   if (!lesson) return res.status(404).json({ message: 'Lesson not found.' });
 
-  const result = startGeneration(lesson.section.courseId, [{ lessonId: lesson.id, title: lesson.title, formats, overwrite: true }], language);
+  const result = startGeneration(lesson.section.courseId, [{ lessonId: lesson.id, title: lesson.title, formats, assignmentTypes, overwrite: true }], language);
   if (result.alreadyRunning) return res.status(409).json({ message: BUSY_MESSAGE });
   return res.status(202).json({ message: 'Generation started.', data: { ...result, language } });
 });

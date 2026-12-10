@@ -1,9 +1,10 @@
 /**
- * Admin-only preview of a lesson's AI slides, audio drill and practice (Lesson.generatedContent).
- * Learners do not receive this data; showing it to them is not built yet.
+ * Admin preview of a lesson's AI slides, audio drill, quiz and typed assignments (Lesson.generatedContent).
+ * Learners never receive this data or its answer keys; Aia uses the quiz and assignments in the lesson chat.
  */
 import type { GeneratedLessonContent } from '../../../types/lms';
 import { at } from '../../../i18n/admin';
+import { LessonQuizAndAssignments } from './LessonQuizAndAssignments';
 
 export function LessonGeneratedContent({ content }: { content: GeneratedLessonContent | null | undefined }) {
   const entries = (['ka', 'en'] as const).flatMap((lang) => (content?.[lang] ? [{ lang, data: content[lang]! }] : []));
@@ -11,7 +12,7 @@ export function LessonGeneratedContent({ content }: { content: GeneratedLessonCo
 
   return (
     <div className="space-y-2 pt-2 text-xs text-gray-700 dark:text-slate-300">
-      <p className="font-medium">{at('AI-generated material (admins only)')}</p>
+      <p className="font-medium">{at('AI-generated material (answer keys are for admins; Aia uses the test and assignments)')}</p>
       {entries.map(({ lang, data }) => (
         <details key={lang} className="rounded-lg border border-gray-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-900/60">
           <summary className="cursor-pointer font-semibold">{lang.toUpperCase()}</summary>
@@ -40,6 +41,7 @@ export function LessonGeneratedContent({ content }: { content: GeneratedLessonCo
               </ol>
             </section>
           )}
+          <LessonQuizAndAssignments data={data} />
           {data.practice && (
             <section className="mt-2">
               <h4 className="font-semibold">{at('Practice')}</h4>

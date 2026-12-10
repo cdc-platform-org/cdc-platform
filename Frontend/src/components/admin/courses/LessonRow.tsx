@@ -6,7 +6,8 @@ import { useState, useEffect, useRef, ChangeEvent } from 'react';
 import RichTextEditor from '../../shared/RichTextEditor';
 import { AdminLesson } from '../../../types/lms';
 import { updateLesson, deleteLesson, uploadLessonVideo, regenerateLessonSubtitles } from '../../../services/courseService';
-import { inferFormats, useCourseGeneration, type GenerationLanguage } from './courseGeneration';
+import { useCourseGeneration, type GenerationLanguage } from './courseGeneration';
+import { autoSelection } from './lessonSelection';
 import { LessonFormatPicker } from './LessonFormatPicker';
 import { LessonGeneratedContent } from './LessonGeneratedContent';
 
@@ -25,11 +26,11 @@ export function LessonRow({ lesson, onChanged }: { lesson: AdminLesson; onChange
   const [ownLanguage, setOwnLanguage] = useState<GenerationLanguage | null>(null);
   const language = ownLanguage ?? generation.language;
   const override = generation.overrides[lesson.id];
-  const formats = override ?? inferFormats(lesson);
+  const selection = override ?? autoSelection(lesson);
 
   const handleGenerate = async () => {
-    if (formats.includes('video') && lesson.bunnyVideoId && !window.confirm(at("This lesson already has a video. Replace it with an AI video?"))) return;
-    await generation.generateLesson(lesson.id, language, formats);
+    if (selection.formats.includes('video') && lesson.bunnyVideoId && !window.confirm(at("This lesson already has a video. Replace it with an AI video?"))) return;
+    await generation.generateLesson(lesson.id, language, selection);
   };
   const [newResourceUrl, setNewResourceUrl] = useState('');
   const [savingResources, setSavingResources] = useState(false);
@@ -233,7 +234,8 @@ export function LessonRow({ lesson, onChanged }: { lesson: AdminLesson; onChange
           {generation.busy ? at("Generating...") : at("✨ Generate")}
         </button>
         <LessonFormatPicker
-          formats={formats}
+          selection={selection}
+          lesson={lesson}
           auto={!override}
           onChange={(next) => generation.setOverride(lesson.id, next)}
           onReset={() => generation.setOverride(lesson.id, null)}

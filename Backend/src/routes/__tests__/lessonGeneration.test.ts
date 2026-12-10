@@ -15,7 +15,15 @@ jest.mock('../../services/ai/aiAgentService', () => ({
   ...jest.requireActual('../../services/ai/aiAgentService'),
   callTextModel: jest.fn(async () => JSON.stringify({
     slides: [{ title: 'One', bullets: ['a'] }, { title: 'Two', bullets: ['b'] }],
-    practice: { task: 'Pitch it', steps: ['Draft'], quiz: [{ question: 'Q?', options: ['x', 'y'], answerIndex: 5 }] },
+    quiz: [
+      { kind: 'choice', question: 'Q?', options: ['x', 'y'], answerIndex: 1, explanation: 'why' },
+      { kind: 'short', question: 'Why?', answer: 'because', explanation: 'why' },
+    ],
+    // writing is valid; roleplay has no items, so it must be reported and not saved.
+    assignments: [
+      { type: 'writing', title: 'Email', instructions: 'Write it', items: ['ask'], successCriteria: ['short'] },
+      { type: 'roleplay', title: 'Talk', instructions: 'Say it', items: [], successCriteria: ['calm'] },
+    ],
   })),
 }));
 
@@ -92,23 +100,33 @@ it('saves the valid formats, reports the invalid one, skips what exists and hide
   const { course, lesson } = await oneLessonCourse();
   const admin = await person({ role: 'Student', adminRole: 'SUPER_ADMIN' });
 
-  const started = await post(admin, `/${course.id}/generate-videos`, { language: 'en', lessonFormats: { [lesson.id]: ['slides', 'practice'] } });
+  const started = await post(admin, `/${course.id}/generate-videos`, { language: 'en', lessonFormats: { [lesson.id]: ['slides', 'practice', 'quiz'] }, lessonAssignmentTypes: { [lesson.id]: ['writing', 'roleplay'] } });
   expect(started.status).toBe(202);
   const status = await finished(admin, course.id);
   expect(status).toMatchObject({ total: 1, done: 1 });
   expect(status.failed.map((f: any) => f.format)).toEqual(['practice']);
 
   const saved = (await prisma.lesson.findUnique({ where: { id: lesson.id } }))!.generatedContent as any;
-  expect(Object.keys(saved.en)).toEqual(['slides']);
+  expect(Object.keys(saved.en).sort()).toEqual(['assignments', 'quiz', 'slides']);
+  expect(saved.en.quiz).toHaveLength(2);
+  expect(saved.en.assignments.map((a: any) => a.type)).toEqual(['writing']);
 
   const again = (await (await post(admin, `/${course.id}/generate-videos`, { language: 'en', formats: ['slides'] })).json()) as any;
   expect(again.data.queuedLessons).toBe(0);
+  const done = (await (await post(admin, `/${course.id}/generate-videos`, { language: 'en', formats: ['quiz', 'practice'], assignmentTypes: ['writing'] })).json()) as any;
+  expect(done.data.queuedLessons).toBe(0);
+  // The syllabus would pick other types for "Investor pitch", but an automatic run leaves the stored choice alone.
+  const automatic = (await (await post(admin, `/${course.id}/generate-videos`, { language: 'en', formats: ['practice'] })).json()) as any;
+  expect(automatic.data.queuedLessons).toBe(0);
+  expect((await post(admin, `/${course.id}/generate-videos`, { assignmentTypes: ['dance'] })).status).toBe(400);
 
   const student = await person({ role: 'Student' });
   await prisma.courseEnrollment.create({ data: { userId: student.id, courseId: course.id } as any });
   const curriculum = await get(student, `/${course.id}/curriculum`);
   expect(curriculum.status).toBe(200);
-  expect(await curriculum.text()).not.toContain('generatedContent');
+  const body = await curriculum.text();
+  expect(body).not.toContain('generatedContent');
+  expect(body).not.toContain('answerIndex');
 });
 
 it('never replaces a video that appeared after the batch was queued', async () => {

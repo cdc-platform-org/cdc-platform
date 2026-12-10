@@ -273,10 +273,23 @@ export interface AdminLesson {
 export interface GeneratedLessonMaterial {
   slides?: { title: string; bullets: string[]; speakerNote: string }[];
   audioDrill?: { intro: string; phrases: { say: string; note: string }[] };
+  // Lessons generated before typed assignments existed.
   practice?: { task: string; steps: string[]; quiz: { question: string; options: string[]; answerIndex: number }[] };
+  quiz?: (
+    | { kind: 'choice'; question: string; options: string[]; answerIndex: number; explanation: string }
+    | { kind: 'short'; question: string; answer: string; explanation: string }
+  )[];
+  assignments?: {
+    type: 'roleplay' | 'writing' | 'caseStudy' | 'audioTask';
+    title: string;
+    instructions: string;
+    items: string[];
+    successCriteria: string[];
+    sampleAnswer: string;
+  }[];
 }
 
-// Admin-only AI material per language (Backend services/learning/lessonContentGenerator.ts).
+// AI material per language, shown in full to admins only (Backend services/learning/lessonContentGenerator.ts).
 export type GeneratedLessonContent = Partial<Record<'ka' | 'en', GeneratedLessonMaterial>>;
 
 export type SubtitlesStatus = 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED';

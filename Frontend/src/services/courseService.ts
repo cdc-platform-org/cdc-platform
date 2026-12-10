@@ -370,7 +370,9 @@ export async function getLessonSelfCheck(lessonId: string): Promise<LessonSelfCh
   return (await apiClient.get<{ data: LessonSelfCheckData | null }>(`/courses/lessons/${lessonId}/self-check`)).data.data;
 }
 
-export type LessonContentFormat = 'video' | 'slides' | 'audioDrill' | 'practice';
+export type LessonContentFormat = 'video' | 'slides' | 'audioDrill' | 'practice' | 'quiz';
+// The kinds of practical work behind the `practice` format.
+export type PracticalType = 'roleplay' | 'writing' | 'caseStudy' | 'audioTask';
 
 type GenerationStarted = { message: string; data: { queuedLessons: number; alreadyRunning: boolean; language: 'en' | 'ka' } };
 
@@ -386,7 +388,11 @@ export async function generateCourseVideos(
   courseId: string,
   overwriteExisting = false,
   language: 'en' | 'ka' = 'en',
-  options: { sectionId?: string; lessonFormats?: Record<string, LessonContentFormat[]> } = {}
+  options: {
+    sectionId?: string;
+    lessonFormats?: Record<string, LessonContentFormat[]>;
+    lessonAssignmentTypes?: Record<string, PracticalType[]>;
+  } = {}
 ): Promise<GenerationStarted> {
   const response = await apiClient.post(`/courses/${courseId}/generate-videos`, { overwriteExisting, language, ...options });
   return response.data;
@@ -400,11 +406,13 @@ export async function getGenerationStatus(courseId: string): Promise<GenerationS
 export async function generateLessonVideo(
   lessonId: string,
   language: 'en' | 'ka' = 'en',
-  formats?: LessonContentFormat[]
+  formats?: LessonContentFormat[],
+  assignmentTypes?: PracticalType[]
 ): Promise<GenerationStarted> {
   const response = await apiClient.post(`/courses/lessons/${lessonId}/generate-video`, {
     language,
     ...(formats && formats.length > 0 ? { formats } : {}),
+    ...(assignmentTypes && assignmentTypes.length > 0 ? { assignmentTypes } : {}),
   });
   return response.data;
 }

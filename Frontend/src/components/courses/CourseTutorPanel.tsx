@@ -29,7 +29,7 @@ const DICT_BASE = {
     error: 'უკაცრავად, პასუხის მიღება ვერ მოხერხდა. სცადეთ ხელახლა.',
     overloaded: 'AI ასისტენტი დროებით გადატვირთულია. გთხოვთ, სცადოთ ხელახლა 1-2 წუთში.',
     retry: 'თავიდან ცდა',
-    chips: ['ამიხსენი ეს გაკვეთილი მარტივად', 'დამეხმარე დავალების გაგებაში', 'კოდის შემოწმება / Debugging'],
+    chips: ['ამიხსენი ეს გაკვეთილი მარტივად', 'შემამოწმე ტესტით', 'მომეცი პრაქტიკული დავალება', 'დამეხმარე დავალების გაგებაში', 'კოდის შემოწმება / Debugging'],
     poweredBy: 'Powered by CDC Studio',
   },
   en: {
@@ -44,7 +44,7 @@ const DICT_BASE = {
     error: "Sorry, I couldn't get a response. Please try again.",
     overloaded: 'AI Assistant is experiencing high traffic. Please try again in a moment.',
     retry: 'Retry',
-    chips: ['Explain this lesson simply', 'Help me understand the assignment', 'Code review / Debugging'],
+    chips: ['Explain this lesson simply', 'Quiz me', 'Give me a practical task', 'Help me understand the assignment', 'Code review / Debugging'],
     poweredBy: 'Powered by CDC Studio',
   },
 } as const;

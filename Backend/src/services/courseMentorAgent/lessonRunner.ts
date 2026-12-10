@@ -23,6 +23,7 @@ import { isGuardedCourse } from '../courseProctoring/policy';
 import { assertLessonNotPaused } from '../courseProctoring/eventLog';
 import { publicTask } from './taskView';
 import { loadStudentContext } from '../courseAgent/studentContext';
+import { aiaAssessmentBlock, matchAssignmentTypes, storedAssessment } from '../learning/lessonAssessment';
 
 export const SAFE_LOCALES = ['ka', 'en', 'de', 'es', 'fr', 'tr', 'uk', 'az', 'hy'];
 const HISTORY_TURNS = 16;
@@ -73,7 +74,16 @@ export async function loadLessonContext(enrollmentId: string, lessonId: string, 
       }
     : undefined;
 
+  // An AI-led lesson stands for a catalog lesson, which may carry a generated quiz and assignments.
+  const catalog = lesson.catalogLessonId
+    ? await prisma.lesson.findUnique({ where: { id: lesson.catalogLessonId }, select: { titleEn: true, assignmentPrompt: true, generatedContent: true } })
+    : null;
+  const syllabus = { title: [lesson.title, ...lesson.topics].join(' '), titleEn: catalog?.titleEn, assignmentPrompt: catalog?.assignmentPrompt };
+  const storedTypes = storedAssessment(catalog?.generatedContent, safeLocale).assignments.map((a) => a.type);
+
   return {
+    checklist: aiaAssessmentBlock({ ...syllabus, generatedContent: catalog?.generatedContent, locale: safeLocale }),
+    practicalTypes: storedTypes.length ? Array.from(new Set(storedTypes)) : matchAssignmentTypes(syllabus),
     courseTitle: lesson.course.title,
     audience: lesson.course.audience,
     goals: lesson.course.goals,

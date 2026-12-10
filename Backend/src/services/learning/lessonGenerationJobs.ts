@@ -4,10 +4,11 @@
  * the queue, and the admin starts it again (finished lessons are skipped unless overwrite is on).
  */
 import { prisma } from '../../lib/prisma';
-import { LessonFormat, TextFormat } from '../../schemas/lessonGenerationSchemas';
+import { LessonFormat, PRACTICAL_TYPES, PracticalType, TextFormat } from '../../schemas/lessonGenerationSchemas';
+import { inferAssignmentTypes } from './lessonAssessment';
 import { isAiAgentConfigured } from '../ai/aiAgentService';
 import { generateAndUploadSingleLessonVideo } from './courseVideoGeneratorService';
-import { ContentLanguage, generateLessonTextContent, savedFormats } from './lessonContentGenerator';
+import { ContentLanguage, generateLessonTextContent, savedAssignmentTypes, savedFormats } from './lessonContentGenerator';
 
 export interface GenerationItem {
   lessonId: string;
@@ -15,6 +16,8 @@ export interface GenerationItem {
   formats: LessonFormat[];
   /** false = batch run: whatever the lesson already has is left alone. */
   overwrite: boolean;
+  // For `practice`; omitted = matched from the syllabus line.
+  assignmentTypes?: PracticalType[];
 }
 
 export interface GenerationStatus {
@@ -31,21 +34,29 @@ export function getGenerationStatus(courseId: string): GenerationStatus {
   return statuses.get(courseId) ?? { running: false, total: 0, done: 0, failed: [] };
 }
 
-function missingFormats(
+/** What the lesson still lacks: whole formats, and for `practice` the assignment types not written yet. */
+function missingWork(
   lesson: { bunnyVideoId: string | null; generatedContent: Parameters<typeof savedFormats>[0] },
   wanted: LessonFormat[],
+  types: PracticalType[],
   language: ContentLanguage
-): LessonFormat[] {
+): { formats: LessonFormat[]; assignmentTypes: PracticalType[] } {
   const saved = savedFormats(lesson.generatedContent, language);
-  return wanted.filter((f) => (f === 'video' ? !lesson.bunnyVideoId : !saved.includes(f)));
+  const have = savedAssignmentTypes(lesson.generatedContent, language);
+  const assignmentTypes = types.filter((t) => !have.includes(t));
+  const formats = wanted.filter((f) => {
+    if (f === 'video') return !lesson.bunnyVideoId;
+    return f === 'practice' ? assignmentTypes.length > 0 : !saved.includes(f);
+  });
+  return { formats, assignmentTypes };
 }
 
 // Checked again when the lesson's turn comes, possibly hours after queueing: an admin may have
 // uploaded a recording meanwhile, and a batch must never replace it.
-async function stillWanted(item: GenerationItem, language: ContentLanguage): Promise<LessonFormat[]> {
-  if (item.overwrite) return item.formats;
+async function stillWanted(item: GenerationItem, language: ContentLanguage) {
+  if (item.overwrite) return item;
   const lesson = await prisma.lesson.findUnique({ where: { id: item.lessonId }, select: { bunnyVideoId: true, generatedContent: true } });
-  return lesson ? missingFormats(lesson, item.formats, language) : [];
+  return lesson ? missingWork(lesson, item.formats, item.assignmentTypes ?? [], language) : { formats: [], assignmentTypes: [] };
 }
 
 async function runItem(item: GenerationItem, language: ContentLanguage, status: GenerationStatus): Promise<void> {
@@ -55,13 +66,16 @@ async function runItem(item: GenerationItem, language: ContentLanguage, status: 
     status.failed.push({ lessonId: item.lessonId, title: item.title, format, error });
   };
 
-  const formats = await stillWanted(item, language);
+  const { formats, assignmentTypes } = await stillWanted(item, language);
   // Text first: it is quick, and a render failure then costs nothing already written.
-  const text = formats.filter((f): f is TextFormat => f !== 'video');
-  if (text.length) {
+  const media = formats.filter((f): f is TextFormat => f === 'slides' || f === 'audioDrill');
+  const assessment = formats.filter((f): f is TextFormat => f === 'quiz' || f === 'practice');
+  // Two AI calls: one answer holding everything is long enough to time out, losing all of it.
+  for (const text of [media, assessment]) {
+    if (!text.length) continue;
     try {
       if (!isAiAgentConfigured()) throw new Error('AI text generation is not configured on the server.');
-      const { invalid } = await generateLessonTextContent(item.lessonId, text, language);
+      const { invalid } = await generateLessonTextContent(item.lessonId, text, language, assignmentTypes);
       invalid.forEach((f) => fail(f, new Error('The AI answer was incomplete. Please retry.')));
     } catch (err) {
       text.forEach((f) => fail(f, err));
@@ -74,6 +88,17 @@ async function runItem(item: GenerationItem, language: ContentLanguage, status: 
       fail('video', err);
     }
   }
+}
+
+type RequestedType = PracticalType | 'quiz';
+
+/** Splits a request into formats and practical types: the assignment type 'quiz' is the `quiz` format. */
+export function resolveRequest(formats: LessonFormat[] | undefined, types?: RequestedType[]) {
+  const practical = PRACTICAL_TYPES.filter((t) => types?.includes(t));
+  const wanted = new Set<LessonFormat>(formats ?? (types?.length ? [] : ['video']));
+  if (types?.includes('quiz')) wanted.add('quiz');
+  if (practical.length) wanted.add('practice');
+  return { formats: Array.from(wanted), assignmentTypes: practical.length ? practical : undefined };
 }
 
 export function startGeneration(
@@ -102,8 +127,10 @@ export async function planCourseGeneration(
   courseId: string,
   options: {
     language: ContentLanguage;
-    formats: LessonFormat[];
+    formats?: LessonFormat[];
     lessonFormats?: Record<string, LessonFormat[]>;
+    assignmentTypes?: RequestedType[];
+    lessonAssignmentTypes?: Record<string, RequestedType[]>;
     sectionId?: string;
     overwriteExisting: boolean;
   }
@@ -111,11 +138,20 @@ export async function planCourseGeneration(
   const lessons = await prisma.lesson.findMany({
     where: { section: { courseId, ...(options.sectionId ? { id: options.sectionId } : {}) } },
     orderBy: [{ section: { order: 'asc' } }, { order: 'asc' }],
-    select: { id: true, title: true, bunnyVideoId: true, generatedContent: true },
+    select: { id: true, title: true, titleEn: true, assignmentPrompt: true, bunnyVideoId: true, generatedContent: true },
   });
   return lessons.flatMap((lesson) => {
-    const wanted = options.lessonFormats?.[lesson.id] ?? options.formats;
-    const formats = options.overwriteExisting ? wanted : missingFormats(lesson, wanted, options.language);
-    return formats.length ? [{ lessonId: lesson.id, title: lesson.title, formats, overwrite: options.overwriteExisting }] : [];
+    const request = resolveRequest(
+      options.lessonFormats?.[lesson.id] ?? options.formats,
+      options.lessonAssignmentTypes?.[lesson.id] ?? options.assignmentTypes
+    );
+    // Automatic types never add to a lesson that already has assignments: the admin may have left them out.
+    const automatic = !options.overwriteExisting && savedAssignmentTypes(lesson.generatedContent, options.language).length;
+    const types = request.assignmentTypes ?? (automatic ? [] : inferAssignmentTypes(lesson));
+    const wanted = options.overwriteExisting
+      ? { formats: request.formats, assignmentTypes: types }
+      : missingWork(lesson, request.formats, types, options.language);
+    if (!wanted.formats.length) return [];
+    return [{ lessonId: lesson.id, title: lesson.title, ...wanted, overwrite: options.overwriteExisting }];
   });
 }

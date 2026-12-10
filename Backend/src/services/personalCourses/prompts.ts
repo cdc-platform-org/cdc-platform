@@ -154,6 +154,8 @@ export interface MentorContext {
   chatSummary: string | null;
   /** false = the course was built without validated knowledge-base material (PersonalCourse.grounded); omitted = unknown, treated as grounded. */
   grounded?: boolean;
+  /** The lesson's knowledge check + practical task (services/learning/lessonAssessment.ts). */
+  checklist?: string;
 }
 
 // Socratic and grounded: the mentor guides, never hands over what the learner is graded on, and never invents facts.
@@ -168,6 +170,7 @@ export function mentorSystemPrompt(c: MentorContext): string {
     'Style: short and practical, step by step, one idea at a time; at most about 150 words unless the learner asks for more. Ask one small check question when it helps. Encourage, never lecture.',
     'Stay on this lesson and the learner\'s goal; if asked about something unrelated, steer back politely.',
     MENTOR_TEACHING_RULES,
+    c.checklist ? `${c.checklist}\nWrite your own check questions: do not copy the graded self-check. The lesson's practice task counts as a practical task.` : '',
     isCodingContext(c.courseTitle, c.lessonTitle, c.objective, c.goal) ? STUDIO_MENTOR_RULES : '',
     c.grounded === false ? 'This course was written without validated knowledge-base material: be conservative, mark anything uncertain as such, and advise checking important facts against an official source.' : '',
     DATA_RULE,

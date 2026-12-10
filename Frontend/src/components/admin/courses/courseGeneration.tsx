@@ -1,6 +1,6 @@
 /**
  * Shared state of AI generation in the curriculum editor: the KA/EN language, each lesson's format choice
- * (manual, else matched from the syllabus) and the running job's progress. Used by CurriculumEditor,
+ * (manual, else matched from the syllabus, see lessonSelection.ts) and the running job's progress. Used by CurriculumEditor,
  * SectionCard and LessonRow; the buttons and menus live in those files.
  */
 import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from 'react';
@@ -10,38 +10,20 @@ import {
   generateLessonVideo,
   getGenerationStatus,
   type GenerationStatus,
-  type LessonContentFormat,
 } from '../../../services/courseService';
 import { at } from '../../../i18n/admin';
+import { autoSelection, type LessonSelection } from './lessonSelection';
 
 export type GenerationLanguage = 'en' | 'ka';
-
-export const FORMAT_OPTIONS: { key: LessonContentFormat; label: string; hint: string }[] = [
-  { key: 'video', label: 'Video', hint: 'Slides + narrated video' },
-  { key: 'slides', label: 'Slides', hint: 'Slide deck & visual cards' },
-  { key: 'audioDrill', label: 'Audio Drill', hint: 'Listening & speaking drill' },
-  { key: 'practice', label: 'Practice', hint: 'Practical exercise, scenario & quiz' },
-];
-
-const SPEAKING = /\b(pitch|pitching|storytelling|q&a|qa|interview|negotiation|outreach|networking|role-?play|presentation|speaking|pronunciation)\b|ფიჩ|სთორითელინგ|კითხვ|პრეზენტაცი|საუბარ|მოლაპარაკ/i;
-const ANALYTICAL = /\b(metrics?|burn rate|runway|unit economics|valuation|models?|frameworks?|analysis|analytics|kpis?|roi|finance)\b|მეტრიკ|ბიუჯეტ|ანალიზ|ფინანს|მოდელ/i;
-
-/** Reads titles and the assignment only: long notes mention "model" or "pitch" almost everywhere. */
-export function inferFormats(lesson: { title: string; titleEn?: string | null; assignmentPrompt?: string | null }): LessonContentFormat[] {
-  const text = [lesson.title, lesson.titleEn, lesson.assignmentPrompt].filter(Boolean).join(' ');
-  if (SPEAKING.test(text)) return ['video', 'audioDrill', 'practice'];
-  if (ANALYTICAL.test(text)) return ['slides', 'video', 'practice'];
-  return ['video', 'slides', 'practice'];
-}
 
 interface GenerationContextValue {
   language: GenerationLanguage;
   setLanguage: (language: GenerationLanguage) => void;
-  overrides: Record<string, LessonContentFormat[]>;
-  setOverride: (lessonId: string, formats: LessonContentFormat[] | null) => void;
+  overrides: Record<string, LessonSelection>;
+  setOverride: (lessonId: string, selection: LessonSelection | null) => void;
   status: GenerationStatus | null;
   busy: boolean;
-  generateLesson: (lessonId: string, language: GenerationLanguage, formats: LessonContentFormat[]) => Promise<void>;
+  generateLesson: (lessonId: string, language: GenerationLanguage, selection: LessonSelection) => Promise<void>;
   /** The whole course, or one section when `section` is given. */
   generateBatch: (section?: AdminSection) => Promise<void>;
 }
@@ -61,7 +43,7 @@ export function CourseGenerationProvider({ courseId, sections, onFinished, child
   children: ReactNode;
 }) {
   const [language, setLanguage] = useState<GenerationLanguage>('ka');
-  const [overrides, setOverrides] = useState<Record<string, LessonContentFormat[]>>({});
+  const [overrides, setOverrides] = useState<Record<string, LessonSelection>>({});
   const [status, setStatus] = useState<GenerationStatus | null>(null);
   const [starting, setStarting] = useState(false);
 
@@ -86,10 +68,10 @@ export function CourseGenerationProvider({ courseId, sections, onFinished, child
     return () => clearTimeout(timer);
   }, [courseId, status, onFinished]);
 
-  const setOverride = useCallback((lessonId: string, formats: LessonContentFormat[] | null) => {
+  const setOverride = useCallback((lessonId: string, selection: LessonSelection | null) => {
     setOverrides((prev) => {
       const { [lessonId]: _dropped, ...rest } = prev;
-      return formats ? { ...rest, [lessonId]: formats } : rest;
+      return selection ? { ...rest, [lessonId]: selection } : rest;
     });
   }, []);
 
@@ -106,13 +88,18 @@ export function CourseGenerationProvider({ courseId, sections, onFinished, child
     }
   };
 
-  const generateLesson: GenerationContextValue['generateLesson'] = (lessonId, lessonLanguage, formats) =>
-    start(() => generateLessonVideo(lessonId, lessonLanguage, formats));
+  const generateLesson: GenerationContextValue['generateLesson'] = (lessonId, lessonLanguage, selection) =>
+    start(() => generateLessonVideo(lessonId, lessonLanguage, selection.formats, selection.assignmentTypes));
 
   const generateBatch: GenerationContextValue['generateBatch'] = (section) => {
     const lessons = (section ? [section] : sections).flatMap((s) => s.lessons);
-    const lessonFormats = Object.fromEntries(lessons.map((l) => [l.id, overrides[l.id] ?? inferFormats(l)]));
-    return start(() => generateCourseVideos(courseId, false, language, { sectionId: section?.id, lessonFormats }));
+    const chosen = lessons.map((l) => [l.id, overrides[l.id] ?? autoSelection(l)] as const);
+    const lessonFormats = Object.fromEntries(chosen.map(([id, s]) => [id, s.formats]));
+    // Only hand-picked types are sent; the server matches the rest and leaves existing assignments alone.
+    const lessonAssignmentTypes = Object.fromEntries(
+      lessons.flatMap((l) => (overrides[l.id]?.assignmentTypes.length ? [[l.id, overrides[l.id].assignmentTypes]] : []))
+    );
+    return start(() => generateCourseVideos(courseId, false, language, { sectionId: section?.id, lessonFormats, lessonAssignmentTypes }));
   };
 
   const busy = starting || Boolean(status?.running);
