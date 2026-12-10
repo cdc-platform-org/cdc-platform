@@ -30,7 +30,7 @@ ENV NODE_ENV=production
 # is built without libfreetype (no drawtext), so every render failed in
 # production with "No such filter: 'drawtext'". Debian's ffmpeg has it;
 # FFMPEG_PATH makes bookAnimationRenderer (and fluent-ffmpeg) use it.
-RUN apt-get update -y && apt-get install -y --no-install-recommends openssl ffmpeg && rm -rf /var/lib/apt/lists/*
+RUN apt-get update -y && apt-get install -y --no-install-recommends openssl ffmpeg fonts-noto-core && rm -rf /var/lib/apt/lists/*
 ENV FFMPEG_PATH=/usr/bin/ffmpeg
 
 # node_modules is copied wholesale (not reinstalled) so pnpm's symlinked

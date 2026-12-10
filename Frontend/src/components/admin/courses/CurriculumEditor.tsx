@@ -3,7 +3,7 @@
  */
 import { useState, useEffect, useCallback, FormEvent } from 'react';
 import { Course, AdminSection } from '../../../types/lms';
-import { getAdminCurriculum, createSection } from '../../../services/courseService';
+import { getAdminCurriculum, createSection, generateCourseVideos } from '../../../services/courseService';
 import { inputClass } from './courseAdminShared';
 import { SectionCard } from './SectionCard';
 
@@ -13,6 +13,27 @@ export function CurriculumEditor({ course }: { course: Course }) {
   const [loading, setLoading] = useState(true);
   const [addingSection, setAddingSection] = useState(false);
   const [sectionTitle, setSectionTitle] = useState('');
+  const [generatingAllVideos, setGeneratingAllVideos] = useState(false);
+  const [videoLang, setVideoLang] = useState<'en' | 'ka'>('ka');
+
+  const missingVideoCount = sections.reduce(
+    (acc, sec) => acc + (sec.lessons || []).filter((l: any) => !l.bunnyVideoId).length,
+    0
+  );
+
+  const handleGenerateAllVideos = async () => {
+    if (generatingAllVideos) return;
+    setGeneratingAllVideos(true);
+    try {
+      const res = await generateCourseVideos(course.id, false, videoLang);
+      alert(res.message);
+      setTimeout(() => { void load(); }, 4000);
+    } catch (err: any) {
+      alert(err?.response?.data?.message || at('Failed to start AI video generation.'));
+    } finally {
+      setGeneratingAllVideos(false);
+    }
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -72,3 +93,5 @@ export function CurriculumEditor({ course }: { course: Course }) {
     </div>
   );
 }
+
+

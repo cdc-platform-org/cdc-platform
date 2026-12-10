@@ -35,3 +35,6 @@ lint-dump.txt
 Backend/test-results/
 
 artifacts/
+
+.pnpm-store/
+.deploy-worktree/

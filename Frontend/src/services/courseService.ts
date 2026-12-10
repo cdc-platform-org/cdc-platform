@@ -369,3 +369,17 @@ export interface LessonSelfCheckData {
 export async function getLessonSelfCheck(lessonId: string): Promise<LessonSelfCheckData | null> {
   return (await apiClient.get<{ data: LessonSelfCheckData | null }>(`/courses/lessons/${lessonId}/self-check`)).data.data;
 }
+
+export async function generateCourseVideos(
+  courseId: string,
+  overwriteExisting = false,
+  language: 'en' | 'ka' = 'en'
+): Promise<{ message: string; data: { queuedLessons: number; alreadyRunning: boolean; language: 'en' | 'ka' } }> {
+  const response = await apiClient.post(`/courses/${courseId}/generate-videos`, { overwriteExisting, language });
+  return response.data;
+}
+
+export async function generateLessonVideo(lessonId: string, language: 'en' | 'ka' = 'en'): Promise<any> {
+  const response = await apiClient.post(`/courses/lessons/${lessonId}/generate-video`, { language });
+  return response.data.data;
+}
