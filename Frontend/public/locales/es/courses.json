@@ -1,4 +1,7 @@
 {
+  "languagesCount": "{{count}} idiomas",
+  "tryFreeLesson": "Prueba {{count}} lección gratis",
+  "tryFreeLessons": "Prueba {{count}} lecciones gratis",
   "loading": "Cargando…",
   "enroll": "Inscribirse Ahora →",
   "soldOut": "Agotado",
@@ -243,7 +246,7 @@
   "freeLessons": {
     "free": "Gratis",
     "lockedTitle": "Inscríbete para abrir esta lección",
-    "lockedBody": "Las 2 primeras lecciones de cada curso son gratis. Inscríbete en el curso para abrir esta y las siguientes.",
+    "lockedBody": "Las primeras lecciones de este curso son gratis. Inscríbete para abrir esta lección y todas las siguientes.",
     "cta": "Inscribirme en el curso",
     "banner": "Estás aprendiendo con las lecciones gratis. Inscríbete para desbloquear el resto, el examen y las funciones de IA.",
     "locked": "Bloqueada"

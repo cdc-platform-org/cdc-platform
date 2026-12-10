@@ -1,4 +1,7 @@
 {
+  "languagesCount": "{{count}} languages",
+  "tryFreeLesson": "Try {{count}} free lesson",
+  "tryFreeLessons": "Try {{count}} free lessons",
   "loading": "Loading…",
   "enroll": "Enroll Now →",
   "soldOut": "Sold Out",
@@ -243,7 +246,7 @@
   "freeLessons": {
     "free": "Free",
     "lockedTitle": "Enroll to open this lesson",
-    "lockedBody": "The first 2 lessons of every course are free. Enroll in the course to open this lesson and all the next ones.",
+    "lockedBody": "The first lessons of this course are free. Enroll in the course to open this lesson and all the next ones.",
     "cta": "Enroll in the course",
     "banner": "You are learning with the free lessons. Enroll to unlock the rest, the exam and the AI features.",
     "locked": "Locked"

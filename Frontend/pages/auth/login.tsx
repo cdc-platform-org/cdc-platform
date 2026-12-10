@@ -215,7 +215,7 @@ function LoginPage() {
 
         <p className="mt-6 text-center text-sm text-gray-500 dark:text-slate-400">
           {t('login.noAccount')}{' '}
-          <Link href="/auth/register" className="font-medium text-indigo-600 hover:text-indigo-500">
+          <Link href={{ pathname: '/auth/register', query: router.query.redirect ? { redirect: router.query.redirect } : {} }} className="font-medium text-indigo-600 hover:text-indigo-500">
             {t('login.registerLink')}
           </Link>
         </p>

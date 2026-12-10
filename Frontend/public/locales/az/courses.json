@@ -1,4 +1,7 @@
 {
+  "languagesCount": "{{count}} dil",
+  "tryFreeLesson": "{{count}} dərsi pulsuz sına",
+  "tryFreeLessons": "{{count}} dərsi pulsuz sına",
   "loading": "Yüklənir…",
   "enroll": "İndi Qeydiyyatdan Keç →",
   "soldOut": "Yerlər Dolub",
@@ -243,7 +246,7 @@
   "freeLessons": {
     "free": "Pulsuz",
     "lockedTitle": "Bu dərsi açmaq üçün qeydiyyatdan keç",
-    "lockedBody": "Hər kursun ilk 2 dərsi pulsuzdur. Bu və sonrakı dərsləri açmaq üçün kursa qeydiyyatdan keç.",
+    "lockedBody": "Bu kursun ilk dərsləri pulsuzdur. Bu dərsi və sonrakıların hamısını açmaq üçün kursa yazıl.",
     "cta": "Kursa qeydiyyatdan keç",
     "banner": "Pulsuz dərslərlə öyrənirsən. Qalanını, imtahanı və süni intellekt funksiyalarını açmaq üçün qeydiyyatdan keç.",
     "locked": "Bağlıdır"

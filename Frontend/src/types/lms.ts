@@ -101,6 +101,8 @@ export interface Course {
   isFull: boolean;
   // Absent on responses from an API that predates the field = a live workshop.
   deliveryMode?: CourseDeliveryMode;
+  /** Catalog list only: lessons a signed-in learner can open without paying (ready-made AI courses). */
+  freeLessons?: number;
   // Focus Guard (anti-cheat) for an AI_AGENT_COURSE; ignored for a live workshop.
   proctoringEnabled?: boolean;
   proctoringMaxWarnings?: number;
