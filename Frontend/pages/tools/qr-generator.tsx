@@ -14,6 +14,8 @@ import AdminOnlyToolGate from '../../src/components/tools/AdminOnlyToolGate';
 import ToolShell, { ToolChip, ToolPageHeader } from '../../src/components/tools/ToolShell';
 import QrGeneratorView from '../../src/components/admin/qr-generator/QrGeneratorView';
 
+const QR_PAID_STARTS_AT = new Date('2027-04-01T00:00:00+04:00');
+
 const COPY = {
   ka: {
     title: 'LEGO QR გენერატორი',
@@ -27,7 +29,8 @@ const COPY = {
   en: {
     title: 'LEGO QR Generator',
     subtitle: 'Create a micro-LEGO style QR code for any link and download it as PNG or SVG.',
-    free: 'Free and unlimited',
+    free: 'Free until Mar 31, 2027 • 1 GEL / QR after',
+    paidChip: '1 GEL / 1 lifetime QR code',
     members: 'For registered users',
     loginTitle: 'Sign in to create a QR code',
     loginBody: 'The generator is free and unlimited for every registered user.',
@@ -39,6 +42,7 @@ export default function QrGeneratorToolPage() {
   const router = useRouter();
   const { isAuthenticated, loading } = useAuth();
   const c = COPY[router.locale === 'ka' ? 'ka' : 'en'];
+  const isFreePeriod = Date.now() < QR_PAID_STARTS_AT.getTime();
   const loginHref = `/auth/login?redirect=${encodeURIComponent(router.asPath)}`;
 
   return (
@@ -47,7 +51,7 @@ export default function QrGeneratorToolPage() {
       <ToolErrorBoundary>
         <AdminOnlyToolGate slug="qr-generator">
           <ToolShell>
-            <ToolPageHeader icon={QrCode} accent="cyan" title={c.title} subtitle={c.subtitle} chips={<><ToolChip tone="success">{c.free}</ToolChip><ToolChip tone="brand">{c.members}</ToolChip></>} />
+            <ToolPageHeader icon={QrCode} accent="cyan" title={c.title} subtitle={c.subtitle} chips={<><ToolChip tone="success">{isFreePeriod ? c.free : (router.locale === 'ka' ? '1 ₾ / 1 უვადო QR კოდი' : '1 GEL / 1 lifetime QR code')}</ToolChip><ToolChip tone="brand">{c.members}</ToolChip></>} />
             {loading ? (
               <p className="text-sm text-cdc-muted" role="status">…</p>
             ) : isAuthenticated ? (
