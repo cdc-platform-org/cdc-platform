@@ -43,6 +43,7 @@ import CareerQuizPromo from '../src/components/home/CareerQuizPromo';
 import CoursesSection from '../src/components/home/CoursesSection';
 import LiveTrainingsSection from '../src/components/home/LiveTrainingsSection';
 import ToolsShowcaseSection from '../src/components/home/ToolsShowcaseSection';
+import LatestAdditionsSection from '../src/components/home/LatestAdditionsSection';
 import BlogSection from '../src/components/home/BlogSection';
 import FaqSection from '../src/components/home/FaqSection';
 import AiChatPanel from '../src/components/home/AiChatPanel';
@@ -484,7 +485,7 @@ export default function Home() {
       <HeroSection courses={courses} coursesLoading={coursesLoading} t={t} cms={cms} translate={translate} promoVideo={promoVideo} setShowPromoVideo={setShowPromoVideo} />
 
       {/* Why this is not another video course: four pillars + the practical-lessons line (namespace aiaHome, same copy on every locale). */}
-      <AiaValuePillars />
+      <LatestAdditionsSection courses={courses} coursesLoading={coursesLoading} contentLang={contentLang} darkMode={darkMode} />
 
       {/* What CDC is + why learn here, with the recorded presentation video (no live AI session). */}
       <CdcIntroSection variant="compact" />
