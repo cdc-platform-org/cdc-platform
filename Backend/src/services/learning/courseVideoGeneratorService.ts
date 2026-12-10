@@ -16,7 +16,13 @@ import {
   regenerateLessonSubtitles,
 } from './subtitleService';
 
-const VOICE = 'en-GB-SoniaNeural';
+export type VideoLanguage = 'en' | 'ka';
+
+const VOICES: Record<VideoLanguage, string> = {
+  en: 'en-GB-SoniaNeural',
+  ka: 'ka-GE-EkaNeural',
+};
+
 const WIDTH = 1920;
 const HEIGHT = 1080;
 
@@ -65,14 +71,15 @@ function resolveEdgeTts(): string {
   return 'edge-tts';
 }
 
-function synthesizeSonia(text: string, outMp3: string): void {
+function synthesizeSpeech(text: string, language: VideoLanguage, outMp3: string): void {
   const edgeBin = resolveEdgeTts();
-  const res = spawnSync(edgeBin, ['--voice', VOICE, '--text', text, '--write-media', outMp3], {
+  const voice = VOICES[language] || VOICES.en;
+  const res = spawnSync(edgeBin, ['--voice', voice, '--text', text, '--write-media', outMp3], {
     windowsHide: true,
     encoding: 'utf8',
   });
   if (res.status !== 0 || !fs.existsSync(outMp3)) {
-    throw new Error(`edge-tts failed (${res.status}): ${res.stderr || res.stdout}`);
+    throw new Error(`edge-tts (${voice}) failed (${res.status}): ${res.stderr || res.stdout}`);
   }
 }
 
@@ -89,15 +96,16 @@ async function renderSlidePng(
   slide: SlideSpec,
   index: number,
   total: number,
+  language: VideoLanguage,
   outPng: string
 ): Promise<void> {
-  const headingLines = wrapLines(slide.heading, 44, 2);
+  const headingLines = wrapLines(slide.heading, 42, 2);
   let y = 260;
 
   const headingSvg = headingLines
     .map((line, idx) => {
       const ly = y + idx * 66;
-      return `<text x="120" y="${ly}" font-family="Segoe UI, Arial, sans-serif" font-size="52" font-weight="700" fill="#F8FAFC">${escapeXml(line)}</text>`;
+      return `<text x="120" y="${ly}" font-family="Sylfaen, Segoe UI, Arial, sans-serif" font-size="50" font-weight="700" fill="#F8FAFC">${escapeXml(line)}</text>`;
     })
     .join('\n');
 
@@ -105,16 +113,22 @@ async function renderSlidePng(
 
   const bulletsSvg: string[] = [];
   for (const bullet of slide.bullets.filter(Boolean)) {
-    const wrapped = wrapLines(bullet, 68, 4);
+    const wrapped = wrapLines(bullet, 64, 4);
     wrapped.forEach((line, lIdx) => {
       const prefix = lIdx === 0 ? '•  ' : '    ';
       bulletsSvg.push(
-        `<text x="130" y="${y}" font-family="Segoe UI, Arial, sans-serif" font-size="34" font-weight="${lIdx === 0 ? '500' : '400'}" fill="#E2E8F0">${escapeXml(prefix + line)}</text>`
+        `<text x="130" y="${y}" font-family="Sylfaen, Segoe UI, Arial, sans-serif" font-size="33" font-weight="${lIdx === 0 ? '500' : '400'}" fill="#E2E8F0">${escapeXml(prefix + line)}</text>`
       );
       y += 48;
     });
     y += 18;
   }
+
+  const slideLabel = language === 'ka' ? `სლაიდი ${index + 1} / ${total}` : `Slide ${index + 1} / ${total}`;
+  const footerLabel =
+    language === 'ka'
+      ? `${courseTitle} • გახმოვანებულია AI ლექტორის მიერ`
+      : `${courseTitle} • Narrated by Sonia (UK English)`;
 
   const svg = `<svg width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" xmlns="http://www.w3.org/2000/svg">
   <defs>
@@ -126,18 +140,23 @@ async function renderSlidePng(
   <rect width="${WIDTH}" height="${HEIGHT}" fill="url(#bg)"/>
   <rect x="80" y="72" width="${WIDTH - 160}" height="${HEIGHT - 144}" rx="28" fill="#0F172A" stroke="#334155" stroke-width="2"/>
   <rect x="80" y="72" width="12" height="${HEIGHT - 144}" rx="6" fill="${slide.accent}"/>
-  <rect x="120" y="118" width="520" height="44" rx="22" fill="${slide.accent}" fill-opacity="0.18"/>
-  <text x="144" y="147" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700" letter-spacing="1.2" fill="${slide.accent}">${escapeXml(slide.badge.slice(0, 40).toUpperCase())}</text>
-  <text x="${WIDTH - 140}" y="147" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="600" fill="#94A3B8">CDC Academy • Slide ${index + 1} / ${total}</text>
+  <rect x="120" y="118" width="560" height="44" rx="22" fill="${slide.accent}" fill-opacity="0.18"/>
+  <text x="144" y="147" font-family="Sylfaen, Segoe UI, Arial, sans-serif" font-size="21" font-weight="700" letter-spacing="1" fill="${slide.accent}">${escapeXml(slide.badge.slice(0, 42))}</text>
+  <text x="${WIDTH - 140}" y="147" text-anchor="end" font-family="Sylfaen, Segoe UI, Arial, sans-serif" font-size="21" font-weight="600" fill="#94A3B8">CDC Academy • ${escapeXml(slideLabel)}</text>
   ${headingSvg}
   ${bulletsSvg.join('\n  ')}
-  <text x="120" y="${HEIGHT - 104}" font-family="Segoe UI, Arial, sans-serif" font-size="22" fill="#64748B">${escapeXml(courseTitle)} • Narrated by Sonia (UK English)</text>
+  <text x="120" y="${HEIGHT - 104}" font-family="Sylfaen, Segoe UI, Arial, sans-serif" font-size="21" fill="#64748B">${escapeXml(footerLabel)}</text>
 </svg>`;
 
   await sharp(Buffer.from(svg)).png().toFile(outPng);
 }
 
-async function renderSlidesToMp4(courseTitle: string, slides: SlideSpec[], outMp4: string): Promise<number> {
+async function renderSlidesToMp4(
+  courseTitle: string,
+  slides: SlideSpec[],
+  language: VideoLanguage,
+  outMp4: string
+): Promise<number> {
   if (!ffmpegPath) throw new Error('ffmpeg-static binary not found');
   const tmpDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'cdc-course-vid-'));
   try {
@@ -149,8 +168,8 @@ async function renderSlidesToMp4(courseTitle: string, slides: SlideSpec[], outMp
       const mp3 = path.join(tmpDir, `audio_${i}.mp3`);
       const seg = path.join(tmpDir, `seg_${i}.mp4`);
 
-      await renderSlidePng(courseTitle, slides[i], i, slides.length, png);
-      synthesizeSonia(slides[i].narration, mp3);
+      await renderSlidePng(courseTitle, slides[i], i, slides.length, language, png);
+      synthesizeSpeech(slides[i].narration, language, mp3);
 
       const dur = probeDurationSeconds(mp3) + 0.8;
       totalSeconds += dur;
@@ -201,16 +220,22 @@ async function renderSlidesToMp4(courseTitle: string, slides: SlideSpec[], outMp
 }
 
 function buildSlidesForLesson(params: {
+  language: VideoLanguage;
   courseTitle: string;
   sectionTitle: string;
   lessonTitle: string;
+  lessonTitleEn?: string | null;
   assignmentPrompt?: string | null;
-  conspectusEn?: string | null;
+  conspectus?: string | null;
 }): SlideSpec[] {
-  const normalizedTitle = params.lessonTitle.trim().toLowerCase();
+  const { language } = params;
+  const normalizedTitle = (params.lessonTitleEn || params.lessonTitle).trim().toLowerCase();
 
-  // Rich curriculum match (e.g. AI Business English)
-  if (params.courseTitle.toLowerCase().includes('business english') || params.courseTitle === BIZ_COURSE.titleEn) {
+  // Rich English curriculum match (AI Business English)
+  if (
+    language === 'en' &&
+    (params.courseTitle.toLowerCase().includes('business english') || params.courseTitle === BIZ_COURSE.titleEn)
+  ) {
     for (const mod of BIZ_MODULES) {
       const found = mod.lessons.find((l) => l.title.trim().toLowerCase() === normalizedTitle);
       if (found) {
@@ -258,13 +283,51 @@ function buildSlidesForLesson(params: {
     }
   }
 
-  // Universal generator for any platform course
-  const notesLines = (params.conspectusEn || '')
+  const notesLines = (params.conspectus || '')
     .split(/\r?\n/)
     .map((l) => l.replace(/^#+\s*|^\*\s*|^-\s*/g, '').trim())
-    .filter((l) => l.length > 12)
+    .filter((l) => l.length > 10)
     .slice(0, 4);
 
+  if (language === 'ka') {
+    const slides: SlideSpec[] = [
+      {
+        badge: params.sectionTitle,
+        heading: params.lessonTitle,
+        bullets: [
+          `მოდული: ${params.sectionTitle}`,
+          params.assignmentPrompt || `${params.lessonTitle} — პრაქტიკული მიმოხილვა და მთავარი პრინციპები.`,
+        ],
+        narration: `მოგესალმებით მოდულში: ${params.sectionTitle}. დღევანდელი გაკვეთილის თემაა: ${params.lessonTitle}. ${params.assignmentPrompt || ''}`,
+        accent: '#38BDF8',
+      },
+    ];
+
+    if (notesLines.length > 0) {
+      slides.push({
+        badge: 'ძირითადი საკითხები',
+        heading: 'რა უნდა დაიმახსოვროთ',
+        bullets: notesLines,
+        narration: `განვიხილოთ მთავარი საკითხები: ${notesLines.join('. ')}.`,
+        accent: '#34D399',
+      });
+    }
+
+    slides.push({
+      badge: 'პრაქტიკული დავალება',
+      heading: 'შემდეგი ნაბიჯი და პრაქტიკა',
+      bullets: [
+        params.assignmentPrompt || 'გამოიყენეთ მიღებული ცოდნა პრაქტიკულ სავარჯიშოში.',
+        'კითხვების შემთხვევაში ნებისმიერ დროს შეგიძლიათ მიმართოთ AI კურსის მენტორს.',
+      ],
+      narration: `პრაქტიკული ნაწილისთვის: ${params.assignmentPrompt || 'შეასრულეთ გაკვეთილის დავალება თქვენს სამუშაო სივრცეში'}. გახსოვდეთ, რომ AI კურსის მენტორი მუდამ მზადაა დაგეხმაროთ. შევხვდებით შემდეგ გაკვეთილზე.`,
+      accent: '#FBBF24',
+    });
+
+    return slides;
+  }
+
+  // English general fallback
   const slides: SlideSpec[] = [
     {
       badge: params.sectionTitle,
@@ -302,10 +365,14 @@ function buildSlidesForLesson(params: {
   return slides;
 }
 
-export async function generateAndUploadSingleLessonVideo(lessonId: string): Promise<{
+export async function generateAndUploadSingleLessonVideo(
+  lessonId: string,
+  language: VideoLanguage = 'en'
+): Promise<{
   lessonId: string;
   bunnyVideoId: string;
   durationSeconds: number;
+  language: VideoLanguage;
 }> {
   if (!isBunnyConfigured()) {
     throw new Error('Bunny Stream is not configured on the server.');
@@ -323,22 +390,39 @@ export async function generateAndUploadSingleLessonVideo(lessonId: string): Prom
   });
   if (!lesson) throw new Error('Lesson not found.');
 
-  const courseTitle = lesson.section.course.titleEn || lesson.section.course.title;
-  const sectionTitle = lesson.section.titleEn || lesson.section.title;
-  const lessonTitle = lesson.titleEn || lesson.title;
+  const courseTitle =
+    language === 'ka'
+      ? lesson.section.course.title || lesson.section.course.titleEn || 'CDC Course'
+      : lesson.section.course.titleEn || lesson.section.course.title;
+  const sectionTitle =
+    language === 'ka'
+      ? lesson.section.title || lesson.section.titleEn || 'Module'
+      : lesson.section.titleEn || lesson.section.title;
+  const lessonTitle =
+    language === 'ka'
+      ? lesson.title || lesson.titleEn || 'Lesson'
+      : lesson.titleEn || lesson.title;
 
   const slides = buildSlidesForLesson({
+    language,
     courseTitle,
     sectionTitle,
     lessonTitle,
-    assignmentPrompt: lesson.assignmentPromptEn || lesson.assignmentPrompt,
-    conspectusEn: lesson.conspectusEn || lesson.conspectusKa,
+    lessonTitleEn: lesson.titleEn,
+    assignmentPrompt:
+      language === 'ka'
+        ? lesson.assignmentPrompt || lesson.assignmentPromptEn
+        : lesson.assignmentPromptEn || lesson.assignmentPrompt,
+    conspectus:
+      language === 'ka'
+        ? lesson.conspectusKa || lesson.conspectusEn
+        : lesson.conspectusEn || lesson.conspectusKa,
   });
 
-  const tmpMp4 = path.join(os.tmpdir(), `cdc_lesson_${lesson.id}_${Date.now()}.mp4`);
+  const tmpMp4 = path.join(os.tmpdir(), `cdc_lesson_${lesson.id}_${language}_${Date.now()}.mp4`);
   try {
-    const durationSeconds = await renderSlidesToMp4(courseTitle, slides, tmpMp4);
-    const bunnyVideoId = await createBunnyVideo(`${courseTitle} — ${lessonTitle}`);
+    const durationSeconds = await renderSlidesToMp4(courseTitle, slides, language, tmpMp4);
+    const bunnyVideoId = await createBunnyVideo(`${courseTitle} — ${lessonTitle} [${language.toUpperCase()}]`);
     const buffer = await fs.promises.readFile(tmpMp4);
     await uploadBunnyVideoBinary(bunnyVideoId, buffer);
 
@@ -361,7 +445,7 @@ export async function generateAndUploadSingleLessonVideo(lessonId: string): Prom
       });
     }
 
-    return { lessonId: lesson.id, bunnyVideoId, durationSeconds };
+    return { lessonId: lesson.id, bunnyVideoId, durationSeconds, language };
   } finally {
     await fs.promises.rm(tmpMp4, { force: true }).catch(() => {});
   }
@@ -375,13 +459,14 @@ export function isCourseVideoGenerationRunning(courseId: string): boolean {
 
 export async function generateVideosForCourse(
   courseId: string,
-  options: { overwriteExisting?: boolean } = {}
-): Promise<{ queuedLessons: number; alreadyRunning: boolean }> {
+  options: { overwriteExisting?: boolean; language?: VideoLanguage } = {}
+): Promise<{ queuedLessons: number; alreadyRunning: boolean; language: VideoLanguage }> {
+  const language: VideoLanguage = options.language === 'ka' ? 'ka' : 'en';
   if (!isBunnyConfigured()) {
     throw new Error('Bunny Stream is not configured on the server.');
   }
   if (activeCourseJobs.has(courseId)) {
-    return { queuedLessons: 0, alreadyRunning: true };
+    return { queuedLessons: 0, alreadyRunning: true, language };
   }
 
   const course = await prisma.course.findUnique({
@@ -402,18 +487,17 @@ export async function generateVideosForCourse(
     .filter((l) => options.overwriteExisting || !l.bunnyVideoId);
 
   if (targetLessons.length === 0) {
-    return { queuedLessons: 0, alreadyRunning: false };
+    return { queuedLessons: 0, alreadyRunning: false, language };
   }
 
   activeCourseJobs.add(courseId);
 
-  // Run sequentially in background so Bunny & CPU stay stable
   (async () => {
     try {
       for (const lesson of targetLessons) {
         try {
-          console.log(`[courseVideoGenerator] Generating video for lesson "${lesson.titleEn || lesson.title}" (${lesson.id})...`);
-          const res = await generateAndUploadSingleLessonVideo(lesson.id);
+          console.log(`[courseVideoGenerator] Generating [${language}] video for lesson ${lesson.id}...`);
+          const res = await generateAndUploadSingleLessonVideo(lesson.id, language);
           console.log(`[courseVideoGenerator] Completed lesson ${lesson.id} -> bunnyVideoId=${res.bunnyVideoId}`);
         } catch (err) {
           console.error(`[courseVideoGenerator] Failed lesson ${lesson.id}:`, err);
@@ -424,5 +508,5 @@ export async function generateVideosForCourse(
     }
   })();
 
-  return { queuedLessons: targetLessons.length, alreadyRunning: false };
+  return { queuedLessons: targetLessons.length, alreadyRunning: false, language };
 }

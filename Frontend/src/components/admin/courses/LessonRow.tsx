@@ -18,12 +18,13 @@ export function LessonRow({ lesson, onChanged }: { lesson: AdminLesson; onChange
   const [togglingPreview, setTogglingPreview] = useState(false);
   const [regeneratingSubtitles, setRegeneratingSubtitles] = useState(false);
   const [generatingAiVideo, setGeneratingAiVideo] = useState(false);
+  const [lessonVideoLang, setLessonVideoLang] = useState<'en' | 'ka'>('ka');
 
   const handleGenerateAiVideo = async () => {
     if (generatingAiVideo) return;
     setGeneratingAiVideo(true);
     try {
-      await generateLessonVideo(lesson.id);
+      await generateLessonVideo(lesson.id, lessonVideoLang);
       onChanged();
     } catch (err: any) {
       alert(err?.response?.data?.message || at("Unable to generate AI lesson video."));
@@ -214,9 +215,18 @@ export function LessonRow({ lesson, onChanged }: { lesson: AdminLesson; onChange
           {uploading ? atf("Uploading {0}%…", uploadPct) : lesson.bunnyVideoId ? at("Replace video") : at("Upload video")}
           <input ref={fileInputRef} type="file" accept="video/*" onChange={handleFile} disabled={uploading} className="hidden" />
         </label>
-        <button
-          type="button"
-          onClick={handleGenerateAiVideo}
+        <select
+            value={lessonVideoLang}
+            onChange={(e) => setLessonVideoLang(e.target.value as 'en' | 'ka')}
+            aria-label={at("Lesson video language")}
+            className="shrink-0 text-[11px] font-medium px-1.5 py-1 rounded border border-sky-200 dark:border-sky-800 bg-white dark:bg-slate-800 text-gray-800 dark:text-slate-200"
+          >
+            <option value="ka">KA</option>
+            <option value="en">EN</option>
+          </select>
+          <button
+            type="button"
+            onClick={handleGenerateAiVideo}
             disabled={generatingAiVideo}
             title={at("Generate narrated video (Sonia UK English) from lesson material & upload to Bunny Stream")}
             className="shrink-0 text-xs font-semibold text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-900/30 border border-sky-200 dark:border-sky-800 hover:bg-sky-100 px-2 py-1 rounded disabled:opacity-50"
@@ -449,4 +459,5 @@ export function LessonRow({ lesson, onChanged }: { lesson: AdminLesson; onChange
     </div>
   );
 }
+
 
