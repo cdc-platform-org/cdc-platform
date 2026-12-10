@@ -1,0 +1,50 @@
+{
+  "name": "LEGO QR Generator",
+  "route": "/tools/qr-generator",
+  "locale": "en",
+  "sources": [
+    "Frontend/pages/tools/qr-generator.tsx",
+    "Frontend/src/components/admin/qr-generator/QrGeneratorView.tsx"
+  ],
+  "steps": [
+    {
+      "narration": "Here's the LEGO QR Generator. It turns any link into a QR code made of tiny bricks.",
+      "actions": [
+        { "type": "navigate", "url": "/en/tools/qr-generator" },
+        { "type": "highlight", "selector": "h1" }
+      ]
+    },
+    {
+      "narration": "Just paste your link into the box, and your code appears straight away.",
+      "actions": [
+        { "type": "fill", "selector": "#qr-url", "value": "https://aia.cdc.org.ge/en" },
+        { "type": "highlight", "selector": "[data-testid=\"qr-preview\"]" }
+      ]
+    },
+    {
+      "narration": "Next, choose a colour style. A dark code on a light background is the easiest to scan.",
+      "actions": [
+        { "type": "click", "selector": "role=button[name=\"Charcoal + silver\"]" },
+        { "type": "click", "selector": "role=button[name=\"Light + indigo\"]" }
+      ]
+    },
+    {
+      "narration": "If you like, add the Aia emblem to the centre, then pick a larger size for printing.",
+      "actions": [
+        { "type": "click", "selector": "[data-testid=\"qr-logo\"]" },
+        { "type": "click", "selector": "role=button[name=\"2048px\"]" }
+      ]
+    },
+    {
+      "narration": "Before you share it, scan the preview with your phone, to check it opens the right page.",
+      "actions": [{ "type": "highlight", "selector": "[data-testid=\"qr-preview\"]" }]
+    },
+    {
+      "narration": "Finally, download a PNG for screens, or an SVG for print. And that's it!",
+      "actions": [
+        { "type": "click", "selector": "[data-testid=\"qr-download-png\"]", "sideEffect": true },
+        { "type": "hover", "selector": "[data-testid=\"qr-download-svg\"]" }
+      ]
+    }
+  ]
+}
