@@ -142,6 +142,7 @@ Money is always stored as `Int` minor units (tetri / cents), never `Float`.
 | Children's book | `childrensBook.ts`, `bookAnimation.ts` | `book*Service` files | `dashboard/tools/childrens-book*`, `pages/book/[token].tsx` |
 | Educator Hub / AI tools | `educatorHub.ts`, `mediaStudio.ts`, `aiAgentsSuite.ts`, `ai.ts`, `tts.ts` | `aiAgentService` (central AI fallback chain), `educatorHubAiService`, `azureSpeechService` | `dashboard/tools/**` |
 | AI Course Mentor | `courseMentor.ts` | `courseMentorAgent/` (ingestion, retrieval, curriculumPlanner) | `dashboard/tools/course-mentor/**` |
+| Trainer's private course material (consent, deletion, two-layer course tutor) | `instructor/materials.ts`, `middleware/courseTeacher.ts` | `materialRights/`, `courseAssistant/sources.ts` | `components/instructorStudio/MaterialsStep.tsx` |
 | Iako assistant | `iako.ts`, `adminIako.ts` | `iakoAssistantService`, `iakoKnowledgeService` | `src/components/iako/` |
 | English tutor | `englishTutor.ts`, `adminEnglishTutor.ts` | `englishTutorService`, `englishTutor*Service` | `dashboard/english-tutor/` |
 | Aia language teacher (4 skills, live avatar, per-user daily cost/limits) | `aiaTeacher.ts` (`/api/aia-teacher`), `liveAvatar.ts` (`/api/live-avatar`: session, speech, stt) | `services/languageTeacher/` (attempts, exercises, demo), `services/liveAvatar/` (usage ledger, video metering), config in `config/languageTeacher/` (languages, limits, pricing, demo scripts) | `dashboard/language-teacher`, `src/components/languageTeacher/`, `src/components/liveAvatar/` |

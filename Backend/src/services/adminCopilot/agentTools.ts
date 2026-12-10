@@ -11,6 +11,7 @@ import { refreshCourseKnowledge, rollbackToVersion } from '../courseKnowledge';
 // A ready-made course's update proposal rewrites its outdated lessons on publish and drops its fresh sources on reject.
 import { publishCourseVersion, rejectCourseVersion } from '../readyCourseAgent';
 import { isOfficialUrl } from '../knowledgeCurator/sourceRegistry';
+import { assertLinkableMentorCourse, MaterialLinkError } from '../materialRights/library';
 import { CopilotError, WriteTool, change } from './types';
 
 async function loadConfig(courseId: string) {
@@ -46,6 +47,11 @@ const updateAgentConfig: WriteTool = {
     if (args.autoPublish === true && config.officialSourcesOnly) throw new CopilotError('Auto-publish cannot be turned on for a course that reads official sources only: every update needs an admin decision.');
     if (args.mentorCourseId && (await prisma.courseAgentConfig.findFirst({ where: { mentorCourseId: args.mentorCourseId, courseId: { not: args.courseId } }, select: { id: true } }))) {
       throw new CopilotError('This AI-teacher structure already belongs to another course.', 409);
+    }
+    if (args.mentorCourseId && args.mentorCourseId !== config.mentorCourseId) {
+      await assertLinkableMentorCourse(args.mentorCourseId, args.courseId).catch((err) => {
+        throw err instanceof MaterialLinkError ? new CopilotError(err.message, err.status) : err;
+      });
     }
     if (config.ragBuildStatus && args.mentorCourseId !== undefined && args.mentorCourseId !== config.mentorCourseId) {
       throw new CopilotError('The AI-teacher structure of an agent-built course cannot be re-linked.', 409);

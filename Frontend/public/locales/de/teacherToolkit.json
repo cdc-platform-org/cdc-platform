@@ -1,0 +1,20 @@
+{
+  "title": "Mein Kursmaterial (privat)",
+  "subtitle": "Folien, PDFs, Fallstudien und Aufgaben. Der KI-Assistent dieses Kurses stützt sich darauf; andere Kurse sehen sie nicht.",
+  "optional": "Optional:",
+  "upload": "Datei hochladen",
+  "linkPlaceholder": "Link (Webseite, Google Docs, YouTube)",
+  "addLink": "Link hinzufügen",
+  "confirmFirst": "Bestätigen Sie vor dem Hochladen, dass Sie das Material verwenden dürfen.",
+  "empty": "Noch kein Material hinzugefügt.",
+  "sharedLabel": "Geteilt",
+  "delete": "Löschen",
+  "deleteConfirm": "\"{{name}}\" löschen? Datei und Text werden endgültig entfernt.",
+  "loadError": "Die Materialliste konnte nicht geladen werden.",
+  "actionError": "Das hat nicht geklappt. Bitte erneut versuchen.",
+  "status": {
+    "PROCESSING": "Wird verarbeitet…",
+    "READY": "Bereit",
+    "FAILED": "Konnte nicht gelesen werden"
+  }
+}

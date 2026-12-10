@@ -8,6 +8,8 @@ jest.mock('../ai/azureChatCompletionService', () => ({
   callAzureChatCompletion: jest.fn(), callAzureChatCompletionFull: jest.fn(),
   pingPrimaryAzure: jest.fn(), pingSecondaryAzure: jest.fn(),
 }));
+// Model selection only: no course material (the real search reads the database, which fake timers would stall).
+jest.mock('../courseAssistant/sources', () => ({ findCourseSources: jest.fn(async () => ({ course: [], shared: [], consented: [] })), renderCourseSources: () => '', limitVerbatim: (reply: string) => reply }));
 jest.mock('../integrations/imageStorage', () => ({ uploadImage: jest.fn() }));
 jest.mock('../../middleware/auth', () => ({ authenticate: jest.fn(), requireAdminRole: () => jest.fn() }));
 jest.mock('../account/auditLogService', () => ({ logAdminAction: jest.fn() }));
@@ -29,7 +31,7 @@ const callers: [string, () => Promise<unknown>][] = [
   ['AI agent', () => callTextModel('test', 0.1)],
   ['media transcription', () => callTextModelPlain('Transcribe this audio.', 0.1, { fileUri: 'https://generativelanguage.googleapis.com/v1beta/files/test-audio', mimeType: 'audio/mp3' })],
   ['business chat', () => generateAgentReply({ systemPrompt: 'Help', knowledgeContext: '', history: [], message: 'test' })],
-  ['course tutor', () => generateTutorReply({ lessonId: 'test', courseTitle: 'Test', courseDescription: '', sectionTitle: 'Section', lessonTitle: 'Lesson', assignmentPrompt: null, resources: [], history: [], message: 'test' })],
+  ['course tutor', () => generateTutorReply({ lessonId: 'test', courseId: 'test', courseTitle: 'Test', courseDescription: '', sectionTitle: 'Section', lessonTitle: 'Lesson', assignmentPrompt: null, resources: [], history: [], message: 'test' })],
   ['exam proctoring', () => generateExamQuestions({ topic: 'Test', mcqCount: 1 })],
   ['health diagnostic', pingGemini],
 ];

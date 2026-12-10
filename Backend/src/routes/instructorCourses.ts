@@ -36,6 +36,8 @@ import {
   instructorCourseCreateSchema,
   instructorCourseUpdateSchema,
 } from '../schemas/courseReviewSchemas';
+import { findLibraryId } from '../services/materialRights/library';
+import { purgeLibrary } from '../services/materialRights/purge';
 import { sectionCreateSchema, sectionUpdateSchema, lessonCreateSchema, lessonUpdateSchema } from '../schemas/courseSchemas';
 
 // ============================================================
@@ -208,7 +210,9 @@ router.delete('/:id', async (req: Request, res: Response) => {
     if (course.status !== 'DRAFT') {
       return res.status(409).json({ message: 'Only a course still in Draft can be deleted. Archive it instead.' });
     }
+    const libraryId = await findLibraryId(course.id);
     await prisma.course.delete({ where: { id: course.id } });
+    await purgeLibrary(libraryId, req.user!.id);
     res.status(204).send();
   } catch (err) {
     if (!handleAccessError(err, res)) throw err;

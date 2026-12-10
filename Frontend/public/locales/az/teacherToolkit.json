@@ -1,0 +1,20 @@
+{
+  "title": "Kurs materiallarım (şəxsi)",
+  "subtitle": "Slaydlar, PDF-lər, keyslər və tapşırıqlar. Bu kursun süni intellekt köməkçisi onlara əsaslanır; digər kurslar görə bilmir.",
+  "optional": "Könüllü:",
+  "upload": "Fayl yüklə",
+  "linkPlaceholder": "Keçid (veb səhifə, Google Docs, YouTube)",
+  "addLink": "Keçid əlavə et",
+  "confirmFirst": "Yükləməzdən əvvəl materialdan istifadə hüququnuz olduğunu təsdiq edin.",
+  "empty": "Hələ material əlavə edilməyib.",
+  "sharedLabel": "Paylaşılıb",
+  "delete": "Sil",
+  "deleteConfirm": "\"{{name}}\" silinsin? Fayl və mətni həmişəlik silinəcək.",
+  "loadError": "Material siyahısını yükləmək mümkün olmadı.",
+  "actionError": "Alınmadı. Yenidən cəhd edin.",
+  "status": {
+    "PROCESSING": "Emal olunur…",
+    "READY": "Hazırdır",
+    "FAILED": "Oxumaq mümkün olmadı"
+  }
+}

@@ -135,10 +135,14 @@ export default function DocumentCard({ doc, folders, busy, onPatch, onDelete, on
                 მოლოდინში დაბრუნება (PENDING)
               </button>
             )}
-            <button type="button" disabled={busy} onClick={() => onPatch({ visibility: doc.visibility === 'PUBLIC' ? 'INTERNAL' : 'PUBLIC' })} className={`${BTN} border-gray-200 text-gray-700 hover:bg-gray-50`}>
-              {doc.visibility === 'PUBLIC' ? <Lock className="h-3.5 w-3.5" aria-hidden="true" /> : <Globe2 className="h-3.5 w-3.5" aria-hidden="true" />}
-              {doc.visibility === 'PUBLIC' ? 'გახდეს INTERNAL' : 'გახდეს PUBLIC'}
-            </button>
+            {doc.visibility === 'AI_ONLY' ? (
+              <span className="text-[11px] text-gray-500">მხოლოდ AI პასუხებისთვის (ტრენერის თანხმობით)</span>
+            ) : (
+              <button type="button" disabled={busy} onClick={() => onPatch({ visibility: doc.visibility === 'PUBLIC' ? 'INTERNAL' : 'PUBLIC' })} className={`${BTN} border-gray-200 text-gray-700 hover:bg-gray-50`}>
+                {doc.visibility === 'PUBLIC' ? <Lock className="h-3.5 w-3.5" aria-hidden="true" /> : <Globe2 className="h-3.5 w-3.5" aria-hidden="true" />}
+                {doc.visibility === 'PUBLIC' ? 'გახდეს INTERNAL' : 'გახდეს PUBLIC'}
+              </button>
+            )}
             {hubEntry ? (
               <span className="text-[11px] text-gray-500">საქაღალდე იცვლება შესაბამის ჩანართში (ინსტრუმენტები / ბმულები / მედია)</span>
             ) : (

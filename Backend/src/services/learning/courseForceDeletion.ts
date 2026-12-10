@@ -1,7 +1,8 @@
 /**
  * SUPER_ADMIN force deletion of a catalog course: removes the course and every record that belongs to it,
  * whatever its status, delivery mode, students or money. The ordinary (non-force) delete, with its guards,
- * lives in routes/courses/catalog.ts.
+ * lives in routes/courses/catalog.ts. The course's private material library is purged by the caller AFTER the
+ * transaction commits (services/materialRights/purge.ts: it also deletes files, which cannot be rolled back).
  */
 import { Prisma } from '@prisma/client';
 import { releaseGiftCardHold } from '../payments/giftCardService';
@@ -13,7 +14,7 @@ import { releaseGiftCardHold } from '../payments/giftCardService';
  * log: money that BOG/Stripe really moved must stay reconcilable, and a still-PENDING gateway order can be
  * paid after its row is gone.
  */
-export async function forceDeleteCourse(tx: Prisma.TransactionClient, courseId: string, adminId: string): Promise<void> {
+export async function forceDeleteCourse(tx: Prisma.TransactionClient, courseId: string, adminId: string): Promise<string[]> {
   const [bog, stripe, passes, orders, enrollments, certificates, agent, course] = await Promise.all([
     // Learning passes bought for this course carry "<KIND>:<courseId>" as their reference.
     tx.bogPayment.findMany({
@@ -67,7 +68,13 @@ export async function forceDeleteCourse(tx: Prisma.TransactionClient, courseId: 
   await tx.course.delete({ where: { id: courseId } });
 
   // No FK to the course: its plan, documents, lessons and mentor enrollments cascade from the MentorCourse.
-  if (mentorCourseId && ownsMentorCourse) await tx.mentorCourse.deleteMany({ where: { id: mentorCourseId } });
+  // The stored originals are returned to the caller, which deletes them once the transaction has committed.
+  let storedFiles: string[] = [];
+  if (mentorCourseId && ownsMentorCourse) {
+    const documents = await tx.mentorSourceDocument.findMany({ where: { courseId: mentorCourseId, storageUrl: { not: null } }, select: { storageUrl: true } });
+    storedFiles = documents.map((d) => d.storageUrl!);
+    await tx.mentorCourse.deleteMany({ where: { id: mentorCourseId } });
+  }
 
   await tx.auditLog.create({
     data: {
@@ -87,4 +94,5 @@ export async function forceDeleteCourse(tx: Prisma.TransactionClient, courseId: 
       })),
     },
   });
+  return storedFiles;
 }

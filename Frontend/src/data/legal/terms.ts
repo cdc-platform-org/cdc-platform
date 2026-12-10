@@ -48,6 +48,8 @@ const ka: LegalSection[] = [
     paragraphs: [
       'გადახდის დადასტურების შემდეგ კურსზე წვდომა ავტომატურად და დაუყოვნებლივ იხსნება. ლაივ ტრენინგზე ადგილი ჯავშნით შეზღუდულია და ჩარიცხვა დასტურდება მხოლოდ გადახდის დადასტურების შემდეგ.',
       'კურსის მასალა განკუთვნილია პირადი, არაკომერციული გამოყენებისთვის. აკრძალულია ვიდეოს ჩაწერა, გავრცელება ან ანგარიშის სხვისთვის გაზიარება.',
+      'ტრენერის მასალა: ატვირთულ მასალაზე საავტორო უფლება რჩება ტრენერს, რომელიც ადასტურებს, რომ მისი გამოყენების უფლება აქვს. CDC მასალას ამუშავებს მხოლოდ ამ კურსის სწავლებისთვის, მათ შორის AI სერვისის მომწოდებლების მეშვეობით. ნაგულისხმევად ის მიბმულია მხოლოდ ამ კურსზე და სხვა კურსების AI ასისტენტებს მასზე წვდომა არ აქვთ.',
+      'სხვა კურსების AI ასისტენტებისთვის მასალის ცოდნის გაზიარება შესაძლებელია მხოლოდ ტრენერის ცალკე, არასავალდებულო თანხმობით და CDC-ის შემოწმების შემდეგ; მასალა საჯაროდ არ ქვეყნდება. ტრენერს ნებისმიერ დროს შეუძლია თანხმობის გაუქმება ან მასალის წაშლა. წაშლისას იშლება ფაილი, მისგან ამოღებული ტექსტი და გაზიარებული ასლი; ვინახავთ მხოლოდ ჩანაწერს თანხმობის დროისა და ტექსტის ვერსიის შესახებ.',
     ],
   },
   {
@@ -223,6 +225,8 @@ const en: LegalSection[] = [
     paragraphs: [
       'Course access opens automatically and immediately after payment is confirmed. Live trainings have limited seats, and enrollment is confirmed only after payment is confirmed.',
       'Course content is for personal, non-commercial use. Recording or redistributing videos, or sharing your account, is prohibited.',
+      "Trainer material: trainers keep the copyright in what they upload and confirm that they have the right to use it. CDC processes it only to teach that course, including through AI service providers. By default it is tied to that course alone, and the AI assistants of other courses have no access to it.",
+      "The knowledge in the material is shared with other courses' AI assistants only with the trainer's separate, optional consent and after a CDC review; it is never published. The trainer can withdraw the consent or delete the material at any time. Deletion removes the file, the text taken from it and any shared copy; we keep only the record of when the consent was given and which wording it was.",
     ],
   },
   {
