@@ -18,6 +18,7 @@ import { withCourseRatings } from '../../services/learning/learningRatingService
 import { notifyCoursePublished } from '../../services/updateNotifications';
 import { forceDeleteCourse } from '../../services/learning/courseForceDeletion';
 import { checkCourseAccess, toPrismaDiscountEndDate, toPrismaDiscountBadgeText, withCapacityInfo, withDeliveryModeRules } from './shared';
+import { purgeLibrary } from '../../services/materialRights/purge';
 
 // '' from the admin form means "remove this image": store null, leave an omitted field untouched.
 function emptyImageToNull(data: { thumbnailUrl?: string; coverImageUrl?: string }) {
@@ -275,11 +276,14 @@ const deleteCourse = async (req: Request, res: Response) => {
   const force = req.query.force === 'true';
   if (force && req.adminRole !== 'SUPER_ADMIN') return res.status(403).json({ code: 'FORCE_FORBIDDEN', message: 'იძულებითი წაშლა მხოლოდ სუპერ ადმინისტრატორს შეუძლია.' });
   try {
+    let libraryId: string | null = null;
     const result = await prisma.$transaction(async (tx) => {
       const id = req.params.id;
       await tx.$queryRaw`SELECT id FROM courses WHERE id = ${id} FOR UPDATE`;
       const course = await tx.course.findUnique({ where: { id }, select: { id: true, status: true } });
       if (!course) return { code: 'NOT_FOUND', message: 'კურსი ვერ მოიძებნა.' };
+      // Read under the course lock, before the toolkit row cascades away; purged only once the delete has committed.
+      libraryId = (await tx.courseToolkit.findUnique({ where: { courseId: id }, select: { libraryId: true } }))?.libraryId ?? null;
       // SUPER_ADMIN force: no status/records/payment guard — see services/learning/courseForceDeletion.ts.
       if (force) {
         await forceDeleteCourse(tx, id, req.user!.id);
@@ -305,6 +309,7 @@ const deleteCourse = async (req: Request, res: Response) => {
     // Serializable snapshot (taken before the wait) would miss.
     }, { isolationLevel: force ? 'ReadCommitted' : 'Serializable', timeout: 30_000 });
     if (result.code !== 'DELETED') return res.status(result.code === 'NOT_FOUND' ? 404 : 409).json(result);
+    await purgeLibrary(libraryId, req.user!.id);
     res.status(204).send();
   } catch (err: any) {
     if (err.code === 'P2025') {

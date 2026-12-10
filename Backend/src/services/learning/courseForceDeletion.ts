@@ -1,7 +1,8 @@
 /**
  * SUPER_ADMIN force deletion of a catalog course: removes the course and every record that belongs to it,
  * whatever its status, delivery mode, students or money. The ordinary (non-force) delete, with its guards,
- * lives in routes/courses/catalog.ts.
+ * lives in routes/courses/catalog.ts. The course's private material library is purged by the caller AFTER the
+ * transaction commits (services/materialRights/purge.ts: it also deletes files, which cannot be rolled back).
  */
 import { Prisma } from '@prisma/client';
 import { releaseGiftCardHold } from '../payments/giftCardService';

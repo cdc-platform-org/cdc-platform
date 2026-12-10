@@ -2,8 +2,9 @@
  * Knowledge base - the in-memory index everything reads (hybrid search, Aia's coverage check, grounded answers).
  * Exports: IndexEntry, KnowledgeIndex, getKnowledgeIndex, peekKnowledgeIndex, clearKnowledgeIndex, officialInstallUrlFor.
  *
- * What goes in: ONLY documents with status PUBLISHED and visibility PUBLIC - a DRAFT, an ARCHIVED or an INTERNAL
- * document can never reach a student, the homepage assistant or Aia through this index. One entry per retrieval
+ * What goes in `entries`: ONLY documents with status PUBLISHED and visibility PUBLIC - a DRAFT, an ARCHIVED or an INTERNAL
+ * document can never reach a student, the homepage assistant or Aia through this index. `assistantEntries` holds the
+ * PUBLISHED + AI_ONLY documents (trainer material shared by consent); only the course assistant reads it. One entry per retrieval
  * chunk (cdc_knowledge_chunks); a published document that has no chunk rows yet (older uploads, before the first
  * reindex) is cut into chunks in memory, so keyword search keeps working without a backfill.
  * Verified install pages: a tool key maps to its officialInstallUrl only when the link is https on an allow-listed
@@ -36,6 +37,8 @@ export interface IndexEntry {
 
 export interface KnowledgeIndex {
   entries: IndexEntry[];
+  /** PUBLISHED + AI_ONLY documents: for the course assistant only (courseAssistant/sources.ts). */
+  assistantEntries: IndexEntry[];
   /** Aia tool key -> verified official install page. */
   installUrls: ReadonlyMap<string, string>;
   loadedAt: number;
@@ -66,10 +69,11 @@ export function officialInstallUrlFor(toolKey: string | null | undefined): strin
 }
 
 async function loadIndex(): Promise<KnowledgeIndex> {
-  const [documents, chunkRows] = await Promise.all([
+  const [rows, chunkRows] = await Promise.all([
     prisma.cdcKnowledgeDocument.findMany({
-      where: PUBLIC_PUBLISHED,
+      where: { status: 'PUBLISHED', visibility: { in: ['PUBLIC', 'AI_ONLY'] } },
       select: {
+        visibility: true,
         id: true,
         sourceFilename: true,
         content: true,
@@ -90,6 +94,17 @@ async function loadIndex(): Promise<KnowledgeIndex> {
       orderBy: [{ documentId: 'asc' }, { chunkIndex: 'asc' }],
     }),
   ]);
+
+  const documents = rows.filter((doc) => doc.visibility === 'PUBLIC');
+  const assistantEntries: IndexEntry[] = rows
+    .filter((doc) => doc.visibility === 'AI_ONLY')
+    // The title of such a copy is the trainer's file name, so it is not carried along.
+    .flatMap((doc) =>
+      splitIntoChunks(doc.content).map((content) => ({
+        chunkId: null, documentId: doc.id, sourceFilename: doc.sourceFilename, title: '', folderId: doc.folderId, folderSlug: null,
+        resourceType: doc.resourceType, toolKey: null, content, stems: stemSet(content), embedding: [],
+      }))
+    );
 
   const chunksOf = new Map<string, typeof chunkRows>();
   for (const row of chunkRows) chunksOf.set(row.documentId, [...(chunksOf.get(row.documentId) ?? []), row]);
@@ -120,7 +135,7 @@ async function loadIndex(): Promise<KnowledgeIndex> {
   // Several documents for one tool: the most recently verified page wins.
   const installUrls = new Map<string, string>();
   for (const item of installs.sort((a, b) => a.verifiedAt.getTime() - b.verifiedAt.getTime())) installUrls.set(item.toolKey, item.url);
-  return { entries, installUrls, loadedAt: Date.now() };
+  return { entries, assistantEntries, installUrls, loadedAt: Date.now() };
 }
 
 export function getKnowledgeIndex(): Promise<KnowledgeIndex> {

@@ -76,6 +76,7 @@ module.exports = {
     'toolAccess',
     'settings',
     'skillTest',
+    'teacherToolkit',
     'trainer',
   ],
 };

@@ -49,6 +49,6 @@ test('embedding progress says when vectors are missing and what to do', () => {
 
 test('every status, visibility and type has a label', () => {
   assert.equal(Object.keys(STATUS_LABEL).length, 3);
-  assert.equal(Object.keys(VISIBILITY_LABEL).length, 2);
+  assert.equal(Object.keys(VISIBILITY_LABEL).length, 3);
   assert.equal(Object.keys(TYPE_LABEL).length, 5);
 });

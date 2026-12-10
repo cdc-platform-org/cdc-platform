@@ -73,7 +73,7 @@ export async function updateKnowledgeGap(id: string, status: KnowledgeGapStatus)
 // to visitors, the homepage assistant or Aia; everything else is visible here only.
 // ---------------------------------------------------------------------------------------------------------------
 export type KnowledgeDocStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
-export type KnowledgeVisibility = 'PUBLIC' | 'INTERNAL';
+export type KnowledgeVisibility = 'PUBLIC' | 'INTERNAL' | 'AI_ONLY';
 export type KnowledgeResourceType = 'OFFICIAL_INSTALL' | 'OFFICIAL_DOCS' | 'TUTORIAL' | 'AI_TOOL' | 'MANUAL_UPLOAD';
 export type KnowledgeLinkState = 'none' | 'unverified' | 'verified' | 'broken';
 

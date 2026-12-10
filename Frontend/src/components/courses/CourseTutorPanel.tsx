@@ -232,7 +232,8 @@ export default function CourseTutorPanel({ courseId, lessonId, courseTitle, less
                 <Bot className="w-4 h-4 text-white" />
               </div>
               <div className="rounded-2xl rounded-tl-sm bg-white/5 border border-white/10 px-3.5 py-2.5 text-sm text-slate-200 max-w-[85%] overflow-x-auto">
-                <ReactMarkdown components={markdownComponents}>{m.content}</ReactMarkdown>
+                {/* No images: injected text in course material could otherwise send the chat to an outside host. */}
+                  <ReactMarkdown components={markdownComponents} disallowedElements={['img']}>{m.content}</ReactMarkdown>
                 <div className="mt-2 flex justify-end">
                   <VIPAudioNarrator
                     text={m.content}
