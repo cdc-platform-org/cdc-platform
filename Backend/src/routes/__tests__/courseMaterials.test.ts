@@ -205,7 +205,7 @@ it('keeps the platform AI teacher a staff member built when their account is cle
     await prisma.mentorSourceDocument.create({ data: { courseId, filename: 'f', mimeType: 'text/plain', sizeBytes: 1, status: 'READY' } });
   }
   await prisma.courseAgentConfig.create({ data: { courseId: courseB, mentorCourseId: platform.id, topic: 'test' } });
-  await purgeUserMaterials(admin.id);
+  expect(await purgeUserMaterials(admin.id)).toBe(1); // one kept: the account row must not be deleted
   expect(await prisma.mentorSourceDocument.count({ where: { courseId: platform.id } })).toBe(1);
   expect(await prisma.mentorSourceDocument.count({ where: { courseId: personal.id } })).toBe(0);
   await prisma.courseAgentConfig.deleteMany({ where: { courseId: courseB } });

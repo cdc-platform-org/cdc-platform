@@ -54,8 +54,11 @@ export async function purgeLibrary(libraryId: string | null, actorId: string): P
   }
 }
 
-/** Account deletion: every document of every course of this teacher, before the rows cascade away. */
-export async function purgeUserMaterials(userId: string): Promise<void> {
+/**
+ * Account deletion: every document of every course of this teacher, before the rows cascade away.
+ * Returns how many structures were kept: while there is one, the account row must stay (its delete would cascade them).
+ */
+export async function purgeUserMaterials(userId: string): Promise<number> {
   // A structure that teaches a CDC catalog course (built by a staff member) is the platform's course, not personal material.
   const linked = await prisma.courseAgentConfig.findMany({ where: { mentorCourseId: { not: null } }, select: { mentorCourseId: true } });
   const courses = await prisma.mentorCourse.findMany({
@@ -64,4 +67,5 @@ export async function purgeUserMaterials(userId: string): Promise<void> {
   });
   // No audit rows: they would be in the name of the account being deleted and would block its removal.
   for (const { id } of courses) await purgeDocuments(id, null);
+  return (await prisma.mentorCourse.count({ where: { teacherId: userId } })) - courses.length;
 }

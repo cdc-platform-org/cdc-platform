@@ -19,7 +19,7 @@ import { notifyCoursePublished } from '../../services/updateNotifications';
 import { forceDeleteCourse } from '../../services/learning/courseForceDeletion';
 import { withFreeLessons } from '../../services/learning/freeLessons';
 import { checkCourseAccess, toPrismaDiscountEndDate, toPrismaDiscountBadgeText, withCapacityInfo, withDeliveryModeRules } from './shared';
-import { purgeLibrary } from '../../services/materialRights/purge';
+import { deleteOriginalFile, purgeLibrary } from '../../services/materialRights/purge';
 
 // '' from the admin form means "remove this image": store null, leave an omitted field untouched.
 function emptyImageToNull(data: { thumbnailUrl?: string; coverImageUrl?: string }) {
@@ -278,6 +278,7 @@ const deleteCourse = async (req: Request, res: Response) => {
   if (force && req.adminRole !== 'SUPER_ADMIN') return res.status(403).json({ code: 'FORCE_FORBIDDEN', message: 'იძულებითი წაშლა მხოლოდ სუპერ ადმინისტრატორს შეუძლია.' });
   try {
     let libraryId: string | null = null;
+    let storedFiles: string[] = [];
     const result = await prisma.$transaction(async (tx) => {
       const id = req.params.id;
       await tx.$queryRaw`SELECT id FROM courses WHERE id = ${id} FOR UPDATE`;
@@ -287,7 +288,7 @@ const deleteCourse = async (req: Request, res: Response) => {
       libraryId = (await tx.courseToolkit.findUnique({ where: { courseId: id }, select: { libraryId: true } }))?.libraryId ?? null;
       // SUPER_ADMIN force: no status/records/payment guard — see services/learning/courseForceDeletion.ts.
       if (force) {
-        await forceDeleteCourse(tx, id, req.user!.id);
+        storedFiles = await forceDeleteCourse(tx, id, req.user!.id);
         return { code: 'DELETED', message: '' };
       }
       const [bog, stripe, enrollments, students, passes, orders, manualGrants] = await Promise.all([
@@ -311,6 +312,7 @@ const deleteCourse = async (req: Request, res: Response) => {
     }, { isolationLevel: force ? 'ReadCommitted' : 'Serializable', timeout: 30_000 });
     if (result.code !== 'DELETED') return res.status(result.code === 'NOT_FOUND' ? 404 : 409).json(result);
     await purgeLibrary(libraryId, req.user!.id);
+    for (const file of storedFiles) await deleteOriginalFile(file);
     res.status(204).send();
   } catch (err: any) {
     if (err.code === 'P2025') {
