@@ -169,7 +169,7 @@ router.get('/dashboard-stats', requireAdminRole('SUPER_ADMIN', 'MANAGER', 'MODER
 // BLUE ("new since I last looked") sections — inherently time-based, unlike
 // the RED/YELLOW badges below which just count PENDING-style rows and need
 // no seen-state. See AdminSectionSeen's own schema comment.
-const SEEN_TRACKED_SECTIONS = ['waitlist', 'liveTrainings', 'courses'] as const;
+const SEEN_TRACKED_SECTIONS = ['liveTrainings', 'courses'] as const;
 type SeenTrackedSection = (typeof SEEN_TRACKED_SECTIONS)[number];
 
 router.get('/sidebar-badges', requireAdminRole('SUPER_ADMIN', 'MANAGER', 'MODERATOR'), async (req, res) => {
@@ -187,7 +187,6 @@ router.get('/sidebar-badges', requireAdminRole('SUPER_ADMIN', 'MANAGER', 'MODERA
     pendingMentorApplications,
     pendingCourseReviews,
     reportedForumPosts,
-    waitlistEntries,
     newLiveTrainingLeads,
     newCourseEnrollments,
   ] = await Promise.all([
@@ -202,7 +201,6 @@ router.get('/sidebar-badges', requireAdminRole('SUPER_ADMIN', 'MANAGER', 'MODERA
     prisma.mentorApplication.count({ where: { status: 'PENDING' } }),
     prisma.course.count({ where: { instructorId: { not: null }, status: 'PENDING_REVIEW' } }),
     prisma.forumThread.count({ where: { moderationStatus: 'PENDING' } }),
-    prisma.cyberSentinelWaitlistEntry.count({ where: { createdAt: { gt: lastSeenAt('waitlist') } } }),
     prisma.liveTrainingLead.count({ where: { createdAt: { gt: lastSeenAt('liveTrainings') } } }).then(async (leadCount) => {
       const enrollmentCount = await prisma.liveTrainingEnrollment.count({
         where: { enrolledAt: { gt: lastSeenAt('liveTrainings') } },
@@ -220,7 +218,6 @@ router.get('/sidebar-badges', requireAdminRole('SUPER_ADMIN', 'MANAGER', 'MODERA
     pendingMentorApplications,
     pendingCourseReviews,
     reportedForumPosts,
-    waitlistEntries,
     newLiveTrainingLeads,
     newCourseEnrollments,
   });

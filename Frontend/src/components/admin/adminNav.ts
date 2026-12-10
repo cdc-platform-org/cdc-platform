@@ -38,7 +38,6 @@ import {
   Bell,
   Mail,
   ShoppingBag,
-  Bug,
   UserCheck,
   PlayCircle,
   Radar,
@@ -63,7 +62,7 @@ import type { adminDict } from '../../data/adminDict';
 import type { AdminSidebarBadgeCounts, AdminSeenSection } from '../../services/adminPanelService';
 
 // RED = action required (a queue only a human decision can clear — pending
-// applications/verifications/waitlist signups). BLUE = new
+// applications/verifications). BLUE = new
 // registrations/leads (informational, clears itself once the admin visits
 // the section — see AdminSeenSection). YELLOW = moderation/review queue
 // (published content waiting on a moderation decision).
@@ -134,7 +133,6 @@ export const NAV_ITEMS: NavItem[] = [
   { href: '/admin/office-tutor', parent: '/admin/tools', labelKey: 'officeTutor', icon: Sheet, tiers: ['SUPER_ADMIN'], section: 'aiTools' },
   { href: '/admin/product-agent', parent: '/admin/products', labelKey: 'productAgent', icon: Bot, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools' },
   { href: '/admin/studio-pipeline', parent: '/admin/tools', labelKey: 'studioPipeline', icon: Workflow, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools' },
-  { href: '/admin/cyber-sentinel', parent: '/admin/tools', labelKey: 'cyberSentinel', icon: Bug, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools', badgeKey: 'waitlistEntries', seenSection: 'waitlist' },
   { href: '/admin/products', labelKey: 'products', icon: ShoppingBag, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools', badgeKey: 'pendingProducts' },
   { href: '/admin/product-reviews', parent: '/admin/products', labelKey: 'productReviews', icon: Star, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools' },
   { href: '/admin/etsy-access', parent: '/admin/products', labelKey: 'etsyAccess', icon: ShieldCheck, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools' },

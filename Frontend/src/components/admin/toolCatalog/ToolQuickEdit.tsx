@@ -62,7 +62,19 @@ export default function ToolQuickEdit({ entry, known, onChange }: { entry: ToolC
           <input value={entry.linkUrl ?? ''} onChange={(e) => onChange({ linkUrl: e.target.value })} className={inputClass} placeholder="/dashboard/tools/my-tool" />
         </label>
       )}
-      <CoverImageField value={entry.imageUrl} onChange={(imageUrl) => onChange({ imageUrl })} />
+      <CoverImageField value={entry.imageUrl} valueEn={entry.imageUrlEn} onChange={(imageUrl) => onChange({ imageUrl })} onChangeEn={(imageUrlEn) => onChange({ imageUrlEn })} bannerContext={{ titleKa: entry.titleKa, titleEn: entry.titleEn, descriptionKa: entry.descriptionKa, descriptionEn: entry.descriptionEn, badgeKa: entry.badgeKa, badgeEn: entry.badgeEn }} />
+      <label className="block">
+        <span className={labelClass}>
+          {L('ტუტორიალის ვიდეოს ლინკი (YouTube, Vimeo, Bunny ან .mp4)', 'Tutorial video URL (YouTube, Vimeo, Bunny or .mp4)')}
+        </span>
+        <input
+          type="url"
+          value={entry.videoUrl ?? ''}
+          onChange={(e) => onChange({ videoUrl: e.target.value })}
+          placeholder="https://youtube.com/watch?v=..."
+          className={inputClass}
+        />
+      </label>
     </div>
   );
 }

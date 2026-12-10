@@ -1,3 +1,5 @@
+import { useRouter } from 'next/router';
+import { resolveToolCoverUrl } from '../../utils/toolCatalog';
 /**
  * Homepage "about" block (#about): the HEKS/EPER support card plus the
  * CMS-editable stats, laid out as flat white "benefit" cards with large
@@ -34,6 +36,7 @@ interface AboutBentoSectionProps {
 }
 
 export default function AboutBentoSection({ t, cms, translate }: AboutBentoSectionProps) {
+  const { locale: lang } = useRouter();
   const stats = cms?.stats?.length ? cms.stats : DEFAULT_HOMEPAGE_STATS;
   return (
     <section id="about" className="max-w-7xl mx-auto pt-16 sm:pt-24">
@@ -43,7 +46,7 @@ export default function AboutBentoSection({ t, cms, translate }: AboutBentoSecti
         <div className="vip-card lg:col-span-2 lg:row-span-2 overflow-hidden flex flex-col sm:flex-row">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={cms?.heksCard?.imageUrl ? resolveBlogImageUrl(cms.heksCard.imageUrl) : '/images/heks-eper.jpg'}
+            src={(() => { const cover = resolveToolCoverUrl(cms?.heksCard, lang === 'ka' ? 'ka' : 'en'); return cover ? resolveBlogImageUrl(cover) : '/images/heks-eper.jpg'; })()}
             onError={(e) => {
               (e.currentTarget as HTMLImageElement).src =
                 'https://images.unsplash.com/photo-1600880292203-757bb62b4baf?auto=format&fit=crop&w=800&q=80';

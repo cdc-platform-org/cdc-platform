@@ -96,7 +96,7 @@ export default function ToolEntryEditor({
         </div>
       </div>
 
-      <CoverImageField value={entry.imageUrl} onChange={(imageUrl) => onChange({ imageUrl })} />
+      <CoverImageField value={entry.imageUrl} valueEn={entry.imageUrlEn} onChange={(imageUrl) => onChange({ imageUrl })} onChangeEn={(imageUrlEn) => onChange({ imageUrlEn })} bannerContext={{ titleKa: entry.titleKa, titleEn: entry.titleEn, descriptionKa: entry.descriptionKa, descriptionEn: entry.descriptionEn, badgeKa: entry.badgeKa, badgeEn: entry.badgeEn }} />
 
       <div>
         <label className={labelClass}>ვიდეო (არასავალდებულო) — YouTube, Vimeo ან .mp4 ბმული. თუ შევსებულია, ფოტოს ნაცვლად ვიდეო ჩანს ბარათზე და ხელსაწყოს გვერდის თავში</label>

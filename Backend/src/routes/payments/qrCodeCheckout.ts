@@ -2,7 +2,7 @@ import crypto from "crypto";
 import { Router, Request, Response } from "express";
 import { prisma } from "../../lib/prisma";
 import { authenticate } from "../../middleware/auth";
-import { paymentModelForPurpose } from "../../services/payments/bogPaymentService";
+import { paymentModelForPurpose } from "../../services/payments/paymentModel";
 import { CALLBACK_URL, checkoutLang, createBogOrderOrRespond, resultRedirects } from "./shared";
 
 const router = Router();
@@ -19,13 +19,13 @@ export function isQrFreePeriod(now = new Date()): boolean {
 
 router.get("/qr-code/status", authenticate, async (req: Request, res: Response) => {
   const userId = req.user!.id;
-  const isAdmin = req.user!.role === "ADMIN";
+  const requester = await prisma.user.findUnique({ where: { id: req.user!.id }, select: { adminRole: true } }); const isAdmin = Boolean(requester?.adminRole);
   const freePeriod = isQrFreePeriod();
 
   const availableCredits = await prisma.bogPayment.count({
     where: {
       userId,
-      purpose: "AI_TOOL",
+      purpose: 'AI_TOOL_SUBSCRIPTION',
       referenceId: QR_REF_UNUSED,
       status: "COMPLETED",
     },
@@ -46,8 +46,8 @@ router.post("/qr-code/checkout", authenticate, async (req: Request, res: Respons
     data: {
       bogOrderId: `pending-${crypto.randomUUID()}`,
       userId,
-      purpose: "AI_TOOL",
-      paymentModel: paymentModelForPurpose("AI_TOOL"),
+      purpose: 'AI_TOOL_SUBSCRIPTION',
+      paymentModel: paymentModelForPurpose('AI_TOOL_SUBSCRIPTION'),
       referenceId: QR_REF_UNUSED,
       amount: QR_PRICE_TETRI,
       currency: "GEL",
@@ -79,7 +79,7 @@ router.post("/qr-code/checkout", authenticate, async (req: Request, res: Respons
 
 router.post("/qr-code/consume", authenticate, async (req: Request, res: Response) => {
   const userId = req.user!.id;
-  const isAdmin = req.user!.role === "ADMIN";
+  const requester = await prisma.user.findUnique({ where: { id: req.user!.id }, select: { adminRole: true } }); const isAdmin = Boolean(requester?.adminRole);
 
   if (isAdmin || isQrFreePeriod()) {
     return res.json({ allowed: true, reason: "FREE_PERIOD" });
@@ -88,7 +88,7 @@ router.post("/qr-code/consume", authenticate, async (req: Request, res: Response
   const unused = await prisma.bogPayment.findFirst({
     where: {
       userId,
-      purpose: "AI_TOOL",
+      purpose: 'AI_TOOL_SUBSCRIPTION',
       referenceId: QR_REF_UNUSED,
       status: "COMPLETED",
     },
@@ -112,7 +112,7 @@ router.post("/qr-code/consume", authenticate, async (req: Request, res: Response
   const remaining = await prisma.bogPayment.count({
     where: {
       userId,
-      purpose: "AI_TOOL",
+      purpose: 'AI_TOOL_SUBSCRIPTION',
       referenceId: QR_REF_UNUSED,
       status: "COMPLETED",
     },

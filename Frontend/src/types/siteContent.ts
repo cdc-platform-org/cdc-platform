@@ -28,6 +28,7 @@ export interface HeksCardConfig {
   // Absolute URL or a server-relative /uploads/... path (see uploadCmsImage).
   // Falls back to the bundled /images/heks-eper.jpg when unset.
   imageUrl?: string;
+  imageUrlEn?: string;
   objectPosition?: 'top' | 'center' | 'bottom';
   heightPreset?: 'normal' | 'tall';
 }
@@ -65,6 +66,7 @@ export interface AgencyPortfolioItem {
   // keyword, and a 100-200% zoom applied via transform: scale(). Cards
   // without an imageUrl render exactly as before (text-only).
   imageUrl?: string;
+  imageUrlEn?: string;
   imagePosition?: 'top' | 'center' | 'bottom' | 'left' | 'right';
   imageZoom?: number;
   // Optional outbound link to the live project/client site. When set, the
@@ -115,6 +117,7 @@ export interface ToolCatalogEntry {
   // Empty/undefined means the reading page falls back to its own default
   // gradient/icon header.
   imageUrl?: string;
+  imageUrlEn?: string;
   // Button link for an admin-added tool that has no hard-coded card (a
   // slug not in BUILT_IN_TOOL_SLUGS): /tools renders it as a generic card
   // whose button opens this URL (site path like /dashboard/... or https://...).

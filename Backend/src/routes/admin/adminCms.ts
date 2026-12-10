@@ -15,6 +15,7 @@ import { aboutHubSchema } from '../../services/cms/aboutHubSchema';
 import { aiaBannerSchema, AIA_BANNER_PAGE } from '../../services/cms/aiaBannerSchema';
 
 import { aiaTextsSchema, AIA_TEXTS_PAGE } from '../../services/cms/aiaTextsSchema';
+import { ADMIN_SIDEBAR_PAGE } from '../../services/cms/adminSidebarConfig';
 
 const router = Router();
 
@@ -37,6 +38,8 @@ router.get('/:page', async (req: Request, res: Response) => {
 router.put('/:page', async (req: Request, res: Response) => {
   const result = updateContentSchema.safeParse(req.body);
   if (!result.success) return res.status(400).json({ errors: result.error.issues });
+  // The admin menu has its own SUPER_ADMIN-only route with its own validation (adminSidebarConfig.ts).
+  if (req.params.page === ADMIN_SIDEBAR_PAGE) return res.status(403).json({ message: 'This page is not editable here.' });
   if (req.params.page === 'tool-catalog') {
     // AI tool instruction videos are embedded on paid tool pages: https only.
     const tools = Array.isArray(result.data.content.tools) ? result.data.content.tools as { slug?: unknown; instructionVideoUrl?: unknown }[] : [];

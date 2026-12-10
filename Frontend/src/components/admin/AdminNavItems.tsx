@@ -1,13 +1,15 @@
 /**
  * The entries of one sidebar section: a main page with related pages gets a fold (sub-menu) under it.
- * The data (who is whose child) is in adminNav.ts.
+ * The data (who is whose child) is in adminNav.ts. In "edit menu" mode each row also gets a delete button.
  */
-import { useState } from 'react';
+import { MouseEvent, useState } from 'react';
 import Link from 'next/link';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Lock, Trash2 } from 'lucide-react';
 import { BADGE_COLOR_CLASS, NavItem } from './adminNav';
 import type { adminDict } from '../../data/adminDict';
 import type { AdminSidebarBadgeCounts } from '../../services/adminPanelService';
+import { isProtectedPage } from './sidebarConfig/menuKeys';
+import type { MenuText } from './sidebarConfig/MenuOverlays';
 
 interface Props {
   items: NavItem[];
@@ -16,9 +18,13 @@ interface Props {
   badgeCounts: AdminSidebarBadgeCounts | null;
   searching: boolean;
   onNavigate: () => void;
+  editing: boolean;
+  text: MenuText;
+  onRemove: (item: NavItem) => void;
+  onContextMenu: (event: MouseEvent, item: NavItem) => void;
 }
 
-export default function AdminNavItems({ items, currentHref, labels, badgeCounts, searching, onNavigate }: Props) {
+export default function AdminNavItems({ items, currentHref, labels, badgeCounts, searching, onNavigate, editing, text, onRemove, onContextMenu }: Props) {
   const [opened, setOpened] = useState<string[]>([]);
   const hrefs = new Set(items.map((i) => i.href));
   const roots = items.filter((i) => !i.parent || !hrefs.has(i.parent));
@@ -44,20 +50,45 @@ export default function AdminNavItems({ items, currentHref, labels, badgeCounts,
     );
   };
 
+  const removeControl = (item: NavItem) => {
+    if (!editing) return null;
+    if (isProtectedPage(item.href)) {
+      return <span title={text.protected} className="shrink-0 self-center p-1.5 text-slate-600"><Lock className="h-3.5 w-3.5" aria-label={text.protected} /></span>;
+    }
+    return (
+      <button
+        type="button"
+        onClick={() => onRemove(item)}
+        title={text.delete}
+        aria-label={`${text.delete}: ${labels[item.labelKey]}`}
+        className="shrink-0 cursor-pointer self-center rounded-lg border-none bg-transparent p-1.5 text-red-400 hover:bg-slate-800"
+      >
+        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+      </button>
+    );
+  };
+  const row = (item: NavItem) => (
+    <div key={item.href} className="flex" onContextMenu={(e) => onContextMenu(e, item)}>
+      {link(item)}
+      {removeControl(item)}
+    </div>
+  );
+
   return (
     <div className="space-y-0.5">
       {roots.map((root) => {
         const children = items.filter((i) => i.parent === root.href);
-        if (children.length === 0) return <div key={root.href} className="flex">{link(root)}</div>;
+        if (children.length === 0) return row(root);
         // Open when the admin is inside it or is searching, so a fold never hides the page being looked for.
-        const forced = searching || currentHref === root.href || children.some((c) => c.href === currentHref);
+        const forced = searching || editing || currentHref === root.href || children.some((c) => c.href === currentHref);
         const open = forced || opened.includes(root.href);
         // A closed fold still shows that something inside needs attention.
         const waiting = open ? [] : children.filter((c) => c.badgeKey && badgeCounts?.[c.badgeKey]);
         return (
           <div key={root.href}>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1" onContextMenu={(e) => onContextMenu(e, root)}>
               {link(root)}
+              {removeControl(root)}
               {waiting.length > 0 && <Badge count={waiting.reduce((sum, c) => sum + (badgeCounts?.[c.badgeKey!] ?? 0), 0)} item={waiting[0]} />}
               <button
                 type="button"
@@ -72,7 +103,7 @@ export default function AdminNavItems({ items, currentHref, labels, badgeCounts,
             </div>
             {open && (
               <div className="ml-5 border-l border-slate-800 pl-1">
-                {children.map((c) => <div key={c.href} className="flex">{link(c)}</div>)}
+                {children.map(row)}
               </div>
             )}
           </div>

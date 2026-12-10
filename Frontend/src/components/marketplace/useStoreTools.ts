@@ -9,7 +9,7 @@ import { useTranslation } from 'next-i18next';
 import { AudioLines, BookOpen, Crown, Mic, QrCode, ShieldCheck, Sparkles, type LucideIcon } from 'lucide-react';
 import { getSiteContent } from '../../services/siteContentService';
 import { ToolCatalogContent, ToolCatalogEntry } from '../../types/siteContent';
-import { findToolEntry, isHiddenAdminOnly, overrideText, overrideList } from '../../utils/toolCatalog';
+import { findToolEntry, isHiddenAdminOnly, overrideText, overrideList, resolveToolCoverUrl } from '../../utils/toolCatalog';
 import { highlightRank } from '../../data/productCategories';
 import { IMIAKO_OFFER_VARS } from '@/src/config/aiToolOffer';
 
@@ -122,7 +122,7 @@ export function useStoreTools(lang: 'ka' | 'en', viewerIsAdmin: boolean): { tool
         desc: overrideText(d.desc, ka ? cms?.descriptionKa : cms?.descriptionEn),
         badge: overrideText(d.badge, ka ? cms?.badgeKa : cms?.badgeEn),
         features: overrideList(d.features ?? [], ka ? cms?.featuresKa : cms?.featuresEn),
-        imageUrl: cms?.imageUrl?.trim() || undefined,
+        imageUrl: resolveToolCoverUrl(cms, lang),
         comingSoon: cms?.status === 'COMING_SOON',
         free: FREE_STORE_TOOLS.has(tool.id),
         highlight: cms?.highlight || undefined,

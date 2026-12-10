@@ -235,6 +235,18 @@ function HomepageCmsDashboard() {
                     />
                   </label>
                 </div>
+          <div className="mt-3">
+            <label className="block text-xs font-medium text-gray-600 mb-1">
+              {at('Cover Image — EN (for English & all other languages)')}
+            </label>
+            <input
+              type="text"
+              value={content.heksCard?.imageUrlEn ?? ''}
+              onChange={(e) => updateHeksCard({ imageUrlEn: e.target.value })}
+              className={inputClass}
+              placeholder="https://... or /uploads/..."
+            />
+          </div>
                 {heksUploadError && <p className="text-xs text-red-600 mt-1.5">{heksUploadError}</p>}
               </div>
 

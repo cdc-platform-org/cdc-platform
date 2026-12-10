@@ -1,5 +1,5 @@
 import { ReactNode, useLayoutEffect, useRef, useState, useEffect, useCallback } from 'react';
-import { ChevronDown, Menu, Search, X } from 'lucide-react';
+import { Menu, Search, X } from 'lucide-react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import { useAuth } from '../../context/AuthContext';
@@ -9,8 +9,11 @@ import { ADMIN_LANGS } from '../../i18n/admin';
 import type { AdminLang } from '../../i18n/admin';
 import { ADMIN_LANG_NAMES } from '../../i18n/admin/locales';
 import { adminDict } from '../../data/adminDict';
-import { NAV_ITEMS, SECTION_ORDER, activeHref } from './adminNav';
-import AdminNavItems from './AdminNavItems';
+import { NAV_ITEMS, activeHref } from './adminNav';
+import AdminSidebarNav from './sidebarConfig/AdminSidebarNav';
+import RemovedPageNotice from './sidebarConfig/RemovedPageNotice';
+import { isRemoved } from './sidebarConfig/menuKeys';
+import { useSidebarConfig } from './sidebarConfig/useSidebarConfig';
 import { getSidebarBadgeCounts, markSidebarSectionSeen, AdminSidebarBadgeCounts } from '../../services/adminPanelService';
 
 import { at } from '../../i18n/admin';
@@ -39,25 +42,10 @@ function AdminLayoutInner({ children }: AdminLayoutProps) {
   const visibleNav = NAV_ITEMS.filter((item) => !item.tiers || (user?.adminRole && item.tiers.includes(user.adminRole))).filter(
     (item) => !q || adminDict.ka.nav[item.labelKey].toLowerCase().includes(q) || adminDict.en.nav[item.labelKey].toLowerCase().includes(q),
   );
-  // Sections fold open / closed (the choice is remembered in this browser). A section with the current page in it is always open, and while the
-  // search box is in use every section with a match is open, so nothing can hide a page the admin is looking for.
-  const activeSection = NAV_ITEMS.find((i) => i.href === currentHref)?.section;
-  const [openSections, setOpenSections] = useState<string[]>(['overview', 'aia']);
-  useEffect(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem('cdc-admin-nav-open') ?? 'null');
-      if (Array.isArray(saved)) setOpenSections(saved.filter((x): x is string => typeof x === 'string'));
-    } catch { /* a broken saved value only means the default folding */ }
-  }, []);
-  const toggleSection = (section: string) => {
-    const next = openSections.includes(section) ? openSections.filter((x) => x !== section) : [...openSections, section];
-    setOpenSections(next);
-    try { localStorage.setItem('cdc-admin-nav-open', JSON.stringify(next)); } catch { /* private mode: folding just is not remembered */ }
-  };
-  const groupedNav = SECTION_ORDER.map((section) => ({
-    section,
-    items: visibleNav.filter((item) => item.section === section),
-  })).filter((group) => group.items.length > 0);
+  // A page removed from the menu (Edit menu -> Trash) shows a restore notice instead of its content.
+  const { removed } = useSidebarConfig();
+  const currentItem = NAV_ITEMS.find((i) => i.href === currentHref);
+  const removedItem = currentItem && isRemoved(currentItem, removed) ? currentItem : undefined;
 
   // Polled independently of the rest of the sidebar (60s, same interval as
   // NotificationBell.tsx's identical pattern) rather than passed down as a
@@ -187,31 +175,15 @@ function AdminLayoutInner({ children }: AdminLayoutProps) {
           </label>
         </div>
 
-        <nav className="flex-1 px-3 py-4 space-y-3">
-          {groupedNav.length === 0 && <p className="px-3 text-xs text-slate-500">{t.common.noResults}</p>}
-          {groupedNav.map(({ section, items }) => (
-            <div key={section}>
-              {(() => {
-                const expanded = !!q || section === activeSection || openSections.includes(section);
-                return (
-                  <>
-              <button
-                type="button"
-                onClick={() => toggleSection(section)}
-                aria-expanded={expanded}
-                disabled={!!q || section === activeSection}
-                className="mb-1.5 flex w-full items-center justify-between rounded-md border-none bg-transparent px-3 text-left text-[10px] font-bold uppercase tracking-widest text-slate-500 enabled:cursor-pointer enabled:hover:text-slate-300"
-              >
-                <span>{t.navSections[section]}</span>
-                <ChevronDown className={`h-3 w-3 transition-transform ${expanded ? '' : '-rotate-90'}`} aria-hidden="true" />
-              </button>
-              {expanded && <AdminNavItems items={items} currentHref={currentHref} labels={t.nav} badgeCounts={badgeCounts} searching={!!q} onNavigate={closeMobileNav} />}
-                  </>
-                );
-              })()}
-            </div>
-          ))}
-        </nav>
+        <AdminSidebarNav
+          items={visibleNav}
+          searching={!!q}
+          currentHref={currentHref}
+          lang={lang === 'ka' ? 'ka' : 'en'}
+          canEdit={user?.adminRole === 'SUPER_ADMIN'}
+          badgeCounts={badgeCounts}
+          onNavigate={closeMobileNav}
+        />
 
         <div className="px-4 py-5 border-t border-slate-800 space-y-3">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -291,7 +263,11 @@ function AdminLayoutInner({ children }: AdminLayoutProps) {
           </div>
         </header>
 
-        <main className="flex-1 min-w-0 w-full px-3 py-4 sm:px-8 sm:py-8">{children}</main>
+        <main className="flex-1 min-w-0 w-full px-3 py-4 sm:px-8 sm:py-8">
+          {removedItem ? (
+            <RemovedPageNotice item={removedItem} name={t.nav[removedItem.labelKey]} text={t.menuEditor} canRestore={user?.adminRole === 'SUPER_ADMIN'} />
+          ) : children}
+        </main>
         {/* Admin assistant "Iako": SUPER_ADMIN only (it reads money data and prepares price changes). */}
         {user?.adminRole === 'SUPER_ADMIN' && <AdminCopilotPanel />}
       </div>

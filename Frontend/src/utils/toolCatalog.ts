@@ -54,3 +54,13 @@ export function customToolEntries(tools: ToolCatalogEntry[] | undefined, viewerI
       Boolean((t.titleKa ?? '').trim() || (t.titleEn ?? '').trim()),
   );
 }
+
+export function resolveToolCoverUrl(
+  entry: Pick<ToolCatalogEntry, 'imageUrl' | 'imageUrlEn'> | undefined,
+  lang: string
+): string | undefined {
+  if (!entry) return undefined;
+  const ka = entry.imageUrl?.trim() || undefined;
+  const en = entry.imageUrlEn?.trim() || undefined;
+  return lang === 'ka' ? (ka ?? en) : (en ?? ka);
+}

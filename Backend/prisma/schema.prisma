@@ -2501,12 +2501,9 @@ model CyberSentinelDevice {
   @@map("cyber_sentinel_devices")
 }
 
-// Pre-launch lead capture from the "Get Early Access" modal on the /tools
-// "მალე" card — deliberately separate from CyberSentinelDevice above:
-// this is an anonymous visitor expressing interest (no account, no actual
-// software), not a registered installation. No status/review workflow
-// (unlike StudioInquiry) — a waitlist signup doesn't need one, just a list
-// for launch-day outreach (see routes/adminCyberSentinel.ts).
+// Pre-launch signups from the former "Get Early Access" modal on /tools. The
+// feature (form, routes, admin page) was removed; the table is kept so the
+// collected rows are not lost.
 model CyberSentinelWaitlistEntry {
   id        String   @id @default(uuid())
   name      String

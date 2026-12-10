@@ -28,7 +28,6 @@ import {
 import SiteHeader from '../src/components/layout/SiteHeader';
 import SiteFooter from '../src/components/layout/SiteFooter';
 import BackButton from '../src/components/common/BackButton';
-import CyberSentinelWaitlistModal from '../src/components/tools/CyberSentinelWaitlistModal';
 import ProductOverviewCard from '../src/components/tools/ProductOverviewCard';
 import { PRODUCT_OVERVIEW } from '../src/data/productOverviews';
 import { useAuth } from '../src/context/AuthContext';
@@ -100,7 +99,6 @@ const dict = {
     sentinelBullet2: 'პროაქტიული ჰაკერული შეტევების ბლოკირება & AI ქცევითი ანალიზი',
     sentinelBullet3: 'ყოველდღიური AI ანგარიში და საფრთხეების მართვა',
     sentinelBullet4: 'პერსონალური მონაცემების გაჟონვისგან დაცვა',
-    sentinelCta: 'ადრეული წვდომის მიღება',
     comingSoon: 'მალე',
     availableHeading: 'ხელმისაწვდომია ახლა',
     comingSoonHeading: 'მალე დაემატება',
@@ -166,7 +164,6 @@ const dict = {
     sentinelBullet2: 'Proactive hacking-attempt blocking & AI behavioral analysis',
     sentinelBullet3: 'Daily AI report and threat management',
     sentinelBullet4: 'Protection against personal data leaks',
-    sentinelCta: 'Get Early Access',
     comingSoon: 'Coming Soon',
     availableHeading: 'Available now',
     comingSoonHeading: 'Coming soon',
@@ -228,7 +225,6 @@ const dict = {
     sentinelBullet2: 'Proactive hacking-attempt blocking & AI behavioral analysis',
     sentinelBullet3: 'Daily AI report and threat management',
     sentinelBullet4: 'Protection against personal data leaks',
-    sentinelCta: 'Get Early Access',
     comingSoon: 'Coming Soon',
     availableHeading: 'Available now',
     comingSoonHeading: 'Coming soon',
@@ -290,7 +286,6 @@ const dict = {
     sentinelBullet2: 'Proactive hacking-attempt blocking & AI behavioral analysis',
     sentinelBullet3: 'Daily AI report and threat management',
     sentinelBullet4: 'Protection against personal data leaks',
-    sentinelCta: 'Get Early Access',
     comingSoon: 'Coming Soon',
     availableHeading: 'Available now',
     comingSoonHeading: 'Coming soon',
@@ -352,7 +347,6 @@ const dict = {
     sentinelBullet2: 'Proactive hacking-attempt blocking & AI behavioral analysis',
     sentinelBullet3: 'Daily AI report and threat management',
     sentinelBullet4: 'Protection against personal data leaks',
-    sentinelCta: 'Get Early Access',
     comingSoon: 'Coming Soon',
     availableHeading: 'Available now',
     comingSoonHeading: 'Coming soon',
@@ -414,7 +408,6 @@ const dict = {
     sentinelBullet2: 'Proactive hacking-attempt blocking & AI behavioral analysis',
     sentinelBullet3: 'Daily AI report and threat management',
     sentinelBullet4: 'Protection against personal data leaks',
-    sentinelCta: 'Get Early Access',
     comingSoon: 'Coming Soon',
     availableHeading: 'Available now',
     comingSoonHeading: 'Coming soon',
@@ -602,7 +595,6 @@ export default function ToolsPage() {
   const { isAuthenticated, user } = useAuth();
   const viewerIsAdmin = !!user?.adminRole;
   const { openAuthModal } = useAuthModal();
-  const [showWaitlistModal, setShowWaitlistModal] = useState(false);
   const [overviewModal, setOverviewModal] = useState<'enterpriseAi' | 'examProctoring' | 'agsaia' | null>(null);
   const overview = PRODUCT_OVERVIEW[lang];
 
@@ -777,7 +769,6 @@ export default function ToolsPage() {
       ], sentinelCms, catLang),
       imageUrl: sentinelCms?.imageUrl,
       videoUrl: sentinelCms?.videoUrl,
-      cta: { label: t.sentinelCta, onClick: () => setShowWaitlistModal(true) },
     },
     {
       key: 'ag-saia',
@@ -889,7 +880,6 @@ export default function ToolsPage() {
 
       <SiteFooter />
 
-      {showWaitlistModal && <CyberSentinelWaitlistModal lang={lang} onClose={() => setShowWaitlistModal(false)} />}
 
       {overviewModal && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 px-4 py-8" onClick={() => setOverviewModal(null)}>

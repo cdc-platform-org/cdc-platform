@@ -131,19 +131,6 @@ export const KA_PEOPLE: Record<string, string> = {
   "Revoke Verification": "ვერიფიკაციის გაუქმება",
   "AI Trial:": "AI საცდელი:",
 
-  // cyber-sentinel
-  "Windows": "Windows",
-  "macOS": "macOS",
-  "Linux": "Linux",
-  "Failed to load the waitlist.": "მოლოდინის სიის ჩატვირთვა ვერ მოხერხდა.",
-  "Cyber Sentinel Waitlist | Admin": "Cyber Sentinel მოლოდინის სია | ადმინი",
-  "Cyber Sentinel AI — Early Access Waitlist": "Cyber Sentinel AI — ადრეული წვდომის მოლოდინის სია",
-  "Leads from the \"Get Early Access\" modal on /tools —": "„ადრეული წვდომის“ ფორმიდან (/tools) მოსული განაცხადები —",
-  "so far.": "ჯერჯერობით.",
-  "No signups yet.": "რეგისტრაციები ჯერ არ არის.",
-  "OS": "ოპ. სისტემა",
-  "Signed up": "დარეგისტრირდა",
-
   // forum
   "Could not update this thread. Please try again.": "თემის განახლება ვერ მოხერხდა. სცადე თავიდან.",
   "Permanently delete this thread?": "წაიშალოს ეს თემა სამუდამოდ?",

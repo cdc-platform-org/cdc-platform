@@ -7,6 +7,7 @@ import { Router, Request, Response } from 'express';
 import { prisma } from '../lib/prisma';
 import { FREE_PUBLIC_TOOLS } from '../config/digitalTools';
 import { AIA_SETTINGS_PAGE } from '../services/aia/aiaSettings';
+import { ADMIN_SIDEBAR_PAGE } from '../services/cms/adminSidebarConfig';
 
 const router = Router();
 
@@ -27,8 +28,8 @@ function hideFreeToolsFromCatalog(content: unknown): unknown {
 }
 
 router.get('/:page', async (req: Request, res: Response) => {
-  // Internal AIA limits are read through Admin -> AIA -> Settings only.
-  if (req.params.page === AIA_SETTINGS_PAGE) return res.json({ data: null });
+  // Internal AIA limits and the admin menu are read through their admin routes only.
+  if (req.params.page === AIA_SETTINGS_PAGE || req.params.page === ADMIN_SIDEBAR_PAGE) return res.json({ data: null });
   const row = await prisma.siteContent.findUnique({ where: { page: req.params.page } });
   if (req.params.page === 'tool-catalog') {
     return res.json({ data: { page: 'tool-catalog', content: hideFreeToolsFromCatalog(row?.content ?? null), updatedAt: row?.updatedAt ?? null } });
