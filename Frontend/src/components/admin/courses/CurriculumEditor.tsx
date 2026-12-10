@@ -3,9 +3,11 @@
  */
 import { useState, useEffect, useCallback, FormEvent } from 'react';
 import { Course, AdminSection } from '../../../types/lms';
-import { getAdminCurriculum, createSection, generateCourseVideos } from '../../../services/courseService';
+import { getAdminCurriculum, createSection } from '../../../services/courseService';
 import { inputClass } from './courseAdminShared';
 import { SectionCard } from './SectionCard';
+import { CourseGenerationProvider } from './courseGeneration';
+import { GenerationToolbar } from './GenerationToolbar';
 
 import { at } from '../../../i18n/admin';
 export function CurriculumEditor({ course }: { course: Course }) {
@@ -13,30 +15,8 @@ export function CurriculumEditor({ course }: { course: Course }) {
   const [loading, setLoading] = useState(true);
   const [addingSection, setAddingSection] = useState(false);
   const [sectionTitle, setSectionTitle] = useState('');
-  const [generatingAllVideos, setGeneratingAllVideos] = useState(false);
-  const [videoLang, setVideoLang] = useState<'en' | 'ka'>('ka');
-
-  const missingVideoCount = sections.reduce(
-    (acc, sec) => acc + (sec.lessons || []).filter((l: any) => !l.bunnyVideoId).length,
-    0
-  );
-
-  const handleGenerateAllVideos = async () => {
-    if (generatingAllVideos) return;
-    setGeneratingAllVideos(true);
-    try {
-      const res = await generateCourseVideos(course.id, false, videoLang);
-      alert(res.message);
-      setTimeout(() => { void load(); }, 4000);
-    } catch (err: any) {
-      alert(err?.response?.data?.message || at('Failed to start AI video generation.'));
-    } finally {
-      setGeneratingAllVideos(false);
-    }
-  };
-
+  // The spinner is for opening a course only: a refresh must not remount rows with open panels or unsaved text.
   const load = useCallback(async () => {
-    setLoading(true);
     try {
       setSections(await getAdminCurriculum(course.id));
     } finally {
@@ -45,6 +25,7 @@ export function CurriculumEditor({ course }: { course: Course }) {
   }, [course.id]);
 
   useEffect(() => {
+    setLoading(true);
     load();
   }, [load]);
 
@@ -63,7 +44,9 @@ export function CurriculumEditor({ course }: { course: Course }) {
       {loading ? (
         <p className="text-sm text-gray-400">{at("Loading…")}</p>
       ) : (
+        <CourseGenerationProvider courseId={course.id} sections={sections} onFinished={load}>
         <div className="space-y-4">
+          <GenerationToolbar />
           {sections.map((section) => (
             <SectionCard key={section.id} section={section} onChanged={load} />
           ))}
@@ -89,6 +72,7 @@ export function CurriculumEditor({ course }: { course: Course }) {
             </button>
           )}
         </div>
+        </CourseGenerationProvider>
       )}
     </div>
   );

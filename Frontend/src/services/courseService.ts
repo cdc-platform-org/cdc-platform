@@ -370,25 +370,41 @@ export async function getLessonSelfCheck(lessonId: string): Promise<LessonSelfCh
   return (await apiClient.get<{ data: LessonSelfCheckData | null }>(`/courses/lessons/${lessonId}/self-check`)).data.data;
 }
 
+export type LessonContentFormat = 'video' | 'slides' | 'audioDrill' | 'practice';
+
+type GenerationStarted = { message: string; data: { queuedLessons: number; alreadyRunning: boolean; language: 'en' | 'ka' } };
+
+export interface GenerationStatus {
+  running: boolean;
+  total: number;
+  done: number;
+  failed: { lessonId: string; title: string; format: LessonContentFormat; error: string }[];
+}
+
+// Queues a whole course (or one section); the work runs on the server and is read with getGenerationStatus.
 export async function generateCourseVideos(
   courseId: string,
   overwriteExisting = false,
-  language: 'en' | 'ka' = 'en'
-): Promise<{ message: string; data: { queuedLessons: number; alreadyRunning: boolean; language: 'en' | 'ka' } }> {
-  const response = await apiClient.post(`/courses/${courseId}/generate-videos`, { overwriteExisting, language });
+  language: 'en' | 'ka' = 'en',
+  options: { sectionId?: string; lessonFormats?: Record<string, LessonContentFormat[]> } = {}
+): Promise<GenerationStarted> {
+  const response = await apiClient.post(`/courses/${courseId}/generate-videos`, { overwriteExisting, language, ...options });
   return response.data;
 }
 
-export type LessonContentFormat = 'video' | 'slides' | 'audioDrill' | 'practice';
+export async function getGenerationStatus(courseId: string): Promise<GenerationStatus> {
+  const response = await apiClient.get<{ data: GenerationStatus }>(`/courses/${courseId}/generation-status`);
+  return response.data.data;
+}
 
 export async function generateLessonVideo(
   lessonId: string,
   language: 'en' | 'ka' = 'en',
   formats?: LessonContentFormat[]
-): Promise<any> {
+): Promise<GenerationStarted> {
   const response = await apiClient.post(`/courses/lessons/${lessonId}/generate-video`, {
     language,
     ...(formats && formats.length > 0 ? { formats } : {}),
   });
-  return response.data.data;
+  return response.data;
 }

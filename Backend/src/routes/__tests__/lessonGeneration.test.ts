@@ -1,0 +1,125 @@
+// Admin lesson generation: who may start it, what the body accepts, that text formats are saved per language,
+// that a second run skips them, and that learners never receive them. Real routes and database; the AI is mocked.
+import 'express-async-errors';
+import express from 'express';
+import { Server } from 'http';
+import { AddressInfo } from 'net';
+import jwt from 'jsonwebtoken';
+import { prisma } from '../../lib/prisma';
+import { JWT_SECRET } from '../../utils/env';
+import { createCourse, createUser } from '../../test/factories';
+import courseRoutes from '../courses';
+import { errorHandler } from '../../middleware/errorHandler';
+
+jest.mock('../../services/ai/aiAgentService', () => ({
+  ...jest.requireActual('../../services/ai/aiAgentService'),
+  callTextModel: jest.fn(async () => JSON.stringify({
+    slides: [{ title: 'One', bullets: ['a'] }, { title: 'Two', bullets: ['b'] }],
+    practice: { task: 'Pitch it', steps: ['Draft'], quiz: [{ question: 'Q?', options: ['x', 'y'], answerIndex: 5 }] },
+  })),
+}));
+
+jest.mock('../../services/integrations/bunnyStreamService', () => ({
+  ...jest.requireActual('../../services/integrations/bunnyStreamService'),
+  isBunnyConfigured: () => true,
+}));
+// The first render stands in for an admin uploading a recording to the second lesson while the batch runs.
+const mockRender = jest.fn();
+jest.mock('../../services/learning/courseVideoGeneratorService', () => ({
+  generateAndUploadSingleLessonVideo: (...args: unknown[]) => mockRender(...args),
+}));
+
+type User = Awaited<ReturnType<typeof createUser>>;
+const users: string[] = [];
+const courses: string[] = [];
+let server: Server;
+let base: string;
+
+beforeAll(async () => {
+  const app = express();
+  app.use(express.json());
+  app.use('/api/courses', courseRoutes);
+  app.use(errorHandler);
+  server = await new Promise<Server>((resolve) => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
+  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+afterAll(async () => {
+  if (server) await new Promise<void>((resolve) => server.close(() => resolve()));
+  await prisma.courseEnrollment.deleteMany({ where: { userId: { in: users } } });
+  await prisma.course.deleteMany({ where: { id: { in: courses } } });
+  await prisma.user.deleteMany({ where: { id: { in: users } } });
+  await prisma.$disconnect();
+});
+
+async function person(data: Parameters<typeof createUser>[0]): Promise<User> {
+  const u = await createUser(data);
+  users.push(u.id);
+  return u;
+}
+const auth = (u: User) => ({ Authorization: `Bearer ${jwt.sign({ userId: u.id, role: u.role, email: u.email }, JWT_SECRET, { algorithm: 'HS256', expiresIn: '5m' })}` });
+const post = (u: User | null, path: string, body: unknown) => fetch(`${base}/api/courses${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(u ? auth(u) : {}) }, body: JSON.stringify(body) });
+const get = (u: User, path: string) => fetch(`${base}/api/courses${path}`, { headers: auth(u) });
+
+async function oneLessonCourse() {
+  const course = await createCourse({});
+  courses.push(course.id);
+  const section = await prisma.courseSection.create({ data: { courseId: course.id, title: 'Section', order: 0 } });
+  const lesson = await prisma.lesson.create({ data: { sectionId: section.id, title: 'Investor pitch', order: 0 } });
+  return { course, lesson };
+}
+
+async function finished(admin: User, courseId: string) {
+  for (let i = 0; i < 100; i++) {
+    const { data } = (await (await get(admin, `/${courseId}/generation-status`)).json()) as any;
+    if (!data.running) return data;
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  throw new Error('generation did not finish');
+}
+
+it('refuses anonymous and non-admin callers and unknown formats', async () => {
+  const { course, lesson } = await oneLessonCourse();
+  const student = await person({ role: 'Student' });
+  const admin = await person({ role: 'Student', adminRole: 'SUPER_ADMIN' });
+
+  expect((await post(null, `/lessons/${lesson.id}/generate-video`, {})).status).toBe(401);
+  expect((await post(student, `/${course.id}/generate-videos`, {})).status).toBe(403);
+  expect((await post(admin, `/lessons/${lesson.id}/generate-video`, { formats: ['podcast'] })).status).toBe(400);
+  expect((await post(admin, `/${course.id}/generate-videos`, { formats: [] })).status).toBe(400);
+});
+
+it('saves the valid formats, reports the invalid one, skips what exists and hides it from learners', async () => {
+  const { course, lesson } = await oneLessonCourse();
+  const admin = await person({ role: 'Student', adminRole: 'SUPER_ADMIN' });
+
+  const started = await post(admin, `/${course.id}/generate-videos`, { language: 'en', lessonFormats: { [lesson.id]: ['slides', 'practice'] } });
+  expect(started.status).toBe(202);
+  const status = await finished(admin, course.id);
+  expect(status).toMatchObject({ total: 1, done: 1 });
+  expect(status.failed.map((f: any) => f.format)).toEqual(['practice']);
+
+  const saved = (await prisma.lesson.findUnique({ where: { id: lesson.id } }))!.generatedContent as any;
+  expect(Object.keys(saved.en)).toEqual(['slides']);
+
+  const again = (await (await post(admin, `/${course.id}/generate-videos`, { language: 'en', formats: ['slides'] })).json()) as any;
+  expect(again.data.queuedLessons).toBe(0);
+
+  const student = await person({ role: 'Student' });
+  await prisma.courseEnrollment.create({ data: { userId: student.id, courseId: course.id } as any });
+  const curriculum = await get(student, `/${course.id}/curriculum`);
+  expect(curriculum.status).toBe(200);
+  expect(await curriculum.text()).not.toContain('generatedContent');
+});
+
+it('never replaces a video that appeared after the batch was queued', async () => {
+  const { course, lesson } = await oneLessonCourse();
+  const second = await prisma.lesson.create({ data: { sectionId: lesson.sectionId, title: 'Second', order: 1 } });
+  const admin = await person({ role: 'Student', adminRole: 'SUPER_ADMIN' });
+  mockRender.mockImplementation(async () => {
+    await prisma.lesson.update({ where: { id: second.id }, data: { bunnyVideoId: 'uploaded-by-hand' } });
+  });
+
+  expect((await post(admin, `/${course.id}/generate-videos`, {})).status).toBe(202);
+  expect(await finished(admin, course.id)).toMatchObject({ total: 2, done: 2, failed: [] });
+  expect(mockRender.mock.calls.map((c) => c[0])).toEqual([lesson.id]);
+});

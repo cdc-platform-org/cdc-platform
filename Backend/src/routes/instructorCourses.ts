@@ -170,7 +170,7 @@ router.get('/:id', async (req: Request, res: Response) => {
     const sections = await prisma.courseSection.findMany({
       where: { courseId: course.id },
       orderBy: { order: 'asc' },
-      include: { lessons: { orderBy: { order: 'asc' } } },
+      include: { lessons: { orderBy: { order: 'asc' }, omit: { generatedContent: true } } },
     });
     const reviewHistory = await prisma.courseReviewHistory.findMany({
       where: { courseId: course.id },
@@ -373,7 +373,7 @@ router.post('/sections/:sectionId/lessons', async (req: Request, res: Response) 
   if (!result.success) return res.status(400).json({ errors: result.error.issues });
   try {
     const section = await requireOwnedSection(req.params.sectionId, req.user!.id);
-    const lesson = await prisma.lesson.create({ data: { ...result.data, sectionId: section.id } });
+    const lesson = await prisma.lesson.create({ data: { ...result.data, sectionId: section.id }, omit: { generatedContent: true } });
     res.status(201).json({ data: { ...lesson, ...lessonWithPlayback(lesson) } });
   } catch (err) {
     if (!handleAccessError(err, res)) throw err;
@@ -392,6 +392,7 @@ router.put('/lessons/:lessonId', async (req: Request, res: Response) => {
     const lesson = await prisma.lesson.update({
       where: { id: req.params.lessonId },
       data: { ...rest, ...(bunnyVideoId !== undefined ? { bunnyVideoId } : {}) },
+      omit: { generatedContent: true },
     });
     res.json({ data: { ...lesson, ...lessonWithPlayback(lesson) } });
   } catch (err) {
@@ -447,7 +448,7 @@ router.post(
       }
       const videoId = await createBunnyVideo(lesson.title);
       await uploadBunnyVideoBinary(videoId, req.file.buffer);
-      const updated = await prisma.lesson.update({ where: { id: lesson.id }, data: { bunnyVideoId: videoId } });
+      const updated = await prisma.lesson.update({ where: { id: lesson.id }, data: { bunnyVideoId: videoId }, omit: { generatedContent: true } });
       res.status(201).json({ data: { ...updated, ...lessonWithPlayback(updated) } });
     } catch (err) {
       if (handleAccessError(err, res)) return;

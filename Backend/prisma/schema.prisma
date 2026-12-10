@@ -1945,6 +1945,9 @@ model Lesson {
   conspectusKa       String?
   conspectusEn       String?
   conspectusRu       String?
+  // AI slides / audio drill / practice per language, written by services/learning/lessonGeneration.
+  // Admin-only: student lesson responses list their fields one by one and must not include it.
+  generatedContent   Json?
   createdAt          DateTime         @default(now())
   updatedAt          DateTime         @updatedAt
 

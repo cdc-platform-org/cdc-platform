@@ -265,9 +265,19 @@ export interface AdminLesson {
   conspectusKa: string | null;
   conspectusEn: string | null;
   conspectusRu: string | null;
+  generatedContent?: GeneratedLessonContent | null;
   createdAt: string;
   updatedAt: string;
 }
+
+export interface GeneratedLessonMaterial {
+  slides?: { title: string; bullets: string[]; speakerNote: string }[];
+  audioDrill?: { intro: string; phrases: { say: string; note: string }[] };
+  practice?: { task: string; steps: string[]; quiz: { question: string; options: string[]; answerIndex: number }[] };
+}
+
+// Admin-only AI material per language (Backend services/learning/lessonContentGenerator.ts).
+export type GeneratedLessonContent = Partial<Record<'ka' | 'en', GeneratedLessonMaterial>>;
 
 export type SubtitlesStatus = 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED';
 

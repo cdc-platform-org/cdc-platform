@@ -24,10 +24,7 @@ import {
   regenerateLessonSubtitles,
 } from '../../services/learning/subtitleService';
 import { lessonWithPlayback } from './shared';
-import {
-  generateAndUploadSingleLessonVideo,
-  generateVideosForCourse,
-} from '../../services/learning/courseVideoGeneratorService';
+import generationRoutes from './generationAdmin';
 
 const router = Router();
 
@@ -225,56 +222,8 @@ router.post(
   }
 );
 
-
-// Generate AI narrated video (Sonia en-GB-SoniaNeural) for all missing lessons in a course
-router.post(
-  '/:courseId/generate-videos',
-  authenticate,
-  requireAdminRole('SUPER_ADMIN', 'MANAGER'),
-  async (req: Request, res: Response) => {
-    try {
-      if (!isBunnyConfigured()) {
-        return res.status(501).json({ message: 'Bunny Stream is not configured on the server.' });
-      }
-      const overwriteExisting = Boolean(req.body?.overwriteExisting);
-      const language = req.body?.language === 'ka' ? 'ka' : 'en';
-      const result = await generateVideosForCourse(req.params.courseId, { overwriteExisting, language });
-      return res.status(202).json({
-        message: result.alreadyRunning
-          ? 'Video generation is already running for this course.'
-          : result.queuedLessons === 0
-            ? 'All lessons in this course already have videos.'
-            : `Started AI video generation (Sonia UK English) for ${result.queuedLessons} lesson(s).`,
-        data: result,
-      });
-    } catch (err: any) {
-      return res.status(400).json({ message: err?.message || 'Failed to start course video generation.' });
-    }
-  }
-);
-
-// Generate AI narrated video (Sonia en-GB-SoniaNeural) for a single lesson
-router.post(
-  '/lessons/:lessonId/generate-video',
-  authenticate,
-  requireAdminRole('SUPER_ADMIN', 'MANAGER'),
-  async (req: Request, res: Response) => {
-    try {
-      if (!isBunnyConfigured()) {
-        return res.status(501).json({ message: 'Bunny Stream is not configured on the server.' });
-      }
-      const language = req.body?.language === 'ka' ? 'ka' : 'en';
-      const generated = await generateAndUploadSingleLessonVideo(req.params.lessonId, language);
-      const updated = await prisma.lesson.findUnique({ where: { id: req.params.lessonId } });
-      return res.status(200).json({
-        message: 'AI lesson video generated and uploaded to Bunny Stream.',
-        data: updated ? { ...updated, ...lessonWithPlayback(updated) } : generated,
-      });
-    } catch (err: any) {
-      return res.status(400).json({ message: err?.message || 'Failed to generate lesson video.' });
-    }
-  }
-);
+// AI generation of lesson video / slides / drill / practice.
+router.use(generationRoutes);
 
 export default router;
 
