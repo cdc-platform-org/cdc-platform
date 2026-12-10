@@ -14,6 +14,7 @@ export function CurriculumEditor({ course }: { course: Course }) {
   const [addingSection, setAddingSection] = useState(false);
   const [sectionTitle, setSectionTitle] = useState('');
   const [generatingAllVideos, setGeneratingAllVideos] = useState(false);
+  const [videoLang, setVideoLang] = useState<'en' | 'ka'>('ka');
 
   const missingVideoCount = sections.reduce(
     (acc, sec) => acc + (sec.lessons || []).filter((l: any) => !l.bunnyVideoId).length,
@@ -24,7 +25,7 @@ export function CurriculumEditor({ course }: { course: Course }) {
     if (generatingAllVideos) return;
     setGeneratingAllVideos(true);
     try {
-      const res = await generateCourseVideos(course.id, false);
+      const res = await generateCourseVideos(course.id, false, videoLang);
       alert(res.message);
       setTimeout(() => { void load(); }, 4000);
     } catch (err: any) {
@@ -92,4 +93,5 @@ export function CurriculumEditor({ course }: { course: Course }) {
     </div>
   );
 }
+
 

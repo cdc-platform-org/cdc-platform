@@ -1,4 +1,6 @@
 import apiClient from './apiClient';
+import { currentSiteLocale } from '../utils/locale';
+import type { CertificateLang } from '../components/certificates/CertificateLanguagePicker';
 import {
   Course,
   CoursePayload,
@@ -26,13 +28,13 @@ import {
 
 // --- Course CRUD (admin) / listing (public) ---
 
-export async function getCourses(): Promise<Course[]> {
-  const response = await apiClient.get<{ data: Course[] }>('/courses');
+export async function getCourses(includeDrafts = false): Promise<Course[]> {
+  const response = await apiClient.get<{ data: Course[] }>('/courses', { params: includeDrafts ? { includeDrafts: true } : undefined });
   return response.data.data;
 }
 
-export async function getCourse(courseId: string): Promise<Course> {
-  const response = await apiClient.get<{ data: Course }>(`/courses/${courseId}`);
+export async function getCourse(courseId: string, learning = false): Promise<Course> {
+  const response = await apiClient.get<{ data: Course }>(`/courses/${courseId}`, { params: learning ? { learning: true } : undefined });
   return response.data.data;
 }
 
@@ -46,8 +48,8 @@ export async function updateCourse(courseId: string, payload: Partial<CoursePayl
   return response.data.data;
 }
 
-export async function deleteCourse(courseId: string): Promise<void> {
-  await apiClient.delete(`/courses/${courseId}`);
+export async function deleteCourse(courseId: string, force = false): Promise<void> {
+  await apiClient.delete(`/admin/courses/${courseId}`, { params: force ? { force: true } : undefined });
 }
 
 export async function uploadCourseThumbnail(courseId: string, file: File): Promise<Course> {
@@ -90,6 +92,15 @@ export async function getCurriculum(courseId: string): Promise<LmsSection[]> {
   return response.data.data;
 }
 
+/**
+ * The curriculum plus whether the learner has FULL access. Without it (not enrolled, no pass / trial) the server still answers with the
+ * free lessons (the first 2 of the course) and sends the other lessons as locked shells (`locked: true`, no video / notes / tasks).
+ */
+export async function getCurriculumAccess(courseId: string): Promise<{ sections: LmsSection[]; fullAccess: boolean }> {
+  const response = await apiClient.get<{ data: LmsSection[]; meta?: { fullAccess?: boolean } }>(`/courses/${courseId}/curriculum`);
+  return { sections: response.data.data, fullAccess: response.data.meta?.fullAccess !== false };
+}
+
 export async function getProgressSummary(courseId: string): Promise<CourseProgressSummary> {
   const response = await apiClient.get<{ data: CourseProgressSummary }>(`/courses/${courseId}/progress`);
   return response.data.data;
@@ -99,8 +110,10 @@ export async function setLessonProgress(lessonId: string, completed: boolean): P
   await apiClient.post(`/courses/lessons/${lessonId}/progress`, { completed });
 }
 
-export async function downloadCertificate(courseId: string): Promise<Blob> {
-  const response = await apiClient.get(`/courses/${courseId}/certificate`, { responseType: 'blob' });
+// `lang` is what the student chose in the confirm dialog (one of the 9 platform languages); the server prints exactly that.
+// `nameEn` is the Latin spelling of the name confirmed for every version but the Georgian one.
+export async function downloadCertificate(courseId: string, lang: CertificateLang = 'ka', nameEn?: string): Promise<Blob> {
+  const response = await apiClient.get(`/courses/${courseId}/certificate`, { params: { lang, ...(lang !== 'ka' && nameEn ? { nameEn } : {}) }, responseType: 'blob' });
   return response.data;
 }
 
@@ -302,7 +315,8 @@ export async function askCourseTutor(
   _isRetry = false
 ): Promise<string> {
   try {
-    const response = await apiClient.post<{ reply: string }>('/ai/course-tutor', params);
+    // The tutor answers in the student's site language.
+    const response = await apiClient.post<{ reply: string }>('/ai/course-tutor', { ...params, locale: currentSiteLocale() });
     return response.data.reply;
   } catch (err: any) {
     // 502 is specifically how routes/ai.ts's /course-tutor reports any
@@ -346,6 +360,26 @@ export async function deleteCourseDiscussionPost(postId: string): Promise<void> 
   await apiClient.delete(`/courses/discussion/${postId}`);
 }
 
-export async function generateCourseVideos(courseId: string, overwriteExisting = false): Promise<{ message: string; data: { queuedLessons: number; alreadyRunning: boolean } }> { const response = await apiClient.post(`/courses/${courseId}/generate-videos`, { overwriteExisting }); return response.data; }
-export async function generateLessonVideo(lessonId: string): Promise<any> { const response = await apiClient.post(`/courses/lessons/${lessonId}/generate-video`); return response.data.data; }
+export interface LessonSelfCheckData {
+  quiz: Array<{ q: string; options: string[]; answer: number; whyKa: string; whyEn: string }>;
+  taskKa: string;
+  taskEn: string;
+}
+/** The quiz and open task of a curated lesson (null for lessons without one). */
+export async function getLessonSelfCheck(lessonId: string): Promise<LessonSelfCheckData | null> {
+  return (await apiClient.get<{ data: LessonSelfCheckData | null }>(`/courses/lessons/${lessonId}/self-check`)).data.data;
+}
 
+export async function generateCourseVideos(
+  courseId: string,
+  overwriteExisting = false,
+  language: 'en' | 'ka' = 'en'
+): Promise<{ message: string; data: { queuedLessons: number; alreadyRunning: boolean; language: 'en' | 'ka' } }> {
+  const response = await apiClient.post(`/courses/${courseId}/generate-videos`, { overwriteExisting, language });
+  return response.data;
+}
+
+export async function generateLessonVideo(lessonId: string, language: 'en' | 'ka' = 'en'): Promise<any> {
+  const response = await apiClient.post(`/courses/lessons/${lessonId}/generate-video`, { language });
+  return response.data.data;
+}

@@ -237,7 +237,8 @@ router.post(
         return res.status(501).json({ message: 'Bunny Stream is not configured on the server.' });
       }
       const overwriteExisting = Boolean(req.body?.overwriteExisting);
-      const result = await generateVideosForCourse(req.params.courseId, { overwriteExisting });
+      const language = req.body?.language === 'ka' ? 'ka' : 'en';
+      const result = await generateVideosForCourse(req.params.courseId, { overwriteExisting, language });
       return res.status(202).json({
         message: result.alreadyRunning
           ? 'Video generation is already running for this course.'
@@ -262,7 +263,8 @@ router.post(
       if (!isBunnyConfigured()) {
         return res.status(501).json({ message: 'Bunny Stream is not configured on the server.' });
       }
-      const generated = await generateAndUploadSingleLessonVideo(req.params.lessonId);
+      const language = req.body?.language === 'ka' ? 'ka' : 'en';
+      const generated = await generateAndUploadSingleLessonVideo(req.params.lessonId, language);
       const updated = await prisma.lesson.findUnique({ where: { id: req.params.lessonId } });
       return res.status(200).json({
         message: 'AI lesson video generated and uploaded to Bunny Stream.',
@@ -275,3 +277,4 @@ router.post(
 );
 
 export default router;
+
