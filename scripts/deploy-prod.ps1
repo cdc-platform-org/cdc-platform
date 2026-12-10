@@ -125,7 +125,7 @@ if ($Frontend -or $FrontendOnly) {
   if (-not (Get-Command vercel -ErrorAction SilentlyContinue)) { Fail 'vercel CLI not found (npm i -g vercel, then vercel login).' }
   $env:VERCEL_ORG_ID = $VercelOrgId
   $env:VERCEL_PROJECT_ID = $VercelProjectId
-  vercel deploy --prod --yes
+  vercel deploy --prod --yes --archive=tgz
   if ($LASTEXITCODE -ne 0) { Write-Host 'Vercel deploy failed.' -ForegroundColor Red; exit 1 }
 }
 
