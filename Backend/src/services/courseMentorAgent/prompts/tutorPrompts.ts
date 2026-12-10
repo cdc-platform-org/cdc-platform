@@ -26,7 +26,7 @@ const GAP = `[\\s${INVISIBLE}]*`;
 const spelled = (word: string): string => word.split('').join(`[${INVISIBLE}]*`);
 // Spaces / line breaks / invisible characters after the "<" or around the slash ("< /answer>", "<\n/source>") still make a fence tag.
 const FENCE_TAG = new RegExp(`[<${LT_LIKE}](${GAP}[/${SLASH_LIKE}]?${GAP}(?:${['answer', 'source', 'chat'].map(spelled).join('|')})\\b)`, 'gi');
-const fenceSafe = (text: string): string => text.replace(FENCE_TAG, `${LEFT_QUOTE}$1`);
+export const fenceSafe = (text: string): string => text.replace(FENCE_TAG, `${LEFT_QUOTE}$1`);
 // Short model-written notes about the learner (what they found hard, the mistakes of graded tasks) are derived from the learner's own text, so
 // they re-enter a prompt as data: every angle bracket is neutralised (which also keeps them from opening or closing any tag) and each note is capped.
 const plain = (text: string, max = 200): string =>

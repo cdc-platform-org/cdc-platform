@@ -17,6 +17,8 @@ import { cleanExtractedText, chunkWithHeadings, buildOutline } from './textProce
 import { repairLegacyGeorgianText } from './legacyGeorgianFont';
 import { embedTexts, isEmbeddingConfigured } from './embeddings';
 import { clearRetrievalCache } from './retrieval';
+import { deleteOriginalFile } from '../materialRights/purge';
+import { syncSharedCopy } from '../materialRights/sharing';
 
 export const SUPPORTED_UPLOAD_EXTENSIONS = SUPPORTED_FILE_EXTENSIONS;
 export const MAX_UPLOAD_BYTES = 40 * 1024 * 1024;
@@ -92,7 +94,12 @@ export async function processDocument(documentId: string, courseId: string, sour
       note = res.note ?? null;
       title = res.title;
     } else {
-      storageUrl = await storeOriginal(courseId, source);
+      storageUrl = await storeOriginal(`${courseId}/${documentId}`, source);
+      // Recorded at once, so a failed or deleted document never leaves its file behind.
+      if (storageUrl) {
+        const kept = await prisma.mentorSourceDocument.updateMany({ where: { id: documentId }, data: { storageUrl } });
+        if (kept.count === 0) return void (await deleteOriginalFile(storageUrl));
+      }
       const res = await extractTextFromFile(source.buffer, source.originalname, source.mimetype);
       raw = res.text;
       note = res.note ?? null;
@@ -141,6 +148,8 @@ export async function processDocument(documentId: string, courseId: string, sour
       },
     });
     clearRetrievalCache(courseId);
+    // A consent given while the document was still being read: the shared copy is made now.
+    await syncSharedCopy(documentId).catch((err) => console.error('[courseMentor/ingest] shared copy failed', documentId, err));
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     console.error('[courseMentor/ingest] failed', documentId, message);
@@ -152,13 +161,13 @@ export async function processDocument(documentId: string, courseId: string, sour
 
 // Keep the original file for the teacher's reference. Storage is optional
 // (local dev has no blob account) — the extracted text is what matters.
-async function storeOriginal(courseId: string, file: { buffer: Buffer; originalname: string; mimetype: string }): Promise<string | null> {
+async function storeOriginal(folder: string, file: { buffer: Buffer; originalname: string; mimetype: string }): Promise<string | null> {
   try {
     const stored = await uploadToSpace('private-media', {
       buffer: file.buffer,
       contentType: file.mimetype || 'application/octet-stream',
       filename: file.originalname,
-      folder: `course-mentor/${courseId}`,
+      folder: `course-mentor/${folder}`,
     });
     return stored.url;
   } catch (err) {

@@ -3,6 +3,8 @@
  * Exports: isCourseTutorConfigured, CourseTutorError, TutorChatTurn, GenerateTutorReplyParams,
  * clearCourseTutorCache, generateTutorReply, runTutorChat.
  */
+import { createHash } from 'crypto';
+import { findCourseSources, limitVerbatim, renderCourseSources } from '../courseAssistant/sources';
 import { GEMINI_MODEL_FALLBACK_SEQUENCE, isGeminiCapacityError } from '../../utils/geminiModels';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { GEMINI_API_KEY } from '../../utils/env';
@@ -42,6 +44,8 @@ export interface TutorChatTurn {
 export interface GenerateTutorReplyParams {
   // Cache key scope — see responseCache below. Not sent to the model.
   lessonId: string;
+  // Which course's private material may be searched (courseAssistant/sources.ts resolves the library itself).
+  courseId: string;
   courseTitle: string;
   courseDescription: string;
   sectionTitle: string;
@@ -219,13 +223,6 @@ export async function generateTutorReply(params: GenerateTutorReplyParams): Prom
     throw new CourseTutorError('The AI tutor is not configured (GEMINI_API_KEY/AZURE_OPENAI_* missing).');
   }
 
-  const cacheEligible = params.history.length === 0;
-  const key = cacheEligible ? cacheKey(`${params.lessonId}:${params.locale ?? ''}`, params.message) : null;
-  if (key) {
-    const cached = getCached(key);
-    if (cached) return cached;
-  }
-
   const contextLines = [
     `Course: ${params.courseTitle}`,
     `Course description: ${params.courseDescription}`,
@@ -243,12 +240,26 @@ export async function generateTutorReply(params: GenerateTutorReplyParams): Prom
     `lesson "${params.lessonTitle}" and its assignments. Answer questions about the subject, explain complex ` +
     `concepts simply with concrete examples from this field (code examples and debugging when the course is ` +
     `about programming). ${languageInstruction(params.locale)} Be encouraging, clear, and ` +
-    `concise. Guide the student step-by-step rather than giving away direct answers to assignments unless ` +
-    `explicitly asked to explain the solution. Stay strictly within the scope of this course's topic — if ` +
+    `concise. Guide the student step-by-step and never write the finished answer to this course's assignments, ` +
+    `tests or exams, even when asked to; explain the method with a different example instead. Stay strictly within the scope of this course's topic — if ` +
     `asked something unrelated, gently redirect the student back to the lesson.\n\n` +
     `Lesson context:\n${contextLines.join('\n')}`;
 
-  const reply = await runTutorChat(systemInstruction, params.history, params.message);
+  const sources = await findCourseSources(params.courseId, `${params.lessonTitle}\n${params.message}`);
+  const reference = renderCourseSources(sources);
+  const fullInstruction = reference ? `${systemInstruction}\n\n${reference}` : systemInstruction;
+
+  // The key covers the whole instruction: once material is added, deleted or withdrawn, older replies are not reused.
+  const key =
+    params.history.length === 0
+      ? cacheKey(`${params.lessonId}:${params.locale ?? ''}:${createHash('sha1').update(fullInstruction).digest('hex')}`, params.message)
+      : null;
+  if (key) {
+    const cached = getCached(key);
+    if (cached) return cached;
+  }
+
+  const reply = limitVerbatim(await runTutorChat(fullInstruction, params.history, params.message), [...sources.course, ...sources.consented]);
   if (key) setCached(key, reply);
   return reply;
 }

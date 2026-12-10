@@ -8,6 +8,9 @@ import SiteFooter from '../../../src/components/layout/SiteFooter';
 import BackButton from '../../../src/components/common/BackButton';
 import LaunchKitDrawer from '../../../src/components/admin/LaunchKitDrawer';
 import ToolUsageRules from '../../../src/components/tools/ToolUsageRules';
+import MaterialsStep from '../../../src/components/instructorStudio/MaterialsStep';
+import { GetServerSideProps } from 'next';
+import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import {
   getInstructorCourse,
   updateInstructorCourse,
@@ -397,6 +400,9 @@ function InstructorCourseEditorContent({ courseId }: { courseId: string }) {
           <SectionEditor course={course} onChanged={load} />
         </div>
 
+        {/* Allowed in every status: the trainer can always add to or delete their own material. */}
+        <MaterialsStep courseId={course.id} />
+
         {editable && (
           <div className="space-y-3">
             <QualityChecklist courseId={course.id} status={course.status} onReadyChange={setReady} />
@@ -422,9 +428,21 @@ export default function InstructorCourseEditorPage() {
   const id = typeof router.query.id === 'string' ? router.query.id : null;
   return (
     <ProtectedRoute>
-      <RoleGate allowedRoles={['Mentor']} fallback={<Link href="/dashboard/become-mentor">Become a Mentor →</Link>}>
+      <RoleGate
+        allowedRoles={['Mentor']}
+        fallback={
+          <div className="max-w-3xl mx-auto px-6 py-12 space-y-6">
+            <Link href="/dashboard/become-mentor">Become a Mentor →</Link>
+            {id && <MaterialsStep courseId={id} ownerOnly />}
+          </div>
+        }
+      >
         {id && <InstructorCourseEditorContent courseId={id} />}
       </RoleGate>
     </ProtectedRoute>
   );
 }
+
+export const getServerSideProps: GetServerSideProps = async ({ locale }) => ({
+  props: { ...(await serverSideTranslations(locale ?? 'ka', ['common', 'teacherToolkit'])) },
+});
