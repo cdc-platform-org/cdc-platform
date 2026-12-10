@@ -1,0 +1,9 @@
+const { join } = require('node:path')
+const { existsSync } = require('node:fs')
+
+// Keep this path static so @vercel/nft and Turbopack include the module in standalone output.
+const wasm = join(__dirname, 'safe-image-optimization.wasm')
+if (!existsSync(wasm)) {
+  throw new Error('Missing safe-image-optimization wasm module')
+}
+module.exports = wasm

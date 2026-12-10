@@ -1,0 +1,3 @@
+# @next/safe-image-optimization-freebsd-wasm
+
+The wasm build of @next/safe-image-optimization, for FreeBSD, which has no native worker binary. Install [`@next/safe-image-optimization`](https://www.npmjs.com/package/@next/safe-image-optimization) instead, which depends on it.

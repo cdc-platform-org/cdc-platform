@@ -1,0 +1,23 @@
+{
+  "name": "@next/safe-image-optimization-webcontainers-wasm",
+  "description": "The wasm build of @next/safe-image-optimization, for WebContainers, which has no native worker binary.",
+  "version": "0.0.5",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vercel-labs/next-safe-image-optimization.git"
+  },
+  "homepage": "https://github.com/vercel-labs/next-safe-image-optimization#readme",
+  "publishConfig": {
+    "access": "public"
+  },
+  "cpu": [
+    "wasm32"
+  ],
+  "main": "index.js",
+  "files": [
+    "index.js",
+    "safe-image-optimization.wasm",
+    "THIRD-PARTY-NOTICES.txt"
+  ]
+}
