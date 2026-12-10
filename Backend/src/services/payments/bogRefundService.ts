@@ -8,6 +8,7 @@ import { revokeLearningPassPayment } from './learningPassFulfillment';
 import * as Sentry from '@sentry/node';
 import { BogPayment, Prisma } from '@prisma/client';
 import { releaseGiftCardHold } from './giftCardService';
+import { QR_CREDIT_UNUSED } from './qrCodeCredits';
 import { prisma } from '../../lib/prisma';
 import { BogNotConfiguredError, refundBogOrder } from './bogPaymentService';
 import { logAdminAction } from '../account/auditLogService';
@@ -234,6 +235,11 @@ async function revokeAccess(tx: Tx, payment: BogPayment): Promise<AccessRevocati
       }
       return { revoked: takeBack > 0, note: `${takeBack} of ${topup.credits} credits taken back (the rest was already spent).` };
     }
+    case 'QR_CODE':
+      // The status change below already stops an unused credit from counting.
+      return payment.referenceId === QR_CREDIT_UNUSED
+        ? { revoked: true, note: 'The unused QR code credit can no longer be spent.' }
+        : { revoked: false, note: 'The QR code was already downloaded.' };
     default:
       return { revoked: false, note: 'No automatic access revocation for this payment type.' };
   }

@@ -70,6 +70,7 @@ async function resolveReferenceLabel(purpose: string, referenceId: string): Prom
   if (purpose === 'LEARNING_PASS') return referenceId.startsWith('PAYG_7_DAY') ? 'Learning pass (7 days, one course)' : 'Learning pass (30 days, all courses)';
   if (purpose === 'EDUCATOR_VIP') return 'Educator VIP (30 days)';
   if (purpose === 'BUSINESS_AI_AGENT') return 'Business AI agent (30 days)';
+  if (purpose === 'QR_CODE') return 'LEGO QR code';
   if (purpose === 'HR_SUPPORT') return 'HR support request';
   return referenceId;
 }
@@ -150,6 +151,7 @@ router.get('/course-payments', async (req: Request, res: Response) => {
     if (p.purpose === 'LEARNING_PASS') return p.referenceId.startsWith('PAYG_7_DAY') ? 'Learning pass (7 days, one course)' : 'Learning pass (30 days, all courses)';
     if (p.purpose === 'EDUCATOR_VIP') return 'Educator VIP (30 days)';
     if (p.purpose === 'BUSINESS_AI_AGENT') return 'Business AI agent (30 days)';
+    if (p.purpose === 'QR_CODE') return 'LEGO QR code';
     if (p.purpose === 'HR_SUPPORT') return 'HR support request';
     return p.referenceId;
   }
