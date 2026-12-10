@@ -345,3 +345,7 @@ export async function createCourseDiscussionPost(
 export async function deleteCourseDiscussionPost(postId: string): Promise<void> {
   await apiClient.delete(`/courses/discussion/${postId}`);
 }
+
+export async function generateCourseVideos(courseId: string, overwriteExisting = false): Promise<{ message: string; data: { queuedLessons: number; alreadyRunning: boolean } }> { const response = await apiClient.post(`/courses/${courseId}/generate-videos`, { overwriteExisting }); return response.data; }
+export async function generateLessonVideo(lessonId: string): Promise<any> { const response = await apiClient.post(`/courses/lessons/${lessonId}/generate-video`); return response.data.data; }
+

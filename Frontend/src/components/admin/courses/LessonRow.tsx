@@ -5,7 +5,7 @@
 import { useState, useEffect, useRef, ChangeEvent } from 'react';
 import RichTextEditor from '../../shared/RichTextEditor';
 import { AdminLesson } from '../../../types/lms';
-import { updateLesson, deleteLesson, uploadLessonVideo, regenerateLessonSubtitles } from '../../../services/courseService';
+import { updateLesson, deleteLesson, uploadLessonVideo, regenerateLessonSubtitles, generateLessonVideo } from '../../../services/courseService';
 
 import { at, atf } from '../../../i18n/admin';
 export function LessonRow({ lesson, onChanged }: { lesson: AdminLesson; onChanged: () => void }) {
@@ -17,6 +17,20 @@ export function LessonRow({ lesson, onChanged }: { lesson: AdminLesson; onChange
   const [showMore, setShowMore] = useState(false);
   const [togglingPreview, setTogglingPreview] = useState(false);
   const [regeneratingSubtitles, setRegeneratingSubtitles] = useState(false);
+  const [generatingAiVideo, setGeneratingAiVideo] = useState(false);
+
+  const handleGenerateAiVideo = async () => {
+    if (generatingAiVideo) return;
+    setGeneratingAiVideo(true);
+    try {
+      await generateLessonVideo(lesson.id);
+      onChanged();
+    } catch (err: any) {
+      alert(err?.response?.data?.message || at("Unable to generate AI lesson video."));
+    } finally {
+      setGeneratingAiVideo(false);
+    }
+  };
   const [newResourceUrl, setNewResourceUrl] = useState('');
   const [savingResources, setSavingResources] = useState(false);
   const [assignmentPrompt, setAssignmentPrompt] = useState(lesson.assignmentPrompt ?? '');
@@ -202,7 +216,16 @@ export function LessonRow({ lesson, onChanged }: { lesson: AdminLesson; onChange
         </label>
         <button
           type="button"
-          onClick={() => setShowManualInput((v) => !v)}
+          onClick={handleGenerateAiVideo}
+            disabled={generatingAiVideo}
+            title={at("Generate narrated video (Sonia UK English) from lesson material & upload to Bunny Stream")}
+            className="shrink-0 text-xs font-semibold text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-900/30 border border-sky-200 dark:border-sky-800 hover:bg-sky-100 px-2 py-1 rounded disabled:opacity-50"
+          >
+            {generatingAiVideo ? at("Generating...") : at("✨ AI Video")}
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowManualInput((v) => !v)}
           className="shrink-0 text-xs font-medium text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-200 px-2 py-1 rounded hover:bg-gray-50 dark:hover:bg-slate-800"
         >
           {at("Set Bunny Video ID")}
@@ -426,3 +449,4 @@ export function LessonRow({ lesson, onChanged }: { lesson: AdminLesson; onChange
     </div>
   );
 }
+
