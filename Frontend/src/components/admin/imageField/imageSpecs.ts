@@ -17,8 +17,8 @@ export interface ImageSpec {
 export const courseThumbnailSpec = (): ImageSpec => ({
   size: '1280 × 720 px (16:9)',
   safeZone: L(
-    'მნიშვნელოვანი ტექსტი/ლოგო განათავსეთ ცენტრში: ბარათზე ზედა მარცხნივ ბეჯები ედება, ზედა მარჯვნივ შენახვის ღილაკი, ქვემოთ კი კატეგორია და ენა.',
-    'Keep text and logos in the centre: the card puts badges top-left, the bookmark top-right and category/language along the bottom.',
+    'მნიშვნელოვანი ტექსტი/ლოგო განათავსეთ ცენტრში: ბარათზე ზედა მარცხნივ ბეჯები ედება, ზედა მარჯვნივ კი შენახვის ღილაკი.',
+    'Keep text and logos in the centre: the card puts badges top-left and the bookmark top-right.',
   ),
   previews: [{ label: L('კატალოგის ბარათი (16:9)', 'Catalog card (16:9)'), aspectClass: 'aspect-video', courseCardOverlay: true }],
 });

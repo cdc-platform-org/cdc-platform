@@ -1,4 +1,7 @@
 {
+  "languagesCount": "{{count}} dil",
+  "tryFreeLesson": "{{count}} dersi ücretsiz dene",
+  "tryFreeLessons": "{{count}} dersi ücretsiz dene",
   "loading": "Yükleniyor…",
   "enroll": "Şimdi Kayıt Ol →",
   "soldOut": "Kontenjan Doldu",
@@ -243,7 +246,7 @@
   "freeLessons": {
     "free": "Ücretsiz",
     "lockedTitle": "Bu dersi açmak için kaydol",
-    "lockedBody": "Her kursun ilk 2 dersi ücretsizdir. Bu dersi ve sonrakileri açmak için kursa kaydol.",
+    "lockedBody": "Bu kursun ilk dersleri ücretsizdir. Bu dersi ve sonrakilerin hepsini açmak için kursa kaydol.",
     "cta": "Kursa kaydol",
     "banner": "Ücretsiz derslerle öğreniyorsun. Kalanını, sınavı ve yapay zekâ özelliklerini açmak için kaydol.",
     "locked": "Kilitli"

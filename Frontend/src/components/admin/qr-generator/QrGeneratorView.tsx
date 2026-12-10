@@ -5,7 +5,7 @@
 // Two variants of the SAME component: 'admin' (this page's original: link + photo + video uploads, admin language) and 'public' (the free tool
 // /tools/qr-generator for signed-in users: LINK ONLY, so nobody can fill the public storage, and the page title comes from the tool page;
 // texts follow the site language, Georgian or English). The AIA emblem is off by default in both and can be switched on.
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Check, Copy, Download, Film, ImagePlus, Link2, Loader2, Upload } from 'lucide-react';
 import MicroLegoQrRenderer from './MicroLegoQrRenderer';
 import { MEDIA_LIMITS, uploadAdminMedia, validateMediaFile, type MediaKind } from '../../../services/adminMediaService';
@@ -13,6 +13,9 @@ import {
   analyzeContrast, buildMicroLegoQr, copyText, downloadBlob, effectiveEc, isHex, serializeSvg, svgToPngBlob, validateQrUrl,
   type EcLevel, type QrStyle,
 } from './qrExportUtils';
+
+const QR_PAID_STARTS_AT = new Date('2027-04-01T00:00:00+04:00');
+function qrAuthHeaders(): Record<string, string> { const h: Record<string, string> = { 'Content-Type': 'application/json' }; if (typeof window !== 'undefined') { const t = localStorage.getItem('token') || localStorage.getItem('accessToken'); if (t) h.Authorization = 'Bearer ' + t; } return h; }
 import { useRouter } from 'next/router';
 import { at } from '../../../i18n/admin';
 import { KA } from '../../../i18n/admin/ka';
@@ -49,6 +52,9 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
   const [busy, setBusy] = useState<null | 'png' | 'svg'>(null);
   const [exportError, setExportError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [qrBilling, setQrBilling] = useState({ isFreePeriod: Date.now() < QR_PAID_STARTS_AT.getTime(), availableCredits: 0 });
+  const [unlockedTargets,setUnlockedTargets]=useState<Record<string,true>>({});
+  useEffect(()=>{let a=true;fetch('/api/payments/qr-code/status',{credentials:'include',headers:qrAuthHeaders()}).then(r=>r.ok?r.json():null).then(d=>{if(a&&d)setQrBilling({isFreePeriod:Boolean(d.isFreePeriod),availableCredits:Number(d.availableCredits||0)});}).catch(()=>{});return()=>{a=false;};},[]);
   const fileRef = useRef<HTMLInputElement>(null);
 
   // The text that goes into the code: the typed link, or the public URL of the upload for the current tab.
@@ -88,6 +94,7 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
     setBusy(format);
     setExportError(null);
     try {
+      const alreadyUnlocked = Boolean(target && unlockedTargets[target]); if (!qrBilling.isFreePeriod && !alreadyUnlocked) { const cRes = await fetch('/api/payments/qr-code/consume', { method: 'POST', credentials: 'include', headers: qrAuthHeaders() }); if (cRes.status === 402) { const bRes = await fetch('/api/payments/qr-code/checkout', { method: 'POST', credentials: 'include', headers: qrAuthHeaders() }); const bData = await bRes.json().catch(() => null); if (bRes.ok && bData?.redirectUrl) { window.location.href = bData.redirectUrl; return; } setExportError(locale === 'ka' ? 'გადახდის დაწყება ვერ მოხერხდა (1 ₾).' : 'Could not start 1 GEL payment.'); return; } if (!cRes.ok) { setExportError(tx('Export failed. Please try again.')); return; } const cData = await cRes.json().catch(() => ({})); if (target) setUnlockedTargets(prev => ({ ...prev, [target]: true })); if (typeof cData.remaining === 'number') setQrBilling(prev => ({ ...prev, availableCredits: cData.remaining })); }
       const name = `aia-qr-${usedEc}-${size}`;
       if (format === 'svg') downloadBlob(new Blob([serializeSvg(built.build.root, size)], { type: 'image/svg+xml' }), `${name}.svg`);
       else downloadBlob(await svgToPngBlob(serializeSvg(built.build.root, size), size), `${name}.png`);
@@ -220,6 +227,7 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
           {built.build && <p className="mt-3 text-xs text-slate-500">{built.build.modules}×{built.build.modules} · {tx('level')} {usedEc}</p>}
           {exportError && <p role="alert" className="mt-3 text-sm text-red-300">{exportError}</p>}
 
+          {isPublic && (<div className="mt-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">{qrBilling.isFreePeriod ? (locale === "ka" ? "2027 ̡̬̘̚ 31 ̢̡̛̠̘̐ ̩̗̤̘̗̐̕̚ ̛̝̬̠̒̐̓̔̐ ̡̣̤̝̐ • 1 ̞̠̘̘̜̐̔̐̚: 1 ₾ / 1 ̣̝̐̓̕ QR ̙̝̘̓" : "Free until Mar 31, 2027 • From April 1: 1 GEL / lifetime QR code") : (locale === "ge" ? "" : locale === "ka" ? "̡̤̘̐: 1 ₾ ̗̘̗̝ ̣̝̐̓̕ QR ̙̝̖̓̔" : "Price: 1 GEL per lifetime QR code")}</div>)}
           <div className="mt-4 grid grid-cols-2 gap-2">
             <button type="button" disabled={!built.build || busy !== null} onClick={() => exportAs('png')} data-testid="qr-download-png" className="inline-flex items-center justify-center gap-2 rounded-lg bg-cyan-500 px-3 py-2 text-sm font-bold text-slate-950 hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-40">
               {busy === 'png' ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Download className="h-4 w-4" aria-hidden />}PNG
