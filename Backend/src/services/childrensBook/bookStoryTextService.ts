@@ -238,12 +238,30 @@ export function pickStoryIdea(exclude: string[] = [], random: () => number = Mat
   return list[Math.floor(random() * list.length) % list.length];
 }
 
+function parseJsonLoose(raw: unknown): unknown {
+  const text = (typeof raw === 'string' ? raw : '').trim();
+  const unfenced = text.replace(/^\x60{3}(?:json)?\s*/i, '').replace(/\s*\x60{3}$/i, '').trim();
+  let value: unknown;
+  try {
+    value = JSON.parse(unfenced);
+  } catch {
+    const start = unfenced.indexOf('{');
+    const end = unfenced.lastIndexOf('}');
+    if (start >= 0 && end > start) {
+      value = JSON.parse(unfenced.slice(start, end + 1));
+    } else {
+      throw new SyntaxError('Invalid JSON payload');
+    }
+  }
+  return Array.isArray(value) ? { pages: value } : value;
+}
+
 const freshStorySchema = z.object({
   pages: z.array(z.object({
-    pageNumber: z.number().int(),
-    storyText: z.string().trim().min(20).max(900),
-    sceneDescription: z.string().trim().min(10).max(600),
-    emotion: z.string().trim().min(2).max(40),
+    pageNumber: z.coerce.number().int(),
+    storyText: z.string().trim().min(10).max(1500),
+    sceneDescription: z.string().trim().min(8).max(2000).transform((s) => s.slice(0, 600)),
+    emotion: z.string().trim().max(80).nullish().transform((e) => (e && e.length >= 2 ? e.slice(0, 40) : 'happy')),
   })),
 });
 
@@ -291,16 +309,32 @@ export async function writeFreshStory(params: {
     'Reply with JSON only: {"pages":[{"pageNumber":1,"storyText":"...","sceneDescription":"...","emotion":"..."}, ...]} with one entry per page.',
   ].filter(Boolean).join('\n\n');
 
-  let raw: string;
-  try {
-    raw = await callTextModel(prompt, 0.95, undefined, { timeoutMs: 120_000 });
-  } catch (err) {
-    throw new StoryTextGenerationError(`Story generation failed: ${err instanceof Error ? err.message : String(err)}`);
+  const temp = language === 'KA' ? 0.65 : 0.8;
+  let parsed: z.infer<typeof freshStorySchema> | null = null;
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    let raw: string;
+    try {
+      raw = await callTextModel(prompt, temp, undefined, { timeoutMs: 120_000, maxOutputTokens: 8192 });
+    } catch (err) {
+      throw new StoryTextGenerationError(`Story generation failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    try {
+      parsed = freshStorySchema.parse(parseJsonLoose(raw));
+      break;
+    } catch (parseErr) {
+      const rawStr = typeof raw === 'string' ? raw : '';
+      console.warn(
+        `[childrens-book] writeFreshStory parse failed (attempt ${attempt}/2, len=${rawStr.length}):`,
+        parseErr instanceof Error ? parseErr.message : String(parseErr),
+        'tail=',
+        rawStr.slice(-160)
+      );
+      if (attempt === 2) {
+        throw new StoryTextGenerationError('Story generation returned an invalid response.');
+      }
+    }
   }
-  let parsed: z.infer<typeof freshStorySchema>;
-  try {
-    parsed = freshStorySchema.parse(JSON.parse(raw));
-  } catch {
+  if (!parsed) {
     throw new StoryTextGenerationError('Story generation returned an invalid response.');
   }
 

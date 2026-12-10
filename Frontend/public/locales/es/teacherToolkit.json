@@ -1,0 +1,20 @@
+{
+  "title": "Material de mi curso (privado)",
+  "subtitle": "Diapositivas, PDF, casos y tareas. El asistente de IA de este curso se basa en ellos; los demás cursos no pueden verlos.",
+  "optional": "Opcional:",
+  "upload": "Subir un archivo",
+  "linkPlaceholder": "Enlace (página web, Google Docs, YouTube)",
+  "addLink": "Añadir enlace",
+  "confirmFirst": "Antes de subir, confirme que tiene derecho a usar el material.",
+  "empty": "Todavía no hay material.",
+  "sharedLabel": "Compartido",
+  "delete": "Eliminar",
+  "deleteConfirm": "¿Eliminar \"{{name}}\"? El archivo y su texto se borrarán definitivamente.",
+  "loadError": "No se pudo cargar la lista de materiales.",
+  "actionError": "No ha funcionado. Inténtelo de nuevo.",
+  "status": {
+    "PROCESSING": "Procesando…",
+    "READY": "Listo",
+    "FAILED": "No se pudo leer"
+  }
+}

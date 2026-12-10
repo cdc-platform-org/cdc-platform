@@ -1,7 +1,7 @@
 // Knowledge library (admin -> AIA -> knowledge centre, sources tab): the words the admin sees and the small pure helpers behind the folder tree.
 // Plain Georgian strings like the rest of the library. Pure (no imports) so it runs under `node --test`.
 export type DocStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
-export type DocVisibility = 'PUBLIC' | 'INTERNAL';
+export type DocVisibility = 'PUBLIC' | 'INTERNAL' | 'AI_ONLY';
 export type DocType = 'OFFICIAL_INSTALL' | 'OFFICIAL_DOCS' | 'TUTORIAL' | 'AI_TOOL' | 'MANUAL_UPLOAD';
 export type LinkStateName = 'none' | 'unverified' | 'verified' | 'broken';
 
@@ -15,6 +15,7 @@ export const STATUS_LABEL: Record<DocStatus, string> = {
 export const VISIBILITY_LABEL: Record<DocVisibility, string> = {
   PUBLIC: 'PUBLIC · საჯარო',
   INTERNAL: 'INTERNAL · მხოლოდ ადმინისთვის',
+  AI_ONLY: 'AI ONLY · ტრენერის თანხმობით',
 };
 
 export const TYPE_LABEL: Record<DocType, string> = {

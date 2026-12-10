@@ -1580,6 +1580,7 @@ model Course {
   knowledgeVersions      CourseKnowledgeVersion[]
   knowledgeSources       CourseKnowledgeSource[]
   knowledgeRuns          CourseKnowledgeUpdateRun[]
+  toolkit                CourseToolkit?
 
   @@index([status])
   @@index([instructorId])
@@ -5121,12 +5122,17 @@ model CdcKnowledgeDocument {
   createdBy           KnowledgeCreator      @default(ADMIN)
   sourceGapId         String?
   sourceGap           AiaKnowledgeGap?      @relation(fields: [sourceGapId], references: [id], onDelete: SetNull)
+  // Set only on a copy of a trainer's document made under their consent (services/materialRights/sharedCopy.ts):
+  // such a copy stays AI_ONLY and is deleted when the consent is withdrawn or the original is deleted.
+  originDocumentId    String?
+  originConsentId     String?
   chunks              CdcKnowledgeChunk[]
 
   @@index([sourceFilename])
   @@index([status, visibility])
   @@index([folderId])
   @@index([sourceGapId])
+  @@index([originDocumentId])
   @@map("cdc_knowledge_documents")
 }
 
@@ -5180,6 +5186,8 @@ enum KnowledgeDocStatus {
 enum KnowledgeVisibility {
   PUBLIC
   INTERNAL
+  // Course AI assistants may quote it in an answer; it is never listed or served as a document to visitors.
+  AI_ONLY
 }
 
 enum KnowledgeResourceType {
@@ -6852,6 +6860,9 @@ model MentorCourse {
   modules     MentorModule[]
   lessons     MentorLesson[]
   enrollments MentorEnrollment[]
+  // Set when this row is the private material library of a catalog course (services/materialRights): it is then
+  // hidden from the course-mentor tool and can never be linked to another course.
+  libraryOf   CourseToolkit?
 
   @@index([teacherId, createdAt])
   @@map("mentor_courses")
@@ -6878,6 +6889,9 @@ model MentorSourceDocument {
   // Headings detected in the document ([{ title, level, chunkPosition }]),
   // the compact "table of contents" the planner reads instead of the book.
   outline    Json?
+  // The uploader's confirmation of the right to use this material, and the wording version they confirmed.
+  rightsAttestedAt   DateTime?
+  rightsTermsVersion String?
   createdAt  DateTime             @default(now())
 
   chunks MentorSourceChunk[]
@@ -8455,4 +8469,44 @@ model OfficeTutorIngestRun {
 
   @@index([startedAt])
   @@map("office_tutor_ingest_runs")
+}
+
+// ============================================================
+// TEACHER TOOLKIT - what a trainer attached to their own catalog course, and the consent record for
+// their material (services/materialRights, services/courseAssistant).
+// ============================================================
+
+model CourseToolkit {
+  courseId              String        @id
+  course                Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  // The course's private material (COURSE_PRIVATE): documents + chunks of this MentorCourse, read by this course only.
+  libraryId             String?       @unique
+  library               MentorCourse? @relation(fields: [libraryId], references: [id], onDelete: SetNull)
+  tools                 Json          @default("{}")
+  configVersion         Int           @default(1)
+  lecturerGradeRequired Boolean       @default(true)
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+
+  @@map("course_toolkits")
+}
+
+// Append-only: withdrawing fills revokedAt, granting again adds a row. Plain ids (no relations) so the record
+// survives the deletion of the document, the course or the account.
+model MaterialConsent {
+  id           String    @id @default(uuid())
+  userId       String
+  courseId     String
+  documentId   String
+  // SHARED_KNOWLEDGE (the only purpose today; nothing is used for model training).
+  purpose      String
+  termsVersion String
+  textHash     String
+  locale       String
+  grantedAt    DateTime  @default(now())
+  revokedAt    DateTime?
+
+  @@index([documentId, revokedAt])
+  @@index([userId])
+  @@map("material_consents")
 }

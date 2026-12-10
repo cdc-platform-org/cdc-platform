@@ -24,6 +24,7 @@ import { refreshCourseKnowledge, rollbackToVersion, KnowledgeError, getReviewVie
 import { isOfficialUrl } from '../../services/knowledgeCurator/sourceRegistry';
 // A ready-made course's update proposal also rewrites its outdated modules' lessons on publish, and drops its fresh sources on reject.
 import { publishCourseVersion, rejectCourseVersion, ReadyCourseError } from '../../services/readyCourseAgent';
+import { assertLinkableMentorCourse, MaterialLinkError } from '../../services/materialRights/library';
 
 const router = Router();
 router.use(authenticate, requireNotBannedOrDeleted, requireAdminRole('SUPER_ADMIN', 'MANAGER'));
@@ -163,6 +164,15 @@ router.put('/:courseId/config', async (req: Request, res: Response) => {
     // One AI-teacher structure belongs to ONE catalog course: sharing it would let access to a cheap course open another course's AI teacher.
     if (rest.mentorCourseId && (await prisma.courseAgentConfig.findFirst({ where: { mentorCourseId: rest.mentorCourseId, courseId: { not: courseId } }, select: { id: true } }))) {
       return res.status(409).json({ message: 'This AI-teacher structure already belongs to another course.' });
+    }
+    // Only a CHANGE of the link is checked, so existing configurations keep saving.
+    if (rest.mentorCourseId && rest.mentorCourseId !== before?.mentorCourseId) {
+      try {
+        await assertLinkableMentorCourse(rest.mentorCourseId, courseId);
+      } catch (err) {
+        if (err instanceof MaterialLinkError) return res.status(err.status).json({ message: err.message });
+        throw err;
+      }
     }
     const data = {
       ...rest,
