@@ -379,7 +379,16 @@ export async function generateCourseVideos(
   return response.data;
 }
 
-export async function generateLessonVideo(lessonId: string, language: 'en' | 'ka' = 'en'): Promise<any> {
-  const response = await apiClient.post(`/courses/lessons/${lessonId}/generate-video`, { language });
+export type LessonContentFormat = 'video' | 'slides' | 'audioDrill' | 'practice';
+
+export async function generateLessonVideo(
+  lessonId: string,
+  language: 'en' | 'ka' = 'en',
+  formats?: LessonContentFormat[]
+): Promise<any> {
+  const response = await apiClient.post(`/courses/lessons/${lessonId}/generate-video`, {
+    language,
+    ...(formats && formats.length > 0 ? { formats } : {}),
+  });
   return response.data.data;
 }
