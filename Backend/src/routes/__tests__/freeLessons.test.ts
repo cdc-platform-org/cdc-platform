@@ -44,9 +44,15 @@ async function person(): Promise<User> {
 const get = (u: User | null, path: string) => fetch(`${base}/api/courses${path}`, { headers: u ? { Authorization: `Bearer ${jwt.sign({ userId: u.id, role: u.role, email: u.email }, JWT_SECRET, { algorithm: 'HS256', expiresIn: '5m' })}` } : {} });
 const post = (u: User, path: string, body: unknown) => fetch(`${base}/api/courses${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt.sign({ userId: u.id, role: u.role, email: u.email }, JWT_SECRET, { algorithm: 'HS256', expiresIn: '5m' })}` }, body: JSON.stringify(body) });
 
+/** The freemium belongs to ready-made AI courses only. */
+async function aiCourse() {
+  const c = await createCourse({});
+  return prisma.course.update({ where: { id: c.id }, data: { deliveryMode: 'AI_AGENT_COURSE' } });
+}
+
 /** Two sections (2 + 2 lessons): the free lessons are the first 2 of the COURSE, not of each section. */
 async function course(status: 'PUBLISHED' | 'DRAFT' = 'PUBLISHED') {
-  const c = await createCourse({});
+  const c = await aiCourse();
   courses.push(c.id);
   if (status !== 'PUBLISHED') await prisma.course.update({ where: { id: c.id }, data: { status } });
   const ids: string[] = [];
@@ -62,6 +68,34 @@ async function course(status: 'PUBLISHED' | 'DRAFT' = 'PUBLISHED') {
 const lessonsOf = async (res: Response) => ((await res.json()) as any).data.flatMap((s: any) => s.lessons) as any[];
 
 describe('free lessons', () => {
+  it('only ready-made AI courses are free to try: an instructor-led course gives nothing away', async () => {
+    const me = await person();
+    const live = await course();
+    await prisma.course.update({ where: { id: live.id }, data: { deliveryMode: 'LIVE_WORKSHOP' } });
+    expect((await get(me, `/${live.id}/curriculum`)).status).toBe(403);
+    expect((await get(me, `/lessons/${live.ids[0]}/self-check`)).status).toBe(403);
+    expect((await post(me, `/lessons/${live.ids[0]}/progress`, { completed: true })).status).toBe(403);
+  });
+
+  it('the catalog says how many lessons each course lets you try', async () => {
+    const ai = await course();
+    const live = await course();
+    await prisma.course.update({ where: { id: live.id }, data: { deliveryMode: 'LIVE_WORKSHOP' } });
+    const empty = await aiCourse();
+    courses.push(empty.id);
+    const listed = async (id: string) => ((await (await get(null, '')).json()) as any).data.find((c: any) => c.id === id).freeLessons;
+    expect(await listed(ai.id)).toBe(2);
+    expect(await listed(live.id)).toBe(0);
+    expect(await listed(empty.id)).toBe(0);
+    // A lesson with neither video nor notes would open an empty page: it is not advertised.
+    await prisma.lesson.update({ where: { id: ai.ids[1] }, data: { bunnyVideoId: null, conspectusEn: null } });
+    expect(await listed(ai.id)).toBe(1);
+    await prisma.lesson.update({ where: { id: ai.ids[0] }, data: { bunnyVideoId: null, conspectusEn: null } });
+    expect(await listed(ai.id)).toBe(0);
+    process.env.FREE_LESSONS_PER_COURSE = '0';
+    expect(await listed((await course()).id)).toBe(0);
+  });
+
   it('lessons 1-2 are open without enrollment; lesson 3+ is a locked shell with nothing protected in it', async () => {
     const me = await person();
     const c = await course();
@@ -99,13 +133,13 @@ describe('free lessons', () => {
 
   it('a course with no more lessons than the free count keeps its last lesson locked (nothing is given away whole)', async () => {
     const me = await person();
-    const c = await createCourse({});
+    const c = await aiCourse();
     courses.push(c.id);
     const section = await prisma.courseSection.create({ data: { courseId: c.id, title: 'Only', order: 0 } });
     for (let i = 0; i < 2; i++) await prisma.lesson.create({ data: { sectionId: section.id, title: `L${i}`, order: i, assignmentPrompt: 'secret task' } });
     const lessons = await lessonsOf(await get(me, `/${c.id}/curriculum`));
     expect(lessons.map((l) => l.locked)).toEqual([false, true]);
-    const single = await createCourse({});
+    const single = await aiCourse();
     courses.push(single.id);
     const s2 = await prisma.courseSection.create({ data: { courseId: single.id, title: 'One', order: 0 } });
     await prisma.lesson.create({ data: { sectionId: s2.id, title: 'Alone', order: 0, assignmentPrompt: 'secret task' } });
@@ -117,7 +151,7 @@ describe('free lessons', () => {
 
   it('two sections with the same order: the free lessons are still the first 2 shown, and progress agrees with the curriculum', async () => {
     const me = await person();
-    const c = await createCourse({});
+    const c = await aiCourse();
     courses.push(c.id);
     const ids: string[] = [];
     for (const title of ['A', 'B']) {

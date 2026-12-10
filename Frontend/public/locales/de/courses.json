@@ -1,4 +1,7 @@
 {
+  "languagesCount": "{{count}} Sprachen",
+  "tryFreeLesson": "{{count}} Lektion kostenlos testen",
+  "tryFreeLessons": "{{count}} Lektionen kostenlos testen",
   "loading": "Wird geladen…",
   "enroll": "Jetzt einschreiben →",
   "soldOut": "Ausgebucht",
@@ -243,7 +246,7 @@
   "freeLessons": {
     "free": "Kostenlos",
     "lockedTitle": "Melde dich an, um diese Lektion zu öffnen",
-    "lockedBody": "Die ersten 2 Lektionen jedes Kurses sind kostenlos. Melde dich zum Kurs an, um diese und alle weiteren Lektionen zu öffnen.",
+    "lockedBody": "Die ersten Lektionen dieses Kurses sind kostenlos. Schreibe dich ein, um diese und alle folgenden Lektionen zu öffnen.",
     "cta": "Zum Kurs anmelden",
     "banner": "Du lernst mit den kostenlosen Lektionen. Melde dich an, um den Rest, die Prüfung und die KI-Funktionen freizuschalten.",
     "locked": "Gesperrt"

@@ -17,6 +17,7 @@ import { withCurrentPrice, validateCourseDiscount } from '../../services/learnin
 import { withCourseRatings } from '../../services/learning/learningRatingService';
 import { notifyCoursePublished } from '../../services/updateNotifications';
 import { forceDeleteCourse } from '../../services/learning/courseForceDeletion';
+import { withFreeLessons } from '../../services/learning/freeLessons';
 import { checkCourseAccess, toPrismaDiscountEndDate, toPrismaDiscountBadgeText, withCapacityInfo, withDeliveryModeRules } from './shared';
 
 // '' from the admin form means "remove this image": store null, leave an omitted field untouched.
@@ -46,7 +47,7 @@ router.get('/', optionalAuthenticate, async (req, res) => {
     orderBy: { createdAt: 'desc' },
     include: { _count: { select: { enrollments: true } } },
   });
-  res.json({ data: await withCourseRatings(courses.map((c) => withCurrentPrice(withCapacityInfo(c)))) });
+  res.json({ data: await withCourseRatings(await withFreeLessons(courses.map((c) => withCurrentPrice(withCapacityInfo(c))))) });
 });
 
 // Student's own enrolled courses + per-course progress, for the dashboard

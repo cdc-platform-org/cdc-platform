@@ -97,16 +97,12 @@ export default function ImageField({ label, spec, value, onChange, onUpload, res
   );
 }
 
-// Where CourseCard.tsx draws on top of the picture: badges top-left, bookmark top-right, category and language along the bottom.
+// Where CourseCard.tsx draws on top of the picture: badges top-left, bookmark top-right.
 function CourseCardOverlay() {
   return (
     <div aria-hidden="true">
       <span className="absolute left-2 top-2 rounded bg-amber-400 px-1.5 py-0.5 text-[8px] font-extrabold text-amber-950">{L('ბეჯი', 'Badge')}</span>
       <span className="absolute right-2 top-2 h-5 w-5 rounded-full bg-white shadow" />
-      <div className="absolute inset-x-0 bottom-0 flex justify-between bg-gradient-to-t from-black/75 to-transparent px-2 pb-1 pt-5 text-[9px] text-white">
-        <span>{L('კატეგორია', 'Category')}</span>
-        <span>{L('ენა', 'Language')}</span>
-      </div>
     </div>
   );
 }
