@@ -7,6 +7,7 @@ import { authenticate, requireNotBannedOrDeleted } from '../../middleware/auth';
 import { lessonProgressUpdateSchema } from '../../schemas/courseSchemas';
 import { requireCourseAccess, checkCourseAccess, lessonWithPlayback } from './shared';
 import { freeLessonIds, freeQuota, pickFree, redactLockedLesson } from '../../services/learning/freeLessons';
+import { signEmbedUrl } from '../../services/integrations/bunnySignedEmbed';
 
 const router = Router();
 
@@ -47,7 +48,7 @@ router.get('/:id/curriculum', authenticate, requireNotBannedOrDeleted, async (re
         title: lesson.title,
         durationSeconds: lesson.durationSeconds,
         order: lesson.order,
-        resources: lesson.resources,
+        resources: lesson.resources.map((resource) => signEmbedUrl(resource)),
         assignmentPrompt: lesson.assignmentPrompt,
         completed: lesson.progress[0]?.completed ?? false,
         conspectusStatus: lesson.conspectusStatus,

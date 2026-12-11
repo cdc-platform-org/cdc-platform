@@ -4,6 +4,7 @@
  * deleteBunnyVideo, uploadBunnyCaption, getBunnyEmbedUrl, getBunnyThumbnailUrl.
  */
 import { BUNNY_STREAM_API_KEY, BUNNY_STREAM_LIBRARY_ID, BUNNY_CDN_HOSTNAME } from '../../utils/env';
+import { signEmbedUrl } from './bunnySignedEmbed';
 
 // ============================================================
 // Bunny Stream video API client.
@@ -127,7 +128,7 @@ export async function uploadBunnyCaption(videoId: string, srclang: string, label
 }
 
 export function getBunnyEmbedUrl(videoId: string): string {
-  return `${PLAYER_EMBED_HOST}/embed/${BUNNY_STREAM_LIBRARY_ID}/${videoId}`;
+  return signEmbedUrl(`${PLAYER_EMBED_HOST}/embed/${BUNNY_STREAM_LIBRARY_ID}/${videoId}`);
 }
 
 export function getBunnyThumbnailUrl(videoId: string): string | null {

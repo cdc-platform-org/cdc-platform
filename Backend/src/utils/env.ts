@@ -84,6 +84,8 @@ export const BOG_SECRET_KEY = process.env.BOG_SECRET_KEY || '';
 // services/bunnyStreamService.ts).
 export const BUNNY_STREAM_API_KEY = process.env.BUNNY_STREAM_API_KEY || '';
 export const BUNNY_STREAM_LIBRARY_ID = process.env.BUNNY_STREAM_LIBRARY_ID || '';
+// The library's "Token authentication key" (Security page, not the API key). Empty = player links are not signed.
+export const BUNNY_STREAM_TOKEN_KEY = process.env.BUNNY_STREAM_TOKEN_KEY || '';
 // Pull-zone hostname for direct asset delivery (thumbnails), e.g. "vz-xxxxx.b-cdn.net".
 // Distinct from the fixed player.mediadelivery.net embed domain, which is not configurable.
 export const BUNNY_CDN_HOSTNAME = process.env.BUNNY_CDN_HOSTNAME || '';

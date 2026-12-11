@@ -8,6 +8,7 @@ import { prisma } from '../lib/prisma';
 import { FREE_PUBLIC_TOOLS } from '../config/digitalTools';
 import { AIA_SETTINGS_PAGE } from '../services/aia/aiaSettings';
 import { ADMIN_SIDEBAR_PAGE } from '../services/cms/adminSidebarConfig';
+import { signEmbedsDeep } from '../services/integrations/bunnySignedEmbed';
 
 const router = Router();
 
@@ -32,9 +33,9 @@ router.get('/:page', async (req: Request, res: Response) => {
   if (req.params.page === AIA_SETTINGS_PAGE || req.params.page === ADMIN_SIDEBAR_PAGE) return res.json({ data: null });
   const row = await prisma.siteContent.findUnique({ where: { page: req.params.page } });
   if (req.params.page === 'tool-catalog') {
-    return res.json({ data: { page: 'tool-catalog', content: hideFreeToolsFromCatalog(row?.content ?? null), updatedAt: row?.updatedAt ?? null } });
+    return res.json({ data: { page: 'tool-catalog', content: signEmbedsDeep(hideFreeToolsFromCatalog(row?.content ?? null)), updatedAt: row?.updatedAt ?? null } });
   }
-  res.json({ data: row ? { page: row.page, content: row.content, updatedAt: row.updatedAt } : null });
+  res.json({ data: row ? { page: row.page, content: signEmbedsDeep(row.content), updatedAt: row.updatedAt } : null });
 });
 
 export default router;

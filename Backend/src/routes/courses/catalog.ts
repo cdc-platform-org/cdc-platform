@@ -21,6 +21,7 @@ import { forceDeleteCourse } from '../../services/learning/courseForceDeletion';
 import { withFreeLessons } from '../../services/learning/freeLessons';
 import { checkCourseAccess, toPrismaDiscountEndDate, toPrismaDiscountBadgeText, withCapacityInfo, withDeliveryModeRules } from './shared';
 import { deleteOriginalFile, purgeLibrary } from '../../services/materialRights/purge';
+import { signEmbedUrl } from '../../services/integrations/bunnySignedEmbed';
 
 // '' from the admin form means "remove this image": store null, leave an omitted field untouched.
 function emptyImageToNull(data: { thumbnailUrl?: string; coverImageUrl?: string }) {
@@ -122,7 +123,8 @@ router.get('/:id', optionalAuthenticate, async (req, res) => {
   if (!course) {
     return res.status(404).json({ message: 'Course not found.' });
   }
-  res.json({ data: (await withCourseRatings([withCurrentPrice(withCapacityInfo(course))]))[0] });
+  const [data] = await withCourseRatings([withCurrentPrice(withCapacityInfo(course))]);
+  res.json({ data: { ...data, introVideoUrl: signEmbedUrl(data.introVideoUrl) } });
 });
 
 // Public status of an AI-led course's weekly-refreshed knowledge (shown in

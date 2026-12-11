@@ -15,13 +15,14 @@ import { ECOSYSTEM_TOOLS, isEcosystemToolKey } from '../config/ecosystemTools';
 import { resolveDigitalToolAccess } from '../services/marketplace/digitalToolAccessService';
 import { ToolAccessError, getToolAccessConfig, startAutoTrial } from '../services/toolAccess/toolAccessService';
 import { listShowcase } from '../services/toolAccess/toolShowcaseService';
+import { signEmbedUrl, signEmbedsDeep } from '../services/integrations/bunnySignedEmbed';
 
 const router = Router();
 
 router.get('/tools', async (_req: Request, res: Response) => {
   const tools = await Promise.all(ECOSYSTEM_TOOLS.map(async (tool) => {
     const config = await getToolAccessConfig(tool.key);
-    return { key: tool.key, name: tool.name, path: tool.path, standaloneHost: tool.standaloneHost, autoTrialEnabled: config.autoTrialEnabled, trialDays: config.defaultTrialDays, trialCredits: config.trialCredits, tutorialVideoUrl: config.tutorialVideoUrl };
+    return { key: tool.key, name: tool.name, path: tool.path, standaloneHost: tool.standaloneHost, autoTrialEnabled: config.autoTrialEnabled, trialDays: config.defaultTrialDays, trialCredits: config.trialCredits, tutorialVideoUrl: signEmbedUrl(config.tutorialVideoUrl) };
   }));
   res.json({ data: tools });
 });
@@ -30,7 +31,7 @@ router.get('/tools/:toolKey/showcase', async (req: Request, res: Response) => {
   if (!isEcosystemToolKey(req.params.toolKey)) return res.status(404).json({ code: 'UNKNOWN_TOOL', message: 'Unknown ecosystem tool.' });
   // Short public cache: the landing is static-ish and an admin change shows up within a minute.
   res.set('Cache-Control', 'public, max-age=60');
-  res.json({ data: await listShowcase(req.params.toolKey) });
+  res.json({ data: signEmbedsDeep(await listShowcase(req.params.toolKey)) });
 });
 
 router.get('/:toolKey', authenticate, requireNotBannedOrDeleted, async (req: Request, res: Response) => {

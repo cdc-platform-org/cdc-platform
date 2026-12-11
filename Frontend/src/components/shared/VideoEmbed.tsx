@@ -3,7 +3,7 @@ interface VideoEmbedProps {
   title?: string;
 }
 
-type ParsedVideo = { kind: 'youtube'; id: string } | { kind: 'vimeo'; id: string; hash?: string } | { kind: 'bunny'; library: string; id: string } | { kind: 'file' } | null;
+type ParsedVideo = { kind: 'youtube'; id: string } | { kind: 'vimeo'; id: string; hash?: string } | { kind: 'bunny'; library: string; id: string; auth: string } | { kind: 'file' } | null;
 
 // Accepts the handful of URL shapes an admin is realistically going to
 // paste: a full YouTube watch/share/embed link, youtu.be, a Vimeo link, or a
@@ -44,7 +44,11 @@ export function parseVideoUrl(url: string): ParsedVideo {
   // instruction videos the admin pastes in /admin/tools.
   if ((host === 'iframe.mediadelivery.net' || host === 'player.mediadelivery.net') && parsed.protocol === 'https:') {
     const match = parsed.pathname.match(/^\/(?:embed|play)\/(\d+)\/([\da-f-]{36})\/?$/i);
-    return match ? { kind: 'bunny', library: match[1], id: match[2] } : null;
+    // A signed link (backend services/integrations/bunnySignedEmbed.ts) must keep its signature when rebuilt.
+    const token = parsed.searchParams.get('token');
+    const expires = parsed.searchParams.get('expires');
+    const auth = token && expires && /^[\da-f]{64}$/i.test(token) && /^\d+$/.test(expires) ? `&token=${token}&expires=${expires}` : '';
+    return match ? { kind: 'bunny', library: match[1], id: match[2], auth } : null;
   }
   if (/\.(mp4|webm|ogg|mov)$/i.test(parsed.pathname)) {
     return { kind: 'file' };
@@ -83,7 +87,7 @@ export default function VideoEmbed({ url, title }: VideoEmbedProps) {
       )}
       {parsed.kind === 'bunny' && (
         <iframe
-          src={`https://iframe.mediadelivery.net/embed/${parsed.library}/${parsed.id}?autoplay=false`}
+          src={`https://iframe.mediadelivery.net/embed/${parsed.library}/${parsed.id}?autoplay=false${parsed.auth}`}
           title={title ?? 'Video'}
           loading="lazy"
           className="absolute inset-0 w-full h-full border-none"

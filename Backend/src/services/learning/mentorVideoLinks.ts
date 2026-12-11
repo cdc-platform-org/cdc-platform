@@ -4,6 +4,7 @@
  */
 import { BUNNY_CDN_HOSTNAME } from '../../utils/env';
 import { mentorOwnsVideo } from './lessonVideoStore';
+import { parseLibraryEmbed } from '../integrations/bunnySignedEmbed';
 
 // As loose as the player's own pattern (VideoEmbed.tsx): whatever it could pick up as an id is checked here.
 const ID = /[0-9a-f-]{36}/gi;
@@ -43,7 +44,8 @@ export function hasUnsafeLink(values: (string | null | undefined)[], alreadyTher
 export async function hasForeignVideoLink(values: (string | null | undefined)[], mentorId: string, alreadyThere: (string | null)[] = []): Promise<boolean> {
   for (const value of values) {
     if (!value || alreadyThere.includes(value)) continue;
-    const link = asBrowserReads(value);
+    // A signature on a pasted link is 64 hex characters, which would otherwise read as one more id.
+    const link = asBrowserReads(value).replace(/([?&]token=)[0-9a-f]{64}(?![0-9a-f-])/gi, '$1');
     if (!pointsAtLibrary(link)) continue;
     // Bunny's own links need no escapes, and an escaped character would hide an id from the check below.
     const ids = link.includes('%') ? null : link.match(ID);
@@ -53,4 +55,13 @@ export async function hasForeignVideoLink(values: (string | null | undefined)[],
     }
   }
   return false;
+}
+
+/**
+ * For writers whose link gets signed on the way out (sellers, trainers): true when it names a library video that
+ * is not theirs. Reads the link exactly as the signer does, so nothing it would sign can slip past.
+ */
+export async function isForeignEmbed(value: string | null | undefined, userId: string): Promise<boolean> {
+  const parsed = value ? parseLibraryEmbed(value) : null;
+  return !!parsed && !(await mentorOwnsVideo(parsed.videoId, userId));
 }

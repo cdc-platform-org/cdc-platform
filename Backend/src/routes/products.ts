@@ -32,6 +32,8 @@ import { protectProductPreviewImage } from '../services/marketplace/productImage
 import { uploadProductFile, resolveProductFileDeliveryUrl } from '../services/marketplace/productFileDelivery';
 import { withCurrentProductPrice, validateProductDiscount } from '../services/marketplace/productPricing';
 import { normalizeProductCategory, highlightRank } from '../services/marketplace/productCategories';
+import { signEmbedUrl } from '../services/integrations/bunnySignedEmbed';
+import { isForeignEmbed } from '../services/learning/mentorVideoLinks';
 
 // ISO string (or '' / null / undefined for "no sale end date") from the
 // form's <input type="datetime-local"> — mirrors courses.ts's identical
@@ -163,7 +165,7 @@ router.get('/:id', optionalAuthenticate, async (req: Request, res: Response) => 
       highlight: product.highlight,
       imageUrl: product.imageUrl,
       previewImages: product.previewImages,
-      previewVideoUrl: product.previewVideoUrl,
+      previewVideoUrl: signEmbedUrl(product.previewVideoUrl),
       howItWorksSteps: product.howItWorksSteps,
       fileFormat: fileFormatFromUrl(product.fileUrl),
       toolRoute: product.toolRoute,
@@ -394,6 +396,9 @@ router.post('/', authenticate, requireApproved, async (req: Request, res: Respon
 
   const priceError = validateSubmitterPrice(result.data.price, !!submitter.adminRole);
   if (priceError) return res.status(400).json({ message: priceError });
+  if (!submitter.adminRole && (await isForeignEmbed(result.data.previewVideoUrl, req.user!.id))) {
+    return res.status(403).json({ message: 'This video does not belong to your courses.' });
+  }
 
   const discountedPriceMinor = result.data.discountedPrice != null ? Math.round(result.data.discountedPrice * 100) : null;
   if (discountedPriceMinor !== null) {
@@ -495,6 +500,9 @@ router.put('/:id/mine', authenticate, requireApproved, async (req: Request, res:
   if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const { price, discountedPrice, saleEndsAt, ...rest } = result.data;
+  if (rest.previewVideoUrl !== product.previewVideoUrl && (await isForeignEmbed(rest.previewVideoUrl, req.user!.id))) {
+    return res.status(403).json({ message: 'This video does not belong to your courses.' });
+  }
 
   if (price !== undefined) {
     const submitter = await prisma.user.findUnique({ where: { id: req.user!.id }, select: { adminRole: true } });
