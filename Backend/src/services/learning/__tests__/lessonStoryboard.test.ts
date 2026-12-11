@@ -61,7 +61,7 @@ it('puts example lines on their own slide, and keeps them when that slide is not
   const result = assignLayouts([slide({ example: [line] }), slide({ example: [line] }), slide({ example: [`${line} See www.acme.com`] })], '');
   expect(result[0]).toMatchObject({ visualLayout: 'full-bleed-photo-overlay', example: undefined });
   expect(result[0].bullets).toContain(line);
-  expect(result[1]).toMatchObject({ visualLayout: 'example-callout', example: [line] });
+  expect(result[1]).toMatchObject({ visualLayout: 'example-callout', example: [line], bullets: [] });
   expect(result[2].visualLayout).not.toBe('example-callout');
   expect(result[2].bullets[0]).toBe(`${line} See`);
   const svg = buildSlideSvg({ ...result[1], footer: 'Course', counter: '2 / 3' });
@@ -83,6 +83,18 @@ it('asks again when an English plan has no example, and only for English', async
   await planStoryboard({ ...input, language: 'ka' });
   expect(ai).toHaveBeenCalledTimes(1);
   expect(ai.mock.calls[0][0]).not.toContain('example-callout');
+});
+
+it('keeps a long or single-string example, and asks again when it only sits on the opening slide', async () => {
+  ai.mockReset();
+  const first = JSON.parse(plan());
+  first.slides[0].example = ['"A hook."'];
+  ai.mockResolvedValueOnce(JSON.stringify(first)).mockResolvedValueOnce(plan({ example: 'Hi Nino, '.repeat(40) }));
+  const result = await planStoryboard(input);
+  expect(ai).toHaveBeenCalledTimes(2);
+  expect(result[2].visualLayout).toBe('example-callout');
+  expect(result[2].example![0].length).toBeLessThanOrEqual(220);
+  expect(result[2].example![0].endsWith('…')).toBe(true);
 });
 
 it.each([...LAYOUTS, 'example-callout' as const])('keeps text and pictures of %s above the safe area', (visualLayout) => {

@@ -44,7 +44,14 @@ const draftSlide = z.object({
   narration: z.string().trim().min(20).max(1200),
   imagePrompt: z.string().trim().max(400).optional().catch(undefined),
   stat: z.object({ value: z.string().trim().min(1).max(12), label: z.string().trim().min(1).max(90) }).optional().catch(undefined),
-  example: z.array(z.string().trim().min(1).max(220)).min(1).max(3).optional().catch(undefined),
+  // Trimmed to fit rather than rejected: a long outreach message must not vanish from the slide.
+  example: z
+    .preprocess(
+      (value) => (typeof value === 'string' ? [value] : value),
+      z.array(z.string().trim().min(1)).min(1).transform((lines) => lines.slice(0, 3).map((line) => (line.length > 220 ? `${line.slice(0, 219).trimEnd()}…` : line))),
+    )
+    .optional()
+    .catch(undefined),
 });
 const draft = z.object({ slides: z.array(draftSlide).min(3).max(8) });
 
@@ -86,7 +93,7 @@ export function assignLayouts(slides: SlideSpec[], material: string): SlideSpec[
     const badge = noContacts(slide.badge);
     const heading = noContacts(slide.heading);
     // An example that could not get its own slide (the opening one, or two in a row) is still shown, as points.
-    const kept = visualLayout === EXAMPLE_LAYOUT ? slide.bullets : [...(example ?? []), ...slide.bullets].slice(0, 4);
+    const kept = visualLayout === EXAMPLE_LAYOUT ? [] : [...(example ?? []), ...slide.bullets].slice(0, 4);
     const bullets = kept.map(noContacts).filter(Boolean);
     return { ...slide, badge, heading, bullets, visualLayout, stat, imagePrompt, example: visualLayout === EXAMPLE_LAYOUT ? example : undefined, accent: ACCENTS[i % ACCENTS.length] };
   });
@@ -115,10 +122,12 @@ export async function planStoryboard(input: {
   try {
     let slides = await draftSlides(prompt);
     // English lessons must show real wording; ask once more rather than ship a video of generalities.
-    if (input.language === 'en' && !slides.some((s) => s.example?.length)) {
+    // Only an example that can get its own slide counts: not on the opening one, and not just a link.
+    if (input.language === 'en' && !slides.some((s, i) => i > 0 && s.example?.some((line) => noContacts(line)))) {
       slides = await draftSlides(`${prompt}\n\nYour previous plan had no "example" lines. Include them this time.`).catch(() => slides);
     }
-    return assignLayouts(slides.map((s) => ({ ...s, accent: ACCENTS[0] })), material);
+    // The example slide is an English feature; Georgian videos stay as they were.
+    return assignLayouts(slides.map((s) => ({ ...s, accent: ACCENTS[0], example: input.language === 'en' ? s.example : undefined })), material);
   } catch (err) {
     console.error(`[lessonStoryboard] using template slides: ${err instanceof Error ? err.message.slice(0, 200) : err}`);
     // A fixed scene: course titles are author text and do not go into an image prompt unplanned.
@@ -130,7 +139,7 @@ const draftSlides = async (prompt: string) => draft.parse(JSON.parse(await callT
 
 const ENGLISH_RULES = [
   'Write originally in English, as a native-speaking executive coach teaching a premium academy class would say it. The LESSON DATA may be in Georgian: understand it and teach it in your own English; never translate it sentence by sentence.',
-  `At least one slide, two at most and never back to back, must be "${EXAMPLE_LAYOUT}" with "example": 1-3 lines of exactly what a learner could say or write for this topic (a pitch line, an investor question and its answer, an outreach message, a metric scenario). The narration reads them aloud and says why they work.`,
+  `At least one slide, two at most and never back to back, must be "${EXAMPLE_LAYOUT}" never the first slide, with no bullets and with "example": 1-3 lines (each under 200 characters) of exactly what a learner could say or write for this topic (a pitch line, an investor question and its answer, an outreach message, a metric scenario). The narration reads them aloud and says why they work.`,
   'Numbers inside "example" may be hypothetical; keep it clearly a sample, with no real companies or people.',
 ];
 

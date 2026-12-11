@@ -396,7 +396,9 @@ router.post('/', authenticate, requireApproved, async (req: Request, res: Respon
 
   const priceError = validateSubmitterPrice(result.data.price, !!submitter.adminRole);
   if (priceError) return res.status(400).json({ message: priceError });
-  if (!submitter.adminRole && (await isForeignEmbed(result.data.previewVideoUrl, req.user!.id))) {
+  // Only the roles that manage content may name any video: the link is signed, which opens it.
+  const managesContent = submitter.adminRole === 'SUPER_ADMIN' || submitter.adminRole === 'MANAGER';
+  if (!managesContent && (await isForeignEmbed(result.data.previewVideoUrl, req.user!.id))) {
     return res.status(403).json({ message: 'This video does not belong to your courses.' });
   }
 
