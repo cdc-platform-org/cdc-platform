@@ -30,7 +30,7 @@ export default function ProductDownloadList({ files, licenseType, lang, onClose 
   // The page passes a new onClose on every render; keeping it in a ref lets the
   // effect below run once, so focus and scroll lock aren't reset mid-use.
   const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+  useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
