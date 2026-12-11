@@ -31,8 +31,8 @@ import {
   getBunnyThumbnailUrl,
   isBunnyConfigured,
 } from '../services/integrations/bunnyStreamService';
-import { allLessonVideoIds, withReplacedDefault } from '../services/learning/lessonVideos';
-import { deleteUnusedBunnyVideos } from '../services/learning/lessonVideoStore';
+import { allLessonVideoIds, extractBunnyVideoId, withReplacedDefault } from '../services/learning/lessonVideos';
+import { deleteUnusedBunnyVideos, mentorOwnsVideo } from '../services/learning/lessonVideoStore';
 import { Prisma } from '@prisma/client';
 import {
   instructorCourseCreateSchema,
@@ -387,18 +387,20 @@ router.put('/lessons/:lessonId', async (req: Request, res: Response) => {
   if (!result.success) return res.status(400).json({ errors: result.error.issues });
   try {
     const current = await requireOwnedLesson(req.params.lessonId, req.user!.id);
-    // Mirrors admin routes/courses's own PUT /lessons/:lessonId — a
-    // Mentor sets bunnyVideoId only as the manual-fallback text input, same
-    // as the admin editor; the primary path is the upload route below.
+    // A pasted id or embed URL is a manual fallback; the mentor's normal path is the upload route below.
+    // Unlike the admin editor, a mentor may only name a video that is already theirs.
     const { bunnyVideoId, ...rest } = result.data;
+    const next = bunnyVideoId === undefined ? undefined : bunnyVideoId ? extractBunnyVideoId(bunnyVideoId) : null;
+    const changed = next !== undefined && next !== current.bunnyVideoId;
+    if (changed && next && !(await mentorOwnsVideo(next, req.user!.id))) {
+      return res.status(403).json({ message: 'This video does not belong to your courses. Upload the video file instead.' });
+    }
     const lesson = await prisma.lesson.update({
       where: { id: req.params.lessonId },
       data: {
         ...rest,
         // A changed default video also updates the per-language record (services/learning/lessonVideos.ts).
-        ...(bunnyVideoId !== undefined && (bunnyVideoId || null) !== current.bunnyVideoId
-          ? { bunnyVideoId, generatedContent: withReplacedDefault(current, bunnyVideoId || null).generatedContent as Prisma.InputJsonValue }
-          : {}),
+        ...(changed ? { bunnyVideoId: next, generatedContent: withReplacedDefault(current, next).generatedContent as Prisma.InputJsonValue } : {}),
       },
       omit: { generatedContent: true },
     });

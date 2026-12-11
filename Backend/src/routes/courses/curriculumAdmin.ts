@@ -3,7 +3,7 @@
  * (Bunny Stream) and subtitle generation.
  */
 import { Prisma } from '@prisma/client';
-import { allLessonVideoIds, withReplacedDefault } from '../../services/learning/lessonVideos';
+import { allLessonVideoIds, extractBunnyVideoId, withReplacedDefault } from '../../services/learning/lessonVideos';
 import { deleteUnusedBunnyVideos } from '../../services/learning/lessonVideoStore';
 import { Router, Request, Response, NextFunction } from 'express';
 import multer from 'multer';
@@ -71,14 +71,6 @@ router.post('/sections/:sectionId/lessons', authenticate, requireAdminRole('SUPE
   const lesson = await prisma.lesson.create({ data: { ...result.data, sectionId: section.id } });
   res.status(201).json({ data: { ...lesson, ...lessonWithPlayback(lesson) } });
 });
-
-// Pulls a bare Bunny Stream video GUID out of a pasted embed/play URL
-// (e.g. "https://iframe.mediadelivery.net/embed/710897/<guid>") — passes
-// through unchanged if it's already just the ID.
-function extractBunnyVideoId(input: string): string {
-  const match = input.match(/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})/);
-  return match ? match[1] : input.trim();
-}
 
 router.put('/lessons/:lessonId', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), async (req: Request, res: Response) => {
   const result = lessonUpdateSchema.safeParse(req.body);

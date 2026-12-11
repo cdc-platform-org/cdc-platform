@@ -20,6 +20,14 @@ const storedId = (content: Content, language: LessonVideoLanguage): string | nul
   return typeof id === 'string' && id ? id : null;
 };
 
+// Pulls a bare Bunny Stream video GUID out of a pasted embed/play URL
+// (e.g. "https://iframe.mediadelivery.net/embed/710897/<guid>") — passes
+// through unchanged if it's already just the ID.
+export function extractBunnyVideoId(input: string): string {
+  const match = input.match(/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})/);
+  return match ? match[1] : input.trim();
+}
+
 export function lessonVideoIds(lesson: VideoFields): Partial<Record<LessonVideoLanguage, string>> {
   const content = contentOf(lesson.generatedContent);
   const ids: Partial<Record<LessonVideoLanguage, string>> = {};

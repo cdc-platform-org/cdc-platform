@@ -27,19 +27,28 @@ export async function recordDefaultLanguage(lessonId: string): Promise<void> {
   });
 }
 
+const referencing = (id: string): Prisma.LessonWhereInput[] => [
+  { bunnyVideoId: id },
+  { generatedContent: { path: ['ka', 'videoId'], equals: id } },
+  { generatedContent: { path: ['en', 'videoId'], equals: id } },
+];
+
+/**
+ * Whether a mentor may point a lesson at this video: it is already used in their courses and in nobody else's.
+ * All courses share one Bunny library and any player shows its id, so knowing an id proves nothing.
+ */
+export async function mentorOwnsVideo(videoId: string, mentorId: string): Promise<boolean> {
+  const owners = await prisma.course.findMany({
+    where: { sections: { some: { lessons: { some: { OR: referencing(videoId) } } } } },
+    select: { instructorId: true },
+  });
+  return owners.length > 0 && owners.every((course) => course.instructorId === mentorId);
+}
+
 /** Deletes Bunny videos no other lesson points to (an id can be pasted into a second lesson by hand). */
 export async function deleteUnusedBunnyVideos(videoIds: string[], exceptLessonId: string): Promise<void> {
   for (const id of videoIds) {
-    const usedElsewhere = await prisma.lesson.count({
-      where: {
-        id: { not: exceptLessonId },
-        OR: [
-          { bunnyVideoId: id },
-          { generatedContent: { path: ['ka', 'videoId'], equals: id } },
-          { generatedContent: { path: ['en', 'videoId'], equals: id } },
-        ],
-      },
-    });
+    const usedElsewhere = await prisma.lesson.count({ where: { id: { not: exceptLessonId }, OR: referencing(id) } });
     if (!usedElsewhere) await deleteBunnyVideo(id).catch(() => {});
   }
 }
