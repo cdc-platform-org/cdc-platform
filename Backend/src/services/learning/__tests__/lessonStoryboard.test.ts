@@ -56,8 +56,37 @@ it('uses a valid AI storyboard', async () => {
   expect(result.map((s) => s.heading)).toEqual(['H1', 'H2', 'H3', 'H4']);
 });
 
-it.each(LAYOUTS)('keeps text and pictures of %s above the safe area', (visualLayout) => {
-  const long = { ...slide(), visualLayout, heading: 'ძალიან გრძელი სათაური '.repeat(10), bullets: Array(6).fill('გრძელი პუნქტი სიტყვებით '.repeat(15)), stat: { value: '18', label: 'თვე '.repeat(20) }, footer: 'კურსი '.repeat(40), counter: '1 / 5' };
+it('puts example lines on their own slide, and keeps them when that slide is not possible', () => {
+  const line = 'We grew from 200 to 900 users in 3 months, without ads.';
+  const result = assignLayouts([slide({ example: [line] }), slide({ example: [line] }), slide({ example: [`${line} See www.acme.com`] })], '');
+  expect(result[0]).toMatchObject({ visualLayout: 'full-bleed-photo-overlay', example: undefined });
+  expect(result[0].bullets).toContain(line);
+  expect(result[1]).toMatchObject({ visualLayout: 'example-callout', example: [line] });
+  expect(result[2].visualLayout).not.toBe('example-callout');
+  expect(result[2].bullets[0]).toBe(`${line} See`);
+  const svg = buildSlideSvg({ ...result[1], footer: 'Course', counter: '2 / 3' });
+  expect(svg).toContain('EXAMPLE');
+  expect(svg).toContain('900 users');
+});
+
+const plan = (more: object = {}) => JSON.stringify({ slides: [1, 2, 3, 4].map((n) => ({ badge: 'B', heading: `H${n}`, narration: 'Spoken words that are long enough.', ...(n === 3 ? more : {}) })) });
+
+it('asks again when an English plan has no example, and only for English', async () => {
+  ai.mockReset();
+  ai.mockResolvedValueOnce(plan()).mockResolvedValueOnce(plan({ example: ['"We help clinics cut no-shows."'] }));
+  const english = await planStoryboard(input);
+  expect(ai).toHaveBeenCalledTimes(2);
+  expect(ai.mock.calls[0][0]).toContain('never translate it sentence by sentence');
+  expect(english[2]).toMatchObject({ visualLayout: 'example-callout' });
+  ai.mockReset();
+  ai.mockResolvedValueOnce(plan());
+  await planStoryboard({ ...input, language: 'ka' });
+  expect(ai).toHaveBeenCalledTimes(1);
+  expect(ai.mock.calls[0][0]).not.toContain('example-callout');
+});
+
+it.each([...LAYOUTS, 'example-callout' as const])('keeps text and pictures of %s above the safe area', (visualLayout) => {
+  const long = { ...slide(), visualLayout, heading: 'ძალიან გრძელი სათაური '.repeat(10), bullets: Array(6).fill('გრძელი პუნქტი სიტყვებით '.repeat(15)), stat: { value: '18', label: 'თვე '.repeat(20) }, example: Array(3).fill('A long example line with many words '.repeat(8)), footer: 'კურსი '.repeat(40), counter: '1 / 5' };
   const limit = SLIDE_HEIGHT - SAFE_BOTTOM;
   const box = photoBox(visualLayout);
   // A full-bleed picture is the background itself.

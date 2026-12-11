@@ -69,7 +69,8 @@ function buildSlidesForLesson(params: {
           {
             badge: 'Real-World Example',
             heading: 'In Practice',
-            bullets: [found.example],
+            bullets: [],
+            example: [found.example],
             narration: `Here is how this applies in a real business scenario. ${found.example}`,
             accent: '#FBBF24',
           },

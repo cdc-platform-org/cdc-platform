@@ -27,6 +27,7 @@ export interface SlideView {
   counter: string;
   visualLayout?: VisualLayout;
   stat?: { value: string; label: string };
+  example?: string[];
 }
 
 export function photoBox(layout: VisualLayout | undefined): PhotoBox | null {
@@ -140,6 +141,30 @@ function statBlock(stat: { value: string; label: string }, accent: string, top: 
   ].join('\n');
 }
 
+/** The words to say or write, set like quotations so they stand apart from the teaching points. */
+function exampleBlock(lines: string[], accent: string, top: number): string {
+  const width = RIGHT - LEFT;
+  const label = text(LEFT, top + 4, 24, accent, 'EXAMPLE', ' font-weight="700" letter-spacing="4"');
+  let y = top + 32;
+  const room = CONTENT_BOTTOM - y;
+  const size = [38, 33, 28].find((font) => lines.reduce((sum, l) => sum + wrapLines(l, charsFor(width - 120, font), 4).length * font * 1.5 + 60, 0) <= room) ?? 28;
+  const cards = lines.map((line) => {
+    const wrapped = wrapLines(line, charsFor(width - 120, size), 4);
+    return { wrapped, height: Math.round(wrapped.length * size * 1.5) + 40 };
+  });
+  const body: string[] = [];
+  for (const card of cards) {
+    if (y + card.height > CONTENT_BOTTOM) break;
+    body.push(
+      `<rect x="${LEFT}" y="${y}" width="${width}" height="${card.height}" rx="20" fill="#0B1228" fill-opacity="0.7" stroke="#FFFFFF" stroke-opacity="0.11" stroke-width="1.5"/>`,
+      `<rect x="${LEFT + 28}" y="${y + 22}" width="7" height="${card.height - 44}" rx="3.5" fill="${accent}"/>`,
+      ...card.wrapped.map((l, i) => text(LEFT + 64, y + 20 + size * 1.1 + i * size * 1.5, size, '#F8FAFC', l)),
+    );
+    y += card.height + 20;
+  }
+  return [label, ...body].join('\n');
+}
+
 export function buildSlideSvg(slide: SlideView, options: { hasPhoto?: boolean } = {}): string {
   const { accent } = slide;
   const layout = slide.visualLayout ?? 'clean-bullets';
@@ -162,7 +187,9 @@ export function buildSlideSvg(slide: SlideView, options: { hasPhoto?: boolean } 
   y += 52;
 
   // The stat sits on the left, its supporting points on the right.
-  const body = stat
+  const body = layout === 'example-callout' && slide.example?.length
+    ? exampleBlock(slide.example, accent, y)
+    : stat
     ? `${statBlock(stat, accent, y - 20)}\n${bulletCards(slide.bullets.slice(0, 3), 850, RIGHT - 850, y, accent)}`
     : bulletCards(slide.bullets, left, width, y, accent);
 
