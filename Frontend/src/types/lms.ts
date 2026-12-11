@@ -161,6 +161,8 @@ export interface LmsLesson {
   completed: boolean;
   embedUrl: string | null;
   thumbnailUrl: string | null;
+  // Embed URL per video language; two entries = the player offers KA | EN.
+  videos?: Partial<Record<'ka' | 'en', string>>;
   // AI-generated conspectus (services/subtitleService.ts on the Backend) —
   // null until generated, or if that language's translation pass failed
   // (see conspectusStatus/conspectusError, partial success is possible).
@@ -187,6 +189,7 @@ export interface SyllabusLesson {
   // Only populated (non-null) when isFreePreview is true — see Backend's
   // GET /:id/syllabus.
   embedUrl: string | null;
+  videos?: Partial<Record<'ka' | 'en', string>>;
 }
 
 export interface SyllabusSection {
@@ -255,6 +258,7 @@ export interface AdminLesson {
   bunnyVideoId: string | null;
   embedUrl: string | null;
   thumbnailUrl: string | null;
+  videos?: Partial<Record<'ka' | 'en', string>>;
   isFreePreview: boolean;
   assignmentPrompt: string | null;
   assignmentPromptEn: string | null;

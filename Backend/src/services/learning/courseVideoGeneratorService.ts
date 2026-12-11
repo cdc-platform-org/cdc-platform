@@ -5,10 +5,12 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { COURSE as BIZ_COURSE, MODULES as BIZ_MODULES } from '../../data/aiBusinessEnglish/course';
 import {
   createBunnyVideo,
+  deleteBunnyVideo,
   isBunnyConfigured,
   uploadBunnyVideoBinary,
 } from '../integrations/bunnyStreamService';
@@ -17,6 +19,8 @@ import {
   regenerateLessonSubtitles,
 } from './subtitleService';
 import { SlideSpec, VideoLanguage, renderSlidesToMp4 } from './lessonVideoRender';
+import { lessonVideoIds, withGeneratedVideo } from './lessonVideos';
+import { recordDefaultLanguage } from './lessonVideoStore';
 
 function buildSlidesForLesson(params: {
   language: VideoLanguage;
@@ -166,7 +170,9 @@ function buildSlidesForLesson(params: {
 
 export async function generateAndUploadSingleLessonVideo(
   lessonId: string,
-  language: VideoLanguage = 'en'
+  language: VideoLanguage = 'en',
+  // A batch that only fills gaps: if this language got a video during the render, keep that one.
+  options: { keepExisting?: boolean } = {}
 ): Promise<{
   lessonId: string;
   bunnyVideoId: string;
@@ -225,16 +231,32 @@ export async function generateAndUploadSingleLessonVideo(
     const buffer = await fs.promises.readFile(tmpMp4);
     await uploadBunnyVideoBinary(bunnyVideoId, buffer);
 
-    const subtitlesReady = isSubtitlePipelineConfigured();
+    await recordDefaultLanguage(lesson.id);
+    // Re-read: the render took minutes, and the other language's text or video may have been saved meanwhile.
+    const fresh = await prisma.lesson.findUniqueOrThrow({ where: { id: lesson.id }, select: { bunnyVideoId: true, generatedContent: true } });
+    const existing = lessonVideoIds(fresh)[language];
+    if (options.keepExisting && existing) {
+      await deleteBunnyVideo(bunnyVideoId).catch(() => {});
+      return { lessonId: lesson.id, bunnyVideoId: existing, durationSeconds, language };
+    }
+    const next = withGeneratedVideo(fresh, language, bunnyVideoId);
+    // Duration, subtitles and the transcript-based notes belong to the default video only: a second-language
+    // render must not overwrite the lesson's notes.
+    const subtitlesReady = next.becomesDefault && isSubtitlePipelineConfigured();
     await prisma.lesson.update({
       where: { id: lesson.id },
       data: {
-        bunnyVideoId,
-        durationSeconds,
-        subtitlesStatus: subtitlesReady ? 'PENDING' : null,
-        subtitlesError: null,
-        conspectusStatus: subtitlesReady ? 'PENDING' : null,
-        conspectusError: null,
+        bunnyVideoId: next.bunnyVideoId,
+        generatedContent: next.generatedContent as Prisma.InputJsonValue,
+        ...(next.becomesDefault
+          ? {
+              durationSeconds,
+              subtitlesStatus: subtitlesReady ? 'PENDING' : null,
+              subtitlesError: null,
+              conspectusStatus: subtitlesReady ? 'PENDING' : null,
+              conspectusError: null,
+            }
+          : {}),
       },
     });
 

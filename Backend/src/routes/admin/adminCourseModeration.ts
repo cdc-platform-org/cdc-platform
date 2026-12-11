@@ -15,6 +15,7 @@ import { courseRequestRevisionSchema, courseRejectSchema } from '../../schemas/c
 import { logAdminAction } from '../../services/account/auditLogService';
 import { notifyCoursePublished } from '../../services/updateNotifications';
 import { getBunnyEmbedUrl, getBunnyThumbnailUrl } from '../../services/integrations/bunnyStreamService';
+import { lessonVideoUrls } from '../../services/learning/lessonVideos';
 
 // ============================================================
 // ADMIN COURSE MODERATION QUEUE — reviews Mentor-authored courses submitted
@@ -77,6 +78,7 @@ router.get('/:id', async (req: Request, res: Response) => {
           ...lesson,
           embedUrl: lesson.bunnyVideoId ? getBunnyEmbedUrl(lesson.bunnyVideoId) : null,
           thumbnailUrl: lesson.bunnyVideoId ? getBunnyThumbnailUrl(lesson.bunnyVideoId) : null,
+          videos: lessonVideoUrls(lesson),
         })),
       })),
       reviewHistory,

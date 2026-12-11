@@ -78,9 +78,20 @@ export async function uploadBunnyVideoBinary(videoId: string, fileBuffer: Buffer
   }
 }
 
+export async function getBunnyVideoTitle(videoId: string): Promise<string | null> {
+  assertConfigured();
+  const response = await fetch(`${BASE_URL}/${BUNNY_STREAM_LIBRARY_ID}/videos/${encodeURIComponent(videoId)}`, {
+    headers: { AccessKey: BUNNY_STREAM_API_KEY, Accept: 'application/json' },
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) return null;
+  const video = (await response.json()) as { title?: unknown };
+  return typeof video.title === 'string' ? video.title : null;
+}
+
 export async function deleteBunnyVideo(videoId: string): Promise<void> {
   assertConfigured();
-  const response = await fetch(`${BASE_URL}/${BUNNY_STREAM_LIBRARY_ID}/videos/${videoId}`, {
+  const response = await fetch(`${BASE_URL}/${BUNNY_STREAM_LIBRARY_ID}/videos/${encodeURIComponent(videoId)}`, {
     method: 'DELETE',
     headers: { AccessKey: BUNNY_STREAM_API_KEY, Accept: 'application/json' },
   });

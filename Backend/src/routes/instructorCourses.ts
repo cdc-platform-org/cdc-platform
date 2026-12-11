@@ -27,11 +27,13 @@ import { uploadImage } from '../services/integrations/imageStorage';
 import {
   createBunnyVideo,
   uploadBunnyVideoBinary,
-  deleteBunnyVideo,
   getBunnyEmbedUrl,
   getBunnyThumbnailUrl,
   isBunnyConfigured,
 } from '../services/integrations/bunnyStreamService';
+import { allLessonVideoIds, withReplacedDefault } from '../services/learning/lessonVideos';
+import { deleteUnusedBunnyVideos } from '../services/learning/lessonVideoStore';
+import { Prisma } from '@prisma/client';
 import {
   instructorCourseCreateSchema,
   instructorCourseUpdateSchema,
@@ -384,14 +386,20 @@ router.put('/lessons/:lessonId', async (req: Request, res: Response) => {
   const result = lessonUpdateSchema.safeParse(req.body);
   if (!result.success) return res.status(400).json({ errors: result.error.issues });
   try {
-    await requireOwnedLesson(req.params.lessonId, req.user!.id);
+    const current = await requireOwnedLesson(req.params.lessonId, req.user!.id);
     // Mirrors admin routes/courses's own PUT /lessons/:lessonId — a
     // Mentor sets bunnyVideoId only as the manual-fallback text input, same
     // as the admin editor; the primary path is the upload route below.
     const { bunnyVideoId, ...rest } = result.data;
     const lesson = await prisma.lesson.update({
       where: { id: req.params.lessonId },
-      data: { ...rest, ...(bunnyVideoId !== undefined ? { bunnyVideoId } : {}) },
+      data: {
+        ...rest,
+        // A changed default video also updates the per-language record (services/learning/lessonVideos.ts).
+        ...(bunnyVideoId !== undefined && (bunnyVideoId || null) !== current.bunnyVideoId
+          ? { bunnyVideoId, generatedContent: withReplacedDefault(current, bunnyVideoId || null).generatedContent as Prisma.InputJsonValue }
+          : {}),
+      },
       omit: { generatedContent: true },
     });
     res.json({ data: { ...lesson, ...lessonWithPlayback(lesson) } });
@@ -403,9 +411,7 @@ router.put('/lessons/:lessonId', async (req: Request, res: Response) => {
 router.delete('/lessons/:lessonId', async (req: Request, res: Response) => {
   try {
     const lesson = await requireOwnedLesson(req.params.lessonId, req.user!.id);
-    if (lesson.bunnyVideoId) {
-      await deleteBunnyVideo(lesson.bunnyVideoId).catch(() => {});
-    }
+    await deleteUnusedBunnyVideos(allLessonVideoIds(lesson), lesson.id);
     await prisma.lesson.delete({ where: { id: lesson.id } });
     res.status(204).send();
   } catch (err) {
@@ -443,13 +449,14 @@ router.post(
     if (!req.file) return res.status(400).json({ message: 'No video file was provided.' });
     try {
       const lesson = await requireOwnedLesson(req.params.lessonId, req.user!.id);
-      if (lesson.bunnyVideoId) {
-        await deleteBunnyVideo(lesson.bunnyVideoId).catch(() => {});
-      }
       const videoId = await createBunnyVideo(lesson.title);
       await uploadBunnyVideoBinary(videoId, req.file.buffer);
-      const updated = await prisma.lesson.update({ where: { id: lesson.id }, data: { bunnyVideoId: videoId }, omit: { generatedContent: true } });
+      // Read again: the upload takes minutes, and generation may have saved text or a video meanwhile.
+      const current = await prisma.lesson.findUniqueOrThrow({ where: { id: lesson.id }, select: { bunnyVideoId: true, generatedContent: true } });
+      const { generatedContent, replaced } = withReplacedDefault(current, videoId);
+      const updated = await prisma.lesson.update({ where: { id: lesson.id }, data: { bunnyVideoId: videoId, generatedContent: generatedContent as Prisma.InputJsonValue }, omit: { generatedContent: true } });
       res.status(201).json({ data: { ...updated, ...lessonWithPlayback(updated) } });
+      await deleteUnusedBunnyVideos(replaced, lesson.id);
     } catch (err) {
       if (handleAccessError(err, res)) return;
       const message = err instanceof Error ? `Video upload to Bunny Stream failed: ${err.message}` : 'Video upload to Bunny Stream failed. Please try again.';

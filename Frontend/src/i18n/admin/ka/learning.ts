@@ -473,7 +473,7 @@ export const KA_LEARNING: Record<string, string> = {
   "Say aloud": "ხმამაღლა სათქმელი",
   "Success criteria": "შეფასების კრიტერიუმები",
   "Sample answer": "სანიმუშო პასუხი",
-  "This lesson already has a video. Replace it with an AI video?": "ამ გაკვეთილს ვიდეო უკვე აქვს. შეიცვალოს AI ვიდეოთი?",
+  "This lesson already has a video in this language. Replace it with an AI video?": "ამ გაკვეთილს ამ ენაზე ვიდეო უკვე აქვს. შეიცვალოს AI ვიდეოთი?",
   "Lesson video language": "გაკვეთილის გენერაციის ენა",
   "Generate the chosen formats from the lesson material": "არჩეული ფორმატების შექმნა გაკვეთილის მასალიდან",
   "Generating...": "იქმნება…",

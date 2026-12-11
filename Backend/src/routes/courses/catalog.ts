@@ -13,6 +13,7 @@ import { uploadImage, deleteManagedImage } from '../../services/integrations/ima
 import { BunnyStorageUploadError } from '../../services/integrations/bunnyStorage';
 import { courseCreateSchema, courseUpdateSchema } from '../../schemas/courseSchemas';
 import { getBunnyEmbedUrl } from '../../services/integrations/bunnyStreamService';
+import { lessonVideoUrls } from '../../services/learning/lessonVideos';
 import { withCurrentPrice, validateCourseDiscount } from '../../services/learning/coursePricing';
 import { withCourseRatings } from '../../services/learning/learningRatingService';
 import { notifyCoursePublished } from '../../services/updateNotifications';
@@ -164,7 +165,7 @@ router.get('/:id/syllabus', async (req, res) => {
     include: {
       lessons: {
         orderBy: { order: 'asc' },
-        select: { id: true, title: true, durationSeconds: true, isFreePreview: true, bunnyVideoId: true },
+        select: { id: true, title: true, durationSeconds: true, isFreePreview: true, bunnyVideoId: true, generatedContent: true },
       },
     },
   });
@@ -175,9 +176,11 @@ router.get('/:id/syllabus', async (req, res) => {
       // embedUrl is only ever populated for isFreePreview lessons — this
       // route is public (no `authenticate`), so a non-preview lesson's
       // video must never be reachable through it regardless of bunnyVideoId.
-      lessons: section.lessons.map(({ bunnyVideoId, ...lesson }) => ({
+      // generatedContent (quiz keys and other admin material) must never be spread into this public response.
+      lessons: section.lessons.map(({ bunnyVideoId, generatedContent, ...lesson }) => ({
         ...lesson,
         embedUrl: lesson.isFreePreview && bunnyVideoId ? getBunnyEmbedUrl(bunnyVideoId) : null,
+        videos: lesson.isFreePreview ? lessonVideoUrls({ bunnyVideoId, generatedContent }) : {},
       })),
     })),
   });

@@ -137,7 +137,33 @@ it('never replaces a video that appeared after the batch was queued', async () =
     await prisma.lesson.update({ where: { id: second.id }, data: { bunnyVideoId: 'uploaded-by-hand' } });
   });
 
-  expect((await post(admin, `/${course.id}/generate-videos`, {})).status).toBe(202);
+  expect((await post(admin, `/${course.id}/generate-videos`, { language: 'ka' })).status).toBe(202);
   expect(await finished(admin, course.id)).toMatchObject({ total: 2, done: 2, failed: [] });
   expect(mockRender.mock.calls.map((c) => c[0])).toEqual([lesson.id]);
+});
+
+it('gives learners the videos of both languages, and an English run adds beside a Georgian video', async () => {
+  const { course, lesson } = await oneLessonCourse();
+  await prisma.lesson.update({ where: { id: lesson.id }, data: { bunnyVideoId: 'ka-video', isFreePreview: true } });
+  const admin = await person({ role: 'Student', adminRole: 'SUPER_ADMIN' });
+  mockRender.mockReset();
+  expect((await post(admin, `/${course.id}/generate-videos`, { language: 'en' })).status).toBe(202);
+  await finished(admin, course.id);
+  expect(mockRender).toHaveBeenCalledTimes(1);
+
+  await prisma.lesson.update({ where: { id: lesson.id }, data: { generatedContent: { en: { videoId: 'en-video', quiz: [{ answerIndex: 1 }] } } } });
+  const student = await person({ role: 'Student' });
+  await prisma.courseEnrollment.create({ data: { userId: student.id, courseId: course.id } as any });
+  const body = await (await get(student, `/${course.id}/curriculum`)).text();
+  const videos = JSON.parse(body).data[0].lessons[0].videos;
+  expect(videos.ka).toContain('ka-video');
+  expect(videos.en).toContain('en-video');
+  expect(body).not.toContain('answerIndex');
+
+  const syllabus = await fetch(`${base}/api/courses/${course.id}/syllabus`);
+  expect(syllabus.status).toBe(200);
+  const preview = await syllabus.text();
+  expect(preview).toContain('en-video');
+  expect(preview).not.toContain('answerIndex');
+  expect(preview).not.toContain('generatedContent');
 });

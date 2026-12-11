@@ -1,5 +1,5 @@
 /**
- * Turns slide specs into a narrated MP4: SVG slides (sharp), narration (MsEdgeTTS), ffmpeg.
+ * Turns slide specs into a narrated MP4: slides (lessonSlideSvg.ts, sharp), narration (MsEdgeTTS), ffmpeg.
  * Everything is async so a render never freezes the API process. What goes on the slides
  * lives in courseVideoGeneratorService.ts.
  */
@@ -10,6 +10,7 @@ import { execFile } from 'child_process';
 import sharp from 'sharp';
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 import ffmpegStatic from 'ffmpeg-static';
+import { buildSlideSvg, escapeXml } from './lessonSlideSvg';
 
 export type VideoLanguage = 'en' | 'ka';
 
@@ -18,43 +19,12 @@ const VOICES: Record<VideoLanguage, string> = {
   ka: 'ka-GE-EkaNeural',
 };
 
-const WIDTH = 1920;
-const HEIGHT = 1080;
-
 export interface SlideSpec {
   badge: string;
   heading: string;
   bullets: string[];
   narration: string;
   accent: string;
-}
-
-function escapeXml(s: string): string {
-  return s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
-}
-
-function wrapLines(text: string, maxChars: number, maxLines = 7): string[] {
-  const words = text.replace(/\s+/g, ' ').trim().split(' ');
-  const lines: string[] = [];
-  let cur = '';
-  for (const w of words) {
-    if (!cur) {
-      cur = w;
-    } else if (cur.length + 1 + w.length <= maxChars) {
-      cur += ' ' + w;
-    } else {
-      lines.push(cur);
-      cur = w;
-      if (lines.length >= maxLines) break;
-    }
-  }
-  if (cur && lines.length < maxLines) lines.push(cur);
-  return lines;
 }
 
 // The container sets FFMPEG_PATH to Debian's ffmpeg; locally the bundled static binary is used.
@@ -100,55 +70,14 @@ async function renderSlidePng(
   language: VideoLanguage,
   outPng: string
 ): Promise<void> {
-  const headingLines = wrapLines(slide.heading, 42, 2);
-  let y = 260;
-
-  const headingSvg = headingLines
-    .map((line, idx) => {
-      const ly = y + idx * 66;
-      return `<text x="120" y="${ly}" font-family="Noto Sans Georgian, Noto Sans, Sylfaen, Arial, sans-serif" font-size="50" font-weight="700" fill="#F8FAFC">${escapeXml(line)}</text>`;
-    })
-    .join('\n');
-
-  y += headingLines.length * 66 + 44;
-
-  const bulletsSvg: string[] = [];
-  for (const bullet of slide.bullets.filter(Boolean)) {
-    const wrapped = wrapLines(bullet, 64, 4);
-    wrapped.forEach((line, lIdx) => {
-      const prefix = lIdx === 0 ? '•  ' : '    ';
-      bulletsSvg.push(
-        `<text x="130" y="${y}" font-family="Noto Sans Georgian, Noto Sans, Sylfaen, Arial, sans-serif" font-size="33" font-weight="${lIdx === 0 ? '500' : '400'}" fill="#E2E8F0">${escapeXml(prefix + line)}</text>`
-      );
-      y += 48;
-    });
-    y += 18;
-  }
-
-  const slideLabel = language === 'ka' ? `სლაიდი ${index + 1} / ${total}` : `Slide ${index + 1} / ${total}`;
-  const footerLabel =
-    language === 'ka'
-      ? `${courseTitle} • გახმოვანებულია AI ლექტორის მიერ`
-      : `${courseTitle} • Narrated by Sonia (UK English)`;
-
-  const svg = `<svg width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#0B1120"/>
-      <stop offset="100%" stop-color="#1E293B"/>
-    </linearGradient>
-  </defs>
-  <rect width="${WIDTH}" height="${HEIGHT}" fill="url(#bg)"/>
-  <rect x="80" y="72" width="${WIDTH - 160}" height="${HEIGHT - 144}" rx="28" fill="#0F172A" stroke="#334155" stroke-width="2"/>
-  <rect x="80" y="72" width="12" height="${HEIGHT - 144}" rx="6" fill="${slide.accent}"/>
-  <rect x="120" y="118" width="560" height="44" rx="22" fill="${slide.accent}" fill-opacity="0.18"/>
-  <text x="144" y="147" font-family="Noto Sans Georgian, Noto Sans, Sylfaen, Arial, sans-serif" font-size="21" font-weight="700" letter-spacing="1" fill="${slide.accent}">${escapeXml(slide.badge.slice(0, 42))}</text>
-  <text x="${WIDTH - 140}" y="147" text-anchor="end" font-family="Noto Sans Georgian, Noto Sans, Sylfaen, Arial, sans-serif" font-size="21" font-weight="600" fill="#94A3B8">CDC Academy • ${escapeXml(slideLabel)}</text>
-  ${headingSvg}
-  ${bulletsSvg.join('\n  ')}
-  <text x="120" y="${HEIGHT - 104}" font-family="Noto Sans Georgian, Noto Sans, Sylfaen, Arial, sans-serif" font-size="21" fill="#64748B">${escapeXml(footerLabel)}</text>
-</svg>`;
-
+  const svg = buildSlideSvg({
+    badge: slide.badge,
+    heading: slide.heading,
+    bullets: slide.bullets,
+    accent: slide.accent,
+    counter: `CDC Academy • ${index + 1} / ${total}`,
+    footer: language === 'ka' ? `${courseTitle} • გახმოვანებულია AI ლექტორის მიერ` : `${courseTitle} • Narrated by Sonia (UK English)`,
+  });
   await sharp(Buffer.from(svg)).png().toFile(outPng);
 }
 

@@ -6,6 +6,8 @@
 import { prisma } from '../../lib/prisma';
 import { LessonFormat, PRACTICAL_TYPES, PracticalType, TextFormat } from '../../schemas/lessonGenerationSchemas';
 import { inferAssignmentTypes } from './lessonAssessment';
+import { lessonVideoIds } from './lessonVideos';
+import { recordDefaultLanguage } from './lessonVideoStore';
 import { isAiAgentConfigured } from '../ai/aiAgentService';
 import { generateAndUploadSingleLessonVideo } from './courseVideoGeneratorService';
 import { ContentLanguage, generateLessonTextContent, savedAssignmentTypes, savedFormats } from './lessonContentGenerator';
@@ -45,7 +47,8 @@ function missingWork(
   const have = savedAssignmentTypes(lesson.generatedContent, language);
   const assignmentTypes = types.filter((t) => !have.includes(t));
   const formats = wanted.filter((f) => {
-    if (f === 'video') return !lesson.bunnyVideoId;
+    // Per language: an English run adds a video beside an existing Georgian one.
+    if (f === 'video') return !lessonVideoIds(lesson)[language];
     return f === 'practice' ? assignmentTypes.length > 0 : !saved.includes(f);
   });
   return { formats, assignmentTypes };
@@ -83,7 +86,7 @@ async function runItem(item: GenerationItem, language: ContentLanguage, status: 
   }
   if (formats.includes('video')) {
     try {
-      await generateAndUploadSingleLessonVideo(item.lessonId, language);
+      await generateAndUploadSingleLessonVideo(item.lessonId, language, { keepExisting: !item.overwrite });
     } catch (err) {
       fail('video', err);
     }
@@ -135,8 +138,12 @@ export async function planCourseGeneration(
     overwriteExisting: boolean;
   }
 ): Promise<GenerationItem[]> {
+  const where = { section: { courseId, ...(options.sectionId ? { id: options.sectionId } : {}) } };
+  // Older videos have no language recorded; without it a Georgian run would skip a lesson that only has English.
+  const defaults = await prisma.lesson.findMany({ where: { ...where, bunnyVideoId: { not: null } }, select: { id: true } });
+  for (const { id } of defaults) await recordDefaultLanguage(id);
   const lessons = await prisma.lesson.findMany({
-    where: { section: { courseId, ...(options.sectionId ? { id: options.sectionId } : {}) } },
+    where,
     orderBy: [{ section: { order: 'asc' } }, { order: 'asc' }],
     select: { id: true, title: true, titleEn: true, assignmentPrompt: true, bunnyVideoId: true, generatedContent: true },
   });

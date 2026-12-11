@@ -280,7 +280,7 @@ export default function CourseDetailPage({ initialCourse }: { initialCourse: Cou
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <CourseVideoPlayer embedUrl={previewLesson.embedUrl} title={previewLesson.title} />
+            <CourseVideoPlayer key={previewLesson.id} embedUrl={previewLesson.embedUrl} videos={previewLesson.videos} title={previewLesson.title} />
           </div>
         </div>
       )}

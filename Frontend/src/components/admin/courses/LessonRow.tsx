@@ -29,7 +29,7 @@ export function LessonRow({ lesson, onChanged }: { lesson: AdminLesson; onChange
   const selection = override ?? autoSelection(lesson);
 
   const handleGenerate = async () => {
-    if (selection.formats.includes('video') && lesson.bunnyVideoId && !window.confirm(at("This lesson already has a video. Replace it with an AI video?"))) return;
+    if (selection.formats.includes('video') && lesson.videos?.[language] && !window.confirm(at("This lesson already has a video in this language. Replace it with an AI video?"))) return;
     await generation.generateLesson(lesson.id, language, selection);
   };
   const [newResourceUrl, setNewResourceUrl] = useState('');

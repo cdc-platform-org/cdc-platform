@@ -454,7 +454,7 @@ function LearnContent() {
           {!fullAccess && <p role="status" className="mb-3 rounded-xl bg-cdc-primary-soft p-3 text-sm font-semibold text-cdc-primary-ink">{t('freeLessons.banner')}</p>}
           <LessonProgressHeader flow={lessonFlow} />
           {/* A text lesson (notes, no video) shows no empty player. */}
-          {activeLesson?.locked ? <FreeLessonGate courseId={courseId} /> : !activeLesson?.embedUrl && conspectusText ? null : <CourseVideoPlayer embedUrl={activeLesson?.embedUrl ?? null} title={activeLesson?.title ?? course.title} />}
+          {activeLesson?.locked ? <FreeLessonGate courseId={courseId} /> : !activeLesson?.embedUrl && conspectusText ? null : <CourseVideoPlayer key={activeLesson?.id} embedUrl={activeLesson?.embedUrl ?? null} videos={activeLesson?.videos} title={activeLesson?.title ?? course.title} />}
 
           <h1 className="blog-heading-safe text-xl font-bold mt-6">{activeLesson?.title ?? course.title}</h1>
           {activeLesson && fullAccess && !activeLesson.locked && (
