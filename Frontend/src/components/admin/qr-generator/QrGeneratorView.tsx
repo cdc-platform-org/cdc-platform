@@ -227,7 +227,13 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
           {built.build && <p className="mt-3 text-xs text-slate-500">{built.build.modules}×{built.build.modules} · {tx('level')} {usedEc}</p>}
           {exportError && <p role="alert" className="mt-3 text-sm text-red-300">{exportError}</p>}
 
-          {isPublic && (<div className="mt-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">{qrBilling.isFreePeriod ? (locale === "ka" ? "2027 ̡̬̘̚ 31 ̢̡̛̠̘̐ ̩̗̤̘̗̐̕̚ ̛̝̬̠̒̐̓̔̐ ̡̣̤̝̐ • 1 ̞̠̘̘̜̐̔̐̚: 1 ₾ / 1 ̣̝̐̓̕ QR ̙̝̘̓" : "Free until Mar 31, 2027 • From April 1: 1 GEL / lifetime QR code") : (locale === "ge" ? "" : locale === "ka" ? "̡̤̘̐: 1 ₾ ̗̘̗̝ ̣̝̐̓̕ QR ̙̝̖̓̔" : "Price: 1 GEL per lifetime QR code")}</div>)}
+          {isPublic && (
+            <p className="mt-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200" data-testid="qr-billing">
+              {qrBilling.isFreePeriod
+                ? (locale === 'ka' ? '2027 წლის 31 მარტის ჩათვლით უფასოა • 1 აპრილიდან: 1 ₾ ერთ უვადო QR კოდზე' : 'Free until Mar 31, 2027 • From April 1: 1 GEL per lifetime QR code')
+                : (locale === 'ka' ? 'ფასი: 1 ₾ ერთ უვადო QR კოდზე' : 'Price: 1 GEL per lifetime QR code')}
+            </p>
+          )}
           <div className="mt-4 grid grid-cols-2 gap-2">
             <button type="button" disabled={!built.build || busy !== null} onClick={() => exportAs('png')} data-testid="qr-download-png" className="inline-flex items-center justify-center gap-2 rounded-lg bg-cyan-500 px-3 py-2 text-sm font-bold text-slate-950 hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-40">
               {busy === 'png' ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Download className="h-4 w-4" aria-hidden />}PNG

@@ -9,6 +9,7 @@ import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import { QrCode } from 'lucide-react';
 import { useAuth } from '../../src/context/AuthContext';
 import SEOHead from '../../src/components/seo/SEOHead';
+import ToolVideoSection from '../../src/components/tools/ToolVideoSection';
 import ToolErrorBoundary from '../../src/components/common/ToolErrorBoundary';
 import AdminOnlyToolGate from '../../src/components/tools/AdminOnlyToolGate';
 import ToolShell, { ToolChip, ToolPageHeader } from '../../src/components/tools/ToolShell';
@@ -63,6 +64,7 @@ export default function QrGeneratorToolPage() {
                 <Link href={loginHref} className="vip-btn-primary mt-4 inline-block no-underline" data-testid="qr-login-cta">{c.login}</Link>
               </div>
             )}
+            <ToolVideoSection toolKey="qr-generator" />
           </ToolShell>
         </AdminOnlyToolGate>
       </ToolErrorBoundary>
