@@ -20,6 +20,7 @@ jest.mock('../../integrations/bunnyStreamService', () => ({
   getBunnyVideoTitle: async (id: string) => mockTitles[id] ?? 'A recording',
 }));
 jest.mock('../subtitleService', () => ({ isSubtitlePipelineConfigured: () => false, regenerateLessonSubtitles: async () => {} }));
+jest.mock('../lessonStoryboard', () => ({ planStoryboard: async (input: { fallback: unknown }) => input.fallback }));
 jest.mock('../lessonVideoRender', () => ({
   renderSlidesToMp4: async (_title: string, _slides: unknown, _language: string, out: string) => {
     await mockDuringRender();

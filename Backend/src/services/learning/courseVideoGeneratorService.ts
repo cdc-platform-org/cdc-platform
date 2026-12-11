@@ -1,6 +1,7 @@
 /**
- * One lesson's AI narrated video: builds the slides from lesson material, renders them
- * (lessonVideoRender.ts) and uploads to Bunny Stream. Queueing lives in lessonGenerationJobs.ts.
+ * One lesson's AI narrated video: plans the storyboard (lessonStoryboard.ts, with the template slides below as
+ * its fallback), renders it (lessonVideoRender.ts) and uploads to Bunny Stream. Queueing lives in
+ * lessonGenerationJobs.ts.
  */
 import fs from 'fs';
 import os from 'os';
@@ -18,7 +19,8 @@ import {
   isSubtitlePipelineConfigured,
   regenerateLessonSubtitles,
 } from './subtitleService';
-import { SlideSpec, VideoLanguage, renderSlidesToMp4 } from './lessonVideoRender';
+import { VideoLanguage, renderSlidesToMp4 } from './lessonVideoRender';
+import { SlideSpec, planStoryboard } from './lessonStoryboard';
 import { lessonVideoIds, withGeneratedVideo } from './lessonVideos';
 import { recordDefaultLanguage } from './lessonVideoStore';
 
@@ -208,21 +210,12 @@ export async function generateAndUploadSingleLessonVideo(
       ? lesson.title || lesson.titleEn || 'Lesson'
       : lesson.titleEn || lesson.title;
 
-  const slides = buildSlidesForLesson({
-    language,
-    courseTitle,
-    sectionTitle,
-    lessonTitle,
-    lessonTitleEn: lesson.titleEn,
-    assignmentPrompt:
-      language === 'ka'
-        ? lesson.assignmentPrompt || lesson.assignmentPromptEn
-        : lesson.assignmentPromptEn || lesson.assignmentPrompt,
-    conspectus:
-      language === 'ka'
-        ? lesson.conspectusKa || lesson.conspectusEn
-        : lesson.conspectusEn || lesson.conspectusKa,
-  });
+  // The other language is better source material than none.
+  const assignmentPrompt =
+    language === 'ka' ? lesson.assignmentPrompt || lesson.assignmentPromptEn : lesson.assignmentPromptEn || lesson.assignmentPrompt;
+  const conspectus = language === 'ka' ? lesson.conspectusKa || lesson.conspectusEn : lesson.conspectusEn || lesson.conspectusKa;
+  const fallback = buildSlidesForLesson({ language, courseTitle, sectionTitle, lessonTitle, lessonTitleEn: lesson.titleEn, assignmentPrompt, conspectus });
+  const slides = await planStoryboard({ language, courseTitle, sectionTitle, lessonTitle, assignment: assignmentPrompt, notes: conspectus, fallback });
 
   const tmpMp4 = path.join(os.tmpdir(), `cdc_lesson_${lesson.id}_${language}_${Date.now()}.mp4`);
   try {

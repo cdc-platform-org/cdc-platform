@@ -123,7 +123,7 @@ export const MAX_TTS_TEXT_LENGTH = 8000;
 
 // `outputFormat` is optional: the live avatar needs raw 16 kHz PCM
 // ('raw-16khz-16bit-mono-pcm') instead of the default narration MP3.
-export async function synthesizeSpeech(params: { text: string; voiceShortName: string; voiceLocale: string; speed: number; narration?: boolean; outputFormat?: string }): Promise<Buffer> {
+export async function synthesizeSpeech(params: { text: string; voiceShortName: string; voiceLocale: string; speed: number; narration?: boolean; outputFormat?: string; pitch?: string; sentencePauseMs?: number }): Promise<Buffer> {
   if (!isTtsConfigured()) {
     throw new AzureSpeechError('Azure Speech is not configured (AZURE_SPEECH_KEY/AZURE_SPEECH_REGION missing).', 501);
   }
@@ -144,7 +144,7 @@ export async function synthesizeSpeech(params: { text: string; voiceShortName: s
     const supported = voices.find((v) => v.shortName === params.voiceShortName)?.styles ?? [];
     style = ['narration-relaxed', 'narration-professional', 'gentle'].find((candidate) => supported.includes(candidate));
   }
-  const ssml = buildSsml({ text: params.text, voiceShortName: params.voiceShortName, locale: params.voiceLocale, speed: params.speed, style });
+  const ssml = buildSsml({ text: params.text, voiceShortName: params.voiceShortName, locale: params.voiceLocale, speed: params.speed, style, pitch: params.pitch, sentencePauseMs: params.sentencePauseMs });
 
   let response: Response;
   try {

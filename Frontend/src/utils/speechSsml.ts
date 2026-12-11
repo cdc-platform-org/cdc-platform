@@ -110,7 +110,7 @@ export function speedToProsodyRate(speed: number): string | null {
  * `locale` are attribute values — callers must pass validated/allowlisted
  * values; they are still escaped here as defense in depth.
  */
-export function buildSsml(params: { text: string; voiceShortName: string; locale: string; speed?: number; style?: string }): string {
+export function buildSsml(params: { text: string; voiceShortName: string; locale: string; speed?: number; style?: string; pitch?: string; sentencePauseMs?: number }): string {
   const locale = escapeSsml(params.locale);
   const voice = escapeSsml(params.voiceShortName);
   const normalized = normalizeTextForSpeech(params.text, params.locale);
@@ -118,11 +118,17 @@ export function buildSsml(params: { text: string; voiceShortName: string; locale
     .split('\n\n')
     // Semantic paragraphs let the selected neural voice choose its own
     // phrasing and breaths rather than imposing the same pause everywhere.
-    .map((paragraph) => `<p>${escapeSsml(paragraph)}</p>`)
+    // Lesson narration asks for an audible breath between sentences (sentencePauseMs); others do not.
+    .map((paragraph) =>
+      params.sentencePauseMs
+        ? `<p>${paragraph.replace(/([.!?])\s+/g, '$1\n').split('\n').map(escapeSsml).join(`<break time="${Math.round(params.sentencePauseMs)}ms"/> `)}</p>`
+        : `<p>${escapeSsml(paragraph)}</p>`
+    )
     .join('');
 
   const rate = speedToProsodyRate(params.speed ?? 1);
-  const paced = rate ? `<prosody rate="${rate}">${body}</prosody>` : body;
+  const prosody = [rate ? ` rate="${rate}"` : '', params.pitch ? ` pitch="${escapeSsml(params.pitch)}"` : ''].join('');
+  const paced = prosody ? `<prosody${prosody}>${body}</prosody>` : body;
   // Only pass a style advertised by voices/list for this exact voice.
   const content = params.style ? `<mstts:express-as style="${escapeSsml(params.style)}">${paced}</mstts:express-as>` : paced;
 
