@@ -33,6 +33,7 @@ import {
 } from '../services/integrations/bunnyStreamService';
 import { allLessonVideoIds, extractBunnyVideoId, withReplacedDefault } from '../services/learning/lessonVideos';
 import { deleteUnusedBunnyVideos, mentorOwnsVideo } from '../services/learning/lessonVideoStore';
+import { hasForeignVideoLink, hasUnsafeLink } from '../services/learning/mentorVideoLinks';
 import { Prisma } from '@prisma/client';
 import {
   instructorCourseCreateSchema,
@@ -128,6 +129,11 @@ function handleAccessError(err: unknown, res: Response) {
   return false;
 }
 
+const refuseForeignVideo = (res: Response) =>
+  res.status(403).json({ message: 'This video does not belong to your courses. Upload the video file instead.' });
+
+const refuseUnsafeLink = (res: Response) => res.status(400).json({ message: 'Only web links (https) are allowed.' });
+
 function lessonWithPlayback(lesson: { bunnyVideoId: string | null }) {
   return {
     embedUrl: lesson.bunnyVideoId ? getBunnyEmbedUrl(lesson.bunnyVideoId) : null,
@@ -198,7 +204,9 @@ router.put('/:id', async (req: Request, res: Response) => {
   const result = instructorCourseUpdateSchema.safeParse(req.body);
   if (!result.success) return res.status(400).json({ errors: result.error.issues });
   try {
-    await requireOwnedCourse(req.params.id, req.user!.id);
+    const current = await requireOwnedCourse(req.params.id, req.user!.id);
+    if (hasUnsafeLink([result.data.introVideoUrl], [current.introVideoUrl])) return refuseUnsafeLink(res);
+    if (await hasForeignVideoLink([result.data.introVideoUrl], req.user!.id, [current.introVideoUrl])) return refuseForeignVideo(res);
     const course = await prisma.course.update({ where: { id: req.params.id }, data: result.data });
     res.json({ data: course });
   } catch (err) {
@@ -375,6 +383,8 @@ router.post('/sections/:sectionId/lessons', async (req: Request, res: Response) 
   if (!result.success) return res.status(400).json({ errors: result.error.issues });
   try {
     const section = await requireOwnedSection(req.params.sectionId, req.user!.id);
+    if (hasUnsafeLink(result.data.resources)) return refuseUnsafeLink(res);
+    if (await hasForeignVideoLink(result.data.resources, req.user!.id)) return refuseForeignVideo(res);
     const lesson = await prisma.lesson.create({ data: { ...result.data, sectionId: section.id }, omit: { generatedContent: true } });
     res.status(201).json({ data: { ...lesson, ...lessonWithPlayback(lesson) } });
   } catch (err) {
@@ -392,9 +402,9 @@ router.put('/lessons/:lessonId', async (req: Request, res: Response) => {
     const { bunnyVideoId, ...rest } = result.data;
     const next = bunnyVideoId === undefined ? undefined : bunnyVideoId ? extractBunnyVideoId(bunnyVideoId) : null;
     const changed = next !== undefined && next !== current.bunnyVideoId;
-    if (changed && next && !(await mentorOwnsVideo(next, req.user!.id))) {
-      return res.status(403).json({ message: 'This video does not belong to your courses. Upload the video file instead.' });
-    }
+    if (changed && next && !(await mentorOwnsVideo(next, req.user!.id))) return refuseForeignVideo(res);
+    if (hasUnsafeLink(result.data.resources ?? [], current.resources)) return refuseUnsafeLink(res);
+    if (await hasForeignVideoLink(result.data.resources ?? [], req.user!.id, current.resources)) return refuseForeignVideo(res);
     const lesson = await prisma.lesson.update({
       where: { id: req.params.lessonId },
       data: {
