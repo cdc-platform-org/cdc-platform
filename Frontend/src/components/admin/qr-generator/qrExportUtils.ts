@@ -2,6 +2,7 @@
 // export, so what you see is what you download), URL validation, contrast check and the file download helpers.
 // Rendering component: MicroLegoQrRenderer.tsx. Uploading files (photo / video -> public URL): services/adminMediaService.ts.
 import QRCode from 'qrcode';
+import { isSafeLogoDataUrl } from './qrLogo';
 
 export type EcLevel = 'M' | 'Q' | 'H';
 export type QrAccent = 'solid' | 'gradient';
@@ -10,7 +11,8 @@ export interface QrStyle {
   bgColor: string; // #rrggbb
   transparentBg: boolean;
   accent: QrAccent; // gradient = cyan -> violet blocks (the ecosystem accent), contrast is checked against its weaker end
-  logo: boolean; // small AIA emblem in the middle; forces error correction H
+  logo: boolean; // a badge in the middle (cleared modules); needs error correction Q or H
+  logoImage?: string | null; // PNG data URL of an uploaded company logo (qrLogo.ts); null/absent = the AIA emblem
 }
 export const GRADIENT_FROM = '#22d3ee';
 export const GRADIENT_TO = '#a855f7';
@@ -20,8 +22,8 @@ export interface SvgNode { tag: string; attrs: Record<string, string | number>; 
 const UNIT = 10; // SVG units per QR module
 const QUIET = 4; // quiet zone in modules (the QR standard)
 
-/** Logo needs H: it hides modules that only error correction can restore. */
-export function effectiveEc(ec: EcLevel, logo: boolean): EcLevel { return logo ? 'H' : ec; }
+/** A centre badge hides modules that only error correction can restore: M is not enough, Q works, H is recommended. */
+export function effectiveEc(ec: EcLevel, logo: boolean): EcLevel { return logo && ec === 'M' ? 'Q' : ec; }
 
 // ---------- input validation ----------
 export type UrlCheck = { ok: true; url: string } | { ok: false; error: string };
@@ -120,7 +122,12 @@ export function buildMicroLegoQr(text: string, ecRequested: EcLevel, style: QrSt
   const darkBlocks = !style.transparentBg && Math.min(...(style.accent === 'gradient' ? [GRADIENT_FROM, GRADIENT_TO] : [style.blockColor]).map(luminance)) < luminance(style.bgColor);
   nodes.push({ tag: 'g', attrs: { fill: '#fff', 'fill-opacity': darkBlocks ? 0.1 : 0.3, stroke: '#000', 'stroke-opacity': darkBlocks ? 0.1 : 0.25, 'stroke-width': 0.4 }, children: studs });
 
-  if (logoModules) {
+  if (logoModules && isSafeLogoDataUrl(style.logoImage)) {
+    // Company logo: on a white plate so any logo (dark, light or transparent) stays readable.
+    const x = off + l0 * UNIT; const s = logoModules * UNIT; const pad = UNIT * 0.5; const inner = UNIT * 0.4;
+    nodes.push({ tag: 'rect', attrs: { x: x + pad, y: x + pad, width: s - pad * 2, height: s - pad * 2, rx: 6, fill: '#ffffff', stroke: GRADIENT_FROM, 'stroke-width': 1.2 } });
+    nodes.push({ tag: 'image', attrs: { x: x + pad + inner, y: x + pad + inner, width: s - (pad + inner) * 2, height: s - (pad + inner) * 2, href: style.logoImage, preserveAspectRatio: 'xMidYMid meet' } });
+  } else if (logoModules) {
     const x = off + l0 * UNIT; const s = logoModules * UNIT; const pad = UNIT * 0.5;
     nodes.push({ tag: 'rect', attrs: { x: x + pad, y: x + pad, width: s - pad * 2, height: s - pad * 2, rx: 6, fill: '#0f172a', stroke: GRADIENT_FROM, 'stroke-width': 1.2 } });
     nodes.push({ tag: 'text', attrs: { x: x + s / 2, y: x + s / 2, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-family': 'Arial, Helvetica, sans-serif', 'font-weight': 800, 'font-size': (s - pad * 2) * 0.36, 'letter-spacing': 0.5, fill: 'url(#aia-qr-metal)' }, children: ['AIA'] });
