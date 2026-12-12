@@ -25,7 +25,7 @@ const STORE_TOOLS = [
   { id: 'smart-reader', href: '/dashboard/tools/smart-reader', icon: BookOpen, accent: 'from-cyan-500 to-emerald-600' },
   // Free, runs entirely in the browser (no access state, no backend): see pages/dashboard/tools/audio-studio.tsx.
   { id: 'audio-studio', href: '/dashboard/tools/audio-studio', icon: AudioLines, accent: 'from-pink-500 to-purple-600' },
-  // Free for every signed-in user (link QR only): the public face of the admin QR generator, see pages/tools/qr-generator.tsx.
+  // Free for every signed-in user (link, photo, document or video QR): the public face of the admin QR generator, see pages/tools/qr-generator.tsx.
   { id: 'qr-generator', href: '/tools/qr-generator', icon: QrCode, accent: 'from-cyan-500 to-violet-600' },
   // Self-service practice version, distinct from the Business-gated
   // candidate-screening system at /dashboard/ai-tools.
@@ -100,8 +100,8 @@ export function useStoreTools(lang: 'ka' | 'en', viewerIsAdmin: boolean): { tool
       'qr-generator': {
         title: ka ? 'LEGO QR გენერატორი' : 'LEGO QR Generator',
         desc: ka ? 'შექმენი წვრილი LEGO სტილის QR კოდი ნებისმიერი ბმულისთვის და გადმოწერე PNG ან SVG ფორმატში.' : 'Create a micro-LEGO style QR code for any link and download it as PNG or SVG.',
-        badge: ka ? 'უფასო' : 'Free',
-        features: ka ? ['უფასოა და ულიმიტოა რეგისტრირებული მომხმარებლებისთვის', 'PNG და SVG გადმოწერა', 'ფერები და შეცდომის კორექციის დონე'] : ['Free and unlimited for registered users', 'PNG and SVG download', 'Colours and error-correction level'],
+        badge: ka ? 'უფასო 31 მარტამდე' : 'Free until Mar 31',
+        features: ka ? ['უფასოა 2027 წლის 31 მარტის ჩათვლით, 1 აპრილიდან — 1 ₾ ერთ უვადო QR კოდზე', 'PNG და SVG გადმოწერა', 'ფერები და შეცდომის კორექციის დონე'] : ['Free through Mar 31, 2027, then 1 GEL per lifetime QR code', 'PNG and SVG download', 'Colours and error-correction level'],
       },
       proctoring: { title: t('proctoringTitle'), desc: t('proctoringDesc'), badge: t('proctoringBadge') },
       'childrens-book': {

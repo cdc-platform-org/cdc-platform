@@ -10,9 +10,33 @@ export function sniffImageMime(b: Buffer): 'image/png' | 'image/jpeg' | 'image/w
   return null;
 }
 
-export function sniffVideoMime(b: Buffer): 'video/mp4' | 'video/webm' | null {
+export function sniffVideoMime(b: Buffer): 'video/mp4' | 'video/webm' | 'video/quicktime' | null {
   // MP4 / MOV family: bytes 4..8 are "ftyp". WebM / Matroska: EBML header 1A 45 DF A3.
-  if (b.length >= 12 && b.toString('ascii', 4, 8) === 'ftyp') return 'video/mp4';
+  // Brand "qt  " at bytes 8..12 marks an Apple QuickTime .mov.
+  if (b.length >= 12 && b.toString('ascii', 4, 8) === 'ftyp') return b.toString('ascii', 8, 12) === 'qt  ' ? 'video/quicktime' : 'video/mp4';
   if (b.length >= 4 && b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) return 'video/webm';
+  return null;
+}
+
+export type DocumentMime =
+  | 'application/pdf'
+  | 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  | 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+  | 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+// PDF starts with "%PDF-". DOCX / PPTX / XLSX are ZIP files ("PK\x03\x04"); the first zip entries are stored with their plain
+// names, so the part folder ("word/", "ppt/", "xl/") inside the first KB tells the three apart. Macro-enabled and legacy
+// formats (.docm, .doc, .xls ...) have no match here and are refused.
+export function sniffDocumentMime(b: Buffer): DocumentMime | null {
+  if (b.length >= 5 && b.toString('ascii', 0, 5) === '%PDF-') return 'application/pdf';
+  if (b.length >= 30 && b[0] === 0x50 && b[1] === 0x4b && b[2] === 0x03 && b[3] === 0x04) {
+    const head = b.subarray(0, 4096).toString('latin1');
+    // Macro-enabled packages (.docm/.xlsm/.pptm) carry a vbaProject part and ZIP polyglots rarely start with [Content_Types].xml:
+    // refuse both. This is a shallow check (first 4 KB), not a malware scan.
+    if (!head.includes('[Content_Types].xml') || head.includes('vbaProject') || head.includes('macroEnabled')) return null;
+    if (head.includes('word/')) return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    if (head.includes('ppt/')) return 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+    if (head.includes('xl/')) return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  }
   return null;
 }

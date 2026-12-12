@@ -34,7 +34,7 @@ function receive(upload: multer.Multer, field: string, maxMb: number) {
   };
 }
 
-const EXT: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'video/mp4': 'mp4', 'video/webm': 'webm' };
+const EXT: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' };
 
 async function store(req: Request, res: Response, kind: 'image' | 'video') {
   if (!req.file) return res.status(400).json({ message: 'No file was selected.' });

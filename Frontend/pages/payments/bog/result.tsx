@@ -30,6 +30,7 @@ const dict = {
     educatorVip: 'მასწავლებლის VIP (30 დღე)',
     businessAi: 'ბიზნეს AI ჩატბოტი (30 დღე)',
     aiTool: 'AI ინსტრუმენტის გამოწერა (30 დღე)',
+    qrCode: 'LEGO QR კოდი',
     redirectingToTool: 'გადაგიყვანთ ხელსაწყოზე…',
     learningPass: 'სასწავლო საშვი',
     redirectingToLearn: 'გადაგიყვანთ სწავლაზე…',
@@ -67,6 +68,7 @@ const dict = {
     educatorVip: 'Educator VIP (30 days)',
     businessAi: 'Business AI chatbot (30 days)',
     aiTool: 'AI tool subscription (30 days)',
+    qrCode: 'LEGO QR code',
     redirectingToTool: 'Taking you to the tool…',
     learningPass: 'Learning pass',
     redirectingToLearn: 'Taking you to your learning…',
@@ -104,6 +106,7 @@ const dict = {
     educatorVip: 'Educator VIP (30 days)',
     businessAi: 'Business AI chatbot (30 days)',
     aiTool: 'AI tool subscription (30 days)',
+    qrCode: 'LEGO QR code',
     redirectingToTool: 'Taking you to the tool…',
     learningPass: 'Lernpass',
     redirectingToLearn: 'Du wirst zum Lernen weitergeleitet…',
@@ -141,6 +144,7 @@ const dict = {
     educatorVip: 'Educator VIP (30 days)',
     businessAi: 'Business AI chatbot (30 days)',
     aiTool: 'AI tool subscription (30 days)',
+    qrCode: 'LEGO QR code',
     redirectingToTool: 'Taking you to the tool…',
     learningPass: 'Pase de aprendizaje',
     redirectingToLearn: 'Te llevamos a tu aprendizaje…',
@@ -178,6 +182,7 @@ const dict = {
     educatorVip: 'Educator VIP (30 days)',
     businessAi: 'Business AI chatbot (30 days)',
     aiTool: 'AI tool subscription (30 days)',
+    qrCode: 'LEGO QR code',
     redirectingToTool: 'Taking you to the tool…',
     learningPass: 'Pass d\'apprentissage',
     redirectingToLearn: 'Nous vous emmenons vers votre apprentissage…',
@@ -215,6 +220,7 @@ const dict = {
     educatorVip: 'Educator VIP (30 days)',
     businessAi: 'Business AI chatbot (30 days)',
     aiTool: 'AI tool subscription (30 days)',
+    qrCode: 'LEGO QR code',
     redirectingToTool: 'Taking you to the tool…',
     learningPass: 'Навчальний пропуск',
     redirectingToLearn: 'Переходимо до навчання…',
@@ -235,6 +241,7 @@ const dict = {
 
 const purposeKey: Record<string, keyof typeof dict.en> = {
   AI_TOOL_SUBSCRIPTION: 'aiTool',
+  QR_CODE: 'qrCode',
   LEARNING_PASS: 'learningPass',
   COURSE: 'course',
   MENTORSHIP: 'mentorship',
@@ -321,6 +328,10 @@ function BogResultContent() {
       const redirect = setTimeout(() => { router.push(AI_TOOL_DESTINATIONS[status.referenceId] || '/marketplace'); }, 1800);
       return () => clearTimeout(redirect);
     }
+    if (status?.status === 'COMPLETED' && status.purpose === 'QR_CODE') {
+      const redirect = setTimeout(() => { router.push('/tools/qr-generator'); }, 1800);
+      return () => clearTimeout(redirect);
+    }
     if (status?.status === 'COMPLETED' && (status.purpose === 'EDUCATOR_VIP' || status.purpose === 'BUSINESS_AI_AGENT')) {
       const redirect = setTimeout(() => {
         router.push(status.purpose === 'EDUCATOR_VIP' ? '/dashboard/tools/educator-hub' : '/dashboard/tools/chatbot-builder');
@@ -397,7 +408,7 @@ function BogResultContent() {
             {status.status === 'COMPLETED' && status.purpose === 'GIFT_CARD' && (
               <p className="text-xs text-gray-400 dark:text-slate-500">{t.redirectingToGift}</p>
             )}
-            {status.status === 'COMPLETED' && (status.purpose === 'EDUCATOR_VIP' || status.purpose === 'BUSINESS_AI_AGENT' || status.purpose === 'AI_TOOL_SUBSCRIPTION') && (
+            {status.status === 'COMPLETED' && (status.purpose === 'EDUCATOR_VIP' || status.purpose === 'BUSINESS_AI_AGENT' || status.purpose === 'AI_TOOL_SUBSCRIPTION' || status.purpose === 'QR_CODE') && (
               <p className="text-xs text-gray-400 dark:text-slate-500">{t.redirectingToTool}</p>
             )}
             {status.status === 'COMPLETED' && status.purpose === 'PRODUCT' && (
