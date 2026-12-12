@@ -5,6 +5,8 @@
  *   POST /document   PDF / DOCX / PPTX / XLSX up to 25 MB   -> { data: { url } }
  *   POST /video      MP4 / MOV / WebM up to 50 MB           -> { data: { url } }
  * The result is a public CDN URL (Bunny, or local /uploads fallback) that the QR generator turns into a code.
+ * Every upload is recorded (services/qrUploads/qrUploadRecords.ts) and counts against a 200 MB per-account quota and a daily limit
+ * (QR_DAILY_UPLOAD_LIMIT, default 50 per rolling 24 h); admins can take files down.
  * Safety: the type comes from the file BYTES (never the client Content-Type or name); the stored name is generated here
  * (kind-timestamp-uuid.ext), the original name is never used; uploads are rate limited per user.
  */
@@ -14,7 +16,8 @@ import crypto from 'crypto';
 import { authenticate, requireNotBannedOrDeleted } from '../middleware/auth';
 import { rateLimit } from '../middleware/rateLimit';
 import sharp from 'sharp';
-import { uploadImage } from '../services/integrations/imageStorage';
+import { deleteManagedImage, uploadImage } from '../services/integrations/imageStorage';
+import { QR_USER_QUOTA_BYTES, qrDailyUploadLimit, recordQrUpload, uploadsInLast24h, usedQrBytes } from '../services/qrUploads/qrUploadRecords';
 import { sniffDocumentMime, sniffImageMime, sniffVideoMime } from '../services/storage/mediaSniff';
 
 const router = Router();
@@ -58,11 +61,20 @@ router.post('/:kind', (req: Request, res: Response) => {
     if (kind === 'image') {
       try { await sharp(req.file.buffer, { failOn: 'error' }).metadata(); } catch { return res.status(400).json({ message: spec.error }); }
     }
+    if ((await uploadsInLast24h(req.user!.id)) >= qrDailyUploadLimit()) {
+      return res.status(429).json({ message: 'Daily upload limit reached. Please try again tomorrow.' });
+    }
+    if ((await usedQrBytes(req.user!.id)) + req.file.buffer.length > QR_USER_QUOTA_BYTES) {
+      return res.status(413).json({ message: `Storage limit reached (${QR_USER_QUOTA_BYTES / MB} MB per account). Contact support to free up space.` });
+    }
     const filename = `${kind}-${Date.now()}-${crypto.randomUUID()}.${QR_UPLOAD_EXT[mime]}`;
+    let url: string | null = null;
     try {
-      const url = await uploadImage({ buffer: req.file.buffer, mimetype: mime, folderName: 'qr-uploads', filename });
+      url = await uploadImage({ buffer: req.file.buffer, mimetype: mime, folderName: 'qr-uploads', filename });
+      await recordQrUpload({ userId: req.user!.id, kind, mimeType: mime, buffer: req.file.buffer, url });
       return res.status(201).json({ data: { url } });
     } catch (e) {
+      if (url) await deleteManagedImage(url); // stored but not recorded: never leave a file nobody can find or take down
       console.error('[qrUploads] upload failed:', e instanceof Error ? e.message : e);
       return res.status(500).json({ message: 'Upload failed. Please try again.' });
     }

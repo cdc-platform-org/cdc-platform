@@ -38,6 +38,8 @@ export const KA_BANNERS_QR: Record<string, string> = {
   "Only MP4, MOV or WebM videos are allowed.": "დაშვებულია მხოლოდ MP4, MOV ან WebM ვიდეო.",
   "The file exceeds 25 MB.": "ფაილი 25 MB-ზე დიდია.",
   "The file exceeds 50 MB.": "ფაილი 50 MB-ზე დიდია.",
+  "Storage limit reached (200 MB per account). Contact support to free up space.": "საცავის ლიმიტი ამოიწურა (200 MB ანგარიშზე). დაუკავშირდით მხარდაჭერას ადგილის გასათავისუფლებლად.",
+  "Daily upload limit reached. Please try again tomorrow.": "დღიური ატვირთვის ლიმიტი ამოიწურა. სცადეთ ხვალ.",
   "Unknown upload type.": "უცნობი ატვირთვის ტიპი.",
   "Micro-LEGO QR codes from a link, a photo, a document or a video.": "წვრილი LEGO სტილის QR კოდები ბმულიდან, ფოტოდან, დოკუმენტიდან ან ვიდეოდან.",
   "QR generator": "QR გენერატორი",
