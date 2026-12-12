@@ -25,7 +25,7 @@ const TAIL_SECONDS = 0.55;
 const ZOOM = 0.1;
 
 // Rumble out, a little less mud and more presence, gentle compression, then broadcast-style loudness.
-const MASTERING =
+export const MASTERING =
   'highpass=f=75,equalizer=f=220:t=q:w=1:g=-1.5,equalizer=f=3200:t=q:w=1.2:g=2,' +
   'acompressor=threshold=-18dB:ratio=2.5:attack=12:release=220,loudnorm=I=-16:TP=-1.5:LRA=11';
 
@@ -40,12 +40,12 @@ function runFfmpeg(args: string[], timeoutMs = 15 * 60_000): Promise<{ failed: b
   });
 }
 
-async function ffmpeg(step: string, args: string[], timeoutMs?: number): Promise<void> {
+export async function ffmpeg(step: string, args: string[], timeoutMs?: number): Promise<void> {
   const result = await runFfmpeg(['-y', '-hide_banner', '-loglevel', 'error', ...args], timeoutMs);
   if (result.failed) throw new Error(`ffmpeg ${step} failed: ${result.stderr.slice(-300)}`);
 }
 
-async function probeDurationSeconds(mediaFile: string): Promise<number> {
+export async function probeDurationSeconds(mediaFile: string): Promise<number> {
   // `ffmpeg -i` with no output exits non-zero but prints the duration.
   const { stderr } = await runFfmpeg(['-i', mediaFile]);
   const m = stderr.match(/Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/);
