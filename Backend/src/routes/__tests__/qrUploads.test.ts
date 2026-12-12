@@ -14,7 +14,7 @@ import qrUploadRoutes from '../qrUploads';
 import { prisma } from '../../lib/prisma';
 import adminQrUploadRoutes from '../admin/adminQrUploads';
 import { uploadImage, deleteManagedImage } from '../../services/integrations/imageStorage';
-import { QR_USER_QUOTA_BYTES } from '../../services/qrUploads/qrUploadRecords';
+import { QR_USER_QUOTA_BYTES, qrDailyUploadLimit } from '../../services/qrUploads/qrUploadRecords';
 
 jest.mock('../../services/integrations/imageStorage', () => ({
   uploadImage: jest.fn(async (p: { folderName: string; filename: string }) => `https://cdn.test/${p.folderName}/${p.filename}`),
@@ -127,6 +127,36 @@ describe('records, quota and takedown', () => {
     expect(del.status).toBe(200);
     expect(deleteManagedImage).toHaveBeenCalledWith('https://cdn.test/qr-uploads/old.mp4');
     expect((await post('document', PDF)).status).toBe(201);
+  });
+
+  it('stops at the daily limit (QR_DAILY_UPLOAD_LIMIT, default 50), counting taken-down files, and the limit is env configurable', async () => {
+    const old = process.env.QR_DAILY_UPLOAD_LIMIT;
+    try {
+      delete process.env.QR_DAILY_UPLOAD_LIMIT;
+      expect(qrDailyUploadLimit()).toBe(50);
+      process.env.QR_DAILY_UPLOAD_LIMIT = 'junk';
+      expect(qrDailyUploadLimit()).toBe(50);
+      process.env.QR_DAILY_UPLOAD_LIMIT = '2';
+      expect(qrDailyUploadLimit()).toBe(2);
+
+      expect((await post('document', PDF)).status).toBe(201);
+      const second = await post('document', PDF);
+      expect(second.status).toBe(201);
+      const blocked = await post('document', PDF);
+      expect(blocked.status).toBe(429);
+      expect(blocked.body.message).toBe('Daily upload limit reached. Please try again tomorrow.');
+
+      // Taking a file down frees storage but not the daily count.
+      const row = await prisma.qrUpload.findFirstOrThrow({ where: { userId } });
+      await fetch(`${base}/api/admin/qr-uploads/${row.id}`, { method: 'DELETE', headers: adminHeaders });
+      expect((await post('document', PDF)).status).toBe(429);
+
+      // Uploads older than 24 h no longer count.
+      await prisma.qrUpload.updateMany({ where: { userId }, data: { createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000) } });
+      expect((await post('document', PDF)).status).toBe(201);
+    } finally {
+      if (old === undefined) delete process.env.QR_DAILY_UPLOAD_LIMIT; else process.env.QR_DAILY_UPLOAD_LIMIT = old;
+    }
   });
 
   it('keeps takedown and the list admin-only', async () => {

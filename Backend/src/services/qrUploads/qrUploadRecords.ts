@@ -1,5 +1,5 @@
 /**
- * Service (qrUploads). Exports: QR_USER_QUOTA_BYTES, usedQrBytes, recordQrUpload, takeDownQrUpload.
+ * Service (qrUploads). Exports: QR_USER_QUOTA_BYTES, qrDailyUploadLimit, uploadsInLast24h, usedQrBytes, recordQrUpload, takeDownQrUpload.
  * Accounting for files uploaded through the QR generator (routes/qrUploads.ts): every upload is recorded (who, kind, size, sha256, url),
  * a user's live (not taken down) files count against a storage quota, and an admin can take a file down (storage delete + soft delete).
  */
@@ -9,6 +9,19 @@ import { deleteManagedImage } from '../integrations/imageStorage';
 
 // Per account. A QR code needs one file; this leaves room for a few documents or one long video, not a free file host.
 export const QR_USER_QUOTA_BYTES = 200 * 1024 * 1024;
+
+// Uploads one account may make in any rolling 24 hours (env QR_DAILY_UPLOAD_LIMIT, default 50). Read on every call so a changed
+// value applies without a code change; an unset, non-numeric or < 1 value falls back to the default.
+export const QR_DAILY_UPLOAD_LIMIT_DEFAULT = 50;
+export function qrDailyUploadLimit(): number {
+  const n = Math.floor(Number(process.env.QR_DAILY_UPLOAD_LIMIT));
+  return Number.isFinite(n) && n >= 1 ? n : QR_DAILY_UPLOAD_LIMIT_DEFAULT;
+}
+
+/** Counts taken-down files too, so deleting a file does not give the account its daily uploads back. */
+export function uploadsInLast24h(userId: string): Promise<number> {
+  return prisma.qrUpload.count({ where: { userId, createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) } } });
+}
 
 export async function usedQrBytes(userId: string): Promise<number> {
   const agg = await prisma.qrUpload.aggregate({ where: { userId, deletedAt: null }, _sum: { sizeBytes: true } });
