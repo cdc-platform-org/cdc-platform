@@ -73,7 +73,7 @@ export default function SharedBookPage() {
               pages: book.pages.map((page) => ({
                 pageNumber: page.pageNumber,
                 storyText: page.storyText,
-                imageUrl: page.hasImage ? sharedBookAssetUrl(token, `page/${page.pageNumber}/image`) : null,
+                imageUrl: page.hasImage ? sharedBookAssetUrl(token, `page/${page.pageNumber}/image${page.imageVersion ? `?v=${encodeURIComponent(page.imageVersion)}` : ''}`) : null,
                 audioUrl: page.hasAudio ? sharedBookAssetUrl(token, `audio/page/${page.pageNumber}`) : null,
               })),
             }}

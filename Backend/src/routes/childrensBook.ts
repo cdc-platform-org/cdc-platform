@@ -62,6 +62,7 @@ import { generateBookImage, isImageGenerationMocked } from '../services/children
 import { reviewBookScene } from '../services/childrensBook/bookSceneQaService';
 import { buildBookPdf, parsePrintSettings, printFileSuffix } from '../services/childrensBook/bookPdfService';
 import { storeBookAsset, readBookAsset, deleteBookAsset } from '../services/childrensBook/bookStorageService';
+import { optimizeBookIllustration } from '../services/childrensBook/bookImageOptimizer';
 import {
   validateCharacterExtras,
   appearancePromptLine,
@@ -265,6 +266,13 @@ async function sharedBookOr404(req: Request, res: Response) {
   return book;
 }
 
+// A page image URL carries ?v=<accepted event id>; that id changes whenever
+// the picture does, so a versioned URL can be cached for good by the browser.
+const IMMUTABLE_CACHE = 'private, max-age=31536000, immutable';
+function pageImageCache(req: Request, fallback: string): string {
+  return typeof req.query.v === 'string' && /^[\w-]{6,64}$/.test(req.query.v) ? IMMUTABLE_CACHE : fallback;
+}
+
 async function sendAsset(res: Response, key: string | null | undefined, mimeType: string | null | undefined, cache: string) {
   if (!key) return res.status(404).json({ message: 'Not found.' });
   try {
@@ -297,7 +305,7 @@ async function readerPayload(book: NonNullable<Awaited<ReturnType<typeof findBoo
     blurb: extras.blurb ?? null,
     pageCount: book.pageCount,
     hasDedicatedCover: !!extras.coverKey,
-    pages: book.pages.map((p) => ({ pageNumber: p.pageNumber, storyText: p.storyText ?? '', hasImage: !!(p.sceneSpec as any)?.imageKey, hasAudio: narrated.has(p.pageNumber) })),
+    pages: book.pages.map((p) => ({ pageNumber: p.pageNumber, storyText: p.storyText ?? '', hasImage: !!(p.sceneSpec as any)?.imageKey, imageVersion: p.acceptedEventId ?? null, hasAudio: narrated.has(p.pageNumber) })),
     fullStoryAudio: narrations.length >= book.pageCount,
     createUrl: createBookUrl(book.language),
   };
@@ -328,7 +336,7 @@ router.get('/shared/:token/page/:pageNumber/image', async (req: Request, res: Re
   const book = await sharedBookOr404(req, res);
   if (!book) return;
   const scene = book.pages.find((p) => p.pageNumber === Number(req.params.pageNumber))?.sceneSpec as any;
-  return sendAsset(res, scene?.imageKey, scene?.imageMimeType ?? 'image/png', 'private, max-age=3600');
+  return sendAsset(res, scene?.imageKey, scene?.imageMimeType ?? 'image/png', pageImageCache(req, 'private, max-age=3600'));
 });
 
 router.get('/shared/:token/audio/page/:pageNumber', async (req: Request, res: Response) => {
@@ -909,6 +917,7 @@ router.get('/:id/page/:pageNumber/image', authenticate, async (req: Request, res
   try {
     const buffer = await readBookAsset(scene.imageKey);
     res.setHeader('Content-Type', scene.imageMimeType || 'image/png');
+    res.setHeader('Cache-Control', pageImageCache(req, 'private, max-age=3600'));
     res.send(buffer);
   } catch {
     res.status(404).json({ message: 'Page illustration not available.' });
@@ -1130,8 +1139,9 @@ router.post('/:id/revision', authenticate, async (req: Request, res: Response) =
   });
 
   if (result.success && qa.status === 'PASS') {
-    const key = `books/${book.id}/events/${event.id}.png`;
-    await storeBookAsset(key, result.buffer, result.mimeType);
+    const optimized = await optimizeBookIllustration(result.buffer, result.mimeType);
+    const key = `books/${book.id}/events/${event.id}.${optimized.ext}`;
+    await storeBookAsset(key, optimized.buffer, optimized.mimeType);
     const narrationProvider = getBookNarrationProvider();
     let revisedNarration: Awaited<ReturnType<typeof narrationProvider.generatePageNarration>> | null = null;
     if (book.audioAddOnPurchased) {
@@ -1175,7 +1185,7 @@ router.post('/:id/revision', authenticate, async (req: Request, res: Response) =
 
     await prisma.bookPage.update({
       where: { id: page.id },
-      data: { revisionVersion: 1, acceptedEventId: event.id, qaStatus: qa.status, sceneSpec: { ...(page.sceneSpec as any), imageKey: key, imageMimeType: result.mimeType, sceneQa: qa } as any },
+      data: { revisionVersion: 1, acceptedEventId: event.id, qaStatus: qa.status, sceneSpec: { ...(page.sceneSpec as any), imageKey: key, imageMimeType: optimized.mimeType, sceneQa: qa } as any },
     });
     await prisma.bookProject.update({ where: { id: book.id }, data: { status: 'FINAL_READY', revisionUsed: true, pdfStatus: 'STALE' } });
   } else {

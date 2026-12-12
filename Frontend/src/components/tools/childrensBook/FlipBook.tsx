@@ -17,6 +17,35 @@ import { bookFontFamily } from './bookFonts';
 // No dependency: plain CSS 3D transforms, honouring prefers-reduced-motion.
 // ============================================================
 
+// Picture with a soft placeholder: the frame shows a blurred tint until the
+// bytes arrive, then the image fades in. `priority` = the cover and the page
+// being read (fetchPriority high, eager); everything else loads lazily.
+function BookPicture({ src, alt, className, priority }: { src: string; alt: string; className: string; priority?: boolean }) {
+  const [loaded, setLoaded] = useState(false);
+  const ref = useRef<HTMLImageElement | null>(null);
+  // A cached image can finish before React attaches onLoad.
+  useEffect(() => { if (ref.current?.complete && ref.current.naturalWidth > 0) setLoaded(true); }, [src]);
+  return (
+    <>
+      {!loaded && <div className="absolute inset-0 animate-pulse bg-gradient-to-br from-purple-100 via-fuchsia-50 to-amber-50 blur-sm" aria-hidden />}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        ref={ref}
+        src={src}
+        alt={alt}
+        className={`${className} transition-opacity duration-500 ${loaded ? 'opacity-100' : 'opacity-0'}`}
+        draggable={false}
+        decoding="async"
+        loading={priority ? 'eager' : 'lazy'}
+        // @ts-expect-error fetchPriority is valid HTML but older React typings omit it
+        fetchpriority={priority ? 'high' : 'auto'}
+        onLoad={() => setLoaded(true)}
+        onError={() => setLoaded(true)}
+      />
+    </>
+  );
+}
+
 export interface FlipBookPage {
   pageNumber: number;
   storyText: string;
@@ -89,6 +118,20 @@ export default function FlipBook({ book, hasNarration, audioPreparing, onDownloa
   const currentStory = storyIndex(view);
   const currentPage = currentStory >= 0 ? book.pages[currentStory] : null;
   const allAudioReady = total > 0 && book.pages.every((p) => !!p.audioUrl);
+
+  // Warm the browser cache for only the next two pages (not all of them), so
+  // turning the page is instant without 15 pictures competing on first open.
+  useEffect(() => {
+    const ahead = view < 2 ? [0, 1] : [currentStory + 1, currentStory + 2];
+    const warmed = ahead.map((i) => book.pages[i]?.imageUrl).filter((u): u is string => !!u && !u.startsWith('blob:')).map((url) => {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = url;
+      return img;
+    });
+    return () => { warmed.forEach((img) => { img.src = ''; }); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, book.pages]);
 
   const goTo = useCallback((target: number) => {
     const next = Math.max(0, Math.min(lastView, target));
@@ -199,7 +242,7 @@ export default function FlipBook({ book, hasNarration, audioPreparing, onDownloa
 
   const renderCover = () => (
     <div className="relative h-full w-full overflow-hidden bg-gradient-to-br from-purple-800 via-fuchsia-700 to-amber-500">
-      {book.coverUrl && <img src={book.coverUrl} alt={t('flipCoverAlt', { title: book.title })} className="absolute inset-0 h-full w-full object-cover" draggable={false} />}
+      {book.coverUrl && <BookPicture src={book.coverUrl} alt={t('flipCoverAlt', { title: book.title })} className="absolute inset-0 h-full w-full object-cover" priority />}
       <div className="absolute inset-x-0 top-0 h-2/3 bg-gradient-to-b from-[#140a24]/80 via-[#140a24]/35 to-transparent" />
       <div className="relative px-[8%] pt-[9%] text-center">
         <h2 className="text-[clamp(1.6rem,3.4vw,2.5rem)] font-bold leading-tight text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.55)]"><span style={{ fontFamily: font }}>{book.title}</span></h2>
@@ -250,10 +293,13 @@ export default function FlipBook({ book, hasNarration, audioPreparing, onDownloa
     </div>
   );
 
+  // The story page on screen (or turning in) gets the high-priority fetch.
+  const isCurrent = (page: FlipBookPage) => page.pageNumber === view - 1 || (flip !== null && page.pageNumber === flip.to - 1);
+
   const renderStoryImage = (page: FlipBookPage) => (
     <div className="relative h-full w-full overflow-hidden bg-purple-50">
       {page.imageUrl
-        ? <img src={page.imageUrl} alt={t('readerImageAlt', { title: book.title, number: page.pageNumber })} className="h-full w-full object-cover" draggable={false} />
+        ? <BookPicture src={page.imageUrl} alt={t('readerImageAlt', { title: book.title, number: page.pageNumber })} className="h-full w-full object-cover" priority={isCurrent(page)} />
         : <div className="flex h-full items-center justify-center text-sm text-gray-400">{t('readerIllustrationUnavailable')}</div>}
       <div className="absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-black/20 to-transparent" />
     </div>
@@ -272,9 +318,9 @@ export default function FlipBook({ book, hasNarration, audioPreparing, onDownloa
 
   const renderStorySingle = (page: FlipBookPage) => (
     <div className={`flex h-full flex-col ${paper}`}>
-      <div className="aspect-[5/4] w-full shrink-0 overflow-hidden bg-purple-50">
+      <div className="relative aspect-[5/4] w-full shrink-0 overflow-hidden bg-purple-50">
         {page.imageUrl
-          ? <img src={page.imageUrl} alt={t('readerImageAlt', { title: book.title, number: page.pageNumber })} className="h-full w-full object-cover" draggable={false} />
+          ? <BookPicture src={page.imageUrl} alt={t('readerImageAlt', { title: book.title, number: page.pageNumber })} className="h-full w-full object-cover" priority={isCurrent(page)} />
           : <div className="flex h-full items-center justify-center text-sm text-gray-400">{t('readerIllustrationUnavailable')}</div>}
       </div>
       {/* my-auto centres short text but lets long text scroll from its top */}
