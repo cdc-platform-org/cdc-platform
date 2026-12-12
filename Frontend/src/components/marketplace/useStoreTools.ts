@@ -100,8 +100,8 @@ export function useStoreTools(lang: 'ka' | 'en', viewerIsAdmin: boolean): { tool
       'qr-generator': {
         title: ka ? 'LEGO QR გენერატორი' : 'LEGO QR Generator',
         desc: ka ? 'შექმენი წვრილი LEGO სტილის QR კოდი ნებისმიერი ბმულისთვის და გადმოწერე PNG ან SVG ფორმატში.' : 'Create a micro-LEGO style QR code for any link and download it as PNG or SVG.',
-        badge: ka ? 'უფასო' : 'Free',
-        features: ka ? ['უფასოა და ულიმიტოა რეგისტრირებული მომხმარებლებისთვის', 'PNG და SVG გადმოწერა', 'ფერები და შეცდომის კორექციის დონე'] : ['Free and unlimited for registered users', 'PNG and SVG download', 'Colours and error-correction level'],
+        badge: ka ? 'უფასო 31 მარტამდე' : 'Free until Mar 31',
+        features: ka ? ['უფასოა 2027 წლის 31 მარტის ჩათვლით, 1 აპრილიდან — 1 ₾ ერთ უვადო QR კოდზე', 'PNG და SVG გადმოწერა', 'ფერები და შეცდომის კორექციის დონე'] : ['Free through Mar 31, 2027, then 1 GEL per lifetime QR code', 'PNG and SVG download', 'Colours and error-correction level'],
       },
       proctoring: { title: t('proctoringTitle'), desc: t('proctoringDesc'), badge: t('proctoringBadge') },
       'childrens-book': {

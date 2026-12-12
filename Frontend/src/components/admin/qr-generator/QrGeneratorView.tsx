@@ -13,12 +13,10 @@ import {
   analyzeContrast, buildMicroLegoQr, copyText, downloadBlob, effectiveEc, isHex, serializeSvg, svgToPngBlob, validateQrUrl,
   type EcLevel, type QrStyle,
 } from './qrExportUtils';
-
-const QR_PAID_STARTS_AT = new Date('2027-04-01T00:00:00+04:00');
-function qrAuthHeaders(): Record<string, string> { const h: Record<string, string> = { 'Content-Type': 'application/json' }; if (typeof window !== 'undefined') { const t = localStorage.getItem('token') || localStorage.getItem('accessToken'); if (t) h.Authorization = 'Bearer ' + t; } return h; }
 import { useRouter } from 'next/router';
 import { at } from '../../../i18n/admin';
 import { KA } from '../../../i18n/admin/ka';
+import { consumeQrCredit, getQrBillingStatus, QR_PAID_STARTS_AT, startQrCheckout } from '../../../services/qrBillingService';
 
 type Source = 'url' | 'image' | 'video';
 const SIZES = [512, 1024, 2048] as const;
@@ -52,9 +50,15 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
   const [busy, setBusy] = useState<null | 'png' | 'svg'>(null);
   const [exportError, setExportError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const [qrBilling, setQrBilling] = useState({ isFreePeriod: Date.now() < QR_PAID_STARTS_AT.getTime(), availableCredits: 0 });
-  const [unlockedTargets,setUnlockedTargets]=useState<Record<string,true>>({});
-  useEffect(()=>{let a=true;fetch('/api/payments/qr-code/status',{credentials:'include',headers:qrAuthHeaders()}).then(r=>r.ok?r.json():null).then(d=>{if(a&&d)setQrBilling({isFreePeriod:Boolean(d.isFreePeriod),availableCredits:Number(d.availableCredits||0)});}).catch(()=>{});return()=>{a=false;};},[]);
+  // Billing applies to the public tool only. The admin page is behind the admin gate and never charges.
+  const [isFreePeriod, setIsFreePeriod] = useState(() => Date.now() < QR_PAID_STARTS_AT.getTime());
+  const [unlockedTargets, setUnlockedTargets] = useState<Record<string, true>>({});
+  useEffect(() => {
+    if (!isPublic) return;
+    let alive = true;
+    getQrBillingStatus().then((s) => { if (alive) setIsFreePeriod(s.isFreePeriod); }).catch(() => {});
+    return () => { alive = false; };
+  }, [isPublic]);
   const fileRef = useRef<HTMLInputElement>(null);
 
   // The text that goes into the code: the typed link, or the public URL of the upload for the current tab.
@@ -94,10 +98,20 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
     setBusy(format);
     setExportError(null);
     try {
-      const alreadyUnlocked = Boolean(target && unlockedTargets[target]); if (!qrBilling.isFreePeriod && !alreadyUnlocked) { const cRes = await fetch('/api/payments/qr-code/consume', { method: 'POST', credentials: 'include', headers: qrAuthHeaders() }); if (cRes.status === 402) { const bRes = await fetch('/api/payments/qr-code/checkout', { method: 'POST', credentials: 'include', headers: qrAuthHeaders() }); const bData = await bRes.json().catch(() => null); if (bRes.ok && bData?.redirectUrl) { window.location.href = bData.redirectUrl; return; } setExportError(locale === 'ka' ? 'გადახდის დაწყება ვერ მოხერხდა (1 ₾).' : 'Could not start 1 GEL payment.'); return; } if (!cRes.ok) { setExportError(tx('Export failed. Please try again.')); return; } const cData = await cRes.json().catch(() => ({})); if (target) setUnlockedTargets(prev => ({ ...prev, [target]: true })); if (typeof cData.remaining === 'number') setQrBilling(prev => ({ ...prev, availableCredits: cData.remaining })); }
+      // Render before paying, so a failed export never spends a credit.
       const name = `aia-qr-${usedEc}-${size}`;
-      if (format === 'svg') downloadBlob(new Blob([serializeSvg(built.build.root, size)], { type: 'image/svg+xml' }), `${name}.svg`);
-      else downloadBlob(await svgToPngBlob(serializeSvg(built.build.root, size), size), `${name}.png`);
+      const svg = serializeSvg(built.build.root, size);
+      const blob = format === 'svg' ? new Blob([svg], { type: 'image/svg+xml' }) : await svgToPngBlob(svg, size);
+      // One credit unlocks this link in both formats until the page is closed.
+      if (isPublic && !isFreePeriod && !unlockedTargets[target]) {
+        if (!(await consumeQrCredit())) {
+          try { window.location.href = await startQrCheckout(locale); }
+          catch { setExportError(locale === 'ka' ? 'გადახდის დაწყება ვერ მოხერხდა (1 ₾).' : 'Could not start the 1 GEL payment.'); }
+          return;
+        }
+        setUnlockedTargets((prev) => ({ ...prev, [target]: true }));
+      }
+      downloadBlob(blob, `${name}.${format}`);
     } catch {
       setExportError(tx('Export failed. Please try again.'));
     } finally {
@@ -229,7 +243,7 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
 
           {isPublic && (
             <p className="mt-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200" data-testid="qr-billing">
-              {qrBilling.isFreePeriod
+              {isFreePeriod
                 ? (locale === 'ka' ? '2027 წლის 31 მარტის ჩათვლით უფასოა • 1 აპრილიდან: 1 ₾ ერთ უვადო QR კოდზე' : 'Free until Mar 31, 2027 • From April 1: 1 GEL per lifetime QR code')
                 : (locale === 'ka' ? 'ფასი: 1 ₾ ერთ უვადო QR კოდზე' : 'Price: 1 GEL per lifetime QR code')}
             </p>

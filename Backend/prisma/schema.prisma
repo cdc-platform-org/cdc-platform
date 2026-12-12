@@ -288,6 +288,9 @@ enum BogPaymentPurpose {
   // A top-up of AI-tool credits (referenceId -> AiCreditTopup.id). DIRECT.
   // Fulfillment adds the credits to AiCreditWallet.topupBalance, see services/aiCredits/.
   AI_CREDITS
+  // One LEGO QR code (referenceId marks the credit unused/used), DIRECT. Grants nothing on completion;
+  // see services/payments/qrCodeCredits.ts.
+  QR_CODE
 }
 
 // Whether a payment settles straight to its destination the moment it
