@@ -11,15 +11,21 @@ import sharp from 'sharp';
 import { JWT_SECRET } from '../../utils/env';
 import { createUser } from '../../test/factories';
 import qrUploadRoutes from '../qrUploads';
-import { uploadImage } from '../../services/integrations/imageStorage';
+import { prisma } from '../../lib/prisma';
+import adminQrUploadRoutes from '../admin/adminQrUploads';
+import { uploadImage, deleteManagedImage } from '../../services/integrations/imageStorage';
+import { QR_USER_QUOTA_BYTES } from '../../services/qrUploads/qrUploadRecords';
 
 jest.mock('../../services/integrations/imageStorage', () => ({
   uploadImage: jest.fn(async (p: { folderName: string; filename: string }) => `https://cdn.test/${p.folderName}/${p.filename}`),
+  deleteManagedImage: jest.fn(async () => undefined),
 }));
 
 let server: Server;
 let base: string;
 let headers: Record<string, string>;
+let adminHeaders: Record<string, string>;
+let userId: string;
 
 const zip = (part: string) => Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.alloc(26), Buffer.from(`[Content_Types].xml${part}`)]);
 const FAKE_PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64)]);
@@ -38,13 +44,20 @@ async function post(kind: string, bytes: Buffer, name = 'файл ../x.bin', aut
 beforeAll(async () => {
   PNG = await sharp({ create: { width: 8, height: 8, channels: 3, background: '#336699' } }).png().toBuffer();
   const user = await createUser({});
+  userId = user.id;
+  const adminUser = await createUser({ adminRole: 'SUPER_ADMIN' });
+  adminHeaders = { Authorization: `Bearer ${jwt.sign({ userId: adminUser.id, role: 'Student', email: adminUser.email }, JWT_SECRET, { algorithm: 'HS256' })}` };
   headers = { Authorization: `Bearer ${jwt.sign({ userId: user.id, role: 'Student', email: user.email }, JWT_SECRET, { algorithm: 'HS256' })}` };
   const app = express();
   app.use('/api/qr-uploads', qrUploadRoutes);
+  app.use('/api/admin/qr-uploads', adminQrUploadRoutes);
   server = await new Promise<Server>((resolve) => { const s = app.listen(0, () => resolve(s)); });
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
-afterAll(() => new Promise<void>((resolve) => server.close(() => resolve())));
+afterAll(async () => {
+  await prisma.qrUpload.deleteMany({ where: { userId } });
+  await new Promise<void>((resolve) => server.close(() => resolve()));
+});
 beforeEach(() => (uploadImage as jest.Mock).mockClear());
 
 describe('POST /api/qr-uploads/:kind', () => {
@@ -88,5 +101,40 @@ describe('POST /api/qr-uploads/:kind', () => {
   it('rejects an oversized document with 413 and an unknown kind with 404', async () => {
     expect((await post('document', Buffer.concat([PDF, Buffer.alloc(26 * 1024 * 1024)]))).status).toBe(413);
     expect((await post('script', PDF)).status).toBe(404);
+  });
+});
+
+describe('records, quota and takedown', () => {
+  beforeEach(() => prisma.qrUpload.deleteMany({ where: { userId } }));
+
+  it('records each upload with size and sha256', async () => {
+    const { body } = await post('document', PDF);
+    const rows = await prisma.qrUpload.findMany({ where: { userId } });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ kind: 'document', mimeType: 'application/pdf', sizeBytes: PDF.length, url: body.data.url });
+    expect(rows[0].sha256).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('refuses an upload that would pass the per-account quota, and taking a file down frees the space', async () => {
+    await prisma.qrUpload.create({ data: { userId, kind: 'video', mimeType: 'video/mp4', sizeBytes: QR_USER_QUOTA_BYTES - 10, sha256: 'a'.repeat(64), url: 'https://cdn.test/qr-uploads/old.mp4' } });
+    const full = await post('document', PDF);
+    expect(full.status).toBe(413);
+    expect(full.body.message).toMatch(/Storage limit/);
+    expect(uploadImage).not.toHaveBeenCalled();
+
+    const old = await prisma.qrUpload.findFirstOrThrow({ where: { userId } });
+    const del = await fetch(`${base}/api/admin/qr-uploads/${old.id}`, { method: 'DELETE', headers: adminHeaders });
+    expect(del.status).toBe(200);
+    expect(deleteManagedImage).toHaveBeenCalledWith('https://cdn.test/qr-uploads/old.mp4');
+    expect((await post('document', PDF)).status).toBe(201);
+  });
+
+  it('keeps takedown and the list admin-only', async () => {
+    const row = await prisma.qrUpload.create({ data: { userId, kind: 'image', mimeType: 'image/png', sizeBytes: 1, sha256: 'b'.repeat(64), url: 'https://cdn.test/x.png' } });
+    expect((await fetch(`${base}/api/admin/qr-uploads/${row.id}`, { method: 'DELETE', headers })).status).toBe(403);
+    expect((await fetch(`${base}/api/admin/qr-uploads`, { headers })).status).toBe(403);
+    const list = await fetch(`${base}/api/admin/qr-uploads?userId=${userId}`, { headers: adminHeaders });
+    expect(((await list.json()) as any).data).toHaveLength(1);
+    expect((await fetch(`${base}/api/admin/qr-uploads/does-not-exist`, { method: 'DELETE', headers: adminHeaders })).status).toBe(404);
   });
 });

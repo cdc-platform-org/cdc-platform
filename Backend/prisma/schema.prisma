@@ -8516,3 +8516,23 @@ model MaterialConsent {
   @@index([userId])
   @@map("material_consents")
 }
+
+// One file a signed-in user uploaded to make a QR code (routes/qrUploads.ts): who, what, how big, plus the sha256 so a reported
+// file can be found again. Feeds the per-user storage quota (deletedAt IS NULL rows only) and the admin takedown list
+// (routes/admin/adminQrUploads.ts). userId has no foreign key on purpose: the record must outlive the account for abuse reports.
+model QrUpload {
+  id        String    @id @default(uuid())
+  userId    String
+  kind      String // image | document | video
+  mimeType  String
+  sizeBytes Int
+  sha256    String
+  url       String
+  createdAt DateTime  @default(now())
+  deletedAt DateTime?
+  deletedBy String?
+
+  @@index([userId, deletedAt])
+  @@index([sha256])
+  @@map("qr_uploads")
+}
