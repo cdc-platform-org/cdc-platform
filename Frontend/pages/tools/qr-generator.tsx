@@ -1,6 +1,6 @@
 // /tools/qr-generator - the LEGO QR generator as a public tool for any signed-in user: free through 2027-03-31, then 1 GEL per code (services/qrBillingService.ts). It is the same component as the
-// admin page (components/admin/qr-generator/QrGeneratorView.tsx, variant "public"): LINK ONLY (photo / video uploads stay admin-only so the public
-// storage cannot be filled), the AIA emblem is off unless the user switches it on. Everything is drawn in the browser; the backend is asked only about billing.
+// admin page (components/admin/qr-generator/QrGeneratorView.tsx, variant "public"): link, photo, document or video (uploads go through the per-user rate limited, byte-checked
+// /api/qr-uploads endpoint, 30 per hour), the AIA emblem is off unless the user switches it on. Everything is drawn in the browser; the backend is asked only about billing.
 // A visitor who is not signed in sees the tool's description and a sign-in / free registration button instead of the generator.
 import { useEffect, useState } from 'react';
 import { GetStaticProps } from 'next';

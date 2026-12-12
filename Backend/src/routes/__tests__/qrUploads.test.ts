@@ -1,0 +1,92 @@
+/**
+ * QR file uploads over HTTP (POST /api/qr-uploads/:kind): auth, type decided by the file bytes (not the client name or
+ * Content-Type), size caps, generated filenames. Image storage is mocked; nothing here touches Bunny.
+ */
+import 'express-async-errors';
+import express from 'express';
+import { Server } from 'http';
+import { AddressInfo } from 'net';
+import jwt from 'jsonwebtoken';
+import sharp from 'sharp';
+import { JWT_SECRET } from '../../utils/env';
+import { createUser } from '../../test/factories';
+import qrUploadRoutes from '../qrUploads';
+import { uploadImage } from '../../services/integrations/imageStorage';
+
+jest.mock('../../services/integrations/imageStorage', () => ({
+  uploadImage: jest.fn(async (p: { folderName: string; filename: string }) => `https://cdn.test/${p.folderName}/${p.filename}`),
+}));
+
+let server: Server;
+let base: string;
+let headers: Record<string, string>;
+
+const zip = (part: string) => Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.alloc(26), Buffer.from(`[Content_Types].xml${part}`)]);
+const FAKE_PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64)]);
+let PNG: Buffer;
+const PDF = Buffer.from('%PDF-1.7\n' + 'x'.repeat(64));
+const MOV = Buffer.concat([Buffer.alloc(4), Buffer.from('ftypqt  '), Buffer.alloc(32)]);
+const MP4 = Buffer.concat([Buffer.alloc(4), Buffer.from('ftypisom'), Buffer.alloc(32)]);
+
+async function post(kind: string, bytes: Buffer, name = 'файл ../x.bin', auth = true) {
+  const form = new FormData();
+  form.append('file', new Blob([new Uint8Array(bytes)], { type: 'application/octet-stream' }), name);
+  const res = await fetch(`${base}/api/qr-uploads/${kind}`, { method: 'POST', headers: auth ? headers : {}, body: form });
+  return { status: res.status, body: (await res.json()) as any };
+}
+
+beforeAll(async () => {
+  PNG = await sharp({ create: { width: 8, height: 8, channels: 3, background: '#336699' } }).png().toBuffer();
+  const user = await createUser({});
+  headers = { Authorization: `Bearer ${jwt.sign({ userId: user.id, role: 'Student', email: user.email }, JWT_SECRET, { algorithm: 'HS256' })}` };
+  const app = express();
+  app.use('/api/qr-uploads', qrUploadRoutes);
+  server = await new Promise<Server>((resolve) => { const s = app.listen(0, () => resolve(s)); });
+  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+afterAll(() => new Promise<void>((resolve) => server.close(() => resolve())));
+beforeEach(() => (uploadImage as jest.Mock).mockClear());
+
+describe('POST /api/qr-uploads/:kind', () => {
+  it('requires sign-in', async () => {
+    expect((await post('image', PNG, 'a.png', false)).status).toBe(401);
+  });
+
+  it('stores a photo under a generated name, never the client name', async () => {
+    const { status, body } = await post('image', PNG);
+    expect(status).toBe(201);
+    expect(body.data.url).toMatch(/^https:\/\/cdn\.test\/qr-uploads\/image-\d+-[0-9a-f-]{36}\.png$/);
+    expect(uploadImage).toHaveBeenCalledWith(expect.objectContaining({ mimetype: 'image/png', folderName: 'qr-uploads' }));
+  });
+
+  it.each([
+    ['PDF', PDF, 'pdf'],
+    ['DOCX', zip('word/document.xml'), 'docx'],
+    ['PPTX', zip('ppt/presentation.xml'), 'pptx'],
+    ['XLSX', zip('xl/workbook.xml'), 'xlsx'],
+  ])('accepts a %s document', async (_n, bytes, ext) => {
+    const { status, body } = await post('document', bytes);
+    expect(status).toBe(201);
+    expect(body.data.url).toMatch(new RegExp(`\\.${ext}$`));
+  });
+
+  it('accepts MP4 and MOV videos', async () => {
+    expect((await post('video', MP4)).body.data.url).toMatch(/\.mp4$/);
+    expect((await post('video', MOV)).body.data.url).toMatch(/\.mov$/);
+  });
+
+  it('rejects a file whose bytes do not match the tab, whatever its name says', async () => {
+    expect((await post('document', PNG, 'report.pdf')).status).toBe(400);
+    expect((await post('image', PDF, 'photo.png')).status).toBe(400);
+    expect((await post('video', zip('word/document.xml'), 'clip.mp4')).status).toBe(400);
+    expect((await post('document', zip('other/file.xml'))).status).toBe(400);
+    expect((await post('document', zip('word/vbaProject.bin'))).status).toBe(400);
+    expect((await post('image', FAKE_PNG)).status).toBe(400);
+    expect(uploadImage).not.toHaveBeenCalled();
+  });
+
+  it('rejects an oversized document with 413 and an unknown kind with 404', async () => {
+    expect((await post('document', Buffer.concat([PDF, Buffer.alloc(26 * 1024 * 1024)]))).status).toBe(413);
+    expect((await post('script', PDF)).status).toBe(404);
+  });
+});

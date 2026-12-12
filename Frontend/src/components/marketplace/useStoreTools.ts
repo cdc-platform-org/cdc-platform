@@ -25,7 +25,7 @@ const STORE_TOOLS = [
   { id: 'smart-reader', href: '/dashboard/tools/smart-reader', icon: BookOpen, accent: 'from-cyan-500 to-emerald-600' },
   // Free, runs entirely in the browser (no access state, no backend): see pages/dashboard/tools/audio-studio.tsx.
   { id: 'audio-studio', href: '/dashboard/tools/audio-studio', icon: AudioLines, accent: 'from-pink-500 to-purple-600' },
-  // Free for every signed-in user (link QR only): the public face of the admin QR generator, see pages/tools/qr-generator.tsx.
+  // Free for every signed-in user (link, photo, document or video QR): the public face of the admin QR generator, see pages/tools/qr-generator.tsx.
   { id: 'qr-generator', href: '/tools/qr-generator', icon: QrCode, accent: 'from-cyan-500 to-violet-600' },
   // Self-service practice version, distinct from the Business-gated
   // candidate-screening system at /dashboard/ai-tools.
