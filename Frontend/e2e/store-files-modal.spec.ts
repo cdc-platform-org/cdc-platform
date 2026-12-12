@@ -43,6 +43,10 @@ async function openModal(page: Page) {
   await page.getByRole('button', { name: /^(download|ჩამოტვირთვა)/i }).first().click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
+  // Focus on X means the dialog's key handler is attached; fonts.ready, that a late
+  // webfont won't re-wrap the license notice between two measurements.
+  await expect(dialog.getByRole('button', { name: /^(close|დახურვა)$/i })).toBeFocused();
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
   return dialog;
 }
 
