@@ -1,6 +1,6 @@
 // Admin -> Tools -> QR generator: a QR code in a micro-LEGO style (every module a tiny block with a stud; the three finder squares stay
 // solid and standard so every scanner reads it). Source: a link, or an uploaded photo / document / video whose public URL becomes the code.
-// Controls: error correction M / Q / H, size 512 / 1024 / 2048 px, colours, optional AIA emblem (forces H), PNG / SVG download,
+// Controls: error correction M / Q / H, size 512 / 1024 / 2048 px, colours, optional centre logo (the AIA emblem or an uploaded company logo, qrLogo.ts; needs level Q or H), PNG / SVG download,
 // copy link and a live contrast warning. Drawing + export: qrExportUtils.ts, MicroLegoQrRenderer.tsx. Upload: services/qrUploadService.ts.
 // Two variants of the SAME component: 'admin' (admin language) and 'public' (the tool /tools/qr-generator for signed-in users: the page title
 // comes from the tool page; texts follow the site language, Georgian or English). Both offer link / photo / document / video; uploads go through
@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Check, Copy, Download, FileText, Film, ImagePlus, Link2, Loader2, Upload } from 'lucide-react';
 import MicroLegoQrRenderer from './MicroLegoQrRenderer';
+import { LOGO_ACCEPT, prepareLogoFile, validateLogoFile } from './qrLogo';
 import { QR_UPLOAD_LIMITS, uploadQrFile, validateQrFile, type QrUploadKind } from '../../../services/qrUploadService';
 import {
   analyzeContrast, buildMicroLegoQr, copyText, downloadBlob, effectiveEc, isHex, serializeSvg, svgToPngBlob, validateQrUrl,
@@ -46,7 +47,7 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [ec, setEc] = useState<EcLevel>('H');
   const [size, setSize] = useState<(typeof SIZES)[number]>(1024);
-  const [style, setStyle] = useState<QrStyle>({ ...PRESETS[0].style, transparentBg: false, logo: false });
+  const [style, setStyle] = useState<QrStyle>({ ...PRESETS[0].style, transparentBg: false, logo: false, logoImage: null });
   const [busy, setBusy] = useState<null | 'png' | 'svg'>(null);
   const [exportError, setExportError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -60,6 +61,8 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
     return () => { alive = false; };
   }, [isPublic]);
   const fileRef = useRef<HTMLInputElement>(null);
+  const logoRef = useRef<HTMLInputElement>(null);
+  const [logoError, setLogoError] = useState<string | null>(null);
 
   // The text that goes into the code: the typed link, or the public URL of the upload for the current tab.
   const check = source === 'url' ? (urlText.trim() ? validateQrUrl(urlText) : null) : uploaded[source] ? ({ ok: true, url: uploaded[source] } as const) : null;
@@ -91,6 +94,19 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
       setProgress(null);
       if (fileRef.current) fileRef.current.value = '';
     }
+  };
+
+  // Centre logo: the AIA emblem (default badge), an uploaded company logo (read in the browser, never sent to the server), or none.
+  const pickLogo = async (file: File | undefined) => {
+    if (!file) return;
+    const problem = validateLogoFile(file);
+    if (problem) { setLogoError(tx(problem)); return; }
+    try {
+      const logoImage = await prepareLogoFile(file);
+      setLogoError(null);
+      setStyle((s) => ({ ...s, logo: true, logoImage }));
+    } catch { setLogoError(tx('The logo could not be read.')); }
+    finally { if (logoRef.current) logoRef.current.value = ''; }
   };
 
   const exportAs = async (format: 'png' | 'svg') => {
@@ -198,16 +214,28 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
             </div>
             <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-200">
               <label className="flex cursor-pointer items-center gap-2"><input type="checkbox" className="h-4 w-4 accent-cyan-400" checked={style.transparentBg} onChange={(e) => setStyle((s) => ({ ...s, transparentBg: e.target.checked }))} />{tx('Transparent background')}</label>
-              <label className="flex cursor-pointer items-center gap-2"><input type="checkbox" role="switch" className="h-4 w-4 accent-cyan-400" checked={style.logo} onChange={(e) => setStyle((s) => ({ ...s, logo: e.target.checked }))} data-testid="qr-logo" />{tx('AIA emblem in the centre')}</label>
+            </div>
+
+            <div className="mt-4" role="group" aria-label={tx('Centre logo')}>
+              <p className="mb-1.5 text-xs font-semibold text-slate-300">{tx('Centre logo')}</p>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button type="button" className={chip(style.logo && !style.logoImage)} aria-pressed={style.logo && !style.logoImage} onClick={() => { setLogoError(null); setStyle((s) => ({ ...s, logo: true, logoImage: null })); }} data-testid="qr-logo">{tx('AIA logo')}</button>
+                <input ref={logoRef} type="file" id="qr-logo-file" accept={LOGO_ACCEPT} className="sr-only" onChange={(e) => pickLogo(e.target.files?.[0])} data-testid="qr-logo-file" />
+                <label htmlFor="qr-logo-file" className={`inline-flex cursor-pointer items-center gap-1.5 ${chip(Boolean(style.logoImage))}`}><Upload className="h-3.5 w-3.5" aria-hidden />{tx('Upload logo')}</label>
+                <button type="button" className={chip(false)} disabled={!style.logo} onClick={() => { setLogoError(null); setStyle((s) => ({ ...s, logo: false, logoImage: null })); }} data-testid="qr-logo-remove">{tx('Remove logo')}</button>
+                {style.logoImage && <img src={style.logoImage} alt={tx('Your logo')} className="ml-1 h-8 w-8 rounded bg-white object-contain p-0.5" />}
+              </div>
+              <p className="mt-1.5 text-xs text-slate-500">PNG, JPG, WebP, SVG · {tx('max')} 2 MB · {tx('The logo stays in your browser.')}</p>
+              {logoError && <p role="alert" className="mt-1.5 text-sm text-red-300">{logoError}</p>}
             </div>
 
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <div>
                 <p className="mb-1.5 text-xs font-semibold text-slate-300">{tx('Error correction')}</p>
                 <div className="flex gap-1.5" role="group" aria-label={tx('Error correction')}>
-                  {EC_LEVELS.map((l) => <button key={l} type="button" className={chip(usedEc === l)} aria-pressed={usedEc === l} disabled={style.logo && l !== 'H'} onClick={() => setEc(l)}>{l}</button>)}
+                  {EC_LEVELS.map((l) => <button key={l} type="button" className={chip(usedEc === l)} aria-pressed={usedEc === l} disabled={style.logo && l === 'M'} onClick={() => setEc(l)}>{l}</button>)}
                 </div>
-                {style.logo && <p className="mt-1.5 text-xs text-slate-500">{tx('The emblem needs level H.')}</p>}
+                {style.logo && <p className="mt-1.5 text-xs text-slate-500">{tx('With a centre logo use level Q or H (H is recommended).')}</p>}
               </div>
               <div>
                 <p className="mb-1.5 text-xs font-semibold text-slate-300">{tx('Size')}</p>
