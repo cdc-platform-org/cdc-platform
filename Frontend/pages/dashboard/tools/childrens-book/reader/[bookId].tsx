@@ -72,11 +72,17 @@ function BookReaderContent() {
       if (cancelled) return;
       if (cover) setCoverUrl(track(cover));
       if (portrait) setPortraitUrl(track(portrait));
-      for (const page of book.pages ?? []) {
-        const url = await fetchBookPageImageUrl(bookId, page.pageNumber).catch(() => null);
-        if (cancelled) return;
-        if (url) setImageUrls((current) => ({ ...current, [page.pageNumber]: track(url) }));
-      }
+      // The first pages come first and two at a time, so the book opens
+      // straight away; the rest stream in behind the reader.
+      const queue = [...(book.pages ?? [])];
+      const worker = async () => {
+        for (let page = queue.shift(); page && !cancelled; page = queue.shift()) {
+          const url = await fetchBookPageImageUrl(bookId, page.pageNumber).catch(() => null);
+          if (cancelled) return;
+          if (url) setImageUrls((current) => ({ ...current, [page.pageNumber]: track(url) }));
+        }
+      };
+      await Promise.all([worker(), worker()]);
     })();
     return () => { cancelled = true; };
   }, [bookId, book?.pages]);

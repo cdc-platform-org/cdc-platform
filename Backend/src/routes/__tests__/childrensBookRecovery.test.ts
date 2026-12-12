@@ -186,10 +186,22 @@ describe("Children's Book — final generation recovers on its own", () => {
     expect(accepted.storyText).toBe(approvedText);
   });
 
-  it('stops on an unavailable reviewer without accepting artwork or finishing the PDF', async () => {
+  it('re-asks an unavailable reviewer about the same picture instead of paying for a new one', async () => {
     const user = await createUser();
     const bookId = await createPaidBook(user);
     queuedReviews.push({ status: 'FAIL', mocked: false, reviewUnavailable: true, notes: 'Scene review unavailable.' });
+    await startFinalGeneration(bookId);
+    await waitForFinalGeneration(bookId);
+    const firstPage = await prisma.bookPage.findFirstOrThrow({ where: { bookProjectId: bookId }, orderBy: { pageNumber: 'asc' } });
+    expect(firstPage.attemptCount).toBe(1);
+    expect((await prisma.bookProject.findUnique({ where: { id: bookId } }))!.status).toBe('COMPLETED');
+  });
+
+  it('stops on an unavailable reviewer without accepting artwork or finishing the PDF', async () => {
+    const user = await createUser();
+    const bookId = await createPaidBook(user);
+    // The reviewer is asked about the same picture three times before it counts as unavailable.
+    for (let i = 0; i < 3; i += 1) queuedReviews.push({ status: 'FAIL', mocked: false, reviewUnavailable: true, notes: 'Scene review unavailable.' });
     await startFinalGeneration(bookId);
     await waitForFinalGeneration(bookId);
     expect(imageCalls).toHaveLength(1);
