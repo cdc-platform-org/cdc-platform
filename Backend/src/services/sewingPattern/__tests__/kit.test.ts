@@ -52,7 +52,7 @@ describe('spec sheet data', () => {
     const rows = partRows(pattern);
     expect(rows).toHaveLength(pattern.pieces.length);
     expect(rows[0][2]).toMatch(/CUT/);
-    expect(fabricMetres(pattern, '11Y')).toBeGreaterThan(fabricMetres(pattern, '0Y'));
+    expect(fabricMetres(pattern, '10/11y')).toBeGreaterThan(fabricMetres(pattern, '0/3m'));
   });
 });
 
@@ -61,7 +61,7 @@ describe('buildPatternKit (full run, real PDF + raster)', () => {
     const kit = await buildPatternKit(makeSpec({ garment: 'tshirt', sizeRange: 'kids-0-11', brand: 'Tailor.ge', title: 'Kids T-shirt Sewing Pattern, 0–11 Years' }));
     expect((await PDFDocument.load(kit.a4Pdf)).getPageCount()).toBe(kit.tiling.pages.length + 1);
     expect((await PDFDocument.load(kit.plotterPdf)).getPageCount()).toBe(1);
-    expect((await PDFDocument.load(kit.specPdf)).getPageCount()).toBe(3);
+    expect((await PDFDocument.load(kit.specPdf)).getPageCount()).toBeGreaterThanOrEqual(5); // cover, parts, size chart + the 0-to-finish guide pages
     expect(kit.svg).toContain('<svg');
     for (const img of [kit.mockups.cover, kit.mockups.sizeChart, kit.mockups.printGuide, kit.mockups.flatLay]) {
       expect(img.length).toBeGreaterThan(10_000);

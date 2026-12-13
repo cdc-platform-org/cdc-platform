@@ -2,9 +2,10 @@
  * Express router mounted at `/api/admin/product-studio` (see server.ts) — the unified Product & Etsy Studio's own endpoints.
  * Endpoints:
  *   POST /patterns/analyze        multipart photo (+ garment, sizeRange, brand, notes) → garment type + style notes + a starting spec
- *   POST /patterns/preview        { spec } → graded SVG, parts, A4 page count, listing copy (no files built)
- *   POST /patterns/kit            { spec } → the complete .zip (A4 + A0 PDFs, SVG, cover sheet, Etsy listing + images)
- *   POST /patterns/publish        { spec } → creates the PENDING CDC Digital Market product (an admin still approves it)
+ *   POST /patterns/preview        { spec, content? } → graded SVG, parts, A4 page count and the editable content (names, size chart, sewing guide, listing)
+ *   POST /patterns/kit            { spec, content? } → the complete .zip (A4 + A0 PDFs, SVG, cover sheet, Etsy listing + images)
+ *   POST /patterns/publish        { spec, content? } → creates the PENDING CDC Digital Market product (an admin still approves it)
+ *   GET  /patterns/saved[/:productId]   saved patterns (editable source) of earlier publishes
  *   GET  /etsy-package/:productId any store product → Etsy listing package .zip (title, 13 tags, description, images, files)
  * Ideation (niche / seed / surprise) is on /api/admin/product-agent/run; the agent products list stays there too.
  * Logic: services/sewingPattern/, services/productAgent/. Admin-only (SUPER_ADMIN, MANAGER); the photo is never stored.
@@ -14,6 +15,7 @@ import multer from 'multer';
 import JSZip from 'jszip';
 import sharp from 'sharp';
 import { z } from 'zod';
+import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import path from 'path';
 import { authenticate, requireAdminRole } from '../../middleware/auth';
@@ -26,8 +28,8 @@ import { etsyTags, sanitizeEtsyTitle } from '../../services/etsy/listing';
 import { resolveProductFileDeliveryUrl } from '../../services/marketplace/productFileDelivery';
 import { analyzeGarmentPhoto } from '../../services/sewingPattern/analyze';
 import { buildSheetDrawing, cutLabel, drawingToSvg, primBBox } from '../../services/sewingPattern/drawing';
+import { applyContentToPattern, buildContent, contentSchema, mergeContent } from '../../services/sewingPattern/content';
 import { buildPatternKit, kitToDraft } from '../../services/sewingPattern/kit';
-import { buildPatternListing } from '../../services/sewingPattern/listing';
 import { computeTiling } from '../../services/sewingPattern/tiling';
 import { gradePattern, makeSpec } from '../../services/sewingPattern/spec';
 import { SIZE_TABLES } from '../../services/sewingPattern/sizes';
@@ -45,14 +47,15 @@ const upload = multer({
 const specSchema = z.object({
   garment: z.enum(GARMENT_TYPES).optional(),
   sizeRange: z.string().max(40).optional(),
-  sizes: z.array(z.string().max(8)).max(12).optional(),
+  sizes: z.array(z.string().max(8)).max(15).optional(),
   brand: z.string().max(40).optional(),
   title: z.string().max(120).optional(),
   styleNotes: z.string().max(500).optional(),
   seamAllowanceMm: z.number().min(5).max(20).optional(),
   hemAllowanceMm: z.number().min(10).max(40).optional(),
 });
-const bodySchema = z.object({ spec: specSchema });
+// `content` = the admin's edits of the draft (names, size chart, sewing guide, listing copy); every output is rendered from draft + edits.
+const bodySchema = z.object({ spec: specSchema, content: contentSchema.optional() });
 
 router.post(
   '/patterns/analyze',
@@ -69,6 +72,7 @@ router.post(
     let styleNotes = fields.data.styleNotes ?? '';
     let titleHint = '';
     let fromPhoto = false;
+    let sizeRange = fields.data.sizeRange; // 'auto' / empty = let the photo decide kids vs women vs men
     if (req.file) {
       try {
         const { format } = await sharp(req.file.buffer).metadata(); // the claimed mimetype is not trusted
@@ -76,13 +80,14 @@ router.post(
       } catch {
         return res.status(400).json({ message: 'That file is not a readable JPG, PNG or WebP image.' });
       }
-      const analysis = await analyzeGarmentPhoto(req.file.buffer, { garment, notes: styleNotes }, new RunCost());
+      const analysis = await analyzeGarmentPhoto(req.file.buffer, { garment, notes: styleNotes, sizeRange: fields.data.sizeRange }, new RunCost());
+      sizeRange = analysis.sizeRange;
       garment = analysis.garment;
       styleNotes = analysis.styleNotes;
       titleHint = analysis.titleHint;
       fromPhoto = analysis.fromPhoto;
     }
-    const spec = makeSpec({ ...fields.data, garment, styleNotes, title: fields.data.title || titleHint || undefined });
+    const spec = makeSpec({ ...fields.data, sizeRange, garment, styleNotes, title: fields.data.title || titleHint || undefined });
     res.json({ data: { spec, fromPhoto, sizeTables: Object.fromEntries(Object.entries(SIZE_TABLES).map(([k, v]) => [k, v.map((s) => s.label)])) } });
   }
 );
@@ -90,9 +95,12 @@ router.post(
 router.post('/patterns/preview', (req: Request, res: Response) => {
   const parsed = bodySchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
-  const pattern = gradePattern(makeSpec(parsed.data.spec));
-  const drawing = buildSheetDrawing(pattern);
-  const tiling = computeTiling(drawing.w, drawing.h, drawing.prims.map(primBBox));
+  const base = gradePattern(makeSpec(parsed.data.spec));
+  const defaults = buildContent(base);
+  const content = mergeContent(defaults, parsed.data.content);
+  const pattern = applyContentToPattern(base, content);
+  const drawing = buildSheetDrawing(pattern, undefined, content.sizeChart);
+  const tiling = computeTiling(drawing.w, drawing.h, buildSheetDrawing(pattern).prims.map(primBBox));
   res.json({
     data: {
       spec: pattern.spec,
@@ -100,7 +108,8 @@ router.post('/patterns/preview', (req: Request, res: Response) => {
       sheetMm: { w: Math.round(drawing.w), h: Math.round(drawing.h) },
       a4: { pages: tiling.pages.length, cols: tiling.cols, rows: tiling.rows },
       pieces: pattern.pieces.map((p) => ({ id: p.id, nameEn: p.nameEn, nameKa: p.nameKa, cut: cutLabel(p.cut) })),
-      listing: buildPatternListing(pattern),
+      content, // draft + edits: what the review panel shows and what every PDF will print
+      defaults, // the untouched engine draft, for "reset to draft"
     },
   });
 });
@@ -109,7 +118,7 @@ router.post('/patterns/kit', async (req: Request, res: Response) => {
   const parsed = bodySchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   try {
-    const kit = await buildPatternKit(makeSpec(parsed.data.spec));
+    const kit = await buildPatternKit(makeSpec(parsed.data.spec), parsed.data.content);
     res.setHeader('Content-Type', 'application/zip');
     res.setHeader('Content-Disposition', `attachment; filename="${kit.fileBase}.zip"`);
     res.send(kit.zip);
@@ -123,8 +132,12 @@ router.post('/patterns/publish', async (req: Request, res: Response) => {
   const parsed = bodySchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   try {
-    const kit = await buildPatternKit(makeSpec(parsed.data.spec));
+    const kit = await buildPatternKit(makeSpec(parsed.data.spec), parsed.data.content);
     const productId = await publishDraft(kitToDraft(kit));
+    // Keep the editable source (spec + merged content) with the product, so it can be reopened and edited later.
+    const row = await prisma.digitalProduct.findUnique({ where: { id: productId }, select: { etsyAssets: true } });
+    const manifest = row?.etsyAssets && typeof row.etsyAssets === 'object' && !Array.isArray(row.etsyAssets) ? (row.etsyAssets as Record<string, unknown>) : {};
+    await prisma.digitalProduct.update({ where: { id: productId }, data: { etsyAssets: { ...manifest, patternStudio: { spec: kit.pattern.spec, content: kit.content } } as unknown as Prisma.InputJsonValue } });
     // A run row keeps the idea in the ideation history, so the agent never re-suggests this pattern.
     await prisma.productAgentRun.create({ data: { category: 'SEWING_PATTERN', trigger: 'MANUAL', status: 'SUCCEEDED', theme: kit.pattern.spec.title, productId, finishedAt: new Date() } });
     await logAdminAction({ action: 'PATTERN_STUDIO_PUBLISHED', targetType: 'DIGITAL_PRODUCT', targetId: productId, performedById: req.user!.id });
@@ -133,6 +146,33 @@ router.post('/patterns/publish', async (req: Request, res: Response) => {
     console.error('[pattern-studio] publish failed:', err);
     res.status(500).json({ message: 'Could not publish the pattern.' });
   }
+});
+
+// Saved patterns: the studio keeps spec + merged content inside the product's etsyAssets JSON (no extra table), so any
+// earlier pattern can be loaded back into the review panel, edited and published again as a new pending product.
+const savedSchema = z.object({ spec: specSchema, content: contentSchema });
+function savedSource(etsyAssets: unknown) {
+  const src = etsyAssets && typeof etsyAssets === 'object' ? (etsyAssets as Record<string, unknown>).patternStudio : undefined;
+  const parsed = savedSchema.safeParse(src);
+  return parsed.success ? parsed.data : null;
+}
+
+router.get('/patterns/saved', async (_req: Request, res: Response) => {
+  const runs = await prisma.productAgentRun.findMany({
+    where: { category: 'SEWING_PATTERN', productId: { not: null } },
+    orderBy: { startedAt: 'desc' },
+    take: 40,
+    select: { startedAt: true, product: { select: { id: true, titleEn: true, title: true, etsyAssets: true } } },
+  });
+  const items = runs.flatMap((r) => (r.product && savedSource(r.product.etsyAssets) ? [{ productId: r.product.id, title: r.product.titleEn || r.product.title, savedAt: r.startedAt }] : []));
+  res.json({ data: items });
+});
+
+router.get('/patterns/saved/:productId', async (req: Request, res: Response) => {
+  const product = await prisma.digitalProduct.findFirst({ where: { id: req.params.productId, createdByAgent: true }, select: { etsyAssets: true } });
+  const src = product ? savedSource(product.etsyAssets) : null;
+  if (!src) return res.status(404).json({ message: 'No editable pattern source is saved with this product.' });
+  res.json({ data: src });
 });
 
 const ETSY_FILES_BUDGET = 60 * 1024 * 1024;

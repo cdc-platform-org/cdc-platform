@@ -5,6 +5,7 @@
  * Fonts: Noto Sans Georgian files (Georgian + Latin subsets, same @fontsource package the template renderer uses), picked
  * per character so one line can mix Georgian and English. Vector throughout: nothing is rasterised, so the 1:1 scale is exact.
  */
+import { chartPrims, type SizeChart } from './sizeChart';
 import fs from 'fs';
 import fontkit from '@pdf-lib/fontkit';
 import { PDFDocument, PDFFont, PDFPage, clip, closePath, degrees, endPath, lineTo, moveTo, popGraphicsState, pushGraphicsState, rgb } from 'pdf-lib';
@@ -161,7 +162,7 @@ export async function renderPlotterPdf(d: Drawing, title: string, brand: string)
 const INK = '#111827';
 const MUTED = '#6b7280';
 
-async function assemblyMapPage(doc: PDFDocument, fonts: PdfFonts, t: Tiling, title: string, brand: string, sheet: { w: number; h: number }) {
+async function assemblyMapPage(doc: PDFDocument, fonts: PdfFonts, t: Tiling, title: string, brand: string, sheet: { w: number; h: number }, chart?: SizeChart) {
   const page = doc.addPage([t.pageW * MM_PT, t.pageH * MM_PT]);
   const H = t.pageH * MM_PT;
   const prims: Prim[] = [];
@@ -169,14 +170,15 @@ async function assemblyMapPage(doc: PDFDocument, fonts: PdfFonts, t: Tiling, tit
   text(t.margin, t.margin + 7, 6.5, 'ASSEMBLY MAP · ასაწყობი რუკა', { bold: true });
   text(t.margin, t.margin + 13, 4, `${title} · ${brand}`, { color: MUTED });
   text(t.margin, t.margin + 18.5, 3.6, `${t.pages.length} pages · ${t.cols} × ${t.rows} grid · assembled ${(sheet.w / 10).toFixed(0)} × ${(sheet.h / 10).toFixed(0)} cm`, { color: MUTED });
-  const scale = Math.min((t.pageW - 2 * t.margin) / (t.cols * t.stepX + t.overlap), 150 / (t.rows * t.stepY + t.overlap));
+  const scale = Math.min((t.pageW - 2 * t.margin) / (t.cols * t.stepX + t.overlap), (chart ? 78 : 150) / (t.rows * t.stepY + t.overlap));
   const gx = t.margin;
   const gy = t.margin + 26;
   for (const tile of t.tiles) {
     const x = gx + tile.col * t.stepX * scale;
     const y = gy + tile.row * t.stepY * scale;
     prims.push({ t: 'rect', x, y, w: t.winW * scale, h: t.winH * scale, style: { stroke: tile.number ? INK : '#d1d5db', width: 0.3, fill: tile.number ? '#ffffff' : '#f3f4f6' } });
-    text(x + (t.winW * scale) / 2, y + (t.winH * scale) / 2 + 3, 9, tile.number ? String(tile.number) : '–', { anchor: 'middle', color: tile.number ? INK : '#9ca3af', bold: true });
+    const fs = Math.min(9, t.winW * scale * 0.42);
+    text(x + (t.winW * scale) / 2, y + (t.winH * scale) / 2 + fs * 0.35, fs, tile.number ? String(tile.number) : '–', { anchor: 'middle', color: tile.number ? INK : '#9ca3af', bold: true });
   }
   let ty = gy + (t.rows * t.stepY + t.overlap) * scale + 12;
   const steps = [
@@ -186,7 +188,7 @@ async function assemblyMapPage(doc: PDFDocument, fonts: PdfFonts, t: Tiling, tit
     'Cut out your size, add nothing: seam allowances are already included.',
     'დაბეჭდეთ PDF 100%-ზე („Fit to page“ გამორთეთ). შეამოწმეთ 5 სმ სახაზავი ყველა გვერდზე.',
     'გვერდები მოჭერით გარე ხაზის გასწვრივ და შეაერთეთ შავი რომბების დამთხვევით რუკაზე მითითებული რიგით.',
-    'ამოჭერით თქვენი ზომა — ნაკერის დანამატი უკვე შედის თარგში.',
+    'ამოჭერით თქვენი ზომა — ნაკერის დაშვება უკვე შედის თარგში.',
   ];
   steps.forEach((s, i) => {
     // 190 mm of 3.6 mm text holds ~70 Georgian characters: wrap instead of running off the page.
@@ -200,21 +202,26 @@ async function assemblyMapPage(doc: PDFDocument, fonts: PdfFonts, t: Tiling, tit
     }
     lines.push(cur);
     for (const l of lines) {
-      text(t.margin, ty, 3.6, l, { color: INK });
-      ty += 5.4;
+      text(t.margin, ty, chart ? 3.2 : 3.6, l, { color: INK });
+      ty += chart ? 4.5 : 5.4;
     }
-    ty += 1.6;
+    ty += chart ? 0.8 : 1.6;
   });
+  if (chart) {
+    // The size chart sits on the assembly sheet itself, so it is the first thing printed with the pattern.
+    const font = Math.min(3.2, Math.max(2.4, (t.pageH - t.margin - ty - 8) / (chart.rows.length * 1.45 + 6.5)));
+    prims.push(...chartPrims(chart, t.margin, ty + 2, t.pageW - 2 * t.margin, { font }).prims);
+  }
   await drawPrims(page, fonts, prims, { ox: 0, oy: 0, pageHpt: H });
 }
 
 /** A4 home-print version: assembly map first, then one numbered tile per page. */
-export async function renderTiledA4Pdf(d: Drawing, title: string, brand: string): Promise<{ pdf: Buffer; tiling: Tiling }> {
+export async function renderTiledA4Pdf(d: Drawing, title: string, brand: string, chart?: SizeChart): Promise<{ pdf: Buffer; tiling: Tiling }> {
   const boxes = d.prims.map(primBBox);
   const tiling = computeTiling(d.w, d.h, boxes);
   const doc = await newDoc(`${title} — A4 home print`, brand);
   const fonts = new PdfFonts(doc);
-  await assemblyMapPage(doc, fonts, tiling, title, brand, d);
+  await assemblyMapPage(doc, fonts, tiling, title, brand, d, chart);
   const total = tiling.pages.length;
   const byPos = new Map(tiling.tiles.map((x) => [`${x.col},${x.row}`, x]));
   for (const tile of tiling.pages) {

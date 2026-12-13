@@ -8,6 +8,7 @@
 import { etsyTags, sanitizeEtsyTitle } from '../etsy/listing';
 import { composeDescription } from '../productAgent/listingText';
 import { GARMENT_LABELS } from './spec';
+import { RANGE_INFO } from './sizes';
 import type { GradedPattern } from './types';
 
 export interface PatternListing {
@@ -45,13 +46,14 @@ export function buildPatternListing(pattern: GradedPattern): PatternListing {
   const { spec } = pattern;
   const label = GARMENT_LABELS[spec.garment];
   const kids = spec.range === 'kids-0-11';
-  const rangeEn = kids ? 'Sizes 0–11 Years' : 'Sizes XS–3XL';
-  const rangeKa = kids ? 'ზომები 0–11 წელი' : 'ზომები XS–3XL';
-  const titleEn = sanitizeEtsyTitle(`${label.en} Sewing Pattern PDF, ${rangeEn}, ${kids ? 'Kids' : 'Adult'} ${label.en} Pattern, A4 Home Print + A0 Copyshop, Instant Download`);
+  const info = RANGE_INFO[spec.range];
+  const rangeEn = `Sizes ${info.span.replace('years', 'Years')}`;
+  const rangeKa = kids ? 'ზომები 0–11 წელი' : `ზომები ${info.span}`;
+  const titleEn = sanitizeEtsyTitle(`${label.en} Sewing Pattern PDF, ${rangeEn}, ${info.audienceEn} ${label.en} Pattern, A4 Home Print + A0 Copyshop, Instant Download`);
   const titleKa = `${label.ka} — საბეჭდი საკერავი თარგი PDF, ${rangeKa}, A4 + A0`;
   const tags = etsyTags(
     TAGS[spec.garment] ?? [],
-    ['sewing pattern', 'pdf sewing pattern', 'printable pattern', 'a4 sewing pattern', 'a0 copyshop pdf', kids ? 'kids sewing pattern' : 'adult sewing pattern', 'digital download', 'beginner sewing', 'instant download', 'diy clothing', 'sewing pdf', 'handmade clothes', 'pattern pieces'],
+    ['sewing pattern', 'pdf sewing pattern', 'printable pattern', 'a4 sewing pattern', 'a0 copyshop pdf', kids ? 'kids sewing pattern' : spec.range === 'men-s-3xl' ? 'mens sewing pattern' : 'womens sewing pattern', 'digital download', 'beginner sewing', 'instant download', 'diy clothing', 'sewing pdf', 'handmade clothes', 'pattern pieces'],
   );
   const parts = pattern.pieces.map((p) => p.nameEn).join(', ');
   const partsKa = pattern.pieces.map((p) => p.nameKa).join(', ');
@@ -63,7 +65,9 @@ export function buildPatternListing(pattern: GradedPattern): PatternListing {
             'Home-print A4 PDF — numbered pages with alignment diamonds and an assembly map',
             'Copyshop / plotter PDF (A0 or wide roll) — one full-size 1:1 sheet',
             'Vector SVG of the graded pattern',
-            'Cover sheet: flat sketches (front & back), parts list with cut counts, fabric and notions, size chart',
+            'Cover sheet: flat sketches (front & back), parts list with cut counts, fabric and notions',
+            'Size chart in cm and inches — printed in all three PDFs',
+            'Step-by-step 0-to-finish sewing guide (English + Georgian): fabric & yardage, notions, cutting notes, numbered steps',
             `Pieces: ${parts}`,
             `Seam allowance ${spec.seamAllowanceMm} mm and hem ${spec.hemAllowanceMm} mm are included`,
           ]
@@ -72,9 +76,11 @@ export function buildPatternListing(pattern: GradedPattern): PatternListing {
             'სახლში დასაბეჭდი A4 PDF — გადანომრილი გვერდები, დამთხვევის რომბები და ასაწყობი რუკა',
             'კოპირების ცენტრის / პლოტერის PDF (A0 ან განიერი რულონი) — ერთი სრული 1:1 ფურცელი',
             'თარგის ვექტორული SVG',
-            'ინსტრუქციის ფურცელი: ტექნიკური ესკიზი (წინა და უკანა), ნაწილების სია, ნაჭერი და ფურნიტურა, ზომების ცხრილი',
+            'ინსტრუქციის ფურცელი: ტექნიკური ესკიზი (წინა და უკანა), ნაწილების სია, ნაჭერი და ფურნიტურა',
+            'ზომების ცხრილი სმ-სა და დუიმებში — სამივე PDF-ში',
+            'ეტაპობრივი შეკერვის გზამკვლევი 0-დან დასრულებამდე (ინგლისურად და ქართულად): ქსოვილი და ხარჯი, ფურნიტურა, ჭრის შენიშვნები, გადანომრილი ნაბიჯები',
             `ნაწილები: ${partsKa}`,
-            `ნაკერის დანამატი ${spec.seamAllowanceMm} მმ და ქვედა ნაკეცი ${spec.hemAllowanceMm} მმ შედის თარგში`,
+            `ნაკერის დაშვება ${spec.seamAllowanceMm} მმ და ქვედა ნაკეცის დაშვება ${spec.hemAllowanceMm} მმ შედის თარგში`,
           ],
     use:
       lang === 'en'

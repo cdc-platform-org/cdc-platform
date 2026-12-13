@@ -6,6 +6,7 @@
  * One drawing feeds every output: the SVG deliverable, the full-size plotter PDF and the tiled A4 PDF (pdf.ts) — so the
  * three can never disagree. Text is bilingual (EN + KA); size legend/colour key is part of the sheet header.
  */
+import { chartHeight, chartPrims, type SizeChart } from './sizeChart';
 import { bbox, dist, P } from './geometry';
 import type { GradedPattern, GradedPiece, Point } from './types';
 
@@ -28,7 +29,7 @@ export interface Drawing {
 }
 
 // Distinct colours + four stroke patterns; adjacent sizes always differ in BOTH so a size reads on a black-and-white print too.
-const COLORS = ['#d62828', '#1d4ed8', '#15803d', '#c2410c', '#7e22ce', '#0e7490', '#be185d', '#4d7c0f', '#92400e', '#334155', '#a21caf', '#0f766e'];
+const COLORS = ['#d62828', '#1d4ed8', '#15803d', '#c2410c', '#7e22ce', '#0e7490', '#be185d', '#4d7c0f', '#92400e', '#334155', '#a21caf', '#0f766e', '#ca8a04', '#0369a1', '#9d174d', '#166534'];
 const DASHES: Array<{ name: 'solid' | 'dashed' | 'dotted' | 'dash-dot'; dash: number[] | undefined }> = [
   { name: 'solid', dash: undefined },
   { name: 'dashed', dash: [5, 2.5] },
@@ -42,6 +43,7 @@ export function styleForSize(index: number): Style & { pattern: (typeof DASHES)[
   return { stroke: COLORS[index % COLORS.length], width: 0.45, dash: d.dash, pattern: d.name };
 }
 
+const CHART_FONT = 3.6; // mm — legible on a 1:1 A0 print
 export const SHEET_ROLL_WIDTH_MM = 914; // 36" plotter roll; the A0 width (841) fits inside it
 const MARGIN = 20;
 const GAP = 26;
@@ -51,11 +53,11 @@ const MUTED = '#6b7280';
 
 export function cutLabel(cut: GradedPiece['cut']): { en: string; ka: string } {
   const fabric = cut.fabric === 'rib' ? { en: ' · RIB FABRIC', ka: ' · რიბანა' } : cut.fabric === 'interfacing' ? { en: ' · INTERFACING', ka: ' · ფლიზელინი' } : { en: '', ka: '' };
-  if (cut.onFold) return { en: `CUT 1 ON FOLD${fabric.en}`, ka: `ამოჭერი 1 ცალი ნაკეცზე${fabric.ka}` };
-  if (cut.count === 1) return { en: `CUT 1${fabric.en}`, ka: `ამოჭერი 1 ცალი${fabric.ka}` };
+  if (cut.onFold) return { en: `CUT 1 ON FOLD${fabric.en}`, ka: `ამოჭერით 1 ცალი ნაჭრის ნაკეცზე${fabric.ka}` };
+  if (cut.count === 1) return { en: `CUT 1${fabric.en}`, ka: `ამოჭერით 1 ცალი${fabric.ka}` };
   return cut.mirror
-    ? { en: `CUT 2, MIRRORED PAIR${fabric.en}`, ka: `ამოჭერი 2 ცალი, სარკისებურად${fabric.ka}` }
-    : { en: `CUT ${cut.count}${fabric.en}`, ka: `ამოჭერი ${cut.count} ცალი${fabric.ka}` };
+    ? { en: `CUT 2, MIRRORED PAIR${fabric.en}`, ka: `ამოჭერით 2 ცალი, სარკისებურად${fabric.ka}` }
+    : { en: `CUT ${cut.count}${fabric.en}`, ka: `ამოჭერით ${cut.count} ცალი${fabric.ka}` };
 }
 
 function pieceBox(piece: GradedPiece) {
@@ -68,8 +70,8 @@ export interface Placement {
   dy: number;
 }
 
-export function layoutSheet(pattern: GradedPattern, maxWidth = SHEET_ROLL_WIDTH_MM): { placements: Placement[]; width: number; height: number; headerH: number } {
-  const headerH = headerHeight(pattern);
+export function layoutSheet(pattern: GradedPattern, maxWidth = SHEET_ROLL_WIDTH_MM, extraHeader = 0): { placements: Placement[]; width: number; height: number; headerH: number } {
+  const headerH = headerHeight(pattern) + extraHeader;
   const cells = pattern.pieces
     .map((p) => ({ p, bb: pieceBox(p) }))
     .sort((a, b) => b.bb.h - a.bb.h);
@@ -95,7 +97,7 @@ export function layoutSheet(pattern: GradedPattern, maxWidth = SHEET_ROLL_WIDTH_
 }
 
 function legendRows(pattern: GradedPattern): number {
-  return Math.ceil(pattern.spec.sizes.length / 6);
+  return Math.ceil(pattern.spec.sizes.length / 5);
 }
 
 function headerHeight(pattern: GradedPattern): number {
@@ -137,9 +139,10 @@ function arrow(a: Point, b: Point, color: string): Prim[] {
 }
 
 /** The whole graded sheet: header (title, brand, scale square, size legend) + every piece with all sizes nested. */
-export function buildSheetDrawing(pattern: GradedPattern, maxWidth = SHEET_ROLL_WIDTH_MM): Drawing {
+export function buildSheetDrawing(pattern: GradedPattern, maxWidth = SHEET_ROLL_WIDTH_MM, chart?: SizeChart): Drawing {
   const { spec } = pattern;
-  const layout = layoutSheet(pattern, maxWidth);
+  const chartH = chart ? chartHeight(chart, CHART_FONT) + 8 : 0;
+  const layout = layoutSheet(pattern, maxWidth, chartH);
   const prims: Prim[] = [];
   const text = (x: number, y: number, size: number, s: string, extra: Partial<Extract<Prim, { t: 'text' }>> = {}) =>
     prims.push({ t: 'text', x, y, size, text: s, anchor: 'start', color: INK, ...extra });
@@ -149,7 +152,7 @@ export function buildSheetDrawing(pattern: GradedPattern, maxWidth = SHEET_ROLL_
   const titleSize = Math.min(9, (sq - MARGIN - 10) / (Math.max(spec.title.length, 1) * 0.66));
   text(MARGIN, MARGIN + 9, titleSize, spec.title, { bold: true });
   text(MARGIN, MARGIN + 17, 4.6, `${spec.brand} · ${spec.sizes[0]}–${spec.sizes[spec.sizes.length - 1]}`, { color: MUTED });
-  text(MARGIN, MARGIN + 25, 3.8, `Seam allowance ${spec.seamAllowanceMm} mm and hem ${spec.hemAllowanceMm} mm are INCLUDED · გვერდითა ნაჭერი ${spec.seamAllowanceMm} მმ და ქვედა ნაკეცი ${spec.hemAllowanceMm} მმ შედის თარგში`, { color: MUTED });
+  text(MARGIN, MARGIN + 25, 3.8, `Seam allowance ${spec.seamAllowanceMm} mm and hem ${spec.hemAllowanceMm} mm are INCLUDED · ნაკერის დაშვება ${spec.seamAllowanceMm} მმ და ნაკეცის დაშვება ${spec.hemAllowanceMm} მმ შედის თარგში`, { color: MUTED });
   text(MARGIN, MARGIN + 31, 3.8, 'Print at 100% / Actual size — verify the 100 mm square · დაბეჭდეთ 100%-ზე, შეამოწმეთ 100 მმ კვადრატი', { color: MUTED });
   prims.push({ t: 'rect', x: sq, y: MARGIN, w: 100, h: 100, style: { stroke: INK, width: 0.35 } });
   text(sq + 50, MARGIN + 52, 4, '100 mm × 100 mm', { anchor: 'middle' });
@@ -158,14 +161,20 @@ export function buildSheetDrawing(pattern: GradedPattern, maxWidth = SHEET_ROLL_
   const legendY = MARGIN + 42;
   const sizesStyled = spec.sizes.map((label, i) => ({ label, style: styleForSize(i) }));
   sizesStyled.forEach(({ label, style }, i) => {
-    const col = i % 6;
-    const row = Math.floor(i / 6);
-    const lx = MARGIN + col * 52;
+    const col = i % 5;
+    const row = Math.floor(i / 5);
+    const lx = MARGIN + col * 60;
     const ly = legendY + row * 11;
     prims.push({ t: 'poly', pts: [P(lx, ly), P(lx + 22, ly)], closed: false, style: { stroke: style.stroke, width: 0.9, dash: style.dash } });
     text(lx + 25, ly + 1.5, 4.6, `${label} · ${style.pattern}`, { color: style.stroke, bold: true });
   });
   text(MARGIN, legendY - 4, 3.8, 'SIZE LEGEND / COLOUR KEY · ზომების ლეგენდა', { bold: true, color: MUTED });
+
+  // Size chart (cm / inch) in the header block, under the colour key — only when the caller passes one (the A0 sheet and SVG do).
+  if (chart) {
+    const cw = Math.min(layout.width - 2 * MARGIN, 280);
+    prims.push(...chartPrims(chart, MARGIN, MARGIN + headerHeight(pattern) + 2, cw, { font: CHART_FONT }).prims);
+  }
 
   const place = new Map(layout.placements.map((p) => [p.id, p]));
   const mid = spec.sizes[Math.floor((spec.sizes.length - 1) / 2)];
@@ -191,7 +200,7 @@ export function buildSheetDrawing(pattern: GradedPattern, maxWidth = SHEET_ROLL_
     const bb = pieceBox(piece);
     // Grainline
     prims.push(...arrow(P(piece.grain.a.x + pl.dx, piece.grain.a.y + pl.dy), P(piece.grain.b.x + pl.dx, piece.grain.b.y + pl.dy), INK));
-    prims.push({ t: 'text', x: piece.grain.a.x + pl.dx + 3, y: (piece.grain.a.y + piece.grain.b.y) / 2 + pl.dy, size: 3.2, text: 'GRAINLINE · ნაჭრის მიმართულება', anchor: 'middle', color: INK, rotate: -90 });
+    prims.push({ t: 'text', x: piece.grain.a.x + pl.dx + 3, y: (piece.grain.a.y + piece.grain.b.y) / 2 + pl.dy, size: 3.2, text: 'GRAINLINE · ძაფის მიმართულება', anchor: 'middle', color: INK, rotate: -90 });
     // Fold line marker
     if (piece.fold) {
       const a = P(piece.fold.a.x + pl.dx, piece.fold.a.y + pl.dy);
