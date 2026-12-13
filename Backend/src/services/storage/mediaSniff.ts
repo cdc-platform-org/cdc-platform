@@ -40,3 +40,15 @@ export function sniffDocumentMime(b: Buffer): DocumentMime | null {
   }
   return null;
 }
+
+export type AudioKind = 'mp3' | 'wav' | 'm4a' | 'ogg';
+
+/** MP3 (ID3 tag or an MPEG frame sync), WAV (RIFF/WAVE), M4A (MP4 "ftyp" box) and OGG ("OggS"), judged from the first bytes. */
+export function sniffAudioKind(b: Buffer): AudioKind | null {
+  if (b.length >= 12 && b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WAVE') return 'wav';
+  if (b.length >= 4 && b.toString('ascii', 0, 4) === 'OggS') return 'ogg';
+  if (b.length >= 12 && b.toString('ascii', 4, 8) === 'ftyp') return 'm4a';
+  if (b.length >= 3 && b.toString('ascii', 0, 3) === 'ID3') return 'mp3';
+  if (b.length >= 2 && b[0] === 0xff && (b[1] & 0xe0) === 0xe0) return 'mp3';
+  return null;
+}

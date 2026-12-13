@@ -1,0 +1,120 @@
+/**
+ * Background queue of tutorial renders. One render at a time on the whole server (ffmpeg is heavy), status polled by the admin
+ * page. Job state lives in memory (a restart drops a running job; the admin starts it again). What a finished render produced
+ * (MP4 URL, SRT text) is kept per tool/product in SiteContent page "video-tutorials-agent", so the page can show "has videos"
+ * after a restart without a new table. Rendering: render.ts; HTTP: routes/admin/adminVideoTutorials.ts.
+ */
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import crypto from 'crypto';
+import type { Prisma } from '@prisma/client';
+import { prisma } from '../../lib/prisma';
+import { uploadImage } from '../integrations/imageStorage';
+import { TutorialLanguage } from './script';
+import { renderTutorialVideo } from './render';
+
+const PAGE = 'video-tutorials-agent';
+const MAX_JOBS_KEPT = 30;
+
+export interface LanguageResult { mp4Url: string; srt: string; seconds: number; renderedAt: string }
+export interface ItemRecord { title: string; ka?: LanguageResult; en?: LanguageResult; musicName?: string }
+export type JobStatus = 'queued' | 'running' | 'done' | 'failed';
+
+export interface TutorialJob {
+  id: string;
+  itemKey: string;
+  title: string;
+  languages: TutorialLanguage[];
+  status: JobStatus;
+  /** Which language is being rendered and how far (caption lines done / total). */
+  current: { language: TutorialLanguage; done: number; total: number } | null;
+  results: Partial<Record<TutorialLanguage, LanguageResult>>;
+  errors: Partial<Record<TutorialLanguage, string>>;
+  createdAt: string;
+}
+
+export interface JobRequest {
+  itemKey: string;
+  title: string;
+  scripts: Record<TutorialLanguage, string>;
+  languages: TutorialLanguage[];
+  /** Music saved in a temp file by the route (deleted here when the job ends), with its volume 0..1. */
+  music: { file: string; volume: number; name: string } | null;
+}
+
+const jobs = new Map<string, TutorialJob>();
+let queue: Promise<void> = Promise.resolve();
+
+export const getJob = (id: string) => jobs.get(id) ?? null;
+export const listJobs = () => [...jobs.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+export const isItemBusy = (itemKey: string) => [...jobs.values()].some((j) => j.itemKey === itemKey && (j.status === 'queued' || j.status === 'running'));
+
+export async function readRecords(): Promise<Record<string, ItemRecord>> {
+  const row = await prisma.siteContent.findUnique({ where: { page: PAGE }, select: { content: true } });
+  const items = (row?.content as { items?: Record<string, ItemRecord> } | null)?.items;
+  return items && typeof items === 'object' ? items : {};
+}
+
+async function saveRecord(itemKey: string, record: ItemRecord): Promise<void> {
+  const items = await readRecords();
+  items[itemKey] = record;
+  const content = { items } as unknown as Prisma.InputJsonValue;
+  await prisma.siteContent.upsert({ where: { page: PAGE }, update: { content }, create: { page: PAGE, content } });
+}
+
+async function runLanguage(job: TutorialJob, req: JobRequest, language: TutorialLanguage): Promise<void> {
+  const out = path.join(os.tmpdir(), `cdc-tutorial-${job.id}-${language}.mp4`);
+  try {
+    const { seconds, srt } = await renderTutorialVideo({
+      title: req.title,
+      script: req.scripts[language],
+      language,
+      music: req.music ? { file: req.music.file, volume: req.music.volume } : null,
+      outMp4: out,
+      onProgress: (done, total) => { job.current = { language, done, total }; },
+    });
+    const mp4Url = await uploadImage({
+      buffer: await fs.promises.readFile(out),
+      mimetype: 'video/mp4',
+      folderName: 'video-tutorials',
+      filename: `tutorial-${language}-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.mp4`,
+    });
+    job.results[language] = { mp4Url, srt, seconds, renderedAt: new Date().toISOString() };
+  } catch (err) {
+    job.errors[language] = (err instanceof Error ? err.message : String(err)).slice(0, 300);
+    console.error(`[videoTutorials] ${language} render failed for ${req.itemKey}: ${job.errors[language]}`);
+  } finally {
+    await fs.promises.rm(out, { force: true });
+  }
+}
+
+async function run(job: TutorialJob, req: JobRequest): Promise<void> {
+  job.status = 'running';
+  try {
+    for (const language of req.languages) await runLanguage(job, req, language);
+    if (Object.keys(job.results).length) {
+      const previous = (await readRecords())[req.itemKey];
+      await saveRecord(req.itemKey, { ...previous, title: req.title, ...job.results, musicName: req.music?.name ?? previous?.musicName });
+    }
+    job.status = Object.keys(job.errors).length === req.languages.length ? 'failed' : 'done';
+  } catch (err) {
+    console.error('[videoTutorials] job failed:', err);
+    job.status = 'failed';
+    job.errors.en ??= 'Could not save the result.';
+  } finally {
+    job.current = null;
+    if (req.music) await fs.promises.rm(req.music.file, { force: true });
+  }
+}
+
+export function enqueueJob(req: JobRequest): TutorialJob {
+  const job: TutorialJob = {
+    id: crypto.randomUUID(), itemKey: req.itemKey, title: req.title, languages: req.languages, status: 'queued',
+    current: null, results: {}, errors: {}, createdAt: new Date().toISOString(),
+  };
+  jobs.set(job.id, job);
+  for (const old of listJobs().slice(MAX_JOBS_KEPT)) if (old.status === 'done' || old.status === 'failed') jobs.delete(old.id);
+  queue = queue.then(() => run(job, req)).catch(() => undefined);
+  return job;
+}

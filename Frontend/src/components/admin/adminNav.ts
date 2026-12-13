@@ -57,6 +57,7 @@ import {
   Workflow,
   Nfc,
   ClipboardCheck,
+  Clapperboard,
 } from 'lucide-react';
 import type { adminDict } from '../../data/adminDict';
 import type { AdminSidebarBadgeCounts, AdminSeenSection } from '../../services/adminPanelService';
@@ -132,6 +133,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: '/admin/ecosystem-tools', parent: '/admin/tools', labelKey: 'ecosystemTools', icon: KeyRound, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools' },
   { href: '/admin/office-tutor', parent: '/admin/tools', labelKey: 'officeTutor', icon: Sheet, tiers: ['SUPER_ADMIN'], section: 'aiTools' },
   { href: '/admin/product-agent', parent: '/admin/products', labelKey: 'productAgent', icon: Bot, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools' },
+  { href: '/admin/video-tutorials', parent: '/admin/tools', labelKey: 'videoTutorials', icon: Clapperboard, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools' },
   { href: '/admin/studio-pipeline', parent: '/admin/tools', labelKey: 'studioPipeline', icon: Workflow, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools' },
   { href: '/admin/products', labelKey: 'products', icon: ShoppingBag, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools', badgeKey: 'pendingProducts' },
   { href: '/admin/product-reviews', parent: '/admin/products', labelKey: 'productReviews', icon: Star, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools' },
