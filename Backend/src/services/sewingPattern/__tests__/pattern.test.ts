@@ -3,6 +3,7 @@ import { SIZE_TABLES, parseSizeRange } from '../sizes';
 import { gradePattern, makeSpec } from '../spec';
 import { GARMENT_TYPES } from '../types';
 import { buildSheetDrawing, drawingToSvg, SIZE_STYLES, styleForSize, layoutSheet } from '../drawing';
+import { flatSketch, primsBox } from '../flatSketch';
 
 describe('size tables', () => {
   it('has 12 kids sizes (0–11 years) and 7 adult sizes (XS–3XL), each larger than the one before', () => {
@@ -146,5 +147,20 @@ describe('pattern sheet', () => {
   it('draws a 100 mm scale-check square', () => {
     const square = drawing.prims.find((p) => p.t === 'rect' && p.w === 100 && p.h === 100);
     expect(square).toBeDefined();
+  });
+});
+
+describe.each(GARMENT_TYPES)('flat sketch and parts of %s', (garment) => {
+  it('draws a non-empty technical flat for both views and has bilingual piece names', () => {
+    const pattern = gradePattern(makeSpec({ garment, sizeRange: 'adult-xs-3xl' }));
+    for (const view of ['front', 'back'] as const) {
+      const box = primsBox(flatSketch(pattern.spec, view));
+      expect(box.w).toBeGreaterThan(50);
+      expect(box.h).toBeGreaterThan(50);
+    }
+    for (const piece of pattern.pieces) {
+      expect(piece.nameEn.length).toBeGreaterThan(2);
+      expect(piece.nameKa.length).toBeGreaterThan(2);
+    }
   });
 });

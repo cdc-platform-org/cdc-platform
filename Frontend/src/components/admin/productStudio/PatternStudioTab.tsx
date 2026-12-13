@@ -22,6 +22,14 @@ const GARMENTS: Array<{ key: GarmentType; ka: string; en: string }> = [
   { key: 'dress', ka: 'კაბა', en: 'Dress' },
   { key: 'skirt', ka: 'ქვედაბოლო', en: 'Skirt' },
   { key: 'hoodie', ka: 'ჰუდი ელვით', en: 'Zip-up hoodie' },
+  { key: 'vest', ka: 'ჟილეტი', en: 'Vest' },
+  { key: 'trousers', ka: 'შარვალი', en: 'Trousers' },
+  { key: 'shorts', ka: 'შორტი', en: 'Shorts' },
+  { key: 'apron', ka: 'წინსაფარი', en: 'Apron' },
+  { key: 'jacket', ka: 'ქურთუკი', en: 'Jacket' },
+  { key: 'shirt', ka: 'პერანგი', en: 'Shirt' },
+  { key: 'hat', ka: 'ქუდი', en: 'Bucket hat' },
+  { key: 'scarf', ka: 'შარფი', en: 'Scarf' },
   { key: 'tote', ka: 'ჩანთა / აქსესუარი', en: 'Tote / accessory' },
 ];
 const KIDS_SIZES = Array.from({ length: 12 }, (_, i) => `${i}Y`);

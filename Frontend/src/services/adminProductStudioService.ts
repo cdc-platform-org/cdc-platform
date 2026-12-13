@@ -2,7 +2,7 @@
 // sewing-pattern analyze / preview / kit / publish and the Etsy listing package export.
 import apiClient from './apiClient';
 
-export type GarmentType = 'tshirt' | 'dress' | 'skirt' | 'hoodie' | 'tote';
+export type GarmentType = 'tshirt' | 'dress' | 'skirt' | 'hoodie' | 'tote' | 'vest' | 'trousers' | 'shorts' | 'apron' | 'jacket' | 'shirt' | 'hat' | 'scarf';
 
 export interface PatternSpec {
   garment: GarmentType;
