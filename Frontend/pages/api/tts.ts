@@ -16,7 +16,12 @@ import { AZURE_TTS_OUTPUT_FORMAT, buildSsml, normalizeTextForSpeech } from '../.
 // until those are set, which the frontend surfaces as a "needs an API key"
 // message rather than a generic error.
 const MAX_TEXT_LENGTH = 3000; // well within Azure's documented per-request SSML limit
-const ALLOWED_VOICES = new Set(['ka-GE-EkaNeural', 'ka-GE-GiorgiNeural', 'en-US-JennyNeural', 'en-US-AriaNeural', 'en-US-GuyNeural']);
+// Includes the premium voice of every site locale (mirrors Backend/src/services/ai/speechVoices.ts).
+const ALLOWED_VOICES = new Set([
+  'ka-GE-EkaNeural', 'ka-GE-GiorgiNeural', 'en-US-AvaMultilingualNeural', 'en-US-JennyNeural', 'en-US-AriaNeural', 'en-US-GuyNeural',
+  'de-DE-SeraphinaMultilingualNeural', 'de-DE-KatjaNeural', 'es-ES-ElviraNeural', 'fr-FR-VivienneMultilingualNeural', 'fr-FR-DeniseNeural',
+  'uk-UA-PolinaNeural', 'tr-TR-EmelNeural', 'hy-AM-AnahitNeural', 'az-AZ-BanuNeural',
+]);
 const DEFAULT_VOICE = 'ka-GE-EkaNeural';
 
 // `text` narrated here can originate from user-generated content (forum

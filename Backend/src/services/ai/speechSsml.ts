@@ -10,11 +10,9 @@
 // sentence end. Everything here targets one of those.
 // ============================================================
 
-// Azure neural voices are produced at 24 kHz. The previous
-// 16khz-128kbitrate format downsampled them, which is what made narration
-// sound muffled/"telephone-like". 24 kHz / 96 kbps mono is the native rate
-// and is still small enough for long narrations.
-export const AZURE_TTS_OUTPUT_FORMAT = 'audio-24khz-96kbitrate-mono-mp3';
+// Premium narration quality: 48 kHz / 192 kbps mono MP3 (the highest MP3 tier Azure offers). The old 16 kHz format
+// made narration sound muffled/"telephone-like"; 48 kHz is still small enough for long narrations (~1.4 MB/min).
+export const AZURE_TTS_OUTPUT_FORMAT = 'audio-48khz-192kbitrate-mono-mp3';
 
 // Trims the default silence Azure adds before/after the audio, so chunks
 // played back-to-back (VIPAudioNarrator, book pages) don't have dead air.

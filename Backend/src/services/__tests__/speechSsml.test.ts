@@ -49,7 +49,7 @@ describe('buildSsml', () => {
   });
 
   it('uses the native 24 kHz neural output format', () => {
-    expect(AZURE_TTS_OUTPUT_FORMAT).toBe('audio-24khz-96kbitrate-mono-mp3');
+    expect(AZURE_TTS_OUTPUT_FORMAT).toBe('audio-48khz-192kbitrate-mono-mp3');
   });
 
   it('leaves expressive styles off unless the caller supplies a supported style', () => {
