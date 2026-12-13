@@ -149,6 +149,13 @@ export interface CoursePayload {
 
 // --- Student-facing curriculum (learn page) ---
 
+export interface InteractiveLessonVideo {
+  mp4Url: string;
+  coverUrl?: string;
+  seconds: number;
+  checkpoints: { timestampSec: number; question: string; options: string[]; correctIndex: number; praiseText: string; explanationText: string }[];
+}
+
 export interface LmsLesson {
   /** true = a lesson after the free ones for a learner without access: the server sent only its title and length. */
   locked?: boolean;
@@ -163,6 +170,8 @@ export interface LmsLesson {
   thumbnailUrl: string | null;
   // Embed URL per video language; two entries = the player offers KA | EN.
   videos?: Partial<Record<'ka' | 'en', string>>;
+  // AI video lessons with AIA quiz checkpoints, by site language (Backend services/videoTutorials/lessonInteractive.ts).
+  interactiveVideos?: Partial<Record<string, InteractiveLessonVideo>>;
   // AI-generated conspectus (services/subtitleService.ts on the Backend) —
   // null until generated, or if that language's translation pass failed
   // (see conspectusStatus/conspectusError, partial success is possible).
@@ -259,6 +268,8 @@ export interface AdminLesson {
   embedUrl: string | null;
   thumbnailUrl: string | null;
   videos?: Partial<Record<'ka' | 'en', string>>;
+  // AI video lessons with AIA quiz checkpoints, by site language (Backend services/videoTutorials/lessonInteractive.ts).
+  interactiveVideos?: Partial<Record<string, InteractiveLessonVideo>>;
   isFreePreview: boolean;
   assignmentPrompt: string | null;
   assignmentPromptEn: string | null;

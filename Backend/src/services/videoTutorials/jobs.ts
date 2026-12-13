@@ -11,14 +11,14 @@ import crypto from 'crypto';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { uploadImage } from '../integrations/imageStorage';
-import { SlideTiming, TUTORIAL_LANGUAGES, TutorialCheckpoint, TutorialLanguage, TutorialPlan, withTimestamps } from './plan';
+import { SlideTiming, TUTORIAL_LANGUAGES, TutorialLanguage, TutorialPlan, withTimestamps } from './plan';
 import { renderTutorialVideo } from './render';
 
 const PAGE = 'video-tutorials-agent';
 const MAX_JOBS_KEPT = 30;
 
-/** `plan` (slides + checkpoints with timestamps) and `slideTimings` are missing on videos rendered before the interactive upgrade. */
-export interface LanguageResult { mp4Url: string; srt: string; seconds: number; renderedAt: string; plan?: TutorialPlan; slideTimings?: SlideTiming[];
+/** `plan` (slides; old videos may still hold checkpoints, which are never shown) and `slideTimings` are missing on videos rendered before the interactive upgrade. */
+export interface LanguageResult { mp4Url: string; /** First slide as an image, for a thumbnail/cover. */ coverUrl?: string; srt: string; seconds: number; renderedAt: string; plan?: TutorialPlan; slideTimings?: SlideTiming[];
   /** Background music kept OUT of the MP4 (the player mixes it, so listeners can mute it); only when music was uploaded. */
   music?: { url: string; volume: number } }
 export type ItemRecord = { title: string; musicName?: string } & Partial<Record<TutorialLanguage, LanguageResult>>;
@@ -68,6 +68,7 @@ async function saveRecord(itemKey: string, record: ItemRecord): Promise<void> {
 
 async function runLanguage(job: TutorialJob, req: JobRequest, language: TutorialLanguage): Promise<void> {
   const out = path.join(os.tmpdir(), `cdc-tutorial-${job.id}-${language}.mp4`);
+  const cover = path.join(os.tmpdir(), `cdc-tutorial-${job.id}-${language}-cover.png`);
   try {
     const plan = req.plans[language];
     if (!plan) throw new Error('No plan for this language.');
@@ -76,6 +77,7 @@ async function runLanguage(job: TutorialJob, req: JobRequest, language: Tutorial
       language,
       music: null,
       outMp4: out,
+      outCover: cover,
       onProgress: (done, total) => { job.current = { language, done, total }; },
     });
     const mp4Url = await uploadImage({
@@ -84,8 +86,14 @@ async function runLanguage(job: TutorialJob, req: JobRequest, language: Tutorial
       folderName: 'video-tutorials',
       filename: `tutorial-${language}-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.mp4`,
     });
+    const coverUrl = await uploadImage({
+      buffer: await fs.promises.readFile(cover),
+      mimetype: 'image/png',
+      folderName: 'video-tutorials',
+      filename: `cover-${language}-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.png`,
+    });
     job.results[language] = {
-      mp4Url, srt, seconds, renderedAt: new Date().toISOString(),
+      mp4Url, coverUrl, srt, seconds, renderedAt: new Date().toISOString(),
       plan: { ...plan, checkpoints: withTimestamps(plan.checkpoints, timings) },
       slideTimings: timings,
       ...(req.music ? { music: { url: req.music.url, volume: req.music.volume } } : {}),
@@ -95,6 +103,7 @@ async function runLanguage(job: TutorialJob, req: JobRequest, language: Tutorial
     console.error(`[videoTutorials] ${language} render failed for ${req.itemKey}: ${job.errors[language]}`);
   } finally {
     await fs.promises.rm(out, { force: true });
+    await fs.promises.rm(cover, { force: true });
   }
 }
 
@@ -125,23 +134,6 @@ export function enqueueJob(req: JobRequest): TutorialJob {
   for (const old of listJobs().slice(MAX_JOBS_KEPT)) if (old.status === 'done' || old.status === 'failed') jobs.delete(old.id);
   queue = queue.then(() => run(job, req)).catch(() => undefined);
   return job;
-}
-
-/**
- * Saves edited quiz checkpoints of an already rendered video. The video itself stays; timestamps are recalculated from the stored
- * slide timing, so moving a question to another slide needs no new render. Returns the new checkpoints, or null when that
- * language has no rendered video (or one from before slide timing was stored).
- */
-export async function updateCheckpoints(itemKey: string, language: TutorialLanguage, checkpoints: TutorialCheckpoint[]): Promise<TutorialCheckpoint[] | null> {
-  const items = await readRecords();
-  const result = items[itemKey]?.[language];
-  if (!result?.plan || !result.slideTimings?.length) return null;
-  if (checkpoints.some((c) => c.afterSlide >= result.plan!.slides.length)) return null;
-  const next = withTimestamps(checkpoints, result.slideTimings);
-  items[itemKey] = { ...items[itemKey], [language]: { ...result, plan: { ...result.plan, checkpoints: next } } };
-  const content = { items } as unknown as Prisma.InputJsonValue;
-  await prisma.siteContent.upsert({ where: { page: PAGE }, update: { content }, create: { page: PAGE, content } });
-  return next;
 }
 
 /** Languages of an item that have a rendered video. */

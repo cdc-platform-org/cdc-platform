@@ -1,0 +1,86 @@
+// Billing UI of the public LEGO QR tool: the free-code counter ("უფასო კოდები: X / 5") with the plan line, and the paywall dialog that
+// offers the monthly (29 GEL) and annual (249 GEL) plans once the 5 free codes are used. Rules and prices come from the server
+// (services/qrBillingService.ts); this file only shows them.
+import { Check, Loader2, X } from 'lucide-react';
+import { QR_FREE_CODES, QR_PLAN_DAILY_LIMIT, QR_PRICE_ANNUAL_GEL, QR_PRICE_MONTHLY_GEL, QrBillingStatus, QrPlanKey } from '../../../services/qrBillingService';
+
+type Locale = 'ka' | 'en';
+const T = {
+  ka: {
+    free: (used: number) => `უფასო კოდები: ${Math.max(0, QR_FREE_CODES - used)} / ${QR_FREE_CODES}`,
+    freeEmpty: `უფასო კოდები: 0 / ${QR_FREE_CODES} — აირჩიე გეგმა`,
+    plan: (key: QrPlanKey, until: string) => `${key === 'annual' ? 'წლიური' : 'თვიური'} გეგმა აქტიურია ${until}-მდე • დღეს დარჩა ${'{n}'} კოდი`,
+    monthly: `${QR_PRICE_MONTHLY_GEL} ₾ / თვე`,
+    annual: `${QR_PRICE_ANNUAL_GEL} ₾ / წელი`,
+    title: 'უფასო კოდები ამოიწურა',
+    body: 'აირჩიე გეგმა და შექმენი მეტი უვადო QR კოდი. უკვე შექმნილი კოდები სამუდამოდ მუშაობს.',
+    monthlyPerks: `დღეში ${QR_PLAN_DAILY_LIMIT}-მდე უვადო QR კოდი`,
+    annualPerks: `დღეში ${QR_PLAN_DAILY_LIMIT}-მდე უვადო QR კოდი • ყველა შექმნილი კოდი სამუდამოდ რჩება`,
+    pay: 'გადახდა',
+    close: 'დახურვა',
+    daily: `დღევანდელი ლიმიტი (${QR_PLAN_DAILY_LIMIT} კოდი) ამოიწურა. სცადე ხვალ.`,
+  },
+  en: {
+    free: (used: number) => `Free codes: ${Math.max(0, QR_FREE_CODES - used)} / ${QR_FREE_CODES}`,
+    freeEmpty: `Free codes: 0 / ${QR_FREE_CODES} — choose a plan`,
+    plan: (key: QrPlanKey, until: string) => `${key === 'annual' ? 'Annual' : 'Monthly'} plan active until ${until} • {n} codes left today`,
+    monthly: `${QR_PRICE_MONTHLY_GEL} GEL / month`,
+    annual: `${QR_PRICE_ANNUAL_GEL} GEL / year`,
+    title: 'Your free codes are used up',
+    body: 'Choose a plan to make more permanent QR codes. Codes you already made keep working forever.',
+    monthlyPerks: `Up to ${QR_PLAN_DAILY_LIMIT} permanent QR codes per day`,
+    annualPerks: `Up to ${QR_PLAN_DAILY_LIMIT} permanent QR codes per day • every code you make stays valid forever`,
+    pay: 'Pay',
+    close: 'Close',
+    daily: `Today's limit (${QR_PLAN_DAILY_LIMIT} codes) is used. Try again tomorrow.`,
+  },
+} as const;
+
+export const qrDailyLimitText = (locale: Locale) => T[locale].daily;
+
+export function QrBillingBanner({ status, locale }: { status: QrBillingStatus | null; locale: Locale }) {
+  if (!status || status.isAdmin) return null;
+  const t = T[locale];
+  const text = status.plan.active && status.plan.planKey
+    ? t.plan(status.plan.planKey, new Date(status.plan.expiresAt!).toLocaleDateString(locale === 'ka' ? 'ka-GE' : 'en-GB')).replace('{n}', String(status.daily.remaining))
+    : status.freeCodes.remaining > 0 ? t.free(status.freeCodes.used) : t.freeEmpty;
+  return (
+    <p className="mt-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200" data-testid="qr-billing">
+      {text}
+      {!status.plan.active && <span className="ml-1 text-emerald-300/80">• {t.monthly} · {t.annual}</span>}
+    </p>
+  );
+}
+
+export function QrPaywall({ locale, busy, onPick, onClose }: { locale: Locale; busy: QrPlanKey | null; onPick: (plan: QrPlanKey) => void; onClose: () => void }) {
+  const t = T[locale];
+  const plans: { key: QrPlanKey; price: string; perks: string; badge?: string }[] = [
+    { key: 'monthly', price: t.monthly, perks: t.monthlyPerks },
+    { key: 'annual', price: t.annual, perks: t.annualPerks, badge: locale === 'ka' ? '≈ 20.75 ₾ / თვე' : '≈ 20.75 GEL / month' },
+  ];
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-label={t.title} data-testid="qr-paywall">
+      <div className="w-full max-w-lg rounded-2xl border border-slate-700 bg-slate-900 p-5 text-slate-100 shadow-2xl">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-bold">{t.title}</h2>
+            <p className="mt-1 text-sm text-slate-300">{t.body}</p>
+          </div>
+          <button type="button" onClick={onClose} aria-label={t.close} className="rounded p-1 text-slate-400 hover:text-white"><X className="h-5 w-5" /></button>
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {plans.map((p) => (
+            <div key={p.key} className={`flex flex-col rounded-xl border p-4 ${p.key === 'annual' ? 'border-cyan-400 bg-cyan-500/5' : 'border-slate-700'}`}>
+              <div className="text-xl font-bold">{p.price}</div>
+              {p.badge && <div className="text-xs text-cyan-300">{p.badge}</div>}
+              <p className="mt-2 flex gap-2 text-xs text-slate-300"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-300" aria-hidden />{p.perks}</p>
+              <button type="button" disabled={busy !== null} onClick={() => onPick(p.key)} data-testid={`qr-plan-${p.key}`} className="mt-4 inline-flex items-center justify-center gap-2 rounded-lg bg-cyan-500 px-3 py-2 text-sm font-bold text-slate-950 hover:bg-cyan-400 disabled:opacity-50">
+                {busy === p.key && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}{t.pay}
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

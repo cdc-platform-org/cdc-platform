@@ -17,7 +17,8 @@ import {
 import { useRouter } from 'next/router';
 import { at } from '../../../i18n/admin';
 import { KA } from '../../../i18n/admin/ka';
-import { consumeQrCredit, getQrBillingStatus, QR_PAID_STARTS_AT, startQrCheckout } from '../../../services/qrBillingService';
+import { getQrBillingStatus, QrBillingStatus, QrPlanKey, spendQrCode, startQrCheckout } from '../../../services/qrBillingService';
+import { QrBillingBanner, QrPaywall, qrDailyLimitText } from './QrPlanPanel';
 
 type Source = 'url' | QrUploadKind;
 const SIZES = [512, 1024, 2048] as const;
@@ -52,13 +53,13 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
   const [exportError, setExportError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   // Billing applies to the public tool only. The admin page is behind the admin gate and never charges.
-  const [isFreePeriod, setIsFreePeriod] = useState(() => Date.now() < QR_PAID_STARTS_AT.getTime());
+  const [billing, setBilling] = useState<QrBillingStatus | null>(null);
+  const [paywall, setPaywall] = useState(false);
+  const [checkoutBusy, setCheckoutBusy] = useState<QrPlanKey | null>(null);
   const [unlockedTargets, setUnlockedTargets] = useState<Record<string, true>>({});
+  const refreshBilling = () => getQrBillingStatus().then(setBilling).catch(() => {});
   useEffect(() => {
-    if (!isPublic) return;
-    let alive = true;
-    getQrBillingStatus().then((s) => { if (alive) setIsFreePeriod(s.isFreePeriod); }).catch(() => {});
-    return () => { alive = false; };
+    if (isPublic) void refreshBilling();
   }, [isPublic]);
   const fileRef = useRef<HTMLInputElement>(null);
   const logoRef = useRef<HTMLInputElement>(null);
@@ -118,14 +119,13 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
       const name = `aia-qr-${usedEc}-${size}`;
       const svg = serializeSvg(built.build.root, size);
       const blob = format === 'svg' ? new Blob([svg], { type: 'image/svg+xml' }) : await svgToPngBlob(svg, size);
-      // One credit unlocks this link in both formats until the page is closed.
-      if (isPublic && !isFreePeriod && !unlockedTargets[target]) {
-        if (!(await consumeQrCredit())) {
-          try { window.location.href = await startQrCheckout(locale); }
-          catch { setExportError(locale === 'ka' ? 'გადახდის დაწყება ვერ მოხერხდა (1 ₾).' : 'Could not start the 1 GEL payment.'); }
-          return;
-        }
+      // One code (a free one or one of the plan's) unlocks this link in both formats until the page is closed.
+      if (isPublic && !unlockedTargets[target]) {
+        const spent = await spendQrCode();
+        if (spent === 'payment') { setPaywall(true); void refreshBilling(); return; }
+        if (spent === 'daily') { setExportError(qrDailyLimitText(locale === 'ka' ? 'ka' : 'en')); return; }
         setUnlockedTargets((prev) => ({ ...prev, [target]: true }));
+        void refreshBilling();
       }
       downloadBlob(blob, `${name}.${format}`);
     } catch {
@@ -270,12 +270,19 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
           {built.build && <p className="mt-3 text-xs text-slate-500">{built.build.modules}×{built.build.modules} · {tx('level')} {usedEc}</p>}
           {exportError && <p role="alert" className="mt-3 text-sm text-red-300">{exportError}</p>}
 
-          {isPublic && (
-            <p className="mt-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200" data-testid="qr-billing">
-              {isFreePeriod
-                ? (locale === 'ka' ? '2027 წლის 31 მარტის ჩათვლით უფასოა • 1 აპრილიდან: 1 ₾ ერთ უვადო QR კოდზე' : 'Free until Mar 31, 2027 • From April 1: 1 GEL per lifetime QR code')
-                : (locale === 'ka' ? 'ფასი: 1 ₾ ერთ უვადო QR კოდზე' : 'Price: 1 GEL per lifetime QR code')}
-            </p>
+          {isPublic && <QrBillingBanner status={billing} locale={locale === 'ka' ? 'ka' : 'en'} />}
+          {paywall && (
+            <QrPaywall
+              locale={locale === 'ka' ? 'ka' : 'en'}
+              busy={checkoutBusy}
+              onClose={() => setPaywall(false)}
+              onPick={async (plan) => {
+                setCheckoutBusy(plan);
+                try { window.location.href = await startQrCheckout(plan, locale); }
+                catch { setExportError(locale === 'ka' ? 'გადახდის დაწყება ვერ მოხერხდა.' : 'Could not start the payment.'); setPaywall(false); }
+                finally { setCheckoutBusy(null); }
+              }}
+            />
           )}
           <div className="mt-4 grid grid-cols-2 gap-2">
             <button type="button" disabled={!built.build || busy !== null} onClick={() => exportAs('png')} data-testid="qr-download-png" className="inline-flex items-center justify-center gap-2 rounded-lg bg-cyan-500 px-3 py-2 text-sm font-bold text-slate-950 hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-40">

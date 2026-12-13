@@ -8536,3 +8536,15 @@ model QrUpload {
   @@index([sha256])
   @@map("qr_uploads")
 }
+
+// One LEGO QR code a user made (services/payments/qrCodeAccess.ts): counts the 5 free codes per account (source FREE) and the daily
+// limit of a paid plan (source PLAN). userId has no foreign key on purpose, same as QrUpload: the record outlives the account.
+model QrCodeIssue {
+  id        String   @id @default(uuid())
+  userId    String
+  source    String // FREE | PLAN
+  createdAt DateTime @default(now())
+
+  @@index([userId, source, createdAt])
+  @@map("qr_code_issues")
+}

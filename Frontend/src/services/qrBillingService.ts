@@ -1,15 +1,21 @@
-// API client for the 1 GEL LEGO QR code (paid from 2027-04-01): status, spending a bought credit and starting the
-// BOG checkout. The server decides what is free and what it costs (Backend services/payments/qrCodeCredits.ts);
-// the date here is only the fallback shown until the status answer arrives.
+// API client for LEGO QR billing: every account has 5 free permanent codes, then a plan is needed: monthly 29 GEL (up to 50 new codes a
+// day) or annual 249 GEL. The server decides everything (Backend services/payments/qrCodeAccess.ts); the prices below are only the
+// display fallback until the status answer arrives, and a backend test keeps them equal to the server's.
 import { isAxiosError } from 'axios';
 import apiClient from './apiClient';
 
-export const QR_PAID_STARTS_AT = new Date('2027-04-01T00:00:00+04:00');
+export const QR_FREE_CODES = 5;
+export const QR_PLAN_DAILY_LIMIT = 50;
+export const QR_PRICE_MONTHLY_GEL = 29;
+export const QR_PRICE_ANNUAL_GEL = 249;
+
+export type QrPlanKey = 'monthly' | 'annual';
 
 export interface QrBillingStatus {
-  isFreePeriod: boolean;
-  priceTetri: number;
-  availableCredits: number;
+  isAdmin: boolean;
+  freeCodes: { limit: number; used: number; remaining: number };
+  plan: { active: boolean; planKey: QrPlanKey | null; expiresAt: string | null };
+  daily: { limit: number; used: number; remaining: number };
 }
 
 export async function getQrBillingStatus(): Promise<QrBillingStatus> {
@@ -17,19 +23,22 @@ export async function getQrBillingStatus(): Promise<QrBillingStatus> {
   return data;
 }
 
-/** True when this download is allowed (free, or one credit spent); false when it has to be bought first. */
-export async function consumeQrCredit(): Promise<boolean> {
+/** 'ok' = this code may be made (a free code or a plan code was spent); 'payment' = choose a plan first; 'daily' = 50 codes today already. */
+export type QrSpendResult = 'ok' | 'payment' | 'daily';
+
+export async function spendQrCode(): Promise<QrSpendResult> {
   try {
     await apiClient.post('/payments/qr-code/consume');
-    return true;
+    return 'ok';
   } catch (err) {
-    if (isAxiosError(err) && err.response?.status === 402) return false;
+    if (isAxiosError(err) && err.response?.status === 402) return 'payment';
+    if (isAxiosError(err) && err.response?.status === 429) return 'daily';
     throw err;
   }
 }
 
-/** Opens a BOG order for one code and returns the bank page to send the buyer to. */
-export async function startQrCheckout(lang?: string): Promise<string> {
-  const { data } = await apiClient.post<{ redirectUrl: string }>('/payments/qr-code/checkout', { lang });
+/** Opens a BOG order for the chosen plan and returns the bank page to send the buyer to. */
+export async function startQrCheckout(plan: QrPlanKey, lang?: string): Promise<string> {
+  const { data } = await apiClient.post<{ redirectUrl: string }>('/payments/qr-code/checkout', { plan, lang });
   return data.redirectUrl;
 }

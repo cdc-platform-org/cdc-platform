@@ -1,47 +1,51 @@
 /**
- * BOG checkout for one LEGO QR code (1 GEL from 2027-04-01) and spending the
- * bought credit. Price, free period and the atomic spend live in
- * services/payments/qrCodeCredits.ts.
+ * LEGO QR generator billing: status (free codes left, plan, daily use), BOG checkout of a plan (monthly 29 GEL / annual 249 GEL)
+ * and spending a code. Every account has 5 free codes; after that a plan is needed. Rules, prices and the atomic spend live in
+ * services/payments/qrCodeAccess.ts. (`/consume` keeps its old path so an already open page keeps working.)
  */
 import crypto from 'crypto';
 import { Router, Request, Response } from 'express';
 import { prisma } from '../../lib/prisma';
 import { authenticate, requireApproved, requireNotBannedOrDeleted } from '../../middleware/auth';
 import { paymentModelForPurpose } from '../../services/payments/paymentModel';
-import {
-  consumeQrCredit, countQrCredits, isQrFreeFor, QR_CREDIT_UNUSED, QR_PAID_STARTS_AT, QR_PRICE_TETRI,
-} from '../../services/payments/qrCodeCredits';
+import { QR_PLANS, getQrAccessStatus, isQrPlanKey, issueQrCode } from '../../services/payments/qrCodeAccess';
 import { checkoutRateLimit, CALLBACK_URL, checkoutLang, createBogOrderOrRespond, findReusablePendingOrder, resultRedirects } from './shared';
 
 const router = Router();
 
+const plansForClient = () => Object.entries(QR_PLANS).map(([key, p]) => ({ key, priceTetri: p.priceTetri, days: p.days }));
+
 router.get('/qr-code/status', authenticate, async (req: Request, res: Response) => {
-  const userId = req.user!.id;
+  const s = await getQrAccessStatus(req.user!.id);
   res.json({
-    isFreePeriod: await isQrFreeFor(userId),
-    freeUntil: QR_PAID_STARTS_AT.toISOString(),
-    priceTetri: QR_PRICE_TETRI,
-    availableCredits: await countQrCredits(userId),
+    isAdmin: s.isAdmin,
+    freeCodes: s.free,
+    plan: { active: s.plan.active, planKey: s.plan.planKey, expiresAt: s.plan.expiresAt?.toISOString() ?? null },
+    daily: s.daily,
+    plans: plansForClient(),
   });
 });
 
 router.post('/qr-code/checkout', checkoutRateLimit, authenticate, requireApproved, async (req: Request, res: Response) => {
   const userId = req.user!.id;
-  if (await isQrFreeFor(userId)) return res.status(409).json({ message: 'QR codes are free for you right now.' });
+  const planKey = req.body?.plan;
+  if (!isQrPlanKey(planKey)) return res.status(400).json({ message: 'Choose the monthly or the annual plan.' });
+  const plan = QR_PLANS[planKey];
+  if ((await getQrAccessStatus(userId)).isAdmin) return res.status(409).json({ message: 'QR codes are free for platform admins.' });
 
   // Never accepts a client-supplied price.
-  const reusable = await findReusablePendingOrder(userId, 'QR_CODE', QR_CREDIT_UNUSED, QR_PRICE_TETRI);
+  const reusable = await findReusablePendingOrder(userId, 'QR_CODE', plan.referenceId, plan.priceTetri);
   if (reusable) return res.json({ paymentId: reusable.id, redirectUrl: reusable.redirectUrl });
 
   const payment = await prisma.bogPayment.create({
     data: {
       bogOrderId: `pending-${crypto.randomUUID()}`, userId, purpose: 'QR_CODE', paymentModel: paymentModelForPurpose('QR_CODE'),
-      referenceId: QR_CREDIT_UNUSED, amount: QR_PRICE_TETRI, currency: 'GEL', status: 'PENDING',
+      referenceId: plan.referenceId, amount: plan.priceTetri, currency: 'GEL', status: 'PENDING',
     },
   });
   const { successRedirectUrl, failRedirectUrl } = resultRedirects(payment.id, req);
   const order = await createBogOrderOrRespond(res, {
-    externalOrderId: payment.id, amount: QR_PRICE_TETRI, currency: 'GEL', basketItemName: 'CDC LEGO QR code',
+    externalOrderId: payment.id, amount: plan.priceTetri, currency: 'GEL', basketItemName: plan.basketName,
     callbackUrl: CALLBACK_URL, successRedirectUrl, failRedirectUrl, lang: checkoutLang(req),
   });
   if (!order) return;
@@ -50,13 +54,15 @@ router.post('/qr-code/checkout', checkoutRateLimit, authenticate, requireApprove
 });
 
 router.post('/qr-code/consume', authenticate, requireNotBannedOrDeleted, async (req: Request, res: Response) => {
-  const userId = req.user!.id;
-  if (await isQrFreeFor(userId)) return res.json({ allowed: true, reason: 'FREE' });
-
-  if (!(await consumeQrCredit(userId))) {
-    return res.status(402).json({ allowed: false, code: 'PAYMENT_REQUIRED', priceTetri: QR_PRICE_TETRI, message: 'Payment of 1 GEL is required to download this QR code.' });
+  const result = await issueQrCode(req.user!.id);
+  if (result.allowed) {
+    const s = await getQrAccessStatus(req.user!.id);
+    return res.json({ allowed: true, reason: result.reason, freeRemaining: s.free.remaining, dailyRemaining: s.daily.remaining });
   }
-  res.json({ allowed: true, reason: 'PAID_CREDIT', remaining: await countQrCredits(userId) });
+  if (result.code === 'DAILY_LIMIT') {
+    return res.status(429).json({ allowed: false, code: 'DAILY_LIMIT', message: 'Daily limit of 50 QR codes reached. Try again tomorrow.' });
+  }
+  res.status(402).json({ allowed: false, code: 'PAYMENT_REQUIRED', plans: plansForClient(), message: 'The 5 free QR codes are used. Choose a plan to make more.' });
 });
 
 export default router;

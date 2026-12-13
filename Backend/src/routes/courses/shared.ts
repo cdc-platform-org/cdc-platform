@@ -8,6 +8,7 @@ import { prisma } from '../../lib/prisma';
 import { requireNotBannedOrDeleted } from '../../middleware/auth';
 import { getBunnyEmbedUrl, getBunnyThumbnailUrl } from '../../services/integrations/bunnyStreamService';
 import { VideoFields, lessonVideoUrls } from '../../services/learning/lessonVideos';
+import { lessonInteractiveVideos } from '../../services/videoTutorials/lessonInteractive';
 import { LearningAccessKind, accessIncludesCertification, resolveCourseAccess } from '../../services/learning/learningAccessService';
 
 // zod validates discountEndDate as an ISO string (or '' / null / undefined
@@ -125,5 +126,7 @@ export function lessonWithPlayback(lesson: VideoFields) {
     thumbnailUrl: lesson.bunnyVideoId ? getBunnyThumbnailUrl(lesson.bunnyVideoId) : null,
     // By language ({ ka?, en? }): the player shows its KA | EN switch when there are two.
     videos: lessonVideoUrls(lesson),
+    // AI video lessons with AIA quiz checkpoints, by language (services/videoTutorials/lessonInteractive.ts); the player prefers them.
+    interactiveVideos: lessonInteractiveVideos(lesson),
   };
 }

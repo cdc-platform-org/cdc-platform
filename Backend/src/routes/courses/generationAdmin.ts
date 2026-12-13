@@ -7,6 +7,8 @@ import { prisma } from '../../lib/prisma';
 import { authenticate, requireAdminRole } from '../../middleware/auth';
 import { LessonFormat, courseGenerateSchema, lessonGenerateSchema } from '../../schemas/lessonGenerationSchemas';
 import { isBunnyConfigured } from '../../services/integrations/bunnyStreamService';
+import { isTutorialLanguage } from '../../services/videoTutorials/plan';
+import { getLessonVideoJob, startLessonVideoLesson } from '../../services/videoTutorials/lessonInteractive';
 import { getGenerationStatus, planCourseGeneration, resolveRequest, startGeneration } from '../../services/learning/lessonGenerationJobs';
 
 const router = Router();
@@ -32,6 +34,22 @@ router.post('/lessons/:lessonId/generate-video', ...admin, async (req: Request, 
   const result = startGeneration(lesson.section.courseId, [{ lessonId: lesson.id, title: lesson.title, formats, assignmentTypes, overwrite: true }], language);
   if (result.alreadyRunning) return res.status(409).json({ message: BUSY_MESSAGE });
   return res.status(202).json({ message: 'Generation started.', data: { ...result, language } });
+});
+
+// "Generate AI video lesson": slides + 48 kHz voice-over + AIA quiz checkpoints from the lesson text, in any of the nine languages.
+// Played by InteractiveVideoPlayer on /learn (services/videoTutorials/lessonInteractive.ts). Needs no Bunny Stream: the MP4 is stored as a file.
+router.post('/lessons/:lessonId/ai-video-lesson', ...admin, async (req: Request, res: Response) => {
+  const language = req.body?.language;
+  if (!isTutorialLanguage(language)) return res.status(400).json({ message: 'Unsupported language.' });
+  const lesson = await prisma.lesson.findUnique({ where: { id: req.params.lessonId }, select: { id: true } });
+  if (!lesson) return res.status(404).json({ message: 'Lesson not found.' });
+  const { job, alreadyRunning } = startLessonVideoLesson(lesson.id, language);
+  if (alreadyRunning) return res.status(409).json({ message: 'A video lesson is already being created for this lesson.', data: job });
+  return res.status(202).json({ message: 'Video lesson started.', data: job });
+});
+
+router.get('/lessons/:lessonId/ai-video-lesson', ...admin, (req: Request, res: Response) => {
+  res.json({ data: getLessonVideoJob(req.params.lessonId) });
 });
 
 router.post('/:courseId/generate-videos', ...admin, async (req: Request, res: Response) => {

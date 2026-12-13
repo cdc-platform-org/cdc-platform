@@ -11,11 +11,11 @@ import paymentsRouter from '../payments';
 import { applyBogPaymentResult } from '../payments/bogCallback';
 import { errorHandler } from '../../middleware/errorHandler';
 import { createBogOrder } from '../../services/payments/bogPaymentService';
+import { QR_FREE_CODES, QR_PLAN_DAILY_LIMIT, activeQrPlan } from '../../services/payments/qrCodeAccess';
 
 // ============================================================
-// The 1 GEL LEGO QR code (paid from 2027-04-01): checkout, what a completed
-// payment grants, and spending a credit exactly once. createBogOrder is
-// mocked: no real BOG order is ever placed. Only the clock is faked.
+// LEGO QR generator billing: 5 free codes per account, then the monthly (29 GEL) or annual (249 GEL) plan with 50 codes per
+// rolling day. createBogOrder is mocked: no real BOG order is ever placed.
 // ============================================================
 
 jest.mock('../../services/payments/bogPaymentService', () => ({
@@ -27,17 +27,6 @@ type User = Awaited<ReturnType<typeof createUser>>;
 let server: Server;
 let baseUrl: string;
 let requestNumber = 0;
-
-const FREE_DAY = new Date('2027-03-31T23:59:00+04:00');
-const PAID_DAY = new Date('2027-04-01T00:01:00+04:00');
-
-function setClock(now: Date) {
-  jest.useFakeTimers({
-    now,
-    doNotFake: ['hrtime', 'nextTick', 'performance', 'queueMicrotask', 'requestAnimationFrame', 'cancelAnimationFrame',
-      'requestIdleCallback', 'cancelIdleCallback', 'setImmediate', 'clearImmediate', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'],
-  });
-}
 
 beforeAll(async () => {
   const app = express();
@@ -54,121 +43,131 @@ beforeAll(async () => {
 beforeEach(() => {
   jest.clearAllMocks();
   jest.mocked(createBogOrder).mockImplementation(async () => ({ bogOrderId: `order-${randomUUID()}`, redirectUrl: 'https://payments.example.test/bog' }));
-  setClock(PAID_DAY);
 });
-
-afterEach(() => { jest.useRealTimers(); });
 
 afterAll(async () => {
   if (server) await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
   await prisma.$disconnect();
 });
 
-async function call(path: string, user: User, method = 'POST') {
+async function call(path: string, user: User, method = 'POST', body?: object) {
   const token = jwt.sign({ userId: user.id, role: user.role, email: user.email }, JWT_SECRET, { algorithm: 'HS256', expiresIn: '5m' });
   const res = await fetch(`${baseUrl}/api/payments/qr-code/${path}`, {
     method,
     headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': `198.18.11.${++requestNumber % 250}`, Authorization: `Bearer ${token}` },
+    ...(body ? { body: JSON.stringify(body) } : {}),
   });
   return { status: res.status, body: (await res.json()) as Record<string, any> };
 }
 
-/** Buys one code through the real checkout route and lets the bank result land. */
-async function buy(user: User, result: 'completed' | 'rejected' = 'completed') {
-  const checkout = await call('checkout', user);
+/** Buys a plan through the real checkout route and lets the bank result land. */
+async function buy(user: User, plan: 'monthly' | 'annual', result: 'completed' | 'rejected' = 'completed') {
+  const checkout = await call('checkout', user, 'POST', { plan });
   expect(checkout.status).toBe(201);
   await applyBogPaymentResult(checkout.body.paymentId, result, { test: true });
   return checkout.body.paymentId as string;
 }
 
-describe('QR code checkout', () => {
-  it('opens a 1 GEL BOG order after April 1, 2027, and a double click reuses it', async () => {
-    const user = await createUser();
-    const first = await call('checkout', user);
-    expect(first.status).toBe(201);
-    expect(jest.mocked(createBogOrder).mock.calls[0][0]).toMatchObject({ amount: 100, currency: 'GEL' });
-    const row = await prisma.bogPayment.findUniqueOrThrow({ where: { id: first.body.paymentId } });
-    expect(row).toMatchObject({ purpose: 'QR_CODE', amount: 100, status: 'PENDING', paymentModel: 'DIRECT' });
+const spendFree = async (user: User) => { for (let i = 0; i < QR_FREE_CODES; i += 1) expect((await call('consume', user)).status).toBe(200); };
 
-    // createdAt is stamped by the database's real clock; move it onto the faked one.
-    await prisma.bogPayment.update({ where: { id: row.id }, data: { createdAt: new Date() } });
-    const again = await call('checkout', user);
+describe('QR plan checkout', () => {
+  it.each([['monthly', 2900, 'qr-plan-monthly'], ['annual', 24900, 'qr-plan-annual']] as const)('opens a %s BOG order at the server price, and a double click reuses it', async (plan, amount, referenceId) => {
+    const user = await createUser();
+    const first = await call('checkout', user, 'POST', { plan, amount: 1 });
+    expect(first.status).toBe(201);
+    expect(jest.mocked(createBogOrder).mock.calls[0][0]).toMatchObject({ amount, currency: 'GEL' });
+    const row = await prisma.bogPayment.findUniqueOrThrow({ where: { id: first.body.paymentId } });
+    expect(row).toMatchObject({ purpose: 'QR_CODE', amount, referenceId, status: 'PENDING', paymentModel: 'DIRECT' });
+
+    const again = await call('checkout', user, 'POST', { plan });
     expect(again.body.paymentId).toBe(first.body.paymentId);
     expect(createBogOrder).toHaveBeenCalledTimes(1);
   });
 
-  it('never charges during the free period or a platform admin', async () => {
-    const admin = await createUser({ adminRole: 'MANAGER' });
-    expect((await call('checkout', admin)).status).toBe(409);
-    setClock(FREE_DAY);
-    expect((await call('checkout', await createUser())).status).toBe(409);
+  it('refuses an unknown plan, a platform admin and a banned account', async () => {
+    expect((await call('checkout', await createUser(), 'POST', { plan: 'weekly' })).status).toBe(400);
+    expect((await call('checkout', await createUser({ adminRole: 'MANAGER' }), 'POST', { plan: 'monthly' })).status).toBe(409);
+    expect((await call('checkout', await createUser({ isBanned: true }), 'POST', { plan: 'monthly' })).status).toBe(403);
     expect(createBogOrder).not.toHaveBeenCalled();
   });
+});
 
-  it('refuses a banned account', async () => {
-    expect((await call('checkout', await createUser({ isBanned: true }))).status).toBe(403);
+describe('free codes', () => {
+  it('gives every account 5 free codes, then asks for a plan', async () => {
+    const user = await createUser();
+    expect((await call('status', user, 'GET')).body.freeCodes).toMatchObject({ limit: 5, used: 0, remaining: 5 });
+    await spendFree(user);
+    expect((await call('status', user, 'GET')).body.freeCodes).toMatchObject({ used: 5, remaining: 0 });
+    const sixth = await call('consume', user);
+    expect(sixth.status).toBe(402);
+    expect(sixth.body).toMatchObject({ code: 'PAYMENT_REQUIRED' });
+    expect(sixth.body.plans).toEqual([{ key: 'monthly', priceTetri: 2900, days: 30 }, { key: 'annual', priceTetri: 24900, days: 365 }]);
+  });
+
+  it('parallel requests cannot take more than the 5 free codes, and one account never uses another\'s', async () => {
+    const user = await createUser();
+    const results = await Promise.all(Array.from({ length: 12 }, () => call('consume', user)));
+    expect(results.filter((r) => r.status === 200)).toHaveLength(QR_FREE_CODES);
+    expect(results.filter((r) => r.status === 402)).toHaveLength(12 - QR_FREE_CODES);
+    expect((await call('consume', await createUser())).status).toBe(200);
+  });
+
+  it('platform admins are never limited and use no free codes', async () => {
+    const admin = await createUser({ adminRole: 'MODERATOR' });
+    for (let i = 0; i < 7; i += 1) expect((await call('consume', admin)).body).toMatchObject({ allowed: true, reason: 'ADMIN' });
+    expect(await prisma.qrCodeIssue.count({ where: { userId: admin.id } })).toBe(0);
   });
 });
 
-describe('a completed QR payment', () => {
-  it('gives exactly one credit and nothing else', async () => {
+describe('a paid plan', () => {
+  it('a completed monthly payment unlocks codes and grants nothing else', async () => {
     const user = await createUser();
-    const paymentId = await buy(user);
+    await spendFree(user);
+    const paymentId = await buy(user, 'monthly');
     await applyBogPaymentResult(paymentId, 'completed', { retry: true });
 
-    expect((await call('status', user, 'GET')).body).toMatchObject({ isFreePeriod: false, availableCredits: 1, priceTetri: 100 });
+    expect((await call('consume', user)).body).toMatchObject({ allowed: true, reason: 'PLAN' });
+    const status = (await call('status', user, 'GET')).body;
+    expect(status.plan).toMatchObject({ active: true, planKey: 'monthly' });
     expect(await prisma.accessGrant.count({ where: { userId: user.id } })).toBe(0);
     expect(await prisma.courseEnrollment.count({ where: { userId: user.id } })).toBe(0);
-    expect(await prisma.productPurchase.count({ where: { userId: user.id } })).toBe(0);
     expect(await prisma.learningPass.count({ where: { userId: user.id } })).toBe(0);
-    const fresh = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
-    expect(fresh.tutorSubscriptionPeriodEnd).toBeNull();
-    expect(fresh.educatorVipPaidUntil).toBeNull();
   });
 
-  it('a rejected payment gives no credit', async () => {
+  it('a rejected or refunded payment gives no plan', async () => {
     const user = await createUser();
-    await buy(user, 'rejected');
+    await spendFree(user);
+    await buy(user, 'monthly', 'rejected');
     expect((await call('consume', user)).status).toBe(402);
-  });
-});
-
-describe('QR code consume', () => {
-  it.each([1, 2])('%i credit(s) cannot be spent more times by parallel requests', async (credits) => {
-    const user = await createUser();
-    for (let i = 0; i < credits; i += 1) {
-      await buy(user);
-    }
-    const results = await Promise.all(Array.from({ length: 10 }, () => call('consume', user)));
-    expect(results.filter((r) => r.status === 200)).toHaveLength(credits);
-    expect(results.filter((r) => r.status === 402)).toHaveLength(10 - credits);
-    expect((await call('status', user, 'GET')).body.availableCredits).toBe(0);
-  });
-
-  it('never spends another user\'s credit', async () => {
-    const buyer = await createUser();
-    await buy(buyer);
-    expect((await call('consume', await createUser())).status).toBe(402);
-    expect((await call('consume', buyer)).body).toMatchObject({ allowed: true, reason: 'PAID_CREDIT', remaining: 0 });
-  });
-
-  it('a refunded payment is not a credit', async () => {
-    const user = await createUser();
-    const paymentId = await buy(user);
+    const paymentId = await buy(user, 'annual');
     await prisma.bogPayment.update({ where: { id: paymentId }, data: { status: 'REFUNDED' } });
     expect((await call('consume', user)).status).toBe(402);
   });
 
-  it('is free before April 1, 2027 and for platform admins, without touching credits', async () => {
+  it('allows 50 codes per rolling day and no more, even in parallel', async () => {
     const user = await createUser();
-    await buy(user);
-    setClock(FREE_DAY);
-    expect((await call('consume', user)).body).toMatchObject({ allowed: true, reason: 'FREE' });
-    setClock(PAID_DAY);
-    expect((await call('status', user, 'GET')).body.availableCredits).toBe(1);
+    await spendFree(user);
+    await buy(user, 'annual');
+    const results = await Promise.all(Array.from({ length: QR_PLAN_DAILY_LIMIT + 5 }, () => call('consume', user)));
+    expect(results.filter((r) => r.status === 200)).toHaveLength(QR_PLAN_DAILY_LIMIT);
+    expect(results.filter((r) => r.status === 429)).toHaveLength(5);
+    // A day later the limit is open again.
+    await prisma.qrCodeIssue.updateMany({ where: { userId: user.id, source: 'PLAN' }, data: { createdAt: new Date(Date.now() - 25 * 3600 * 1000) } });
+    expect((await call('consume', user)).status).toBe(200);
+  });
 
-    for (const admin of [await createUser({ role: 'SuperAdmin' }), await createUser({ adminRole: 'MODERATOR' })]) {
-      expect((await call('consume', admin)).body).toMatchObject({ allowed: true, reason: 'FREE' });
-    }
+  it('plans last 30 / 365 days and a renewal starts when the previous plan ends', async () => {
+    const user = await createUser();
+    await buy(user, 'monthly');
+    await buy(user, 'monthly');
+    const now = new Date();
+    const plan = await activeQrPlan(user.id, now);
+    const days = (plan.expiresAt!.getTime() - now.getTime()) / 86_400_000;
+    expect(days).toBeGreaterThan(59);
+    expect(days).toBeLessThanOrEqual(60);
+    expect((await activeQrPlan(user.id, new Date(now.getTime() + 61 * 86_400_000))).active).toBe(false);
+    const annual = await createUser();
+    await buy(annual, 'annual');
+    expect((await activeQrPlan(annual.id, new Date(now.getTime() + 364 * 86_400_000))).planKey).toBe('annual');
   });
 });

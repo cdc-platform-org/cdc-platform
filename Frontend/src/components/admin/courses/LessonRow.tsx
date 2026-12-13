@@ -10,6 +10,7 @@ import { useCourseGeneration, type GenerationLanguage } from './courseGeneration
 import { autoSelection } from './lessonSelection';
 import { LessonFormatPicker } from './LessonFormatPicker';
 import { LessonGeneratedContent } from './LessonGeneratedContent';
+import { AiVideoLessonButton } from './AiVideoLessonButton';
 
 import { at, atf } from '../../../i18n/admin';
 export function LessonRow({ lesson, onChanged }: { lesson: AdminLesson; onChanged: () => void }) {
@@ -233,6 +234,7 @@ export function LessonRow({ lesson, onChanged }: { lesson: AdminLesson; onChange
         >
           {generation.busy ? at("Generating...") : at("✨ Generate")}
         </button>
+        <AiVideoLessonButton lesson={lesson} onChanged={onChanged} />
         <LessonFormatPicker
           selection={selection}
           lesson={lesson}

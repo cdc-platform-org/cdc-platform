@@ -1,4 +1,4 @@
-// /tutorials/<tool:slug | product:id> — public page of one tutorial video with Aia quiz checkpoints, in the visitor's language
+// /tutorials/<tool:slug | product:id> — public page of one tool/product video walkthrough (no quiz), in the visitor's language
 // (switchable). The same block sits on store product pages (TutorialVideoSection). Admin makes the videos at /admin/video-tutorials.
 import type { GetServerSideProps } from 'next';
 import Head from 'next/head';
@@ -8,7 +8,7 @@ import TutorialVideoSection from '../../src/components/videoTutorials/TutorialVi
 export default function TutorialPage({ itemKey }: { itemKey: string }) {
   return (
     <>
-      <Head><title>Video tutorial | CDC</title><meta name="robots" content="noindex" /></Head>
+      <Head><title>Video walkthrough | CDC</title><meta name="robots" content="noindex" /></Head>
       <main className="mx-auto max-w-4xl px-4 py-8 sm:py-12">
         <TutorialVideoSection itemKey={itemKey} />
       </main>

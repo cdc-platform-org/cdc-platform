@@ -193,7 +193,7 @@ async function completeBogPaymentAtomically(bogPaymentId: string, rawCallback: u
         await completeAiCreditTopup(payment.referenceId, tx);
         break;
       case 'QR_CODE':
-        // Nothing to grant: the COMPLETED row itself is the credit (services/payments/qrCodeCredits.ts).
+        // Nothing to grant: the COMPLETED row itself is the plan (services/payments/qrCodeAccess.ts).
         break;
       case 'GIFT_CARD':
         // Mints the code now; the email goes out after the commit (or on the chosen date).

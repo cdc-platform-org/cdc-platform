@@ -6,6 +6,7 @@
  */
 import { prisma } from '../../lib/prisma';
 import { DIGITAL_TOOLS } from '../../config/digitalTools';
+import { QR_FREE_CODES, QR_PLANS, QR_PLAN_DAILY_LIMIT } from '../payments/qrCodeAccess';
 
 export type TutorialItemKind = 'tool' | 'product';
 
@@ -38,7 +39,28 @@ async function catalogEntries(): Promise<CatalogEntry[]> {
   return Array.isArray(tools) ? tools.filter((t) => t && typeof t.slug === 'string' && t.slug) : [];
 }
 
+/**
+ * Tools that have no Digital Tool key but need a walkthrough, with facts that come from code, not from the editable catalog: the
+ * LEGO QR generator's pricing is enforced by services/payments/qrCodeAccess.ts, so the script drafter (the AI prompt context) must
+ * read the same numbers, never copy an old price from a CMS text.
+ */
+const lariText = (tetri: number) => String(tetri / 100);
+const BUILT_IN_TOOLS: Record<string, { label: string; pricing: { ka: string; en: string }; features: { ka: string[]; en: string[] } }> = {
+  'qr-generator': {
+    label: 'LEGO QR Generator',
+    pricing: {
+      ka: `პირველი ${QR_FREE_CODES} უვადო QR კოდი უფასოა, შემდეგ ${lariText(QR_PLANS.monthly.priceTetri)} ₾ / თვე ან ${lariText(QR_PLANS.annual.priceTetri)} ₾ / წელი`,
+      en: `First ${QR_FREE_CODES} lifetime QR codes free, then ${lariText(QR_PLANS.monthly.priceTetri)} GEL / month or ${lariText(QR_PLANS.annual.priceTetri)} GEL / year`,
+    },
+    features: {
+      ka: [`ყველა ანგარიშს აქვს ${QR_FREE_CODES} უფასო უვადო კოდი`, `თვიური გეგმა: დღეში ${QR_PLAN_DAILY_LIMIT} უვადო კოდამდე`, 'წლიური გეგმა: იგივე ლიმიტი, უფრო ხელმისაწვდომი ფასი', 'შექმნილი კოდები სამუდამოდ მუშაობს'],
+      en: [`Every account gets ${QR_FREE_CODES} free lifetime codes`, `Monthly plan: up to ${QR_PLAN_DAILY_LIMIT} lifetime codes per day`, 'Annual plan: same limit at a lower yearly price', 'Every code you make works forever'],
+    },
+  },
+};
+
 function toolFacts(slug: string, label: string, entry?: CatalogEntry): TutorialItemFacts {
+  const builtIn = BUILT_IN_TOOLS[slug];
   const en = clean(entry?.titleEn) || clean(entry?.adminLabel) || label;
   const ka = clean(entry?.titleKa) || en;
   return {
@@ -49,8 +71,8 @@ function toolFacts(slug: string, label: string, entry?: CatalogEntry): TutorialI
       ka: clean(entry?.descriptionKa) || clean(entry?.subtitleKa),
       en: clean(entry?.descriptionEn) || clean(entry?.subtitleEn),
     },
-    features: { ka: cleanList(entry?.featuresKa), en: cleanList(entry?.featuresEn) },
-    pricing: { ka: clean(entry?.pricingLabelKa, 120), en: clean(entry?.pricingLabelEn, 120) },
+    features: builtIn ? builtIn.features : { ka: cleanList(entry?.featuresKa), en: cleanList(entry?.featuresEn) },
+    pricing: builtIn ? builtIn.pricing : { ka: clean(entry?.pricingLabelKa, 120), en: clean(entry?.pricingLabelEn, 120) },
   };
 }
 
@@ -64,6 +86,7 @@ export async function listTutorialItems(query: string): Promise<TutorialItemSumm
   const catalog = await catalogEntries();
   const bySlug = new Map(catalog.map((e) => [e.slug as string, e]));
   const slugs = new Map<string, string>(DIGITAL_TOOLS.map((t) => [t.key, t.label]));
+  for (const [slug, tool] of Object.entries(BUILT_IN_TOOLS)) if (!slugs.has(slug)) slugs.set(slug, tool.label);
   for (const e of catalog) if (!slugs.has(e.slug as string)) slugs.set(e.slug as string, clean(e.adminLabel) || (e.slug as string));
 
   const tools = [...slugs].map(([slug, label]) => {
@@ -95,7 +118,7 @@ export async function getTutorialItem(key: string): Promise<TutorialItemFacts | 
   if (kind === 'tool') {
     const catalog = await catalogEntries();
     const entry = catalog.find((e) => e.slug === id);
-    const label = DIGITAL_TOOLS.find((t) => t.key === id)?.label ?? clean(entry?.adminLabel);
+    const label = DIGITAL_TOOLS.find((t) => t.key === id)?.label ?? BUILT_IN_TOOLS[id]?.label ?? clean(entry?.adminLabel);
     return label || entry ? toolFacts(id, label || id, entry) : null;
   }
   if (kind !== 'product') return null;

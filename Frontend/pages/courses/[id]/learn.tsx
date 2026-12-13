@@ -18,6 +18,7 @@ import ToolErrorBoundary from '../../../src/components/common/ToolErrorBoundary'
 import SiteHeader from '../../../src/components/layout/SiteHeader';
 import BackButton from '../../../src/components/common/BackButton';
 import CourseVideoPlayer from '../../../src/components/courses/CourseVideoPlayer';
+import InteractiveVideoPlayer from '../../../src/components/videoTutorials/InteractiveVideoPlayer';
 import CourseDiscussionPanel from '../../../src/components/shared/CourseDiscussionPanel';
 import MarkdownContent from '../../../src/components/shared/MarkdownContent';
 import VIPAudioNarrator from '../../../src/components/ui/VIPAudioNarrator';
@@ -235,7 +236,9 @@ function LearnContent() {
   // course descriptions.
   const conspectusText = activeLesson ? (lang === 'ka' ? activeLesson.conspectusKa : activeLesson.conspectusEn) : null;
   // A text lesson opens on its notes: there is no video to watch first.
-  const textLesson = !!activeLesson && !activeLesson.embedUrl && !!conspectusText;
+  // An AI video lesson (slides + voice + AIA quiz checkpoints) wins over the plain video: the site language first, then any other.
+  const interactive = activeLesson?.interactiveVideos?.[router.locale ?? 'ka'] ?? Object.values(activeLesson?.interactiveVideos ?? {})[0] ?? null;
+  const textLesson = !!activeLesson && !activeLesson.embedUrl && !interactive && !!conspectusText;
   const textLessonId = textLesson ? activeLesson.id : null;
   useEffect(() => {
     if (textLessonId) setActiveTab('conspectus');
@@ -454,7 +457,10 @@ function LearnContent() {
           {!fullAccess && <p role="status" className="mb-3 rounded-xl bg-cdc-primary-soft p-3 text-sm font-semibold text-cdc-primary-ink">{t('freeLessons.banner')}</p>}
           <LessonProgressHeader flow={lessonFlow} />
           {/* A text lesson (notes, no video) shows no empty player. */}
-          {activeLesson?.locked ? <FreeLessonGate courseId={courseId} /> : !activeLesson?.embedUrl && conspectusText ? null : <CourseVideoPlayer key={activeLesson?.id} embedUrl={activeLesson?.embedUrl ?? null} videos={activeLesson?.videos} title={activeLesson?.title ?? course.title} />}
+          {activeLesson?.locked ? <FreeLessonGate courseId={courseId} /> : interactive && activeLesson ? (
+            // Finishing the watch-through (every question answered right) marks the lesson complete, once.
+            <InteractiveVideoPlayer key={`${activeLesson.id}-${interactive.mp4Url}`} src={interactive.mp4Url} title={activeLesson.title} checkpoints={interactive.checkpoints} onComplete={() => { if (!activeLesson.completed) void toggleLessonComplete(activeLesson); }} />
+          ) : !activeLesson?.embedUrl && conspectusText ? null : <CourseVideoPlayer key={activeLesson?.id} embedUrl={activeLesson?.embedUrl ?? null} videos={activeLesson?.videos} title={activeLesson?.title ?? course.title} />}
 
           <h1 className="blog-heading-safe text-xl font-bold mt-6">{activeLesson?.title ?? course.title}</h1>
           {activeLesson && fullAccess && !activeLesson.locked && (
@@ -840,5 +846,5 @@ export default function LearnPage() {
 }
 
 export const getServerSideProps: GetServerSideProps = async ({ locale }) => ({
-  props: { ...(await serverSideTranslations(locale ?? 'ka', ['courses', 'courseAgent', 'learningPass', 'englishVoice'])) },
+  props: { ...(await serverSideTranslations(locale ?? 'ka', ['courses', 'courseAgent', 'learningPass', 'englishVoice', 'videoTutorial'])) },
 });

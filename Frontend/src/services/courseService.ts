@@ -213,6 +213,19 @@ export async function uploadLessonVideo(
   return response.data.data;
 }
 
+export interface AiVideoLessonJob { lessonId: string; language: string; status: 'running' | 'done' | 'failed'; done: number; total: number; error?: string }
+
+/** Starts "AI video lesson": slides + voice-over + AIA quiz checkpoints from the lesson text (Backend generationAdmin.ts). */
+export async function startAiVideoLesson(lessonId: string, language: string): Promise<AiVideoLessonJob> {
+  const response = await apiClient.post<{ data: AiVideoLessonJob }>(`/courses/lessons/${lessonId}/ai-video-lesson`, { language });
+  return response.data.data;
+}
+
+export async function getAiVideoLessonJob(lessonId: string): Promise<AiVideoLessonJob | null> {
+  const response = await apiClient.get<{ data: AiVideoLessonJob | null }>(`/courses/lessons/${lessonId}/ai-video-lesson`);
+  return response.data.data;
+}
+
 export async function regenerateLessonSubtitles(lessonId: string): Promise<AdminLesson> {
   const response = await apiClient.post<{ data: AdminLesson }>(`/courses/lessons/${lessonId}/subtitles/regenerate`);
   return response.data.data;
