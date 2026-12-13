@@ -66,5 +66,9 @@ export function loadTool(repoRoot, agentDir, slug) {
     description: config.description ?? copy.subtitle ?? '',
     sources,
     steps: config.steps ?? null,
+    // Languages whose site UI the config's selectors also work in (they are English button names otherwise); other languages record the English UI.
+    uiLocales: config.uiLocales ?? ['en'],
+    // Hand-written narration per language: { "ka": ["line 1", ...] } with one line per step.
+    i18n: config.i18n ?? {},
   };
 }

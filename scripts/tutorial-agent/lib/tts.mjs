@@ -1,13 +1,15 @@
-// English (British) voiceover, one clip per step. Azure AI Speech (the platform's TTS) when configured; otherwise the
-// edge-tts CLI if installed (free neural voices), then the offline Windows voice, then silence timed to the text.
+// Voiceover, one clip per step, in any of the nine site languages. Azure AI Speech Neural voices (the platform's TTS, 48 kHz, lib/languages.mjs)
+// are the only default: without AZURE_SPEECH_KEY/REGION the agent stops instead of silently using a worse voice. The free edge-tts CLI, the offline
+// Windows voice (English only) and silence are still available, but only when asked for explicitly with --tts.
 import { spawnSync } from 'node:child_process';
 import { existsSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runFfmpeg } from './ffmpeg.mjs';
+import { LANGUAGES } from './languages.mjs';
 import { estimateSeconds } from './storyboard.mjs';
 
-// The owner's chosen voice (British). Not AZURE_SPEECH_VOICE_EN: that one belongs to the children's books.
+// Voice of the free edge-tts engine for English (British), used only with --tts edge. Azure voices come from languages.mjs.
 export const DEFAULT_VOICE = 'en-GB-SoniaNeural';
 const escapeXml = (s) => s.replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' })[c]);
 // A copy in the agent's own .venv wins over one on PATH.
@@ -16,10 +18,12 @@ const edgeCommand = () => (existsSync(LOCAL_EDGE) ? LOCAL_EDGE : 'edge-tts');
 const hasEdge = () => spawnSync(edgeCommand(), ['--help'], { windowsHide: true }).status === 0;
 
 export function pickProvider(env, requested = 'auto') {
-  if (requested !== 'auto') return requested;
+  if (requested !== 'auto') {
+    if (requested === 'edge' && !hasEdge()) throw new Error('--tts edge needs edge-tts installed (see README).');
+    return requested;
+  }
   if (env.AZURE_SPEECH_KEY && env.AZURE_SPEECH_REGION) return 'azure';
-  if (hasEdge()) return 'edge';
-  return process.platform === 'win32' ? 'windows' : 'silent';
+  throw new Error('No Azure Speech credentials (AZURE_SPEECH_KEY and AZURE_SPEECH_REGION). Set them for the native Azure Neural voices, or choose a lower-quality engine on purpose with --tts edge|windows|silent.');
 }
 
 function azureHost(env) {
@@ -28,7 +32,15 @@ function azureHost(env) {
   return `https://${region}.tts.speech.microsoft.com/cognitiveservices`;
 }
 
-async function azureClip(env, voice, text, file) {
+/** SSML of one clip: language tag, calm presenter pacing (rate, pitch) and a pause after every sentence. */
+export function buildSsml({ text, voice, locale, rate = 0.96, pitch = '-1%', pauseMs = 400 }) {
+  const sentences = (text.match(/[^.!?។։]+[.!?։]*/g) ?? [text]).map((x) => x.trim()).filter(Boolean);
+  const body = sentences.map((x) => escapeXml(x)).join(`<break time="${pauseMs}ms"/>`);
+  const percent = `${rate >= 1 ? '+' : ''}${Math.round((rate - 1) * 100)}%`;
+  return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${locale}"><voice name="${escapeXml(voice)}"><prosody rate="${percent}" pitch="${pitch}">${body}</prosody></voice></speak>`;
+}
+
+async function azureClip(env, lang, voiceName, text, file) {
   const res = await fetch(`${azureHost(env)}/v1`, {
     method: 'POST',
     headers: {
@@ -37,10 +49,14 @@ async function azureClip(env, voice, text, file) {
       'X-Microsoft-OutputFormat': 'audio-48khz-192kbitrate-mono-mp3',
       'User-Agent': 'cdc-tutorial-agent',
     },
-    body: `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-GB"><voice name="${escapeXml(voice)}">${escapeXml(text)}</voice></speak>`,
+    body: buildSsml({ text, voice: voiceName, locale: lang.locale, rate: lang.rate, pitch: lang.pitch, pauseMs: lang.pauseMs }),
     signal: AbortSignal.timeout(60_000),
   });
-  if (!res.ok) throw new Error(`Azure Speech failed (HTTP ${res.status}). Check AZURE_SPEECH_KEY / AZURE_SPEECH_REGION.`);
+  if (!res.ok) {
+    // A voice this resource does not offer (400/404) gets its proven sibling once; the caller is told, never left guessing.
+    if ((res.status === 400 || res.status === 404) && lang.fallbackVoice && voiceName !== lang.fallbackVoice) return azureClip(env, lang, lang.fallbackVoice, text, file);
+    throw new Error(`Azure Speech failed (HTTP ${res.status}). Check AZURE_SPEECH_KEY / AZURE_SPEECH_REGION.`);
+  }
   writeFileSync(file, Buffer.from(await res.arrayBuffer()));
 }
 
@@ -55,9 +71,9 @@ function windowsClip(text, file) {
   if (res.status !== 0) throw new Error(`Windows speech failed: ${String(res.stderr).slice(0, 300)}`);
 }
 
-export async function synthesize({ provider, voice, env, bin, text, dir, index }) {
+export async function synthesize({ provider, voice, lang = LANGUAGES.en, env, bin, text, dir, index }) {
   const base = path.join(dir, `step-${index}`);
-  if (provider === 'azure') { await azureClip(env, voice, text, `${base}.mp3`); return `${base}.mp3`; }
+  if (provider === 'azure') { await azureClip(env, lang, voice || lang.voice, text, `${base}.mp3`); return `${base}.mp3`; }
   if (provider === 'windows') { windowsClip(text, `${base}.wav`); return `${base}.wav`; }
   if (provider === 'edge') {
     const res = spawnSync(edgeCommand(), ['--voice', voice || DEFAULT_VOICE, `--text=${text}`, '--write-media', `${base}.mp3`], { windowsHide: true });

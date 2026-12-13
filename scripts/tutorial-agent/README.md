@@ -80,3 +80,15 @@ Tools that need real backend data will not look right in `demo` mode.
 ```powershell
 node --test scripts/tutorial-agent/test/agent.test.mjs
 ```
+
+## Nine languages and publishing (screen recordings)
+
+```powershell
+node scripts/tutorial-agent/run.mjs --tool qr-generator --lang all --base-url http://localhost:3000
+```
+
+- `--lang ka,en,de,es,fr,uk,tr,hy,az` (or `all`): one MP4 per language, each with its own `subtitles-<lang>.srt` and `cover-<lang>.png` in `artifacts/tutorials/<slug>/`.
+- Voices are the platform's Azure Neural voices at 48 kHz (`lib/languages.mjs`, kept equal to `Backend/src/services/ai/speechVoices.ts` by a test). Without `AZURE_SPEECH_KEY` / `AZURE_SPEECH_REGION` the agent **stops**; a worse engine is used only with an explicit `--tts edge|windows|silent`.
+- Narration for non-English languages: `i18n.<lang>` (one line per step) in `tools/<slug>.json`, otherwise the configured model adapts the English lines the way a native presenter would say them. The result is saved as `storyboard.<lang>.json` - read and edit it before publishing; an existing file is never overwritten.
+- The recording is made in the English UI unless the tool config lists the language in `uiLocales` (selectors are English button names).
+- Publish: `/admin/tutorials` -> pick the item -> "ეკრანის ჩანაწერი" -> language + MP4 (+ .srt, cover). It then plays on `/tutorials` with the in-player language switcher; background music stays a separate, mutable track.

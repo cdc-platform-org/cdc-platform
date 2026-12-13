@@ -227,6 +227,8 @@ function LearnContent() {
   const activeLesson: LmsLesson | undefined = allLessons.find((l) => l.id === activeLessonId);
   const lessonFlow = useMemo(() => computeLessonFlow(allLessons, activeLessonId), [allLessons, activeLessonId]);
   const [completing, setCompleting] = useState(false);
+  // The language the learner picked in the player's pills for one lesson (a new lesson starts from the site language again).
+  const [ivChoice, setIvChoice] = useState<{ lessonId: string; lang: string } | null>(null);
 
   // Conspectus is only ever generated in ka/en/ru (see subtitleService.ts —
   // matches the video's own caption languages, not the site's 6-locale
@@ -237,7 +239,10 @@ function LearnContent() {
   const conspectusText = activeLesson ? (lang === 'ka' ? activeLesson.conspectusKa : activeLesson.conspectusEn) : null;
   // A text lesson opens on its notes: there is no video to watch first.
   // An AI video lesson (slides + voice + AIA quiz checkpoints) wins over the plain video: the site language first, then any other.
-  const interactive = activeLesson?.interactiveVideos?.[router.locale ?? 'ka'] ?? Object.values(activeLesson?.interactiveVideos ?? {})[0] ?? null;
+  const interactiveLangs = Object.keys(activeLesson?.interactiveVideos ?? {});
+  const wantedLang = ivChoice && ivChoice.lessonId === activeLesson?.id ? ivChoice.lang : null;
+  const interactiveLang = [wantedLang, router.locale, 'en', 'ka'].find((l): l is string => !!l && interactiveLangs.includes(l)) ?? interactiveLangs[0] ?? null;
+  const interactive = interactiveLang ? activeLesson?.interactiveVideos?.[interactiveLang] ?? null : null;
   const textLesson = !!activeLesson && !activeLesson.embedUrl && !interactive && !!conspectusText;
   const textLessonId = textLesson ? activeLesson.id : null;
   useEffect(() => {
@@ -459,7 +464,7 @@ function LearnContent() {
           {/* A text lesson (notes, no video) shows no empty player. */}
           {activeLesson?.locked ? <FreeLessonGate courseId={courseId} /> : interactive && activeLesson ? (
             // Finishing the watch-through (every question answered right) marks the lesson complete, once.
-            <InteractiveVideoPlayer key={`${activeLesson.id}-${interactive.mp4Url}`} src={interactive.mp4Url} title={activeLesson.title} checkpoints={interactive.checkpoints} onComplete={() => { if (!activeLesson.completed) void toggleLessonComplete(activeLesson); }} />
+            <InteractiveVideoPlayer key={`${activeLesson.id}-${interactive.mp4Url}`} src={interactive.mp4Url} title={activeLesson.title} checkpoints={interactive.checkpoints} languages={interactiveLangs} language={interactiveLang ?? undefined} onLanguageChange={(lang) => setIvChoice({ lessonId: activeLesson.id, lang })} onComplete={() => { if (!activeLesson.completed) void toggleLessonComplete(activeLesson); }} />
           ) : !activeLesson?.embedUrl && conspectusText ? null : <CourseVideoPlayer key={activeLesson?.id} embedUrl={activeLesson?.embedUrl ?? null} videos={activeLesson?.videos} title={activeLesson?.title ?? course.title} />}
 
           <h1 className="blog-heading-safe text-xl font-bold mt-6">{activeLesson?.title ?? course.title}</h1>

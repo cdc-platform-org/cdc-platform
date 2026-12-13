@@ -36,7 +36,8 @@ export interface TutorialItemFacts {
   features: Record<'ka' | 'en', string[]>;
   pricing: Record<'ka' | 'en', string>;
 }
-export interface LanguageResult { mp4Url: string; coverUrl?: string; srt: string; seconds: number; renderedAt: string; plan?: TutorialPlan; slideTimings?: { start: number; end: number }[]; music?: { url: string; volume: number } }
+export interface VoiceReport { engine: 'azure' | 'edge'; voice: string; fallbackVoice: boolean }
+export interface LanguageResult { source?: 'screen-recording'; voice?: VoiceReport; mp4Url: string; coverUrl?: string; srt: string; seconds: number; renderedAt: string; plan?: TutorialPlan; slideTimings?: { start: number; end: number }[]; music?: { url: string; volume: number } }
 export type ItemRecord = { title: string; musicName?: string } & Partial<Record<TutorialLanguage, LanguageResult>>;
 export interface TutorialJob {
   id: string;
@@ -70,6 +71,18 @@ export async function searchItems(q: string): Promise<TutorialItemSummary[]> {
 export async function createCustomItem(input: { titleKa: string; titleEn: string; descriptionKa: string; descriptionEn: string }): Promise<TutorialItemSummary> {
   const { data } = await apiClient.post<{ data: TutorialItemSummary }>('/admin/video-tutorials/custom', input);
   return { ...data.data, languages: [] };
+}
+
+export interface VoiceStatus { azureConfigured: boolean; engine: 'azure' | 'edge' | 'blocked'; format: string; voices: { code: TutorialLanguage; voice: string; fallbackVoice: string | null }[] }
+
+/** Whether the flagship Azure Neural voices are available; null when the check itself failed (no warning is shown then). */
+export async function getVoiceStatus(): Promise<VoiceStatus | null> {
+  try {
+    const { data } = await apiClient.get<{ data: VoiceStatus }>('/admin/video-tutorials/voice-status');
+    return data.data;
+  } catch {
+    return null;
+  }
 }
 
 export async function getItem(key: string): Promise<{ item: TutorialItemFacts; record: ItemRecord | null; busy: boolean }> {
@@ -115,4 +128,19 @@ export async function startRender(params: {
 export async function getJob(id: string): Promise<TutorialJob> {
   const { data } = await apiClient.get<{ data: { job: TutorialJob } }>(`/admin/video-tutorials/jobs/${id}`);
   return data.data.job;
+}
+
+/** Publishes a screen recording made with scripts/tutorial-agent (MP4 + optional .srt and cover) as the item's video in one language. */
+export async function uploadRecording(params: { itemKey: string; language: TutorialLanguage; video: File; srt?: File | null; cover?: File | null; onProgress?: (percent: number) => void }): Promise<ItemRecord> {
+  const form = new FormData();
+  form.append('language', params.language);
+  form.append('video', params.video);
+  if (params.srt) form.append('srt', params.srt);
+  if (params.cover) form.append('cover', params.cover);
+  const { data } = await apiClient.post<{ data: { record: ItemRecord } }>(`/admin/video-tutorials/items/${encodeURIComponent(params.itemKey)}/recording`, form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 10 * 60 * 1000,
+    onUploadProgress: (e) => { if (params.onProgress && e.total) params.onProgress(Math.min(100, Math.round((e.loaded / e.total) * 100))); },
+  });
+  return data.data.record;
 }
