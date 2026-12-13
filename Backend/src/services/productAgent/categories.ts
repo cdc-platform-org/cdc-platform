@@ -153,6 +153,16 @@ export const AGENT_CATEGORIES = {
     estimatedCostUsd: 2.4,
     needsFactCheck: false,
   },
+  // Graded PDF sewing patterns (A4 tiled + A0 plotter + SVG), built locally by services/sewingPattern — the only AI cost is a short text call.
+  SEWING_PATTERN: {
+    labelKa: 'საბეჭდი საკერავი თარგები (A4 + A0 PDF)',
+    labelEn: 'Printable sewing patterns (A4 + A0 PDF)',
+    storeCategory: 'sewing-patterns',
+    legacyStoreCategory: 'Crafts / Sewing Patterns',
+    defaultPriceGel: 14,
+    estimatedCostUsd: 0.05,
+    needsFactCheck: false,
+  },
 } as const satisfies Record<string, AgentCategoryDefinition>;
 
 export type AgentCategoryKey = keyof typeof AGENT_CATEGORIES;

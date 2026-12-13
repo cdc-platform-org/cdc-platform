@@ -1,24 +1,17 @@
-// /admin/studio-pipeline — one command ("შექმენი 5 ზამთრის პრინტი") becomes
-// a job of N products made by the AI product agent and saved for approval.
-// Stage 1: Design + CDC store; Etsy and Social steps show "not enabled yet".
-// UI pieces: src/components/admin/studioPipeline/; API:
-// src/services/adminStudioPipelineService.ts; backend:
-// Backend/src/services/studioPipeline/ and services/aiGateway/.
+// Product & Etsy Studio — "Command" tab (was /admin/studio-pipeline): one written command becomes a job of N products made by the AI
+// product agent and saved for approval. UI pieces: ../studioPipeline/; API: services/adminStudioPipelineService.ts; backend: Backend/src/services/studioPipeline/.
 import { useCallback, useEffect, useState } from 'react';
-import Head from 'next/head';
-import { ListChecks, TrendingUp, Workflow } from 'lucide-react';
-import AdminGuard from '../../src/components/admin/AdminGuard';
-import AdminLayout from '../../src/components/admin/AdminLayout';
-import CommandCard from '../../src/components/admin/studioPipeline/CommandCard';
-import JobDetail from '../../src/components/admin/studioPipeline/JobDetail';
-import GatewayPanel from '../../src/components/admin/studioPipeline/GatewayPanel';
-import TrendsPanel from '../../src/components/admin/studioPipeline/TrendsPanel';
-import EtsyConnectCard from '../../src/components/admin/studioPipeline/EtsyConnectCard';
-import EtsyListingsAudit from '../../src/components/admin/studioPipeline/EtsyListingsAudit';
-import { isJobActive, JobStatusChip } from '../../src/components/admin/studioPipeline/StatusChip';
-import { useCanSeeMoney } from '../../src/components/admin/useCanSeeMoney';
-import { adminLocale, at, atf } from '../../src/i18n/admin';
-import { AgentCategory, getProductAgentOverview } from '../../src/services/adminProductAgentService';
+import { ListChecks, TrendingUp } from 'lucide-react';
+import CommandCard from '../studioPipeline/CommandCard';
+import JobDetail from '../studioPipeline/JobDetail';
+import GatewayPanel from '../studioPipeline/GatewayPanel';
+import TrendsPanel from '../studioPipeline/TrendsPanel';
+import EtsyConnectCard from '../studioPipeline/EtsyConnectCard';
+import EtsyListingsAudit from '../studioPipeline/EtsyListingsAudit';
+import { isJobActive, JobStatusChip } from '../studioPipeline/StatusChip';
+import { useCanSeeMoney } from '../useCanSeeMoney';
+import { adminLocale, at, atf } from '../../../i18n/admin';
+import { AgentCategory, getProductAgentOverview } from '../../../services/adminProductAgentService';
 import {
   GatewayTierStats,
   PipelineJob,
@@ -30,7 +23,7 @@ import {
   getPipelineJob,
   listPipelineJobs,
   previewCommand,
-} from '../../src/services/adminStudioPipelineService';
+} from '../../../services/adminStudioPipelineService';
 
 const POLL_MS = 5_000;
 
@@ -39,7 +32,7 @@ function errorText(err: unknown, fallback: string): string {
   return message || fallback;
 }
 
-function StudioPipelineAdmin() {
+export default function PipelineTab() {
   const canSeeMoney = useCanSeeMoney();
   const [categories, setCategories] = useState<AgentCategory[]>([]);
   const [jobs, setJobs] = useState<PipelineJob[]>([]);
@@ -132,18 +125,10 @@ function StudioPipelineAdmin() {
 
   return (
     <>
-      <Head>
-        <title>{at('Studio Pipeline | Admin')}</title>
-      </Head>
-      <div className="sm:p-6 max-w-6xl mx-auto space-y-8">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-            <Workflow className="w-6 h-6 text-indigo-600" /> Studio Pipeline
-          </h1>
-          <p className="text-sm text-gray-500 mt-1">
-            {at('Write what to make. The AI product agent creates each product and saves it for your approval. Etsy and social steps come later.')}
-          </p>
-        </div>
+      <div className="space-y-8">
+        <p className="text-sm text-gray-500">
+          {at('Write what to make. The AI product agent creates each product and saves it for your approval. Etsy and social steps come later.')}
+        </p>
 
         <div className="flex gap-1 border-b border-gray-200" role="tablist">
           {(
@@ -220,15 +205,5 @@ function StudioPipelineAdmin() {
         )}
       </div>
     </>
-  );
-}
-
-export default function AdminStudioPipelinePage() {
-  return (
-    <AdminGuard requiredTiers={['SUPER_ADMIN', 'MANAGER']}>
-      <AdminLayout responsive>
-        <StudioPipelineAdmin />
-      </AdminLayout>
-    </AdminGuard>
   );
 }

@@ -59,6 +59,9 @@ const nextConfig = {
     return [
       // The video tutorial agent moved into /admin/tutorials (one "ვიდეო გზამკვლევი" page); old links keep working.
       { source: '/admin/video-tutorials', destination: '/admin/tutorials', permanent: true },
+      // The two product creators (AI product agent + studio pipeline) became tabs of ONE Product & Etsy Studio; old bookmarks keep working.
+      { source: '/admin/product-agent', destination: '/admin/product-studio?tab=agent', permanent: true },
+      { source: '/admin/studio-pipeline', destination: '/admin/product-studio?tab=create', permanent: true },
       { source: '/login', destination: '/auth/login', permanent: false },
       { source: '/register', destination: '/auth/register', permanent: false },
       // The RAG knowledge base page was merged into the Aia knowledge centre (one place for tools, links, sources, media, agents).
