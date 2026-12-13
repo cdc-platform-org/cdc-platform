@@ -78,5 +78,6 @@ module.exports = {
     'skillTest',
     'teacherToolkit',
     'trainer',
+    'videoTutorial',
   ],
 };

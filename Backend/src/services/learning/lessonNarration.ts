@@ -8,14 +8,23 @@ import { isTtsConfigured, synthesizeSpeech } from '../ai/azureSpeechService';
 import { escapeSsml, normalizeTextForSpeech } from '../ai/speechSsml';
 
 export type VideoLanguage = 'en' | 'ka';
+/** Every site language the tutorial videos (services/videoTutorials) can be spoken in; lesson videos stay on VideoLanguage. */
+export type NarrationLanguage = VideoLanguage | 'de' | 'es' | 'fr' | 'uk' | 'tr' | 'hy' | 'az';
 
 // A touch slower and lower than the default: an instructor explaining, not a reader getting through text.
-export const NARRATION: Record<VideoLanguage, { voice: string; locale: string; speed: number; pitch: string; sentencePauseMs: number }> = {
+export const NARRATION: Record<NarrationLanguage, { voice: string; locale: string; speed: number; pitch: string; sentencePauseMs: number }> = {
   en: { voice: 'en-US-AvaMultilingualNeural', locale: 'en-US', speed: 0.95, pitch: '-2%', sentencePauseMs: 380 },
   ka: { voice: 'ka-GE-EkaNeural', locale: 'ka-GE', speed: 0.96, pitch: '-1%', sentencePauseMs: 420 },
+  de: { voice: 'de-DE-KatjaNeural', locale: 'de-DE', speed: 0.96, pitch: '-1%', sentencePauseMs: 400 },
+  es: { voice: 'es-ES-ElviraNeural', locale: 'es-ES', speed: 0.96, pitch: '-1%', sentencePauseMs: 400 },
+  fr: { voice: 'fr-FR-DeniseNeural', locale: 'fr-FR', speed: 0.96, pitch: '-1%', sentencePauseMs: 400 },
+  uk: { voice: 'uk-UA-PolinaNeural', locale: 'uk-UA', speed: 0.96, pitch: '-1%', sentencePauseMs: 410 },
+  tr: { voice: 'tr-TR-EmelNeural', locale: 'tr-TR', speed: 0.96, pitch: '-1%', sentencePauseMs: 400 },
+  hy: { voice: 'hy-AM-AnahitNeural', locale: 'hy-AM', speed: 0.96, pitch: '-1%', sentencePauseMs: 420 },
+  az: { voice: 'az-AZ-BanuNeural', locale: 'az-AZ', speed: 0.96, pitch: '-1%', sentencePauseMs: 410 },
 };
 
-async function edgeSpeech(text: string, language: VideoLanguage): Promise<Buffer> {
+async function edgeSpeech(text: string, language: NarrationLanguage): Promise<Buffer> {
   const { voice, locale, speed, pitch } = NARRATION[language];
   const tts = new MsEdgeTTS();
   try {
@@ -34,7 +43,7 @@ async function edgeSpeech(text: string, language: VideoLanguage): Promise<Buffer
 }
 
 /** Writes the narration MP3 and says which engine spoke it. */
-export async function synthesizeNarration(text: string, language: VideoLanguage, outMp3: string): Promise<'azure' | 'edge'> {
+export async function synthesizeNarration(text: string, language: NarrationLanguage, outMp3: string): Promise<'azure' | 'edge'> {
   const { voice, locale, speed, pitch, sentencePauseMs } = NARRATION[language];
   if (isTtsConfigured()) {
     try {

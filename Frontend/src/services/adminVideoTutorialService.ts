@@ -2,19 +2,42 @@
 // Backend: Backend/src/routes/admin/adminVideoTutorials.ts.
 import apiClient from './apiClient';
 
-export type TutorialLanguage = 'ka' | 'en';
+export type TutorialLanguage = 'ka' | 'en' | 'de' | 'es' | 'fr' | 'uk' | 'tr' | 'hy' | 'az';
+export interface LanguageInfo { code: TutorialLanguage; english: string; native: string }
 
-export interface TutorialItemSummary { key: string; kind: 'tool' | 'product'; title: string; subtitle: string; hasKa: boolean; hasEn: boolean }
+/** Used until /languages answers (and if it fails): the nine site locales, same list as next-i18next.config.js. */
+export const FALLBACK_LANGUAGES: LanguageInfo[] = [
+  { code: 'ka', english: 'Georgian', native: 'ქართული' }, { code: 'en', english: 'English', native: 'English' },
+  { code: 'de', english: 'German', native: 'Deutsch' }, { code: 'es', english: 'Spanish', native: 'Español' },
+  { code: 'fr', english: 'French', native: 'Français' }, { code: 'uk', english: 'Ukrainian', native: 'Українська' },
+  { code: 'tr', english: 'Turkish', native: 'Türkçe' }, { code: 'hy', english: 'Armenian', native: 'Հայերեն' },
+  { code: 'az', english: 'Azerbaijani', native: 'Azərbaycanca' },
+];
+
+export type SlideKind = 'title' | 'bullets' | 'steps' | 'callout';
+export interface TutorialSlide { kind: SlideKind; title: string; bullets: string[]; narration: string }
+export interface TutorialCheckpoint {
+  afterSlide: number;
+  timestampSec?: number;
+  question: string;
+  options: string[];
+  correctIndex: number;
+  praiseText: string;
+  explanationText: string;
+}
+export interface TutorialPlan { slides: TutorialSlide[]; checkpoints: TutorialCheckpoint[] }
+
+export interface TutorialItemSummary { key: string; kind: 'tool' | 'product'; title: string; subtitle: string; languages: TutorialLanguage[] }
 export interface TutorialItemFacts {
   key: string;
   kind: 'tool' | 'product';
-  title: Record<TutorialLanguage, string>;
-  description: Record<TutorialLanguage, string>;
-  features: Record<TutorialLanguage, string[]>;
-  pricing: Record<TutorialLanguage, string>;
+  title: Record<'ka' | 'en', string>;
+  description: Record<'ka' | 'en', string>;
+  features: Record<'ka' | 'en', string[]>;
+  pricing: Record<'ka' | 'en', string>;
 }
-export interface LanguageResult { mp4Url: string; srt: string; seconds: number; renderedAt: string }
-export interface ItemRecord { title: string; ka?: LanguageResult; en?: LanguageResult; musicName?: string }
+export interface LanguageResult { mp4Url: string; srt: string; seconds: number; renderedAt: string; plan?: TutorialPlan; slideTimings?: { start: number; end: number }[] }
+export type ItemRecord = { title: string; musicName?: string } & Partial<Record<TutorialLanguage, LanguageResult>>;
 export interface TutorialJob {
   id: string;
   itemKey: string;
@@ -48,25 +71,36 @@ export async function getItem(key: string): Promise<{ item: TutorialItemFacts; r
   return data.data;
 }
 
-export async function draftScripts(itemKey: string): Promise<{ ka: string; en: string; source: 'ai' | 'template' }> {
-  const { data } = await apiClient.post('/admin/video-tutorials/draft', { itemKey }, { timeout: 90_000 });
+export async function getLanguages(): Promise<LanguageInfo[]> {
+  try {
+    const { data } = await apiClient.get<{ data: LanguageInfo[] }>('/admin/video-tutorials/languages');
+    return data.data.length ? data.data : FALLBACK_LANGUAGES;
+  } catch {
+    return FALLBACK_LANGUAGES;
+  }
+}
+
+/** A plan in `language`: generated from the item, or translated from `basePlan` when one is given. */
+export async function draftPlan(itemKey: string, language: TutorialLanguage, basePlan?: TutorialPlan): Promise<{ plan: TutorialPlan; source: 'ai' | 'template' }> {
+  const { data } = await apiClient.post('/admin/video-tutorials/draft', { itemKey, language, basePlan }, { timeout: 120_000 });
   return data.data;
+}
+
+export async function saveCheckpoints(itemKey: string, language: TutorialLanguage, checkpoints: TutorialCheckpoint[]): Promise<TutorialCheckpoint[]> {
+  const { data } = await apiClient.put(`/admin/video-tutorials/items/${encodeURIComponent(itemKey)}/checkpoints`, { language, checkpoints });
+  return data.data.checkpoints;
 }
 
 export async function startRender(params: {
   itemKey: string;
-  scriptKa: string;
-  scriptEn: string;
-  languages: TutorialLanguage[];
+  plans: Partial<Record<TutorialLanguage, TutorialPlan>>;
   musicVolume: number;
   music: File | null;
   onProgress?: (percent: number) => void;
 }): Promise<TutorialJob> {
   const form = new FormData();
   form.append('itemKey', params.itemKey);
-  form.append('scriptKa', params.scriptKa);
-  form.append('scriptEn', params.scriptEn);
-  form.append('languages', params.languages.join(','));
+  form.append('plans', JSON.stringify(params.plans));
   form.append('musicVolume', String(params.musicVolume));
   if (params.music) form.append('music', params.music);
   const { data } = await apiClient.post<{ data: { job: TutorialJob } }>('/admin/video-tutorials/render', form, {

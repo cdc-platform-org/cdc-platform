@@ -54,8 +54,7 @@ export default function ItemPicker({ selected, onSelect, disabled }: Props) {
               <span className="block truncate text-gray-900">{i.title}</span>
               {i.subtitle && <span className="block truncate text-xs text-gray-500">{i.subtitle}</span>}
             </span>
-            {i.hasKa && <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700">KA</span>}
-            {i.hasEn && <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700">EN</span>}
+            {i.languages.map((l) => <span key={l} className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700">{l.toUpperCase()}</span>)}
             {selected?.key === i.key && <Check className="w-4 h-4 text-indigo-600" />}
           </button>
         ))}

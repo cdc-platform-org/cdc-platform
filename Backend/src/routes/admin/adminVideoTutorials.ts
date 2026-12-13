@@ -1,13 +1,16 @@
 /**
  * Express router mounted at `/api/admin/video-tutorials` (see server.ts). SUPER_ADMIN / MANAGER only.
  * Endpoints:
- *   GET  /items?q=             AI tools + store products to choose from, with "already has videos" flags
+ *   GET  /languages            the site languages a tutorial can be made in (all nine locales)
+ *   GET  /items?q=             AI tools + store products to choose from, with the languages that already have a video
  *   GET  /items/:key           facts of one item + its saved videos (key is "tool:<slug>" or "product:<id>")
- *   POST /draft                { itemKey } -> editable KA + EN scripts (AI, or a template when AI is unavailable)
- *   POST /render               multipart: itemKey, scriptKa, scriptEn, languages, musicVolume (0-100), music? (MP3/WAV/M4A/OGG, 20 MB)
- *                              -> 202 { job }; one MP4 + SRT per language
+ *   POST /draft                { itemKey, language, basePlan? } -> an editable plan (slides + quiz checkpoints) in that language:
+ *                              generated from the item, or translated from basePlan (AI, or a template when AI is unavailable)
+ *   POST /render               multipart: itemKey, plans (JSON: { <lang>: plan }), musicVolume (0-100), music? (MP3/WAV/M4A/OGG, 20 MB)
+ *                              -> 202 { job }; one 1080p MP4 + SRT + timestamped checkpoints per language
+ *   PUT  /items/:key/checkpoints  { language, checkpoints } -> edits the quiz of an already rendered video (no re-render)
  *   GET  /jobs/:id             progress of a render (polled)
- * Logic: services/videoTutorials/ (items, script, render, jobs).
+ * Logic: services/videoTutorials/ (items, plan, draft, render, jobs). The public player reads routes/videoTutorialsPublic.ts.
  */
 import { Router, Request, Response } from 'express';
 import multer from 'multer';
@@ -16,14 +19,16 @@ import os from 'os';
 import path from 'path';
 import crypto from 'crypto';
 import { z } from 'zod';
+import type { TutorialLanguage, TutorialPlan } from '../../services/videoTutorials/plan';
 import { authenticate, requireAdminRole } from '../../middleware/auth';
 import { rateLimit } from '../../middleware/rateLimit';
 import { sniffAudioKind } from '../../services/storage/mediaSniff';
 import { logAdminAction } from '../../services/account/auditLogService';
 import { getTutorialItem, listTutorialItems } from '../../services/videoTutorials/items';
-import { MAX_SCRIPT_CHARS, draftScripts, splitCaptions } from '../../services/videoTutorials/script';
-import { MAX_CAPTIONS } from '../../services/videoTutorials/render';
-import { enqueueJob, getJob, isItemBusy, readRecords } from '../../services/videoTutorials/jobs';
+import { LANGUAGE_NAMES, TUTORIAL_LANGUAGES, MAX_CHECKPOINTS, checkpointSchema, isTutorialLanguage, planSchema } from '../../services/videoTutorials/plan';
+import { generatePlan, templatePlan, translatePlan } from '../../services/videoTutorials/draft';
+import { MAX_CAPTIONS, slideCaptions } from '../../services/videoTutorials/render';
+import { enqueueJob, getJob, isItemBusy, readRecords, renderedLanguages, updateCheckpoints } from '../../services/videoTutorials/jobs';
 
 const router = Router();
 router.use(authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'));
@@ -31,9 +36,13 @@ router.use(authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'));
 const MUSIC_MAX_MB = 20;
 const musicUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MUSIC_MAX_MB * 1024 * 1024, files: 1, fields: 12 } });
 
+router.get('/languages', (_req: Request, res: Response) => {
+  res.json({ data: TUTORIAL_LANGUAGES.map((code) => ({ code, ...LANGUAGE_NAMES[code] })) });
+});
+
 router.get('/items', async (req: Request, res: Response) => {
   const [items, records] = await Promise.all([listTutorialItems(String(req.query.q ?? '')), readRecords()]);
-  res.json({ data: items.map((i) => ({ ...i, hasKa: !!records[i.key]?.ka, hasEn: !!records[i.key]?.en })) });
+  res.json({ data: items.map((i) => ({ ...i, languages: renderedLanguages(records[i.key]) })) });
 });
 
 router.get('/items/:key', async (req: Request, res: Response) => {
@@ -42,19 +51,23 @@ router.get('/items/:key', async (req: Request, res: Response) => {
   res.json({ data: { item, record: (await readRecords())[item.key] ?? null, busy: isItemBusy(item.key) } });
 });
 
-router.post('/draft', rateLimit({ windowMs: 60 * 60 * 1000, max: 40, message: 'Too many drafts. Please try again later.' }), async (req: Request, res: Response) => {
-  const parsed = z.object({ itemKey: z.string().min(3).max(120) }).safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ message: 'itemKey is required.' });
+const draftBody = z.object({ itemKey: z.string().min(3).max(120), language: z.string(), basePlan: planSchema.optional() });
+
+router.post('/draft', rateLimit({ windowMs: 60 * 60 * 1000, max: 120, message: 'Too many drafts. Please try again later.' }), async (req: Request, res: Response) => {
+  const parsed = draftBody.safeParse(req.body);
+  if (!parsed.success || !isTutorialLanguage(parsed.data.language)) return res.status(400).json({ message: 'itemKey, language and (optionally) a valid basePlan are required.' });
   const item = await getTutorialItem(parsed.data.itemKey);
   if (!item) return res.status(404).json({ message: 'Item not found.' });
-  res.json({ data: await draftScripts(item) });
+  const { language, basePlan } = parsed.data;
+  if (!basePlan) return res.json({ data: await generatePlan(item, language) });
+  const translated = await translatePlan(basePlan, language);
+  // Without a real translation the item's own facts make a better starting point than a copy of the base plan (Georgian especially).
+  res.json({ data: translated.source === 'ai' ? translated : { plan: templatePlan(item, language), source: 'template' } });
 });
 
 const renderBody = z.object({
   itemKey: z.string().min(3).max(120),
-  scriptKa: z.string().max(MAX_SCRIPT_CHARS).default(''),
-  scriptEn: z.string().max(MAX_SCRIPT_CHARS).default(''),
-  languages: z.string().default('ka,en'),
+  plans: z.string().max(600_000),
   musicVolume: z.coerce.number().min(0).max(100).default(15),
 });
 
@@ -68,18 +81,28 @@ const receiveMusic = (req: Request, res: Response, next: () => void) =>
 router.post('/render', rateLimit({ windowMs: 60 * 60 * 1000, max: 20, message: 'Too many renders. Please try again later.' }), receiveMusic, async (req: Request, res: Response) => {
   const parsed = renderBody.safeParse(req.body ?? {});
   if (!parsed.success) return res.status(400).json({ message: 'Invalid request.' });
-  const { itemKey, scriptKa, scriptEn, musicVolume } = parsed.data;
-  const languages = [...new Set(parsed.data.languages.split(',').map((l) => l.trim()))].filter((l): l is 'ka' | 'en' => l === 'ka' || l === 'en');
-  if (!languages.length) return res.status(400).json({ message: 'Choose at least one language.' });
+  const { itemKey, musicVolume } = parsed.data;
+  let rawPlans: unknown;
+  try { rawPlans = JSON.parse(parsed.data.plans); } catch { return res.status(400).json({ message: 'plans must be JSON.' }); }
+  const entries = Object.entries(rawPlans && typeof rawPlans === 'object' ? (rawPlans as Record<string, unknown>) : {}).filter(([l]) => isTutorialLanguage(l));
+  if (!entries.length) return res.status(400).json({ message: 'Choose at least one language.' });
+  const plans: Partial<Record<TutorialLanguage, TutorialPlan>> = {};
+  for (const [language, raw] of entries) {
+    const plan = planSchema.safeParse(raw);
+    if (!plan.success) return res.status(400).json({ message: `The ${language.toUpperCase()} plan is invalid: ${plan.error.issues[0]?.path.join('.')} ${plan.error.issues[0]?.message}` });
+    plans[language as TutorialLanguage] = { ...plan.data, checkpoints: plan.data.checkpoints.map((c) => ({ ...c, timestampSec: undefined })) };
+  }
+  const languages = Object.keys(plans) as TutorialLanguage[];
 
   const item = await getTutorialItem(itemKey);
   if (!item) return res.status(404).json({ message: 'Item not found.' });
   if (isItemBusy(itemKey)) return res.status(409).json({ message: 'A video for this item is already being made.' });
 
-  const scripts = { ka: scriptKa.trim(), en: scriptEn.trim() };
   for (const language of languages) {
-    const lines = splitCaptions(scripts[language]).length;
-    if (!lines) return res.status(400).json({ message: `The ${language.toUpperCase()} script is empty.` });
+    const per = slideCaptions(plans[language]!);
+    const empty = per.findIndex((c) => !c.length);
+    if (empty >= 0) return res.status(400).json({ message: `${language.toUpperCase()}: slide ${empty + 1} has no narration.` });
+    const lines = per.reduce((n, c) => n + c.length, 0);
     if (lines > MAX_CAPTIONS) return res.status(400).json({ message: `The ${language.toUpperCase()} script is too long (${lines} caption lines, max ${MAX_CAPTIONS}).` });
   }
 
@@ -93,9 +116,20 @@ router.post('/render', rateLimit({ windowMs: 60 * 60 * 1000, max: 20, message: '
     music = { file, volume: musicVolume / 100, name: path.basename(req.file.originalname || `music.${kind}`).slice(0, 120) };
   }
 
-  const job = enqueueJob({ itemKey, title: item.title.en || item.title.ka, scripts, languages, music });
+  const job = enqueueJob({ itemKey, title: item.title.en || item.title.ka, plans, languages, music });
   await logAdminAction({ action: 'videoTutorial.render', targetType: 'VideoTutorial', targetId: itemKey, performedById: req.user!.id });
   res.status(202).json({ data: { job } });
+});
+
+const checkpointsBody = z.object({ language: z.string(), checkpoints: z.array(checkpointSchema).max(MAX_CHECKPOINTS) });
+
+router.put('/items/:key/checkpoints', async (req: Request, res: Response) => {
+  const parsed = checkpointsBody.safeParse(req.body);
+  if (!parsed.success || !isTutorialLanguage(parsed.data.language)) return res.status(400).json({ message: 'Invalid checkpoints.' });
+  const saved = await updateCheckpoints(req.params.key, parsed.data.language, parsed.data.checkpoints);
+  if (!saved) return res.status(404).json({ message: 'No rendered video with slide timing for this language (render it again first).' });
+  await logAdminAction({ action: 'videoTutorial.editCheckpoints', targetType: 'VideoTutorial', targetId: req.params.key, performedById: req.user!.id });
+  res.json({ data: { checkpoints: saved } });
 });
 
 router.get('/jobs/:id', (req: Request, res: Response) => {
