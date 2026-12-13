@@ -39,7 +39,6 @@ import {
   Mail,
   ShoppingBag,
   UserCheck,
-  PlayCircle,
   Radar,
   Megaphone,
   ShieldBan,
@@ -125,7 +124,6 @@ export const NAV_ITEMS: NavItem[] = [
   { href: '/admin/lecturer-grading', parent: '/admin/courses', labelKey: 'lecturerGrading', icon: ClipboardCheck, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
   { href: '/admin/certificates/issue', parent: '/admin/courses', labelKey: 'certificates', icon: Award, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
   { href: '/admin/mentorship', labelKey: 'mentorship', icon: GraduationCap, section: 'learning' },
-  { href: '/admin/tutorials', parent: '/admin/mentorship', labelKey: 'tutorials', icon: PlayCircle, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
   { href: '/admin/tutor', parent: '/admin/mentorship', labelKey: 'tutor', icon: BrainCircuit, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
 
   // AI tools & marketplace: tools, automation agents, products and listings
@@ -133,7 +131,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: '/admin/ecosystem-tools', parent: '/admin/tools', labelKey: 'ecosystemTools', icon: KeyRound, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools' },
   { href: '/admin/office-tutor', parent: '/admin/tools', labelKey: 'officeTutor', icon: Sheet, tiers: ['SUPER_ADMIN'], section: 'aiTools' },
   { href: '/admin/product-agent', parent: '/admin/products', labelKey: 'productAgent', icon: Bot, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools' },
-  { href: '/admin/video-tutorials', parent: '/admin/tools', labelKey: 'videoTutorials', icon: Clapperboard, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools' },
+  { href: '/admin/tutorials', parent: '/admin/tools', labelKey: 'videoTutorials', icon: Clapperboard, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools' },
   { href: '/admin/studio-pipeline', parent: '/admin/tools', labelKey: 'studioPipeline', icon: Workflow, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools' },
   { href: '/admin/products', labelKey: 'products', icon: ShoppingBag, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools', badgeKey: 'pendingProducts' },
   { href: '/admin/product-reviews', parent: '/admin/products', labelKey: 'productReviews', icon: Star, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools' },

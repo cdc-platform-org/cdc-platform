@@ -1,4 +1,4 @@
-// Searchable selector of AI tools and store products for the video tutorial agent (/admin/video-tutorials).
+// Searchable selector of custom guides, AI tools and store products for the video walkthrough agent (/admin/tutorials).
 // The list comes from the API (adminVideoTutorialService.searchItems); typing re-queries after a short pause.
 import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, Search } from 'lucide-react';
@@ -37,7 +37,7 @@ export default function ItemPicker({ selected, onSelect, disabled }: Props) {
     return () => document.removeEventListener('mousedown', close);
   }, []);
 
-  const group = (kind: 'tool' | 'product', label: string) => {
+  const group = (kind: 'tool' | 'product' | 'custom', label: string) => {
     const rows = items.filter((i) => i.kind === kind);
     if (!rows.length) return null;
     return (
@@ -88,6 +88,7 @@ export default function ItemPicker({ selected, onSelect, disabled }: Props) {
           <div className="max-h-80 overflow-auto">
             {failed && <p className="p-3 text-sm text-red-600">სია ვერ ჩაიტვირთა.</p>}
             {!failed && !items.length && <p className="p-3 text-sm text-gray-500">ვერაფერი მოიძებნა.</p>}
+            {group('custom', 'ჩემი გზამკვლევები')}
             {group('tool', 'AI ინსტრუმენტები')}
             {group('product', 'ციფრული პროდუქტები')}
           </div>

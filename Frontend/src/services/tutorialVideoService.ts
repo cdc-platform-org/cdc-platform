@@ -26,3 +26,15 @@ export async function fetchTutorialVideo(itemKey: string, lang: string): Promise
     return null;
   }
 }
+
+export interface TutorialListEntry { key: string; title: string; coverUrl: string | null; seconds: number; languages: string[] }
+
+/** Every walkthrough that has a rendered video (GET /public/video-tutorials), for the public /tutorials page. [] on any failure. */
+export async function fetchTutorialList(lang: string): Promise<TutorialListEntry[]> {
+  try {
+    const { data } = await apiClient.get<{ data: TutorialListEntry[] }>('/public/video-tutorials', { params: { lang }, silent401: true });
+    return data.data;
+  } catch {
+    return [];
+  }
+}

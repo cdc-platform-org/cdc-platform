@@ -27,10 +27,10 @@ export interface TutorialCheckpoint {
 }
 export interface TutorialPlan { slides: TutorialSlide[]; checkpoints: TutorialCheckpoint[] }
 
-export interface TutorialItemSummary { key: string; kind: 'tool' | 'product'; title: string; subtitle: string; languages: TutorialLanguage[] }
+export interface TutorialItemSummary { key: string; kind: 'tool' | 'product' | 'custom'; title: string; subtitle: string; languages: TutorialLanguage[] }
 export interface TutorialItemFacts {
   key: string;
-  kind: 'tool' | 'product';
+  kind: 'tool' | 'product' | 'custom';
   title: Record<'ka' | 'en', string>;
   description: Record<'ka' | 'en', string>;
   features: Record<'ka' | 'en', string[]>;
@@ -64,6 +64,12 @@ export function musicFileError(file: File): string | null {
 export async function searchItems(q: string): Promise<TutorialItemSummary[]> {
   const { data } = await apiClient.get<{ data: TutorialItemSummary[] }>('/admin/video-tutorials/items', { params: { q } });
   return data.data;
+}
+
+/** A custom walkthrough: a general platform guide that is neither an AI tool nor a product. */
+export async function createCustomItem(input: { titleKa: string; titleEn: string; descriptionKa: string; descriptionEn: string }): Promise<TutorialItemSummary> {
+  const { data } = await apiClient.post<{ data: TutorialItemSummary }>('/admin/video-tutorials/custom', input);
+  return { ...data.data, languages: [] };
 }
 
 export async function getItem(key: string): Promise<{ item: TutorialItemFacts; record: ItemRecord | null; busy: boolean }> {

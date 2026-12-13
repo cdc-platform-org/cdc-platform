@@ -7,6 +7,7 @@ import BackButton from '../../src/components/common/BackButton';
 import TutorialVideoModal from '../../src/components/shared/TutorialVideoModal';
 import { Tutorial } from '../../src/types/tutorial';
 import { getTutorials, tutorialTitle, tutorialDescription } from '../../src/services/tutorialService';
+import WalkthroughList from '../../src/components/videoTutorials/WalkthroughList';
 import { resolveLocale } from '@/src/utils/locale';
 
 // The four canonical sections — category is a free-text field an admin
@@ -221,6 +222,8 @@ export default function TutorialsIndexPage() {
             className="w-full pl-11 pr-4 py-2.5 rounded-full border border-slate-800 bg-slate-900/60 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-cyan-500/60"
           />
         </div>
+
+        <WalkthroughList lang={contentLang} query={query} />
 
         {loading ? (
           <p className="text-slate-400 text-sm">{t.loading}</p>

@@ -1,18 +1,14 @@
-// /admin/video-tutorials ("ვიდეო გზამკვლევი" / Video Walkthroughs: AI tools and digital products only; course lesson videos are made in the course editor) — the video tutorial agent: pick an AI tool or store product, get an editable plan per language (slides with
+// The "ვიდეო გზამკვლევი" / Video Walkthroughs agent, the main tab of /admin/tutorials (pages/admin/tutorials.tsx; course lesson videos are made in the course editor) — pick an AI tool, store product or custom guide, get an editable plan per language (slides with
 // voice-over text; no quiz) for any of the nine site languages, optionally add background music, and render one 1080p
 // video per language (burned-in captions + .srt). Rendered videos play with the interactive player.
 // UI pieces: src/components/admin/videoTutorials/; API: src/services/adminVideoTutorialService.ts;
 // backend: Backend/src/routes/admin/adminVideoTutorials.ts and Backend/src/services/videoTutorials/.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Head from 'next/head';
-import type { GetStaticProps } from 'next';
-import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import { Clapperboard, Loader2, Music, RefreshCw, Sparkles, X } from 'lucide-react';
-import AdminGuard from '../../src/components/admin/AdminGuard';
-import AdminLayout from '../../src/components/admin/AdminLayout';
-import ItemPicker from '../../src/components/admin/videoTutorials/ItemPicker';
-import PlanEditor from '../../src/components/admin/videoTutorials/PlanEditor';
-import ResultCard from '../../src/components/admin/videoTutorials/ResultCard';
+import ItemPicker from './ItemPicker';
+import CustomWalkthroughForm from './CustomWalkthroughForm';
+import PlanEditor from './PlanEditor';
+import ResultCard from './ResultCard';
 import {
   FALLBACK_LANGUAGES,
   ItemRecord,
@@ -28,7 +24,7 @@ import {
   getLanguages,
   musicFileError,
   startRender,
-} from '../../src/services/adminVideoTutorialService';
+} from '../../../services/adminVideoTutorialService';
 
 function errorText(err: unknown, fallback: string): string {
   return (err as { response?: { data?: { message?: string } } })?.response?.data?.message || fallback;
@@ -42,7 +38,7 @@ function planProblem(plan: TutorialPlan): string | null {
   return null;
 }
 
-function VideoTutorialsAdmin() {
+export default function WalkthroughAgent() {
   const [languages, setLanguages] = useState<LanguageInfo[]>(FALLBACK_LANGUAGES);
   const [selected, setSelected] = useState<TutorialItemSummary | null>(null);
   const [facts, setFacts] = useState<TutorialItemFacts | null>(null);
@@ -177,7 +173,6 @@ function VideoTutorialsAdmin() {
 
   return (
     <>
-      <Head><title>ვიდეო გზამკვლევი | Admin</title></Head>
       <div className="sm:p-6 max-w-6xl mx-auto space-y-6">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2"><Clapperboard className="w-6 h-6 text-indigo-600" /> ვიდეო გზამკვლევი</h1>
@@ -189,6 +184,7 @@ function VideoTutorialsAdmin() {
         <section className="bg-white border border-gray-200 rounded-xl p-5 space-y-3">
           <h2 className="font-semibold text-gray-900">1. ინსტრუმენტი ან პროდუქტი</h2>
           <ItemPicker selected={selected} onSelect={choose} disabled={active || !!drafting} />
+          <CustomWalkthroughForm onCreated={(item) => void choose(item)} disabled={active || !!drafting} />
           {facts && (
             <div className="text-sm text-gray-600 space-y-1">
               <p><span className="font-medium text-gray-800">{facts.title.ka}</span>{facts.title.en && facts.title.en !== facts.title.ka ? ` / ${facts.title.en}` : ''}</p>
@@ -295,19 +291,5 @@ function VideoTutorialsAdmin() {
         )}
       </div>
     </>
-  );
-}
-
-export const getStaticProps: GetStaticProps = async ({ locale }) => ({
-  props: { ...(await serverSideTranslations(locale ?? 'ka', ['common', 'videoTutorial'])) },
-});
-
-export default function AdminVideoTutorialsPage() {
-  return (
-    <AdminGuard requiredTiers={['SUPER_ADMIN', 'MANAGER']}>
-      <AdminLayout responsive>
-        <VideoTutorialsAdmin />
-      </AdminLayout>
-    </AdminGuard>
   );
 }

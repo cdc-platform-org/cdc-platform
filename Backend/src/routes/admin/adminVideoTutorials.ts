@@ -3,7 +3,8 @@
  * Endpoints:
  *   GET  /languages            the site languages a tutorial can be made in (all nine locales)
  *   GET  /items?q=             AI tools + store products to choose from, with the languages that already have a video
- *   GET  /items/:key           facts of one item + its saved videos (key is "tool:<slug>" or "product:<id>")
+ *   GET  /items/:key           facts of one item + its saved videos (key is "tool:<slug>", "product:<id>" or "custom:<id>")
+ *   POST /custom, PUT /custom/:id, DELETE /custom/:id   custom walkthroughs (general platform guides): { titleKa, titleEn, descriptionKa, descriptionEn }
  *   POST /draft                { itemKey, language, basePlan? } -> an editable plan (slides + voice-over; no quiz) in that language:
  *                              generated from the item, or translated from basePlan (AI, or a template when AI is unavailable)
  *   POST /render               multipart: itemKey, plans (JSON: { <lang>: plan }), musicVolume (0-100), music? (MP3/WAV/M4A/OGG, 20 MB)
@@ -26,6 +27,7 @@ import { getTutorialItem, listTutorialItems } from '../../services/videoTutorial
 import { LANGUAGE_NAMES, TUTORIAL_LANGUAGES, isTutorialLanguage, planSchema } from '../../services/videoTutorials/plan';
 import { generatePlan, templatePlan, translatePlan } from '../../services/videoTutorials/draft';
 import { MAX_CAPTIONS, slideCaptions } from '../../services/videoTutorials/render';
+import { CUSTOM_ID, customKey, deleteCustomItem, saveCustomItem } from '../../services/videoTutorials/customItems';
 import { enqueueJob, getJob, isItemBusy, readRecords, renderedLanguages } from '../../services/videoTutorials/jobs';
 
 const router = Router();
@@ -47,6 +49,32 @@ router.get('/items/:key', async (req: Request, res: Response) => {
   const item = await getTutorialItem(req.params.key);
   if (!item) return res.status(404).json({ message: 'Item not found.' });
   res.json({ data: { item, record: (await readRecords())[item.key] ?? null, busy: isItemBusy(item.key) } });
+});
+
+const line = (max: number) => z.string().trim().max(max);
+const customBody = z.object({ titleKa: line(160).min(1), titleEn: line(160).default(''), descriptionKa: line(1200).default(''), descriptionEn: line(1200).default('') })
+  .refine((b) => b.titleKa || b.titleEn, { message: 'A title is required.' });
+const toInput = (b: z.infer<typeof customBody>) => ({ title: { ka: b.titleKa, en: b.titleEn || b.titleKa }, description: { ka: b.descriptionKa || b.descriptionEn, en: b.descriptionEn || b.descriptionKa } });
+
+router.post('/custom', async (req: Request, res: Response) => {
+  const parsed = customBody.safeParse(req.body ?? {});
+  if (!parsed.success) return res.status(400).json({ message: 'A Georgian title is required.' });
+  const item = await saveCustomItem(toInput(parsed.data));
+  res.status(201).json({ data: { key: customKey(item!.id), kind: 'custom', title: item!.title.en, subtitle: item!.title.ka, languages: [] } });
+});
+
+router.put('/custom/:id', async (req: Request, res: Response) => {
+  const parsed = customBody.safeParse(req.body ?? {});
+  if (!parsed.success || !CUSTOM_ID.test(req.params.id)) return res.status(400).json({ message: 'A Georgian title is required.' });
+  const item = await saveCustomItem(toInput(parsed.data), req.params.id);
+  if (!item) return res.status(404).json({ message: 'Walkthrough not found.' });
+  res.json({ data: { key: customKey(item.id), kind: 'custom', title: item.title.en, subtitle: item.title.ka } });
+});
+
+// Removes the guide's definition only; videos already rendered stay in the records and on /tutorials until replaced.
+router.delete('/custom/:id', async (req: Request, res: Response) => {
+  if (!CUSTOM_ID.test(req.params.id) || !(await deleteCustomItem(req.params.id))) return res.status(404).json({ message: 'Walkthrough not found.' });
+  res.status(204).end();
 });
 
 const draftBody = z.object({ itemKey: z.string().min(3).max(120), language: z.string(), basePlan: planSchema.optional() });
