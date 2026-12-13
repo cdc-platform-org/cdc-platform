@@ -7,13 +7,13 @@
  */
 import { buildPieces } from './garments';
 import { flatten, offsetPolygon } from './geometry';
-import { parseSizeRange, sizesFor } from './sizes';
+import { parseSizeRange, RANGE_INFO, sizesFor } from './sizes';
 import { GARMENT_TYPES } from './types';
 import type { GarmentType, GradedPattern, GradedPiece, PatternSpec, Point, SizeRange } from './types';
 
 export interface SpecInput {
   garment?: string;
-  sizeRange?: string; // "0–11 years", "XS–3XL", "kids", "adult"
+  sizeRange?: string; // "kids-0-11" | "adult-xs-3xl" (women) | "men-s-3xl", or free text such as "kids", "women", "men"
   sizes?: string[]; // subset of labels
   brand?: string;
   title?: string;
@@ -50,7 +50,7 @@ export function makeSpec(input: SpecInput): PatternSpec {
   const sizes = sizesFor(range, input.sizes).map((s) => s.label);
   const brand = (input.brand ?? '').trim().slice(0, 40) || 'CDC Studio';
   const label = GARMENT_LABELS[garment].en;
-  const rangeText = range === 'kids-0-11' ? '0–11 years' : 'XS–3XL';
+  const rangeText = RANGE_INFO[range].span;
   return {
     garment,
     range,

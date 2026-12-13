@@ -156,7 +156,7 @@ function dress(sz: SizeDef): PieceDef[] {
   };
   return [
     ...torsoPieces(sz, o, { front: ['Dress front', 'კაბის წინა ნაწილი'], back: ['Dress back', 'კაბის უკანა ნაწილი'] }),
-    rect('bias-binding', 'Neck & armhole bias binding', 'ყელისა და მკლავის ამოჭრის ბიასი', mm(m.neck * 0.9 + m.chest / 6 * 4), mm(3.5), { count: 1, onFold: false }),
+    rect('bias-binding', 'Neck & armhole bias binding', 'ყელისა და მკლავის ამოჭრის ირიბი ლენტი', mm(m.neck * 0.9 + m.chest / 6 * 4), mm(3.5), { count: 1, onFold: false }),
   ];
 }
 

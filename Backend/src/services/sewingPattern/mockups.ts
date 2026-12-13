@@ -11,7 +11,8 @@ import { renderPdfPages } from '../productAgent/files';
 import { transformPrims, type Drawing, type Prim } from './drawing';
 import { flatSketch, primsBox } from './flatSketch';
 import { MM_PT, PdfFonts, drawPrims } from './pdf';
-import { sizeChartRows, sizesFor } from './sizes';
+import { RANGE_INFO } from './sizes';
+import { chartTable, type SizeChart } from './sizeChart';
 import { GARMENT_LABELS } from './spec';
 import { computeTiling } from './tiling';
 import { primBBox } from './drawing';
@@ -62,11 +63,11 @@ const badge = (x: number, y: number, w: number, text: string): Prim[] => [
   T(x + w / 2, y + 8, 6, text, { anchor: 'middle', color: '#ffffff', bold: true }),
 ];
 
-export async function buildMockups(pattern: GradedPattern, drawing: Drawing): Promise<PatternMockups> {
+export async function buildMockups(pattern: GradedPattern, drawing: Drawing, sizeChart: SizeChart): Promise<PatternMockups> {
   const { spec } = pattern;
   const label = GARMENT_LABELS[spec.garment].en;
-  const kids = spec.range === 'kids-0-11';
-  const rangeEn = kids ? 'Sizes 0–11 Years' : 'Sizes XS–3XL';
+  const info = RANGE_INFO[spec.range];
+  const rangeEn = `Sizes ${info.span.replace('years', 'Years')}`;
   const texts: string[] = [];
   const t = (x: number, y: number, size: number, s: string, extra: Partial<Extract<Prim, { t: 'text' }>> = {}) => {
     texts.push(s);
@@ -79,7 +80,7 @@ export async function buildMockups(pattern: GradedPattern, drawing: Drawing): Pr
   const titleSize = Math.min(21, 150 / (Math.max(...titleLines.map((l) => l.length)) * 0.64));
   titleLines.forEach((l, i) => cover.push(t(22, 62 + i * titleSize * 1.15, titleSize, l, { bold: true, color: INK })));
   cover.push(t(22, 128, 9, rangeEn, { color: ACCENT, bold: true }));
-  cover.push(t(22, 142, 6.5, `${kids ? 'Kids' : 'Adult'} · Graded PDF · ${spec.brand}`, { color: MUTED }));
+  cover.push(t(22, 142, 6.5, `${info.audienceEn} · Graded PDF · ${spec.brand}`, { color: MUTED }));
   ['A4 home print + A0 copyshop', 'Seam allowances included', 'Instant digital download'].forEach((s, i) => cover.push(t(22, 170 + i * 11, 6.2, `+ ${s}`, { color: INK })));
   cover.push(...badge(22, 232, 120, 'INSTANT DOWNLOAD'));
   const k = Math.min(215 / drawing.w, 262 / drawing.h);
@@ -88,14 +89,15 @@ export async function buildMockups(pattern: GradedPattern, drawing: Drawing): Pr
   cover.push(...transformPrims(drawing.prims, k, px, 20));
 
   // 2) Size chart
-  const chart: Prim[] = [t(20, 30, 14, `${label} Size Chart (cm)`, { bold: true }), t(20, 42, 6, `${spec.brand} · ${rangeEn}`, { color: MUTED })];
-  const rows = sizeChartRows(sizesFor(spec.range, spec.sizes));
-  const head = ['Size', 'Height', 'Chest', 'Waist', 'Hip'];
-  const rowH = Math.min(15, 220 / (rows.length + 1));
-  [head, ...rows].forEach((r, ri) => {
+  const chart: Prim[] = [t(20, 30, 14, `${label} Size Chart (cm / inch)`, { bold: true }), t(20, 42, 6, `${spec.brand} · ${rangeEn}`, { color: MUTED })];
+  const table = chartTable(sizeChart, 'en');
+  const colW = 360 / table.header.length;
+  const rowH = Math.min(15, 220 / (table.rows.length + 1));
+  const fs = Math.min(7, rowH * 0.5, colW * 0.12);
+  [table.header, ...table.rows].forEach((r, ri) => {
     const y = 66 + ri * rowH;
     if (ri === 0) chart.push({ t: 'rect', x: 20, y: y - rowH + 4, w: 360, h: rowH, style: { stroke: ACCENT, width: 0, fill: '#e0e7ff' } });
-    r.forEach((c, ci) => chart.push(t(26 + ci * 72, y, Math.min(8, rowH * 0.55), c, { bold: ri === 0 || ci === 0, color: ri === 0 ? ACCENT : INK })));
+    r.forEach((c, ci) => chart.push(t(24 + ci * colW, y, fs, c, { bold: ri === 0 || ci === 0, color: ri === 0 ? ACCENT : INK })));
     chart.push({ t: 'poly', pts: [{ x: 20, y: y + 3 }, { x: 380, y: y + 3 }], closed: false, style: { stroke: '#e5e7eb', width: 0.25 } });
   });
 

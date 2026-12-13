@@ -8,7 +8,9 @@ import { bbox, polygonArea } from './geometry';
 import { cutLabel, transformPrims, type Prim } from './drawing';
 import { flatSketch, primsBox } from './flatSketch';
 import { MM_PT, PdfFonts, drawPrims } from './pdf';
-import { sizeChartRows, sizesFor } from './sizes';
+import { chartPrims } from './sizeChart';
+import { renderGuidePages } from './guidePdf';
+import type { PatternContent } from './content';
 import { GARMENT_LABELS } from './spec';
 import type { GarmentType, GradedPattern } from './types';
 
@@ -17,19 +19,19 @@ const MUTED = '#6b7280';
 const ACCENT = '#5b4bdb';
 
 export const fabricAdvice: Record<GarmentType, { en: string[]; ka: string[] }> = {
-  tshirt: { en: ['Cotton jersey or interlock, 180–220 gsm, 4-way stretch ideal', 'Rib knit for the neck band', 'Ballpoint/jersey needle, stretch or zig-zag stitch'], ka: ['ბამბის ტრიკოტაჟი, 180–220 გ/მ², სასურველია ორმხრივი გაჭიმვით', 'რიბანა ყელის ზოლისთვის', 'ბურთულიანი/ტრიკოტაჟის ნემსი, გაჭიმვადი ან ზიგზაგის ნაკერი'] },
-  dress: { en: ['Cotton poplin, lawn or linen blend, 100–150 gsm', 'Matching thread, bias tape or self-fabric bias binding', 'Optional: hidden zip 35–50 cm'], ka: ['ბამბის პოპლინი, ბატისტი ან სელის ნარევი, 100–150 გ/მ²', 'შესაბამისი ძაფი, ბიასის ლენტი ან იგივე ქსოვილის ბიასი', 'სურვილისამებრ: ფარული ელვა 35–50 სმ'] },
-  skirt: { en: ['Cotton, viscose or light denim, 120–200 gsm', 'Elastic 25 mm for the waist', 'Matching thread'], ka: ['ბამბა, ვისკოზა ან მსუბუქი ჯინსი, 120–200 გ/მ²', 'რეზინი 25 მმ წელზე', 'შესაბამისი ძაფი'] },
-  hoodie: { en: ['French terry or sweatshirt fleece, 240–320 gsm', 'Rib knit with 5% elastane for cuffs and hem band', 'Open-end zip of the garment length, jersey needle'], ka: ['ფრანგული ტერი ან ფლისი, 240–320 გ/მ²', 'რიბანა 5% ელასტანით მანჟეტებისა და ბოლო ზოლისთვის', 'გამხსნელი ელვა სამოსის სიგრძის, ტრიკოტაჟის ნემსი'] },
-  vest: { en: ['Suiting, twill or quilted fabric, 180–260 gsm, plus a matching lining', 'Light fusible interfacing for the front facings', 'Buttons or a zip, matching thread'], ka: ['კოსტუმის ქსოვილი, ტვილი ან სტეგანი, 180–260 გ/მ² და შესაბამისი სარჩული', 'მსუბუქი ფლიზელინი წინა ზოლებისთვის', 'ღილები ან ელვა, შესაბამისი ძაფი'] },
-  trousers: { en: ['Cotton twill, chino or stretch denim, 200–300 gsm', 'Waistband interfacing and 30–40 mm elastic (optional)', 'Matching thread, denim needle for heavy cloth'], ka: ['ბამბის ტვილი, ჩინო ან გაჭიმვადი ჯინსი, 200–300 გ/მ²', 'ფლიზელინი წელის ქამრისთვის და 30–40 მმ რეზინი (სურვილისამებრ)', 'შესაბამისი ძაფი, მკვრივი ქსოვილისთვის ჯინსის ნემსი'] },
-  shorts: { en: ['Cotton twill, linen or light denim, 150–250 gsm', '30–40 mm elastic for the waist', 'Matching thread'], ka: ['ბამბის ტვილი, სელი ან მსუბუქი ჯინსი, 150–250 გ/მ²', '30–40 მმ რეზინი წელზე', 'შესაბამისი ძაფი'] },
-  apron: { en: ['Cotton canvas, drill or linen, 180–260 gsm', 'Pre-wash the fabric before cutting', 'Matching thread, strong needle (90/14)'], ka: ['ბამბის ტილო, დრილი ან სელი, 180–260 გ/მ²', 'დაჭრამდე ქსოვილი წინასწარ გარეცხეთ', 'შესაბამისი ძაფი, მტკიცე ნემსი (90/14)'] },
-  jacket: { en: ['Softshell, twill or fleece, 200–320 gsm', 'Rib knit for cuffs and hem band, open-end zip of the garment length', 'Interfacing for the collar, matching thread'], ka: ['სოფტშელი, ტვილი ან ფლისი, 200–320 გ/მ²', 'რიბანა მანჟეტებისა და ბოლო ზოლისთვის, გამხსნელი ელვა სამოსის სიგრძის', 'ფლიზელინი საყელოსთვის, შესაბამისი ძაფი'] },
-  shirt: { en: ['Cotton poplin, oxford or linen, 100–150 gsm', 'Fusible interfacing for collar, stand and cuffs', 'Buttons (8–10), matching thread'], ka: ['ბამბის პოპლინი, ოქსფორდი ან სელი, 100–150 გ/მ²', 'ფლიზელინი საყელოს, ბაზისა და მანჟეტებისთვის', 'ღილები (8–10), შესაბამისი ძაფი'] },
-  hat: { en: ['Cotton twill or denim, 150–220 gsm (reversible with a lining)', 'Optional light interfacing for the brim', 'Matching thread'], ka: ['ბამბის ტვილი ან ჯინსი, 150–220 გ/მ² (ორმხრივი, სარჩულით)', 'სურვილისამებრ მსუბუქი ფლიზელინი არშიისთვის', 'შესაბამისი ძაფი'] },
-  scarf: { en: ['Fleece, wool blend or cotton flannel, 180–300 gsm', 'No fastenings needed', 'Matching thread, ballpoint needle for knits'], ka: ['ფლისი, შალის ნარევი ან ბამბის ფლანელი, 180–300 გ/მ²', 'დამატებითი ფურნიტურა არ სჭირდება', 'შესაბამისი ძაფი, ტრიკოტაჟისთვის ბურთულიანი ნემსი'] },
-  tote: { en: ['Canvas or heavy cotton, 250–350 gsm', 'Optional interfacing for the straps', 'Heavy-duty needle (90/14) and strong thread'], ka: ['ტილო ან მკვრივი ბამბა, 250–350 გ/მ²', 'სურვილისამებრ ფლიზელინი სახელურებისთვის', 'მძლავრი ნემსი (90/14) და მტკიცე ძაფი'] },
+  tshirt: { en: ['Cotton jersey or interlock, 180–220 gsm, 4-way stretch ideal', 'Rib knit for the neck band', 'Ballpoint/jersey needle, stretch or zig-zag stitch'], ka: ['ბამბის ტრიკოტაჟი, 180–220 გ/კვ.მ, სასურველია ორმხრივი გაჭიმვით', 'რიბანა ყელის ზოლისთვის', 'ბურთულიანი/ტრიკოტაჟის ნემსი, გაჭიმვადი ან ზიგზაგის ნაკერი'] },
+  dress: { en: ['Cotton poplin, lawn or linen blend, 100–150 gsm', 'Matching thread, bias tape or self-fabric bias binding', 'Optional: hidden zip 35–50 cm'], ka: ['ბამბის პოპლინი, ბატისტი ან სელის ნარევი, 100–150 გ/კვ.მ', 'შესაბამისი ძაფი, ირიბი ლენტი (ბიასი) ან იგივე ქსოვილის ირიბი ზოლი', 'სურვილისამებრ: ფარული ელვა 35–50 სმ'] },
+  skirt: { en: ['Cotton, viscose or light denim, 120–200 gsm', 'Elastic 25 mm for the waist', 'Matching thread'], ka: ['ბამბა, ვისკოზა ან მსუბუქი ჯინსი, 120–200 გ/კვ.მ', 'რეზინი 25 მმ წელზე', 'შესაბამისი ძაფი'] },
+  hoodie: { en: ['French terry or sweatshirt fleece, 240–320 gsm', 'Rib knit with 5% elastane for cuffs and hem band', 'Open-end zip of the garment length, jersey needle'], ka: ['ფრანგული ტერი ან ფლისი, 240–320 გ/კვ.მ', 'რიბანა 5% ელასტანით მანჟეტებისა და ბოლო ზოლისთვის', 'გამხსნელი ელვა სამოსის სიგრძის, ტრიკოტაჟის ნემსი'] },
+  vest: { en: ['Suiting, twill or quilted fabric, 180–260 gsm, plus a matching lining', 'Light fusible interfacing for the front facings', 'Buttons or a zip, matching thread'], ka: ['კოსტუმის ქსოვილი, ტვილი ან სტეგანი, 180–260 გ/კვ.მ და შესაბამისი სარჩული', 'მსუბუქი ფლიზელინი წინა ზოლებისთვის', 'ღილები ან ელვა, შესაბამისი ძაფი'] },
+  trousers: { en: ['Cotton twill, chino or stretch denim, 200–300 gsm', 'Waistband interfacing and 30–40 mm elastic (optional)', 'Matching thread, denim needle for heavy cloth'], ka: ['ბამბის ტვილი, ჩინო ან გაჭიმვადი ჯინსი, 200–300 გ/კვ.მ', 'ფლიზელინი წელის ქამრისთვის და 30–40 მმ რეზინი (სურვილისამებრ)', 'შესაბამისი ძაფი, მკვრივი ქსოვილისთვის ჯინსის ნემსი'] },
+  shorts: { en: ['Cotton twill, linen or light denim, 150–250 gsm', '30–40 mm elastic for the waist', 'Matching thread'], ka: ['ბამბის ტვილი, სელი ან მსუბუქი ჯინსი, 150–250 გ/კვ.მ', '30–40 მმ რეზინი წელზე', 'შესაბამისი ძაფი'] },
+  apron: { en: ['Cotton canvas, drill or linen, 180–260 gsm', 'Pre-wash the fabric before cutting', 'Matching thread, strong needle (90/14)'], ka: ['ბამბის ტილო, დრილი ან სელი, 180–260 გ/კვ.მ', 'დაჭრამდე ქსოვილი წინასწარ გარეცხეთ', 'შესაბამისი ძაფი, მტკიცე ნემსი (90/14)'] },
+  jacket: { en: ['Softshell, twill or fleece, 200–320 gsm', 'Rib knit for cuffs and hem band, open-end zip of the garment length', 'Interfacing for the collar, matching thread'], ka: ['სოფტშელი, ტვილი ან ფლისი, 200–320 გ/კვ.მ', 'რიბანა მანჟეტებისა და ბოლო ზოლისთვის, გამხსნელი ელვა სამოსის სიგრძის', 'ფლიზელინი საყელოსთვის, შესაბამისი ძაფი'] },
+  shirt: { en: ['Cotton poplin, oxford or linen, 100–150 gsm', 'Fusible interfacing for collar, stand and cuffs', 'Buttons (8–10), matching thread'], ka: ['ბამბის პოპლინი, ოქსფორდი ან სელი, 100–150 გ/კვ.მ', 'ფლიზელინი საყელოს, ბაზისა და მანჟეტებისთვის', 'ღილები (8–10), შესაბამისი ძაფი'] },
+  hat: { en: ['Cotton twill or denim, 150–220 gsm (reversible with a lining)', 'Optional light interfacing for the brim', 'Matching thread'], ka: ['ბამბის ტვილი ან ჯინსი, 150–220 გ/კვ.მ (ორმხრივი, სარჩულით)', 'სურვილისამებრ მსუბუქი ფლიზელინი არშიისთვის', 'შესაბამისი ძაფი'] },
+  scarf: { en: ['Fleece, wool blend or cotton flannel, 180–300 gsm', 'No fastenings needed', 'Matching thread, ballpoint needle for knits'], ka: ['ფლისი, შალის ნარევი ან ბამბის ფლანელი, 180–300 გ/კვ.მ', 'დამატებითი ფურნიტურა არ სჭირდება', 'შესაბამისი ძაფი, ტრიკოტაჟისთვის ბურთულიანი ნემსი'] },
+  tote: { en: ['Canvas or heavy cotton, 250–350 gsm', 'Optional interfacing for the straps', 'Heavy-duty needle (90/14) and strong thread'], ka: ['ტილო ან მკვრივი ბამბა, 250–350 გ/კვ.მ', 'სურვილისამებრ ფლიზელინი სახელურებისთვის', 'მძლავრი ნემსი (90/14) და მტკიცე ძაფი'] },
 };
 
 /** Parts list rows for the middle size: name, size on the cloth (cm), cut instruction. */
@@ -74,7 +76,7 @@ function table(x: number, y: number, widths: number[], rows: string[][], header:
 const bullets = (x: number, y: number, items: string[], size = 3.8, gap = 5.6): Prim[] =>
   items.map((t, i) => ({ t: 'text' as const, x, y: y + i * gap, size, text: `• ${t}`, anchor: 'start' as const, color: INK }));
 
-export async function renderSpecPdf(pattern: GradedPattern): Promise<Buffer> {
+export async function renderSpecPdf(pattern: GradedPattern, content: PatternContent): Promise<Buffer> {
   const { spec } = pattern;
   const label = GARMENT_LABELS[spec.garment];
   const doc = await PDFDocument.create();
@@ -82,7 +84,6 @@ export async function renderSpecPdf(pattern: GradedPattern): Promise<Buffer> {
   doc.setCreator(spec.brand);
   const fonts = new PdfFonts(doc);
   const H = 297 * MM_PT;
-  const sizes = sizesFor(spec.range, spec.sizes);
   const first = spec.sizes[0];
   const last = spec.sizes[spec.sizes.length - 1];
   const T = (x: number, y: number, size: number, text: string, extra: Partial<Extract<Prim, { t: 'text' }>> = {}): Prim => ({ t: 'text', x, y, size, text, anchor: 'start', color: INK, ...extra });
@@ -110,7 +111,7 @@ export async function renderSpecPdf(pattern: GradedPattern): Promise<Buffer> {
       'A4 home-print PDF, numbered pages + assembly map · A4 დასაბეჭდი PDF',
       'A0 / wide-roll copyshop PDF, 1:1 · A0 PDF კოპირების ცენტრისთვის',
       'SVG vector file · SVG ვექტორული ფაილი',
-      `Seam allowance ${spec.seamAllowanceMm} mm, hem ${spec.hemAllowanceMm} mm included · დანამატი შედის`,
+      `Seam allowance ${spec.seamAllowanceMm} mm, hem ${spec.hemAllowanceMm} mm included · დაშვებები შედის`,
     ]),
   );
   if (spec.styleNotes) prims1.push(T(14, 244, 3.8, `Style notes · ${spec.styleNotes}`.slice(0, 110), { color: MUTED }));
@@ -122,17 +123,17 @@ export async function renderSpecPdf(pattern: GradedPattern): Promise<Buffer> {
   prims2.push(...table(14, 36, [86, 28, 68], partRows(pattern), ['Piece / ნაწილი', `cm (${spec.sizes[Math.floor((spec.sizes.length - 1) / 2)]})`, 'Cut / ამოჭერა']));
   const fy = 36 + (pattern.pieces.length + 2) * 7.2 + 8;
   prims2.push(T(14, fy, 5.5, 'FABRIC & NOTIONS · ქსოვილი და ფურნიტურა', { bold: true }));
-  prims2.push(...bullets(14, fy + 8, fabricAdvice[spec.garment].en));
-  prims2.push(...bullets(14, fy + 8 + fabricAdvice[spec.garment].en.length * 5.6 + 2, fabricAdvice[spec.garment].ka));
-  const fy2 = fy + 8 + (fabricAdvice[spec.garment].en.length + fabricAdvice[spec.garment].ka.length) * 5.6 + 10;
-  prims2.push(T(14, fy2, 4.2, `Approx. fabric (140 cm wide): ${first} ${fabricMetres(pattern, first)} m · ${last} ${fabricMetres(pattern, last)} m — უხეში გათვლა`, { color: MUTED }));
+  const fabricLines = content.guide.fabric.recommended.slice(0, 3).map((x) => (x.en.length > 70 ? `${x.en.slice(0, 67)}…` : x.en));
+  prims2.push(...bullets(14, fy + 8, fabricLines));
+  const fy2 = fy + 8 + fabricLines.length * 5.6 + 6;
+  prims2.push(T(14, fy2, 4.2, `Approx. fabric (${content.guide.fabric.widthCm} cm wide): ${first} ${content.guide.fabric.yardage[0]?.metres ?? 0} m · ${last} ${content.guide.fabric.yardage[content.guide.fabric.yardage.length - 1]?.metres ?? 0} m — full table on the guide pages · სრული ცხრილი გიდის გვერდებზე`, { color: MUTED }));
   await drawPrims(p2, fonts, prims2, { ox: 0, oy: 0, pageHpt: H });
 
   // Page 3 — size chart + print guide
   const p3 = doc.addPage([210 * MM_PT, H]);
-  const prims3: Prim[] = [T(14, 22, 8, 'SIZE CHART (cm) · ზომების ცხრილი', { bold: true })];
-  prims3.push(...table(14, 36, [30, 38, 38, 38, 38], sizeChartRows(sizes), ['Size', 'Height', 'Chest', 'Waist', 'Hip']));
-  const gy = 36 + (sizes.length + 2) * 7.2 + 8;
+  const chart = chartPrims(content.sizeChart, 14, 22, 182, { font: 3.4 });
+  const prims3: Prim[] = [...chart.prims];
+  const gy = 22 + chart.height + 10;
   prims3.push(T(14, gy, 5.5, 'PRINTING & ASSEMBLY · დაბეჭდვა და აწყობა', { bold: true }));
   prims3.push(
     ...bullets(14, gy + 8, [
@@ -144,7 +145,8 @@ export async function renderSpecPdf(pattern: GradedPattern): Promise<Buffer> {
       'კოპირების ცენტრი: გაუგზავნეთ A0 ფაილი, მასშტაბი 100%.',
     ]),
   );
-  prims3.push(T(14, 280, 3.4, `© ${spec.brand}. Personal use only · პირადი გამოყენებისთვის`, { color: MUTED }));
+  prims3.push(T(14, 286, 3.4, `© ${spec.brand}. Personal use only · პირადი გამოყენებისთვის`, { color: MUTED }));
   await drawPrims(p3, fonts, prims3, { ox: 0, oy: 0, pageHpt: H });
+  await renderGuidePages(doc, fonts, content.guide, spec.title, spec.brand, spec);
   return Buffer.from(await doc.save());
 }

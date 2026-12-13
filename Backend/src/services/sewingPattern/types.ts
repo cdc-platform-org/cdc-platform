@@ -30,10 +30,12 @@ export interface Measurements {
 export interface SizeDef {
   label: string; // "4Y", "M"
   group: 'kids' | 'adult';
+  sex?: 'women' | 'men';
   m: Measurements;
 }
 
-export type SizeRange = 'kids-0-11' | 'adult-xs-3xl';
+// 'adult-xs-3xl' is the Women's range (kept under its original key so saved specs still load).
+export type SizeRange = 'kids-0-11' | 'adult-xs-3xl' | 'men-s-3xl';
 
 export type EdgeKind = 'seam' | 'hem' | 'fold' | 'none';
 

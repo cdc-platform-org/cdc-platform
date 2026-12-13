@@ -31,7 +31,7 @@ function vest(sz: SizeDef): PieceDef[] {
     ...torsoPieces(sz, o, { front: ['Vest front', 'ჟილეტის წინა ნაწილი'], back: ['Vest back', 'ჟილეტის უკანა ნაწილი'] }),
     rect('vest-facing', 'Front facing (interfaced)', 'წინა ნაწილის შიდა ზოლი (ფლიზელინით)', mm(6), o.length - o.frontNeckDepth, { count: 2, onFold: false, fabric: 'interfacing', mirror: true }),
     rect('welt-pocket', 'Pocket welt', 'ჯიბის ლენტი', mm(kid ? 9 : 13), mm(4), { count: 2, onFold: false }),
-    rect('armhole-binding', 'Armhole bias binding', 'მკლავის ამოჭრის ბიასი', mm(m.chest / 6 * 3.6), mm(3.5), { count: 2, onFold: false }),
+    rect('armhole-binding', 'Armhole bias binding', 'მკლავის ამოჭრის ირიბი ლენტი', mm(m.chest / 6 * 3.6), mm(3.5), { count: 2, onFold: false }),
   ];
 }
 
@@ -168,12 +168,18 @@ function shirt(sz: SizeDef): PieceDef[] {
   return [
     ...torsoPieces(sz, o, { front: ['Shirt front', 'პერანგის წინა ნაწილი'], back: ['Shirt back', 'პერანგის უკანა ნაწილი'] }),
     sleeve(sz, mm(m.armLength) - mm(kid ? 5 : 6), 3, o.ease),
-    rect('collar-stand', 'Collar stand', 'საყელოს ბაზა', mm(m.neck * 0.5 + 2), mm(3.5), { count: 2, onFold: false, fabric: 'interfacing' }),
+    rect('collar-stand', 'Collar stand', 'საყელოს სადგარი', mm(m.neck * 0.5 + 2), mm(3.5), { count: 2, onFold: false, fabric: 'interfacing' }),
     rect('collar', 'Collar', 'საყელო', mm(m.neck * 0.5 + 2), mm(kid ? 5 : 6), { count: 2, onFold: false }),
     rect('placket', 'Button placket', 'ღილების ზოლი', mm(4), o.length, { count: 2, onFold: false, mirror: true }),
     rect('shirt-cuff', 'Cuff', 'მანჟეტი', mm(m.chest * 0.17 + 5), mm(kid ? 5 : 6), { count: 2, onFold: false }),
     rect('breast-pocket', 'Breast pocket', 'მკერდის ჯიბე', mm(kid ? 9 : 12), mm(kid ? 10 : 13), { count: 1, onFold: false }, ['hem', 'seam', 'seam', 'seam']),
   ];
+}
+
+/** Head circumference in cm (babies ~46 cm up to ~58 cm for a large adult). */
+export function headCircumference(sz: SizeDef): number {
+  const h = sz.group === 'kids' ? 40 + sz.m.height * 0.11 : sz.sex === 'men' ? 56 + (sz.m.height - 174) * 0.1 : 54 + (sz.m.height - 164) * 0.1;
+  return Math.round(h * 10) / 10;
 }
 
 const arc = (cx: number, cy: number, r: number, a0: number, a1: number, n = 24): Point[] =>
@@ -184,7 +190,7 @@ const arc = (cx: number, cy: number, r: number, a0: number, a1: number, n = 24):
 
 // Bucket hat: round crown, side band, brim cut in two half rings (cut twice: outer + lining).
 function hat(sz: SizeDef): PieceDef[] {
-  const head = sz.group === 'kids' ? 40 + sz.m.height * 0.11 : 54 + (sz.m.height - 164) * 0.1; // head circumference, cm
+  const head = headCircumference(sz);
   const r = mm(head / (2 * Math.PI)) + mm(0.4);
   const sideH = mm(sz.group === 'kids' ? 6 : 7.5);
   const brimW = mm(sz.group === 'kids' ? 4.5 : 6);
