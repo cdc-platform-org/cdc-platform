@@ -51,8 +51,11 @@ describe('migration 20261208120000_aia_knowledge_hub', () => {
     .replace(/\r\n/g, '\n') // a Windows checkout (core.autocrlf) adds CR; the committed file is LF
     .replace(/''/g, "'");
 
+  // An applied migration is never edited, so copy changed after it shipped (the admin edits the live row) only has to be seeded once.
+  const REWORDED_SINCE_MIGRATION = new Set(['aia-hub/tools/lego-qr-generator']);
   it.each(HUB_DEFAULT_ENTRIES.map((e) => [e.id, e] as const))('writes %s exactly as renderHubContent renders it', (_id, e) => {
-    expect(sql).toContain(renderHubContent(e.category, e.input));
+    if (REWORDED_SINCE_MIGRATION.has(e.id)) expect(sql).toContain(`"sourceFilename" = '${e.id}'`);
+    else expect(sql).toContain(renderHubContent(e.category, e.input));
     expect(sql).toContain(`"sourceFilename" = '${e.id}'`); // idempotent: never written twice
   });
 
