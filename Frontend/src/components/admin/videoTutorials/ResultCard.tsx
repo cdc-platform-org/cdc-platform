@@ -49,7 +49,7 @@ export default function ResultCard({ itemKey, language, languageName, result, ti
         <h3 className="font-semibold text-gray-900">{languageName} ({language.toUpperCase()})</h3>
         <span className="text-xs text-gray-500">{mins}:{String(result.seconds % 60).padStart(2, '0')} · {checkpoints.length} კითხვა · {new Date(result.renderedAt).toLocaleString()}</span>
       </div>
-      <InteractiveVideoPlayer key={`${result.mp4Url}-${JSON.stringify(checkpoints.map((c) => [c.timestampSec, c.question, c.correctIndex]))}`} src={result.mp4Url} title={title} checkpoints={checkpoints} />
+      <InteractiveVideoPlayer key={`${result.mp4Url}-${JSON.stringify(checkpoints.map((c) => [c.timestampSec, c.question, c.correctIndex]))}`} src={result.mp4Url} title={title} checkpoints={checkpoints} music={result.music ?? null} />
       <div className="flex flex-wrap gap-2">
         <a href={result.mp4Url} download={`${base}.mp4`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700">
           <Download className="w-4 h-4" /> MP4

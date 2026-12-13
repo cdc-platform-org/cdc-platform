@@ -18,7 +18,9 @@ const PAGE = 'video-tutorials-agent';
 const MAX_JOBS_KEPT = 30;
 
 /** `plan` (slides + checkpoints with timestamps) and `slideTimings` are missing on videos rendered before the interactive upgrade. */
-export interface LanguageResult { mp4Url: string; srt: string; seconds: number; renderedAt: string; plan?: TutorialPlan; slideTimings?: SlideTiming[] }
+export interface LanguageResult { mp4Url: string; srt: string; seconds: number; renderedAt: string; plan?: TutorialPlan; slideTimings?: SlideTiming[];
+  /** Background music kept OUT of the MP4 (the player mixes it, so listeners can mute it); only when music was uploaded. */
+  music?: { url: string; volume: number } }
 export type ItemRecord = { title: string; musicName?: string } & Partial<Record<TutorialLanguage, LanguageResult>>;
 export type JobStatus = 'queued' | 'running' | 'done' | 'failed';
 
@@ -40,8 +42,8 @@ export interface JobRequest {
   title: string;
   plans: Partial<Record<TutorialLanguage, TutorialPlan>>;
   languages: TutorialLanguage[];
-  /** Music saved in a temp file by the route (deleted here when the job ends), with its volume 0..1. */
-  music: { file: string; volume: number; name: string } | null;
+  /** Music already stored by the route (public URL) with its default volume 0..1; it is NOT mixed into the MP4. */
+  music: { url: string; volume: number; name: string } | null;
 }
 
 const jobs = new Map<string, TutorialJob>();
@@ -72,7 +74,7 @@ async function runLanguage(job: TutorialJob, req: JobRequest, language: Tutorial
     const { seconds, srt, timings } = await renderTutorialVideo({
       plan,
       language,
-      music: req.music ? { file: req.music.file, volume: req.music.volume } : null,
+      music: null,
       outMp4: out,
       onProgress: (done, total) => { job.current = { language, done, total }; },
     });
@@ -86,6 +88,7 @@ async function runLanguage(job: TutorialJob, req: JobRequest, language: Tutorial
       mp4Url, srt, seconds, renderedAt: new Date().toISOString(),
       plan: { ...plan, checkpoints: withTimestamps(plan.checkpoints, timings) },
       slideTimings: timings,
+      ...(req.music ? { music: { url: req.music.url, volume: req.music.volume } } : {}),
     };
   } catch (err) {
     job.errors[language] = (err instanceof Error ? err.message : String(err)).slice(0, 300);
@@ -110,7 +113,6 @@ async function run(job: TutorialJob, req: JobRequest): Promise<void> {
     job.errors[req.languages[0]] ??= 'Could not save the result.';
   } finally {
     job.current = null;
-    if (req.music) await fs.promises.rm(req.music.file, { force: true });
   }
 }
 

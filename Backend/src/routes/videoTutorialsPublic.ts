@@ -28,6 +28,7 @@ router.get('/:key', rateLimit({ windowMs: 60 * 1000, max: 120, message: 'Too man
       title: record.title,
       mp4Url: result.mp4Url,
       seconds: result.seconds,
+      music: result.music ?? null,
       checkpoints: (result.plan?.checkpoints ?? []).filter((c) => typeof c.timestampSec === 'number'),
     },
   });

@@ -25,5 +25,9 @@
   "fullscreen": "Fullscreen",
   "videoUnavailable": "This video is currently unavailable.",
   "sectionTitle": "Video tutorial",
-  "sectionLanguage": "Video language"
+  "sectionLanguage": "Video language",
+  "musicMute": "Mute background music",
+  "musicUnmute": "Unmute background music",
+  "musicOn": "Music: on",
+  "musicOff": "Music: off"
 }
