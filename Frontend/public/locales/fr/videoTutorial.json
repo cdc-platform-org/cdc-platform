@@ -25,5 +25,9 @@
   "fullscreen": "Plein écran",
   "videoUnavailable": "Cette vidéo est indisponible pour le moment.",
   "sectionTitle": "Vidéo tutoriel",
-  "sectionLanguage": "Langue de la vidéo"
+  "sectionLanguage": "Langue de la vidéo",
+  "musicMute": "Couper la musique de fond",
+  "musicUnmute": "Activer la musique de fond",
+  "musicOn": "Musique : oui",
+  "musicOff": "Musique : non"
 }

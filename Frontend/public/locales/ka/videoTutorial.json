@@ -25,5 +25,9 @@
   "fullscreen": "სრულ ეკრანზე",
   "videoUnavailable": "ეს ვიდეო ამჟამად მიუწვდომელია.",
   "sectionTitle": "ვიდეო ტუტორიალი",
-  "sectionLanguage": "ვიდეოს ენა"
+  "sectionLanguage": "ვიდეოს ენა",
+  "musicMute": "ფონური მუსიკის გამორთვა",
+  "musicUnmute": "ფონური მუსიკის ჩართვა",
+  "musicOn": "მუსიკა: ჩართულია",
+  "musicOff": "მუსიკა: გამორთულია"
 }

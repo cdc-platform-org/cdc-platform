@@ -5,7 +5,7 @@
 // Controls are our own (like courses/MinimalVideo.tsx) so fullscreen takes the overlay along and a paused question cannot be skipped.
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useTranslation } from 'next-i18next';
-import { Maximize, Pause, Play, Volume2, VolumeX } from 'lucide-react';
+import { Maximize, Music, Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import AiaCheckpointModal from './AiaCheckpointModal';
 import { VideoCheckpoint, dueCheckpoint, flowReducer, initialFlow, nextUnasked, sortCheckpoints } from './checkpointFlow';
 
@@ -15,6 +15,8 @@ interface Props {
   src: string;
   title: string;
   checkpoints?: VideoCheckpoint[];
+  /** Background music kept out of the video file: played by a synced <audio> so it can be muted without muting the voice. */
+  music?: { url: string; volume: number } | null;
   autoPlay?: boolean;
   /** Called once per watch-through when the summary is reached (e.g. to mark an LMS lesson complete). */
   onComplete?: (result: MasteryResult) => void;
@@ -22,12 +24,14 @@ interface Props {
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
-export default function InteractiveVideoPlayer({ src, title, checkpoints = [], autoPlay = false, onComplete }: Props) {
+export default function InteractiveVideoPlayer({ src, title, checkpoints = [], music = null, autoPlay = false, onComplete }: Props) {
   const { t } = useTranslation('videoTutorial');
   const list = useMemo(() => sortCheckpoints(checkpoints), [checkpoints]);
   const reducer = useMemo(() => flowReducer(list), [list]);
   const [flow, dispatch] = useReducer(reducer, initialFlow);
   const video = useRef<HTMLVideoElement>(null);
+  const audio = useRef<HTMLAudioElement>(null);
+  const [musicOn, setMusicOn] = useState(true);
   const root = useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
@@ -40,6 +44,17 @@ export default function InteractiveVideoPlayer({ src, title, checkpoints = [], a
   const readDuration = (media: HTMLVideoElement) => setDuration(Number.isFinite(media.duration) ? media.duration : 0);
   // The page is server-rendered: the video can have loaded its metadata before React attached onLoadedMetadata.
   useEffect(() => { if (video.current && video.current.readyState >= 1) readDuration(video.current); }, []);
+  // Music follows the video: plays only while the video plays (so it is silent during a question, a pause or the review), loops,
+  // and the main mute button silences it too. The music button turns only the music off.
+  useEffect(() => {
+    const a = audio.current;
+    if (!a || !music) return;
+    a.volume = Math.min(1, Math.max(0, music.volume));
+    a.muted = muted || !musicOn;
+    if (playing && !asking && musicOn) void a.play().catch(() => undefined);
+    else a.pause();
+  }, [playing, asking, musicOn, muted, music]);
+
   const play = () => { void video.current?.play().catch(() => setPlaying(false)); };
 
   // The question is on screen: the video is paused. When playback is allowed again, resume it.
@@ -97,10 +112,11 @@ export default function InteractiveVideoPlayer({ src, title, checkpoints = [], a
         onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
         onTimeUpdate={(e) => { setPosition(e.currentTarget.currentTime); if (flow.phase === 'playing') reach(e.currentTarget.currentTime); }}
         onSeeking={(e) => { if (flow.phase === 'playing') reach(e.currentTarget.currentTime); }}
-        onEnded={() => dispatch({ type: 'ended' })}
+        onEnded={() => { const a = audio.current; if (a) { a.pause(); a.currentTime = 0; } dispatch({ type: 'ended' }); }}
         onLoadedMetadata={(e) => readDuration(e.currentTarget)} onDurationChange={(e) => readDuration(e.currentTarget)}
         onError={() => setFailed(true)}
       />
+      {music && <audio ref={audio} src={music.url} loop preload="auto" aria-hidden />}
       {!failed && (
         <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-center gap-3 bg-gradient-to-t from-black/90 to-black/40 p-3 sm:flex-nowrap">
           <button type="button" disabled={asking} onClick={() => (video.current?.paused ? play() : video.current?.pause())} aria-label={t(playing ? 'pause' : 'play')} className="rounded p-1 focus-visible:outline focus-visible:outline-white disabled:opacity-40">
@@ -117,6 +133,13 @@ export default function InteractiveVideoPlayer({ src, title, checkpoints = [], a
           <button type="button" onClick={() => { if (video.current) video.current.muted = !muted; setMuted(!muted); }} aria-label={t(muted ? 'unmute' : 'mute')} className="p-1">
             {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
           </button>
+          {music && (
+            <button type="button" onClick={() => setMusicOn((on) => !on)} aria-pressed={musicOn} aria-label={t(musicOn ? 'musicMute' : 'musicUnmute')} title={t(musicOn ? 'musicMute' : 'musicUnmute')}
+              className={`relative flex items-center gap-1 rounded-full px-2 py-1 text-[10px] ${musicOn ? 'bg-cyan-400/20 text-cyan-100' : 'bg-white/10 text-slate-300'}`}>
+              <span className="relative"><Music className="h-4 w-4" />{!musicOn && <span aria-hidden className="absolute left-1/2 top-1/2 h-0.5 w-5 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded bg-rose-400" />}</span>
+              <span className="hidden sm:inline">{t(musicOn ? 'musicOn' : 'musicOff')}</span>
+            </button>
+          )}
           <button type="button" onClick={() => { if (document.fullscreenElement) void document.exitFullscreen(); else void root.current?.requestFullscreen?.().catch(() => undefined); }} aria-label={t('fullscreen')} className="p-1">
             <Maximize className="h-4 w-4" />
           </button>

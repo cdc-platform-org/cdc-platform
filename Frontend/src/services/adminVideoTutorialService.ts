@@ -36,7 +36,7 @@ export interface TutorialItemFacts {
   features: Record<'ka' | 'en', string[]>;
   pricing: Record<'ka' | 'en', string>;
 }
-export interface LanguageResult { mp4Url: string; srt: string; seconds: number; renderedAt: string; plan?: TutorialPlan; slideTimings?: { start: number; end: number }[] }
+export interface LanguageResult { mp4Url: string; srt: string; seconds: number; renderedAt: string; plan?: TutorialPlan; slideTimings?: { start: number; end: number }[]; music?: { url: string; volume: number } }
 export type ItemRecord = { title: string; musicName?: string } & Partial<Record<TutorialLanguage, LanguageResult>>;
 export interface TutorialJob {
   id: string;

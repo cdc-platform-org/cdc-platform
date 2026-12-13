@@ -10,6 +10,8 @@ export interface TutorialVideo {
   mp4Url: string;
   seconds: number;
   checkpoints: VideoCheckpoint[];
+  /** Background music played next to the video (not baked in); null when the tutorial has none. */
+  music: { url: string; volume: number } | null;
 }
 
 /** Language names in their own language, for the video language switcher (same nine locales as the site). */

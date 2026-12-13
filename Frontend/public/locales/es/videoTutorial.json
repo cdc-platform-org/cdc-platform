@@ -25,5 +25,9 @@
   "fullscreen": "Pantalla completa",
   "videoUnavailable": "Este vídeo no está disponible por ahora.",
   "sectionTitle": "Vídeo tutorial",
-  "sectionLanguage": "Idioma del vídeo"
+  "sectionLanguage": "Idioma del vídeo",
+  "musicMute": "Silenciar la música de fondo",
+  "musicUnmute": "Activar la música de fondo",
+  "musicOn": "Música: sí",
+  "musicOff": "Música: no"
 }

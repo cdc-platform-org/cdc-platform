@@ -14,8 +14,6 @@
  */
 import { Router, Request, Response } from 'express';
 import multer from 'multer';
-import fs from 'fs';
-import os from 'os';
 import path from 'path';
 import crypto from 'crypto';
 import { z } from 'zod';
@@ -23,6 +21,7 @@ import type { TutorialLanguage, TutorialPlan } from '../../services/videoTutoria
 import { authenticate, requireAdminRole } from '../../middleware/auth';
 import { rateLimit } from '../../middleware/rateLimit';
 import { sniffAudioKind } from '../../services/storage/mediaSniff';
+import { uploadImage } from '../../services/integrations/imageStorage';
 import { logAdminAction } from '../../services/account/auditLogService';
 import { getTutorialItem, listTutorialItems } from '../../services/videoTutorials/items';
 import { LANGUAGE_NAMES, TUTORIAL_LANGUAGES, MAX_CHECKPOINTS, checkpointSchema, isTutorialLanguage, planSchema } from '../../services/videoTutorials/plan';
@@ -106,14 +105,19 @@ router.post('/render', rateLimit({ windowMs: 60 * 60 * 1000, max: 20, message: '
     if (lines > MAX_CAPTIONS) return res.status(400).json({ message: `The ${language.toUpperCase()} script is too long (${lines} caption lines, max ${MAX_CAPTIONS}).` });
   }
 
-  let music: { file: string; volume: number; name: string } | null = null;
+  let music: { url: string; volume: number; name: string } | null = null;
   if (req.file) {
     // The format is judged from the bytes, not from the client-sent name or Content-Type.
     const kind = sniffAudioKind(req.file.buffer);
     if (!kind) return res.status(400).json({ message: 'Background music must be an MP3, WAV, M4A or OGG file.' });
-    const file = path.join(os.tmpdir(), `cdc-tutorial-music-${crypto.randomUUID()}.${kind}`);
-    await fs.promises.writeFile(file, req.file.buffer);
-    music = { file, volume: musicVolume / 100, name: path.basename(req.file.originalname || `music.${kind}`).slice(0, 120) };
+    // Stored as its own file: the video carries the voice only and the player plays the music, so it can be muted on its own.
+    const url = await uploadImage({
+      buffer: req.file.buffer,
+      mimetype: { mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', ogg: 'audio/ogg' }[kind],
+      folderName: 'video-tutorials',
+      filename: `music-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${kind}`,
+    });
+    music = { url, volume: musicVolume / 100, name: path.basename(req.file.originalname || `music.${kind}`).slice(0, 120) };
   }
 
   const job = enqueueJob({ itemKey, title: item.title.en || item.title.ka, plans, languages, music });

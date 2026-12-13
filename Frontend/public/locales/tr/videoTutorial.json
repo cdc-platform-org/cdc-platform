@@ -25,5 +25,9 @@
   "fullscreen": "Tam ekran",
   "videoUnavailable": "Bu video şu anda kullanılamıyor.",
   "sectionTitle": "Video eğitim",
-  "sectionLanguage": "Video dili"
+  "sectionLanguage": "Video dili",
+  "musicMute": "Arka plan müziğini kapat",
+  "musicUnmute": "Arka plan müziğini aç",
+  "musicOn": "Müzik: açık",
+  "musicOff": "Müzik: kapalı"
 }

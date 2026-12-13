@@ -25,5 +25,9 @@
   "fullscreen": "Vollbild",
   "videoUnavailable": "Dieses Video ist derzeit nicht verfügbar.",
   "sectionTitle": "Video-Tutorial",
-  "sectionLanguage": "Videosprache"
+  "sectionLanguage": "Videosprache",
+  "musicMute": "Hintergrundmusik stummschalten",
+  "musicUnmute": "Hintergrundmusik einschalten",
+  "musicOn": "Musik: an",
+  "musicOff": "Musik: aus"
 }

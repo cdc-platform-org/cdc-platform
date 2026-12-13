@@ -35,7 +35,7 @@ export default function TutorialVideoSection({ itemKey, className = '' }: { item
           </label>
         )}
       </div>
-      <InteractiveVideoPlayer key={video.mp4Url} src={video.mp4Url} title={video.title} checkpoints={video.checkpoints} />
+      <InteractiveVideoPlayer key={video.mp4Url} src={video.mp4Url} title={video.title} checkpoints={video.checkpoints} music={video.music} />
     </section>
   );
 }

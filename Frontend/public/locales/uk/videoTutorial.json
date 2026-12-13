@@ -25,5 +25,9 @@
   "fullscreen": "На весь екран",
   "videoUnavailable": "Це відео наразі недоступне.",
   "sectionTitle": "Відеоурок",
-  "sectionLanguage": "Мова відео"
+  "sectionLanguage": "Мова відео",
+  "musicMute": "Вимкнути фонову музику",
+  "musicUnmute": "Увімкнути фонову музику",
+  "musicOn": "Музика: увімк.",
+  "musicOff": "Музика: вимк."
 }
