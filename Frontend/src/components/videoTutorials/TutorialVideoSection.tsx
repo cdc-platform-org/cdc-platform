@@ -1,6 +1,6 @@
 // "Video tutorial" block for a tool or product page: loads the finished video of an item (key "tool:<slug>" or "product:<id>") in the
-// visitor's site language (falls back to English, then Georgian), lets them switch the video language and plays it with the Aia
-// quiz checkpoints. Renders nothing when the item has no video yet. API: services/tutorialVideoService.ts.
+// visitor's site language (falls back to English, then Georgian), lets them switch the video language and plays it straight
+// through (no quiz: checkpoints are for LMS lessons only). Renders nothing when the item has no video yet. API: services/tutorialVideoService.ts.
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import { useTranslation } from 'next-i18next';
@@ -35,7 +35,7 @@ export default function TutorialVideoSection({ itemKey, className = '' }: { item
           </label>
         )}
       </div>
-      <InteractiveVideoPlayer key={video.mp4Url} src={video.mp4Url} title={video.title} checkpoints={video.checkpoints} music={video.music} />
+      <InteractiveVideoPlayer key={video.mp4Url} src={video.mp4Url} title={video.title} music={video.music} />
     </section>
   );
 }

@@ -52,6 +52,8 @@ export async function renderTutorialVideo(params: {
   language: TutorialLanguage;
   music: MusicInput | null;
   outMp4: string;
+  /** Where to copy the first frame (the title slide) as a PNG cover/thumbnail; skipped when omitted. */
+  outCover?: string;
   onProgress?: Progress;
 }): Promise<RenderResult> {
   const perSlide = slideCaptions(params.plan);
@@ -118,6 +120,7 @@ export async function renderTutorialVideo(params: {
       ],
       Math.max(10 * 60_000, total * 6000)
     );
+    if (params.outCover) await fs.promises.copyFile(images[0], params.outCover);
     params.onProgress?.(count, count);
     return { seconds: Math.round(total), srt: formatSrt(cues), timings };
   } finally {

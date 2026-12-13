@@ -1,8 +1,7 @@
-// Edits the plan of ONE language before rendering: the slides (kind, title, bullets, spoken text, with a live preview) and the quiz
-// checkpoints (CheckpointEditor). Changing the slide order keeps every question attached to the slide it followed.
+// Edits the plan of ONE language before rendering: the slides (kind, title, bullets, spoken text, with a live preview).
+// Tool/product tutorials have no quiz questions (those belong to LMS course lessons).
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
-import type { SlideKind, TutorialCheckpoint, TutorialPlan, TutorialSlide } from '../../../services/adminVideoTutorialService';
-import CheckpointEditor from './CheckpointEditor';
+import type { SlideKind, TutorialPlan, TutorialSlide } from '../../../services/adminVideoTutorialService';
 import SlidePreview from './SlidePreview';
 
 interface Props { plan: TutorialPlan; onChange: (plan: TutorialPlan) => void; disabled?: boolean }
@@ -13,20 +12,16 @@ const KINDS: { value: SlideKind; label: string }[] = [
 ];
 const MAX_SLIDES = 12;
 
-/** Re-points the checkpoints after slides moved: `map(oldIndex)` gives the new index, or -1 when the slide is gone. */
-const remap = (cps: TutorialCheckpoint[], map: (i: number) => number) =>
-  cps.map((c) => ({ ...c, afterSlide: map(c.afterSlide), timestampSec: undefined })).filter((c) => c.afterSlide >= 0);
-
 export default function PlanEditor({ plan, onChange, disabled }: Props) {
-  const { slides, checkpoints } = plan;
+  const { slides } = plan;
   const setSlide = (i: number, patch: Partial<TutorialSlide>) => onChange({ ...plan, slides: slides.map((s, j) => (j === i ? { ...s, ...patch } : s)) });
   const move = (i: number, to: number) => {
     if (to < 0 || to >= slides.length) return;
     const next = [...slides];
     [next[i], next[to]] = [next[to], next[i]];
-    onChange({ slides: next, checkpoints: remap(checkpoints, (k) => (k === i ? to : k === to ? i : k)) });
+    onChange({ ...plan, slides: next });
   };
-  const remove = (i: number) => onChange({ slides: slides.filter((_, j) => j !== i), checkpoints: remap(checkpoints, (k) => (k === i ? -1 : k > i ? k - 1 : k)) });
+  const remove = (i: number) => onChange({ ...plan, slides: slides.filter((_, j) => j !== i) });
 
   return (
     <div className="space-y-6">
@@ -63,10 +58,6 @@ export default function PlanEditor({ plan, onChange, disabled }: Props) {
             <Plus className="w-4 h-4" /> სლაიდის დამატება
           </button>
         )}
-      </div>
-      <div className="space-y-3">
-        <h3 className="font-semibold text-gray-900">AIA-ს კითხვები ვიდეოში</h3>
-        <CheckpointEditor checkpoints={checkpoints} slides={slides} disabled={disabled} onChange={(next) => onChange({ ...plan, checkpoints: next })} />
       </div>
     </div>
   );

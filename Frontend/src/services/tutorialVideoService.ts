@@ -1,7 +1,6 @@
-// Public API client: the finished tutorial video of a tool or product (with its quiz checkpoints) in the visitor's language.
+// Public API client: the finished tutorial video of a tool or product in the visitor's language.
 // Backend: Backend/src/routes/videoTutorialsPublic.ts. Player: components/videoTutorials/.
 import apiClient from './apiClient';
-import type { VideoCheckpoint } from '../components/videoTutorials/checkpointFlow';
 
 export interface TutorialVideo {
   language: string;
@@ -9,7 +8,6 @@ export interface TutorialVideo {
   title: string;
   mp4Url: string;
   seconds: number;
-  checkpoints: VideoCheckpoint[];
   /** Background music played next to the video (not baked in); null when the tutorial has none. */
   music: { url: string; volume: number } | null;
 }

@@ -1,6 +1,6 @@
-// /admin/video-tutorials — the video tutorial agent: pick an AI tool or store product, get an editable plan per language (slides with
-// voice-over text + Aia quiz checkpoints) for any of the nine site languages, optionally add background music, and render one 1080p
-// video per language (burned-in captions + .srt + timestamped checkpoints). Rendered videos play with the interactive player.
+// /admin/video-tutorials ("ვიდეო გზამკვლევი" / Video Walkthroughs: AI tools and digital products only; course lesson videos are made in the course editor) — the video tutorial agent: pick an AI tool or store product, get an editable plan per language (slides with
+// voice-over text; no quiz) for any of the nine site languages, optionally add background music, and render one 1080p
+// video per language (burned-in captions + .srt). Rendered videos play with the interactive player.
 // UI pieces: src/components/admin/videoTutorials/; API: src/services/adminVideoTutorialService.ts;
 // backend: Backend/src/routes/admin/adminVideoTutorials.ts and Backend/src/services/videoTutorials/.
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -13,7 +13,6 @@ import AdminLayout from '../../src/components/admin/AdminLayout';
 import ItemPicker from '../../src/components/admin/videoTutorials/ItemPicker';
 import PlanEditor from '../../src/components/admin/videoTutorials/PlanEditor';
 import ResultCard from '../../src/components/admin/videoTutorials/ResultCard';
-import { checkpointComplete } from '../../src/components/admin/videoTutorials/CheckpointEditor';
 import {
   FALLBACK_LANGUAGES,
   ItemRecord,
@@ -40,7 +39,6 @@ type Plans = Partial<Record<TutorialLanguage, TutorialPlan>>;
 /** Why this plan cannot be rendered yet, or null. */
 function planProblem(plan: TutorialPlan): string | null {
   if (plan.slides.some((x) => !x.title.trim() || !x.narration.trim())) return 'ყველა სლაიდს სჭირდება სათაური და გასახმოვანებელი ტექსტი';
-  if (!plan.checkpoints.every(checkpointComplete)) return 'კითხვა ან პასუხი ცარიელია';
   return null;
 }
 
@@ -179,11 +177,11 @@ function VideoTutorialsAdmin() {
 
   return (
     <>
-      <Head><title>ვიდეო ტუტორიალების აგენტი | Admin</title></Head>
+      <Head><title>ვიდეო გზამკვლევი | Admin</title></Head>
       <div className="sm:p-6 max-w-6xl mx-auto space-y-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2"><Clapperboard className="w-6 h-6 text-indigo-600" /> ვიდეო ტუტორიალების აგენტი</h1>
-          <p className="text-sm text-gray-500 mt-1">აირჩიე AI ინსტრუმენტი ან პროდუქტი — აგენტი მოამზადებს სლაიდებს და AIA-ს კითხვებს საიტის ნებისმიერ ენაზე. შეასწორე და დააგენერირე 1080p ვიდეო თითო ენაზე სუბტიტრებით.</p>
+          <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2"><Clapperboard className="w-6 h-6 text-indigo-600" /> ვიდეო გზამკვლევი</h1>
+          <p className="text-sm text-gray-500 mt-1">აირჩიე AI ინსტრუმენტი ან პროდუქტი — აგენტი მოამზადებს სლაიდებს და გახმოვანებას საიტის ნებისმიერ ენაზე (ქვიზების გარეშე — ისინი მხოლოდ კურსის გაკვეთილებშია). შეასწორე და დააგენერირე 1080p ვიდეო თითო ენაზე სუბტიტრებით.</p>
         </div>
 
         {error && <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3 flex justify-between gap-3"><span>{error}</span><button onClick={() => setError(null)} aria-label="close"><X className="w-4 h-4" /></button></div>}
@@ -291,7 +289,7 @@ function VideoTutorialsAdmin() {
           <section className="space-y-3">
             <h2 className="font-semibold text-gray-900">მზა ვიდეოები{record?.musicName ? <span className="ml-2 text-xs font-normal text-gray-500">მუსიკა: {record.musicName}</span> : null}</h2>
             <div className="grid lg:grid-cols-2 gap-4">
-              {rendered.map((l) => <ResultCard key={l.code} itemKey={selected.key} language={l.code} languageName={l.native} result={record![l.code]!} title={title} onSaved={() => refreshRecord(selected.key)} />)}
+              {rendered.map((l) => <ResultCard key={l.code} itemKey={selected.key} language={l.code} languageName={l.native} result={record![l.code]!} title={title} />)}
             </div>
           </section>
         )}

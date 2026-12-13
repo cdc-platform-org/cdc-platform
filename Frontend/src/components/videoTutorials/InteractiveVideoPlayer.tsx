@@ -1,5 +1,5 @@
-// Video player with Aia quiz checkpoints, used for tool/product tutorials (TutorialVideoSection.tsx) and reusable in LMS lessons:
-// give it an MP4 and a list of checkpoints. It pauses at each checkpoint, Aia asks (AiaCheckpointModal.tsx), a right answer is
+// Video player with Aia quiz checkpoints. Quizzes are for LMS course lessons only: tool/product walkthroughs (TutorialVideoSection.tsx)
+// use this same player WITHOUT checkpoints, so it plays straight through. Give it an MP4 and (for a lesson) a list of checkpoints. It pauses at each checkpoint, Aia asks (AiaCheckpointModal.tsx), a right answer is
 // praised and a wrong one explained and queued; when the video ends the queued questions are asked again until all are right,
 // then a summary. Seeking can never jump over a question that has not been asked. Rules: checkpointFlow.ts.
 // Controls are our own (like courses/MinimalVideo.tsx) so fullscreen takes the overlay along and a paused question cannot be skipped.

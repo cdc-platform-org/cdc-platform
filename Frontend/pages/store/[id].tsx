@@ -252,7 +252,7 @@ function StoreProductContent({ initialProduct }: { initialProduct: DigitalProduc
                 <ProductPreviewVideo src={product.previewVideoUrl} poster={product.imageUrl} title={productTitle(product, contentLang)} />
               </div>
             )}
-            {/* The admin-made tutorial video with Aia quiz checkpoints; renders nothing until one exists. */}
+            {/* The admin-made video walkthrough (no quiz); renders nothing until one exists. */}
             <TutorialVideoSection itemKey={`product:${product.id}`} className="mt-6" />
           </div>
           <div className="flex flex-col min-w-0">

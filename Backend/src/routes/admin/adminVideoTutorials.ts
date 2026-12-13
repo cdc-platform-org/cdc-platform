@@ -4,11 +4,10 @@
  *   GET  /languages            the site languages a tutorial can be made in (all nine locales)
  *   GET  /items?q=             AI tools + store products to choose from, with the languages that already have a video
  *   GET  /items/:key           facts of one item + its saved videos (key is "tool:<slug>" or "product:<id>")
- *   POST /draft                { itemKey, language, basePlan? } -> an editable plan (slides + quiz checkpoints) in that language:
+ *   POST /draft                { itemKey, language, basePlan? } -> an editable plan (slides + voice-over; no quiz) in that language:
  *                              generated from the item, or translated from basePlan (AI, or a template when AI is unavailable)
  *   POST /render               multipart: itemKey, plans (JSON: { <lang>: plan }), musicVolume (0-100), music? (MP3/WAV/M4A/OGG, 20 MB)
- *                              -> 202 { job }; one 1080p MP4 + SRT + timestamped checkpoints per language
- *   PUT  /items/:key/checkpoints  { language, checkpoints } -> edits the quiz of an already rendered video (no re-render)
+ *                              -> 202 { job }; one 1080p MP4 + SRT per language
  *   GET  /jobs/:id             progress of a render (polled)
  * Logic: services/videoTutorials/ (items, plan, draft, render, jobs). The public player reads routes/videoTutorialsPublic.ts.
  */
@@ -24,10 +23,10 @@ import { sniffAudioKind } from '../../services/storage/mediaSniff';
 import { uploadImage } from '../../services/integrations/imageStorage';
 import { logAdminAction } from '../../services/account/auditLogService';
 import { getTutorialItem, listTutorialItems } from '../../services/videoTutorials/items';
-import { LANGUAGE_NAMES, TUTORIAL_LANGUAGES, MAX_CHECKPOINTS, checkpointSchema, isTutorialLanguage, planSchema } from '../../services/videoTutorials/plan';
+import { LANGUAGE_NAMES, TUTORIAL_LANGUAGES, isTutorialLanguage, planSchema } from '../../services/videoTutorials/plan';
 import { generatePlan, templatePlan, translatePlan } from '../../services/videoTutorials/draft';
 import { MAX_CAPTIONS, slideCaptions } from '../../services/videoTutorials/render';
-import { enqueueJob, getJob, isItemBusy, readRecords, renderedLanguages, updateCheckpoints } from '../../services/videoTutorials/jobs';
+import { enqueueJob, getJob, isItemBusy, readRecords, renderedLanguages } from '../../services/videoTutorials/jobs';
 
 const router = Router();
 router.use(authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'));
@@ -89,7 +88,8 @@ router.post('/render', rateLimit({ windowMs: 60 * 60 * 1000, max: 20, message: '
   for (const [language, raw] of entries) {
     const plan = planSchema.safeParse(raw);
     if (!plan.success) return res.status(400).json({ message: `The ${language.toUpperCase()} plan is invalid: ${plan.error.issues[0]?.path.join('.')} ${plan.error.issues[0]?.message}` });
-    plans[language as TutorialLanguage] = { ...plan.data, checkpoints: plan.data.checkpoints.map((c) => ({ ...c, timestampSec: undefined })) };
+    // Tool/product tutorials carry no quiz: whatever a client sends in `checkpoints` is dropped.
+    plans[language as TutorialLanguage] = { ...plan.data, checkpoints: [] };
   }
   const languages = Object.keys(plans) as TutorialLanguage[];
 
@@ -123,17 +123,6 @@ router.post('/render', rateLimit({ windowMs: 60 * 60 * 1000, max: 20, message: '
   const job = enqueueJob({ itemKey, title: item.title.en || item.title.ka, plans, languages, music });
   await logAdminAction({ action: 'videoTutorial.render', targetType: 'VideoTutorial', targetId: itemKey, performedById: req.user!.id });
   res.status(202).json({ data: { job } });
-});
-
-const checkpointsBody = z.object({ language: z.string(), checkpoints: z.array(checkpointSchema).max(MAX_CHECKPOINTS) });
-
-router.put('/items/:key/checkpoints', async (req: Request, res: Response) => {
-  const parsed = checkpointsBody.safeParse(req.body);
-  if (!parsed.success || !isTutorialLanguage(parsed.data.language)) return res.status(400).json({ message: 'Invalid checkpoints.' });
-  const saved = await updateCheckpoints(req.params.key, parsed.data.language, parsed.data.checkpoints);
-  if (!saved) return res.status(404).json({ message: 'No rendered video with slide timing for this language (render it again first).' });
-  await logAdminAction({ action: 'videoTutorial.editCheckpoints', targetType: 'VideoTutorial', targetId: req.params.key, performedById: req.user!.id });
-  res.json({ data: { checkpoints: saved } });
 });
 
 router.get('/jobs/:id', (req: Request, res: Response) => {

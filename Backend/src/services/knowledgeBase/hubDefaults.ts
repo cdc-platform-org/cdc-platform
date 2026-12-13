@@ -32,7 +32,7 @@ export const HUB_DEFAULT_ENTRIES: Array<{ id: string; category: HubCategory; inp
       title: 'LEGO QR გენერატორი',
       url: '/tools/qr-generator',
       topics: 'QR კოდი, ბმულის გაზიარება, LEGO, მარკეტინგი, QR code',
-      description: 'შექმენი წვრილი LEGO სტილის QR კოდი ნებისმიერი ბმულისთვის და გადმოწერე PNG ან SVG ფორმატში. უფასოა ანგარიშში შესულებისთვის. Create a LEGO style QR code for any link.',
+      description: 'შექმენი წვრილი LEGO სტილის QR კოდი ნებისმიერი ბმულისთვის და გადმოწერე PNG ან SVG ფორმატში. ყველა ანგარიშს აქვს 5 უფასო უვადო კოდი, შემდეგ 29 ₾ / თვე ან 249 ₾ / წელი. Create a LEGO style QR code for any link: 5 free lifetime codes per account, then 29 GEL / month or 249 GEL / year.',
     },
   },
   {

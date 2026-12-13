@@ -36,7 +36,7 @@ export interface TutorialItemFacts {
   features: Record<'ka' | 'en', string[]>;
   pricing: Record<'ka' | 'en', string>;
 }
-export interface LanguageResult { mp4Url: string; srt: string; seconds: number; renderedAt: string; plan?: TutorialPlan; slideTimings?: { start: number; end: number }[]; music?: { url: string; volume: number } }
+export interface LanguageResult { mp4Url: string; coverUrl?: string; srt: string; seconds: number; renderedAt: string; plan?: TutorialPlan; slideTimings?: { start: number; end: number }[]; music?: { url: string; volume: number } }
 export type ItemRecord = { title: string; musicName?: string } & Partial<Record<TutorialLanguage, LanguageResult>>;
 export interface TutorialJob {
   id: string;
@@ -84,11 +84,6 @@ export async function getLanguages(): Promise<LanguageInfo[]> {
 export async function draftPlan(itemKey: string, language: TutorialLanguage, basePlan?: TutorialPlan): Promise<{ plan: TutorialPlan; source: 'ai' | 'template' }> {
   const { data } = await apiClient.post('/admin/video-tutorials/draft', { itemKey, language, basePlan }, { timeout: 120_000 });
   return data.data;
-}
-
-export async function saveCheckpoints(itemKey: string, language: TutorialLanguage, checkpoints: TutorialCheckpoint[]): Promise<TutorialCheckpoint[]> {
-  const { data } = await apiClient.put(`/admin/video-tutorials/items/${encodeURIComponent(itemKey)}/checkpoints`, { language, checkpoints });
-  return data.data.checkpoints;
 }
 
 export async function startRender(params: {

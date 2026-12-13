@@ -1,7 +1,7 @@
 /**
  * Public read of finished tutorial videos, mounted at `/api/public/video-tutorials` (see server.ts). No login: tool and product
- * pages show these videos to everyone. Only what the player needs is returned (video URL, length, quiz checkpoints with their
- * timestamps); scripts, subtitles text and admin data stay private. Written by the admin page (routes/admin/adminVideoTutorials.ts).
+ * pages show these videos to everyone. Only what the player needs is returned (video URL, length, music track). Tool/product
+ * tutorials have no quiz checkpoints; saved ones from earlier versions are never sent; scripts, subtitles text and admin data stay private. Written by the admin page (routes/admin/adminVideoTutorials.ts).
  *   GET /:key?lang=ka   key is "tool:<slug>" or "product:<id>"; falls back to English, then Georgian, then any rendered language
  */
 import { Router, Request, Response } from 'express';
@@ -29,7 +29,6 @@ router.get('/:key', rateLimit({ windowMs: 60 * 1000, max: 120, message: 'Too man
       mp4Url: result.mp4Url,
       seconds: result.seconds,
       music: result.music ?? null,
-      checkpoints: (result.plan?.checkpoints ?? []).filter((c) => typeof c.timestampSec === 'number'),
     },
   });
 });
