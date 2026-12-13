@@ -5,7 +5,7 @@
  * Grading = building each size's block from its own measurements (not scaling one block), so sleeve cap, neck and
  * armhole change shape between sizes the way a commercial graded pattern does. All sizes share the piece origin.
  */
-import { buildPieces } from './blocks';
+import { buildPieces } from './garments';
 import { flatten, offsetPolygon } from './geometry';
 import { parseSizeRange, sizesFor } from './sizes';
 import { GARMENT_TYPES } from './types';
@@ -28,6 +28,14 @@ export const GARMENT_LABELS: Record<GarmentType, { en: string; ka: string }> = {
   skirt: { en: 'Skirt', ka: 'ქვედაბოლო' },
   hoodie: { en: 'Zip-up hoodie', ka: 'ჰუდი ელვით' },
   tote: { en: 'Tote bag', ka: 'ჩანთა' },
+  vest: { en: 'Vest', ka: 'ჟილეტი' },
+  trousers: { en: 'Trousers', ka: 'შარვალი' },
+  shorts: { en: 'Shorts', ka: 'შორტი' },
+  apron: { en: 'Apron', ka: 'წინსაფარი' },
+  jacket: { en: 'Jacket', ka: 'ქურთუკი' },
+  shirt: { en: 'Shirt', ka: 'პერანგი' },
+  hat: { en: 'Bucket hat', ka: 'ქუდი' },
+  scarf: { en: 'Scarf', ka: 'შარფი' },
 };
 
 const clamp = (n: number | undefined, lo: number, hi: number, d: number) => (Number.isFinite(n) ? Math.min(hi, Math.max(lo, n as number)) : d);

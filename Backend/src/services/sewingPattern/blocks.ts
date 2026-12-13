@@ -1,6 +1,7 @@
 /**
  * Sewing pattern studio — parametric garment blocks. One builder per garment returns the pieces for ONE size.
- * Exports: buildPieces.
+ * Exports: CORE_BUILDERS (the basic garments) and the shared helpers mm, edge, rect, sleeve, torsoPieces.
+ * More garments live in blocksMore.ts; garments.ts joins both into buildPieces.
  *
  * The blocks are simplified commercial-style blocks (relaxed fit, sensible ease) — the admin checks the printed test
  * square and a toile before selling. Every piece is drawn around a fixed origin (fold/neck point at 0,0) so the
@@ -9,10 +10,10 @@
 import { curve, line, P } from './geometry';
 import type { GarmentType, OutlineEdge, PieceDef, Point, SizeDef } from './types';
 
-const mm = (cm: number) => cm * 10;
-const edge = (pts: Point[], kind: OutlineEdge['kind']): OutlineEdge => ({ pts, kind });
+export const mm = (cm: number) => cm * 10;
+export const edge = (pts: Point[], kind: OutlineEdge['kind']): OutlineEdge => ({ pts, kind });
 
-interface TorsoOpts {
+export interface TorsoOpts {
   ease: number; // cm added to chest
   length: number; // mm, nape (neck point) to hem
   sleeveless: boolean;
@@ -65,7 +66,7 @@ function torso(sz: SizeDef, o: TorsoOpts, back: boolean): { edges: OutlineEdge[]
   return { edges, underarm, tip, neckW, armholeDepth, half };
 }
 
-function sleeve(sz: SizeDef, length: number, hemNarrow: number, ease: number): PieceDef {
+export function sleeve(sz: SizeDef, length: number, hemNarrow: number, ease: number): PieceDef {
   const m = sz.m;
   const kid = sz.group === 'kids';
   const aDepth = mm(m.chest / 6 + (kid ? 1.5 : 3));
@@ -89,7 +90,7 @@ function sleeve(sz: SizeDef, length: number, hemNarrow: number, ease: number): P
   };
 }
 
-function rect(id: string, nameEn: string, nameKa: string, w: number, h: number, cut: PieceDef['cut'], kinds: [OutlineEdge['kind'], OutlineEdge['kind'], OutlineEdge['kind'], OutlineEdge['kind']] = ['seam', 'seam', 'seam', 'seam']): PieceDef {
+export function rect(id: string, nameEn: string, nameKa: string, w: number, h: number, cut: PieceDef['cut'], kinds: [OutlineEdge['kind'], OutlineEdge['kind'], OutlineEdge['kind'], OutlineEdge['kind']] = ['seam', 'seam', 'seam', 'seam']): PieceDef {
   // Long strips (rib bands, binding, elastic) are drawn standing up, so they never exceed the plotter roll width.
   if (w > 600 && w > h) [w, h] = [h, w];
   const a = P(0, 0);
@@ -107,7 +108,7 @@ function rect(id: string, nameEn: string, nameKa: string, w: number, h: number, 
   };
 }
 
-function torsoPieces(sz: SizeDef, o: TorsoOpts, withNames: { front: [string, string]; back: [string, string] }): PieceDef[] {
+export function torsoPieces(sz: SizeDef, o: TorsoOpts, withNames: { front: [string, string]; back: [string, string] }): PieceDef[] {
   const f = torso(sz, o, false);
   const b = torso(sz, o, true);
   const grainTop = o.frontNeckDepth + mm(8);
@@ -235,8 +236,4 @@ function tote(sz: SizeDef): PieceDef[] {
   ];
 }
 
-const BUILDERS: Record<GarmentType, (sz: SizeDef) => PieceDef[]> = { tshirt, dress, skirt, hoodie, tote };
-
-export function buildPieces(garment: GarmentType, size: SizeDef): PieceDef[] {
-  return BUILDERS[garment](size);
-}
+export const CORE_BUILDERS: Partial<Record<GarmentType, (sz: SizeDef) => PieceDef[]>> = { tshirt, dress, skirt, hoodie, tote };

@@ -30,6 +30,14 @@ const TAGS: Record<string, string[]> = {
   dress: ['dress sewing pattern', 'sundress pattern', 'womens dress pdf', 'easy dress pattern'],
   skirt: ['skirt sewing pattern', 'a-line skirt pdf', 'elastic skirt pattern', 'girls skirt pattern'],
   hoodie: ['hoodie sewing pattern', 'zip hoodie pattern', 'hooded jacket pdf', 'kangaroo pocket'],
+  vest: ['vest sewing pattern', 'waistcoat pattern pdf', 'gilet pattern', 'sleeveless vest pdf'],
+  trousers: ['trousers sewing pattern', 'pants pattern pdf', 'elastic waist pants', 'chino pattern'],
+  shorts: ['shorts sewing pattern', 'summer shorts pdf', 'elastic shorts pattern', 'kids shorts pattern'],
+  apron: ['apron sewing pattern', 'bib apron pdf', 'chef apron pattern', 'kitchen apron diy'],
+  jacket: ['jacket sewing pattern', 'zip jacket pdf', 'bomber jacket pattern', 'rib cuff jacket'],
+  shirt: ['shirt sewing pattern', 'button up shirt pdf', 'collar shirt pattern', 'kids shirt pattern'],
+  hat: ['bucket hat pattern', 'sun hat sewing pdf', 'reversible hat pattern', 'hat sewing pattern'],
+  scarf: ['scarf sewing pattern', 'fleece scarf pdf', 'neck warmer pattern', 'easy scarf diy'],
   tote: ['tote bag pattern', 'bag sewing pattern', 'diy tote bag pdf', 'market bag pattern'],
 };
 

@@ -6,13 +6,25 @@
  * shoulder tip with the sleeve block's real length and hem width. It is a schematic "flat", like the ones on commercial
  * pattern cover sheets, not a photograph.
  */
-import { buildPieces } from './blocks';
+import { buildPieces } from './garments';
 import { bbox, flatten, mirrorX, P } from './geometry';
 import { sizesFor } from './sizes';
 import type { Prim } from './drawing';
 import type { PatternSpec, Point } from './types';
 
 const STROKE = { stroke: '#111827', width: 0.5 };
+
+// Which piece is the main body of each view, and which garments are drawn as a mirrored half (everything else as-is).
+const BODY_ID: Partial<Record<string, { front: string; back: string }>> = {
+  skirt: { front: 'skirt-front', back: 'skirt-back' },
+  tote: { front: 'bag-panel', back: 'bag-panel' },
+  trousers: { front: 'leg-front', back: 'leg-back' },
+  shorts: { front: 'leg-front', back: 'leg-back' },
+  apron: { front: 'apron-body', back: 'apron-body' },
+  hat: { front: 'brim', back: 'brim' },
+  scarf: { front: 'scarf-panel', back: 'scarf-panel' },
+};
+const MIRRORED = new Set(['tshirt', 'dress', 'skirt', 'hoodie', 'vest', 'jacket', 'shirt', 'apron']);
 
 function silhouette(half: Point[]): Point[] {
   return [...half, ...mirrorX(half).reverse()];
@@ -24,14 +36,25 @@ export function flatSketch(spec: PatternSpec, view: 'front' | 'back'): Prim[] {
   const mid = sizes[Math.floor((sizes.length - 1) / 2)];
   const pieces = buildPieces(spec.garment, mid);
   const prims: Prim[] = [];
-  const bodyId = spec.garment === 'skirt' ? (view === 'front' ? 'skirt-front' : 'skirt-back') : spec.garment === 'tote' ? 'bag-panel' : view;
+  const bodyId = BODY_ID[spec.garment]?.[view] ?? view;
   const body = pieces.find((p) => p.id === bodyId);
   if (!body) return prims;
   const { pts } = flatten(body.edges);
-  prims.push({ t: 'poly', pts: silhouette(pts), closed: true, style: { ...STROKE, fill: '#f9fafb' } });
+  const fill = { ...STROKE, fill: '#f9fafb' };
+  if (spec.garment === 'trousers' || spec.garment === 'shorts') {
+    // A leg block hangs from the centre line: shift so the crotch point sits on x = 0, then mirror for the other leg.
+    const leg = pts.map((p) => P(p.x - bbox(pts).minX, p.y));
+    prims.push({ t: 'poly', pts: leg, closed: true, style: fill }, { t: 'poly', pts: mirrorX(leg), closed: true, style: fill });
+    return prims;
+  }
+  if (!MIRRORED.has(spec.garment)) {
+    prims.push({ t: 'poly', pts, closed: true, style: fill });
+    return prims;
+  }
+  prims.push({ t: 'poly', pts: silhouette(pts), closed: true, style: fill });
 
   const sleeve = pieces.find((p) => p.id === 'sleeve');
-  if (sleeve && (spec.garment === 'tshirt' || spec.garment === 'hoodie')) {
+  if (sleeve && ['tshirt', 'hoodie', 'jacket', 'shirt'].includes(spec.garment)) {
     const edges = body.edges;
     const tip = edges[1].pts[edges[1].pts.length - 1];
     const underarm = edges[2].pts[edges[2].pts.length - 1];
@@ -48,7 +71,7 @@ export function flatSketch(spec: PatternSpec, view: 'front' | 'back'): Prim[] {
   }
   // Centre line: zip for the hoodie front, grain-style dash otherwise.
   const bb = bbox(pts);
-  if (spec.garment === 'hoodie' && view === 'front') prims.push({ t: 'poly', pts: [P(0, edgeTopY(pts)), P(0, bb.maxY)], closed: false, style: { stroke: '#dc2626', width: 0.6, dash: [2, 1.5] } });
+  if (['hoodie', 'jacket', 'vest', 'shirt'].includes(spec.garment) && view === 'front') prims.push({ t: 'poly', pts: [P(0, edgeTopY(pts)), P(0, bb.maxY)], closed: false, style: { stroke: '#dc2626', width: 0.6, dash: [2, 1.5] } });
   if (spec.garment === 'hoodie') {
     const hood = pieces.find((p) => p.id === 'hood');
     if (hood) {

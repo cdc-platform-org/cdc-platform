@@ -136,6 +136,12 @@ export const NICHES: Niche[] = [
       'kids’ summer sundress pattern with shoulder ties, sizes 1–10 years',
       'baby romper with snap crotch pattern, sizes 0–24 months',
       'simple tote bag and pouch pattern set, one size',
+      'kids’ quilted vest pattern with welt pockets, sizes 2–12 years',
+      'elastic-waist trousers pattern for kids and adults, sizes 0–11 years',
+      'summer shorts pattern with pockets, sizes XS–3XL',
+      'chef’s bib apron pattern with patch pocket, one size range',
+      'reversible bucket hat pattern, sizes 1–11 years',
+      'button-up shirt pattern with collar stand, sizes XS–3XL',
     ],
   },
 ];
