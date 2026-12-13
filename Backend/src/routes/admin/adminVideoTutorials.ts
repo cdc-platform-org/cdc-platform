@@ -2,6 +2,7 @@
  * Express router mounted at `/api/admin/video-tutorials` (see server.ts). SUPER_ADMIN / MANAGER only.
  * Endpoints:
  *   GET  /languages            the site languages a tutorial can be made in (all nine locales)
+ *   GET  /voice-status         Azure Neural availability + the voice per language (the admin page warns when it is not Azure)
  *   GET  /items?q=             AI tools + store products to choose from, with the languages that already have a video
  *   GET  /items/:key           facts of one item + its saved videos (key is "tool:<slug>", "product:<id>" or "custom:<id>")
  *   POST /custom, PUT /custom/:id, DELETE /custom/:id   custom walkthroughs (general platform guides): { titleKa, titleEn, descriptionKa, descriptionEn }
@@ -28,6 +29,9 @@ import { LANGUAGE_NAMES, TUTORIAL_LANGUAGES, isTutorialLanguage, planSchema } fr
 import { generatePlan, templatePlan, translatePlan } from '../../services/videoTutorials/draft';
 import { MAX_CAPTIONS, slideCaptions } from '../../services/videoTutorials/render';
 import { CUSTOM_ID, customKey, deleteCustomItem, saveCustomItem } from '../../services/videoTutorials/customItems';
+import { isTtsConfigured } from '../../services/ai/azureSpeechService';
+import { AZURE_TTS_OUTPUT_FORMAT } from '../../services/ai/speechSsml';
+import { NARRATION_VOICES } from '../../services/ai/speechVoices';
 import { enqueueJob, getJob, isItemBusy, readRecords, renderedLanguages } from '../../services/videoTutorials/jobs';
 
 const router = Router();
@@ -38,6 +42,19 @@ const musicUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize
 
 router.get('/languages', (_req: Request, res: Response) => {
   res.json({ data: TUTORIAL_LANGUAGES.map((code) => ({ code, ...LANGUAGE_NAMES[code] })) });
+});
+
+// Which voice speaks each language, and whether the flagship Azure Neural voices (48 kHz) are available at all. Without an Azure Speech key every
+// render uses the free Edge voices (24 kHz, lower quality): the admin page shows this as a warning before anyone renders.
+router.get('/voice-status', (_req: Request, res: Response) => {
+  const azure = isTtsConfigured();
+  res.json({
+    data: {
+      azureConfigured: azure,
+      format: azure ? AZURE_TTS_OUTPUT_FORMAT : 'edge 24 kHz',
+      voices: TUTORIAL_LANGUAGES.map((code) => ({ code, voice: NARRATION_VOICES[code].voice, fallbackVoice: NARRATION_VOICES[code].fallbackVoice ?? null })),
+    },
+  });
 });
 
 router.get('/items', async (req: Request, res: Response) => {

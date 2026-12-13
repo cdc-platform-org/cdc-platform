@@ -33,16 +33,29 @@ async function edgeSpeech(text: string, language: NarrationLanguage): Promise<Bu
   }
 }
 
-/** Writes the narration MP3 and says which engine spoke it. */
-export async function synthesizeNarration(text: string, language: NarrationLanguage, outMp3: string): Promise<'azure' | 'edge'> {
+/** Which engine and voice really spoke a video, for the admin to see (a downgrade must never be silent). */
+export interface VoiceReport {
+  engine: 'azure' | 'edge';
+  /** Short name of the voice that spoke; for Azure the fallback voice when the flagship one was rejected. */
+  voice: string;
+  /** True when Azure rejected the flagship voice and its sibling voice spoke instead. */
+  fallbackVoice: boolean;
+}
+
+/** Writes the narration MP3 and says which engine spoke it; `report` (optional) collects the voice that spoke. */
+export async function synthesizeNarration(text: string, language: NarrationLanguage, outMp3: string, report?: { current?: VoiceReport }): Promise<'azure' | 'edge'> {
   const { voice, fallbackVoice, locale, speed, pitch, sentencePauseMs } = NARRATION[language];
   if (isTtsConfigured()) {
     // No silent downgrade to the Edge voice when Azure is configured: a failure surfaces so the job can be retried
     // instead of publishing a video in a different (lower-quality) voice.
-    const audio = await synthesizeSpeech({ text, voiceShortName: voice, fallbackVoiceShortName: fallbackVoice, voiceLocale: locale, speed, pitch, sentencePauseMs });
+    let spoke = voice;
+    const audio = await synthesizeSpeech({ text, voiceShortName: voice, fallbackVoiceShortName: fallbackVoice, voiceLocale: locale, speed, pitch, sentencePauseMs, onVoice: (v) => { spoke = v; } });
     await fs.promises.writeFile(outMp3, audio);
+    // One fallback line is enough to flag the whole video: the voice changed mid-video.
+    if (report) report.current = { engine: 'azure', voice: spoke, fallbackVoice: spoke !== voice || !!report.current?.fallbackVoice };
     return 'azure';
   }
   await fs.promises.writeFile(outMp3, await edgeSpeech(text, language));
+  if (report) report.current = { engine: 'edge', voice, fallbackVoice: false };
   return 'edge';
 }

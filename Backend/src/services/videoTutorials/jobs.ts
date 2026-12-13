@@ -12,6 +12,7 @@ import type { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { uploadImage } from '../integrations/imageStorage';
 import { SlideTiming, TUTORIAL_LANGUAGES, TutorialLanguage, TutorialPlan, withTimestamps } from './plan';
+import type { VoiceReport } from '../learning/lessonNarration';
 import { renderTutorialVideo } from './render';
 
 const PAGE = 'video-tutorials-agent';
@@ -20,7 +21,9 @@ const MAX_JOBS_KEPT = 30;
 /** `plan` (slides; old videos may still hold checkpoints, which are never shown) and `slideTimings` are missing on videos rendered before the interactive upgrade. */
 export interface LanguageResult { mp4Url: string; /** First slide as an image, for a thumbnail/cover. */ coverUrl?: string; srt: string; seconds: number; renderedAt: string; plan?: TutorialPlan; slideTimings?: SlideTiming[];
   /** Background music kept OUT of the MP4 (the player mixes it, so listeners can mute it); only when music was uploaded. */
-  music?: { url: string; volume: number } }
+  music?: { url: string; volume: number };
+  /** Engine and voice that really spoke (shown as a warning in the admin when it is not the flagship Azure voice). */
+  voice?: VoiceReport }
 export type ItemRecord = { title: string; musicName?: string } & Partial<Record<TutorialLanguage, LanguageResult>>;
 export type JobStatus = 'queued' | 'running' | 'done' | 'failed';
 
@@ -72,7 +75,7 @@ async function runLanguage(job: TutorialJob, req: JobRequest, language: Tutorial
   try {
     const plan = req.plans[language];
     if (!plan) throw new Error('No plan for this language.');
-    const { seconds, srt, timings } = await renderTutorialVideo({
+    const { seconds, srt, timings, voice } = await renderTutorialVideo({
       plan,
       language,
       music: null,
@@ -96,6 +99,7 @@ async function runLanguage(job: TutorialJob, req: JobRequest, language: Tutorial
       mp4Url, coverUrl, srt, seconds, renderedAt: new Date().toISOString(),
       plan: { ...plan, checkpoints: withTimestamps(plan.checkpoints, timings) },
       slideTimings: timings,
+      ...(voice ? { voice } : {}),
       ...(req.music ? { music: { url: req.music.url, volume: req.music.volume } } : {}),
     };
   } catch (err) {

@@ -9,7 +9,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import sharp from 'sharp';
-import { synthesizeNarration } from '../learning/lessonNarration';
+import { VoiceReport, synthesizeNarration } from '../learning/lessonNarration';
 import { MASTERING, ffmpeg, probeDurationSeconds } from '../learning/lessonVideoRender';
 import { TutorialLanguage, TutorialPlan, SlideTiming } from './plan';
 import { formatSrt, splitCaptions } from './script';
@@ -21,7 +21,7 @@ const END_SECONDS = 2.5; // the music rings out under a still last slide
 export const MAX_CAPTIONS = 60;
 
 export interface MusicInput { file: string; volume: number }
-export interface RenderResult { seconds: number; srt: string; timings: SlideTiming[] }
+export interface RenderResult { seconds: number; srt: string; timings: SlideTiming[]; voice?: VoiceReport }
 export type Progress = (done: number, total: number) => void;
 
 /**
@@ -73,6 +73,7 @@ export async function renderTutorialVideo(params: {
     const images: string[] = [];
     const timings: SlideTiming[] = [];
     let cursor = 0;
+    const voiceReport: { current?: VoiceReport } = {};
     let n = 0;
     for (let s = 0; s < perSlide.length; s++) {
       const slideStart = cursor;
@@ -80,7 +81,7 @@ export async function renderTutorialVideo(params: {
         params.onProgress?.(n, count);
         const caption = perSlide[s][c];
         const mp3 = at(`v${n}.mp3`);
-        await synthesizeNarration(caption, params.language, mp3);
+        await synthesizeNarration(caption, params.language, mp3, voiceReport);
         const spoken = await probeDurationSeconds(mp3);
         // Whole frames, so picture and voice stay in step over many captions.
         const seconds = Math.ceil((spoken + GAP_SECONDS) * FPS) / FPS;
@@ -122,7 +123,7 @@ export async function renderTutorialVideo(params: {
     );
     if (params.outCover) await fs.promises.copyFile(images[0], params.outCover);
     params.onProgress?.(count, count);
-    return { seconds: Math.round(total), srt: formatSrt(cues), timings };
+    return { seconds: Math.round(total), srt: formatSrt(cues), timings, voice: voiceReport.current };
   } finally {
     await fs.promises.rm(dir, { recursive: true, force: true });
   }

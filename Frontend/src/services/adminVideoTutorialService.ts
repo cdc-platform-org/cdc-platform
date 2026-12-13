@@ -36,7 +36,8 @@ export interface TutorialItemFacts {
   features: Record<'ka' | 'en', string[]>;
   pricing: Record<'ka' | 'en', string>;
 }
-export interface LanguageResult { mp4Url: string; coverUrl?: string; srt: string; seconds: number; renderedAt: string; plan?: TutorialPlan; slideTimings?: { start: number; end: number }[]; music?: { url: string; volume: number } }
+export interface VoiceReport { engine: 'azure' | 'edge'; voice: string; fallbackVoice: boolean }
+export interface LanguageResult { voice?: VoiceReport; mp4Url: string; coverUrl?: string; srt: string; seconds: number; renderedAt: string; plan?: TutorialPlan; slideTimings?: { start: number; end: number }[]; music?: { url: string; volume: number } }
 export type ItemRecord = { title: string; musicName?: string } & Partial<Record<TutorialLanguage, LanguageResult>>;
 export interface TutorialJob {
   id: string;
@@ -70,6 +71,18 @@ export async function searchItems(q: string): Promise<TutorialItemSummary[]> {
 export async function createCustomItem(input: { titleKa: string; titleEn: string; descriptionKa: string; descriptionEn: string }): Promise<TutorialItemSummary> {
   const { data } = await apiClient.post<{ data: TutorialItemSummary }>('/admin/video-tutorials/custom', input);
   return { ...data.data, languages: [] };
+}
+
+export interface VoiceStatus { azureConfigured: boolean; format: string; voices: { code: TutorialLanguage; voice: string; fallbackVoice: string | null }[] }
+
+/** Whether the flagship Azure Neural voices are available; null when the check itself failed (no warning is shown then). */
+export async function getVoiceStatus(): Promise<VoiceStatus | null> {
+  try {
+    const { data } = await apiClient.get<{ data: VoiceStatus }>('/admin/video-tutorials/voice-status');
+    return data.data;
+  } catch {
+    return null;
+  }
 }
 
 export async function getItem(key: string): Promise<{ item: TutorialItemFacts; record: ItemRecord | null; busy: boolean }> {

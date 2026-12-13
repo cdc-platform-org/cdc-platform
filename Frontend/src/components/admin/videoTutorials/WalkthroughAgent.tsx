@@ -22,6 +22,8 @@ import {
   getItem,
   getJob,
   getLanguages,
+  getVoiceStatus,
+  type VoiceStatus,
   musicFileError,
   startRender,
 } from '../../../services/adminVideoTutorialService';
@@ -57,6 +59,8 @@ export default function WalkthroughAgent() {
   const name = (code: TutorialLanguage) => languages.find((l) => l.code === code)?.native ?? code.toUpperCase();
 
   useEffect(() => { void getLanguages().then(setLanguages); }, []);
+  const [voiceStatus, setVoiceStatus] = useState<VoiceStatus | null>(null);
+  useEffect(() => { void getVoiceStatus().then(setVoiceStatus); }, []);
 
   /** Drafts the missing plans in order: English first (the base the others are translated from), then the rest one by one. */
   const ensurePlans = async (itemKey: string, wanted: TutorialLanguage[], have: Plans) => {
@@ -178,6 +182,12 @@ export default function WalkthroughAgent() {
           <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2"><Clapperboard className="w-6 h-6 text-indigo-600" /> ვიდეო გზამკვლევი</h1>
           <p className="text-sm text-gray-500 mt-1">აირჩიე AI ინსტრუმენტი ან პროდუქტი — აგენტი მოამზადებს სლაიდებს და გახმოვანებას საიტის ნებისმიერ ენაზე (ქვიზების გარეშე — ისინი მხოლოდ კურსის გაკვეთილებშია). შეასწორე და დააგენერირე 1080p ვიდეო თითო ენაზე სუბტიტრებით.</p>
         </div>
+
+        {voiceStatus && !voiceStatus.azureConfigured && (
+          <div role="alert" className="bg-amber-50 border border-amber-300 text-amber-900 text-sm rounded-lg px-4 py-3" data-testid="azure-voice-warning">
+            <b>გაფრთხილება:</b> Azure Speech არ არის მიერთებული — ვიდეოები გახმოვანდება უფასო Edge ხმებით (24 kHz), რომლებიც გაცილებით დაბალი ხარისხისაა. პრემიუმ 48 kHz Azure Neural ხმებისთვის სერვერზე უნდა იყოს AZURE_SPEECH_KEY.
+          </div>
+        )}
 
         {error && <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3 flex justify-between gap-3"><span>{error}</span><button onClick={() => setError(null)} aria-label="close"><X className="w-4 h-4" /></button></div>}
 
