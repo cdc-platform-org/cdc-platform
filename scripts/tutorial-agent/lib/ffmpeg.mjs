@@ -72,12 +72,12 @@ const SUBTITLE_STYLE = {
 };
 
 /** Runs inside `workDir` so no Windows path ever has to be escaped inside the filter graph. */
-export async function assemble({ bin, workDir, frames, total, clips, srtName, format, width, height, output }) {
+export async function assemble({ bin, workDir, frames, total, clips, srtName, format, width, height, output, font = 'Arial' }) {
   writeFileSync(path.join(workDir, 'frames.ffconcat'), frameList(frames, total));
   const args = ['-y', '-f', 'concat', '-safe', '0', '-i', 'frames.ffconcat'];
   for (const clip of clips) args.push('-i', clip.file);
   const video = `[0:v]fps=30,scale=${width}:${height}:force_original_aspect_ratio=decrease:flags=lanczos,` +
-    `pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2,subtitles=${srtName}:force_style='${SUBTITLE_STYLE[format]}',format=yuv420p[v]`;
+    `pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2,subtitles=${srtName}:force_style='${SUBTITLE_STYLE[format].replace('FontName=Arial', `FontName=${font}`)}',format=yuv420p[v]`;
   const delayed = clips.map((c, i) => `[${i + 1}:a]aresample=48000,adelay=${Math.round(c.at * 1000)}:all=1[a${i}]`);
   const mix = `${clips.map((_, i) => `[a${i}]`).join('')}amix=inputs=${clips.length}:normalize=0,apad[a]`;
   args.push(

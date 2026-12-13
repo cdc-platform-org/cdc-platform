@@ -63,3 +63,48 @@ test('frame list keeps each frame until the next one', () => {
 test('env parsing handles quotes and trailing comments', () => {
   assert.deepEqual(parseEnv('A_KEY="v # not a comment"\nB_REGION=westeurope   # note\n# C=1'), { A_KEY: 'v # not a comment', B_REGION: 'westeurope' });
 });
+
+// ---- nine languages (lib/languages.mjs) ----
+import { readFileSync as readBackendFile } from 'node:fs';
+import { LANGUAGES, localizeSteps, parseLanguages, uiLocaleFor } from '../lib/languages.mjs';
+import { buildSsml, pickProvider } from '../lib/tts.mjs';
+
+test('the agent voices and pacing equal the backend speechVoices.ts', () => {
+  const source = readBackendFile(new URL('../../../Backend/src/services/ai/speechVoices.ts', import.meta.url), 'utf8');
+  for (const [code, v] of Object.entries(LANGUAGES)) {
+    const line = source.split('\n').find((l) => l.trim().startsWith(`${code}:`));
+    assert.ok(line, `${code} missing in speechVoices.ts`);
+    assert.ok(line.includes(`voice: '${v.voice}'`), `${code} voice differs`);
+    assert.ok(line.includes(`locale: '${v.locale}'`), `${code} locale differs`);
+    assert.ok(line.includes(`speed: ${v.rate}`), `${code} speed differs`);
+    assert.ok(line.includes(`pitch: '${v.pitch}'`), `${code} pitch differs`);
+    assert.ok(line.includes(`sentencePauseMs: ${v.pauseMs}`), `${code} pause differs`);
+    if (v.fallbackVoice) assert.ok(line.includes(`fallbackVoice: '${v.fallbackVoice}'`), `${code} fallback differs`);
+  }
+});
+
+test('--lang accepts codes, lists and all, and rejects unknown ones', () => {
+  assert.deepEqual(parseLanguages('ka,en,ka'), ['ka', 'en']);
+  assert.equal(parseLanguages('all').length, 9);
+  assert.throws(() => parseLanguages('ka,xx'), /--lang must be/);
+});
+
+test('Azure SSML carries the language, pacing and sentence pauses; text is escaped', () => {
+  const ssml = buildSsml({ text: 'Hello & welcome. Click <here>!', voice: 'en-US-AvaMultilingualNeural', locale: 'en-US', rate: 0.95, pitch: '-2%', pauseMs: 380 });
+  assert.match(ssml, /xml:lang="en-US"/);
+  assert.match(ssml, /rate="-5%" pitch="-2%"/);
+  assert.match(ssml, /Hello &amp; welcome\.<break time="380ms"\/>Click &lt;here&gt;!/);
+});
+
+test('auto voice never falls back to a worse engine silently', () => {
+  assert.equal(pickProvider({ AZURE_SPEECH_KEY: 'k', AZURE_SPEECH_REGION: 'westeurope' }), 'azure');
+  assert.throws(() => pickProvider({}), /No Azure Speech credentials/);
+  assert.equal(pickProvider({}, 'silent'), 'silent');
+});
+
+test('the recording UI locale and navigate paths follow the tool config', () => {
+  assert.equal(uiLocaleFor({ uiLocales: ['en'] }, 'ka'), 'en');
+  assert.equal(uiLocaleFor({ uiLocales: ['en', 'ka'] }, 'ka'), 'ka');
+  const steps = [{ id: 1, narration: 'x', actions: [{ type: 'navigate', url: '/en/tools/qr-generator' }, { type: 'highlight', selector: 'h1' }] }];
+  assert.equal(localizeSteps(steps, 'ka')[0].actions[0].url, '/ka/tools/qr-generator');
+});
