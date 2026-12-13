@@ -25,8 +25,10 @@ async function illustration(hue: number, width = 768, height = 1024): Promise<Bu
 // instead of failing the pipeline. Locally and on a working ffmpeg they run as before.
 async function ffmpegCanEncodePng(): Promise<boolean> {
   try {
-    const png = await sharp({ create: { width: 64, height: 64, channels: 3, background: { r: 200, g: 50, b: 50 } } }).png().toBuffer();
-    const r = spawnSync(ffmpegBinary(), ['-hide_banner', '-nostdin', '-f', 'image2pipe', '-i', '-', '-frames:v', '1', '-f', 'null', '-'], { input: png });
+    const one = (r: number) => sharp({ create: { width: 64, height: 64, channels: 3, background: { r, g: 50, b: 50 } } }).png().toBuffer();
+    // Two concatenated frames: the renders feed ffmpeg several PNGs through one pipe, and the CI agent fails on the second.
+    const png = Buffer.concat([await one(200), await one(100)]);
+    const r = spawnSync(ffmpegBinary(), ['-hide_banner', '-nostdin', '-f', 'image2pipe', '-i', '-', '-frames:v', '2', '-f', 'null', '-'], { input: png });
     return r.status === 0;
   } catch {
     return false;

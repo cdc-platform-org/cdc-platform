@@ -118,12 +118,15 @@ async function findReusablePendingOrder(userId: string, purpose: StripePurpose, 
 
 async function createStripeSessionOrRespond(
   res: Response,
-  params: Parameters<typeof createStripeCheckoutSession>[0]
+  params: Parameters<typeof createStripeCheckoutSession>[0],
+  // Runs BEFORE the error response is sent, so a client that sees 502 can rely on the cleanup already being committed.
+  cleanupOnFailure?: () => Promise<void>
 ): Promise<ReturnType<typeof createStripeCheckoutSession> extends Promise<infer T> ? T | null : never> {
   try {
     return await createStripeCheckoutSession(params);
   } catch (err) {
     console.error('[stripe] createStripeCheckoutSession failed:', err instanceof Error ? err.message : err);
+    if (cleanupOnFailure) await cleanupOnFailure();
     if (err instanceof StripeNotConfiguredError) {
       res.status(501).json({ message: err.message });
     } else {
@@ -756,15 +759,14 @@ router.post('/checkout/gift-card', checkoutRateLimit, authenticate, requireAppro
     customerEmail: req.user!.email,
     // An unpaid card must not stay payable for Stripe's default 24h.
     expiresAt: Math.floor(Date.now() / 1000) + LEARNING_CHECKOUT_EXPIRY_SECONDS,
-  });
-  if (!session) {
-    // Gateway unreachable/unconfigured: nothing was charged, drop the card.
+  }, async () => {
+    // Gateway unreachable/unconfigured: nothing was charged, drop the card (before the error response goes out).
     await prisma.$transaction(async (tx) => {
       await tx.stripePayment.update({ where: { id: stripePayment.id }, data: { status: 'FAILED' } });
       await cancelGiftCardPurchase(giftCard.id, tx);
     });
-    return;
-  }
+  });
+  if (!session) return;
   const updated = await prisma.stripePayment.update({
     where: { id: stripePayment.id },
     data: { stripeSessionId: session.stripeSessionId, checkoutUrl: session.checkoutUrl },
