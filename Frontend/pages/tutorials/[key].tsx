@@ -1,5 +1,5 @@
-// /tutorials/<tool:slug | product:id> — public page of one tool/product video walkthrough (no quiz), in the visitor's language
-// (switchable). The same block sits on store product pages (TutorialVideoSection). Admin makes the videos at /admin/video-tutorials.
+// /tutorials/<tool:slug | product:id | custom:id> — public page of one tool/product video walkthrough (no quiz), in the visitor's language
+// (switchable). The same block sits on store product pages (TutorialVideoSection). Admin makes the videos at /admin/tutorials.
 import type { GetServerSideProps } from 'next';
 import Head from 'next/head';
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
@@ -19,6 +19,6 @@ export default function TutorialPage({ itemKey }: { itemKey: string }) {
 export const getServerSideProps: GetServerSideProps = async ({ locale, params }) => {
   const itemKey = typeof params?.key === 'string' ? params.key : '';
   // The key is only ever passed to the public API, which validates it; a malformed one just shows an empty page.
-  if (!/^(tool|product):[A-Za-z0-9_.-]{1,100}$/.test(itemKey)) return { notFound: true };
+  if (!/^(tool|product|custom):[A-Za-z0-9_.-]{1,100}$/.test(itemKey)) return { notFound: true };
   return { props: { itemKey, ...(await serverSideTranslations(locale ?? 'ka', ['common', 'videoTutorial'])) } };
 };

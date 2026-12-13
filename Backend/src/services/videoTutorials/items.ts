@@ -6,9 +6,10 @@
  */
 import { prisma } from '../../lib/prisma';
 import { DIGITAL_TOOLS } from '../../config/digitalTools';
+import { customKey, getCustomItem, listCustomItems } from './customItems';
 import { QR_FREE_CODES, QR_PLANS, QR_PLAN_DAILY_LIMIT } from '../payments/qrCodeAccess';
 
-export type TutorialItemKind = 'tool' | 'product';
+export type TutorialItemKind = 'tool' | 'product' | 'custom';
 
 export interface TutorialItemSummary { key: string; kind: TutorialItemKind; title: string; subtitle: string }
 
@@ -105,13 +106,15 @@ export async function listTutorialItems(query: string): Promise<TutorialItemSumm
   });
 
   const matches = (s: { title: string; subtitle: string }) => !q || `${s.title} ${s.subtitle}`.toLowerCase().includes(q);
+  const custom = (await listCustomItems()).map((c) => ({ key: customKey(c.id), kind: 'custom' as const, title: c.title.en || c.title.ka, subtitle: c.title.en ? c.title.ka : '' }));
   return [
+    ...custom.filter(matches),
     ...tools.filter(matches),
     ...products.map((p) => ({ key: `product:${p.id}`, kind: 'product' as const, title: p.titleEn || p.title, subtitle: p.titleEn ? p.title : p.category })),
   ];
 }
 
-/** The facts for one item key ("tool:<slug>" or "product:<id>"), or null when it does not exist. */
+/** The facts for one item key ("tool:<slug>", "product:<id>" or "custom:<id>"), or null when it does not exist. */
 export async function getTutorialItem(key: string): Promise<TutorialItemFacts | null> {
   const [kind, id] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
   if (!id) return null;
@@ -120,6 +123,10 @@ export async function getTutorialItem(key: string): Promise<TutorialItemFacts | 
     const entry = catalog.find((e) => e.slug === id);
     const label = DIGITAL_TOOLS.find((t) => t.key === id)?.label ?? BUILT_IN_TOOLS[id]?.label ?? clean(entry?.adminLabel);
     return label || entry ? toolFacts(id, label || id, entry) : null;
+  }
+  if (kind === 'custom') {
+    const c = await getCustomItem(id);
+    return c ? { key: customKey(c.id), kind: 'custom', title: c.title, description: c.description, features: { ka: [], en: [] }, pricing: { ka: '', en: '' } } : null;
   }
   if (kind !== 'product') return null;
   const p = await prisma.digitalProduct.findUnique({

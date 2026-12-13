@@ -57,6 +57,8 @@ const nextConfig = {
   // the bare URLs there (temporary redirect, locale prefix and query such as ?redirect= are kept by Next).
   async redirects() {
     return [
+      // The video tutorial agent moved into /admin/tutorials (one "ვიდეო გზამკვლევი" page); old links keep working.
+      { source: '/admin/video-tutorials', destination: '/admin/tutorials', permanent: true },
       { source: '/login', destination: '/auth/login', permanent: false },
       { source: '/register', destination: '/auth/register', permanent: false },
       // The RAG knowledge base page was merged into the Aia knowledge centre (one place for tools, links, sources, media, agents).
