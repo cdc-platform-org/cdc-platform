@@ -9,7 +9,7 @@ jest.mock('msedge-tts', () => {
   const stream = (async function* () { yield Buffer.from('edge'); })();
   return { OUTPUT_FORMAT: { AUDIO_24KHZ_96KBITRATE_MONO_MP3: 'x' }, MsEdgeTTS: class { setMetadata() { return Promise.resolve(); } toStream() { return { audioStream: stream }; } close() {} } };
 });
-import { NARRATION, VoiceReport, synthesizeNarration } from '../../learning/lessonNarration';
+import { NARRATION, VoiceReport, isEdgeFallbackAllowed, synthesizeNarration } from '../../learning/lessonNarration';
 import { NARRATION_VOICES, SITE_LOCALES } from '../../ai/speechVoices';
 import { AZURE_TTS_OUTPUT_FORMAT } from '../../ai/speechSsml';
 
@@ -33,6 +33,22 @@ describe('synthesizeNarration voice report', () => {
     await synthesizeNarration('One.', 'fr', out, report);
     await synthesizeNarration('Two.', 'fr', out, report);
     expect(report.current).toMatchObject({ engine: 'azure', fallbackVoice: true, voice: NARRATION.fr.voice });
+  });
+
+  it('blocks the Edge fallback in production unless allowed on purpose', async () => {
+    azure = false;
+    const env = { ...process.env };
+    process.env.NODE_ENV = 'production';
+    delete process.env.TTS_ALLOW_EDGE_FALLBACK;
+    try {
+      expect(isEdgeFallbackAllowed()).toBe(false);
+      await expect(synthesizeNarration('Hello.', 'ka', out)).rejects.toThrow(/Azure Speech is not configured/);
+      process.env.TTS_ALLOW_EDGE_FALLBACK = 'true';
+      expect(isEdgeFallbackAllowed()).toBe(true);
+    } finally {
+      process.env.NODE_ENV = env.NODE_ENV;
+      if (env.TTS_ALLOW_EDGE_FALLBACK === undefined) delete process.env.TTS_ALLOW_EDGE_FALLBACK; else process.env.TTS_ALLOW_EDGE_FALLBACK = env.TTS_ALLOW_EDGE_FALLBACK;
+    }
   });
 
   it('reports Edge when Azure is not configured', async () => {

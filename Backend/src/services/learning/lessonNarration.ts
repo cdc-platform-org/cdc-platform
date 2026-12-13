@@ -42,6 +42,13 @@ export interface VoiceReport {
   fallbackVoice: boolean;
 }
 
+/**
+ * The free Edge voices (24 kHz, noticeably robotic, an unofficial Microsoft service) are only for local development. In production a missing
+ * Azure Speech key must stop the render with a clear message instead of publishing a video in a worse voice; set TTS_ALLOW_EDGE_FALLBACK=true to
+ * allow it on purpose.
+ */
+export const isEdgeFallbackAllowed = (): boolean => process.env.TTS_ALLOW_EDGE_FALLBACK === 'true' || process.env.NODE_ENV !== 'production';
+
 /** Writes the narration MP3 and says which engine spoke it; `report` (optional) collects the voice that spoke. */
 export async function synthesizeNarration(text: string, language: NarrationLanguage, outMp3: string, report?: { current?: VoiceReport }): Promise<'azure' | 'edge'> {
   const { voice, fallbackVoice, locale, speed, pitch, sentencePauseMs } = NARRATION[language];
@@ -54,6 +61,9 @@ export async function synthesizeNarration(text: string, language: NarrationLangu
     // One fallback line is enough to flag the whole video: the voice changed mid-video.
     if (report) report.current = { engine: 'azure', voice: spoke, fallbackVoice: spoke !== voice || !!report.current?.fallbackVoice };
     return 'azure';
+  }
+  if (!isEdgeFallbackAllowed()) {
+    throw new Error('Azure Speech is not configured (AZURE_SPEECH_KEY / AZURE_SPEECH_REGION). Rendering is blocked so the video is not voiced by the low-quality Edge fallback.');
   }
   await fs.promises.writeFile(outMp3, await edgeSpeech(text, language));
   if (report) report.current = { engine: 'edge', voice, fallbackVoice: false };

@@ -29,6 +29,7 @@ import { LANGUAGE_NAMES, TUTORIAL_LANGUAGES, isTutorialLanguage, planSchema } fr
 import { generatePlan, templatePlan, translatePlan } from '../../services/videoTutorials/draft';
 import { MAX_CAPTIONS, slideCaptions } from '../../services/videoTutorials/render';
 import { CUSTOM_ID, customKey, deleteCustomItem, saveCustomItem } from '../../services/videoTutorials/customItems';
+import { isEdgeFallbackAllowed } from '../../services/learning/lessonNarration';
 import { isTtsConfigured } from '../../services/ai/azureSpeechService';
 import { AZURE_TTS_OUTPUT_FORMAT } from '../../services/ai/speechSsml';
 import { NARRATION_VOICES } from '../../services/ai/speechVoices';
@@ -51,6 +52,8 @@ router.get('/voice-status', (_req: Request, res: Response) => {
   res.json({
     data: {
       azureConfigured: azure,
+      // 'azure' = flagship Azure Neural voices; 'edge' = the free fallback is allowed and will be used; 'blocked' = no Azure and the fallback is not allowed (renders fail).
+      engine: azure ? 'azure' : isEdgeFallbackAllowed() ? 'edge' : 'blocked',
       format: azure ? AZURE_TTS_OUTPUT_FORMAT : 'edge 24 kHz',
       voices: TUTORIAL_LANGUAGES.map((code) => ({ code, voice: NARRATION_VOICES[code].voice, fallbackVoice: NARRATION_VOICES[code].fallbackVoice ?? null })),
     },

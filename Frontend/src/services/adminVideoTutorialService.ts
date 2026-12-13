@@ -73,7 +73,7 @@ export async function createCustomItem(input: { titleKa: string; titleEn: string
   return { ...data.data, languages: [] };
 }
 
-export interface VoiceStatus { azureConfigured: boolean; format: string; voices: { code: TutorialLanguage; voice: string; fallbackVoice: string | null }[] }
+export interface VoiceStatus { azureConfigured: boolean; engine: 'azure' | 'edge' | 'blocked'; format: string; voices: { code: TutorialLanguage; voice: string; fallbackVoice: string | null }[] }
 
 /** Whether the flagship Azure Neural voices are available; null when the check itself failed (no warning is shown then). */
 export async function getVoiceStatus(): Promise<VoiceStatus | null> {

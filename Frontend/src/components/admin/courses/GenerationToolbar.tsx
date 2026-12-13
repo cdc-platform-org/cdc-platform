@@ -2,6 +2,7 @@
  * Course-wide AI generation bar of the curriculum editor: shared KA/EN selector, "generate all" and the
  * running job's progress and failures. State lives in courseGeneration.tsx.
  */
+import VoiceEngineBadge from '../videoTutorials/VoiceEngineBadge';
 import { at, atf } from '../../../i18n/admin';
 import { useCourseGeneration, type GenerationLanguage } from './courseGeneration';
 
@@ -11,6 +12,7 @@ export function GenerationToolbar() {
   return (
     <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-3 dark:border-sky-900 dark:bg-sky-950/20">
       <div className="flex flex-wrap items-center gap-2">
+        <VoiceEngineBadge />
         <select
           value={language}
           onChange={(e) => setLanguage(e.target.value as GenerationLanguage)}
