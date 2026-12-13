@@ -68,6 +68,7 @@ const CATEGORY_USD: Record<string, number> = {
   MUG_WRAP: 3.99,
   TOTE_PNG: 3.99,
   STICKER_SHEET: 3.99,
+  SEWING_PATTERN: 6.99,
 };
 const USD_TO: Record<string, number> = { USD: 1, EUR: 0.92, GBP: 0.79, CAD: 1.38, AUD: 1.53 };
 const GEL_TO_USD = 0.37;
@@ -141,6 +142,7 @@ const TAXONOMY_NAMES: Record<AgentCategoryKey, string[]> = {
   MUG_WRAP: ['Clip Art & Image Files', 'Digital Prints'],
   TOTE_PNG: ['Clip Art & Image Files', 'Digital Prints'],
   STICKER_SHEET: ['Stickers', 'Clip Art & Image Files', 'Digital Prints'],
+  SEWING_PATTERN: ['Sewing Patterns', 'Patterns & Blueprints', 'Templates', 'Digital Prints'],
 };
 
 interface TaxNode {

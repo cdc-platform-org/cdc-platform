@@ -16,7 +16,8 @@ export type AgentCategoryKey =
   | 'MUG_WRAP'
   | 'TOTE_PNG'
   | 'STICKER_SHEET'
-  | 'COLORING_BOOK';
+  | 'COLORING_BOOK'
+  | 'SEWING_PATTERN';
 
 export interface ProductAgentSettings {
   enabled: boolean;
@@ -34,6 +35,14 @@ export interface AgentCategory {
   defaultPriceGel: number;
   estimatedCostUsd: number;
   needsFactCheck: boolean;
+}
+
+// A market the admin can steer a run into (Backend services/productAgent/ideation.ts). "auto" rotates to the least-recently-used one.
+export interface AgentNiche {
+  key: string;
+  labelEn: string;
+  labelKa: string;
+  category: AgentCategoryKey;
 }
 
 export interface AgentRun {
@@ -77,6 +86,7 @@ export interface ProductAgentOverview {
   busy: boolean;
   configured: boolean;
   categories: AgentCategory[];
+  niches: AgentNiche[];
   runs: AgentRun[];
   products: AgentProduct[];
   trendBriefs: TrendBrief[];
@@ -105,4 +115,22 @@ export async function deleteAgentProduct(id: string, reason?: string): Promise<v
 export async function refreshTrendBriefs(categories?: AgentCategoryKey[]): Promise<void> {
   // Runs in the background on the server; new briefs appear in 1–2 minutes.
   await apiClient.post('/admin/product-agent/trends/refresh', { categories });
+}
+
+export interface FreshRunOptions {
+  niche: string; // a niche key, or 'auto'
+  count: number; // 1–10
+  seed?: string; // same seed = same idea; empty = random
+  surprise?: boolean; // always add a fresh angle
+}
+
+// Fresh-idea run: the server draws each product's idea from the chosen niche, skipping everything already in the catalogue/history.
+export async function runFreshProducts(options: FreshRunOptions): Promise<string[]> {
+  const res = await apiClient.post<{ data: { runIds: string[] } }>('/admin/product-agent/run', {
+    niche: options.niche,
+    count: options.count,
+    ...(options.seed ? { seed: options.seed } : {}),
+    ...(options.surprise ? { surprise: true } : {}),
+  });
+  return res.data.data.runIds;
 }

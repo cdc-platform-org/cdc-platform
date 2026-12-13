@@ -13,6 +13,7 @@ import { AgentCategoryKey, storeCategoryValues } from './categories';
 import { getThemeOutcomes, TrendTheme } from './trends';
 import { getLatestBrief } from '../trendIntel';
 import { performanceFeedback } from '../cmo/analytics';
+import { findNiche, isNearDuplicate, pickFreshTheme, seededRng, withFreshAngle, NICHES } from './ideation';
 
 export const THEME_POOLS: Record<AgentCategoryKey, string[]> = {
   PRINTS: [
@@ -137,6 +138,8 @@ export const THEME_POOLS: Record<AgentCategoryKey, string[]> = {
     'Job interview preparation: common questions and answer frameworks',
     'Excel basics cheat sheet with practice tasks',
   ],
+  // Shared with the niche list (ideation.ts) so the niche selector and the pool never drift apart.
+  SEWING_PATTERN: NICHES.find((n) => n.key === 'sewing-patterns')?.themes ?? [],
 };
 
 export interface ThemeContext {
@@ -147,12 +150,21 @@ export interface ThemeContext {
   // What the agent learned from earlier products: what sold / was approved
   // and what the admin rejected and why.
   lessons: string[];
+  // Themes of recent runs, so the prompt can say "do not repeat these ideas" (titles alone miss the idea behind them).
+  recentThemes?: string[];
+}
+
+// What the admin can steer per run: a niche (market) to draw from and a seed / "surprise me" for a reproducible fresh angle.
+export interface IdeationOptions {
+  niche?: string;
+  seed?: string | number;
+  surprise?: boolean;
 }
 
 // Weighted random pick: earlier (better-ranked) entries are likelier.
-function pickWeighted<T>(items: T[]): T {
+function pickWeighted<T>(items: T[], rng: () => number = Math.random): T {
   const weights = items.map((_, i) => items.length - i);
-  let r = Math.random() * weights.reduce((a, b) => a + b, 0);
+  let r = rng() * weights.reduce((a, b) => a + b, 0);
   for (let i = 0; i < items.length; i++) {
     r -= weights[i];
     if (r <= 0) return items[i];
@@ -170,41 +182,54 @@ export interface ThemeOverride {
   styleNotes?: string;
 }
 
-export async function pickThemeContext(category: AgentCategoryKey, override?: ThemeOverride): Promise<ThemeContext> {
+export async function pickThemeContext(category: AgentCategoryKey, override?: ThemeOverride, ideation: IdeationOptions = {}): Promise<ThemeContext> {
   const storeCategory = { in: storeCategoryValues(category) };
   const [recentRuns, bestSellers, recentProducts, brief, outcomes, daily] = await Promise.all([
-    prisma.productAgentRun.findMany({ where: { category }, orderBy: { startedAt: 'desc' }, take: 40, select: { theme: true } }),
+    prisma.productAgentRun.findMany({ where: { category }, orderBy: { startedAt: 'desc' }, take: 200, select: { theme: true } }),
     prisma.digitalProduct.findMany({
       where: { category: storeCategory, status: 'APPROVED', salesCount: { gt: 0 } },
       orderBy: { salesCount: 'desc' },
       take: 5,
       select: { titleEn: true, title: true },
     }),
-    prisma.digitalProduct.findMany({ where: { category: storeCategory }, orderBy: { createdAt: 'desc' }, take: 30, select: { titleEn: true, title: true } }),
+    // Every store title of the category (not only the newest 30): the duplicate check must see the whole catalogue.
+    prisma.digitalProduct.findMany({ where: { category: storeCategory }, orderBy: { createdAt: 'desc' }, take: 300, select: { titleEn: true, title: true } }),
     prisma.productAgentTrendBrief.findFirst({ where: { category }, orderBy: { createdAt: 'desc' } }),
     getThemeOutcomes(category),
     // Today's cross-source brief (trendIntel/) — ranked trends with styles,
     // keywords and bestseller structure. Failure must never stop a run.
     getLatestBrief().catch(() => null),
   ]);
-  const used = new Set(recentRuns.map((r) => r.theme).filter(Boolean));
-  const rejected = new Set(outcomes.filter((o) => o.outcome === 'REJECTED' || o.outcome === 'DELETED').map((o) => o.theme));
+  const runThemes = recentRuns.map((r) => r.theme).filter((t): t is string => !!t);
+  const rejectedThemes = outcomes.filter((o) => o.outcome === 'REJECTED' || o.outcome === 'DELETED').map((o) => o.theme);
+  // Everything a new idea must NOT resemble: past runs, the catalogue, and what the admin rejected.
+  const history = [...runThemes, ...recentProducts.map((p) => p.titleEn || p.title), ...rejectedThemes];
   const briefThemes = brief && Date.now() - brief.createdAt.getTime() < BRIEF_MAX_AGE_MS ? (brief.themes as unknown as TrendTheme[]) : [];
+  const rng = seededRng(ideation.seed);
+  const niche = findNiche(ideation.niche);
+  const nichePool = niche && niche.category === category ? niche.themes : [];
+  const surprise = !!ideation.surprise || (ideation.seed !== undefined && ideation.seed !== '');
 
-  // Mostly follow this week's brief; sometimes explore the evergreen pool.
   let chosen: { theme: string; styleNotes?: string } | undefined = override ? { theme: override.theme, styleNotes: override.styleNotes } : undefined;
-  const freshBrief = briefThemes.filter((t) => !used.has(t.theme) && !rejected.has(t.theme));
-  const dailyTrends = (daily?.brief.trends ?? [])
-    .filter((t) => t.category === category && !used.has(t.themeEn) && !rejected.has(t.themeEn))
-    .map((t) => ({ theme: t.themeEn, styleNotes: `${t.styleName}. Top sellers: ${t.bestsellerStructure}. Buyer keywords: ${t.keywords.slice(0, 6).join(', ')}` }));
-  // Daily data-backed trends first, then the weekly brief, then the pool.
-  if (!chosen && dailyTrends.length && Math.random() < 0.7) chosen = pickWeighted(dailyTrends);
-  if (!chosen && freshBrief.length && Math.random() < 0.85) chosen = pickWeighted(freshBrief);
+  const fresh = <T extends { theme: string }>(list: T[]) => list.filter((t) => !isNearDuplicate(t.theme, history));
+  const freshBrief = fresh(briefThemes);
+  const dailyTrends = fresh(
+    (daily?.brief.trends ?? [])
+      .filter((t) => t.category === category)
+      .map((t) => ({ theme: t.themeEn, styleNotes: `${t.styleName}. Top sellers: ${t.bestsellerStructure}. Buyer keywords: ${t.keywords.slice(0, 6).join(', ')}` }))
+  );
+  // "Surprise me" and a chosen niche skip the trend briefs: they exist to widen the range, not to follow last week's winners.
+  if (!chosen && !surprise && !nichePool.length) {
+    // Daily data-backed trends first, then the weekly brief, then the pool.
+    if (dailyTrends.length && rng() < 0.7) chosen = pickWeighted(dailyTrends, rng);
+    else if (freshBrief.length && rng() < 0.85) chosen = pickWeighted(freshBrief, rng);
+  }
   if (!chosen) {
-    const pool = THEME_POOLS[category].filter((t) => !rejected.has(t));
-    const fresh = pool.filter((t) => !used.has(t));
-    const list = fresh.length ? fresh : pool.length ? pool : THEME_POOLS[category];
-    chosen = { theme: list[Math.floor(Math.random() * list.length)] };
+    const base = nichePool.length ? nichePool : THEME_POOLS[category];
+    const pool = base.filter((t) => !isNearDuplicate(t, rejectedThemes));
+    const picked = pickFreshTheme(pool.length ? pool : base, history, rng);
+    // A surprise run always gets a new angle, even when the base idea itself is unused.
+    chosen = { theme: surprise && !picked.angled ? withFreshAngle(picked.theme, history, rng) : picked.theme };
   }
 
   const lessons = [
@@ -219,8 +244,10 @@ export async function pickThemeContext(category: AgentCategoryKey, override?: Th
     theme: chosen.theme,
     styleNotes: chosen.styleNotes,
     bestSellers: bestSellers.map((p) => p.titleEn || p.title),
-    recentTitles: recentProducts.map((p) => p.titleEn || p.title),
+    // Only the newest 30 go into the prompt (the full 300 serve the duplicate check above).
+    recentTitles: recentProducts.slice(0, 30).map((p) => p.titleEn || p.title),
     lessons,
+    recentThemes: [...new Set(runThemes)].slice(0, 25),
   };
 }
 
@@ -231,6 +258,7 @@ export function themeNotes(t: ThemeContext): string {
     t.bestSellers.length ? `Store best sellers in this category (lean toward what sells, never copy): ${t.bestSellers.join('; ')}.` : '',
     t.lessons.length ? `Lessons from our earlier products — repeat what worked, avoid what the admin rejected:\n- ${t.lessons.join('\n- ')}` : '',
     `Do not repeat these existing titles: ${t.recentTitles.join('; ') || 'none'}.`,
+    t.recentThemes?.length ? `Do not repeat or closely imitate these recent ideas (make something clearly different in subject and style): ${(t.recentThemes ?? []).join('; ')}.` : '',
   ]
     .filter(Boolean)
     .join('\n');

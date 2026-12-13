@@ -1,8 +1,8 @@
 /**
  * Admin sidebar data: every menu entry, the section each belongs to, the order of the sections and the "which entry is the current page" rule.
  * Used by AdminLayout.tsx (rendering, badges, search, collapsing). Labels live in data/adminDict.ts (nav, navSections; ka + en).
- * Adding an admin page = one entry here + its label in adminDict. Only the menu is grouped here: the page URLs themselves never move,
- * so no redirects are needed when an entry changes section.
+ * Adding an admin page = one entry here + its label in adminDict. Only the menu is grouped here: the page URLs themselves do not move
+ * when an entry changes section. Removed/merged pages keep a permanent redirect in next.config.mjs so old bookmarks work.
  */
 import {
   LayoutDashboard,
@@ -93,19 +93,38 @@ export interface NavItem {
   seenSection?: AdminSeenSection;
 }
 
-// Grouped to mirror the public one-site menu (src/data/siteNavigation.ts):
-// ციფრული კოლეჯი · ციფრული მარკეტი (AI tools live inside the store) ·
-// დასაქმება · ფორუმი · ჩვენ შესახებ — plus the admin-only areas (people,
-// finance, system). Every admin page that renders inside AdminLayout has
+// Task-oriented groups, in the order an admin works: Overview · Courses & learning · Product Studio & store · AIA & content ·
+// Marketing — then the back-office areas (people, finance, jobs, forum). Every admin page that renders inside AdminLayout has
 // exactly one entry here; nested pages (e.g. /admin/live-trainings/[id]/leads)
 // highlight their parent entry. Money pages are SUPER_ADMIN-only, and the
 // API enforces the same (Backend/src/middleware/moneyVisibility.ts).
 export const NAV_ITEMS: NavItem[] = [
-  // Home & analytics
+  // 1. Overview
   { href: '/admin', labelKey: 'dashboard', icon: LayoutDashboard, section: 'overview' },
   { href: '/admin/analytics', labelKey: 'analytics', icon: BarChart3, tiers: ['SUPER_ADMIN'], section: 'overview' },
 
-  // RAG & knowledge centre (Aia): the knowledge base with its source-discovery agent, Aia analytics / settings / banners, platform assistants
+  // 2. Courses & learning: the college, the agents that build/update/mentor courses, live trainings, the mentoring queue, video guides
+  { href: '/admin/courses', labelKey: 'courses', icon: GraduationCap, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning', badgeKey: 'newCourseEnrollments', badgeColor: 'blue', seenSection: 'courses' },
+  { href: '/admin/course-moderation', parent: '/admin/courses', labelKey: 'courseModeration', icon: ClipboardList, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning', badgeKey: 'pendingCourseReviews', badgeColor: 'yellow' },
+  { href: '/admin/course-agent', parent: '/admin/courses', labelKey: 'courseAgent', icon: Bot, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
+  { href: '/admin/course-updates', parent: '/admin/courses', labelKey: 'courseUpdates', icon: Bot, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
+  { href: '/admin/assignments', parent: '/admin/courses', labelKey: 'assignments', icon: FileText, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
+  { href: '/admin/lecturer-grading', parent: '/admin/courses', labelKey: 'lecturerGrading', icon: ClipboardCheck, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
+  { href: '/admin/certificates/issue', parent: '/admin/courses', labelKey: 'certificates', icon: Award, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
+  { href: '/admin/live-trainings', labelKey: 'liveTrainings', icon: Video, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning', badgeKey: 'newLiveTrainingLeads', badgeColor: 'blue', seenSection: 'liveTrainings' },
+  { href: '/admin/mentorship', labelKey: 'mentorship', icon: GraduationCap, section: 'learning' },
+  { href: '/admin/tutor', parent: '/admin/mentorship', labelKey: 'tutor', icon: BrainCircuit, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
+  { href: '/admin/tutorials', labelKey: 'videoTutorials', icon: Clapperboard, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
+
+  // 3. Product Studio & store: ONE studio that makes products for the CDC Digital Market and Etsy (the old product agent and
+  // studio pipeline pages redirect to it), and the catalogue of what is published (prices, files, reviews, Etsy buyer pages).
+  { href: '/admin/product-studio', labelKey: 'productStudio', icon: Sparkles, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools' },
+  { href: '/admin/products', labelKey: 'products', icon: ShoppingBag, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools', badgeKey: 'pendingProducts' },
+  { href: '/admin/product-reviews', parent: '/admin/products', labelKey: 'productReviews', icon: Star, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools' },
+  { href: '/admin/etsy-access', parent: '/admin/products', labelKey: 'etsyAccess', icon: ShieldCheck, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools' },
+  { href: '/admin/access-pdf', parent: '/admin/products', labelKey: 'accessPdf', icon: FileText, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools' },
+
+  // 4. AIA & content: the Aia knowledge centre (RAG), IAKO assistants, the AI tool catalogue, blog, home page and the site's text pages
   { href: '/admin/aia/knowledge', labelKey: 'aiaKnowledge', icon: Library, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aia' },
   { href: '/admin/iako/profiles', labelKey: 'iakoProfiles', icon: Bot, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aia' },
   { href: '/admin/iako/usage', parent: '/admin/iako/profiles', labelKey: 'iakoUsage', icon: Gauge, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aia' },
@@ -113,41 +132,20 @@ export const NAV_ITEMS: NavItem[] = [
   { href: '/admin/aia/settings', labelKey: 'aiaSettings', icon: SlidersHorizontal, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aia' },
   { href: '/admin/banners', parent: '/admin/aia/settings', labelKey: 'banners', icon: PanelTop, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aia' },
   { href: '/admin/qr-generator', parent: '/admin/aia/settings', labelKey: 'qrGenerator', icon: QrCode, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aia' },
+  { href: '/admin/tools', labelKey: 'toolsCms', icon: Wrench, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aia' },
+  { href: '/admin/ecosystem-tools', parent: '/admin/tools', labelKey: 'ecosystemTools', icon: KeyRound, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aia' },
+  { href: '/admin/office-tutor', parent: '/admin/tools', labelKey: 'officeTutor', icon: Sheet, tiers: ['SUPER_ADMIN'], section: 'aia' },
+  { href: '/admin/blog', labelKey: 'blog', icon: FileText, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aia' },
+  { href: '/admin/cms/homepage', labelKey: 'cms', icon: PenTool, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aia' },
+  { href: '/admin/cms/about', parent: '/admin/cms/homepage', labelKey: 'aboutCms', icon: FileText, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aia' },
+  { href: '/admin/team-trainers', parent: '/admin/cms/homepage', labelKey: 'teamTrainers', icon: UsersRound, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aia' },
+  { href: '/admin/success-stories', parent: '/admin/cms/homepage', labelKey: 'successStories', icon: Award, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aia' },
+  { href: '/admin/projects', parent: '/admin/cms/homepage', labelKey: 'projects', icon: Sparkles, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aia' },
+  { href: '/admin/cms/gallery', parent: '/admin/cms/homepage', labelKey: 'gallery', icon: ImageIcon, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aia' },
+  { href: '/admin/cms/agency', parent: '/admin/cms/homepage', labelKey: 'agencyCms', icon: Building2, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aia' },
+  { href: '/admin/studio-cases', parent: '/admin/cms/homepage', labelKey: 'studioCases', icon: Layers, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aia' },
 
-  // Courses & agents: the college plus the agents that build, update and mentor courses
-  { href: '/admin/courses', labelKey: 'courses', icon: GraduationCap, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning', badgeKey: 'newCourseEnrollments', badgeColor: 'blue', seenSection: 'courses' },
-  { href: '/admin/course-moderation', parent: '/admin/courses', labelKey: 'courseModeration', icon: ClipboardList, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning', badgeKey: 'pendingCourseReviews', badgeColor: 'yellow' },
-  { href: '/admin/course-agent', parent: '/admin/courses', labelKey: 'courseAgent', icon: Bot, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
-  { href: '/admin/course-updates', parent: '/admin/courses', labelKey: 'courseUpdates', icon: Bot, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
-  { href: '/admin/live-trainings', labelKey: 'liveTrainings', icon: Video, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning', badgeKey: 'newLiveTrainingLeads', badgeColor: 'blue', seenSection: 'liveTrainings' },
-  { href: '/admin/assignments', parent: '/admin/courses', labelKey: 'assignments', icon: FileText, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
-  { href: '/admin/lecturer-grading', parent: '/admin/courses', labelKey: 'lecturerGrading', icon: ClipboardCheck, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
-  { href: '/admin/certificates/issue', parent: '/admin/courses', labelKey: 'certificates', icon: Award, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
-  { href: '/admin/mentorship', labelKey: 'mentorship', icon: GraduationCap, section: 'learning' },
-  { href: '/admin/tutor', parent: '/admin/mentorship', labelKey: 'tutor', icon: BrainCircuit, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
-
-  // AI tools & marketplace: tools, automation agents, products and listings
-  { href: '/admin/tools', labelKey: 'toolsCms', icon: Wrench, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools' },
-  { href: '/admin/ecosystem-tools', parent: '/admin/tools', labelKey: 'ecosystemTools', icon: KeyRound, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools' },
-  { href: '/admin/office-tutor', parent: '/admin/tools', labelKey: 'officeTutor', icon: Sheet, tiers: ['SUPER_ADMIN'], section: 'aiTools' },
-  { href: '/admin/product-agent', parent: '/admin/products', labelKey: 'productAgent', icon: Bot, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools' },
-  { href: '/admin/tutorials', parent: '/admin/tools', labelKey: 'videoTutorials', icon: Clapperboard, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools' },
-  { href: '/admin/studio-pipeline', parent: '/admin/tools', labelKey: 'studioPipeline', icon: Workflow, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools' },
-  { href: '/admin/products', labelKey: 'products', icon: ShoppingBag, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools', badgeKey: 'pendingProducts' },
-  { href: '/admin/product-reviews', parent: '/admin/products', labelKey: 'productReviews', icon: Star, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools' },
-  { href: '/admin/etsy-access', parent: '/admin/products', labelKey: 'etsyAccess', icon: ShieldCheck, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools' },
-  { href: '/admin/access-pdf', parent: '/admin/products', labelKey: 'accessPdf', icon: FileText, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools' },
-
-  // Site content, CMS & marketing
-  { href: '/admin/cms/homepage', labelKey: 'cms', icon: PenTool, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'content' },
-  { href: '/admin/cms/about', parent: '/admin/cms/homepage', labelKey: 'aboutCms', icon: FileText, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'content' },
-  { href: '/admin/team-trainers', parent: '/admin/cms/homepage', labelKey: 'teamTrainers', icon: UsersRound, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'content' },
-  { href: '/admin/success-stories', parent: '/admin/cms/homepage', labelKey: 'successStories', icon: Award, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'content' },
-  { href: '/admin/projects', parent: '/admin/cms/homepage', labelKey: 'projects', icon: Sparkles, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'content' },
-  { href: '/admin/cms/gallery', parent: '/admin/cms/homepage', labelKey: 'gallery', icon: ImageIcon, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'content' },
-  { href: '/admin/cms/agency', parent: '/admin/cms/homepage', labelKey: 'agencyCms', icon: Building2, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'content' },
-  { href: '/admin/studio-cases', parent: '/admin/cms/homepage', labelKey: 'studioCases', icon: Layers, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'content' },
-  { href: '/admin/blog', labelKey: 'blog', icon: FileText, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'content' },
+  // 5. Marketing (section key 'content' is kept so menus saved before the 2026-12 reorganisation stay valid)
   { href: '/admin/marketing', labelKey: 'marketing', icon: Megaphone, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'content' },
   { href: '/admin/marketing-planner', parent: '/admin/marketing', labelKey: 'marketingPlanner', icon: CalendarDays, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'content' },
 
@@ -186,9 +184,9 @@ export const NAV_ITEMS: NavItem[] = [
 
 export const SECTION_ORDER: (keyof typeof adminDict.en.navSections)[] = [
   'overview',
-  'aia',
   'learning',
   'aiTools',
+  'aia',
   'content',
   'people',
   'commerce',

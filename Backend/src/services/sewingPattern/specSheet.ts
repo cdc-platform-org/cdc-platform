@@ -1,0 +1,142 @@
+/**
+ * Sewing pattern studio — cover sheet & instruction PDF (A4): flat sketches, parts list with cut counts, fabric and notions,
+ * size measurement chart, print and assembly notes.
+ * Exports: renderSpecPdf, fabricAdvice, partRows.
+ */
+import { PDFDocument } from 'pdf-lib';
+import { bbox, polygonArea } from './geometry';
+import { cutLabel, transformPrims, type Prim } from './drawing';
+import { flatSketch, primsBox } from './flatSketch';
+import { MM_PT, PdfFonts, drawPrims } from './pdf';
+import { sizeChartRows, sizesFor } from './sizes';
+import { GARMENT_LABELS } from './spec';
+import type { GarmentType, GradedPattern } from './types';
+
+const INK = '#111827';
+const MUTED = '#6b7280';
+const ACCENT = '#5b4bdb';
+
+export const fabricAdvice: Record<GarmentType, { en: string[]; ka: string[] }> = {
+  tshirt: { en: ['Cotton jersey or interlock, 180–220 gsm, 4-way stretch ideal', 'Rib knit for the neck band', 'Ballpoint/jersey needle, stretch or zig-zag stitch'], ka: ['ბამბის ტრიკოტაჟი, 180–220 გ/მ², სასურველია ორმხრივი გაჭიმვით', 'რიბანა ყელის ზოლისთვის', 'ბურთულიანი/ტრიკოტაჟის ნემსი, გაჭიმვადი ან ზიგზაგის ნაკერი'] },
+  dress: { en: ['Cotton poplin, lawn or linen blend, 100–150 gsm', 'Matching thread, bias tape or self-fabric bias binding', 'Optional: hidden zip 35–50 cm'], ka: ['ბამბის პოპლინი, ბატისტი ან სელის ნარევი, 100–150 გ/მ²', 'შესაბამისი ძაფი, ბიასის ლენტი ან იგივე ქსოვილის ბიასი', 'სურვილისამებრ: ფარული ელვა 35–50 სმ'] },
+  skirt: { en: ['Cotton, viscose or light denim, 120–200 gsm', 'Elastic 25 mm for the waist', 'Matching thread'], ka: ['ბამბა, ვისკოზა ან მსუბუქი ჯინსი, 120–200 გ/მ²', 'რეზინი 25 მმ წელზე', 'შესაბამისი ძაფი'] },
+  hoodie: { en: ['French terry or sweatshirt fleece, 240–320 gsm', 'Rib knit with 5% elastane for cuffs and hem band', 'Open-end zip of the garment length, jersey needle'], ka: ['ფრანგული ტერი ან ფლისი, 240–320 გ/მ²', 'რიბანა 5% ელასტანით მანჟეტებისა და ბოლო ზოლისთვის', 'გამხსნელი ელვა სამოსის სიგრძის, ტრიკოტაჟის ნემსი'] },
+  tote: { en: ['Canvas or heavy cotton, 250–350 gsm', 'Optional interfacing for the straps', 'Heavy-duty needle (90/14) and strong thread'], ka: ['ტილო ან მკვრივი ბამბა, 250–350 გ/მ²', 'სურვილისამებრ ფლიზელინი სახელურებისთვის', 'მძლავრი ნემსი (90/14) და მტკიცე ძაფი'] },
+};
+
+/** Parts list rows for the middle size: name, size on the cloth (cm), cut instruction. */
+export function partRows(pattern: GradedPattern): string[][] {
+  const mid = pattern.spec.sizes[Math.floor((pattern.spec.sizes.length - 1) / 2)];
+  return pattern.pieces.map((p) => {
+    const b = bbox(p.stitch[mid]);
+    const c = cutLabel(p.cut);
+    return [`${p.nameEn} / ${p.nameKa}`, `${(b.w / 10).toFixed(1)} × ${(b.h / 10).toFixed(1)}`, `${c.en} / ${c.ka}`];
+  });
+}
+
+/** Rough fabric need in metres (140 cm wide cloth, 35% layout waste) for one size. */
+export function fabricMetres(pattern: GradedPattern, size: string): number {
+  let area = 0;
+  for (const p of pattern.pieces) {
+    const poly = p.cutLine[size];
+    if (!poly) continue;
+    const a = Math.abs(polygonArea(poly)) * (p.cut.onFold ? 2 : 1) * p.cut.count;
+    area += a;
+  }
+  return Math.round(((area * 1.35) / 1400 / 1000 + 0.1) * 10) / 10;
+}
+
+function table(x: number, y: number, widths: number[], rows: string[][], header: string[], size = 3.6): Prim[] {
+  const prims: Prim[] = [];
+  const rowH = 7.2;
+  const all = [header, ...rows];
+  all.forEach((row, ri) => {
+    const yy = y + ri * rowH;
+    if (ri === 0) prims.push({ t: 'rect', x, y: yy - 5, w: widths.reduce((a, b) => a + b, 0), h: rowH, style: { stroke: '#eef2ff', width: 0.1, fill: '#eef2ff' } });
+    let xx = x;
+    row.forEach((cell, ci) => {
+      prims.push({ t: 'text', x: xx + 1.5, y: yy, size, text: cell, anchor: 'start', color: ri === 0 ? ACCENT : INK, bold: ri === 0 });
+      xx += widths[ci];
+    });
+    prims.push({ t: 'poly', pts: [{ x, y: yy + 2.2 }, { x: x + widths.reduce((a, b) => a + b, 0), y: yy + 2.2 }], closed: false, style: { stroke: '#e5e7eb', width: 0.15 } });
+  });
+  return prims;
+}
+
+const bullets = (x: number, y: number, items: string[], size = 3.8, gap = 5.6): Prim[] =>
+  items.map((t, i) => ({ t: 'text' as const, x, y: y + i * gap, size, text: `• ${t}`, anchor: 'start' as const, color: INK }));
+
+export async function renderSpecPdf(pattern: GradedPattern): Promise<Buffer> {
+  const { spec } = pattern;
+  const label = GARMENT_LABELS[spec.garment];
+  const doc = await PDFDocument.create();
+  doc.setTitle(`${spec.title} — cover sheet & instructions`);
+  doc.setCreator(spec.brand);
+  const fonts = new PdfFonts(doc);
+  const H = 297 * MM_PT;
+  const sizes = sizesFor(spec.range, spec.sizes);
+  const first = spec.sizes[0];
+  const last = spec.sizes[spec.sizes.length - 1];
+  const T = (x: number, y: number, size: number, text: string, extra: Partial<Extract<Prim, { t: 'text' }>> = {}): Prim => ({ t: 'text', x, y, size, text, anchor: 'start', color: INK, ...extra });
+
+  // Page 1 — cover
+  const p1 = doc.addPage([210 * MM_PT, H]);
+  const prims1: Prim[] = [
+    { t: 'rect', x: 0, y: 0, w: 210, h: 46, style: { stroke: ACCENT, width: 0, fill: ACCENT } },
+    T(14, 20, 11, spec.title.length > 52 ? `${label.en} sewing pattern` : spec.title, { color: '#ffffff', bold: true }),
+    T(14, 29, 5, `${spec.brand} · PDF pattern · ${first}–${last}`, { color: '#e0e7ff' }),
+    T(14, 38, 4, `${label.ka} — საბეჭდი საკერავი თარგი · A4 + A0`, { color: '#e0e7ff' }),
+  ];
+  for (const [i, view] of (['front', 'back'] as const).entries()) {
+    const sk = flatSketch(spec, view);
+    const bb = primsBox(sk);
+    const k = Math.min(78 / Math.max(bb.w, 1), 120 / Math.max(bb.h, 1));
+    const cx = 58 + i * 94;
+    prims1.push(...transformPrims(sk, k, cx - ((bb.minX + bb.maxX) / 2) * k, 66 - bb.minY * k));
+    prims1.push(T(cx, 62 - 0, 4.4, view === 'front' ? 'FRONT · წინა' : 'BACK · უკანა', { anchor: 'middle', bold: true, color: MUTED }));
+  }
+  prims1.push(T(14, 200, 5, 'WHAT IS INCLUDED · რა შედის', { bold: true }));
+  prims1.push(
+    ...bullets(14, 208, [
+      `Graded pattern ${first}–${last} (${spec.sizes.length} sizes) · დაგრადირებული თარგი`,
+      'A4 home-print PDF, numbered pages + assembly map · A4 დასაბეჭდი PDF',
+      'A0 / wide-roll copyshop PDF, 1:1 · A0 PDF კოპირების ცენტრისთვის',
+      'SVG vector file · SVG ვექტორული ფაილი',
+      `Seam allowance ${spec.seamAllowanceMm} mm, hem ${spec.hemAllowanceMm} mm included · დანამატი შედის`,
+    ]),
+  );
+  if (spec.styleNotes) prims1.push(T(14, 244, 3.8, `Style notes · ${spec.styleNotes}`.slice(0, 110), { color: MUTED }));
+  await drawPrims(p1, fonts, prims1, { ox: 0, oy: 0, pageHpt: H });
+
+  // Page 2 — parts list, fabric & notions
+  const p2 = doc.addPage([210 * MM_PT, H]);
+  const prims2: Prim[] = [T(14, 22, 8, 'PARTS LIST · ნაწილების სია', { bold: true })];
+  prims2.push(...table(14, 36, [86, 28, 68], partRows(pattern), ['Piece / ნაწილი', `cm (${spec.sizes[Math.floor((spec.sizes.length - 1) / 2)]})`, 'Cut / ამოჭერა']));
+  const fy = 36 + (pattern.pieces.length + 2) * 7.2 + 8;
+  prims2.push(T(14, fy, 5.5, 'FABRIC & NOTIONS · ქსოვილი და ფურნიტურა', { bold: true }));
+  prims2.push(...bullets(14, fy + 8, fabricAdvice[spec.garment].en));
+  prims2.push(...bullets(14, fy + 8 + fabricAdvice[spec.garment].en.length * 5.6 + 2, fabricAdvice[spec.garment].ka));
+  const fy2 = fy + 8 + (fabricAdvice[spec.garment].en.length + fabricAdvice[spec.garment].ka.length) * 5.6 + 10;
+  prims2.push(T(14, fy2, 4.2, `Approx. fabric (140 cm wide): ${first} ${fabricMetres(pattern, first)} m · ${last} ${fabricMetres(pattern, last)} m — უხეში გათვლა`, { color: MUTED }));
+  await drawPrims(p2, fonts, prims2, { ox: 0, oy: 0, pageHpt: H });
+
+  // Page 3 — size chart + print guide
+  const p3 = doc.addPage([210 * MM_PT, H]);
+  const prims3: Prim[] = [T(14, 22, 8, 'SIZE CHART (cm) · ზომების ცხრილი', { bold: true })];
+  prims3.push(...table(14, 36, [30, 38, 38, 38, 38], sizeChartRows(sizes), ['Size', 'Height', 'Chest', 'Waist', 'Hip']));
+  const gy = 36 + (sizes.length + 2) * 7.2 + 8;
+  prims3.push(T(14, gy, 5.5, 'PRINTING & ASSEMBLY · დაბეჭდვა და აწყობა', { bold: true }));
+  prims3.push(
+    ...bullets(14, gy + 8, [
+      'A4: print at 100% / Actual size — check the 100 mm square on page 1.',
+      'Trim each page on the border, match the numbered diamonds, tape.',
+      'Copyshop: send the A0 file; ask for 100% scale, no fit-to-page.',
+      'A4: დაბეჭდეთ 100%-ზე, შეამოწმეთ 100 მმ კვადრატი.',
+      'გვერდები მოჭერით, შეუთავსეთ რომბები ნომრების მიხედვით, გადააწებეთ.',
+      'კოპირების ცენტრი: გაუგზავნეთ A0 ფაილი, მასშტაბი 100%.',
+    ]),
+  );
+  prims3.push(T(14, 280, 3.4, `© ${spec.brand}. Personal use only · პირადი გამოყენებისთვის`, { color: MUTED }));
+  await drawPrims(p3, fonts, prims3, { ox: 0, oy: 0, pageHpt: H });
+  return Buffer.from(await doc.save());
+}

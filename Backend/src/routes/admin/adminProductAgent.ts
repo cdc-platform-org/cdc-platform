@@ -3,7 +3,7 @@
  * Endpoints:
  *   GET    /                 settings, spend, categories, recent runs, agent products
  *   PUT    /settings         on/off, daily counts, quality, budget, run hour
- *   POST   /run              create products now ({ categories: [...] }, one each)
+ *   POST   /run              create products now ({ categories: [...] } one each, or { niche, count?, seed?, surprise? })
  *   POST   /trends/refresh   write a fresh market brief now ({ categories?: [...] }, default all)
  *   DELETE /products/:id     delete an agent-made product that nobody bought ({ reason? })
  *
@@ -18,6 +18,7 @@ import { prisma } from '../../lib/prisma';
 import { authenticate, requireAdminRole } from '../../middleware/auth';
 import { hideMoneyFromNonSuperAdmin } from '../../middleware/moneyVisibility';
 import { AGENT_CATEGORIES, AGENT_CATEGORY_KEYS, isAgentCategoryKey } from '../../services/productAgent/categories';
+import { findNiche, NICHES, pickRotatingNiche, seededRng } from '../../services/productAgent/ideation';
 import { getProductAgentSettings, getSpendSummary, settingsUpdateSchema, updateProductAgentSettings } from '../../services/productAgent/settings';
 import { enqueueRuns, isAgentBusy } from '../../services/productAgent';
 import { isAzureImageConfigured } from '../../services/ai/azureImageService';
@@ -46,6 +47,8 @@ router.get('/', async (_req: Request, res: Response) => {
       busy: isAgentBusy(),
       configured: isAzureImageConfigured(),
       categories: AGENT_CATEGORY_KEYS.map((key) => ({ key, ...AGENT_CATEGORIES[key] })),
+      // Markets the admin can steer a run into (ideation.ts).
+      niches: NICHES.map(({ key, labelEn, labelKa, category }) => ({ key, labelEn, labelKa, category })),
       runs,
       products,
       trendBriefs,
@@ -59,13 +62,43 @@ router.put('/settings', async (req: Request, res: Response) => {
   res.json({ data: await updateProductAgentSettings(parsed.data) });
 });
 
+// Body: { categories?, niche?, count?, seed?, surprise? } — a niche picks its category (count products, 1–10); seed / surprise
+// widen the idea (a reproducible "fresh angle"); each product of the batch draws its own idea, checked against the earlier ones.
+const runSchema = z.object({
+  categories: z.array(z.string()).max(AGENT_CATEGORY_KEYS.length).optional(),
+  niche: z.string().max(60).optional(),
+  count: z.number().int().min(1).max(10).optional(),
+  seed: z.union([z.string().max(60), z.number()]).optional(),
+  surprise: z.boolean().optional(),
+});
+
 router.post('/run', async (req: Request, res: Response) => {
-  const parsed = z.object({ categories: z.array(z.string()).min(1).max(AGENT_CATEGORY_KEYS.length) }).safeParse(req.body);
+  const parsed = runSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
-  const categories = [...new Set(parsed.data.categories)].filter(isAgentCategoryKey);
+  const { niche: nicheKey, count = 1, seed, surprise } = parsed.data;
+  // niche "auto": every product goes to the market used least recently, so a batch walks across different niches.
+  if (nicheKey === 'auto') {
+    try {
+      const recent = (await prisma.productAgentRun.findMany({ orderBy: { startedAt: 'desc' }, take: 40, select: { category: true } })).map((r) => r.category);
+      const rng = seededRng(seed);
+      const runIds: string[] = [];
+      for (let i = 0; i < count; i++) {
+        const n = pickRotatingNiche(recent, rng);
+        recent.unshift(n.category);
+        runIds.push(...(await enqueueRuns([n.category], 'MANUAL', { niche: n.key, seed: seed !== undefined ? `${seed}@${i}` : undefined, surprise })));
+      }
+      return res.status(202).json({ data: { runIds } });
+    } catch (err) {
+      return res.status(503).json({ message: err instanceof Error ? err.message : 'Agent unavailable.' });
+    }
+  }
+  const niche = findNiche(nicheKey);
+  if (nicheKey && !niche) return res.status(400).json({ message: 'Unknown niche.' });
+  let categories = [...new Set(parsed.data.categories ?? [])].filter(isAgentCategoryKey);
+  if (niche) categories = Array.from({ length: count }, () => niche.category);
   if (!categories.length) return res.status(400).json({ message: 'Unknown category.' });
   try {
-    const runIds = await enqueueRuns(categories, 'MANUAL');
+    const runIds = await enqueueRuns(categories, 'MANUAL', niche || seed !== undefined || surprise ? { niche: niche?.key, seed, surprise } : undefined);
     res.status(202).json({ data: { runIds } });
   } catch (err) {
     res.status(503).json({ message: err instanceof Error ? err.message : 'Agent unavailable.' });

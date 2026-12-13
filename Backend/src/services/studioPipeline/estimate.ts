@@ -33,6 +33,7 @@ const IMAGES_PER_PRODUCT: Record<AgentCategoryKey, number> = {
   TOTE_PNG: 2,
   STICKER_SHEET: 13,
   COLORING_BOOK: 0, // page-based, see below
+  SEWING_PATTERN: 0, // vector output, built locally
 };
 
 export function estimatePlan(plan: Pick<PipelinePlan, 'count' | 'category' | 'pageCount'>, imageRpm = AZURE_IMAGE_RPM): PlanEstimate {

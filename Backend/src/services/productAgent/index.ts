@@ -17,7 +17,7 @@ import { AGENT_CATEGORIES, AGENT_CATEGORY_KEYS, AgentCategoryKey } from './categ
 import { GENERATORS } from './generators';
 import { publishDraft } from './publish';
 import { getProductAgentSettings, getSpendSummary, startOfUtcDay } from './settings';
-import { pickThemeContext, ThemeOverride } from './themes';
+import { IdeationOptions, pickThemeContext, ThemeOverride } from './themes';
 import { refreshTrendBrief } from './trends';
 
 // One product at a time per instance: a print set holds three 2048×3072
@@ -36,6 +36,8 @@ export function isAgentBusy(): boolean {
 // survives a restart is failed by recoverInterruptedRuns anyway.
 export interface RunOptions {
   theme?: ThemeOverride;
+  // Niche / seed / "surprise me" chosen by the admin (ideation.ts): steers which idea is drawn when no theme is given.
+  ideation?: IdeationOptions;
   onPhase?: (phase: 'design' | 'store') => void | Promise<void>;
   // Generator options (e.g. coloring-book page count).
   generator?: { pageCount?: number };
@@ -56,7 +58,7 @@ async function executeRun(runId: string): Promise<void> {
   await prisma.productAgentRun.update({ where: { id: runId }, data: { status: 'RUNNING', startedAt: new Date() } });
   try {
     const settings = await getProductAgentSettings();
-    const theme = await pickThemeContext(category, opts.theme);
+    const theme = await pickThemeContext(category, opts.theme, opts.ideation);
     await prisma.productAgentRun.update({ where: { id: runId }, data: { theme: theme.theme } });
     await opts.onPhase?.('design');
     const draft = await GENERATORS[category]({ cost, quality: settings.imageQuality, theme, category, priceGel: AGENT_CATEGORIES[category].defaultPriceGel, options: opts.generator });
@@ -95,11 +97,14 @@ function schedule(runId: string): Promise<void> {
 
 // Queues one product per listed category (or `count` of one). Returns the
 // run ids at once; the products are built in the background.
-export async function enqueueRuns(categories: AgentCategoryKey[], trigger: 'MANUAL' | 'SCHEDULE'): Promise<string[]> {
+export async function enqueueRuns(categories: AgentCategoryKey[], trigger: 'MANUAL' | 'SCHEDULE', ideation?: IdeationOptions): Promise<string[]> {
   if (!isAzureImageConfigured()) throw new Error('Azure gpt-image-2 is not configured (AZURE_IMAGE_* env).');
   const ids: string[] = [];
-  for (const category of categories) {
+  for (let i = 0; i < categories.length; i++) {
+    const category = categories[i];
     const run = await prisma.productAgentRun.create({ data: { category, trigger, status: 'QUEUED' } });
+    // One seed per product of a batch: the same seed twice would draw the same idea, which defeats a batch.
+    if (ideation) runOptions.set(run.id, { ideation: ideation.seed !== undefined && ideation.seed !== '' ? { ...ideation, seed: `${ideation.seed}#${i}` } : ideation });
     ids.push(run.id);
     void schedule(run.id);
   }

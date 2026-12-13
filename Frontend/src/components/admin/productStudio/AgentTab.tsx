@@ -1,17 +1,11 @@
-// /admin/product-agent — the AI product agent: settings and cost, the
-// products it created (approve / edit / delete) and its run history.
-// UI pieces: src/components/admin/productAgent/; API:
-// src/services/adminProductAgentService.ts; backend:
-// Backend/src/services/productAgent/.
+// Product & Etsy Studio — "Agent" tab (was /admin/product-agent): settings and cost, the products the agent created (approve / edit /
+// delete) and its run history. UI pieces: ../productAgent/; API: services/adminProductAgentService.ts; backend: Backend/src/services/productAgent/.
 import { useCallback, useEffect, useState } from 'react';
-import Head from 'next/head';
-import { Bot } from 'lucide-react';
-import AdminGuard from '../../src/components/admin/AdminGuard';
-import AdminLayout from '../../src/components/admin/AdminLayout';
-import AgentSettingsCard from '../../src/components/admin/productAgent/AgentSettingsCard';
-import AgentProductsList from '../../src/components/admin/productAgent/AgentProductsList';
-import AgentRunsTable from '../../src/components/admin/productAgent/AgentRunsTable';
-import TrendBriefsCard from '../../src/components/admin/productAgent/TrendBriefsCard';
+import AgentSettingsCard from '../productAgent/AgentSettingsCard';
+import AgentProductsList from '../productAgent/AgentProductsList';
+import AgentRunsTable from '../productAgent/AgentRunsTable';
+import TrendBriefsCard from '../productAgent/TrendBriefsCard';
+import IdeationCard from './IdeationCard';
 import {
   AgentCategoryKey,
   ProductAgentOverview,
@@ -19,18 +13,19 @@ import {
   deleteAgentProduct,
   getProductAgentOverview,
   refreshTrendBriefs,
+  runFreshProducts,
   runProductAgent,
   updateProductAgentSettings,
-} from '../../src/services/adminProductAgentService';
-import { approveProduct } from '../../src/services/productService';
-import { useCanSeeMoney } from '../../src/components/admin/useCanSeeMoney';
+} from '../../../services/adminProductAgentService';
+import { approveProduct } from '../../../services/productService';
+import { useCanSeeMoney } from '../useCanSeeMoney';
 
 function errorText(err: unknown, fallback: string): string {
   const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
   return message || fallback;
 }
 
-function ProductAgentAdmin() {
+export default function AgentTab() {
   const canSeeMoney = useCanSeeMoney();
   const [data, setData] = useState<ProductAgentOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -75,6 +70,16 @@ function ProductAgentAdmin() {
     }
   };
 
+  const runFresh = async (o: { niche: string; count: number; seed?: string; surprise: boolean }) => {
+    try {
+      await runFreshProducts(o);
+      setNotice(`გაშვებულია: ${o.count} ახალი პროდუქტი. თითოს 2–10 წუთი სჭირდება — სია თავისით განახლდება.`);
+      await load();
+    } catch (err) {
+      setError(errorText(err, 'აგენტი ვერ გაეშვა.'));
+    }
+  };
+
   const approve = async (id: string) => {
     setActingId(id);
     try {
@@ -113,17 +118,9 @@ function ProductAgentAdmin() {
 
   return (
     <>
-      <Head>
-        <title>AI პროდუქტების აგენტი | Admin</title>
-      </Head>
-      <div className="sm:p-6 max-w-6xl mx-auto space-y-8">
+      <div className="space-y-8">
         <div className="flex items-start justify-between gap-4 flex-wrap">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-              <Bot className="w-6 h-6 text-indigo-600" /> AI პროდუქტების აგენტი
-            </h1>
-            <p className="text-sm text-gray-500 mt-1">ქმნის ციფრულ პროდუქტებს მაღაზიისთვის. ყველა ახალი პროდუქტი ჯერ დამტკიცებას ელოდება.</p>
-          </div>
+          <p className="text-sm text-gray-500">ქმნის ციფრულ პროდუქტებს მაღაზიისთვის. ყველა ახალი პროდუქტი ჯერ დამტკიცებას ელოდება.</p>
           {/* Azure spend is money — SUPER_ADMIN only (the API omits `spend` otherwise). */}
           {data && canSeeMoney && data.spend && (
             <div className="flex gap-3 text-sm">
@@ -147,6 +144,7 @@ function ProductAgentAdmin() {
 
         {data && (
           <>
+            <IdeationCard niches={data.niches ?? []} busy={data.busy} configured={data.configured} onRun={runFresh} />
             <AgentSettingsCard settings={data.settings} categories={data.categories} busy={data.busy} configured={data.configured} onSave={save} onRun={run} />
             <TrendBriefsCard briefs={data.trendBriefs} categories={data.categories} onRefresh={refreshTrends} />
             <section className="space-y-3">
@@ -161,15 +159,5 @@ function ProductAgentAdmin() {
         )}
       </div>
     </>
-  );
-}
-
-export default function AdminProductAgentPage() {
-  return (
-    <AdminGuard requiredTiers={['SUPER_ADMIN', 'MANAGER']}>
-      <AdminLayout responsive>
-        <ProductAgentAdmin />
-      </AdminLayout>
-    </AdminGuard>
   );
 }

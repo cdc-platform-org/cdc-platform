@@ -15,6 +15,7 @@ import { generateVectorLogos } from './vectorLogos';
 import { generateMugWrap, generateTotePng, generateTshirtPng } from './pod';
 import { generateStickerSheet } from './stickers';
 import { generateColoringBook } from './coloringBook';
+import { generateSewingPattern } from './sewingPattern';
 
 export const GENERATORS: Record<AgentCategoryKey, Generator> = {
   PRINTS: generatePrints,
@@ -30,4 +31,5 @@ export const GENERATORS: Record<AgentCategoryKey, Generator> = {
   TOTE_PNG: generateTotePng,
   STICKER_SHEET: generateStickerSheet,
   COLORING_BOOK: generateColoringBook,
+  SEWING_PATTERN: generateSewingPattern,
 };

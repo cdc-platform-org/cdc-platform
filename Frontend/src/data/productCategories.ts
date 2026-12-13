@@ -8,7 +8,7 @@
 // normalize function runs here too so an older cached response or a legacy
 // ?category= link still lands in the right group.
 
-import { BadgeCheck, Briefcase, CalendarDays, FileText, Flame, Frame, GraduationCap, Mail, Package, Palette, ShoppingBag, Sparkles, Trophy, Wand2, type LucideIcon } from 'lucide-react';
+import { BadgeCheck, Briefcase, CalendarDays, FileText, Flame, Frame, GraduationCap, Mail, Package, Palette, Scissors, ShoppingBag, Sparkles, Trophy, Wand2, type LucideIcon } from 'lucide-react';
 
 export const PRODUCT_CATEGORY_KEYS = [
   'coloring',
@@ -19,6 +19,7 @@ export const PRODUCT_CATEGORY_KEYS = [
   'invitations',
   'education',
   'ai-prompts',
+  'sewing-patterns',
   'other',
 ] as const;
 
@@ -41,6 +42,7 @@ export const PRODUCT_CATEGORIES: ProductCategoryDefinition[] = [
   { key: 'invitations', icon: Mail, labelKa: 'მოსაწვევები და ბარათები', labelEn: 'Invitations & cards' },
   { key: 'education', icon: GraduationCap, labelKa: 'სასწავლო მასალა და ელ-წიგნები', labelEn: 'Learning materials & e-books' },
   { key: 'ai-prompts', icon: Wand2, labelKa: 'AI პრომპტები', labelEn: 'AI prompts' },
+  { key: 'sewing-patterns', icon: Scissors, labelKa: 'საკერავი თარგები', labelEn: 'Sewing patterns' },
   { key: 'other', icon: Package, labelKa: 'სხვა ციფრული პროდუქტები', labelEn: 'Other digital products' },
 ];
 
@@ -66,6 +68,7 @@ export function isProductCategoryKey(value: unknown): value is ProductCategoryKe
 // matched on the title because some coloring books were filed as "E-Books".
 const LEGACY_RULES: { key: ProductCategoryKey; pattern: RegExp; useTitle?: boolean }[] = [
   { key: 'coloring', pattern: /coloring|colouring|გასაფერადებ|worksheet/i, useTitle: true },
+  { key: 'sewing-patterns', pattern: /sewing|dress\s*pattern|\u10d7\u10d0\u10e0\u10d2/i },
   { key: 'wall-art', pattern: /wall\s*art|print(s|able wall)|illustration|digital art|პრინტ|ნახატ/i },
   { key: 'planners', pattern: /planner|organi[sz]er|calendar|tracker|პლანერ|კალენდარ/i },
   { key: 'cv-career', pattern: /\bcv\b|resume|résumé|cover letter|career|რეზიუმე|კარიერ/i },
