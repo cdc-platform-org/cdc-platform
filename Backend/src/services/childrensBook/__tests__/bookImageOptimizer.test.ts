@@ -5,7 +5,7 @@ import { bookGenerationTiming } from '../bookFinalGenerationService';
 describe('optimizeBookIllustration', () => {
   it('turns a big PNG into a small bounded WebP without metadata', async () => {
     // Soft, painting-like picture (blurred noise): big as PNG, tiny as WebP.
-    const png = await sharp({ create: { width: 2400, height: 2400, channels: 3, noise: { type: 'gaussian', mean: 128, sigma: 40 } } })
+    const png = await sharp({ create: { width: 2400, height: 2400, channels: 3, background: { r: 128, g: 128, b: 128 }, noise: { type: 'gaussian', mean: 128, sigma: 40 } } })
       .blur(6)
       .withMetadata({ exif: { IFD0: { Copyright: 'x' } } })
       .png()

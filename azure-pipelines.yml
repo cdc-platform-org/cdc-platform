@@ -113,3 +113,5 @@ jobs:
       - script: pnpm run build
         displayName: Build
         workingDirectory: Frontend
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144 # Next build OOMs (exit 134) on the default agent heap
