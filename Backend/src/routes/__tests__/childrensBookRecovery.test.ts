@@ -3,6 +3,7 @@ import express from 'express';
 import { Server } from 'http';
 import { AddressInfo } from 'net';
 import jwt from 'jsonwebtoken';
+import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { JWT_SECRET } from '../../utils/env';
 import { createUser } from '../../test/factories';
@@ -85,7 +86,14 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-beforeEach(() => {
+// A slow CI runner needs more than the 20 s default for a book generated end to end plus a recovery sweep.
+jest.setTimeout(60_000);
+
+beforeEach(async () => {
+  // recoverStalledBooks() sweeps EVERY failed book in the DB. Books that earlier tests left FAILED on purpose (missing text,
+  // exhausted budget, ...) would be re-processed by each later sweep: slow, and their calls pollute the counters below.
+  // Taking their character bible away makes the sweep skip them; each test creates its own fresh book after this hook.
+  await prisma.bookProject.updateMany({ where: { status: 'FAILED' }, data: { characterBible: Prisma.DbNull } });
   queuedFailures.length = 0;
   imageCalls.length = 0;
   narrationCalls.length = 0;
