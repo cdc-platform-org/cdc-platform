@@ -37,7 +37,7 @@ export interface TutorialItemFacts {
   pricing: Record<'ka' | 'en', string>;
 }
 export interface VoiceReport { engine: 'azure' | 'edge'; voice: string; fallbackVoice: boolean }
-export interface LanguageResult { voice?: VoiceReport; mp4Url: string; coverUrl?: string; srt: string; seconds: number; renderedAt: string; plan?: TutorialPlan; slideTimings?: { start: number; end: number }[]; music?: { url: string; volume: number } }
+export interface LanguageResult { source?: 'screen-recording'; voice?: VoiceReport; mp4Url: string; coverUrl?: string; srt: string; seconds: number; renderedAt: string; plan?: TutorialPlan; slideTimings?: { start: number; end: number }[]; music?: { url: string; volume: number } }
 export type ItemRecord = { title: string; musicName?: string } & Partial<Record<TutorialLanguage, LanguageResult>>;
 export interface TutorialJob {
   id: string;
@@ -128,4 +128,19 @@ export async function startRender(params: {
 export async function getJob(id: string): Promise<TutorialJob> {
   const { data } = await apiClient.get<{ data: { job: TutorialJob } }>(`/admin/video-tutorials/jobs/${id}`);
   return data.data.job;
+}
+
+/** Publishes a screen recording made with scripts/tutorial-agent (MP4 + optional .srt and cover) as the item's video in one language. */
+export async function uploadRecording(params: { itemKey: string; language: TutorialLanguage; video: File; srt?: File | null; cover?: File | null; onProgress?: (percent: number) => void }): Promise<ItemRecord> {
+  const form = new FormData();
+  form.append('language', params.language);
+  form.append('video', params.video);
+  if (params.srt) form.append('srt', params.srt);
+  if (params.cover) form.append('cover', params.cover);
+  const { data } = await apiClient.post<{ data: { record: ItemRecord } }>(`/admin/video-tutorials/items/${encodeURIComponent(params.itemKey)}/recording`, form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 10 * 60 * 1000,
+    onUploadProgress: (e) => { if (params.onProgress && e.total) params.onProgress(Math.min(100, Math.round((e.loaded / e.total) * 100))); },
+  });
+  return data.data.record;
 }

@@ -23,7 +23,9 @@ export interface LanguageResult { mp4Url: string; /** First slide as an image, f
   /** Background music kept OUT of the MP4 (the player mixes it, so listeners can mute it); only when music was uploaded. */
   music?: { url: string; volume: number };
   /** Engine and voice that really spoke (shown as a warning in the admin when it is not the flagship Azure voice). */
-  voice?: VoiceReport }
+  voice?: VoiceReport;
+  /** 'screen-recording' = a real screen capture made with scripts/tutorial-agent and uploaded by the admin; absent = slides rendered here. */
+  source?: 'screen-recording' }
 export type ItemRecord = { title: string; musicName?: string } & Partial<Record<TutorialLanguage, LanguageResult>>;
 export type JobStatus = 'queued' | 'running' | 'done' | 'failed';
 
@@ -67,6 +69,12 @@ async function saveRecord(itemKey: string, record: ItemRecord): Promise<void> {
   items[itemKey] = record;
   const content = { items } as unknown as Prisma.InputJsonValue;
   await prisma.siteContent.upsert({ where: { page: PAGE }, update: { content }, create: { page: PAGE, content } });
+}
+
+/** Stores one finished video (a screen recording the admin uploaded) as the item's video in `language`, next to the other languages. */
+export async function saveLanguageResult(itemKey: string, title: string, language: TutorialLanguage, result: LanguageResult): Promise<void> {
+  const previous = (await readRecords())[itemKey];
+  await saveRecord(itemKey, { ...previous, title, [language]: result });
 }
 
 async function runLanguage(job: TutorialJob, req: JobRequest, language: TutorialLanguage): Promise<void> {

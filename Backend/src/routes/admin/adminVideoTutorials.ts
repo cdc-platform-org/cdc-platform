@@ -10,11 +10,14 @@
  *                              generated from the item, or translated from basePlan (AI, or a template when AI is unavailable)
  *   POST /render               multipart: itemKey, plans (JSON: { <lang>: plan }), musicVolume (0-100), music? (MP3/WAV/M4A/OGG, 20 MB)
  *                              -> 202 { job }; one 1080p MP4 + SRT per language
+ *   POST /items/:key/recording  multipart: language, video (MP4 screen recording from scripts/tutorial-agent), srt?, cover? -> publishes it as that language's video
  *   GET  /jobs/:id             progress of a render (polled)
  * Logic: services/videoTutorials/ (items, plan, draft, render, jobs). The public player reads routes/videoTutorialsPublic.ts.
  */
 import { Router, Request, Response } from 'express';
 import multer from 'multer';
+import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import crypto from 'crypto';
 import { z } from 'zod';
@@ -33,7 +36,9 @@ import { isEdgeFallbackAllowed } from '../../services/learning/lessonNarration';
 import { isTtsConfigured } from '../../services/ai/azureSpeechService';
 import { AZURE_TTS_OUTPUT_FORMAT } from '../../services/ai/speechSsml';
 import { NARRATION_VOICES } from '../../services/ai/speechVoices';
-import { enqueueJob, getJob, isItemBusy, readRecords, renderedLanguages } from '../../services/videoTutorials/jobs';
+import { sniffImageMime, sniffVideoMime } from '../../services/storage/mediaSniff';
+import { probeDurationSeconds } from '../../services/learning/lessonVideoRender';
+import { enqueueJob, getJob, isItemBusy, readRecords, renderedLanguages, saveLanguageResult } from '../../services/videoTutorials/jobs';
 
 const router = Router();
 router.use(authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'));
@@ -172,6 +177,57 @@ router.post('/render', rateLimit({ windowMs: 60 * 60 * 1000, max: 20, message: '
   await logAdminAction({ action: 'videoTutorial.render', targetType: 'VideoTutorial', targetId: itemKey, performedById: req.user!.id });
   res.status(202).json({ data: { job } });
 });
+
+// A real screen recording made with scripts/tutorial-agent (live app, cursor, clicks, Azure Neural voice, burned-in subtitles) is published as the
+// item's video in one language: MP4 (+ .srt text and a cover image). Judged from the bytes, never from the names the client sends.
+const RECORDING_MAX_MB = 100;
+const recordingUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: RECORDING_MAX_MB * 1024 * 1024, files: 3, fields: 4 } })
+  .fields([{ name: 'video', maxCount: 1 }, { name: 'srt', maxCount: 1 }, { name: 'cover', maxCount: 1 }]);
+
+router.post('/items/:key/recording', rateLimit({ windowMs: 60 * 60 * 1000, max: 40, message: 'Too many uploads. Please try again later.' }),
+  (req: Request, res: Response, next: () => void) => recordingUpload(req, res, (err: unknown) => {
+    if (!err) return next();
+    if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ message: `A file exceeds ${RECORDING_MAX_MB} MB.` });
+    return res.status(400).json({ message: 'The upload could not be read.' });
+  }),
+  async (req: Request, res: Response) => {
+    const language = req.body?.language;
+    if (!isTutorialLanguage(language)) return res.status(400).json({ message: 'Choose the video language.' });
+    const files = req.files as Record<string, Express.Multer.File[]> | undefined;
+    const video = files?.video?.[0];
+    if (!video || sniffVideoMime(video.buffer) !== 'video/mp4') return res.status(400).json({ message: 'The video must be an MP4 file.' });
+    const item = await getTutorialItem(req.params.key);
+    if (!item) return res.status(404).json({ message: 'Item not found.' });
+    if (isItemBusy(item.key)) return res.status(409).json({ message: 'A video for this item is already being made.' });
+
+    const srtFile = files?.srt?.[0];
+    const srt = srtFile ? srtFile.buffer.toString('utf8') : '';
+    if (srtFile && (srt.length > 200_000 || !srt.includes('-->'))) return res.status(400).json({ message: 'The subtitle file is not a valid .srt.' });
+    const coverFile = files?.cover?.[0];
+    const coverMime = coverFile ? sniffImageMime(coverFile.buffer) : null;
+    if (coverFile && (!coverMime || coverFile.size > 5 * 1024 * 1024)) return res.status(400).json({ message: 'The cover must be a PNG, JPEG or WebP image up to 5 MB.' });
+
+    const tmp = path.join(os.tmpdir(), `cdc-recording-${crypto.randomUUID()}.mp4`);
+    let seconds = 0;
+    try {
+      await fs.promises.writeFile(tmp, video.buffer);
+      seconds = Math.round(await probeDurationSeconds(tmp));
+    } catch {
+      return res.status(400).json({ message: 'The MP4 could not be read.' });
+    } finally {
+      await fs.promises.rm(tmp, { force: true });
+    }
+    if (seconds < 3 || seconds > 600) return res.status(400).json({ message: 'The video must be between 3 seconds and 10 minutes long.' });
+
+    const stamp = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
+    const mp4Url = await uploadImage({ buffer: video.buffer, mimetype: 'video/mp4', folderName: 'video-tutorials', filename: `tutorial-${language}-${stamp}.mp4` });
+    const coverUrl = coverFile && coverMime
+      ? await uploadImage({ buffer: coverFile.buffer, mimetype: coverMime, folderName: 'video-tutorials', filename: `cover-${language}-${stamp}.${coverMime.split('/')[1]}` })
+      : undefined;
+    await saveLanguageResult(item.key, item.title.en || item.title.ka, language, { mp4Url, coverUrl, srt, seconds, renderedAt: new Date().toISOString(), source: 'screen-recording' });
+    await logAdminAction({ action: 'videoTutorial.recording', targetType: 'VideoTutorial', targetId: item.key, performedById: req.user!.id });
+    res.status(201).json({ data: { record: (await readRecords())[item.key] ?? null } });
+  });
 
 router.get('/jobs/:id', (req: Request, res: Response) => {
   const job = getJob(req.params.id);

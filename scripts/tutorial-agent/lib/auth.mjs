@@ -45,7 +45,7 @@ async function stubApi(context) {
     const { pathname } = new URL(route.request().url());
     let body = { data: [] };
     if (pathname.endsWith('/auth/me')) body = { user: DEMO_USER };
-    else if (pathname.endsWith('/qr-code/status')) body = { isFreePeriod: true, availableCredits: 0 };
+    else if (pathname.endsWith('/qr-code/status')) body = { isAdmin: false, freeCodes: { limit: 5, used: 1, remaining: 4 }, plan: { active: false, planKey: null, expiresAt: null }, daily: { limit: 50, used: 0, remaining: 50 } }; // qrBillingService.ts QrBillingStatus
     else if (pathname.includes('/site-content/')) body = { data: null };
     return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: JSON.stringify(body) });
   });

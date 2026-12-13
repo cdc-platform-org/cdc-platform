@@ -8,6 +8,7 @@ import { Clapperboard, Loader2, Music, RefreshCw, Sparkles, X } from 'lucide-rea
 import ItemPicker from './ItemPicker';
 import CustomWalkthroughForm from './CustomWalkthroughForm';
 import VoiceEngineBadge from './VoiceEngineBadge';
+import RecordingUpload from './RecordingUpload';
 import PlanEditor from './PlanEditor';
 import ResultCard from './ResultCard';
 import {
@@ -291,6 +292,8 @@ export default function WalkthroughAgent() {
             )}
           </section>
         )}
+
+        {selected && <RecordingUpload itemKey={selected.key} languages={languages} disabled={active} onUploaded={setRecord} />}
 
         {selected && rendered.length > 0 && (
           <section className="space-y-3">

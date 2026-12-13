@@ -24,6 +24,7 @@ export default function ResultCard({ itemKey, language, languageName, result, ti
         <h3 className="font-semibold text-gray-900">{languageName} ({language.toUpperCase()})</h3>
         <span className="text-xs text-gray-500">{mins}:{String(result.seconds % 60).padStart(2, '0')} · {new Date(result.renderedAt).toLocaleString()}</span>
       </div>
+      {result.source === 'screen-recording' && <span className="inline-block rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-700">ეკრანის ჩანაწერი (ცოცხალი ინტერფეისი)</span>}
       {result.voice && (result.voice.engine === 'edge' || result.voice.fallbackVoice) && (
         <p role="alert" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900" data-testid="voice-warning">
           {result.voice.engine === 'edge'
