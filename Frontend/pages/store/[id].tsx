@@ -15,6 +15,7 @@ import MarkdownContent from '../../src/components/shared/MarkdownContent';
 import ProductGallery from '../../src/components/shared/ProductGallery';
 import VideoEmbed, { parseVideoUrl } from '../../src/components/shared/VideoEmbed';
 import ProductPreviewVideo from '../../src/components/store/ProductPreviewVideo';
+import TutorialVideoSection from '../../src/components/videoTutorials/TutorialVideoSection';
 import ProductReviewsSection from '../../src/components/store/ProductReviewsSection';
 import ProductDownloadList from '../../src/components/store/ProductDownloadList';
 import MobileBuyBar from '../../src/components/store/MobileBuyBar';
@@ -251,6 +252,8 @@ function StoreProductContent({ initialProduct }: { initialProduct: DigitalProduc
                 <ProductPreviewVideo src={product.previewVideoUrl} poster={product.imageUrl} title={productTitle(product, contentLang)} />
               </div>
             )}
+            {/* The admin-made tutorial video with Aia quiz checkpoints; renders nothing until one exists. */}
+            <TutorialVideoSection itemKey={`product:${product.id}`} className="mt-6" />
           </div>
           <div className="flex flex-col min-w-0">
             <div className="flex items-center gap-2 mb-2 flex-wrap">
@@ -490,7 +493,7 @@ export const getServerSideProps: GetServerSideProps = async ({ locale, params })
   return {
     props: {
       initialProduct,
-      ...(await serverSideTranslations(locale ?? 'ka', ['marketplace'])),
+      ...(await serverSideTranslations(locale ?? 'ka', ['marketplace', 'videoTutorial'])),
     },
   };
 };
