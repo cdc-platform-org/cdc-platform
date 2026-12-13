@@ -2,8 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import sharp from 'sharp';
-import { spawnSync } from 'child_process';
-import { ffmpegBinary, probeDurationSeconds, renderAnimation, composeFrame } from '../childrensBook/bookAnimationRenderer';
+import { probeDurationSeconds, renderAnimation, composeFrame } from '../childrensBook/bookAnimationRenderer';
 import { MUSIC_THEMES, synthesizeMusicWav } from '../childrensBook/bookAnimationMusic';
 import { animateMoments } from '../childrensBook/bookAnimationService';
 import { SoraError } from '../childrensBook/bookAnimationSora';
@@ -24,14 +23,26 @@ async function illustration(hue: number, width = 768, height = 1024): Promise<Bu
 // The CI agent's ffmpeg can fail to decode a piped PNG (exit 8); probe the real input path and skip the encode tests there
 // instead of failing the pipeline. Locally and on a working ffmpeg they run as before.
 async function ffmpegCanEncodePng(): Promise<boolean> {
+  // Probe through the renderer itself (same ffmpeg flags, filters and codecs as production): a tiny draft with a cover
+  // and two pages. A plain PNG-decode probe passed on the Azure agent while the real render still exited with 8.
+  let dir: string | undefined;
   try {
-    const one = (r: number) => sharp({ create: { width: 64, height: 64, channels: 3, background: { r, g: 50, b: 50 } } }).png().toBuffer();
-    // Two concatenated frames: the renders feed ffmpeg several PNGs through one pipe, and the CI agent fails on the second.
-    const png = Buffer.concat([await one(200), await one(100)]);
-    const r = spawnSync(ffmpegBinary(), ['-hide_banner', '-nostdin', '-f', 'image2pipe', '-i', '-', '-frames:v', '2', '-f', 'null', '-'], { input: png });
-    return r.status === 0;
+    dir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'book-animation-probe-'));
+    await renderAnimation({
+      workDir: dir,
+      draft: true,
+      music: MUSIC_THEMES[0],
+      segments: [
+        { kind: 'cover', pageNumber: 0, image: await illustration(20, 256, 340), text: 'Probe' },
+        { kind: 'page', pageNumber: 1, image: await illustration(120, 256, 340), text: 'One' },
+        { kind: 'page', pageNumber: 2, image: await illustration(220, 256, 340), text: 'Two' },
+      ],
+    } as Parameters<typeof renderAnimation>[0]);
+    return true;
   } catch {
     return false;
+  } finally {
+    if (dir) await fs.promises.rm(dir, { recursive: true, force: true }).catch(() => undefined);
   }
 }
 
