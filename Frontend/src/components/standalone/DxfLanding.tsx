@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'next-i18next';
 import { Anvil, ArrowRight, Check, Drill, Images, FileCheck2, Gift, Layers, PlayCircle, Ruler, ScanFace, SlidersHorizontal, TreePine, Upload } from 'lucide-react';
 import DxfBeforeAfter from './DxfBeforeAfter';
+import HeroTrustStrip from '../common/HeroTrustStrip';
 import ToolUsageRules from '../tools/ToolUsageRules';
 import VideoEmbed from '../shared/VideoEmbed';
 import { useToolTutorialVideo } from '../tools/useToolTutorialVideo';
@@ -67,8 +68,7 @@ export default function DxfLanding({ onStart, trialDays = 7 }: { onStart: () => 
               </button>
               <button type="button" onClick={onStart} className="text-sm font-bold text-slate-200 underline-offset-4 hover:underline">{t('ctaLogin')}</button>
             </div>
-            <p className="mt-4 text-xs text-slate-400">{t('noCard')}</p>
-          </div>
+            <HeroTrustStrip tone="dark" google={t('trustGoogle')} free={t('trustTrial')} noCard={t('trustNoCard')} />          </div>
           <DxfBeforeAfter beforeLabel={t('beforeLabel')} afterLabel={t('afterLabel')} />
         </div>
       </section>

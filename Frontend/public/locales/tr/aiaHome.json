@@ -4,7 +4,10 @@
     "subtitle": "İhtiyaçlarına göre kurulan Lego kurslar ve doğrulanmış yapay zekâ mentoru (Aia)",
     "ctaDiagnostic": "Ücretsiz yapay zekâ tanılamasını yap",
     "ctaMentor": "Yapay zekâ mentorun Aia ile tanış",
-    "note": "Tanılama ücretsizdir, kayıt gerektirmez ve yaklaşık 3 dakika sürer."
+    "note": "Tanılama ücretsizdir, kayıt gerektirmez ve yaklaşık 3 dakika sürer.",
+    "trustGoogle": "Supported by Google for Startups",
+    "trustFree": "Try free lessons before you pay",
+    "trustNoCard": "Pay without linking your card"
   },
   "pillars": {
     "title": "Bunun sıradan bir video kursu olmamasının dört nedeni",
