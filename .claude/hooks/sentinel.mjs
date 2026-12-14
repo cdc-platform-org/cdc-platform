@@ -109,7 +109,9 @@ try {
   const event = payload.hook_event_name;
   const result = event === 'UserPromptSubmit' ? prompt(payload)
     : event === 'PostToolUse' || event === 'PostToolUseFailure' ? post(payload) : null;
-  if (result) process.stdout.write(`${JSON.stringify(result)}\n`);
+  // Exit only after stdout has flushed: process.exit() right after a write cuts a pipe's output short once it is
+  // larger than the pipe buffer (~64 KiB), and a half-written JSON hook answer is worse than none.
+  if (result) await new Promise((resolve) => process.stdout.write(`${JSON.stringify(result)}\n`, resolve));
   process.exit(0);
 } catch (err) {
   process.stderr.write(`SENTINEL-ERROR: ${err?.message ?? err} — this call was NOT checked\n`);
