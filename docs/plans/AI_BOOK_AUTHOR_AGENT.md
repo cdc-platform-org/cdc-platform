@@ -8,6 +8,17 @@ Sections 1–9A describe the Book Engine (Module 1) in detail; `bookAuthor` in o
 Goal of Module 1: one admin-run pipeline that turns a genre choice into a KDP-ready print interior, a KDP full-wrap cover,
 a screen-optimised Etsy PDF and a listing kit, with a lawful originality gate and a hard cost ledger.
 
+## Owner decisions recorded (2026-12-15)
+| # | Decision | Effect on the plan |
+|---|---|---|
+| 1 | **Standalone Studio approved.** `/admin/book-studio`, `Studio*` tables, import-boundary lint rule and the one-way "Send to Digital Market" button stay strictly isolated. | §9B is binding; no reuse of Digital Market agent code. |
+| 2 | **Phase order A → B → C → D approved.** B–D do not start until Phase A ships and the owner approves the first generated book. The $5–10 validation spikes (B0/C0/D0) run before full implementation of each module. | §10 gates are mandatory. |
+| 3 | **ACX/Audible risk accepted.** ACX mastering specs are our quality standard for cdc.org.ge, Etsy and AI-friendly platforms (e.g. Google Play, Spotify — each platform's AI-narration rules verified before upload). **No promise of Audible acceptance.** | §9E.3 wording stays; UI/listing copy must not claim Audible distribution. |
+| 4 | **Georgian TTS: start with Azure `ka-GE` in C0.** The TTS adapter interface stays modular so ElevenLabs (or another vendor) can be plugged in later if multi-voice Georgian casting needs it; a new vendor still needs a separate owner approval. | §9E.2: provider is an adapter (`TtsProvider`: `listVoices`, `synthesize`, `capabilities`), selected per language in `StudioSettings`. |
+| 5 | **Spend limits approved:** `costGuard.reserve()` before every paid call; **default daily cap $50/day, configurable in admin**; **storyboard approval mandatory before any video generation spend.** | §9H: daily cap default $50 (monthly cap $400 stays a configurable default); film video stage cannot start without an approved board. |
+
+Still **plan-only**: no code, migration or Azure change is made by this document or its PR.
+
 Numbers marked **(est.)** are estimates from list prices and must be re-measured in Milestone 0.
 Numbers marked **(verify)** are KDP/Etsy rules taken from the brief or from memory; they must be checked against
 KDP's current published specs and its cover-template calculator before M3 is accepted (see §7.3).
@@ -620,7 +631,7 @@ Rendering of text/graphics: HTML/CSS templates rasterised by the same headless C
 |---|---|---|
 | **EN** | **Azure Neural / HD voices** (existing `azureSpeechService`, same Azure billing) as default; Azure OpenAI TTS deployment as an A/B candidate | Many voices ⇒ real multi-voice casting; expressive styles via SSML |
 | **KA** | **Azure `ka-GE` neural voices** (the platform already uses `ka-GE-EkaNeural`; **verify** whether a male voice such as Giorgi is available in our region) | Georgian choice is small (≈ 2 voices) ⇒ KA multi-voice is **limited to 2 distinct voices + prosody variation**; a non-Azure vendor with Georgian support (e.g. ElevenLabs — **verify** language coverage, quality, licence for commercial audiobooks) would be a **new vendor/cost = owner decision** and conflicts with the Azure-only billing rule |
-Gate before enabling a language: a blind listening test (2 chapters) by a native speaker, same as the KA text gate in §9A.3. Phase C ships EN first; KA ships only if the voice passes the test.
+Gate before enabling a language: a blind listening test (2 chapters) by a native speaker, same as the KA text gate in §9A.3. Phase C ships EN first; KA ships only if the voice passes the test. **Decision 4:** C0 starts with Azure `ka-GE`; the TTS layer is an adapter interface so another vendor can be added later without touching the pipeline.
 
 ### 9E.3 Export: chapter-split `.mp3` and `.m4b`, mastered to ACX/Audible technical specs (**verify against ACX's current audio submission requirements**)
 | Property | Target |
@@ -697,7 +708,7 @@ the monthly allowance; they stay **admin-only** or become fixed-price packages p
 | Audio cap per project | $15 | same; re-render budget separate |
 | Film cap per project | trailer $30 · short film $120 | **per-stage ceilings** (keyframes before video); video stage refuses to start without an approved board |
 | Whole-project cap | sum of enabled module caps, editable down only by default | admin can raise with a typed confirmation + audit row |
-| Daily studio cap / monthly cap | $50 / $400 | shared across projects; settings row |
+| Daily studio cap / monthly cap | **$50 / $400 (daily owner-approved; both configurable in admin)** | shared across projects; settings row |
 | Module kill switch | each module off by default except Book Engine | `StudioSettings.modules.<key>.enabled`; queued jobs of a disabled module are held, not lost |
 | Rate/quota guard | Sora/image/TTS concurrency = 1 per resource | backoff + resume; quota errors never double-charge (idempotent cost keys) |
 | Retry limits | image 2, clip 2, TTS chunk 3, editor cycle 2 | every attempt is a ledger row |
@@ -791,5 +802,5 @@ orders a **printed proof** before any public release.
 11. Phase order and go/no-go after Phase A; budget for B0/C0/D0 spikes (≈ $5–10 of real calls).
 12. Audiobook: accept that ACX/Audible may not take AI narration (§9E.3); KA voice vendor (Azure-only vs a new vendor).
 13. Film: accept no guaranteed lip-sync and statistical face consistency (§9F.2); Sora quota/price confirmation.
-14. Spend caps in §9H (module, project, daily/monthly) — approve or change.
+14. Spend caps in §9H (module, project, daily/monthly) — daily $50 approved; per-module and monthly values still open to change.
 9. Etsy: confirm Georgian listings plus an English listing field are acceptable for the shop; KDP stays EN-only.
