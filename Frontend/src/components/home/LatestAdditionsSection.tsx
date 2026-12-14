@@ -13,6 +13,10 @@ interface CourseLike {
   titleEn?: string | null;
   description?: string | null;
   shortDescription?: string | null;
+  // Real Course API fields (Prisma Course.thumbnailUrl / coverImageUrl). The old
+  // names below are kept only as a fallback for legacy payloads.
+  thumbnailUrl?: string | null;
+  coverImageUrl?: string | null;
   thumbnail?: string | null;
   imageUrl?: string | null;
   coverImage?: string | null;
@@ -82,7 +86,7 @@ export default function LatestAdditionsSection({
     const courseCards: ShowcaseCard[] = (courses || []).map((c, idx) => {
       const title = (isKa ? c.titleKa || c.title : c.titleEn || c.title) || '';
       const subtitle = c.shortDescription || c.description || '';
-      const rawImg = c.thumbnail || c.imageUrl || c.coverImage || null;
+      const rawImg = c.thumbnailUrl || c.coverImageUrl || c.thumbnail || c.imageUrl || c.coverImage || null;
       const ts = c.createdAt ? Date.parse(String(c.createdAt)) : c.updatedAt ? Date.parse(String(c.updatedAt)) : 0;
       return {
         id: `course-${c.id}`,
