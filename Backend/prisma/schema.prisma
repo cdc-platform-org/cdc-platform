@@ -846,6 +846,7 @@ model User {
   liveTrainingCertificates      LiveTrainingCertificate[]
   careerQuizSubmissions         CareerQuizSubmission[]
   bookProjects                  BookProject[]
+  studioProjects                StudioProject[]
   coloringAccount               ColoringAccount?
   coloringPages                 ColoringPage[]
   coloringCreditPurchases       ColoringCreditPurchase[]
@@ -8547,4 +8548,112 @@ model QrCodeIssue {
 
   @@index([userId, source, createdAt])
   @@map("qr_code_issues")
+}
+
+// ============================================================
+// Book Studio (standalone Publishing & Transmedia Studio) — Phase A0 tables.
+// Everything here is prefixed Studio* / studio_* and is NOT shared with the Digital
+// Market product agent (see docs/plans/AI_BOOK_AUTHOR_AGENT.md §9B). Bible, stage-run
+// and asset tables arrive with Phase A1+.
+// ============================================================
+
+enum StudioProjectStatus {
+  DRAFT
+  ACTIVE
+  PAUSED_BUDGET
+  ARCHIVED
+}
+
+enum StudioCostStatus {
+  RESERVED // estimated cost held before a paid call
+  SETTLED // the call finished; actualUsd is the measured cost
+  RELEASED // the call failed / was cancelled; counts as zero
+}
+
+model StudioProject {
+  id          String              @id @default(uuid())
+  createdById String
+  createdBy   User                @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  title       String
+  genre       String
+  // EN (KDP + Etsy) or KA (cdc.org.ge + Etsy); locked after the outline gate (plan §9A).
+  language    BookLanguage
+  // KDP print setup. trimPreset: 5.5x8.5 | 6x9 | 8.5x8.5 | 8.5x11. paperType: white | cream | premiumColor.
+  trimPreset  String              @default("6x9")
+  paperType   String              @default("white")
+  bleed       Boolean             @default(false)
+  // Modules switched on for this project: ["book-engine","marketing","audio","film"].
+  modules     Json                @default("[\"book-engine\"]")
+  status      StudioProjectStatus @default(DRAFT)
+  // Hard cap for the whole project in USD (compute estimate, not customer money).
+  spendCapUsd Float               @default(15)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  costEvents StudioCostEvent[]
+
+  @@index([createdById])
+  @@index([status])
+  @@map("studio_projects")
+}
+
+// Singleton row (like ProductAgentSettings): caps, module switches, provider choices.
+model StudioSettings {
+  id            String   @id @default(uuid())
+  // Whole-studio ceilings. Owner decision 2026-12-15: $50/day default, configurable.
+  dailyCapUsd   Float    @default(50)
+  monthlyCapUsd Float    @default(400)
+  // Default per-project cap by book language (KA costs more tokens).
+  projectCapEnUsd Float  @default(15)
+  projectCapKaUsd Float  @default(30)
+  // { "book-engine": { "enabled": true, "capUsd": 15 }, "marketing": {...}, "audio": {...}, "film": {...} }
+  // Only the Book Engine is on by default; the others ship disabled (plan §9H).
+  modules       Json     @default("{}")
+  // Pluggable providers per language, e.g. { "tts": { "ka": "azure", "en": "azure" } } (owner decision 4).
+  providers     Json     @default("{}")
+  updatedAt     DateTime @updatedAt
+
+  @@map("studio_settings")
+}
+
+// The studio's cost ledger. One row per paid call; unique key makes retries idempotent so a retry never
+// double-counts (plan §2 rule 5). Caps are checked against RESERVED + SETTLED rows by services/bookStudio/cost.
+model StudioCostEvent {
+  id           String           @id @default(uuid())
+  projectId    String
+  project      StudioProject    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  module       String
+  stage        String
+  itemKey      String           @default("")
+  attempt      Int              @default(1)
+  status       StudioCostStatus @default(RESERVED)
+  estimatedUsd Float
+  actualUsd    Float?
+  model        String?
+  tokensIn     Int?
+  tokensOut    Int?
+  images       Int?
+  note         String?
+  createdAt    DateTime         @default(now())
+  settledAt    DateTime?
+
+  @@unique([projectId, module, stage, itemKey, attempt])
+  @@index([createdAt])
+  @@index([projectId, module])
+  @@index([status, createdAt])
+  @@map("studio_cost_events")
+}
+
+// Who did what in the studio (caps raised, modules toggled, projects created/archived, "send to store").
+model StudioAuditLog {
+  id        String   @id @default(uuid())
+  actorId   String
+  action    String
+  projectId String?
+  detail    Json     @default("{}")
+  createdAt DateTime @default(now())
+
+  @@index([projectId, createdAt])
+  @@index([createdAt])
+  @@map("studio_audit_logs")
 }
