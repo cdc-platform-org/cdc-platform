@@ -144,6 +144,18 @@ export const STEP: Record<string, Bi> = {
     'Sew the inner pocket onto one panel. Fold and sew the straps, pin them to the right side of the panels at the marked positions. Sew the two panels right sides together along the sides and bottom, box the corners if you like, hem the top and turn right side out.',
     'შიდა ჯიბე ერთ პანელზე მიკერეთ. სახელურები დაკეცეთ და გაიკერეთ, პანელების სწორ მხარეზე მონიშნულ ადგილას ჩამაგრეთ. ორი პანელი ზედაპირებით შიგნით გვერდებსა და ძირზე შეკერეთ, სურვილისამებრ კუთხეები „ყუთად“ შეკერეთ, ზედა კიდე დაკეცეთ და გადაატრიალეთ.'
   ),
+  sidePanels: b(
+    'Optional colour-block: sew each side panel between the front and back leg along the outer side seam (front leg, panel, back leg), right sides together, then press the seams towards the panel and topstitch them. Skip this step if you leave the panels out and sew the legs together directly.',
+    'სურვილისამებრ ფერადი ჩანართი: თითო გვერდითი ზოლი ჩაუკერეთ წინა და უკანა ტოტს შორის გარე გვერდით ნაკერზე (წინა ტოტი, ზოლი, უკანა ტოტი), ზედაპირებით შიგნით, ნაკერები გააუთოვეთ ზოლისკენ და გადაუხვიეთ ზედა ნაკერით. თუ ზოლებს არ იყენებთ, ეს ეტაპი გამოტოვეთ და ტოტები პირდაპირ შეკერეთ.',
+  ),
+  waistDrawstring: b(
+    'Make two small buttonholes (or vertical slots) on the front of the waistband, centred 2 cm apart. Fold the waistband in half lengthways, sew it to the waist edge leaving a 4 cm gap at the back, thread the elastic through, close the gap, then pull the drawstring through the front openings and knot both ends.',
+    'წელის ქამრის წინა მხარეს გააკეთეთ ორი პატარა ღილის ნახვრეტი (ან ვერტიკალური ჭრილი), ერთმანეთისგან 2 სმ-ზე, ცენტრში. ქამარი სიგრძეზე შუაზე გაკეცეთ და მიაკერეთ წელის კიდეს, უკან 4 სმ ღია დატოვეთ, გაუყარეთ რეზინი, ღია ადგილი დახურეთ, შემდეგ ბაწარი გაიყარეთ წინა ნახვრეტებში და ორივე ბოლოზე კვანძი გააკეთეთ.',
+  ),
+  ankleCuffs: b(
+    'Fold each rib ankle cuff in half, join the short ends into a ring and sew it to the leg hem, matching the quarter marks and stretching the cuff slightly. Press the seam towards the leg and topstitch if you like.',
+    'ტერფის რიბანის თითო მანჟეტი შუაზე გაკეცეთ, მოკლე ბოლოები რგოლად შეაერთეთ და მიაკერეთ ტოტის ქვედა კიდეს, მეოთხედების ნიშნულები შეუსაბამეთ და მანჟეტი ოდნავ გაჭიმეთ. ნაკერი გააუთოვეთ ტოტისკენ და სურვილისამებრ გადაუხვიეთ ზედა ნაკერით.',
+  ),
   press: b(
     'Final press: trim loose threads, press every seam once more, check the fit on a body or a toile, and the garment is finished.',
     'ბოლო გაუთოვება: ზედმეტი ძაფები მოაჭერით, ყველა ნაკერი კიდევ ერთხელ გააუთოვეთ, ნაწარმი სხეულზე ან საცდელ ვერსიაზე შეამოწმეთ – და ნაწარმი მზადაა.'
@@ -167,6 +179,9 @@ export const STEP_ORDER: Record<GarmentType, string[]> = {
   hat: [P, 'hatCrown', 'hatBrim', END],
   scarf: [P, 'scarfSew', END],
   tote: [P, 'toteBag', END],
+  sweatshirt: [P, 'shoulders', 'neckband', 'sleeves', 'sides', 'cuffs', 'hemBand', END],
+  joggers: [P, 'pocketBags', 'sidePanels', 'crotch', 'trouserSides', 'waistDrawstring', 'ankleCuffs', END],
+  tracksuit: [P, 'shoulders', 'neckband', 'sleeves', 'sides', 'cuffs', 'hemBand', 'pocketBags', 'sidePanels', 'crotch', 'trouserSides', 'waistDrawstring', 'ankleCuffs', END],
 };
 
 export const NOTIONS: Record<GarmentType, Bi[]> = {
@@ -182,5 +197,8 @@ export const NOTIONS: Record<GarmentType, Bi[]> = {
   shirt: [b('Matching thread', 'შესაბამისი ძაფი'), b('Universal needle 80/12', 'უნივერსალური ნემსი 80/12'), b('Fusible interfacing (collar, stand, cuffs, placket)', 'ფლიზელინი (საყელო, ბაზა, მანჟეტები, ღილების ზოლი)'), b('8–10 buttons (11 mm)', '8–10 ღილი (11 მმ)')],
   hat: [b('Matching thread', 'შესაბამისი ძაფი'), b('Universal needle 90/14', 'უნივერსალური ნემსი 90/14'), b('Light fusible interfacing for the brim (optional)', 'მსუბუქი ფლიზელინი არშიისთვის (სურვილისამებრ)')],
   scarf: [b('Matching thread', 'შესაბამისი ძაფი'), b('Ballpoint needle 90/14 for knits', 'ბურთულიანი ნემსი 90/14 ტრიკოტაჟისთვის')],
+  sweatshirt: [b('Matching thread', 'შესაბამისი ძაფი'), b('Ballpoint needle 90/14', 'ბურთულიანი ნემსი 90/14'), b('Rib knit with 5% elastane for neckband, cuffs and hem band', 'რიბანა 5% ელასტანით ყელის, მანჟეტებისა და ქვედა ზოლისთვის')],
+  joggers: [b('Matching thread', 'შესაბამისი ძაფი'), b('Ballpoint needle 90/14', 'ბურთულიანი ნემსი 90/14'), b('Elastic 30–40 mm for the waist', 'რეზინი 30–40 მმ წელზე'), b('Drawstring cord 5–6 mm (or a fabric tie) and 2 eyelets or buttonholes', 'ბაწარი 5–6 მმ (ან ქსოვილის ზოლი) და 2 ილეთი ან ღილის ნახვრეტი'), b('Rib knit with 5% elastane for the ankle cuffs', 'რიბანა 5% ელასტანით ტერფის მანჟეტებისთვის')],
+  tracksuit: [b('Matching thread', 'შესაბამისი ძაფი'), b('Ballpoint needle 90/14', 'ბურთულიანი ნემსი 90/14'), b('Rib knit with 5% elastane for neckband, cuffs, hem band and ankle cuffs', 'რიბანა 5% ელასტანით ყელის, მანჟეტების, ქვედა ზოლისა და ტერფის მანჟეტებისთვის'), b('Elastic 30–40 mm for the waist', 'რეზინი 30–40 მმ წელზე'), b('Drawstring cord 5–6 mm (or a fabric tie) and 2 eyelets or buttonholes', 'ბაწარი 5–6 მმ (ან ქსოვილის ზოლი) და 2 ილეთი ან ღილის ნახვრეტი')],
   tote: [b('Strong thread', 'მტკიცე ძაფი'), b('Heavy-duty needle 90/14', 'მძლავრი ნემსი 90/14'), b('Optional interfacing for the straps and a magnetic snap', 'სურვილისამებრ ფლიზელინი სახელურებისთვის და მაგნიტური სამაგრი')],
 };

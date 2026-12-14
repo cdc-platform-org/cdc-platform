@@ -24,7 +24,7 @@ export interface SewingGuide {
 }
 
 export const metresToYards = (m: number) => Math.round((m / 0.9144) * 10) / 10;
-const KNIT = new Set(['tshirt', 'hoodie']);
+const KNIT = new Set(['tshirt', 'hoodie', 'sweatshirt', 'joggers', 'tracksuit']);
 
 export function buildGuide(pattern: GradedPattern): SewingGuide {
   const { spec } = pattern;

@@ -77,13 +77,20 @@ const MARKS: Record<string, string[]> = {
   trouserSides: ['side'],
   waistbandElastic: ['waist'],
   waistCasing: ['waist'],
+  waistDrawstring: ['waist'],
+  sidePanels: ['side'],
+  ankleCuffs: ['hem'],
   skirtSides: ['side'],
   apronHems: ['outline'],
   press: [],
 };
 
+const TROUSER_STEPS = new Set(['crotch', 'trouserSides', 'sidePanels', 'waistDrawstring', 'ankleCuffs', 'pocketBags']);
+
 function garmentDiagram(spec: PatternSpec, key: string): Prim[] {
-  const { prims, marks } = flatSketchMarks(spec, 'front');
+  // A tracksuit's flat is its sweatshirt; the trouser steps are drawn on the joggers flat instead.
+  const flatSpec = spec.garment === 'tracksuit' && TROUSER_STEPS.has(key) ? { ...spec, garment: 'joggers' as const } : spec;
+  const { prims, marks } = flatSketchMarks(flatSpec, 'front');
   const box = primsBox(prims);
   const k = Math.min((DIAGRAM_W - 6) / Math.max(box.w, 1), (DIAGRAM_H - 6) / Math.max(box.h, 1));
   const dx = DIAGRAM_W / 2 - ((box.minX + box.maxX) / 2) * k;
@@ -306,7 +313,9 @@ export function stepDiagram(key: string, spec: PatternSpec): Prim[] {
     case 'hemBand': return ring('band');
     case 'hem': return hemSection();
     case 'waistCasing': return casing(false);
-    case 'waistbandElastic': return casing(true);
+    case 'waistbandElastic':
+    case 'waistDrawstring': return casing(true);
+    case 'ankleCuffs': return ring('cuff');
     case 'hatCrown': return hatCrown();
     case 'hatBrim': return hatBrim();
     case 'scarfSew': return scarf();
@@ -315,6 +324,7 @@ export function stepDiagram(key: string, spec: PatternSpec): Prim[] {
     case 'pocketBags': return joinDetail('pocket bag · ჯიბის ტომარა', 'front leg · წინა ტოტი');
     case 'crotch':
     case 'trouserSides':
+    case 'sidePanels':
     case 'skirtSides':
     case 'shoulders':
     case 'sides':

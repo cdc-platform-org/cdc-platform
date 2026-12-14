@@ -2,7 +2,7 @@
 // sewing-pattern analyze / preview / kit / publish and the Etsy listing package export.
 import apiClient from './apiClient';
 
-export type GarmentType = 'tshirt' | 'dress' | 'skirt' | 'hoodie' | 'tote' | 'vest' | 'trousers' | 'shorts' | 'apron' | 'jacket' | 'shirt' | 'hat' | 'scarf';
+export type GarmentType = 'tshirt' | 'dress' | 'skirt' | 'hoodie' | 'tote' | 'vest' | 'trousers' | 'shorts' | 'apron' | 'jacket' | 'shirt' | 'hat' | 'scarf' | 'sweatshirt' | 'joggers' | 'tracksuit';
 
 // 'adult-xs-3xl' is the Women range (original key kept so saved specs still load).
 export type PatternRange = 'kids-0-11' | 'adult-xs-3xl' | 'men-s-3xl';

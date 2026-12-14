@@ -36,6 +36,9 @@ const GARMENTS: Array<{ key: GarmentType; ka: string; en: string }> = [
   { key: 'shirt', ka: 'პერანგი', en: 'Shirt' },
   { key: 'hat', ka: 'ქუდი', en: 'Bucket hat' },
   { key: 'scarf', ka: 'შარფი', en: 'Scarf' },
+  { key: 'sweatshirt', ka: 'სვიტშერტი', en: 'Sweatshirt' },
+  { key: 'joggers', ka: 'ჯოგერი', en: 'Joggers' },
+  { key: 'tracksuit', ka: 'სპორტული ორეული', en: 'Tracksuit / Sweatsuit set' },
   { key: 'tote', ka: 'ჩანთა / აქსესუარი', en: 'Tote / accessory' },
 ];
 const KIDS_SIZES = ['0/3m', '3/6m', '6/9m', '9/12m', '12/18m', '18/24m', '2y', '3y', '4y', '5y', '6/7y', '7/8y', '8/9y', '9/10y', '10/11y'];

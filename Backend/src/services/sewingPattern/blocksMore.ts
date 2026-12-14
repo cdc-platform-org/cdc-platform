@@ -42,7 +42,7 @@ interface LegOpts {
 }
 
 // One trouser leg: centre front/back line at x = 0, crotch extension to the left, side seam to the right.
-function leg(sz: SizeDef, o: LegOpts, back: boolean): PieceDef {
+export function leg(sz: SizeDef, o: LegOpts, back: boolean): PieceDef {
   const m = sz.m;
   const rise = mm(m.crotchDepth) + (back ? mm(1) : 0);
   const hipY = rise * 0.55;
