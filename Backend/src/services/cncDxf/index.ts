@@ -12,6 +12,7 @@ import { cleanMask, groupLoops, otsu, silhouetteLoop, traceLoops, type Gray } fr
 import { graphicToMask, looksLikePhoto, photoToMask, subjectMask } from './photoStencil';
 import { LIMITS, type CncParams, type VectorDrawing } from './types';
 import { presetProfile } from './presets';
+import { splitStrokes } from './strokes';
 import { InvalidImageError } from './errors';
 import { generateImage, isAzureImageConfigured } from '../ai/azureImageService';
 
@@ -93,12 +94,15 @@ export function vectorizeGray(gray: Gray, params: CncParams, photo = false, subj
   const minInk = Math.max(6, byDetail, bySize);
   const stats = { specks: 0 };
   const mask = cleanMask(mask0, minInk, Math.max(6, Math.round(minInk / 2)), stats);
-  const groups = groupLoops(traceLoops(mask));
+  // Photo + ENGRAVE: strokes up to ~2 mm wide (hair, glasses, folds) become single centre lines, the rest stays filled outlines.
+  const engraving = (params.mode ?? presetProfile(params.preset).mode) === 'ENGRAVE';
+  const split = photo && engraving && params.strokes !== false ? splitStrokes(mask, Math.max(2, presetProfile(params.preset).minFeatureMm * 3) / scale, Math.max(6, byDetail)) : null;
+  const groups = groupLoops(traceLoops(split ? split.fill : mask));
   // A photo with a whitened background is outlined by the person (the real silhouette of hair and shoulders); the outline
   // of the ink alone follows the dark patches and ends inside the face. No white background = the ink outline.
   const person = photo && subject && params.cutShape === 'SILHOUETTE' && subject.width * 2 === mask.width && subject.height * 2 === mask.height ? subjectMask(subject) : null;
   const silhouette = params.cutShape === 'SILHOUETTE' ? silhouetteLoop(person ?? mask, params.offsetMm / scale) : null;
-  return buildDrawing(groups, mask.width, mask.height, params, silhouette, stats.specks);
+  return buildDrawing(groups, mask.width, mask.height, params, silhouette, stats.specks, split ? { strokeLines: split.lines } : {});
 }
 
 /** kind: 'auto' tells a photo from a black-and-white graphic itself; AI stencils pass 'graphic'. */

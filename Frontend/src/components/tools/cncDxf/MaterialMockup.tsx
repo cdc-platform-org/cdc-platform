@@ -40,6 +40,7 @@ export function CamLines({ geometry }: { geometry: CncGeometry }) {
     <svg viewBox={`${-pad} ${-pad} ${w + pad * 2} ${h + pad * 2}`} className="max-h-[520px] w-full" role="img" data-testid="cnc-preflight-svg">
       <rect x={-pad} y={-pad} width={w + pad * 2} height={h + pad * 2} fill="#ffffff" />
       <g transform={`translate(0 ${h.toFixed(3)}) scale(1 -1)`} fill="none" strokeWidth={hair} strokeLinejoin="round" strokeLinecap="round">
+        <path d={geometry.engraveLine ?? ''} stroke="#00B8D9" />
         <path d={geometry.engrave} stroke="#0000FF" />
         <path d={geometry.cut} stroke="#FF0000" />
       </g>
@@ -104,6 +105,7 @@ export default function MaterialMockup({ geometry, material }: { geometry: CncGe
         {geometry.cut && <path d={geometry.cut} fill="none" stroke={look.burn} strokeOpacity={0.7} strokeWidth={kerf * 3} filter={`url(#${id}-burn)`} />}
         {geometry.cut && <path d={geometry.cut} fill="none" stroke={look.edge} strokeWidth={kerf} />}
         {engrave.closed && <path d={engrave.closed} fill={look.engrave} fillOpacity={look.engraveOpacity} fillRule="evenodd" filter={`url(#${id}-recess)`} />}
+        {geometry.engraveLine && <path d={geometry.engraveLine} fill="none" stroke={look.engrave} strokeOpacity={look.engraveOpacity} strokeWidth={Math.max(0.35, w / 300)} filter={'url(#' + id + '-recess)'} />}
         {engrave.open && <path d={engrave.open} fill="none" stroke={look.engrave} strokeOpacity={look.engraveOpacity} strokeWidth={Math.max(0.35, w / 300)} filter={`url(#${id}-recess)`} />}
       </g>
     </svg>

@@ -26,7 +26,8 @@ export default function PreFlightPanel({ geometry, stats, preset }: { geometry: 
   const rows = [
     { layer: 'CUT', color: '#FF0000', label: t('legendCut'), s: stats.layers.CUT },
     { layer: 'ENGRAVE', color: '#0000FF', label: t('legendEngrave'), s: stats.layers.ENGRAVE },
-  ];
+    { layer: 'ENGRAVE_LINE', color: '#00B8D9', label: t('legendEngraveLine'), s: stats.layers.ENGRAVE_LINE },
+  ].flatMap((row) => (row.s && (row.layer !== 'ENGRAVE_LINE' || row.s.paths > 0) ? [{ ...row, s: row.s }] : []));
 
   return (
     <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-5" data-testid="cnc-preflight">

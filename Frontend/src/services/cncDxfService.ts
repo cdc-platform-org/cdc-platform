@@ -73,11 +73,11 @@ export interface CncStats {
   specksRemoved: number;
   duplicatesRemoved: number;
   joinedSegments: number;
-  layers: { CUT: CncLayerStats; ENGRAVE: CncLayerStats };
+  layers: { CUT: CncLayerStats; ENGRAVE: CncLayerStats; ENGRAVE_LINE?: CncLayerStats };
 }
 
 /** Path data per CAM layer in millimetres, y up. */
-export interface CncGeometry { widthMm: number; heightMm: number; cut: string; engrave: string }
+export interface CncGeometry { widthMm: number; heightMm: number; cut: string; engrave: string; /** Single-pass centre lines (cyan layer); absent in older answers. */ engraveLine?: string }
 
 export interface CncPreview {
   /** Vector preview for real access; null for the free demo, which gets `image` (a watermarked PNG) instead. */

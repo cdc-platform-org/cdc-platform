@@ -48,7 +48,7 @@ export async function toJpg(drawing: VectorDrawing): Promise<Buffer> {
   const layer = (d: string, color: string, px: number) => (d ? `<path d="${d}" stroke="${color}" stroke-width="${(px * mmPerPx).toFixed(4)}"/>` : '');
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${(-pad).toFixed(3)} ${(-pad).toFixed(3)} ${vw.toFixed(3)} ${vh.toFixed(3)}">`
     + `<rect x="${(-pad).toFixed(3)}" y="${(-pad).toFixed(3)}" width="${vw.toFixed(3)}" height="${vh.toFixed(3)}" fill="#ffffff"/>`
-    + `<g transform="${flip}" fill="none" stroke-linejoin="round" stroke-linecap="round">${layer(geo.engrave, '#334155', 3)}${layer(geo.cut, '#0f172a', 4)}</g></svg>`;
+    + `<g transform="${flip}" fill="none" stroke-linejoin="round" stroke-linecap="round">${layer(geo.engraveLine, '#0e7490', 2)}${layer(geo.engrave, '#334155', 3)}${layer(geo.cut, '#0f172a', 4)}</g></svg>`;
   return sharp(Buffer.from(svg), { limitInputPixels: MAX_PIXELS })
     .flatten({ background: '#ffffff' })
     .jpeg({ quality: QUALITY, chromaSubsampling: '4:4:4', mozjpeg: true })

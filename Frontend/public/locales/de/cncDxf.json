@@ -26,6 +26,8 @@
   "previewWatermark": "Kostenlose Demo: eine Vorschau mit Wasserzeichen, kein Download.",
   "legendCut": "Schnitt",
   "legendEngrave": "Gravur",
+
+  "legendEngraveLine": "Engrave line",
   "generateDxf": "DXF erzeugen",
   "generateAi": "KI-Porträt-DXF",
   "generating": "Datei wird vorbereitet…",

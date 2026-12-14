@@ -26,6 +26,8 @@
   "previewWatermark": "Ücretsiz demo: filigranlı tek önizleme, indirme yok.",
   "legendCut": "Kesim",
   "legendEngrave": "Kazıma",
+
+  "legendEngraveLine": "Engrave line",
   "generateDxf": "DXF oluştur",
   "generateAi": "Yapay zekâ portre DXF",
   "generating": "Dosya hazırlanıyor…",

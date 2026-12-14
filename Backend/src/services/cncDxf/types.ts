@@ -1,7 +1,7 @@
 /**
  * Photo to CNC DXF: shared types, limits and request validation.
  * Exports: CncPreset, CutShape, CncParams, Pt, VectorPath, VectorDrawing, CamStats, LAYER_CUT, LAYER_ENGRAVE,
- * LAYER_COLORS, LIMITS, DEFAULT_PARAMS, normalizeParams.
+ * LAYER_ENGRAVE_LINE, LAYER_COLORS, LIMITS, DEFAULT_PARAMS, normalizeParams.
  * The four material presets and their defaults live in presets.ts; geometry in geometry.ts, tracing in trace.ts,
  * the CAM layout in layout.ts, cleanup in optimize.ts, file writers in dxfWriter.ts / svgWriter.ts.
  */
@@ -15,10 +15,13 @@ export type Pt = [number, number];
 // Standard CAM layer names and colours (LightBurn / RDWorks / VCarve pick the operation by layer or colour).
 export const LAYER_CUT = 'CUT';
 export const LAYER_ENGRAVE = 'ENGRAVE';
-export type Layer = typeof LAYER_CUT | typeof LAYER_ENGRAVE;
+/** Single-pass centre lines (strokes thinner than a laser line): LightBurn sets such a layer to Line, ENGRAVE to Fill. */
+export const LAYER_ENGRAVE_LINE = 'ENGRAVE_LINE';
+export type Layer = typeof LAYER_CUT | typeof LAYER_ENGRAVE | typeof LAYER_ENGRAVE_LINE;
 export const LAYER_COLORS: Record<Layer, { hex: string; rgb: number; aci: number }> = {
   CUT: { hex: '#FF0000', rgb: 0xff0000, aci: 1 },
   ENGRAVE: { hex: '#0000FF', rgb: 0x0000ff, aci: 5 },
+  ENGRAVE_LINE: { hex: '#00FFFF', rgb: 0x00ffff, aci: 4 },
 };
 
 export interface CncParams {
@@ -45,6 +48,11 @@ export interface CncParams {
    * V-carve engrave). The portrait tab sends ENGRAVE for wood: a laser wood portrait cuts one outline and burns the face.
    */
   mode?: CamMode;
+  /**
+   * Photos in ENGRAVE mode: strokes thinner than the laser line are written as ONE centre line on ENGRAVE_LINE instead
+   * of a double outline. Default on; false keeps every shape as a filled outline.
+   */
+  strokes?: boolean;
 }
 
 export interface VectorPath {
