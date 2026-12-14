@@ -36,6 +36,9 @@ export const GARMENT_LABELS: Record<GarmentType, { en: string; ka: string }> = {
   shirt: { en: 'Shirt', ka: 'პერანგი' },
   hat: { en: 'Bucket hat', ka: 'ქუდი' },
   scarf: { en: 'Scarf', ka: 'შარფი' },
+  sweatshirt: { en: 'Sweatshirt', ka: 'სვიტშერტი' },
+  joggers: { en: 'Joggers', ka: 'ჯოგერი' },
+  tracksuit: { en: 'Tracksuit / sweatsuit set', ka: 'სპორტული ორეული' },
 };
 
 const clamp = (n: number | undefined, lo: number, hi: number, d: number) => (Number.isFinite(n) ? Math.min(hi, Math.max(lo, n as number)) : d);

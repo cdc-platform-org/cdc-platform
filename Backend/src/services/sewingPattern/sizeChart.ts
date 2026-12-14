@@ -58,6 +58,9 @@ const KEYS: Record<GarmentType, string[]> = {
   apron: ['height', 'neck', 'waist', 'length'],
   hat: ['head', 'crown', 'brim', 'sideh'],
   scarf: ['total', 'width'],
+  sweatshirt: TOP,
+  joggers: ['height', 'waist', 'hip', 'rise', 'inseam', 'outseam'],
+  tracksuit: ['height', 'chest', 'waist', 'hip', 'length', 'sleeve', 'inseam', 'outseam'],
   tote: ['width', 'length'],
 };
 
@@ -74,6 +77,9 @@ const BODY_PIECE: Partial<Record<GarmentType, string>> = {
   apron: 'apron-body',
   scarf: 'scarf-panel',
   tote: 'bag-panel',
+  sweatshirt: 'front',
+  joggers: 'leg-front',
+  tracksuit: 'front',
 };
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -96,8 +102,9 @@ function value(key: string, garment: GarmentType, sz: SizeDef): number {
     case 'neck': return m.neck;
     case 'rise': return m.crotchDepth;
     case 'length': return r1((body?.h ?? 0) / 10);
-    case 'outseam': return r1((body?.h ?? 0) / 10);
-    case 'inseam': return r1((body?.h ?? 0) / 10 - m.crotchDepth);
+    // The tracksuit's body piece is the sweatshirt, so trouser lengths come from its own leg piece.
+    case 'outseam': return r1(((box('leg-front') ?? body)?.h ?? 0) / 10);
+    case 'inseam': return r1(((box('leg-front') ?? body)?.h ?? 0) / 10 - m.crotchDepth);
     case 'sleeve': return r1((box('sleeve')?.h ?? 0) / 10);
     case 'head': return headCircumference(sz);
     case 'crown': return r1((box('crown')?.w ?? 0) / 10);
