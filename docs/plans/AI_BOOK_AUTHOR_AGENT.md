@@ -1,0 +1,507 @@
+# AI Book Author & Publishing Agent — architecture plan
+
+Status: **PLAN ONLY** (2026-12-15). No code, no migration, no Azure resource is created by this document.
+Branch: `docs/ai-book-author-agent-plan` (cut from `azure/main`).
+Goal: one admin-run pipeline that turns a genre choice into a KDP-ready print interior, a KDP full-wrap cover,
+a screen-optimised Etsy PDF and a listing kit, with a lawful originality gate and a hard cost ledger.
+
+Numbers marked **(est.)** are estimates from list prices and must be re-measured in Milestone 0.
+Numbers marked **(verify)** are KDP/Etsy rules taken from the brief or from memory; they must be checked against
+KDP's current published specs and its cover-template calculator before M3 is accepted (see §7.3).
+
+---
+
+## 1. What already exists (reuse, do not rebuild)
+
+| Need | Existing code | Decision |
+|---|---|---|
+| Children's picture-book pipeline (cast, style, story plan, scene QA, page images, PDF, finishing, edit-anytime) | `Backend/src/services/childrensBook/*` (`bookCastService`, `bookStyleSamples`, `bookIllustrationStyles`, `bookSceneQaService`, `bookImageOptimizer`, `bookFinishedEditService`) | **Reuse for the illustrated-children's genre** (cast/style lock, scene QA). Do not extend `BookProject`: it is per-customer, pricing/page-count locked (5/10/15/20 pages), A4-only PDF. |
+| Current PDF engine | `bookPdfService.ts` — `pdf-lib` + `sharp` + `@pdf-lib/fontkit`, A4, mm print presets, bleed list | Keep for the customer product. Too low-level for running heads, drop caps, TOC, widow control → new engine (§5). |
+| Fonts (Georgian + Latin, OFL, embeddable) | `bookFonts.ts` via `@fontsource/*` `.woff` | Reuse the font catalog; add Latin book faces (serif text + display) and convert/ship `.ttf/.otf` for Typst (`woffToSfnt.ts` already exists). |
+| Image generation | `ai/azureImageService.ts` (gpt-image-2, separate Azure resource, custom sizes up to 2048×3072, edit endpoint via `toFile`) | Reuse. |
+| Text generation | `callTextModel` / `callTextModelPlain` in `ai/aiAgentService.ts`; mini vs full tier as in `productAgent/ai.ts` (`RunCost`) | Reuse. **All text goes through `callTextModel`** (CLAUDE rules). |
+| Per-run cost accounting | `productAgent/ai.ts` `RunCost` (tokens → USD, env-overridable rates), `ProductAgentRun`, `courseMentorAgent/aiCostLedger.ts`, `AiGenerationLog` | Reuse the `RunCost` pattern; add a per-book cost ledger (§8). |
+| Product-agent shape (settings, daily spend cap, queue with `recoverInterruptedRuns`, admin routes, listing text, mockups, QA, trend briefs) | `Backend/src/services/productAgent/*` | **Closest template.** Same module layout, same one-job-at-a-time chain, same recovery sweep, same spend cap. |
+| Listing text, mockups | `productAgent/listingText.ts`, `mockups.ts` (sharp compositing onto a generated room library) | Reuse for `listing-kit.json` and the "3D mockup preview" (§9). |
+| Trend briefs | `productAgent/trends.ts` (weekly brief from our own sales + model knowledge + calendar; **live web search deliberately not used**, Azure-only billing) | Reuse; live research is an owner decision (§3.1). |
+| Storage | `integrations/privateBlobStorage` (private Azure Blob + SAS), `childrensBook/bookStorageService.ts` logical-key pattern | Reuse. Keys: `author-books/<bookId>/...`. |
+| Credits | `aiCredits/creditCosts.ts` (+ Frontend twin), `creditService.spendCredits`, `toolAccess/*` | Add `book-author.*` keys only when/if offered to users (§8.3). |
+| Admin routing | `routes/admin/*`, `server.ts` mount table | New `routes/admin/adminBookAuthor.ts`. |
+
+Not present, and needed: a book-grade typesetting engine, a KDP preflight validator, a spine/cover calculator,
+an originality gate, an editorial QA loop, an EPUB exporter (optional).
+
+---
+
+## 2. Architecture overview
+
+```
+Admin UI (/admin/book-author)                      Backend/src/services/bookAuthor/
+  genre + brief ───────────────►  runner.ts  (one job at a time, resumable, spend-capped)
+                                     │
+   S0 research ─► S1 plan ─► S2 draft ─► S3 edit/QA ─► S4 art ─► S5 typeset ─► S6 preflight ─► S7 listing kit
+   (trends.ts)   (outline,   (chapter   (editor +    (style    (Typst:       (KDP validator,  (mockups,
+                  style      by         originality  guide →   interior,     blocks export    SEO, keywords)
+                  bible)     chapter)   gate)        images)   cover, etsy)  on failure)
+                                     │
+        every stage writes: AuthorBookStage row (status, input hash, output blob key, cost, model, tokens)
+        every artifact lives in private blob: author-books/<id>/{brief,outline,style,chapters/,art/,build/,export/}
+```
+
+Design rules:
+1. **Stage = pure function of (inputs, hashes) → artifact.** Re-running a stage with unchanged input hash is a no-op;
+   a failed stage resumes from its last good artifact (the product agent's `recoverInterruptedRuns` pattern).
+2. **Human gates** (default ON): after S1 (outline + style bible), after S3 (manuscript), after S4 (art), before
+   export is marked `READY`. KDP/Etsy upload stays manual (KDP has no publishing API; Etsy upload is out of scope).
+3. **Admin-only first** (`requireAdmin`), exactly like the product agent. User-facing sale is a later milestone (§8.3).
+4. **Deterministic typesetting.** The model never emits PDF layout; it emits structured content (Markdown subset +
+   JSON blocks). The layout engine is fixed code + templates, so a book can be rebuilt identically at any page count.
+5. **Idempotent costs.** Each paid call writes a cost event keyed by `(bookId, stage, itemKey, attempt)`; a retry never
+   double-bills the ledger.
+
+### 2.1 Proposed data model (needs owner approval — migration, "architecture" size)
+
+New tables, no change to `BookProject`:
+- `AuthorBook` — id, createdById, genre, language, working title, trim preset, paper type, color mode, bleed on/off,
+  target word count, status (`DRAFT|RESEARCH|PLANNED|WRITING|EDITING|ART|TYPESET|PREFLIGHT_FAILED|READY|ARCHIVED`),
+  `styleBibleKey`, `visualGuideKey`, `finalPageCount`, `spendUsdMicros`, `spendCapUsdMicros`.
+- `AuthorBookStage` — bookId, stage, itemKey (chapter/image id), attempt, status, inputHash, outputKey, model, tokensIn,
+  tokensOut, images, costUsdMicros, error, timestamps. Unique `(bookId, stage, itemKey, attempt)`.
+- `AuthorBookAsset` — bookId, kind (`ILLUSTRATION|COVER_ART|MOCKUP|FONT_SUBSET|EXPORT`), blob key, pixel w/h,
+  effective DPI at placed size, sha256.
+- `AuthorBookTrendBrief` — genre, niche candidates JSON, source flag, createdAt (or reuse `ProductAgentTrendBrief` with
+  a `domain` column — decide at implementation; reuse preferred).
+- Exports are `AuthorBookAsset(kind=EXPORT)` rows; `listing-kit.json` is also stored as a column for admin edit.
+
+---
+
+## 3. Stage 0 — trend & niche research (originality-first)
+
+### 3.1 Inputs and the live-web question
+Today's agent deliberately uses **no live web search** (Azure-only billing). Two tiers:
+- **Tier A (default, no new cost):** model market knowledge + our own sales/outcomes data + seasonal calendar
+  (`trendIntel/calendar`) → ranked sub-niches, reader pain points, keyword/title angles, price band.
+- **Tier B (owner decision):** Azure AI Foundry "Grounding with Bing Search" (separate Azure resource, per-call fee)
+  for live Amazon/Etsy/Google Trends signals. Without a live source, "current trends" claims are only as fresh as the
+  model — the UI must label the brief with its source tier. **Not enabled in this plan.**
+
+### 3.2 Output: `MarketBrief` (JSON, schema in `Backend/src/schemas/bookAuthor.ts`, Zod)
+`genre`, 5–8 candidate sub-niches each with: reader, pain point, desired outcome, competing-angle summary
+(**described in our own words, never quoted titles/outlines**), differentiation hook, estimated demand tier, 3 title
+angles, primary keyword + 7 backend-keyword candidates, risk flags (trademark, health/finance claims, children's
+privacy). Admin picks one niche → `AuthorBook.nicheChoice`.
+
+### 3.3 Anti-plagiarism rules (hard constraints, enforced in code, not only in prompts)
+- Research prompts receive **no copied text**: competitor information is reduced to attribute tags
+  (`format`, `promise`, `audience`), never titles' chapter lists or prose.
+- **Banned-IP list** (data file, owner-editable): famous characters, brands, franchise names, living authors' names;
+  checked on brief, outline, manuscript, image prompts and the listing kit. Hit ⇒ stage fails, not warns.
+- Unique angle must be stated as a one-sentence `uniqueClaim` and each chapter must reference it (checked at S3).
+
+---
+
+## 4. Stages 1–3 — writing pipeline
+
+### Stage 1 — Plan (full model, small output)
+Artifacts: `audience.json`, `outline.json` (parts → chapters → beats, target words per chapter, exercise/callout slots
+for non-fiction, scene list for fiction/children's), `styleBible.json` (voice, reading level, sentence-length
+distribution, banned phrases, glossary/terminology, name registry, recurring-concept list, formatting vocabulary:
+callout types such as `Try this`, `Case`, `Checklist`), and `visualGuide.json` (§6). Admin gate #1.
+
+### Stage 2 — Draft, chapter by chapter
+- One call per chapter (long-form; second call to continue if the length target is missed — never pad).
+- Context window per chapter = style bible + outline + **rolling "book memory"** (≤1.5k tokens: facts, terms, running
+  examples, names, promises made earlier) + the previous chapter's last 300 words. The memory is updated by a mini-model
+  call after each chapter, so chapter 12 stays consistent with chapter 2 without sending the whole book.
+- Output is a **content-block document**, not free text: `{type: heading|para|list|callout|exercise|quote|figure|scene_break, ...}`.
+  This is what the typesetter consumes; it removes Markdown ambiguity and lets us lint structure.
+- Non-fiction chapter contract (checked mechanically): hook → concrete example(s) → framework → exercise/callout →
+  recap; at least N concrete examples (named scenarios, numbers) and one exercise per chapter.
+- Fiction/children's: scene list is generated first (S1), then prose per scene with character-state sheet.
+
+### Stage 3 — Editorial & QA (the part that makes it "not AI slop")
+Four passes, each a separate call/model so failures are attributable:
+1. **Structural editor:** coherence, pacing, repeated points, promised-but-missing content → patch instructions.
+2. **Line editor:** rewrites flagged passages against the style bible; applies the **cliché/filler lexicon**
+   (data file: "in today's fast-paced world", "delve", "tapestry", "it is important to note", stacked tricolons, uniform
+   paragraph rhythm…). Metric gate: lexicon hits per 1k words ≤ threshold; sentence-length variance ≥ threshold.
+3. **Consistency/fact check:** names, dates, numbers, terms against `bookMemory` + registry; every factual claim that is
+   checkable gets a `claim` record; **unverifiable statistics/quotes/citations are removed or rewritten as
+   non-specific** (no invented sources — hard rule; health/legal/financial claims flagged for human review).
+4. **Originality gate** (see §4.1). Up to 2 automatic rewrite cycles per failing chapter, then it blocks for admin.
+Admin gate #2 shows a diff-style report: metrics, flagged claims, similarity results, per-chapter cost.
+
+### 4.1 Automated originality / repetition check
+No tool can *prove* originality against all copyrighted text, so the gate is layered and the doc says so:
+- **Internal repetition:** n-gram (5–8) self-overlap between chapters; paragraph embedding clustering
+  (`text-embedding-3-small`, already provisioned) flags near-duplicate paragraphs/openers.
+- **Cross-book:** embedding + shingle comparison against every previous `AuthorBook` manuscript and our own catalog
+  (stops us publishing near-copies of ourselves, which KDP penalises as duplicate content).
+- **Known-text imitation probe:** LLM-judge prompt (mini) given only our passage: "does this reproduce or closely
+  paraphrase a well-known published work? name it" + banned-IP list. Low-recall by nature → treated as a tripwire, not proof.
+- **Optional external:** a plagiarism-detection API (Copyleaks-class) on the final manuscript — a **new vendor/cost,
+  owner decision**; recommended before the first real publication, not for every draft.
+- **Process control:** the brief never contains competitor prose, so there is nothing to copy; every manuscript is
+  admin-approved before export.
+- **Publishing policy:** KDP and Etsy both require disclosure of AI-generated content in their listing flows (**verify**
+  current wording). The listing kit includes a `disclosure` field and the admin checklist makes it a required tick.
+
+---
+
+## 5. Typesetting engine
+
+### 5.1 Candidates
+
+| | **Typst** (recommended) | Playwright/Chromium + Paged.js / CSS Paged Media |
+|---|---|---|
+| Output determinism | Same binary + same inputs ⇒ same PDF; no browser version drift | Chromium upgrades change layout; Paged.js is a JS polyfill on top |
+| Speed/memory | Sub-second to a few seconds for 300 pages; ~tens of MB | Seconds–minutes; Chromium + large images = 1 GB+ spikes on an App Service instance |
+| Ops footprint | **One static binary** in the backend image | Chromium (~400 MB) in image; Frontend already carries Playwright but Backend does not |
+| Mirrored margins, running heads, TOC, page numbering, footnotes | Native (`page(margin: (inside:, outside:))`, `header/footer` with `context`, `outline()`, counters) | Via `@page :left/:right`, margin boxes — Paged.js polyfills part of it |
+| Widow/orphan, hyphenation, justification | Optimal line breaking, `costs` for widows/orphans/runts, hyphenation dictionaries | Chromium supports `orphans/widows` but its line-breaker is first-fit; weaker justification |
+| Drop caps | Package (e.g. `droplet`) or custom `place`/`box` | CSS `initial-letter` (limited) or float hack |
+| Georgian + Latin shaping | HarfBuzz, font fallback list | Works |
+| Bleed / trim / marks | Page size = trim + bleed; we place bleed art explicitly | Needs custom `@page size` + Paged.js marks |
+| PDF standards | PDF/A and tagged PDF (UA); **no native PDF/X** | No PDF/X either |
+| Risk | Younger ecosystem; template code is a new skill | Heavier, flakier, slower |
+
+**Decision: Typst** as the single engine for interior, cover and Etsy edition. Typst is invoked as a subprocess with
+JSON input (`typst compile --input data=... --font-path ...`), so the model can never inject Typst code (all text is
+escaped/serialised through a content-block → Typst renderer we own). Paged.js stays documented as the fallback if M0
+finds a blocking gap.
+
+KDP does **not** require PDF/X — it requires a flattened, font-embedded PDF; Typst output satisfies that (**verify
+in M0 by uploading a fixture to KDP's previewer**). Transparency/overprint are not used.
+
+### 5.2 Spike gate (Milestone 0, before any other build)
+Typst is not installed on this machine, so none of §5 has been executed yet. M0 builds a 40-page 6×9 fixture with:
+mirrored margins, running head with chapter title, drop cap, callout box, TOC, 1 full-bleed image, Georgian and English
+paragraphs, widow/orphan stress text; then checks with `pdffonts` (all embedded), `pdfinfo` (page boxes), `pdfimages -list`
+(effective ppi) and a visual diff. **Exit criteria:** all of the above pass, otherwise switch to Paged.js with the same
+content-block input (the content model is engine-neutral by design).
+
+### 5.3 Template system
+`Backend/src/services/bookAuthor/typeset/templates/<family>/` — each family is a Typst package + `tokens.json`
+(fonts, sizes, leading, baseline grid, colours, callout styles, chapter-opener style):
+`nonfiction-classic`, `nonfiction-modern`, `self-help-workbook`, `children-picture`, `fiction-serif`, `planner-grid`.
+Template picks are made from `styleBible.formatting` by an admin choice (not by the model).
+
+Typography defaults (editable per template): text 10.5–11.5 pt serif on 14–15 pt leading, justified with hyphenation,
+widow/orphan cost high, chapter openers on recto, blank-verso handling, running head = chapter on verso/book title on recto
+(none on opener pages), folio at foot, front-matter roman numerals/body arabic, back-matter (about, other books, QR link).
+
+### 5.4 Build outputs
+| File | Content | Engine inputs |
+|---|---|---|
+| `interior-kdp-print.pdf` | trim (+0.125" bleed top/bottom/outside **only if any element bleeds**), embedded fonts, 300-dpi images, even page count, no hyperlinks needed | `mode=print` |
+| `cover-kdp-wrap.pdf` | back + spine + front, 0.125" bleed all four sides, spine text rules, barcode zone | `mode=cover`, final page count + paper |
+| `book-etsy-digital.pdf` | screen-optimised: RGB, images re-encoded ≤ ~150–200 ppi, front cover as page 1, clickable TOC and links, bookmarks, page size = trim (no bleed/gutter asymmetry), small file size | `mode=screen` |
+| `book-kindle.epub` *(optional, M6)* | reflowable EPUB3 from the same content blocks — the brief mentions Kindle but lists no ebook file; **a fixed-layout PDF is a poor Kindle file**, so this is proposed as an explicit extra | content blocks only |
+| `listing-kit.json` | see §9 | — |
+
+Page-count loop: typeset → get final page count → pad to KDP-valid even count (blank pages inserted before back matter,
+never mid-chapter) → recompute gutter tier & spine → typeset again until stable (max 3 iterations; the gutter tier can
+change the page count, so the loop is mandatory).
+
+---
+
+## 6. Consistent illustrations
+
+### 6.1 Locked visual guide (`visualGuide.json`, frozen at admin gate #1)
+Palette (hex, with roles), art direction paragraph, line weight/texture rules, lighting, camera/framing vocabulary,
+negative prompts, **character sheets** (name, fixed descriptors, signature colours, reference image keys), recurring
+props/locations, banned elements (text in image, logos, real-person likeness, banned-IP list).
+
+### 6.2 Generation method
+1. **Style samples → approval:** 3 candidates for one hero spread; admin picks; chosen image becomes the reference
+   (existing `bookStyleSamples` pattern).
+2. **Character sheets:** generated once per recurring character (turnaround + expression set) and stored as reference images.
+3. **Per-illustration call:** prompt = visual guide + scene description + character descriptors, **plus reference images
+   through the image-edit endpoint** (`toFile`, as `azureImageService` already supports) for characters/style.
+4. **Scene QA** (reuse `bookSceneQaService` idea, vision mini-model): character on-model, palette match, no text/artefacts,
+   hands/anatomy, safe-for-children check; ≤2 auto-retries, then flag to admin.
+5. **Text never baked into images** — all lettering is typeset (consistent, editable, translatable).
+
+### 6.3 300 DPI reality check (important)
+Placed size × 300 = required pixels. gpt-image-2 produces ≤ 2048×3072 per call (existing code).
+| Placement | Needed px @300 | Native from one call | Result |
+|---|---|---|---|
+| 6×9 full-page + bleed (6.125×9.25) | 1838×2775 | 2048×3072 ✅ | true 300+ ppi |
+| 5.5×8.5 / 8.5×8.5 | 1688×2625 / 2588×2588 | ✅ / ⚠ 2048 → ~241 ppi | upscale |
+| 8.5×11 + bleed (8.625×11.25) | 2588×3375 | ⚠ ~237 ppi | upscale |
+| Cover front panel (6×9 trim) | 1838×2775 | ✅ | fine; the wrap is composed, never generated whole |
+Policy: the preflight reports **effective ppi at placed size**, not file metadata. Where native is short, use Lanczos
+upscaling with `sharp` (productAgent already upscales 2048→4800 this way) and mark the asset `upscaled: true`; it passes
+KDP's file check but adds no detail, so the template should keep illustrations smaller than full-bleed on large trims, or
+we accept ~240 ppi on 8.5×11 full-bleed art (KDP warns below 300 — **admin-visible, not silent**). A GPU super-resolution
+step is an optional later upgrade, not planned now.
+All raster art is delivered as sRGB JPEG/PNG; KDP converts to CMYK — the validator warns on saturated colours outside a
+rough CMYK gamut estimate (neon cyan/green).
+
+### 6.4 Cover art
+4 candidates → admin picks → typographic cover set in Typst over the art (title/author never baked into the AI image).
+Back cover: blurb, review-style hook (never fake reviews), author line, barcode zone. Front/back/spine share one palette token set.
+
+---
+
+## 7. KDP & Etsy compliance
+
+### 7.1 Interior
+- Trims: `6×9`, `8.5×11`, `8.5×8.5`, `5.5×8.5` in; presets in one `kdpSpecs.ts` (single source of truth, unit-tested).
+- Bleed: when enabled, page = trim + **0.125" top, bottom and outside** (width +0.125, height +0.25); **no bleed on the gutter side**.
+- Inside (gutter) margin by final page count **(verify)**: 24–150 pp **0.375"** · 151–300 **0.5"** · 301–500 **0.625"** ·
+  501–828 **0.75"** (the brief lists the first three; the fourth is KDP's published tier for very long books).
+  Other margins ≥ 0.25" (≥ 0.375" with bleed) — templates use larger, typographic margins (≥ 0.5" top/bottom/outside).
+- Page count: KDP paperback min 24 / max 828 **(verify)**; even; blank pages are allowed but counted.
+- Fonts embedded and subset; images ≥ 300 ppi effective (or flagged); no layers/forms/JS; RGB or CMYK fine; PDF 1.4–1.7.
+
+### 7.2 Full-wrap cover
+```
+spine      = pageCount × paperThickness            // white 0.002252, cream 0.0025, premium colour 0.002347 (in/page)
+coverWidth = bleed + backTrimW + spine + frontTrimW + bleed     // bleed = 0.125 in
+coverHeight= bleed + trimH + bleed
+```
+Spine text only when `pageCount ≥ 79` **(verify)**; below it the spine is solid colour/art, no type. Safe zone: all text ≥ 0.125"
+inside trim (≥ 0.25" recommended, template default 0.375"); spine text ≥ 0.0625" clear of each spine edge. **Barcode zone:**
+a 2.0" × 1.2" clear rectangle at the back cover's bottom-right, inset per KDP's template (verify offset), filled with
+a plain white box in the PDF so KDP's ISBN label prints cleanly; a validator rule forbids any non-background object there.
+(Hardcover case-laminate covers have different wrap dimensions; the brief says paperback/hardcover — **hardcover cover
+geometry is a separate spec, scheduled in M6, not assumed equal to paperback**.)
+
+### 7.3 Preflight validator (`bookAuthor/preflight/`), blocks `READY` on any `ERROR`
+Runs on the *produced PDFs*, not on our intent. Tooling: `pdf-lib` (page boxes, already a dependency) + poppler utilities
+or `mupdf`/`pdfjs-dist` in the image for fonts/images (decide in M0; **no network, no shell interpolation of user data**).
+| Rule | Severity |
+|---|---|
+| Page size equals trim (+bleed per rule); every page same size | ERROR |
+| MediaBox/BleedBox/TrimBox consistent | ERROR |
+| Page count within limits, even, equals value used for spine & gutter | ERROR |
+| Gutter margin ≥ tier for the final count; outer/top/bottom margins ≥ minimum (measured from content bbox via test render) | ERROR |
+| All fonts embedded (and subset) — none "Type 3 / not embedded" | ERROR |
+| Effective ppi < 300 (<200 = ERROR for print; 200–299 = WARN with list) | ERROR/WARN |
+| Cover: dimensions = calculated from final page count + paper (± 0.01") | ERROR |
+| Cover: spine text absent if < 79 pp; spine text inside spine with clearance | ERROR |
+| Cover: barcode zone empty & correctly placed | ERROR |
+| Cover: live text inside safe zone; art reaches bleed on all 4 sides | ERROR |
+| No transparency/forms/JS/encryption; file size < KDP limit (650 MB) | ERROR |
+| Etsy PDF: has cover page 1, bookmarks/TOC links resolve, size ≤ ~20 MB (Etsy file limit is 20 MB per file **(verify)**), 5 file max | ERROR |
+| Content: banned-IP hit, unresolved claim, empty chapter, placeholder text (`TODO`, `lorem`) | ERROR |
+| Low-content/duplicate heuristics (very repetitive pages, near-empty interior) | WARN |
+Test oracle: the validator is unit-tested against **KDP's own cover template calculator values** for ≥ 10 (trim, pages, paper)
+combinations and against deliberately broken fixtures. A fixture that KDP's previewer accepts is the M0/M3 acceptance proof.
+
+### 7.4 Etsy specifics
+Digital download listing: PDF file(s) + listing images (mockups), 13 tags (≤ 20 chars each) **(verify)**, title ≤ 140 chars,
+category, "digital item" + AI-disclosure flag, licence/personal-use text (reuse `listingText.ts` fixed paragraphs).
+We only produce the files and the kit; upload stays manual until the owner approves an Etsy API integration.
+
+---
+
+## 8. Unit economics & controls
+
+### 8.1 Estimated cost per book **(est.)**
+Assumptions: full-tier text $2.5 in / $10 out per M tokens, mini $0.15 / $0.6 (same defaults as `productAgent/ai.ts`);
+gpt-image-2 high quality 2048×3072 ≈ **$0.20/image** (`$30/M` output tokens × ~6.5k tokens + input). The existing children's-book
+product measured 2.3–6.8 ₾/book on its cheaper settings, so **M0 must re-measure the real per-image cost with `RunCost`**
+and replace these figures.
+
+| Genre | Text | Images | Total (est.) | Credits at $0.0128 |
+|---|---|---|---|---|
+| Non-fiction / self-help, ~40k words, 12 chapters | ≈ $4 (plan $0.3, draft $1.5, 2 edit passes $1.6, QA/embeddings/listing $0.4) | 14 illus. × 1.3 retries + 4 covers ≈ 22 × $0.2 = $4.4 | **≈ $8.5** | ≈ 665 |
+| Children's illustrated, 32 pp | ≈ $1.2 | 32 × 1.4 + 6 sheets + 4 covers ≈ 55 × $0.2 = $11 | **≈ $12** | ≈ 960 |
+| Workbook / planner, 120 pp | ≈ $1.5 | few art pieces + procedural pages ≈ 6 × $0.2 | **≈ $3** | ≈ 235 |
+| Fiction, ~60k words | ≈ $7 | 10 + covers ≈ 14 × $0.2 = $2.8 | **≈ $10** | ≈ 765 |
+Typesetting, preflight, mockups (sharp compositing) cost no AI spend. Cost drivers to control: image retries, edit passes,
+resolution (use 1024-wide drafts for QA, final resolution only after approval — roughly halves image spend).
+
+### 8.2 Controls (all enforced in code, per book and per day)
+- `spendCapUsdMicros` per book (default $15) and a daily admin cap (reuse `productAgent/settings.ts` spend summary pattern);
+  the runner refuses a paid call that would cross the cap and moves the book to `PAUSED_BUDGET`.
+- Preview-then-final: cheap model/size for outline, drafts and image candidates; premium only after the gate.
+- Per-stage max attempts; every attempt costs a ledger row; kill switch setting (`bookAuthorEnabled`).
+- Prompt-injection hygiene: admin brief and any imported reference text are **data**, delimited and never allowed to change
+  system rules (CLAUDE §4); model output is parsed by Zod schemas and rendered to Typst through an escaper.
+
+### 8.3 If offered to users (credits)
+Standing rule (2026-12-15): show remaining credits and exact cost before the action; credits = `ceil(compute_usd / 0.0128)`
+(≥ 85% margin after ~3% fees); top-up pack $5 = 45 credits; keys added to **both** `creditCosts.ts` files.
+A full book is hundreds of credits, far above the monthly allowance, so the recommendation is **a fixed-price "Book Studio"
+package** (price ≥ cost ÷ 0.15 ⇒ ≈ $57 for a non-fiction book at est. $8.5; priced from measured cost + a safety factor for
+retries), with stage-level credit spending only for re-generations (new chapter draft, new illustration, new cover set).
+Suggested keys: `book-author.research` (~10), `book-author.outline` (~25), `book-author.chapter` (~25 each),
+`book-author.illustration` (16 per 2048×3072 image ≈ $0.20), `book-author.cover-set` (~65), `book-author.typeset` (0).
+Provisional — re-derive from the measured ledger. Phase 1 ships **admin-only with no credits**, as asked.
+
+---
+
+## 9. Listing kit (`listing-kit.json`)
+`seoTitle`, `subtitle`, `seriesName?`, `description` (HTML subset KDP accepts), `backCoverBlurb`, `authorBio`,
+`kdpKeywords[7]` (each ≤ 50 chars, no repeated title words, no trademarked terms), `kdpCategories[2–3]` (BISAC suggestions),
+`etsyTitle`, `etsyTags[13]`, `etsyDescription` (from `listingText.ts` blocks), `priceSuggestions`, `aiDisclosure`,
+`ageRange/readingLevel`, `mockups[]` (cover on flat-lay/desk/shelf images composited with `productAgent/mockups.ts`; a
+"3D" book render is produced by a deterministic sharp perspective/shadow compositor — a true 3D render engine is **not**
+added; front cover + spine + page-edge shading is enough for listing images). Claims in the blurb are validated against the
+manuscript (no promised content that is not in the book) and against the banned-IP/trademark list.
+
+---
+
+## 9A. Multi-language support (`EN` / `KA`)
+
+### 9A.1 Language selector (admin creation form)
+- First field of the "New book" form: **Book language — `English (EN)` | `Georgian (KA)`** (reuses the existing `BookLanguage`
+  enum from `BookProject`; stored on `AuthorBook.language`, **locked after the S1 gate** because outline, style bible and
+  typography all depend on it).
+- The selector drives a `LanguageProfile` (one config object per language, `bookAuthor/languages/{en,ka}.ts`) that selects
+  prompts, editorial passes, lexicons, typography tokens, hyphenation, listing-kit rules and target channels. Adding a language
+  later = adding one profile + fonts, not new pipeline code.
+- The form shows the channel consequences immediately (below). UI strings in `Frontend/public/locales/{en,ka}/` per project rules.
+
+| | `EN` | `KA` |
+|---|---|---|
+| Target channels | **Amazon KDP (paperback/hardcover/Kindle) + Etsy** | **cdc.org.ge store + Etsy** |
+| KDP | full bundle | **Amazon KDP does not natively support Georgian publishing** (**verify** against KDP's current language list) — the form shows a warning banner; `interior-kdp-print.pdf`/`cover-kdp-wrap.pdf` stay available as plain print-on-demand files (e.g. other printers) but the KDP preflight is marked "not applicable — channel unsupported" and KDP keywords/categories are not generated |
+| Etsy | listing in English | listing text in Georgian **+ an English listing field** (Etsy buyers search in English; **verify** Etsy's language/translation options and that Georgian-only digital listings are allowed) |
+| cdc.org.ge | optional | primary: published through the existing `DigitalProduct` flow (`productAgent/publish.ts`), Georgian listing sections via `listingText.ts` |
+| Voice target | modern, publication-grade contemporary English, natural voice, zero AI-cliché filler | pure modern **literary Georgian**, reads like a strong contemporary Georgian author, no translationese |
+
+### 9A.2 `EN` mode
+Everything in §3–§9 applies as written. Language-specific parts: the English cliché/filler lexicon, an English style-bible
+section (US vs UK spelling chosen once and enforced by a deterministic spelling-variant checker), KDP-oriented keyword/title rules
+(§9), serif book faces from the Latin font set.
+
+### 9A.3 `KA` mode — native-first pipeline (hard rule)
+- **Every creative stage runs natively in Georgian:** market brief wording, audience, outline, **style bible**, chapter drafting,
+  editorial passes and the blurb are generated with Georgian instructions *and* Georgian examples in the prompt. The pipeline
+  **never drafts in English and translates**; `AuthorBookStage` records the generation language per call and a guard rejects a KA
+  book if a creative stage's prompt/output language is not `ka` (detected by script ratio, below).
+- Allowed exceptions: internal machine metadata (JSON keys, stage names), Latin-script proper nouns/brand terms that belong in the
+  text (kept consistent through the name registry with a Georgian transliteration mapping), and the English field of the Etsy listing.
+- The **style bible for KA** adds: register (modern literary, not bureaucratic/Soviet-calque), person/formality policy
+  (singular formal vs informal address), dialect-neutral standard Georgian, spelling of foreign names/terms, quote and dash
+  conventions, banned calque patterns, preferred native equivalents for the common loan-heavy vocabulary of the genre.
+- **Model risk:** Georgian generation quality of the available Azure models is lower than English and its token cost is higher
+  (§9A.6). M0 therefore includes a **blind sample test**: 1 chapter per candidate model/prompt strategy, rated by a native
+  Georgian reader (the owner or a designated editor) on grammar, naturalness, register and calques **before** KA is enabled.
+  If no model passes, KA stays at "outline + draft assistance" with a mandatory human rewrite, and the doc/UI says so.
+
+### 9A.4 Mandatory Georgian Literary Editor pass (Stage 3, `KA` only)
+A separate pass after the structural/line editors and **before** the originality gate; the chapter cannot reach admin gate #2
+without it. It is a dedicated model call with its own system prompt (Georgian-language linguistic-editor persona, rules and
+a worked example set) plus deterministic checks that do not depend on a model:
+
+**Model-based linguistic review (structured JSON findings per sentence: `span`, `category`, `severity`, `suggestion`):**
+1. **Grammar & morphology:** word formation, preverbs, noun/adjective forms, postpositions and their required cases.
+2. **Case & argument agreement:** the Georgian case system — nominative / ergative (narrative) / dative with the correct
+   case frame for each verb class and series (e.g. the ergative subject in the aorist series of transitives, dative subject in
+   the perfect/inversion verbs), agreement of object/subject markers on the verb, plural and adjective agreement.
+3. **Verb conjugation / screeves:** tense–aspect–mood series (present, imperfect, future; aorist, optative; perfect, pluperfect…),
+   consistent tense across a passage, correct preverb for aspect, version vowels, person/number markers.
+4. **Natural syntax:** word order and information structure natural to Georgian, no English-style heavy front-loaded subordination,
+   no unnatural passive/nominalised chains, sentence-length rhythm varied.
+5. **Calque elimination:** English and **Russian** calques/translationese (literal idioms, "აქვს ადგილი"-type filler constructions,
+   Russian-influenced phrase structures and officialese, over-use of "ხდება/ხორციელდება" abstract verbs), replaced with native phrasing.
+   A maintained **calque lexicon** (`languages/ka/calques.json`: pattern → native alternatives, owner-editable) feeds both the prompt
+   and the deterministic scan.
+6. **Register & style-bible compliance** (formality, address form, consistency of names/terms), plus Georgian AI-filler patterns
+   (generic motivational openers, stacked abstractions).
+
+**Deterministic checks (unit-tested, run on every chapter):**
+- **Script purity:** each paragraph's Mkhedruli share; unexpected Latin/Cyrillic runs outside the name registry are errors
+  (catches language leakage and Russian words).
+- Unicode hygiene: NFC normalisation, no stray Mtavruli/Asomtavruli/Nuskhuri characters unless intended, no mixed look-alike
+  characters, correct Georgian quotation marks („ “) and dashes, no double spaces, consistent number/date formats.
+- Calque-lexicon hits per 1k words ≤ threshold; repeated-sentence-opener and sentence-length-variance metrics (as EN).
+- **Spellcheck** with a Georgian Hunspell-class dictionary if a suitable one is available and licence-compatible (**verify in M0**);
+  if not, the model pass carries spelling and unknown words are listed for human review rather than silently accepted.
+
+**Loop:** findings → the editor rewrites only flagged spans (not the whole chapter, to avoid drift) → deterministic checks re-run →
+max 2 cycles → unresolved items go to the admin gate with the Georgian findings shown. **A native-speaker human read is a required
+gate for any KA book before it is published** (the editor pass reduces errors; it does not certify literary quality — see §11).
+Prompt-injection hygiene is unchanged: manuscript text is data.
+
+### 9A.5 Georgian typography (typesetting + both PDFs)
+- **Fonts (all SIL OFL, embeddable):** body **Noto Serif Georgian**; headings/callouts/UI-like elements **FiraGO** or **Noto Sans
+  Georgian** (template token, pick one per template). Latin fallback inside Georgian books (names, numbers, URLs): a matching serif
+  Latin (e.g. Noto Serif / the existing `@fontsource` Latin faces) so mixed runs have equal x-height. Declared as a Typst font
+  *list* per role so each glyph falls back correctly (same idea as `bookPdfService.ts` per-script runs).
+- **Static instances, not variable fonts:** Noto Serif Georgian and FiraGO are shipped as static `.ttf/.otf` (Regular, Italic if
+  available, Bold, SemiBold) bundled in the backend image under `Backend/assets/fonts/` with their OFL texts (`woffToSfnt.ts` can
+  convert existing `@fontsource` woff files; check the optical-size/weights actually present). Preflight asserts **every Georgian
+  glyph in the PDF comes from an embedded font** (no fallback to system fonts).
+- **Mkhedruli text with Mtavruli headings:** modern Georgian text is unicameral; Mtavruli (U+1C90 block) exists for all-caps style
+  headings and is supported by Noto Serif/Sans Georgian. Template tokens: `headingCase: none | mtavruli` (default `none` for body
+  and chapter titles; `mtavruli` only where the design wants caps), applied explicitly in the renderer — never by blind
+  `upper()` — and covered by a glyph-coverage test.
+- **Metrics:** Georgian has no ascenders/descenders in the Latin sense and reads larger at the same point size — templates use
+  ~10.5–11 pt body with ~1.45–1.55 leading (vs 1.3–1.4 for Latin), slightly looser tracking in small caps-style headings.
+- **Hyphenation & justification:** Typst ships no verified Georgian hyphenation patterns (**verify in M0**), so the KA templates
+  default to **justified text only with soft hyphens inserted by our own rule-based Georgian syllabifier** (syllable boundaries are
+  regular: CV structure, consonant clusters kept) at U+00AD, or fall back to ragged-right if the river/gap metric of the fixture
+  exceeds threshold. The syllabifier is unit-tested; widow/orphan costs apply as in EN.
+- **Shaping:** no complex shaping needed for Georgian, but verify kerning/GPOS presence in the chosen fonts; quote marks „ “ and
+  guillemets per style bible; Georgian numerals are Latin digits; punctuation spacing handled in the renderer.
+- Covers: title/author set in Typst (not baked into AI art) with the heading font; spine text in Georgian obeys the same ≥ 79-page
+  rule; barcode zone logic unchanged. Digital PDF embeds the same fonts (subset) and keeps text selectable/searchable with a
+  correct `ToUnicode` map (preflight check: copy-paste of Georgian text from the PDF yields the original Unicode string).
+- **M0/M2 acceptance for KA:** the 40-page fixture is built in Georgian *and* English with identical template tokens; PDF text
+  extraction round-trips; fonts embedded; visual proof reviewed by the owner (and printed proof before first publication).
+
+### 9A.6 Cost, listing kit and controls for `KA`
+- **Token cost multiplier (est.):** Georgian text tokenises far worse than English (roughly 3–5× tokens per word on current OpenAI
+  tokenizers — **measure in M0**). Text cost in §8.1 therefore scales ≈ 3–4× for KA: non-fiction ≈ **$12–16 text + $4.4 images ≈
+  $16–20** per book, i.e. ≈ 1,250–1,560 credits at $0.0128 — still dominated by text, unlike EN. The extra Georgian editor pass adds
+  ≈ $1–3. The spend cap default for KA books is raised accordingly (default $30) and the cost preview on the form uses the KA multiplier.
+- **Listing kit (`KA`):** `listing-kit.json` gets a `language` field and per-language blocks: Georgian SEO title/description/tags for
+  cdc.org.ge and Etsy, an **English Etsy title/tags/description** generated *natively from the book brief* (not machine-translating
+  the Georgian text), no KDP keyword/category block (omitted, with reason), `aiDisclosure` in both languages.
+- **Originality/embeddings:** `text-embedding-3-small` is multilingual, so the cross-book similarity check works for Georgian; the
+  n-gram check uses grapheme-aware tokenisation (no Latin word-boundary assumptions); the cliché/filler lexicon and banned-IP list have a
+  Georgian counterpart (transliterated and Georgian-script names of famous characters/franchises).
+- **Admin UI:** language chip on every book; KA books show the "KDP not supported" banner, the native-reader review gate and the
+  Georgian editor findings tab. Credits (if ever offered) use the KA-multiplied cost.
+
+---
+
+## 10. Implementation phases & milestones
+Sizing: each milestone = one Azure PR (as in the refactor plan); migrations and production deploys need explicit owner approval.
+
+| M | Scope | Exit criteria |
+|---|---|---|
+| **M0 — Spikes & measurements** (no product code merged) | Typst fixture (§5.2) in EN **and KA** (§9A.5); Georgian blind model test with a native reader + token-cost measurement (§9A.3, §9A.6); KDP previewer upload of the fixture; measure real image + text cost with `RunCost`; confirm KDP/Etsy "(verify)" numbers against official pages; decide poppler vs mupdf for preflight | Written spike report; decision on Typst vs Paged.js; measured cost table replaces §8.1 |
+| **M1 — Specs, geometry, preflight core** | `kdpSpecs.ts`, spine/cover calculator, gutter tiers, PDF validator on fixtures, unit tests vs KDP calculator values | Tests green; validator rejects every broken fixture |
+| **M2 — Typesetting engine** | Typst runner (subprocess, timeouts, escaping), 2 templates (non-fiction classic, children-picture), interior print + Etsy digital, page-count loop | Fixture book passes preflight and KDP previewer |
+| **M3 — Cover** | Wrap cover PDF, spine rules, barcode zone, back cover template | Cover matches KDP calculator, preflight green |
+| **M4 — Research + writing pipeline** | Schema + migration (owner approval), `LanguageProfile`, language selector, stage runner, S0–S3 (+ KA native-first pipeline and Georgian Literary Editor pass, §9A), bookMemory, editorial passes, originality gate, admin UI gates | One non-fiction book end-to-end with human gates |
+| **M5 — Illustrations** | Visual guide, character sheets, reference-based generation, scene QA, ppi policy | Consistent 14-image book; QA flags work |
+| **M6 — Listing kit, mockups, extras** | `listing-kit.json`, mockups, KDP keyword rules, optional EPUB, hardcover cover spec, more templates (fiction, workbook, planner) | Full export bundle for 3 genres |
+| **M7 — Controls & optional user offer** | Spend caps UI, daily cap, kill switch, audit log; decide user package/credits (§8.3) | Admin cost dashboard; user offering decided separately |
+First real publication: human reads the book, runs the external plagiarism check, uploads to KDP manually as a proof copy and
+orders a **printed proof** before any public release.
+
+---
+
+## 11. Risks and honest limits
+- **Originality can be reduced, not guaranteed.** Layered checks + human approval; no tool can certify "no similarity to any book".
+- **Platform policy risk:** KDP/Etsy limits on AI-generated content, disclosure duties, and quality/"mass-produced" enforcement —
+  publish few, edited, differentiated books; keep the human gate; re-check policies at each milestone. Account-level risk sits with the owner.
+- **Copyright of AI output** is unsettled in many jurisdictions; do not promise buyers exclusive rights.
+- **"InDesign quality" is a goal, not a guarantee:** Typst gives good justification and hyphenation, but optical margin alignment,
+  manual kerning passes and professional proofing are outside automation; the template tokens + the printed proof close that gap.
+- **Georgian literary quality** cannot be certified automatically: the editor pass and deterministic checks cut errors and calques, but a native human read is required; model quality for Georgian must pass the M0 blind test.
+- **300 DPI** is true only where native pixels allow (§6.3).
+- **Typst and poppler/mupdf are new dependencies** in the backend image (ACR build) — licence review (Typst Apache-2.0; poppler GPL is
+  fine as a separate executable but must not be linked; mupdf is AGPL/commercial — prefer poppler binaries or `pdf-lib` + `pdfjs-dist`).
+- **Fonts:** only OFL/free-for-embedding faces; keep the license list in `docs`.
+- **Data safety:** books are private blobs; admin brief may contain business info — never sent to third-party services except the Azure
+  endpoints already in use; no personal data in prompts.
+
+## 12. Decisions needed from the owner
+1. Live research (Bing grounding) — yes/no (default no).
+2. External plagiarism checker before first publication — yes/no, budget.
+3. Typst as the engine (pending M0 spike) — OK to install the binary in the backend image?
+4. New tables (§2.1) — approve migration at M4.
+5. Admin-only first, with a later fixed-price package (§8.3) rather than per-stage credits?
+6. Scope additions beyond the brief: EPUB for Kindle, hardcover case spec (M6).
+7. Per-book spend cap default ($15 EN / $30 KA) and daily cap.
+8. Who is the native Georgian reader for the M0 blind test and the pre-publication gate? Is Georgian enabled only if a model passes that test?
+9. Etsy: confirm Georgian listings plus an English listing field are acceptable for the shop; KDP stays EN-only.
