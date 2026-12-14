@@ -26,6 +26,8 @@
   "previewWatermark": "Անվճար դեմո՝ մեկ ջրանիշով նախադիտում, առանց ներբեռնման։",
   "legendCut": "Կտրում",
   "legendEngrave": "Փորագրություն",
+
+  "legendEngraveLine": "Engrave line",
   "generateDxf": "Ստեղծել DXF",
   "generateAi": "AI դիմանկարի DXF",
   "generating": "Ֆայլը պատրաստվում է…",

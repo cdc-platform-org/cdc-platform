@@ -26,6 +26,8 @@
   "previewWatermark": "უფასო დემო: ერთი წყლის ნიშნიანი პრევიუ, ჩამოტვირთვის გარეშე.",
   "legendCut": "ჭრა",
   "legendEngrave": "გრავირება",
+
+  "legendEngraveLine": "გრავირება (ხაზი)",
   "generateDxf": "DXF გენერაცია",
   "generateAi": "AI პორტრეტის DXF",
   "generating": "ფაილი მზადდება…",

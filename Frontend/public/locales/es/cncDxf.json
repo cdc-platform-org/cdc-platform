@@ -26,6 +26,8 @@
   "previewWatermark": "Demo gratis: una vista previa con marca de agua, sin descarga.",
   "legendCut": "Corte",
   "legendEngrave": "Grabado",
+
+  "legendEngraveLine": "Engrave line",
   "generateDxf": "Generar DXF",
   "generateAi": "DXF de retrato con IA",
   "generating": "Preparando el archivo…",

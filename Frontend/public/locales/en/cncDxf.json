@@ -26,6 +26,8 @@
   "previewWatermark": "Free demo: one watermarked preview, no download.",
   "legendCut": "Cut",
   "legendEngrave": "Engrave",
+
+  "legendEngraveLine": "Engrave line",
   "generateDxf": "Generate DXF",
   "generateAi": "AI portrait DXF",
   "generating": "Preparing the file…",

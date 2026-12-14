@@ -26,6 +26,8 @@
   "previewWatermark": "Démo gratuite : un aperçu avec filigrane, sans téléchargement.",
   "legendCut": "Découpe",
   "legendEngrave": "Gravure",
+
+  "legendEngraveLine": "Engrave line",
   "generateDxf": "Générer le DXF",
   "generateAi": "DXF portrait IA",
   "generating": "Préparation du fichier…",

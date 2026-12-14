@@ -3,13 +3,13 @@
  * Exports: toSvg, toLayerGeometry, LayerGeometry.
  *
  *  toSvg(drawing)                     the .svg download: exact millimetre size, viewBox origin (0,0), one Inkscape /
- *                                     LightBurn layer group per CAM layer (CUT #FF0000, ENGRAVE #0000FF), hairline strokes.
+ *                                     LightBurn layer group per CAM layer (CUT #FF0000, ENGRAVE #0000FF, ENGRAVE_LINE #00FFFF), hairline strokes.
  *  toSvg(drawing, { preview: true })  the live preview image: a small margin, thicker strokes, white paper; with
  *                                     `watermark` a repeated "PREVIEW" mark (the free demo preview is not a usable file).
  *  toLayerGeometry(drawing)           path data per layer for the in-page Pre-Flight view over a material background.
  * The drawing's y points up (DXF); SVG's y points down, so the geometry is flipped once on the group.
  */
-import { LAYER_COLORS, LAYER_CUT, LAYER_ENGRAVE, type Layer, type VectorDrawing } from './types';
+import { LAYER_COLORS, LAYER_CUT, LAYER_ENGRAVE, LAYER_ENGRAVE_LINE, type Layer, type VectorDrawing } from './types';
 
 function pathData(drawing: VectorDrawing, layer: Layer): string {
   return drawing.paths
@@ -24,17 +24,19 @@ export interface LayerGeometry {
   /** SVG path data in millimetres, y up (flip with translate(0 h) scale(1 -1)). */
   cut: string;
   engrave: string;
+  /** Single-pass centre lines; empty when the drawing has none. */
+  engraveLine: string;
 }
 
 export function toLayerGeometry(drawing: VectorDrawing): LayerGeometry {
-  return { widthMm: drawing.widthMm, heightMm: drawing.heightMm, cut: pathData(drawing, LAYER_CUT), engrave: pathData(drawing, LAYER_ENGRAVE) };
+  return { widthMm: drawing.widthMm, heightMm: drawing.heightMm, cut: pathData(drawing, LAYER_CUT), engrave: pathData(drawing, LAYER_ENGRAVE), engraveLine: pathData(drawing, LAYER_ENGRAVE_LINE) };
 }
 
 export function toSvg(drawing: VectorDrawing, options: { preview?: boolean; watermark?: boolean } = {}): string {
   const w = drawing.widthMm;
   const h = drawing.heightMm;
   const flip = `translate(0 ${h.toFixed(3)}) scale(1 -1)`;
-  const layers = ([LAYER_CUT, LAYER_ENGRAVE] as const).map((layer) => {
+  const layers = ([LAYER_CUT, LAYER_ENGRAVE, LAYER_ENGRAVE_LINE] as const).map((layer) => {
     const d = pathData(drawing, layer);
     if (!d) return '';
     return `<g id="${layer}" inkscape:groupmode="layer" inkscape:label="${layer}" stroke="${LAYER_COLORS[layer].hex}"><path d="${d}"/></g>`;

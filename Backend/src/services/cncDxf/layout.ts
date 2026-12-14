@@ -12,7 +12,8 @@
  * duplicates, joins touching pieces, mirrors if asked and anchors the drawing at (0,0).
  * Everything here works in millimetres with y pointing up (DXF convention).
  */
-import { LAYER_CUT, LAYER_ENGRAVE, LIMITS, type CncParams, type Layer, type LayerStats, type Pt, type VectorDrawing, type VectorPath } from './types';
+import { LAYER_CUT, LAYER_ENGRAVE, LAYER_ENGRAVE_LINE, LIMITS, type CncParams, type Layer, type LayerStats, type Pt, type VectorDrawing, type VectorPath } from './types';
+import { fitPolyline } from './bezier';
 import { arcAt, bbox, carveGaps, curveClosed, nearestOnClosed, perimeter, polylineLength, signedArea, simplifyClosed, simplifyOpen, smoothClosed } from './geometry';
 import { presetProfile } from './presets';
 import { MAX_PATHS, cleanupPaths, mirrorAndAnchor } from './optimize';
@@ -25,12 +26,16 @@ export class DrawingTooComplexError extends Error {
   }
 }
 
-interface Ctx { imgH: number; scale: number; params: CncParams; minFeatureMm: number; minAreaMm2: number; rawPoints: number; specks: number }
+interface Ctx { imgH: number; scale: number; params: CncParams; minFeatureMm: number; minAreaMm2: number; rawPoints: number; specks: number; fit: boolean }
 
 /** Lattice loop (pixels, y down) -> smoothed, RDP-optimised, curve-refined polygon in mm (y up). */
 function toMm(loop: Loop, ctx: Ctx, extraSmoothing = 0): Pt[] {
   ctx.rawPoints += loop.points.length;
   const smooth = smoothClosed(loop.points, 1 + ctx.params.smoothing + extraSmoothing);
+  if (ctx.fit) {
+    // Trace core v2: Bezier-fit the dense outline in mm, flattened to chords only where it bends (bezier.ts).
+    return fitPolyline(smooth.map(([x, y]) => [x * ctx.scale, (ctx.imgH - y) * ctx.scale] as Pt), Math.max(0.01, ctx.params.toleranceMm), true);
+  }
   // A light pass in pixels removes the lattice staircase; the user's tolerance then works in real millimetres.
   const px = simplifyClosed(smooth, 0.25 + (10 - ctx.params.detail) * 0.05);
   const mm = px.map(([x, y]) => [x * ctx.scale, (ctx.imgH - y) * ctx.scale] as Pt);
@@ -151,8 +156,10 @@ function layerStats(paths: VectorPath[], layer: Layer): LayerStats {
  *  openEngrave   centre lines of the Single-Line font, engraved as open polylines.
  *  holes         extra closed CUT loops (the keychain ring's hole).
  *  tight         the file is as big as the paths (the canvas around a text has spare margin).
+ *  strokeLines   photo ENGRAVE: centre lines of strokes (mask pixels), written on ENGRAVE_LINE; passing it (even empty)
+ *                also switches the outlines to Bezier fitting. Absent = the classic outline pipeline.
  */
-export interface DrawingExtras { bridges?: boolean; openEngrave?: Pt[][]; holes?: Pt[][]; tight?: boolean }
+export interface DrawingExtras { bridges?: boolean; openEngrave?: Pt[][]; holes?: Pt[][]; tight?: boolean; strokeLines?: Pt[][] }
 
 /**
  * `silhouette` is the subject's outline already grown by offsetMm (index.ts), used for cutShape SILHOUETTE.
@@ -161,7 +168,7 @@ export interface DrawingExtras { bridges?: boolean; openEngrave?: Pt[][]; holes?
 export function buildDrawing(groups: LoopGroup[], imgW: number, imgH: number, params: CncParams, silhouette: Loop | null = null, specksInMask = 0, extras: DrawingExtras = {}): VectorDrawing {
   const profile = presetProfile(params.preset);
   const scale = params.widthMm / imgW;
-  const ctx: Ctx = { imgH, scale, params, minFeatureMm: profile.minFeatureMm, minAreaMm2: Math.max(0.05, params.minSpeckleMm2), rawPoints: 0, specks: specksInMask };
+  const ctx: Ctx = { imgH, scale, params, minFeatureMm: profile.minFeatureMm, minAreaMm2: Math.max(0.05, params.minSpeckleMm2), rawPoints: 0, specks: specksInMask, fit: extras.strokeLines !== undefined };
   const width = params.widthMm;
   const height = imgH * scale;
   let bridges = 0;
@@ -178,6 +185,12 @@ export function buildDrawing(groups: LoopGroup[], imgW: number, imgH: number, pa
     const mm = simplifyOpen(line.map(px), params.toleranceMm);
     if (mm.length >= 2 && polylineLength(mm) >= ctx.minFeatureMm) paths.push({ layer: LAYER_ENGRAVE, closed: false, points: mm });
   }
+  const minLineMm = Math.max(1.2, profile.minFeatureMm * 3);
+  for (const line of extras.strokeLines ?? []) {
+    const mm = fitPolyline(line.map(px), Math.max(0.01, params.toleranceMm), false);
+    if (mm.length >= 2 && polylineLength(mm) >= minLineMm) paths.push({ layer: LAYER_ENGRAVE_LINE, closed: false, points: mm });
+    else ctx.specks += 1;
+  }
   for (const hole of extras.holes ?? []) paths.push({ layer: LAYER_CUT, closed: true, points: hole.map(px) });
   const frame = outerContour(width, height, ctx, silhouette);
   if (frame) paths.push({ layer: LAYER_CUT, closed: true, points: frame });
@@ -188,7 +201,7 @@ export function buildDrawing(groups: LoopGroup[], imgW: number, imgH: number, pa
   const anchored = mirrorAndAnchor(cleaned.paths, width, height, params.mirror, !!extras.tight);
   const points = anchored.paths.reduce((n, p) => n + p.points.length, 0);
   if (points > LIMITS.maxPoints) throw new DrawingTooComplexError();
-  const layers = { CUT: layerStats(anchored.paths, LAYER_CUT), ENGRAVE: layerStats(anchored.paths, LAYER_ENGRAVE) };
+  const layers = { CUT: layerStats(anchored.paths, LAYER_CUT), ENGRAVE: layerStats(anchored.paths, LAYER_ENGRAVE), ENGRAVE_LINE: layerStats(anchored.paths, LAYER_ENGRAVE_LINE) };
   return {
     widthMm: anchored.width,
     heightMm: anchored.height,
@@ -201,7 +214,7 @@ export function buildDrawing(groups: LoopGroup[], imgW: number, imgH: number, pa
       points,
       rawPoints: Math.max(ctx.rawPoints, points),
       cutLengthMm: layers.CUT.lengthMm,
-      engraveLengthMm: layers.ENGRAVE.lengthMm,
+      engraveLengthMm: layers.ENGRAVE.lengthMm + layers.ENGRAVE_LINE.lengthMm,
       specksRemoved: ctx.specks,
       duplicatesRemoved: cleaned.duplicatesRemoved,
       joinedSegments: cleaned.joinedSegments,

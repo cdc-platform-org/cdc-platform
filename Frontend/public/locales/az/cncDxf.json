@@ -26,6 +26,8 @@
   "previewWatermark": "Pulsuz demo: su nişanlı bir önbaxış, yükləmə yoxdur.",
   "legendCut": "Kəsim",
   "legendEngrave": "Həkk",
+
+  "legendEngraveLine": "Engrave line",
   "generateDxf": "DXF yarat",
   "generateAi": "Süni intellekt portret DXF",
   "generating": "Fayl hazırlanır…",

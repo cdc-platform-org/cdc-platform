@@ -6,9 +6,10 @@
  *                  ArtCAM, VCarve / Aspire, plasma controllers.
  *  R2000 (AC1015)  LWPOLYLINE with the full table / block-record / objects skeleton AutoCAD and Fusion 360 expect
  *                  (owner handles, *Model_Space, root dictionary), plus 24-bit true colour on layers and entities.
- * Layers: CUT (red, ACI 1 / #FF0000) and ENGRAVE (blue, ACI 5 / #0000FF). Coordinates are written with 4 decimals.
+ * Layers: CUT (red, ACI 1 / #FF0000) and ENGRAVE (blue, ACI 5 / #0000FF) for filled
+ * areas, ENGRAVE_LINE (cyan, ACI 4 / #00FFFF) for single-pass centre lines. Coordinates are written with 4 decimals.
  */
-import { LAYER_COLORS, LAYER_CUT, LAYER_ENGRAVE, type VectorDrawing } from './types';
+import { LAYER_COLORS, LAYER_CUT, LAYER_ENGRAVE, LAYER_ENGRAVE_LINE, type VectorDrawing } from './types';
 
 export type DxfVersion = 'R12' | 'R2000';
 
@@ -20,11 +21,14 @@ function writer(): { lines: string[]; g: Emit } {
 }
 
 const f = (v: number) => v.toFixed(4);
-const LAYERS = [
+const ALL_LAYERS = [
   { name: '0', aci: 7, rgb: null as number | null },
   { name: LAYER_CUT, aci: LAYER_COLORS.CUT.aci, rgb: LAYER_COLORS.CUT.rgb },
   { name: LAYER_ENGRAVE, aci: LAYER_COLORS.ENGRAVE.aci, rgb: LAYER_COLORS.ENGRAVE.rgb },
+  { name: LAYER_ENGRAVE_LINE, aci: LAYER_COLORS.ENGRAVE_LINE.aci, rgb: LAYER_COLORS.ENGRAVE_LINE.rgb },
 ];
+/** ENGRAVE_LINE is declared only when the drawing has centre lines, so older drawings keep byte-identical files. */
+const layersOf = (drawing: VectorDrawing) => ALL_LAYERS.filter((l) => l.name !== LAYER_ENGRAVE_LINE || drawing.paths.some((p) => p.layer === LAYER_ENGRAVE_LINE));
 
 function header(g: Emit, version: string, drawing: VectorDrawing, extra: (g: Emit) => void): void {
   g(0, 'SECTION'); g(2, 'HEADER');
@@ -45,6 +49,7 @@ function toDxfR12(drawing: VectorDrawing): string {
   g(0, 'TABLE'); g(2, 'LTYPE'); g(70, 1);
   g(0, 'LTYPE'); g(2, 'CONTINUOUS'); g(70, 0); g(3, 'Solid line'); g(72, 65); g(73, 0); g(40, f(0));
   g(0, 'ENDTAB');
+  const LAYERS = layersOf(drawing);
   g(0, 'TABLE'); g(2, 'LAYER'); g(70, LAYERS.length);
   for (const layer of LAYERS) { g(0, 'LAYER'); g(2, layer.name); g(70, 0); g(62, layer.aci); g(6, 'CONTINUOUS'); }
   g(0, 'ENDTAB');
@@ -101,6 +106,7 @@ function toDxfR2000(drawing: VectorDrawing): string {
       g(2, name); g(70, 0); g(3, name === 'Continuous' ? 'Solid line' : ''); g(72, 65); g(73, 0); g(40, f(0));
     }
   });
+  const LAYERS = layersOf(drawing);
   table('LAYER', LAYERS.length, (own) => {
     for (const layer of LAYERS) {
       record('LAYER', own, 'AcDbLayerTableRecord');

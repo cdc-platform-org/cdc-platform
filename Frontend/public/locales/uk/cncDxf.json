@@ -26,6 +26,8 @@
   "previewWatermark": "Безкоштовне демо: один перегляд із водяним знаком, без завантаження.",
   "legendCut": "Різання",
   "legendEngrave": "Гравіювання",
+
+  "legendEngraveLine": "Engrave line",
   "generateDxf": "Створити DXF",
   "generateAi": "DXF ШІ-портрета",
   "generating": "Файл готується…",
