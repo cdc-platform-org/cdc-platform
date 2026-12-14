@@ -24,8 +24,22 @@ async function removeCopy(documentId: string): Promise<void> {
   if (count > 0) clearKnowledgeIndex();
 }
 
+// The check-then-write below is not atomic, and two callers can reach it at once (the ingestion pipeline right after
+// READY and grantSharing from the upload request): both saw "no copy yet" and wrote one each. Calls for the same
+// document are therefore chained, so the second one finds the first one's copy and returns.
+const syncChains = new Map<string, Promise<void>>();
+
 /** Makes the shared copy of a consented, processed document. Idempotent; does nothing without an active consent. */
-export async function syncSharedCopy(documentId: string): Promise<void> {
+export function syncSharedCopy(documentId: string): Promise<void> {
+  const run = (syncChains.get(documentId) ?? Promise.resolve()).catch(() => undefined).then(() => writeSharedCopy(documentId));
+  syncChains.set(documentId, run);
+  void run.catch(() => undefined).finally(() => {
+    if (syncChains.get(documentId) === run) syncChains.delete(documentId);
+  });
+  return run;
+}
+
+async function writeSharedCopy(documentId: string): Promise<void> {
   const consent = await activeConsent(documentId);
   if (!consent) return;
   if (await prisma.cdcKnowledgeDocument.findFirst({ where: { originConsentId: consent.id }, select: { id: true } })) return;
