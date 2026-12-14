@@ -1,6 +1,6 @@
 /**
  * Photo to CNC DXF: from a grey photo to closed outlines.
- * Exports: Gray, Mask, Loop, otsu, grayToMask, cleanMask, dilateMask, downsampleMask, padMask, fillHoles, traceLoops, groupLoops,
+ * Exports: Gray, Mask, Loop, otsu, grayToMask, cleanMask, substantialInk, dilateMask, downsampleMask, padMask, fillHoles, traceLoops, groupLoops,
  * silhouetteLoop (the outer edge of all ink grown by a radius: offset contours and backing plates).
  *
  * Pipeline: adaptive threshold (a pixel is "ink" when it is clearly darker than its neighbourhood, or very dark)
@@ -102,6 +102,20 @@ export function cleanMask(mask: Mask, minInk: number, minHole: number, stats?: {
   });
   eachRegion(cleaned, 0, (pixels, border) => { if (!border && pixels.length < minHole) for (const p of pixels) data[p] = 1; });
   return cleaned;
+}
+
+/**
+ * Keeps the connected ink regions that matter and drops crumbs: a region stays when it is at least `minShare` of the
+ * biggest one. Only the biggest would lose the shoulders of a portrait whose neck was cut out by the background removal
+ * (a thin white gap), so the silhouette would stop at the chin; crumbs of leftover background are far below 2%.
+ */
+export function substantialInk(mask: Mask, minShare = 0.02): Mask {
+  const regions: number[][] = [];
+  eachRegion(mask, 1, (pixels) => { regions.push(pixels); });
+  const biggest = regions.reduce((n, r) => Math.max(n, r.length), 0);
+  const data = new Uint8Array(mask.data.length);
+  for (const region of regions) if (region.length >= biggest * minShare) for (const p of region) data[p] = 1;
+  return { width: mask.width, height: mask.height, data };
 }
 
 /** Fills every paper hole that does not touch the border (the solid silhouette of the ink). */

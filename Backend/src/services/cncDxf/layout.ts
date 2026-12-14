@@ -166,7 +166,7 @@ export function buildDrawing(groups: LoopGroup[], imgW: number, imgH: number, pa
   const height = imgH * scale;
   let bridges = 0;
   let paths: VectorPath[];
-  if (profile.mode === 'STENCIL') {
+  if ((params.mode ?? profile.mode) === 'STENCIL') {
     const stencil = stencilPaths(groups, ctx, extras.bridges !== false);
     paths = stencil.paths;
     bridges = stencil.bridges;

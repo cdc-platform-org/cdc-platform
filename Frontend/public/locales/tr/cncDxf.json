@@ -203,5 +203,7 @@
   "errorEmptyDesign": "Henüz kesilecek bir şey yok: metin ekleyin ya da bir şey çizin.",
   "preflightView": "Görünüm",
   "viewCam": "CAM çizgileri",
-  "viewMockup": "Gerçekçi maket"
+  "viewMockup": "Gerçekçi maket",
+  "stencilToggleLabel": "Through-cut stencil (for spray paint)",
+  "stencilToggleHint": "Off: one outer silhouette is cut (CUT) and the face and details are burned (ENGRAVE), which is how a laser wood portrait is made. On: every shape is cut through, with bridges that hold the inner parts."
 }
