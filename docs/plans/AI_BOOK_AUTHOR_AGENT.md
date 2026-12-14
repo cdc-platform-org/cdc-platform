@@ -1,9 +1,23 @@
-# AI Book Author & Publishing Agent — architecture plan
+# AI Book Studio — independent Publishing & Transmedia Studio (architecture plan)
 
 Status: **PLAN ONLY** (2026-12-15). No code, no migration, no Azure resource is created by this document.
 Branch: `docs/ai-book-author-agent-plan` (cut from `azure/main`).
-Goal: one admin-run pipeline that turns a genre choice into a KDP-ready print interior, a KDP full-wrap cover,
+Scope (2026-12-15 extension, §9B–§9H): a **standalone modular studio** with its own admin console `/admin/book-studio`, one shared
+Story & Character Bible, and four modules — Book Engine, Marketing & Mockups, Audiobook Studio, Film Studio — delivered in phases A–D (§10).
+Sections 1–9A describe the Book Engine (Module 1) in detail; `bookAuthor` in older wording now reads `bookStudio`.
+Goal of Module 1: one admin-run pipeline that turns a genre choice into a KDP-ready print interior, a KDP full-wrap cover,
 a screen-optimised Etsy PDF and a listing kit, with a lawful originality gate and a hard cost ledger.
+
+## Owner decisions recorded (2026-12-15)
+| # | Decision | Effect on the plan |
+|---|---|---|
+| 1 | **Standalone Studio approved.** `/admin/book-studio`, `Studio*` tables, import-boundary lint rule and the one-way "Send to Digital Market" button stay strictly isolated. | §9B is binding; no reuse of Digital Market agent code. |
+| 2 | **Phase order A → B → C → D approved.** B–D do not start until Phase A ships and the owner approves the first generated book. The $5–10 validation spikes (B0/C0/D0) run before full implementation of each module. | §10 gates are mandatory. |
+| 3 | **ACX/Audible risk accepted.** ACX mastering specs are our quality standard for cdc.org.ge, Etsy and AI-friendly platforms (e.g. Google Play, Spotify — each platform's AI-narration rules verified before upload). **No promise of Audible acceptance.** | §9E.3 wording stays; UI/listing copy must not claim Audible distribution. |
+| 4 | **Georgian TTS: start with Azure `ka-GE` in C0.** The TTS adapter interface stays modular so ElevenLabs (or another vendor) can be plugged in later if multi-voice Georgian casting needs it; a new vendor still needs a separate owner approval. | §9E.2: provider is an adapter (`TtsProvider`: `listVoices`, `synthesize`, `capabilities`), selected per language in `StudioSettings`. |
+| 5 | **Spend limits approved:** `costGuard.reserve()` before every paid call; **default daily cap $50/day, configurable in admin**; **storyboard approval mandatory before any video generation spend.** | §9H: daily cap default $50 (monthly cap $400 stays a configurable default); film video stage cannot start without an approved board. |
+
+Still **plan-only**: no code, migration or Azure change is made by this document or its PR.
 
 Numbers marked **(est.)** are estimates from list prices and must be re-measured in Milestone 0.
 Numbers marked **(verify)** are KDP/Etsy rules taken from the brief or from memory; they must be checked against
@@ -25,8 +39,8 @@ KDP's current published specs and its cover-template calculator before M3 is acc
 | Listing text, mockups | `productAgent/listingText.ts`, `mockups.ts` (sharp compositing onto a generated room library) | Reuse for `listing-kit.json` and the "3D mockup preview" (§9). |
 | Trend briefs | `productAgent/trends.ts` (weekly brief from our own sales + model knowledge + calendar; **live web search deliberately not used**, Azure-only billing) | Reuse; live research is an owner decision (§3.1). |
 | Storage | `integrations/privateBlobStorage` (private Azure Blob + SAS), `childrensBook/bookStorageService.ts` logical-key pattern | Reuse. Keys: `author-books/<bookId>/...`. |
-| Credits | `aiCredits/creditCosts.ts` (+ Frontend twin), `creditService.spendCredits`, `toolAccess/*` | Add `book-author.*` keys only when/if offered to users (§8.3). |
-| Admin routing | `routes/admin/*`, `server.ts` mount table | New `routes/admin/adminBookAuthor.ts`. |
+| Credits | `aiCredits/creditCosts.ts` (+ Frontend twin), `creditService.spendCredits`, `toolAccess/*` | Add `book-studio.*` keys only when/if offered to users (§8.3). |
+| Admin routing | `routes/admin/*`, `server.ts` mount table | New `routes/admin/adminBookStudio.ts`. |
 
 Not present, and needed: a book-grade typesetting engine, a KDP preflight validator, a spine/cover calculator,
 an originality gate, an editorial QA loop, an EPUB exporter (optional).
@@ -36,7 +50,7 @@ an originality gate, an editorial QA loop, an EPUB exporter (optional).
 ## 2. Architecture overview
 
 ```
-Admin UI (/admin/book-author)                      Backend/src/services/bookAuthor/
+Admin UI (/admin/book-studio)                      Backend/src/services/bookStudio/
   genre + brief ───────────────►  runner.ts  (one job at a time, resumable, spend-capped)
                                      │
    S0 research ─► S1 plan ─► S2 draft ─► S3 edit/QA ─► S4 art ─► S5 typeset ─► S6 preflight ─► S7 listing kit
@@ -85,7 +99,7 @@ Today's agent deliberately uses **no live web search** (Azure-only billing). Two
   for live Amazon/Etsy/Google Trends signals. Without a live source, "current trends" claims are only as fresh as the
   model — the UI must label the brief with its source tier. **Not enabled in this plan.**
 
-### 3.2 Output: `MarketBrief` (JSON, schema in `Backend/src/schemas/bookAuthor.ts`, Zod)
+### 3.2 Output: `MarketBrief` (JSON, schema in `Backend/src/schemas/bookStudio.ts`, Zod)
 `genre`, 5–8 candidate sub-niches each with: reader, pain point, desired outcome, competing-angle summary
 (**described in our own words, never quoted titles/outlines**), differentiation hook, estimated demand tier, 3 title
 angles, primary keyword + 7 backend-keyword candidates, risk flags (trademark, health/finance claims, children's
@@ -181,7 +195,7 @@ paragraphs, widow/orphan stress text; then checks with `pdffonts` (all embedded)
 content-block input (the content model is engine-neutral by design).
 
 ### 5.3 Template system
-`Backend/src/services/bookAuthor/typeset/templates/<family>/` — each family is a Typst package + `tokens.json`
+`Backend/src/services/bookStudio/typeset/templates/<family>/` — each family is a Typst package + `tokens.json`
 (fonts, sizes, leading, baseline grid, colours, callout styles, chapter-opener style):
 `nonfiction-classic`, `nonfiction-modern`, `self-help-workbook`, `children-picture`, `fiction-serif`, `planner-grid`.
 Template picks are made from `styleBible.formatting` by an admin choice (not by the model).
@@ -268,7 +282,7 @@ a plain white box in the PDF so KDP's ISBN label prints cleanly; a validator rul
 (Hardcover case-laminate covers have different wrap dimensions; the brief says paperback/hardcover — **hardcover cover
 geometry is a separate spec, scheduled in M6, not assumed equal to paperback**.)
 
-### 7.3 Preflight validator (`bookAuthor/preflight/`), blocks `READY` on any `ERROR`
+### 7.3 Preflight validator (`bookStudio/preflight/`), blocks `READY` on any `ERROR`
 Runs on the *produced PDFs*, not on our intent. Tooling: `pdf-lib` (page boxes, already a dependency) + poppler utilities
 or `mupdf`/`pdfjs-dist` in the image for fonts/images (decide in M0; **no network, no shell interpolation of user data**).
 | Rule | Severity |
@@ -318,7 +332,7 @@ resolution (use 1024-wide drafts for QA, final resolution only after approval �
 - `spendCapUsdMicros` per book (default $15) and a daily admin cap (reuse `productAgent/settings.ts` spend summary pattern);
   the runner refuses a paid call that would cross the cap and moves the book to `PAUSED_BUDGET`.
 - Preview-then-final: cheap model/size for outline, drafts and image candidates; premium only after the gate.
-- Per-stage max attempts; every attempt costs a ledger row; kill switch setting (`bookAuthorEnabled`).
+- Per-stage max attempts; every attempt costs a ledger row; kill switch setting (`bookStudioEnabled`).
 - Prompt-injection hygiene: admin brief and any imported reference text are **data**, delimited and never allowed to change
   system rules (CLAUDE §4); model output is parsed by Zod schemas and rendered to Typst through an escaper.
 
@@ -328,8 +342,8 @@ Standing rule (2026-12-15): show remaining credits and exact cost before the act
 A full book is hundreds of credits, far above the monthly allowance, so the recommendation is **a fixed-price "Book Studio"
 package** (price ≥ cost ÷ 0.15 ⇒ ≈ $57 for a non-fiction book at est. $8.5; priced from measured cost + a safety factor for
 retries), with stage-level credit spending only for re-generations (new chapter draft, new illustration, new cover set).
-Suggested keys: `book-author.research` (~10), `book-author.outline` (~25), `book-author.chapter` (~25 each),
-`book-author.illustration` (16 per 2048×3072 image ≈ $0.20), `book-author.cover-set` (~65), `book-author.typeset` (0).
+Suggested keys: `book-studio.research` (~10), `book-studio.outline` (~25), `book-studio.chapter` (~25 each),
+`book-studio.illustration` (16 per 2048×3072 image ≈ $0.20), `book-studio.cover-set` (~65), `book-studio.typeset` (0).
 Provisional — re-derive from the measured ledger. Phase 1 ships **admin-only with no credits**, as asked.
 
 ---
@@ -351,7 +365,7 @@ manuscript (no promised content that is not in the book) and against the banned-
 - First field of the "New book" form: **Book language — `English (EN)` | `Georgian (KA)`** (reuses the existing `BookLanguage`
   enum from `BookProject`; stored on `AuthorBook.language`, **locked after the S1 gate** because outline, style bible and
   typography all depend on it).
-- The selector drives a `LanguageProfile` (one config object per language, `bookAuthor/languages/{en,ka}.ts`) that selects
+- The selector drives a `LanguageProfile` (one config object per language, `bookStudio/languages/{en,ka}.ts`) that selects
   prompts, editorial passes, lexicons, typography tokens, hyphenation, listing-kit rules and target channels. Adding a language
   later = adding one profile + fonts, not new pipeline code.
 - The form shows the channel consequences immediately (below). UI strings in `Frontend/public/locales/{en,ka}/` per project rules.
@@ -462,8 +476,253 @@ Prompt-injection hygiene is unchanged: manuscript text is data.
 
 ---
 
-## 10. Implementation phases & milestones
+## 9B. Independent Publishing & Transmedia Studio (scope extension, 2026-12-15)
+
+The agent is no longer "a book generator inside the Digital Market". It is a **standalone, modular studio** with its own admin
+workspace, data, queue, cost ledger and kill switches. Earlier sections describe the *Book Engine* module; this section adds the
+studio shell, the shared Bible and three more modules. **Naming:** the working name `bookStudio` used in §1–§9A becomes
+`bookStudio` everywhere (`Backend/src/services/bookStudio/`, `routes/admin/bookStudio/`, `/admin/book-studio`, credit keys `book-studio.*`).
+
+### 9B.1 Modules
+
+```
+                       ┌──────────────────────── /admin/book-studio (own admin workspace) ────────────────────────┐
+                       │ Projects · Research · Bible · Manuscript · Illustrations · Exports · Marketing · Audio ·  │
+                       │ Film · Costs & Caps · Settings                                                            │
+                       └───────────────┬───────────────────────────────────────────────────────────────────────────┘
+                                       │ one project = one Bible (single source of truth)
+                  ┌────────────────────▼─────────────────────┐
+                  │  Story & Character Bible  (bible.json)    │  versioned, hashed, locked at gates
+                  └─┬──────────┬───────────┬───────────┬──────┘
+         Module 1 ──┘  Module 2 ┘  Module 3 ┘  Module 4 ┘
+   Book Engine (A)   Marketing & Mockups (B)   Audiobook Studio (C)   Film Studio (D)
+   research→write→   3D mockups, Etsy gallery,  TTS, casting, ACX-spec  characters→screenplay→
+   edit→art→typeset  A+ banners, social         mastering, MP3/M4B      keyframes→video→assembly
+   →KDP/Etsy export
+```
+
+**Independence rules (enforced, not just documented):**
+1. Own code root `Backend/src/services/bookStudio/`, own routes `routes/admin/bookStudio/` mounted at `/api/admin/book-studio`, own Prisma
+   tables prefixed `Studio*`, own blob prefix `book-studio/<projectId>/`, own settings row (caps, kill switches per module) and own cost ledger.
+2. **No imports from `productAgent/*`** (Digital Market agent). Shared low-level helpers (`RunCost`, `azureImageService`, `callTextModel`,
+   `privateBlobStorage`, `azureSpeechService`, Sora client) are consumed from their existing homes or extracted once to a neutral
+   `services/shared/` — never by reaching into the other agent. A lint/test rule (`import/no-restricted-paths`) fails the build on a violation.
+3. **One-way bridge to the store:** an explicit "Send to Digital Market" action calls an adapter that creates a `DigitalProduct` draft
+   (reusing `publish.ts`'s *public* function once exposed). The studio works with the bridge removed; the Digital Market agent is unaware of the studio.
+4. **Module registry:** each module implements `StudioModule { key, requiredBibleParts, estimateCost(input), run(stage), validate(output) }`
+   and registers itself. Modules communicate **only through the Bible and `StudioAsset` rows**, never by calling each other, so a module can be
+   disabled, replaced (another TTS vendor, another video model) or shipped later without touching the rest.
+5. Auth: `requireAdmin` + per-module enable flags in `StudioSettings`; every mutating action writes an audit row (who/what/cost).
+6. Jobs: DB-backed queue (rows, not in-memory arrays) with the product agent's pattern — one heavy job at a time per worker, resume sweep on
+   boot, idempotent stage keys. Film/audio render jobs may later move to a separate worker container (like the stems GPU worker) without API changes.
+
+### 9B.2 Dedicated admin console (`/admin/book-studio`)
+URLs `Frontend/pages/admin/book-studio/**`; UI `Frontend/src/components/bookStudio/`; client `Frontend/src/services/bookStudioService.ts`;
+strings in `Frontend/public/locales/{en,ka}/bookStudio.json` (project rules; ka and en parity).
+
+| Tab | Controls (granular, per project) |
+|---|---|
+| **Projects** | create (genre, **language EN/KA**, trim/paper, modules to include), status board per module, spend vs cap, archive; clone-as-new-edition |
+| **Research** | run/refresh brief, niche picker, banned-IP list editor, source-tier label (§3.1) |
+| **Bible** | structured editor for world, style guide, characters (forms, not raw JSON), reference-sheet gallery, **lock/unlock**, version history + diff, "what is now stale" list |
+| **Manuscript** | outline editor, per-chapter draft/regenerate/edit, editorial & originality reports, Georgian editor findings (KA), approve/reject gates |
+| **Illustrations** | per-image prompt preview, regenerate, QA verdict, ppi panel, swap/upload own art |
+| **Exports** | typeset & preflight runs, KDP/Etsy bundle download, preflight report, page-count/spine readout, proof checklist |
+| **Marketing** (B) | mockup pack, Etsy gallery, A+ banners, social set; per-asset regenerate; caption/copy editor |
+| **Audio** (C) | voice casting table mapped from Bible, sample lines, per-chapter render/re-render, loudness report, ACX checks |
+| **Film** (D) | character sheets, screenplay, shot list, storyboard keyframes, clip render status, timeline assembly, preview player |
+| **Costs & Caps** | ledger by module/stage/attempt, projected cost before every paid action, caps (§9H), kill switches |
+Every paid button shows its **estimated cost before the click**; every module tab works on a stale-aware basis (a banner lists assets built
+from an older Bible version).
+
+## 9C. Story & Character Bible (`bible.json`) — the single source of truth
+
+### 9C.1 Why and what "consistency" means
+Every module reads the Bible; no module keeps its own copy of a character description, palette or voice. This gives **single-source,
+versioned consistency**: the same text, the same locked reference images and the same voice mapping are injected into every prompt.
+It does **not** make image/video models perfectly deterministic — visual consistency stays statistical — so each module also has an automated
+check against the Bible (vision QA against the sheet, name registry lint, voice mapping check) and a human gate. The plan therefore promises
+*enforced use of one canon plus QA*, not literally 100% identical pixels.
+Non-fiction projects use the same container with a lighter profile (author persona, framework/terminology registry, case-study cast, visual
+style); the `characters[]` array may be empty.
+
+### 9C.2 Structure (Zod schema in `Backend/src/schemas/bookStudioBible.ts`, `schemaVersion` field)
+```
+bible {
+  meta        { projectId, language, genre, schemaVersion, bibleVersion, contentHash, lockedParts[] }
+  premise     { logline, uniqueClaim, audience, tone, themes[], rating/ageRange }
+  world       { rules[], locations[{id,name,description,visualRef?}], timeline[], glossary[], tech/magic limits[], dos & don'ts }
+  style       { voice & register (per language), banned phrases, name registry (+ KA transliterations), quote/dash conventions }
+  visual      { palette[{hex,role}], artDirection, linework/texture, lighting, camera vocabulary, negativePrompts[], bannedElements[],
+                typography tokens, filmLook {aspect, grade, lens}, approvedStyleSample keys }
+  characters[] {
+    id, name, aliases[], role, ageStory, ageAppearance, pronouns?,
+    physical   { height, build, face, hair, eyes, skin, distinctiveMarks[] },
+    wardrobe   [{ id, context, description, colors[] }]           // outfit sets per scene context
+    personality{ traits[], motivations, flaws, arc, relationships[{characterId,type}] },
+    speech     { register, tics, vocabulary level, sample lines (in book language) },
+    voice      { language, gender, ageRange, timbre, pace, pitch, accent, emotionRange,
+                 providerMap{ azureVoice, ssmlStyle, fallbackVoices[] }, sampleLine, approvedSampleKey },
+    visualRef  { prompt (canonical), sheetKeys{front,side,back,expressions[]}, referenceImageKeys[], seedNotes, lockedAt, qaScore }
+  }
+  assets      { styleSamples[], characterSheets[], locationPlates[] }            // pointers (blob keys), not blobs
+}
+```
+Prisma (plan only, with the §2.1 tables): `StudioProject`, `StudioBible` (current JSON + version + hash), `StudioBibleVersion` (immutable snapshots),
+`StudioCharacter` (normalised columns for search and joins: id, name, role, visual lock state, voice map), `StudioAsset` (every generated file with
+`bibleVersion`, `bibleHash`, `kind`, `moduleKey`, `sourceStage`, pixel/duration metadata), `StudioStageRun` (§2.1 `AuthorBookStage`, renamed),
+`StudioCostEvent`, `StudioSettings`. The earlier `AuthorBook*` names in §2.1 map 1:1 onto these (rename at implementation).
+
+### 9C.3 Lifecycle and rules
+1. **Draft** from the market brief + outline (Stage 1 creates the first Bible; admin edits in the Bible tab).
+2. **Visual lock:** after character sheets are approved (§6.2 / §9F) each character's `visualRef` is locked; locked fields cannot be changed
+   by a model, only by an admin "unlock" that marks every dependent asset `STALE` (like `pdfStatus` in `BookProject`).
+3. **Versioning:** each edit = new `bibleVersion` + hash; every asset stores the version it was built from; a module may rebuild only stale assets.
+4. **Prompt assembly is code, not model:** a `BibleContext` builder emits the exact prompt fragments for text/image/voice/video from the Bible,
+   so wording never drifts between modules; a unit test asserts every module's prompts contain the character's canonical descriptor.
+5. **Guards:** name-registry and banned-IP checks run on every module's input and output; reference images are the only way a character's
+   look enters image/video calls (descriptors + image refs together).
+6. The Bible is private (blob + DB, admin only); it is never sent anywhere except the Azure endpoints already in use.
+
+## 9D. Module 2 — Visual Marketing & Mockup Generator (Phase B)
+
+**Principle:** the cover and every word on a marketing image are **composited from the real cover file and typeset by our renderer** — an image
+model never redraws a cover or lettering (it garbles text and invents covers). AI is used only for *empty scene plates* and optional background art.
+
+### 9D.1 3D mockups
+- **Renderer:** an offline **Three.js scene rendered in headless Chromium (Playwright)** in a separate worker job (the Frontend already carries
+  Playwright; the Backend image does not, so this runs as its own container or script — decide in M0-B). Real geometry from the *actual* book:
+  trim size, **spine width from the final page count and paper type** (§7.2), cover texture = the real front/spine/back crop of `cover-kdp-wrap.pdf`
+  (rasterised), page-block edge texture, hardcover board thickness/rounded spine variant. Deterministic lighting presets and soft contact shadows.
+- **Outputs (PNG, transparent + on-scene):** paperback 3/4 view, hardcover 3/4 view, stack of 3, front-flat, spine close-up, **open-spread interior preview**
+  (two real interior pages from the typeset PDF, rasterised, with curvature and gutter shadow), **tablet/e-reader mockup** (cover or interior page on a device
+  frame, device frames are our own vector art — no vendor trademarks), and **lifestyle staging**.
+- **Lifestyle scenes:** a reusable library of empty scene plates (desk, shelf, cafe table, nursery, reading nook, bedside) generated once with gpt-image-2
+  and stored (same approach as `productAgent/mockups.ts`, library target per kind); the rendered book is composited with matched shadows/perspective using
+  `sharp`. Cost is paid once per library, not per book.
+
+### 9D.2 Marketplace asset pack
+| Asset | Spec (**verify** current marketplace rules) | Content |
+|---|---|---|
+| **Etsy gallery, 10 images** | 4:3, ≥ 2000 px wide (target 3000×2250), sRGB | 1 hero cover mockup · 2 paperback+hardcover pair · 3–4 inside pages (open spread, chapter opener) · 5 key benefits (typeset icons + short lines) · 6 what's included/file formats · 7 dimensions & page count · 8 lifestyle scene · 9 "how to use / who it's for" · 10 digital-download instructions/licence note |
+| **Amazon A+ Content (books)** | Author Central A+ module image sizes (e.g. standard header ~970×600, ~970×300 banners) | brand/series header, 3–4 benefit panels, author bio panel, comparison/chapter-preview strip; copy limited per module |
+| **Social set** | 1080×1920 (Reels/Stories), 1080×1080, 1080×1350 | cover reveal, quote card from the manuscript (checked as original text), chapter teaser, "launch" card; optional 6–10 s page-flip clip assembled with ffmpeg from the 3D renders |
+| **Copy** | from `listing-kit.json` | titles, benefit bullets, captions, hashtags per platform, in the book's language (KA: cdc.org.ge + Etsy, English Etsy field generated natively) |
+
+Rendering of text/graphics: HTML/CSS templates rasterised by the same headless Chromium (or Typst for typographic panels), brand tokens from the Bible
+`visual` + `typography`. Every asset records which Bible version and which cover/interior PDF hash it came from; a new cover invalidates the pack.
+**Honesty rules in copy:** no fake reviews, no claims the manuscript doesn't support, no sales numbers, AI-disclosure line where the marketplace requires it.
+
+## 9E. Module 3 — Audiobook Studio (Phase C)
+
+### 9E.1 Pipeline
+1. **Narration script** from the approved manuscript: normalise (numbers, abbreviations, URLs, footnotes → spoken forms), strip layout-only content
+   (figure captions optional), tag **dialogue vs narration and speaker** (model pass keyed to the Bible's character ids; checked by a deterministic quote parser).
+2. **Casting:** narrator + character voices. **Single narrator** (one voice, light variation) or **multi-voice**: each character's `voice` profile maps to
+   a provider voice + SSML prosody (rate/pitch/style); unmapped characters fall back to narrator with a pitch shift. Admin hears 3 sample lines per voice
+   (saved as `approvedSampleKey`) before the full render.
+3. **Pronunciation:** project lexicon (names, terms, Georgian/Latin mixed words) as SSML phonemes/aliases; unknown-word report before rendering.
+4. **Render** per chapter in ≤ provider-limit segments (reuse `speechSsml.ts` chunking), concatenated with natural pauses (paragraph/scene-break rules).
+5. **Mastering** (ffmpeg, deterministic): trim, add room tone, loudness normalisation, peak limiting, MP3/M4B encoding, QC report.
+6. **Chapter intros/outros:** opening credits, chapter titles, closing credits, a 1–5 min retail sample.
+
+### 9E.2 Provider recommendation (TTS quality differs a lot by language)
+| Language | Recommended | Notes |
+|---|---|---|
+| **EN** | **Azure Neural / HD voices** (existing `azureSpeechService`, same Azure billing) as default; Azure OpenAI TTS deployment as an A/B candidate | Many voices ⇒ real multi-voice casting; expressive styles via SSML |
+| **KA** | **Azure `ka-GE` neural voices** (the platform already uses `ka-GE-EkaNeural`; **verify** whether a male voice such as Giorgi is available in our region) | Georgian choice is small (≈ 2 voices) ⇒ KA multi-voice is **limited to 2 distinct voices + prosody variation**; a non-Azure vendor with Georgian support (e.g. ElevenLabs — **verify** language coverage, quality, licence for commercial audiobooks) would be a **new vendor/cost = owner decision** and conflicts with the Azure-only billing rule |
+Gate before enabling a language: a blind listening test (2 chapters) by a native speaker, same as the KA text gate in §9A.3. Phase C ships EN first; KA ships only if the voice passes the test. **Decision 4:** C0 starts with Azure `ka-GE`; the TTS layer is an adapter interface so another vendor can be added later without touching the pipeline.
+
+### 9E.3 Export: chapter-split `.mp3` and `.m4b`, mastered to ACX/Audible technical specs (**verify against ACX's current audio submission requirements**)
+| Property | Target |
+|---|---|
+| Container/codec | MP3, **192 kbps CBR, 44.1 kHz**, constant mono *or* stereo for the whole book (default mono) · M4B = AAC-LC in MP4 with **chapter markers** (ffmpeg) |
+| Files | one file per chapter/section, opening credits and closing credits as separate files, retail sample (≤ 5 min), each file < 120 min |
+| Loudness | **RMS −23 dB to −18 dB**, **true/sample peak ≤ −3 dBFS** (ACX measures RMS, not LUFS — QC measures RMS with `astats`, then gain-adjusts and applies a limiter; `loudnorm` alone is not enough) |
+| Noise floor | **≤ −60 dB RMS** in silence; room tone (**0.5–1 s** head, **1–5 s** tail) is added from a clean synthetic/recorded room-tone loop, never digital zero |
+| QC report | per file: RMS, peak, noise floor, duration, sample rate, bitrate, pass/fail; blocks `READY` on any fail |
+**Important policy caveat:** ACX/Audible historically **does not accept synthetic (TTS/AI) narration through ACX submissions** (Audible has its own
+virtual-voice programme — **verify the current terms**). The ACX-spec files are still the right target (human-narrator re-records, other retailers and
+direct sale on cdc.org.ge), but the plan must not promise Audible distribution of AI-narrated titles. Spotify/Apple/Google programmes and their own
+AI-narration rules are likewise to be verified before any upload; upload remains manual.
+Storage: `book-studio/<id>/audio/{ch-01.mp3,…,book.m4b,qc.json}`; Etsy/cdc.org.ge sale of the audiobook uses the existing digital-download flow.
+
+## 9F. Module 4 — AI Film / Video Adaptation Studio (Phase D)
+
+Reuse: Sora 2 image-to-video client (`bookAnimationSora.ts`: 4/8/12 s clips, 1280×720, `input_reference` must match size), Ken Burns/ffmpeg
+renderer + filter graph (`bookAnimationRenderer.ts`, `productAgent/video/render.ts`), cast sheets (`bookCastService.ts`), scene QA, original
+generated music (`bookAnimationMusic.ts`, no licence issues), narration (`bookNarrationProviders.ts`), real Azure quotas as recorded for the Studio pipeline.
+
+### 9F.1 Four stages, each an admin gate
+1. **Character casting & consistency.** For each Bible character, generate a locked **Character Reference Sheet** from `physical` + `wardrobe` +
+   `visual` style: front, 3/4, side, back, 6 expression portraits and per-wardrobe full-body. Generated with reference-guided calls; **vision QA**
+   scores each view against the canonical descriptor and against the other views (same face/outfit) and rejects drift; admin approves → `visualRef` locked
+   (§9C.3). Sheets made for illustrations in Phase A (§6.2) are reused and only extended — never regenerated.
+2. **Screenplay & shot list.** Input: chosen chapters / "book trailer" / full short film + the Bible. Output (schema-validated JSON, then a readable
+   screenplay view): scenes → shots with camera (shot size, angle, movement, lens), action, dialogue (speaker ids, in the book's language), narration,
+   on-screen text, SFX/music cues, **duration per shot (snapped to 4/8/12 s clip lengths)**. Adaptation rules: faithful to the manuscript, no new
+   named characters outside the Bible, banned-IP check, rating check. Trailer template: hook → inciting incident → montage → tagline/CTA (30–60 s).
+3. **Storyboard keyframes.** One keyframe per shot (start frame; end frame optional for long moves), generated from **shot description + Bible visual
+   guide + the locked sheets of every character in the shot + location plates** via image-edit with reference images. QA per keyframe (right characters,
+   outfit/wardrobe set, palette, no stray text); cheap draft resolution first, final only after the admin approves the board. The board is the
+   cost-control checkpoint: **video is never rendered for an unapproved board.**
+4. **Video, voice & assembly.** Keyframe → clip via Sora 2 image-to-video (prompt = camera direction + motion; the keyframe is the identity anchor);
+   a failed/blocked clip falls back to a Ken Burns move on the keyframe (existing behaviour, never fails the film). Voice: narration/dialogue are
+   rendered by the **Audiobook Studio's voice engine using the same Bible voice profiles** (Module 3 voices ↔ Module 4 characters); music from the
+   generated bed library; SFX from a small licensed/generated library. ffmpeg assembles: clip timeline, dialogue/narration on separate stems,
+   ducked music, subtitles (ka/en SRT burned-in or sidecar), title/end cards typeset by the same renderer, export **MP4 (H.264/AAC, 1080p or 720p)**,
+   vertical 9:16 cut for social on request.
+
+### 9F.2 Honest limits (stated in the UI)
+- **Face/outfit consistency across AI video clips is not guaranteed**; the identity anchor is the keyframe, and image-to-video can still drift over a
+  clip. Mitigation: short clips (4 s), keyframe per shot, wide/medium shots preferred, close-ups only with a QA'd keyframe, auto-reject on vision drift score.
+- **Lip-sync:** talking-head dialogue synced to our TTS is **not** promised. Default: dialogue is voice-over/off-screen or on non-face-visible shots;
+  an optional lip-sync model is a later, separately costed decision (new vendor/GPU).
+- Azure Sora quotas/latency are real limits (queue, retry/backoff); a 5-min film is hours of wall-clock, so the job is resumable per shot.
+- **Rights:** characters/places must be original (banned-IP check); AI-video disclosure rules of each platform apply; no real-person likeness.
+
+## 9G. Module cost model (est.; to be re-measured per module in its first phase) 
+
+Unit assumptions: text/image as in §8.1; Azure Neural TTS ≈ **$16 per 1 M characters** (HD voices roughly 1.5–2× — **verify**); Sora 2 ≈
+**$0.10 per second** of 720p video (**verify** the Azure price for our deployment); gpt-image-2 high ≈ **$0.20/image**.
+
+| Module / deliverable | Driver | Est. cost per project | Notes |
+|---|---|---|---|
+| Phase A — Book Engine EN, non-fiction 40k words | §8.1 | **≈ $8.5** (+ Bible ≈ $0.5) | children's ≈ $12, workbook ≈ $3, fiction ≈ $10 |
+| Phase A — Book Engine **KA** | token multiplier §9A.6 | **≈ $16–20** (+ Georgian editor ≈ $1–3) | |
+| Phase B — Marketing & mockups | 3D renders + compositing (CPU), ≈ 3 AI "benefit" art images, copy | **≈ $1–2** per book; one-time scene-plate library ≈ $6 | |
+| Phase C — Audiobook, 40k words ≈ 240k chars | TTS + dialogue tagging + mastering (CPU) | **≈ $4 (neural) – $8 (HD)**; multi-voice +$0.5; KA ≈ $4–5 | re-renders of a chapter cost its share only |
+| Phase D — Book trailer 45 s | ~12 clips × 4 s ×1.5 retries ≈ 72 s ≈ $7 + keyframes ≈ 20 × $0.2 = $4 + sheets ≈ 6 × $0.2 + audio | **≈ $12–15** | |
+| Phase D — Short film 5 min | ~75 clips × 4 s × 1.5 ≈ 450 s ≈ $45 + keyframes ≈ 90 × $0.2 = $18 + sheets/audio ≈ $5 | **≈ $65–75** | |
+| **Full stack, one non-fiction book EN** (A+B+C, no film) | | **≈ $14–18** | + trailer ≈ $27–33 |
+
+Credits (if ever offered to users): `ceil(compute_usd / 0.0128)`, price/visible-cost rules unchanged (§8.3). Audiobook and film are far above
+the monthly allowance; they stay **admin-only** or become fixed-price packages priced at ≥ cost ÷ 0.15 after measurement.
+
+## 9H. Hard spend controls (per module, per project, per day)
+
+| Control | Default | Enforcement |
+|---|---|---|
+| Book Engine cap per project | $15 EN / $30 KA | runner checks `spent + estimate ≤ cap` **before** each paid call (reserve → settle); on breach → `PAUSED_BUDGET` |
+| Marketing cap per project | $5 | same |
+| Audio cap per project | $15 | same; re-render budget separate |
+| Film cap per project | trailer $30 · short film $120 | **per-stage ceilings** (keyframes before video); video stage refuses to start without an approved board |
+| Whole-project cap | sum of enabled module caps, editable down only by default | admin can raise with a typed confirmation + audit row |
+| Daily studio cap / monthly cap | **$50 / $400 (daily owner-approved; both configurable in admin)** | shared across projects; settings row |
+| Module kill switch | each module off by default except Book Engine | `StudioSettings.modules.<key>.enabled`; queued jobs of a disabled module are held, not lost |
+| Rate/quota guard | Sora/image/TTS concurrency = 1 per resource | backoff + resume; quota errors never double-charge (idempotent cost keys) |
+| Retry limits | image 2, clip 2, TTS chunk 3, editor cycle 2 | every attempt is a ledger row |
+Caps are checked in code in one place (`costGuard.reserve()`), unit-tested with fake clocks/ledgers, and shown live in the Costs tab.
+
+---
+
+## 10. Implementation phases (A–D) & milestones
 Sizing: each milestone = one Azure PR (as in the refactor plan); migrations and production deploys need explicit owner approval.
+
+### Phase A — Dedicated admin + Bible + KDP/Etsy Book Engine (`EN`/`KA`)
+Phase A is the only phase with a hard schedule; B–D start only after Phase A's first book is published and the owner approves the next phase.
+Add two milestones in front of the engine work: **A0 — Studio shell** (project table, `StudioSettings`, cost ledger + `costGuard`, admin tabs skeleton, module registry,
+import-boundary lint rule) and **A1 — Bible** (schema, versioning, editor, `BibleContext` prompt builder, lock/stale logic). Then:
 
 | M | Scope | Exit criteria |
 |---|---|---|
@@ -475,6 +734,39 @@ Sizing: each milestone = one Azure PR (as in the refactor plan); migrations and 
 | **M5 — Illustrations** | Visual guide, character sheets, reference-based generation, scene QA, ppi policy | Consistent 14-image book; QA flags work |
 | **M6 — Listing kit, mockups, extras** | `listing-kit.json`, mockups, KDP keyword rules, optional EPUB, hardcover cover spec, more templates (fiction, workbook, planner) | Full export bundle for 3 genres |
 | **M7 — Controls & optional user offer** | Spend caps UI, daily cap, kill switch, audit log; decide user package/credits (§8.3) | Admin cost dashboard; user offering decided separately |
+
+**Phase A total cap/cost:** ≈ $8.5 EN (≈ $16–20 KA) per non-fiction book; cap $15 / $30 (§9H).
+
+### Phase B — Mockups & Marketing Kit (Module 2, §9D)
+| M | Scope | Exit criteria |
+|---|---|---|
+| B0 | Spike: Three.js + Playwright worker renders a paperback from a real wrap-cover raster; decide worker container vs script | Renders match spine width/trim of the fixture |
+| B1 | 3D mockup set (paperback, hardcover, stack, open spread, tablet), deterministic lighting, transparent PNGs | Set generated from any finished book in < 2 min, no AI cost |
+| B2 | Etsy 10-image gallery, A+ banners, social set (HTML/Typst templates, brand tokens from Bible) | All sizes validated; text is typeset, never AI-drawn |
+| B3 | Lifestyle plate library + compositing, copy blocks, stale-on-new-cover logic, "Send to Digital Market" bridge | Pack regenerates only stale assets |
+**Cap:** $5/project (est. $1–2) + one-time plate library ≈ $6.
+
+### Phase C — Audiobook Studio (Module 3, §9E)
+| M | Scope | Exit criteria |
+|---|---|---|
+| C0 | Spike: EN voice A/B (Azure Neural vs HD vs Azure OpenAI TTS); KA blind listening test; verify ACX/retailer rules on synthetic narration | Written provider decision; policy caveat confirmed |
+| C1 | Script normaliser, single-narrator render, chunking, room tone, mastering to ACX spec, QC report, chapter MP3 export | QC passes on a 40k-word fixture |
+| C2 | Dialogue tagging, multi-voice casting from Bible voice profiles, pronunciation lexicon, M4B with chapters | Two-voice sample approved by admin |
+| C3 | KA enablement (only if C0 passes), credits/package decision | KA sample approved by native listener |
+**Cap:** $15/project (est. $4–8).
+
+### Phase D — AI Film Studio (Module 4, §9F)
+| M | Scope | Exit criteria |
+|---|---|---|
+| D0 | Spike: identity drift test — 20 keyframes → 20 Sora clips with locked sheets; measure real $/s, quota, drift rate; decide lip-sync stance | Drift/cost report; go/no-go for dialogue shots |
+| D1 | Character Reference Sheets (front/3-4/side/back/expressions/wardrobe) + vision QA + lock | Sheets for a 4-character cast pass QA |
+| D2 | Screenplay + shot list generator/editor (trailer and episode templates) | Shot list snaps to clip lengths; Bible-only cast |
+| D3 | Storyboard keyframes with reference-guided generation, board approval gate | Board approved before any video spend |
+| D4 | Image-to-video, voice/music/SFX/subtitle assembly, MP4 export (16:9 + 9:16), resume per shot | 45 s trailer end-to-end under cap |
+**Cap:** trailer $30 (est. $12–15), short film $120 (est. $65–75).
+
+Each phase = its own Azure PRs, migrations and deploys need explicit owner approval; modules ship disabled by default (§9H kill switches).
+
 First real publication: human reads the book, runs the external plagiarism check, uploads to KDP manually as a proof copy and
 orders a **printed proof** before any public release.
 
@@ -488,6 +780,8 @@ orders a **printed proof** before any public release.
 - **"InDesign quality" is a goal, not a guarantee:** Typst gives good justification and hyphenation, but optical margin alignment,
   manual kerning passes and professional proofing are outside automation; the template tokens + the printed proof close that gap.
 - **Georgian literary quality** cannot be certified automatically: the editor pass and deterministic checks cut errors and calques, but a native human read is required; model quality for Georgian must pass the M0 blind test.
+- **Transmedia limits:** AI-narrated audiobooks may be refused by Audible/ACX; AI-film identity consistency and lip-sync are not guaranteed; Bible = single canon + QA, not pixel-perfect determinism (§9C.1, §9E.3, §9F.2).
+- **Scope/overspend risk:** four modules multiply cost and review load — phases A–D are separate go/no-go decisions, each behind hard caps and kill switches.
 - **300 DPI** is true only where native pixels allow (§6.3).
 - **Typst and poppler/mupdf are new dependencies** in the backend image (ACR build) — licence review (Typst Apache-2.0; poppler GPL is
   fine as a separate executable but must not be linked; mupdf is AGPL/commercial — prefer poppler binaries or `pdf-lib` + `pdfjs-dist`).
@@ -504,4 +798,9 @@ orders a **printed proof** before any public release.
 6. Scope additions beyond the brief: EPUB for Kindle, hardcover case spec (M6).
 7. Per-book spend cap default ($15 EN / $30 KA) and daily cap.
 8. Who is the native Georgian reader for the M0 blind test and the pre-publication gate? Is Georgian enabled only if a model passes that test?
+10. Studio independence: approve a separate `/admin/book-studio` workspace, `Studio*` tables and the import-boundary rule (no reuse of Digital Market agent code).
+11. Phase order and go/no-go after Phase A; budget for B0/C0/D0 spikes (≈ $5–10 of real calls).
+12. Audiobook: accept that ACX/Audible may not take AI narration (§9E.3); KA voice vendor (Azure-only vs a new vendor).
+13. Film: accept no guaranteed lip-sync and statistical face consistency (§9F.2); Sora quota/price confirmation.
+14. Spend caps in §9H (module, project, daily/monthly) — daily $50 approved; per-module and monthly values still open to change.
 9. Etsy: confirm Georgian listings plus an English listing field are acceptable for the shop; KDP stays EN-only.
