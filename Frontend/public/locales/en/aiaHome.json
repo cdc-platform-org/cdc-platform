@@ -4,7 +4,10 @@
     "subtitle": "Lego-courses tailored to your needs with a verified AI mentor (Aia)",
     "ctaDiagnostic": "Take the free AI diagnostic",
     "ctaMentor": "Meet Aia, your AI mentor",
-    "note": "The diagnostic is free, needs no sign-up and takes about 3 minutes."
+    "note": "The diagnostic is free, needs no sign-up and takes about 3 minutes.",
+    "trustGoogle": "Supported by Google for Startups",
+    "trustFree": "Try free lessons before you pay",
+    "trustNoCard": "Pay without linking your card"
   },
   "pillars": {
     "title": "Four reasons this is not another video course",

@@ -4,7 +4,10 @@
     "subtitle": "Ehtiyaclarına uyğun qurulan Lego kurslar və yoxlanılmış AI mentor (Aia)",
     "ctaDiagnostic": "Pulsuz AI diaqnostikasını keç",
     "ctaMentor": "AI mentorun Aia ilə tanış ol",
-    "note": "Diaqnostika pulsuzdur, qeydiyyat tələb etmir və təxminən 3 dəqiqə çəkir."
+    "note": "Diaqnostika pulsuzdur, qeydiyyat tələb etmir və təxminən 3 dəqiqə çəkir.",
+    "trustGoogle": "Supported by Google for Startups",
+    "trustFree": "Try free lessons before you pay",
+    "trustNoCard": "Pay without linking your card"
   },
   "pillars": {
     "title": "Bunun adi video kurs olmamasının dörd səbəbi",
