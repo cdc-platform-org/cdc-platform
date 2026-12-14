@@ -33,6 +33,9 @@ export function runHook(script, payload, env = {}, args = []) {
     encoding: 'utf8',
     env: { ...process.env, ...env },
     timeout: 300_000,
+    // The default maxBuffer is 1 MiB on some Node versions; the "megabyte of output" sentinel test echoes ~1 MiB back,
+    // which was cut off on the CI agent (ENOBUFS) and parsed as null.
+    maxBuffer: 64 * 1024 * 1024,
   });
   let json = null;
   try { json = JSON.parse(r.stdout || 'null'); } catch { json = null; }
