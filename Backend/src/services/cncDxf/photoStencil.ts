@@ -1,7 +1,7 @@
 /**
  * Photo to CNC DXF: the photo stencil filter (used by index.ts for real photos; logos and AI stencils, which are
  * already black and white, keep the plain threshold in trace.ts).
- * Exports: gaussianBlur, looksLikePhoto, photoToMask, graphicToMask.
+ * Exports: gaussianBlur, looksLikePhoto, photoToMask, graphicToMask, subjectMask.
  *
  * A plain or adaptive threshold of a photo gives ragged blobs: shading noise turns into wobbly islands and the
  * features that make a face (eyes, glasses, lips, nostrils) break up. This is the XDoG approach (eXtended
@@ -15,17 +15,21 @@
  *      sub-pixel precision instead of the pixel staircase.
  * Contrast is evened out earlier (CLAHE in index.ts decodeGray), so a shadowed half of the face still has features.
  */
-import type { Gray, Mask } from './trace';
+import { fillHoles, substantialInk, type Gray, type Mask } from './trace';
 import { closeMask, dilateRound, orMask } from './raster';
+
+// The pixel loops below take min / max / floor from these constants, not from `Math.` per pixel: under Jest's sandbox
+// (vm context) a global lookup per pixel made one trace take ~30 s instead of ~2 s, which timed out the CI suites.
+const { min: mn, max: mx, floor: fl } = Math;
 
 function boxH(src: Float32Array, dst: Float32Array, w: number, h: number, r: number): void {
   const inv = 1 / (r + r + 1);
   for (let y = 0; y < h; y += 1) {
     const row = y * w;
     let acc = 0;
-    for (let k = -r - 1; k < r; k += 1) acc += src[row + Math.min(w - 1, Math.max(0, k))];
+    for (let k = -r - 1; k < r; k += 1) acc += src[row + mn(w - 1, mx(0, k))];
     for (let x = 0; x < w; x += 1) {
-      acc += src[row + Math.min(w - 1, x + r)] - src[row + Math.max(0, x - r - 1)];
+      acc += src[row + mn(w - 1, x + r)] - src[row + mx(0, x - r - 1)];
       dst[row + x] = acc * inv;
     }
   }
@@ -35,9 +39,9 @@ function boxV(src: Float32Array, dst: Float32Array, w: number, h: number, r: num
   const inv = 1 / (r + r + 1);
   for (let x = 0; x < w; x += 1) {
     let acc = 0;
-    for (let k = -r - 1; k < r; k += 1) acc += src[Math.min(h - 1, Math.max(0, k)) * w + x];
+    for (let k = -r - 1; k < r; k += 1) acc += src[mn(h - 1, mx(0, k)) * w + x];
     for (let y = 0; y < h; y += 1) {
-      acc += src[Math.min(h - 1, y + r) * w + x] - src[Math.max(0, y - r - 1) * w + x];
+      acc += src[mn(h - 1, y + r) * w + x] - src[mx(0, y - r - 1) * w + x];
       dst[y * w + x] = acc * inv;
     }
   }
@@ -76,11 +80,11 @@ function upsampleThreshold(s: Float32Array, w: number, h: number, level: number)
   const W = w * 2; const H = h * 2;
   const out = new Uint8Array(W * H);
   for (let Y = 0; Y < H; Y += 1) {
-    const fy = Math.min(h - 1, Math.max(0, (Y + 0.5) / 2 - 0.5));
-    const y0 = Math.floor(fy); const y1 = Math.min(h - 1, y0 + 1); const ty = fy - y0;
+    const fy = mn(h - 1, mx(0, (Y + 0.5) / 2 - 0.5));
+    const y0 = fl(fy); const y1 = mn(h - 1, y0 + 1); const ty = fy - y0;
     for (let X = 0; X < W; X += 1) {
-      const fx = Math.min(w - 1, Math.max(0, (X + 0.5) / 2 - 0.5));
-      const x0 = Math.floor(fx); const x1 = Math.min(w - 1, x0 + 1); const tx = fx - x0;
+      const fx = mn(w - 1, mx(0, (X + 0.5) / 2 - 0.5));
+      const x0 = fl(fx); const x1 = mn(w - 1, x0 + 1); const tx = fx - x0;
       const v = (s[y0 * w + x0] * (1 - tx) + s[y0 * w + x1] * tx) * (1 - ty) + (s[y1 * w + x0] * (1 - tx) + s[y1 * w + x1] * tx) * ty;
       out[Y * W + X] = v < level ? 1 : 0;
     }
@@ -93,6 +97,28 @@ function quantile(values: Float32Array, q: number): number {
   if (!values.length) return 0.5;
   const a = Float32Array.from(values).sort();
   return a[Math.min(a.length - 1, Math.max(0, Math.floor(q * (a.length - 1))))];
+}
+
+/**
+ * The person on a white background (the studio whitens the background in the browser) -> a solid mask at twice the
+ * resolution, for the outer CUT silhouette of a wood / acrylic portrait: everything that is not paper white, crumbs
+ * dropped (every piece of at least 2% of the biggest stays), holes filled, the edge ironed. Returns null when the subject fills the picture (no background was
+ * removed), so the caller falls back to the outline of the ink.
+ */
+export function subjectMask(gray: Gray, sigma = 2): Mask | null {
+  const { width: w, height: h } = gray;
+  const raw = new Uint8Array(w * h * 2 * 2);
+  const W = w * 2;
+  let subject = 0;
+  for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
+    if (gray.data[y * w + x] >= 244) continue;
+    subject += 1;
+    const o = y * 2 * W + x * 2;
+    raw[o] = raw[o + 1] = raw[o + W] = raw[o + W + 1] = 1;
+  }
+  if (subject / (w * h) > 0.9 || subject < 100) return null;
+  const solid = fillHoles(substantialInk({ width: W, height: h * 2, data: raw }));
+  return smoothMask(solid, Math.max(1, sigma * (Math.max(w, h) / 1000)));
 }
 
 /** Blur a 0/1 mask and threshold it at one half: bumps and pixel steps melt into smooth curves (curvature flow). */

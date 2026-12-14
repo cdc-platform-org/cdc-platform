@@ -21,9 +21,11 @@ export interface CncSettings {
   mirror: boolean;
   minSpeckleMm2: number;
   toleranceMm: number;
+  /** Overrides the material's own mode (Backend CncParams.mode); left out = the material's default. */
+  mode?: CncMode;
 }
 
-type PresetDefaults = Omit<CncSettings, 'preset' | 'widthMm' | 'mirror'>;
+type PresetDefaults = Omit<CncSettings, 'preset' | 'widthMm' | 'mirror' | 'mode'>;
 
 /** minBridgeMm: through-cut materials never get a thinner bridge (the server applies the same floor). */
 export const CNC_PRESETS: Record<CncPreset, { mode: CncMode; minBridgeMm: number; defaults: PresetDefaults }> = {
@@ -35,10 +37,29 @@ export const CNC_PRESETS: Record<CncPreset, { mode: CncMode; minBridgeMm: number
 
 /** Switching material loads that preset's defaults but keeps the size and the mirror choice. */
 export function applyPreset(current: CncSettings, preset: CncPreset): CncSettings {
-  return { ...current, preset, ...CNC_PRESETS[preset].defaults };
+  return { ...current, preset, ...CNC_PRESETS[preset].defaults, mode: undefined };
 }
 
 export const DEFAULT_CNC_SETTINGS: CncSettings = { preset: 'WOOD_CUT', widthMm: 150, mirror: false, ...CNC_PRESETS.WOOD_CUT.defaults };
+
+/** What the machine really does with these settings: the explicit mode, else the material's own. */
+export function effectiveMode(settings: Pick<CncSettings, 'preset' | 'mode'>): CncMode {
+  return settings.mode ?? CNC_PRESETS[settings.preset].mode;
+}
+
+/**
+ * Portrait photos on wood / plywood: ONE outer silhouette is cut (CUT) and the face is burned (ENGRAVE), which is how a
+ * laser wood portrait is made; a through-cut stencil (every shape cut, held by bridges) is the opt-in for spray paint.
+ * Other materials keep their own mode (plasma has to cut through; leather, acrylic and V-carve already engrave).
+ */
+export function portraitStyle(settings: CncSettings): CncSettings {
+  return settings.preset === 'WOOD_CUT' ? { ...settings, mode: 'ENGRAVE', cutShape: 'SILHOUETTE', offsetMm: 3 } : { ...settings, mode: undefined };
+}
+
+/** A ready-made logo or graphic is a through-cut part on wood: back to the material's own mode and defaults. */
+export function logoStyle(settings: CncSettings): CncSettings {
+  return applyPreset(settings, settings.preset);
+}
 
 export interface CncLayerStats { paths: number; nodes: number; lengthMm: number }
 
@@ -100,7 +121,8 @@ export interface CncFiles {
 function form(photo: File, settings: CncSettings, extra: Record<string, string> = {}): FormData {
   const data = new FormData();
   data.append('photo', photo);
-  for (const [key, value] of Object.entries({ ...settings, ...extra })) data.append(key, String(value));
+  // An unset optional field (mode) is left out, so the server takes the material's default instead of the text "undefined".
+  for (const [key, value] of Object.entries({ ...settings, ...extra })) if (value !== undefined) data.append(key, String(value));
   return data;
 }
 

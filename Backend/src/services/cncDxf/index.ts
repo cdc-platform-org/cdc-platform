@@ -9,7 +9,7 @@
 import sharp from 'sharp';
 import { buildDrawing } from './layout';
 import { cleanMask, groupLoops, otsu, silhouetteLoop, traceLoops, type Gray } from './trace';
-import { graphicToMask, looksLikePhoto, photoToMask } from './photoStencil';
+import { graphicToMask, looksLikePhoto, photoToMask, subjectMask } from './photoStencil';
 import { LIMITS, type CncParams, type VectorDrawing } from './types';
 import { presetProfile } from './presets';
 import { InvalidImageError } from './errors';
@@ -40,10 +40,11 @@ export function workingSize(detail: number, preview: boolean, photo = false): nu
 
 /** What is traced: a photo (stencil filter) or a black-and-white graphic (logo, drawing, AI stencil). */
 export type ArtworkKind = 'auto' | 'photo' | 'graphic';
-export interface DecodedArtwork { gray: Gray; photo: boolean }
+/** `subject`: the same picture without local-contrast equalisation or blur, so paper white stays paper white (silhouette). */
+export interface DecodedArtwork { gray: Gray; photo: boolean; subject?: Gray }
 
 async function decodeGray(photo: Buffer, params: CncParams, preview: boolean, kind: ArtworkKind): Promise<DecodedArtwork> {
-  const read = async (side: number, equalise: boolean): Promise<Gray> => {
+  const read = async (side: number, equalise: boolean, blur = true): Promise<Gray> => {
     let pipeline = sharp(photo, { limitInputPixels: LIMITS.maxInputPixels, failOn: 'error' })
       .rotate()
       .flatten({ background: '#ffffff' })
@@ -52,7 +53,7 @@ async function decodeGray(photo: Buffer, params: CncParams, preview: boolean, ki
       .resize({ width: side, height: side, fit: 'inside' });
     // Local contrast (CLAHE) for photos: a shadowed half of the face keeps its features.
     if (equalise) pipeline = pipeline.clahe({ width: Math.max(8, Math.round(side / 8)), height: Math.max(8, Math.round(side / 8)), maxSlope: 2 });
-    else if (params.smoothing > 0 && kind !== 'graphic') pipeline = pipeline.blur(0.4 + params.smoothing * 0.2);
+    else if (blur && params.smoothing > 0 && kind !== 'graphic') pipeline = pipeline.blur(0.4 + params.smoothing * 0.2);
     const { data, info } = await pipeline.raw().toBuffer({ resolveWithObject: true });
     if (info.width < 32 || info.height < 32) throw new InvalidImageError('The picture is too small to trace.');
     const gray = new Uint8Array(info.width * info.height);
@@ -63,7 +64,10 @@ async function decodeGray(photo: Buffer, params: CncParams, preview: boolean, ki
     const first = await read(workingSize(params.detail, preview), false);
     const isPhoto = kind === 'photo' || (kind === 'auto' && looksLikePhoto(first));
     if (!isPhoto) return { gray: first, photo: false };
-    return { gray: await read(workingSize(params.detail, preview, true), true), photo: true };
+    const side = workingSize(params.detail, preview, true);
+    const gray = await read(side, true);
+    // Only the silhouette outline needs the paper-white copy, so it is read only then.
+    return { gray, photo: true, subject: params.cutShape === 'SILHOUETTE' ? await read(side, false, false) : undefined };
   } catch (err) {
     if (err instanceof InvalidImageError) throw err;
     throw new InvalidImageError('This file is not a picture we can read (use JPG, PNG or WebP).');
@@ -74,7 +78,7 @@ async function decodeGray(photo: Buffer, params: CncParams, preview: boolean, ki
  * Grey picture -> drawing in millimetres. Photos go through the stencil filter, graphics through one global level;
  * both come back supersampled x2 (photoStencil.ts), so all sizes below are taken from the mask.
  */
-export function vectorizeGray(gray: Gray, params: CncParams, photo = false): VectorDrawing {
+export function vectorizeGray(gray: Gray, params: CncParams, photo = false, subject?: Gray): VectorDrawing {
   // Masks come back at twice the grey picture's resolution.
   const scale = params.widthMm / (gray.width * 2); // mm per mask pixel
   const minLinePx = presetProfile(params.preset).minFeatureMm / scale + 1;
@@ -90,14 +94,17 @@ export function vectorizeGray(gray: Gray, params: CncParams, photo = false): Vec
   const stats = { specks: 0 };
   const mask = cleanMask(mask0, minInk, Math.max(6, Math.round(minInk / 2)), stats);
   const groups = groupLoops(traceLoops(mask));
-  const silhouette = params.cutShape === 'SILHOUETTE' ? silhouetteLoop(mask, params.offsetMm / scale) : null;
+  // A photo with a whitened background is outlined by the person (the real silhouette of hair and shoulders); the outline
+  // of the ink alone follows the dark patches and ends inside the face. No white background = the ink outline.
+  const person = photo && subject && params.cutShape === 'SILHOUETTE' && subject.width * 2 === mask.width && subject.height * 2 === mask.height ? subjectMask(subject) : null;
+  const silhouette = params.cutShape === 'SILHOUETTE' ? silhouetteLoop(person ?? mask, params.offsetMm / scale) : null;
   return buildDrawing(groups, mask.width, mask.height, params, silhouette, stats.specks);
 }
 
 /** kind: 'auto' tells a photo from a black-and-white graphic itself; AI stencils pass 'graphic'. */
 export async function vectorizeImage(photo: Buffer, params: CncParams, options: { preview?: boolean; kind?: ArtworkKind } = {}): Promise<VectorDrawing> {
   const decoded = await decodeGray(photo, params, !!options.preview, options.kind ?? 'auto');
-  return vectorizeGray(decoded.gray, params, decoded.photo);
+  return vectorizeGray(decoded.gray, params, decoded.photo, decoded.subject);
 }
 
 const STENCIL_PROMPT = [

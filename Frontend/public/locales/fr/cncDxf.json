@@ -203,5 +203,7 @@
   "errorEmptyDesign": "Rien à découper pour l'instant : ajoutez un texte ou dessinez quelque chose.",
   "preflightView": "Vue",
   "viewCam": "Lignes CAM",
-  "viewMockup": "Rendu réaliste"
+  "viewMockup": "Rendu réaliste",
+  "stencilToggleLabel": "Through-cut stencil (for spray paint)",
+  "stencilToggleHint": "Off: one outer silhouette is cut (CUT) and the face and details are burned (ENGRAVE), which is how a laser wood portrait is made. On: every shape is cut through, with bridges that hold the inner parts."
 }

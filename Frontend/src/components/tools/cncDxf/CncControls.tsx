@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'next-i18next';
 import { ChevronDown, FlipHorizontal2 } from 'lucide-react';
 import CncMaterialPicker from './CncMaterialPicker';
-import { CNC_PRESETS, type CncSettings, type CncCutShape, type CncPreset } from '../../../services/cncDxfService';
+import { CNC_PRESETS, effectiveMode, type CncSettings, type CncCutShape, type CncPreset } from '../../../services/cncDxfService';
 
 const rangeClass = 'w-full accent-cyan-600';
 const labelClass = 'mb-1 flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-200';
@@ -26,12 +26,14 @@ interface Props {
   onPreset: (preset: CncPreset) => void;
   artworkHeightMm: number | null;
   disabled?: boolean;
+  /** Portrait tab, wood: offer the through-cut (spray-paint) stencil instead of the silhouette + engraving default. */
+  stencilToggle?: boolean;
 }
 
-export default function CncControls({ settings, onChange, onPreset, artworkHeightMm, disabled }: Props) {
+export default function CncControls({ settings, onChange, onPreset, artworkHeightMm, disabled, stencilToggle }: Props) {
   const { t } = useTranslation('cncDxf');
   const [advanced, setAdvanced] = useState(false);
-  const stencil = CNC_PRESETS[settings.preset].mode === 'STENCIL';
+  const stencil = effectiveMode(settings) === 'STENCIL';
   const shapes: Array<{ id: CncCutShape; label: string }> = [
     { id: 'NONE', label: t('shapeNone') }, { id: 'RECT', label: t('shapeRect') }, { id: 'OVAL', label: t('shapeOval') }, { id: 'SILHOUETTE', label: t('shapeSilhouette') },
   ];
@@ -55,6 +57,17 @@ export default function CncControls({ settings, onChange, onPreset, artworkHeigh
         <input id="cnc-width" type="number" min={20} max={600} step={1} value={widthText} onChange={(e) => setWidthText(e.target.value)} onBlur={commitWidth} onKeyDown={(e) => { if (e.key === 'Enter') commitWidth(); }} data-testid="cnc-width"
           className="w-32 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-3 py-2 text-sm" />
       </div>
+
+      {stencilToggle && settings.preset === 'WOOD_CUT' && (
+        <label className="flex items-start gap-2 rounded-xl border border-slate-200 dark:border-slate-700 p-3 text-sm">
+          <input type="checkbox" className="mt-1" checked={stencil} data-testid="cnc-stencil-toggle"
+            onChange={(e) => onChange(e.target.checked ? { mode: 'STENCIL', cutShape: 'NONE' } : { mode: 'ENGRAVE', cutShape: 'SILHOUETTE', offsetMm: 3 })} />
+          <span>
+            <span className="font-bold text-slate-900 dark:text-white">{t('stencilToggleLabel')}</span>
+            <span className="block text-xs text-slate-500">{t('stencilToggleHint')}</span>
+          </span>
+        </label>
+      )}
 
       <Slider id="cnc-detail" label={t('detailLabel')} value={settings.detail} min={1} max={10} onChange={(detail) => onChange({ detail })} />
       <Slider id="cnc-smooth" label={t('smoothingLabel')} value={settings.smoothing} min={0} max={10} onChange={(smoothing) => onChange({ smoothing })} />

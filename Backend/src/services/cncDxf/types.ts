@@ -5,9 +5,9 @@
  * The four material presets and their defaults live in presets.ts; geometry in geometry.ts, tracing in trace.ts,
  * the CAM layout in layout.ts, cleanup in optimize.ts, file writers in dxfWriter.ts / svgWriter.ts.
  */
-import { PRESET_IDS, presetProfile, type CncPreset } from './presets';
+import { PRESET_IDS, presetProfile, type CamMode, type CncPreset } from './presets';
 
-export type { CncPreset } from './presets';
+export type { CncPreset, CamMode } from './presets';
 /** Outer cut contour: none, a rounded rectangle, an oval, or the subject's own outline grown by offsetMm. */
 export type CutShape = 'NONE' | 'RECT' | 'OVAL' | 'SILHOUETTE';
 export type Pt = [number, number];
@@ -40,6 +40,11 @@ export interface CncParams {
   minSpeckleMm2: number;
   /** Node optimisation: Ramer-Douglas-Peucker tolerance in mm (larger = fewer nodes). */
   toleranceMm: number;
+  /**
+   * Overrides the preset's CAM mode. Left out = the preset's own (wood and plasma cut every shape through, leather and
+   * V-carve engrave). The portrait tab sends ENGRAVE for wood: a laser wood portrait cuts one outline and burns the face.
+   */
+  mode?: CamMode;
 }
 
 export interface VectorPath {
@@ -112,6 +117,8 @@ export function normalizeParams(raw: Record<string, unknown>): { ok: true; value
   const d = profile.defaults;
   const cutShape = raw.cutShape === undefined || raw.cutShape === '' ? d.cutShape : String(raw.cutShape);
   if (!SHAPES.includes(cutShape as CutShape)) return { ok: false, message: 'Unknown cut shape.' };
+  const modeRaw = raw.mode === undefined || raw.mode === '' ? '' : String(raw.mode);
+  if (modeRaw !== '' && modeRaw !== 'STENCIL' && modeRaw !== 'ENGRAVE') return { ok: false, message: 'Unknown CAM mode.' };
   const mirrorRaw = raw.mirror === undefined || raw.mirror === '' ? 'false' : String(raw.mirror);
   if (mirrorRaw !== 'true' && mirrorRaw !== 'false') return { ok: false, message: 'Mirror must be true or false.' };
   const widthMm = num(raw.widthMm, DEFAULT_PARAMS.widthMm);
@@ -142,6 +149,7 @@ export function normalizeParams(raw: Record<string, unknown>): { ok: true; value
       mirror: mirrorRaw === 'true',
       minSpeckleMm2: Math.round(minSpeckleMm2! * 100) / 100,
       toleranceMm: Math.round(toleranceMm! * 1000) / 1000,
+      ...(modeRaw ? { mode: modeRaw as CamMode } : {}),
     },
   };
 }

@@ -25,7 +25,7 @@ import CreditCost from '../../aiCredits/CreditCost';
 import ActionCostNote from '../../aiCredits/ActionCostNote';
 import { LOCKED_CODES, PREVIEW_DELAY_MS, isCanceled, useCncErrorMessage, type useCncAccess } from './useCncStudio';
 import {
-  DEFAULT_CNC_SETTINGS, applyPreset, cncErrorCode, generateCnc, previewCnc, stencilToFile,
+  DEFAULT_CNC_SETTINGS, applyPreset, cncErrorCode, generateCnc, logoStyle, portraitStyle, previewCnc, stencilToFile,
   isStencilOnly, type CncFiles, type CncPreset, type CncPreview, type CncSettings,
 } from '../../../services/cncDxfService';
 import { downscaleImage } from '../../../utils/downscaleImage';
@@ -47,7 +47,8 @@ export default function CncPortraitStudio({ access }: { access: ReturnType<typeo
   const [photo, setPhoto] = useState<File | null>(null);
   const [usingStencil, setUsingStencil] = useState(false);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
-  const [settings, setSettings] = useState<CncSettings>(DEFAULT_CNC_SETTINGS);
+  // Portrait is the default tab: wood starts as one silhouette CUT + engraved face, not a through-cut stencil (cncDxfService.portraitStyle).
+  const [settings, setSettings] = useState<CncSettings>(() => portraitStyle(DEFAULT_CNC_SETTINGS));
   const [preview, setPreview] = useState<CncPreview | null>(null);
   const [previewBusy, setPreviewBusy] = useState(false);
   const [demoUsed, setDemoUsed] = useState(false);
@@ -148,7 +149,10 @@ export default function CncPortraitStudio({ access }: { access: ReturnType<typeo
 
   // Files describe the settings they were made with: a change makes them stale, so they are cleared.
   const change = (patch: Partial<CncSettings>) => { setFiles(null); setSettings((s) => ({ ...s, ...patch })); };
-  const choosePreset = (preset: CncPreset) => { setFiles(null); setSettings((s) => applyPreset(s, preset)); };
+  const styleFor = (id: Mode, s: CncSettings) => (id === 'portrait' ? portraitStyle(s) : logoStyle(s));
+  const choosePreset = (preset: CncPreset) => { setFiles(null); setSettings((s) => styleFor(mode, applyPreset(s, preset))); };
+  // Portrait and logo start from different wood behaviour (engraved face vs a through-cut part), so switching resets to that style.
+  const chooseMode = (id: Mode) => { if (id === mode) return; setMode(id); setFiles(null); setSettings((s) => styleFor(id, applyPreset(s, s.preset))); };
 
   const generate = async (ai: boolean) => {
     if (!photo) return;
@@ -200,7 +204,7 @@ export default function CncPortraitStudio({ access }: { access: ReturnType<typeo
         <section className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-5 space-y-5">
           <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={t('modeLabel')}>
             {modes.map(({ id, icon: Icon, title, hint, badge }) => (
-              <button key={id} type="button" role="radio" aria-checked={mode === id} onClick={() => { setMode(id); setFiles(null); }} data-testid={`cnc-mode-${id}`}
+              <button key={id} type="button" role="radio" aria-checked={mode === id} onClick={() => chooseMode(id)} data-testid={`cnc-mode-${id}`}
                 className={`rounded-xl border-2 p-3 text-left transition ${mode === id ? 'border-cyan-500 bg-cyan-50 dark:bg-cyan-950/30' : 'border-slate-200 dark:border-slate-700 hover:border-cyan-300'}`}>
                 <span className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-white"><Icon className="h-4 w-4 text-cyan-600" aria-hidden />{title}</span>
                 {badge && <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"><BadgeCheck className="h-3 w-3" aria-hidden />{badge}</span>}
@@ -237,7 +241,7 @@ export default function CncPortraitStudio({ access }: { access: ReturnType<typeo
               </div>
             )}
           </div>
-          <CncControls settings={settings} onChange={change} onPreset={choosePreset} artworkHeightMm={preview?.artworkHeightMm ?? null} disabled={busy !== null} />
+          <CncControls settings={settings} onChange={change} onPreset={choosePreset} artworkHeightMm={preview?.artworkHeightMm ?? null} disabled={busy !== null} stencilToggle={mode === 'portrait'} />
         </section>
 
         <section className="space-y-4">
