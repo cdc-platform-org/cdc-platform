@@ -13,7 +13,8 @@ import {
   apiError, createReadyCourse, DEFAULT_READY_COURSE_PRICE_GEL, getKnowledgeSources, type BillingType, type KnowledgeSources,
 } from '../../../src/services/readyCourseService';
 
-const LOCALES: [string, string][] = [['ka', 'ქართული'], ['en', 'English'], ['de', 'Deutsch'], ['es', 'Español'], ['fr', 'Français'], ['uk', 'Українська'], ['tr', 'Türkçe'], ['hy', 'Հայերեն'], ['az', 'Azərbaycanca']];
+// Two languages only: the catalog stores Georgian and English text (Course.title / titleEn), see Backend readyCourseAgent/localize.ts.
+const LOCALES: [string, string][] = [['ka', 'ქართული'], ['en', 'English']];
 const input = 'mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm';
 
 function NewReadyCourse() {
@@ -28,7 +29,7 @@ function NewReadyCourse() {
   const [priceGel, setPriceGel] = useState(DEFAULT_READY_COURSE_PRICE_GEL);
   const [billingType, setBillingType] = useState<BillingType>('ONE_TIME');
   const [lessonCount, setLessonCount] = useState(12);
-  const [teachingLocale, setTeachingLocale] = useState('ka');
+  const [teachingLocales, setTeachingLocales] = useState<string[]>(['ka']);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -46,7 +47,7 @@ function NewReadyCourse() {
     setBusy(true);
     setError(null);
     try {
-      await createReadyCourse({ title, topic, category, audience: audience || undefined, folderIds, sourceKeys, priceGel, billingType, lessonCount, teachingLocale });
+      await createReadyCourse({ title, topic, category, audience: audience || undefined, folderIds, sourceKeys, priceGel, billingType, lessonCount, teachingLocales });
       void router.push('/admin/course-agent');
     } catch (err) {
       setError(apiError(err, 'კურსი ვერ შეიქმნა.').message);
@@ -81,11 +82,21 @@ function NewReadyCourse() {
             <label className="block text-sm font-medium text-gray-700">გაკვეთილების რაოდენობა
               <input type="number" min={4} max={40} value={lessonCount} onChange={(e) => setLessonCount(Number(e.target.value))} className={input} />
             </label>
-            <label className="block text-sm font-medium text-gray-700">სწავლების ენა
-              <select value={teachingLocale} onChange={(e) => setTeachingLocale(e.target.value)} className={input}>
-                {LOCALES.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
-              </select>
-            </label>
+            <fieldset className="text-sm font-medium text-gray-700">
+              <legend>სწავლების ენები</legend>
+              <div className="mt-1 flex flex-wrap gap-2">
+                {LOCALES.map(([code, name]) => {
+                  const on = teachingLocales.includes(code);
+                  return (
+                    <label key={code} className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 ${on ? 'border-indigo-500 bg-indigo-50 text-indigo-800' : 'border-gray-300 bg-white text-gray-600'}`}>
+                      <input type="checkbox" checked={on} onChange={() => setTeachingLocales((cur) => (on ? (cur.length > 1 ? cur.filter((c) => c !== code) : cur) : [...cur, code]))} />
+                      {name}{on && teachingLocales[0] === code && teachingLocales.length > 1 ? ' (ძირითადი)' : ''}
+                    </label>
+                  );
+                })}
+              </div>
+              <p className="mt-1 text-xs font-normal text-gray-500">მინიმუმ ერთი. პირველად მონიშნულ ენაზე აგენტი კურსს აწყობს, მეორე ენაზე სათაურებს, აღწერას და დავალებებს თარგმნის. მოსწავლე ენას კურსის გახსნამდეც და გაკვეთილზეც ირჩევს.</p>
+            </fieldset>
           </div>
         </section>
 
