@@ -240,6 +240,28 @@
       "WEAK": "braucht Übung",
       "PRACTICING": "wird besser",
       "MASTERED": "gemeistert"
+    },
+    "code": {
+      "title": "Code-Arbeitsbereich",
+      "open": "Code-Arbeitsbereich öffnen",
+      "close": "Schließen",
+      "maximize": "Maximieren",
+      "restore": "Vollbild beenden",
+      "run": "Ausführen",
+      "reset": "Zurücksetzen",
+      "resetConfirm": "Code auf die Startversion zurücksetzen?",
+      "clear": "Leeren",
+      "output": "Ausgabe",
+      "outputEmpty": "Drücke „Ausführen“, um hier das Ergebnis und die Ausgabe zu sehen.",
+      "noRun": "Diese Sprache kann nicht im Browser ausgeführt werden. Schreibe deinen Code hier und drücke „Code prüfen“ – der Mentor liest und bewertet ihn.",
+      "editorLabel": "Code-Editor",
+      "check": "Code prüfen",
+      "recheck": "Erneut prüfen",
+      "tab": {
+        "task": "Theorie / Aufgabe",
+        "editor": "Code-Editor",
+        "output": "Ausgabe"
+      }
     }
   },
   "reports": {

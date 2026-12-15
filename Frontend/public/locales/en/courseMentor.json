@@ -240,6 +240,28 @@
       "WEAK": "needs practice",
       "PRACTICING": "getting better",
       "MASTERED": "mastered"
+    },
+    "code": {
+      "title": "Code workspace",
+      "open": "Open Code Workspace",
+      "close": "Close",
+      "maximize": "Maximize",
+      "restore": "Exit full screen",
+      "run": "Run",
+      "reset": "Reset",
+      "resetConfirm": "Reset the code to the starter version?",
+      "clear": "Clear",
+      "output": "Output",
+      "outputEmpty": "Press Run to see the result and any printed output here.",
+      "noRun": "This language cannot be run in the browser. Write your code here and press the check button - the mentor reads and grades it.",
+      "editorLabel": "Code editor",
+      "check": "Check my code",
+      "recheck": "Check again",
+      "tab": {
+        "task": "Theory / Task",
+        "editor": "Code editor",
+        "output": "Output"
+      }
     }
   },
   "reports": {

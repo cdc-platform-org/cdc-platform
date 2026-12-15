@@ -13,6 +13,7 @@ import { computeLessonFlow } from '../../../src/components/courses/lessonFlow/le
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import { ShieldAlert, Loader2 } from 'lucide-react';
 import type { TFunction } from 'next-i18next';
+import { isCodeLesson } from '../../../src/components/courses/codeStudio/codeLesson';
 import ProtectedRoute from '../../../src/components/auth/ProtectedRoute';
 import ToolErrorBoundary from '../../../src/components/common/ToolErrorBoundary';
 import SiteHeader from '../../../src/components/layout/SiteHeader';
@@ -58,6 +59,7 @@ import CertificateLanguagePicker, { useCertificateNameEn, type CertificateLang }
 const CourseTutorPanel = dynamic(() => import('../../../src/components/courses/CourseTutorPanel'), { ssr: false });
 const DesignStudio2in1 = dynamic(() => import('../../../src/components/courses/DesignStudio2in1'), { ssr: false });
 const CodeSqlStudio = dynamic(() => import('../../../src/components/courses/CodeSqlStudio'), { ssr: false });
+const CodeWorkspaceDock = dynamic(() => import('../../../src/components/courses/codeStudio/CodeWorkspaceDock'), { ssr: false });
 
 function formatDuration(seconds: number): string {
   const m = Math.floor(seconds / 60);
@@ -484,9 +486,15 @@ function LearnContent() {
             />
           )}
 
+          {activeLesson && !activeLesson.locked && fullAccess && (learnTools.includes('code') || isCodeLesson([course.title, course.category, activeLesson.title])) && (
+            <CodeWorkspaceDock lang={lang} lessonKey={activeLesson.id} defaultOpen={isCodeLesson([course.title, course.category, activeLesson.title])}
+              onSubmitWork={async (file: File) => { const fileUrl = await uploadSubmissionFile(activeLesson.id, file); await submitAssignment(activeLesson.id, { fileUrl }); setSubmittedLessonIds((prev) => new Set(prev).add(activeLesson.id)); }} />
+          )}
+
           {!activeLesson?.locked && (<>
           <div className="flex gap-2 overflow-x-auto mt-6 border-b border-cdc-border">
-            {(['overview', 'studio', 'code', 'conspectus', 'resources', 'assignment', 'discussion'] as const).filter((tab) => tab === 'studio' ? fullAccess && learnTools.includes('design') : tab === 'code' ? fullAccess && learnTools.includes('code') : fullAccess || (tab !== 'assignment' && tab !== 'discussion')).map((tab) => (
+            {(['overview', 'studio', 'code', 'conspectus', 'resources', 'assignment', 'discussion'] as const).filter((tab) => tab === 'studio' ? fullAccess && learnTools.includes('design') : tab === 'code' ? false : // the workspace dock above replaces the old code tab
+           fullAccess || (tab !== 'assignment' && tab !== 'discussion')).map((tab) => (
               <button
                 key={tab}
                 type="button"
@@ -851,5 +859,5 @@ export default function LearnPage() {
 }
 
 export const getServerSideProps: GetServerSideProps = async ({ locale }) => ({
-  props: { ...(await serverSideTranslations(locale ?? 'ka', ['courses', 'courseAgent', 'learningPass', 'englishVoice', 'videoTutorial'])) },
+  props: { ...(await serverSideTranslations(locale ?? 'ka', ['courses', 'courseAgent', 'learningPass', 'englishVoice', 'videoTutorial', 'courseMentor'])) },
 });

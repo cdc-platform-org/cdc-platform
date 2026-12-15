@@ -240,6 +240,28 @@
       "WEAK": "à travailler",
       "PRACTICING": "en progrès",
       "MASTERED": "maîtrisé"
+    },
+    "code": {
+      "title": "Espace de code",
+      "open": "Ouvrir l'espace de code",
+      "close": "Fermer",
+      "maximize": "Agrandir",
+      "restore": "Quitter le plein écran",
+      "run": "Exécuter",
+      "reset": "Réinitialiser",
+      "resetConfirm": "Revenir au code de départ ?",
+      "clear": "Effacer",
+      "output": "Résultat",
+      "outputEmpty": "Appuie sur Exécuter pour voir ici le résultat et les sorties.",
+      "noRun": "Ce langage ne s'exécute pas dans le navigateur. Écris ton code ici et appuie sur Vérifier : le mentor le lit et le note.",
+      "editorLabel": "Éditeur de code",
+      "check": "Vérifier mon code",
+      "recheck": "Vérifier à nouveau",
+      "tab": {
+        "task": "Théorie / Tâche",
+        "editor": "Éditeur de code",
+        "output": "Résultat"
+      }
     }
   },
   "reports": {
