@@ -243,6 +243,13 @@
     "expired": "Your free trial has ended. Your progress is saved.",
     "cta": "Continue with full access"
   },
+  "lessonLang": {
+    "label": "Lesson language",
+    "pickBefore": "Which language do you want to learn in?",
+    "changeAnytime": "You can switch the language at any time, even inside a lesson.",
+    "missingVideo": "There is no {{language}} version of this lesson's video yet, so a video in another language is playing.",
+    "missingNotes": "There are no {{language}} notes for this lesson yet, so notes in another language are shown."
+  },
   "freeLessons": {
     "free": "Free",
     "lockedTitle": "Enroll to open this lesson",

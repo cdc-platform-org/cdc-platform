@@ -45,6 +45,7 @@ import {
   uploadSubmissionFile,
 } from '../../../src/services/courseService';
 import { resolveLocale } from '@/src/utils/locale';
+import { useLearnLanguage } from '../../../src/components/courses/LearnLanguagePicker';
 import CertificateLanguagePicker, { useCertificateNameEn, type CertificateLang } from '../../../src/components/certificates/CertificateLanguagePicker';
 
 // Loaded client-side only. CourseTutorPanel pulls in react-syntax-highlighter
@@ -227,8 +228,13 @@ function LearnContent() {
   const activeLesson: LmsLesson | undefined = allLessons.find((l) => l.id === activeLessonId);
   const lessonFlow = useMemo(() => computeLessonFlow(allLessons, activeLessonId), [allLessons, activeLessonId]);
   const [completing, setCompleting] = useState(false);
-  // The language the learner picked in the player's pills for one lesson (a new lesson starts from the site language again).
-  const [ivChoice, setIvChoice] = useState<{ lessonId: string; lang: string } | null>(null);
+  // The lesson language the learner picked (language bar or the player's own pills). It stays for the following lessons;
+  // until then lesson content follows the site language, so /en/... shows English titles, video, quiz and notes.
+  const [pickedLang, setPickedLang] = useLearnLanguage();
+  const contentLang = pickedLang ?? router.locale ?? lang;
+  const contentIsKa = contentLang === 'ka';
+  // Title/prompt in the lesson language; a lesson or section with no English text keeps its Georgian one.
+  const pick = (ka: string, en?: string | null) => (contentIsKa ? ka : en?.trim() || ka);
 
   // Conspectus is only ever generated in ka/en/ru (see subtitleService.ts —
   // matches the video's own caption languages, not the site's 6-locale
@@ -236,13 +242,21 @@ function LearnContent() {
   // this codebase (skills, marketplace categories, etc.) — de/es/fr/uk
   // visitors get the English conspectus, same as they already get English
   // course descriptions.
-  const conspectusText = activeLesson ? (lang === 'ka' ? activeLesson.conspectusKa : activeLesson.conspectusEn) : null;
+  const wantedNotes = activeLesson ? (contentIsKa ? activeLesson.conspectusKa : activeLesson.conspectusEn) : null;
+  const conspectusText = wantedNotes || (activeLesson ? activeLesson.conspectusEn || activeLesson.conspectusKa : null);
   // A text lesson opens on its notes: there is no video to watch first.
   // An AI video lesson (slides + voice + AIA quiz checkpoints) wins over the plain video: the site language first, then any other.
   const interactiveLangs = Object.keys(activeLesson?.interactiveVideos ?? {});
-  const wantedLang = ivChoice && ivChoice.lessonId === activeLesson?.id ? ivChoice.lang : null;
-  const interactiveLang = [wantedLang, router.locale, 'en', 'ka'].find((l): l is string => !!l && interactiveLangs.includes(l)) ?? interactiveLangs[0] ?? null;
+  const interactiveLang = [pickedLang, router.locale, 'en', 'ka'].find((l): l is string => !!l && interactiveLangs.includes(l)) ?? interactiveLangs[0] ?? null;
   const interactive = interactiveLang ? activeLesson?.interactiveVideos?.[interactiveLang] ?? null : null;
+  // Say so when the chosen language has no video / notes for this lesson, instead of silently playing another one.
+  const langName = contentIsKa ? 'ქართული' : 'English';
+  const wantedCode = contentIsKa ? 'ka' : 'en';
+  const hasVideo = !!(activeLesson?.embedUrl || interactiveLangs.length);
+  const videoInWanted = interactiveLangs.length ? interactiveLangs.includes(wantedCode) : !activeLesson?.videos || Object.keys(activeLesson.videos).length === 0 || !!activeLesson.videos[wantedCode];
+  const missingNote = !activeLesson || activeLesson.locked ? null
+    : hasVideo && !videoInWanted ? t('lessonLang.missingVideo', { language: langName })
+    : !hasVideo && conspectusText && !wantedNotes ? t('lessonLang.missingNotes', { language: langName }) : null;
   const textLesson = !!activeLesson && !activeLesson.embedUrl && !interactive && !!conspectusText;
   const textLessonId = textLesson ? activeLesson.id : null;
   useEffect(() => {
@@ -464,19 +478,29 @@ function LearnContent() {
           {/* A text lesson (notes, no video) shows no empty player. */}
           {activeLesson?.locked ? <FreeLessonGate courseId={courseId} /> : interactive && activeLesson ? (
             // Finishing the watch-through (every question answered right) marks the lesson complete, once.
-            <InteractiveVideoPlayer key={`${activeLesson.id}-${interactive.mp4Url}`} src={interactive.mp4Url} title={activeLesson.title} checkpoints={interactive.checkpoints} languages={interactiveLangs} language={interactiveLang ?? undefined} onLanguageChange={(lang) => setIvChoice({ lessonId: activeLesson.id, lang })} onComplete={() => { if (!activeLesson.completed) void toggleLessonComplete(activeLesson); }} />
-          ) : !activeLesson?.embedUrl && conspectusText ? null : <CourseVideoPlayer key={activeLesson?.id} embedUrl={activeLesson?.embedUrl ?? null} videos={activeLesson?.videos} title={activeLesson?.title ?? course.title} />}
+            <InteractiveVideoPlayer key={`${activeLesson.id}-${interactive.mp4Url}`} src={interactive.mp4Url} title={pick(activeLesson.title, activeLesson.titleEn)} checkpoints={interactive.checkpoints} languages={interactiveLangs} language={interactiveLang ?? undefined} onLanguageChange={(code) => setPickedLang(code)} onComplete={() => { if (!activeLesson.completed) void toggleLessonComplete(activeLesson); }} />
+          ) : !activeLesson?.embedUrl && conspectusText ? null : <CourseVideoPlayer key={activeLesson?.id} embedUrl={activeLesson?.embedUrl ?? null} videos={activeLesson?.videos} language={contentIsKa ? 'ka' : 'en'} onLanguageChange={setPickedLang} title={activeLesson ? pick(activeLesson.title, activeLesson.titleEn) : pick(course.title, course.titleEn)} />}
+          {activeLesson && !activeLesson.locked && (
+            <div role="group" aria-label={t('lessonLang.label')} className="mt-3 flex flex-wrap items-center gap-2 text-xs" data-testid="lesson-language-bar">
+              <span className="font-semibold text-cdc-muted">{t('lessonLang.label')}:</span>
+              {(['ka', 'en'] as const).map((code) => (
+                <button key={code} type="button" aria-pressed={(code === 'ka') === contentIsKa} onClick={() => setPickedLang(code)}
+                  className={`rounded-full border px-3 py-1 font-bold uppercase cursor-pointer ${(code === 'ka') === contentIsKa ? 'border-cdc-primary bg-cdc-primary-soft text-cdc-primary-ink' : 'border-cdc-border bg-transparent text-cdc-muted hover:text-cdc-ink'}`}>{code}</button>
+              ))}
+              {missingNote && <p role="status" className="basis-full rounded-lg bg-amber-50 px-3 py-2 text-amber-900">{missingNote}</p>}
+            </div>
+          )}
 
-          <h1 className="blog-heading-safe text-xl font-bold mt-6">{activeLesson?.title ?? course.title}</h1>
+          <h1 className="blog-heading-safe text-xl font-bold mt-6">{activeLesson ? pick(activeLesson.title, activeLesson.titleEn) : pick(course.title, course.titleEn)}</h1>
           {activeLesson && fullAccess && !activeLesson.locked && (
             <div className="mt-3">
-              <VoicePracticeButton source={{ kind: 'COURSE', lessonId: activeLesson.id }} texts={[course.title, course.category, activeLesson.title]} />
+              <VoicePracticeButton source={{ kind: 'COURSE', lessonId: activeLesson.id }} texts={[pick(course.title, course.titleEn), course.category, pick(activeLesson.title, activeLesson.titleEn)]} />
             </div>
           )}
           {activeLesson && !activeLesson.locked && (
             <LessonNextStep
               flow={lessonFlow}
-              lessonTitle={activeLesson.title}
+              lessonTitle={pick(activeLesson.title, activeLesson.titleEn)}
               lessonCompleted={activeLesson.completed}
               busy={completing}
               onCompleteAndContinue={completeAndContinue}
@@ -509,7 +533,7 @@ function LearnContent() {
                   <div className="rounded-xl border border-cyan-500/30 bg-cyan-500/10 p-3.5 text-xs text-slate-200 flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <span className="font-bold text-cyan-300 uppercase tracking-wider mr-2">{lang === 'ka' ? 'პრაქტიკული დავალება:' : 'Studio Task:'}</span>
-                      <span>{activeLesson.assignmentPrompt}</span>
+                      <span>{pick(activeLesson.assignmentPrompt, activeLesson.assignmentPromptEn)}</span>
                     </div>
                     {submittedLessonIds.has(activeLesson.id) && (
                       <span className="rounded-full bg-emerald-500/20 border border-emerald-500/40 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
@@ -527,7 +551,7 @@ function LearnContent() {
                   <div className="mb-4">
                     <VIPAudioNarrator
                       text={conspectusText}
-                      speechLang={lang === 'ka' ? 'ka-GE' : 'en-US'}
+                      speechLang={(conspectusText === activeLesson?.conspectusKa && contentIsKa) || (!activeLesson?.conspectusEn && !!conspectusText) ? 'ka-GE' : 'en-US'}
                       lang={lang}
                       stripMarkdown
                     />
@@ -711,7 +735,7 @@ function LearnContent() {
                     onClick={() => toggleSection(section.id)}
                     className="w-full flex items-center justify-between px-4 py-3 bg-cdc-bg text-left text-sm font-semibold cursor-pointer border-none text-cdc-ink"
                   >
-                    <span>{section.title}</span>
+                    <span>{pick(section.title, section.titleEn)}</span>
                     <span className={`transition-transform ${expanded ? 'rotate-180' : ''}`}>▾</span>
                   </button>
                   {expanded && (
@@ -735,7 +759,7 @@ function LearnContent() {
                           >
                             ✓
                           </span>
-                          <span className="flex-1 truncate">{lesson.title}</span>
+                          <span className="flex-1 truncate">{pick(lesson.title, lesson.titleEn)}</span>
                           {lesson.locked ? <span aria-label={t('freeLessons.locked')} title={t('freeLessons.locked')}>🔒</span> : !fullAccess && <span className="shrink-0 rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-bold text-green-800">{t('freeLessons.free')}</span>}
                           <span className="shrink-0 text-slate-500">{formatDuration(lesson.durationSeconds)}</span>
                         </button>
@@ -831,7 +855,7 @@ function LearnContent() {
           courseId={courseId}
           lessonId={(activeLesson ?? allLessons[0]).id}
           courseTitle={course.title}
-          lessonTitle={(activeLesson ?? allLessons[0]).title}
+          lessonTitle={pick((activeLesson ?? allLessons[0]).title, (activeLesson ?? allLessons[0]).titleEn)}
           lang={lang}
         />
       )}

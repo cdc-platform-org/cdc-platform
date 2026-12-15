@@ -63,6 +63,6 @@ export async function withFreeLessons<T extends { id: string; status: string; de
 }
 
 /** The public shell of a locked lesson: title, length and the learner's own tick (not protected content). */
-export function redactLockedLesson<T extends { id: string; title: string; durationSeconds: number | null; order: number; progress?: Array<{ completed: boolean }> }>(lesson: T) {
-  return { id: lesson.id, title: lesson.title, durationSeconds: lesson.durationSeconds, order: lesson.order, locked: true as const, completed: lesson.progress?.[0]?.completed ?? false, resources: [] as string[], assignmentPrompt: null, conspectusStatus: null, conspectusKa: null, conspectusEn: null, conspectusRu: null, embedUrl: null, thumbnailUrl: null };
+export function redactLockedLesson<T extends { id: string; title: string; titleEn?: string | null; durationSeconds: number | null; order: number; progress?: Array<{ completed: boolean }> }>(lesson: T) {
+  return { id: lesson.id, title: lesson.title, titleEn: lesson.titleEn ?? null, durationSeconds: lesson.durationSeconds, order: lesson.order, locked: true as const, completed: lesson.progress?.[0]?.completed ?? false, resources: [] as string[], assignmentPrompt: null, conspectusStatus: null, conspectusKa: null, conspectusEn: null, conspectusRu: null, embedUrl: null, thumbnailUrl: null };
 }
