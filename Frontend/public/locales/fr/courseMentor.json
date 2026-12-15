@@ -291,7 +291,11 @@
     "studentAll": "Toutes",
     "groupOpenThrough": "Ouvert à tous jusqu’à la leçon {{n}}",
     "openThrough": "Ouvert jusqu’à la leçon {{n}}",
-    "confirmAll": "Débloquer toutes les leçons maintenant ?"
+    "confirmAll": "Débloquer toutes les leçons maintenant ?",
+    "openAheadLabel": "Ouvrir les leçons automatiquement",
+    "openAheadOff": "Le jour de la leçon",
+    "openAheadOption": "{{n}} jour(s) avant la leçon",
+    "openAheadHint": "Les élèves peuvent ouvrir et préparer la leçon suivante avant sa date."
   },
   "command": {
     "tabs": {

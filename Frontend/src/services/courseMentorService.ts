@@ -335,6 +335,8 @@ export interface ClassOverview {
   // true = the teacher's school / pilot plan covers every student (no passes needed).
   classCovered: boolean;
   groupUnlockedThrough: number;
+  // Lessons open this many days before their date (0 = on the day).
+  openAheadDays: number;
   students: ClassStudentRow[];
 }
 
@@ -374,6 +376,10 @@ export async function getTaskAttachmentUrl(courseId: string, taskId: string): Pr
 // ============================================================
 
 export interface UnlockRequest { scope: 'group' | 'student'; enrollmentId?: string; mode: 'next' | 'all' | 'reset' }
+
+export async function setOpenAheadDays(courseId: string, days: number): Promise<{ openAheadDays: number }> {
+  return (await apiClient.put<{ openAheadDays: number }>(`${BASE}/${courseId}/open-ahead`, { days })).data;
+}
 
 export async function unlockLessons(courseId: string, input: UnlockRequest): Promise<{ unlockedThrough: number; totalLessons: number }> {
   return (await apiClient.post<{ unlockedThrough: number; totalLessons: number }>(`${BASE}/${courseId}/unlock`, input)).data;

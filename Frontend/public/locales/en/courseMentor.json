@@ -291,7 +291,11 @@
     "studentAll": "All",
     "groupOpenThrough": "Open for everyone through lesson {{n}}",
     "openThrough": "Open through lesson {{n}}",
-    "confirmAll": "Unlock every lesson now?"
+    "confirmAll": "Unlock every lesson now?",
+    "openAheadLabel": "Open lessons automatically",
+    "openAheadOff": "On the lesson day",
+    "openAheadOption": "{{n}} day(s) before the lesson",
+    "openAheadHint": "Students can open and prepare the next lesson ahead of its date."
   },
   "command": {
     "tabs": {

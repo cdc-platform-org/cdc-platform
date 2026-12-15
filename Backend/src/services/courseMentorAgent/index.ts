@@ -51,5 +51,5 @@ export { generateTasks, submitTask } from './taskService';
 export { getLessonTheory } from './lessonTheory';
 export { generateRemedial } from './remedialService';
 export { getCourseAnalytics } from './teacherAnalytics';
-export { unlockLessons } from './lessonAccess';
+export { unlockLessons, setOpenAheadDays } from './lessonAccess';
 export type { UnlockInput } from './lessonAccess';

@@ -32,7 +32,7 @@ export async function listCourseStudents(teacherId: string, courseId: string) {
     }),
     prisma.mentorLesson.count({ where: { courseId, date: { lte: new Date(`${today}T00:00:00.000Z`) } } }),
     prisma.mentorLesson.count({ where: { courseId } }),
-    prisma.mentorCourse.findUniqueOrThrow({ where: { id: courseId }, select: { unlockedThrough: true } }),
+    prisma.mentorCourse.findUniqueOrThrow({ where: { id: courseId }, select: { unlockedThrough: true, openAheadDays: true } }),
   ]);
   // Who has paid: with the teacher's own tool (school / pilot) the whole class is covered; otherwise each student's pass.
   const classCovered = await teacherHasTool(teacherId);
@@ -40,6 +40,7 @@ export async function listCourseStudents(teacherId: string, courseId: string) {
   return {
     totalLessons,
     groupUnlockedThrough: courseRow.unlockedThrough,
+    openAheadDays: courseRow.openAheadDays,
     dueLessons,
     classCovered,
     students: enrollments.map((e) => {

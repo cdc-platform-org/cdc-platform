@@ -20,6 +20,15 @@ describe('lesson lock', () => {
     expect(isLessonOpen({ position: 5, date: '2026-12-17' }, today, { course: 4, student: 0 })).toBe(false);
     expect(isLessonOpen({ position: 5, date: '2026-12-17' }, today, { course: 0, student: 9 })).toBe(true);
   });
+  it('open-ahead days open tomorrow\'s lesson today, but not the day after', () => {
+    const ahead1 = { course: 0, student: 0, openAheadDays: 1 };
+    expect(isLessonOpen({ position: 4, date: '2026-12-16' }, today, ahead1)).toBe(true);
+    expect(isLessonOpen({ position: 5, date: '2026-12-17' }, today, ahead1)).toBe(false);
+    expect(isLessonOpen({ position: 5, date: '2026-12-17' }, today, { ...ahead1, openAheadDays: 2 })).toBe(true);
+    // month boundary and 0 = unchanged behaviour
+    expect(isLessonOpen({ position: 6, date: '2027-01-01' }, '2026-12-31', { course: 0, student: 0, openAheadDays: 1 })).toBe(true);
+    expect(isLessonOpen({ position: 4, date: '2026-12-16' }, today, { course: 0, student: 0, openAheadDays: 0 })).toBe(false);
+  });
   it('computes how far the calendar has come', () => {
     const lessons = [1, 2, 3, 4].map((p) => ({ position: p, date: `2026-12-${12 + p}` }));
     expect(dueThroughPosition(lessons, today)).toBe(3);

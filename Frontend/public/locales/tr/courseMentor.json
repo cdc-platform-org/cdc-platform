@@ -291,7 +291,11 @@
     "studentAll": "Hepsi",
     "groupOpenThrough": "Herkese {{n}}. derse kadar açık",
     "openThrough": "{{n}}. derse kadar açık",
-    "confirmAll": "Tüm dersler şimdi açılsın mı?"
+    "confirmAll": "Tüm dersler şimdi açılsın mı?",
+    "openAheadLabel": "Dersleri otomatik aç",
+    "openAheadOff": "Ders günü",
+    "openAheadOption": "Dersten {{n}} gün önce",
+    "openAheadHint": "Öğrenciler sonraki dersi tarihinden önce açıp hazırlanabilir."
   },
   "command": {
     "tabs": {

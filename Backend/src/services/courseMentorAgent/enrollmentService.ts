@@ -80,7 +80,7 @@ export async function getMyCourse(studentId: string, courseId: string) {
   const course = await prisma.mentorCourse.findUniqueOrThrow({
     where: { id: courseId },
     select: {
-      id: true, title: true, minutesPerLesson: true, unlockedThrough: true,
+      id: true, title: true, minutesPerLesson: true, unlockedThrough: true, openAheadDays: true,
       modules: { orderBy: { position: 'asc' }, select: { id: true, position: true, title: true } },
       lessons: { orderBy: { position: 'asc' }, select: { id: true, moduleId: true, position: true, date: true, kind: true, title: true, objectives: true } },
     },
@@ -99,7 +99,7 @@ export async function getMyCourse(studentId: string, courseId: string) {
   const lessons = course.lessons.map((l) => {
     const s = byLesson.get(l.id);
     const date = isoDate(l.date);
-    const locked = !agentConfig && !isLessonOpen({ position: l.position, date }, today, { course: course.unlockedThrough, student: enrollment.unlockedThrough });
+    const locked = !agentConfig && !isLessonOpen({ position: l.position, date }, today, { course: course.unlockedThrough, student: enrollment.unlockedThrough, openAheadDays: course.openAheadDays });
     return { ...l, date, status: s?.status ?? 'NOT_STARTED', score: s?.score ?? null, locked };
   });
   const current =

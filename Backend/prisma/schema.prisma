@@ -6865,6 +6865,8 @@ model MentorCourse {
   // Teacher override of the daily calendar lock: lessons with position <= this are open to the whole group even before
   // their date (0 = none). A per-student override lives on MentorEnrollment.unlockedThrough.
   unlockedThrough  Int                @default(0)
+  // Automatic early opening: a lesson opens this many days before its date (0 = on the day; teacher sets 0-7).
+  openAheadDays    Int                @default(0)
   createdAt        DateTime           @default(now())
   updatedAt        DateTime           @updatedAt
 

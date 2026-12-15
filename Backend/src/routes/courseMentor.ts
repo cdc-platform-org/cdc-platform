@@ -18,6 +18,7 @@
  *   GET    /courses/:courseId/students/:enrollmentId    (one student: lessons, answers, scores)
  *   GET    /courses/:courseId/analytics                 (completion, quiz scores, wrong answers, top struggling topics)
  *   POST   /courses/:courseId/unlock                    { scope: group|student, enrollmentId?, mode: next|all|reset }
+ *   PUT    /courses/:courseId/open-ahead                { days: 0-7 } (lessons open this many days before their date)
  *   GET    /courses/:courseId/tasks/:taskId/attachment  (signed link to a student's file)
  *   GET    /quota                                       (free plan usage: courses, OCR pages, planner runs)
  * Access: any approved account. A teacher without the 'course-mentor' tool (admin / AccessGrant: a school or a pilot) is on the free
@@ -54,6 +55,7 @@ import {
   getTaskAttachmentDownload,
   getCourseAnalytics,
   unlockLessons,
+  setOpenAheadDays,
 } from '../services/courseMentorAgent';
 
 const router = Router();
@@ -205,6 +207,12 @@ router.get('/courses/:courseId/analytics', handle(async (req, res) => {
 router.post('/courses/:courseId/unlock', handle(async (req, res) => {
   const input = z.object({ scope: z.enum(['group', 'student']), enrollmentId: z.string().uuid().optional(), mode: z.enum(['next', 'all', 'reset']) }).parse(req.body);
   res.json(await unlockLessons(req.user!.id, req.params.courseId, input));
+}));
+
+// Automatic early opening for the whole group: every lesson opens `days` days before its date.
+router.put('/courses/:courseId/open-ahead', handle(async (req, res) => {
+  const { days } = z.object({ days: z.number().int().min(0).max(7) }).parse(req.body);
+  res.json(await setOpenAheadDays(req.user!.id, req.params.courseId, days));
 }));
 
 router.get('/courses/:courseId/tasks/:taskId/attachment', handle(async (req, res) => {
