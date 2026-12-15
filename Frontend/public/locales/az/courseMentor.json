@@ -224,7 +224,23 @@
     "correctAnswer": "Düzgün cavab",
     "yourAnswer": "Sənin cavabın",
     "explanation": "İzah",
-    "explanationFree": "İzahlar kursda saxlanılır və süni intellekt krediti xərcləmir, ona görə kreditlər bitəndən sonra da açıq qalır."
+    "explanationFree": "İzahlar kursda saxlanılır və süni intellekt krediti xərcləmir, ona görə kreditlər bitəndən sonra da açıq qalır.",
+    "theoryTitle": "Dərsin nəzəriyyəsi",
+    "theoryWords": "{{count}} söz",
+    "theoryLoading": "Nəzəriyyə səhifəsi yazılır…",
+    "theoryError": "Nəzəriyyəni yükləmək alınmadı.",
+    "theoryRetry": "Yenidən cəhd et",
+    "getTest": "Dərs testi (10 sual)",
+    "weakTitle": "Zəif nöqtələr",
+    "weakGenerating": "“{{topic}}” üzrə əlavə məşq hazırlanır…",
+    "remedialBadge": "Əlavə məşq",
+    "lockedLesson": "{{date}} tarixində açılır",
+    "lockedHint": "Bu dərs {{date}} tarixində açılır. Müəllimin onu əvvəldən aça bilər.",
+    "weakStatus": {
+      "WEAK": "məşq lazımdır",
+      "PRACTICING": "yaxşılaşır",
+      "MASTERED": "mənimsənilib"
+    }
   },
   "reports": {
     "title": "Tələbələr və hesabatlar",
@@ -247,5 +263,33 @@
     "notSubmitted": "təhvil verilməyib",
     "studentAnswer": "Tələbənin cavabı",
     "openFile": "Əlavə olunmuş fayl"
+  },
+  "analytics": {
+    "title": "Tələbə analitikası",
+    "avgCompletion": "Orta tamamlama",
+    "quizAvg": "Orta test balı",
+    "quizAttempts": "Test cavabları",
+    "weakStudents": "Zəif nöqtəsi olan tələbələr",
+    "struggleTitle": "Tələbələr harada çətinlik çəkir",
+    "noStruggles": "Hələ səhv cavab yoxdur.",
+    "topicRow": "{{attempts}} cavabdan {{wrong}} səhv · {{students}} tələbə · {{weak}} hələ zəifdir",
+    "completion": "Tamamlama",
+    "quiz": "Test orta",
+    "weakTopics": "Zəif mövzular",
+    "wrongTitle": "Son səhv cavablar",
+    "studentAnswered": "Tələbənin cavabı",
+    "correctWas": "Düzgün cavab"
+  },
+  "unlock": {
+    "title": "Dərslərin kilidini açmaq",
+    "hint": "Dərslər təqvim tarixində açılır. Tez bitirənlər üçün əvvəlcədən aç.",
+    "groupNext": "Növbəti dərsi hamı üçün aç",
+    "groupAll": "Bütün dərsləri hamı üçün aç",
+    "reset": "Təqvimə qayıt",
+    "studentNext": "Növbəti",
+    "studentAll": "Hamısı",
+    "groupOpenThrough": "Hamı üçün {{n}}-ci dərsə qədər açıqdır",
+    "openThrough": "{{n}}-ci dərsə qədər açıqdır",
+    "confirmAll": "Bütün dərslər indi açılsın?"
   }
 }

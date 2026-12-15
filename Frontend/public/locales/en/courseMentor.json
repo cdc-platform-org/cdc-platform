@@ -224,7 +224,23 @@
     "correctAnswer": "Correct answer",
     "yourAnswer": "Your answer",
     "explanation": "Explanation",
-    "explanationFree": "Explanations are stored with the course and use no AI credits, so they stay open even after your credits run out."
+    "explanationFree": "Explanations are stored with the course and use no AI credits, so they stay open even after your credits run out.",
+    "theoryTitle": "Lesson theory",
+    "theoryWords": "{{count}} words",
+    "theoryLoading": "Writing the theory page…",
+    "theoryError": "Could not load the theory.",
+    "theoryRetry": "Try again",
+    "getTest": "Lesson test (10 questions)",
+    "weakTitle": "Weak spots",
+    "weakGenerating": "Preparing extra practice on “{{topic}}”…",
+    "remedialBadge": "Extra practice",
+    "lockedLesson": "Opens on {{date}}",
+    "lockedHint": "This lesson opens on {{date}}. Your teacher can unlock it earlier.",
+    "weakStatus": {
+      "WEAK": "needs practice",
+      "PRACTICING": "getting better",
+      "MASTERED": "mastered"
+    }
   },
   "reports": {
     "title": "Students & reports",
@@ -247,5 +263,33 @@
     "notSubmitted": "not submitted",
     "studentAnswer": "Student's answer",
     "openFile": "Attached file"
+  },
+  "analytics": {
+    "title": "Student analytics",
+    "avgCompletion": "Average completion",
+    "quizAvg": "Average quiz score",
+    "quizAttempts": "Quiz answers",
+    "weakStudents": "Students with weak spots",
+    "struggleTitle": "Where students struggle",
+    "noStruggles": "No wrong answers yet.",
+    "topicRow": "{{wrong}} wrong of {{attempts}} · {{students}} students affected · {{weak}} still weak",
+    "completion": "Completion",
+    "quiz": "Quiz avg",
+    "weakTopics": "Weak topics",
+    "wrongTitle": "Latest wrong answers",
+    "studentAnswered": "Student answered",
+    "correctWas": "Correct answer"
+  },
+  "unlock": {
+    "title": "Lesson unlocks",
+    "hint": "Lessons open on their calendar date. Unlock ahead for students who finish early.",
+    "groupNext": "Unlock next lesson for everyone",
+    "groupAll": "Unlock all lessons for everyone",
+    "reset": "Back to calendar",
+    "studentNext": "Next",
+    "studentAll": "All",
+    "groupOpenThrough": "Open for everyone through lesson {{n}}",
+    "openThrough": "Open through lesson {{n}}",
+    "confirmAll": "Unlock every lesson now?"
   }
 }

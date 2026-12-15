@@ -16,7 +16,12 @@
  *   usageLimits.ts         per-student daily caps behind the seat price
  *   enrollmentService.ts   students join by class code, progress overview
  *   lessonRunner.ts        one lesson: opening, chat turns, end-of-lesson evaluation
- *   taskService.ts         practice tasks, tests, homework; grading
+ *   taskService.ts         practice tasks, 10-question tests, homework; grading
+ *   lessonTheory.ts        long-form theory page per lesson (cached)
+ *   topicMastery.ts        weak-spot counters per student and topic
+ *   remedialService.ts     adaptive follow-up practice on a weak topic
+ *   lessonAccess.ts        calendar lock + teacher unlock (group / one student)
+ *   teacherAnalytics.ts    teacher dashboard: completion, quiz scores, wrong answers, top struggling topics
  *   sources/               every file format, links (web, Google, YouTube), OCR
  *   prompts/               all prompt text, separate from control flow
  * HTTP layer: routes/courseMentor.ts (mounted at /api/course-mentor).
@@ -43,3 +48,8 @@ export type { CourseInput, LessonEdit } from './courseService';
 export { joinCourseByCode, listMyCourses, getMyCourse } from './enrollmentService';
 export { startLessonSession, getLessonSession, sendStudentMessage, finishLessonSession } from './lessonRunner';
 export { generateTasks, submitTask } from './taskService';
+export { getLessonTheory } from './lessonTheory';
+export { generateRemedial } from './remedialService';
+export { getCourseAnalytics } from './teacherAnalytics';
+export { unlockLessons } from './lessonAccess';
+export type { UnlockInput } from './lessonAccess';

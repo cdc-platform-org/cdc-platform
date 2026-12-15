@@ -11,6 +11,7 @@
 import { prisma } from '../../lib/prisma';
 import { AzureChatMessage } from '../ai/azureChatCompletionService';
 import { assertCourseServing, assertEnrolled } from './enrollmentService';
+import { assertLessonOpen } from './lessonAccess';
 import { chatWithMain, chatWithMini, jsonWithModel, shouldEscalate } from './mentorModels';
 import { buildEvaluationPrompt, buildTutorSystemPrompt, LessonContext, OPENING_INSTRUCTION } from './prompts/tutorPrompts';
 import { consumeUsage, tryConsumeUsage } from './usageLimits';
@@ -133,7 +134,7 @@ export async function getLessonSession(studentId: string, sessionId: string) {
       tasks: {
         orderBy: { createdAt: 'asc' },
         // answerKey is read only so publicTask can mark an ANSWERED quiz; it is never sent as-is.
-        select: { id: true, type: true, isHomework: true, difficulty: true, content: true, answerKey: true, answer: true, attachment: true, score: true, feedback: true, submittedAt: true, gradedAt: true },
+        select: { id: true, type: true, isHomework: true, difficulty: true, content: true, answerKey: true, answer: true, attachment: true, score: true, feedback: true, submittedAt: true, gradedAt: true, topic: true, isRemedial: true },
       },
     },
   });
@@ -150,6 +151,7 @@ export async function startLessonSession(studentId: string, courseId: string, le
   const existing = await prisma.mentorLessonSession.findUnique({ where: { enrollmentId_lessonId: { enrollmentId: enrollment.id, lessonId } } });
   if (existing) return getLessonSession(studentId, existing.id);
 
+  await assertLessonOpen(enrollment.id, courseId, lessonId); // teacher-led course: a future lesson stays locked until its date or a teacher unlock
   await assertLessonNotPaused(studentId, courseId, lessonId); // Focus Guard: a lesson paused before its first open costs no opening AI call either
   await consumeUsage(studentId, 'messages');
   const safeLocale = SAFE_LOCALES.includes(locale) ? locale : 'ka';

@@ -224,7 +224,23 @@
     "correctAnswer": "Richtige Antwort",
     "yourAnswer": "Deine Antwort",
     "explanation": "Erklärung",
-    "explanationFree": "Erklärungen sind im Kurs gespeichert und verbrauchen keine KI-Credits, sie bleiben also auch nach Ablauf deiner Credits offen."
+    "explanationFree": "Erklärungen sind im Kurs gespeichert und verbrauchen keine KI-Credits, sie bleiben also auch nach Ablauf deiner Credits offen.",
+    "theoryTitle": "Theorie zur Lektion",
+    "theoryWords": "{{count}} Wörter",
+    "theoryLoading": "Die Theorieseite wird geschrieben…",
+    "theoryError": "Die Theorie konnte nicht geladen werden.",
+    "theoryRetry": "Erneut versuchen",
+    "getTest": "Lektionstest (10 Fragen)",
+    "weakTitle": "Schwachstellen",
+    "weakGenerating": "Zusätzliche Übung zu „{{topic}}“ wird vorbereitet…",
+    "remedialBadge": "Zusatzübung",
+    "lockedLesson": "Öffnet am {{date}}",
+    "lockedHint": "Diese Lektion öffnet am {{date}}. Deine Lehrkraft kann sie früher freischalten.",
+    "weakStatus": {
+      "WEAK": "braucht Übung",
+      "PRACTICING": "wird besser",
+      "MASTERED": "gemeistert"
+    }
   },
   "reports": {
     "title": "Lernende & Berichte",
@@ -247,5 +263,33 @@
     "notSubmitted": "nicht abgegeben",
     "studentAnswer": "Antwort",
     "openFile": "Angehängte Datei"
+  },
+  "analytics": {
+    "title": "Analyse der Lernenden",
+    "avgCompletion": "Ø Abschluss",
+    "quizAvg": "Ø Quiz-Ergebnis",
+    "quizAttempts": "Quiz-Antworten",
+    "weakStudents": "Lernende mit Schwachstellen",
+    "struggleTitle": "Wo Lernende Schwierigkeiten haben",
+    "noStruggles": "Noch keine falschen Antworten.",
+    "topicRow": "{{wrong}} falsch von {{attempts}} · {{students}} Lernende betroffen · {{weak}} noch schwach",
+    "completion": "Abschluss",
+    "quiz": "Quiz Ø",
+    "weakTopics": "Schwache Themen",
+    "wrongTitle": "Letzte falsche Antworten",
+    "studentAnswered": "Antwort der Person",
+    "correctWas": "Richtige Antwort"
+  },
+  "unlock": {
+    "title": "Lektionen freischalten",
+    "hint": "Lektionen öffnen zum Kalenderdatum. Schalte sie für schnelle Lernende vorzeitig frei.",
+    "groupNext": "Nächste Lektion für alle freischalten",
+    "groupAll": "Alle Lektionen für alle freischalten",
+    "reset": "Zurück zum Kalender",
+    "studentNext": "Nächste",
+    "studentAll": "Alle",
+    "groupOpenThrough": "Für alle offen bis Lektion {{n}}",
+    "openThrough": "Offen bis Lektion {{n}}",
+    "confirmAll": "Jetzt jede Lektion freischalten?"
   }
 }

@@ -195,6 +195,8 @@ export interface StudentLesson {
   objectives: string[];
   status: 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED';
   score: number | null;
+  // Teacher-led course: a future lesson stays locked until its date or until the teacher unlocks it.
+  locked?: boolean;
 }
 
 export interface StudentCourse {
@@ -213,6 +215,9 @@ export interface MentorTask {
   id: string;
   type: TaskTypeKey;
   isHomework: boolean;
+  // Follow-up practice generated because the student was weak on `topic`.
+  isRemedial?: boolean;
+  topic?: string | null;
   difficulty: 'easy' | 'medium' | 'hard';
   content: { title: string; instructions: string; options?: string[]; starterCode?: string; language?: string };
   answer: string | null;
@@ -224,6 +229,11 @@ export interface MentorTask {
   // Answered QUIZ only: which option was right, read from the stored key (no AI call).
   review?: { correctOption: number; chosenOption: number | null; correct: boolean } | null;
 }
+
+export type MasteryStatus = 'WEAK' | 'PRACTICING' | 'MASTERED';
+
+// submitMentorTask answers with the graded task plus how the student now stands on its topic.
+export type GradedTask = MentorTask & { weakSpot?: { topic: string; status: MasteryStatus; streak: number } };
 
 export interface LessonEvaluation {
   summary: string;
@@ -268,15 +278,25 @@ export async function sendMentorMessage(sessionId: string, text: string): Promis
   return (await apiClient.post<{ reply: string; escalated: boolean }>(`${LEARN}/sessions/${sessionId}/messages`, { text }, { timeout: 120_000 })).data;
 }
 
-export async function requestTasks(sessionId: string, homework: boolean): Promise<MentorTask[]> {
-  return (await apiClient.post<{ tasks: MentorTask[] }>(`${LEARN}/sessions/${sessionId}/tasks`, { homework }, { timeout: 180_000 })).data.tasks;
+export async function requestTasks(sessionId: string, homework: boolean, test = false): Promise<MentorTask[]> {
+  return (await apiClient.post<{ tasks: MentorTask[] }>(`${LEARN}/sessions/${sessionId}/tasks`, { homework, ...(test ? { test: true } : {}) }, { timeout: 240_000 })).data.tasks;
 }
 
-export async function submitMentorTask(taskId: string, answer: string, file?: File): Promise<MentorTask> {
+// Long-form theory page of the lesson (written once per language on the server, then cached).
+export async function fetchLessonTheory(sessionId: string): Promise<{ theory: string; words: number }> {
+  return (await apiClient.post<{ theory: string; words: number }>(`${LEARN}/sessions/${sessionId}/theory`, {}, { timeout: 180_000 })).data;
+}
+
+// Adaptive weak-spot practice: explanation (posted to the chat) + fresh questions on the topic.
+export async function requestRemedial(sessionId: string, topic: string): Promise<{ explanation: string | null; tasks: MentorTask[]; status: MasteryStatus }> {
+  return (await apiClient.post<{ explanation: string | null; tasks: MentorTask[]; status: MasteryStatus }>(`${LEARN}/sessions/${sessionId}/remedial`, { topic }, { timeout: 120_000 })).data;
+}
+
+export async function submitMentorTask(taskId: string, answer: string, file?: File): Promise<GradedTask> {
   const form = new FormData();
   if (answer) form.append('answer', answer);
   if (file) form.append('file', file);
-  return (await apiClient.post<{ task: MentorTask }>(`${LEARN}/tasks/${taskId}/submit`, form, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 180_000 })).data.task;
+  return (await apiClient.post<{ task: GradedTask }>(`${LEARN}/tasks/${taskId}/submit`, form, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 180_000 })).data.task;
 }
 
 export async function finishLesson(sessionId: string): Promise<LessonSession> {
@@ -300,11 +320,14 @@ export interface ClassStudentRow {
   averageScore: number | null;
   tasksDone: number;
   lastActivity: string | null;
+  // Teacher unlock override for this student (lessons with position <= this are open).
+  unlockedThrough: number;
 }
 
 export interface ClassOverview {
   totalLessons: number;
   dueLessons: number;
+  groupUnlockedThrough: number;
   students: ClassStudentRow[];
 }
 
@@ -337,4 +360,38 @@ export async function getStudentReport(courseId: string, enrollmentId: string): 
 
 export async function getTaskAttachmentUrl(courseId: string, taskId: string): Promise<string> {
   return (await apiClient.get<{ url: string }>(`${BASE}/${courseId}/tasks/${taskId}/attachment`)).data.url;
+}
+
+// ============================================================
+// Teacher: lesson unlocks + analytics — Backend lessonAccess.ts / teacherAnalytics.ts.
+// ============================================================
+
+export interface UnlockRequest { scope: 'group' | 'student'; enrollmentId?: string; mode: 'next' | 'all' | 'reset' }
+
+export async function unlockLessons(courseId: string, input: UnlockRequest): Promise<{ unlockedThrough: number; totalLessons: number }> {
+  return (await apiClient.post<{ unlockedThrough: number; totalLessons: number }>(`${BASE}/${courseId}/unlock`, input)).data;
+}
+
+export interface AnalyticsStudent {
+  enrollmentId: string;
+  name: string;
+  email: string;
+  completionPct: number;
+  lessonsCompleted: number;
+  quizAttempts: number;
+  quizAvg: number | null;
+  wrongAnswers: number;
+  remedialDone: number;
+  weakTopics: { topic: string; status: MasteryStatus; failures: number }[];
+}
+
+export interface CourseAnalytics {
+  summary: { students: number; avgCompletionPct: number | null; quizAvg: number | null; quizAttempts: number; studentsWithWeakSpots: number };
+  students: AnalyticsStudent[];
+  topStruggling: { topic: string; attempts: number; wrong: number; wrongRate: number; studentsAffected: number; stillWeak: number }[];
+  wrongAnswers: { enrollmentId: string; student: string; lesson: string; topic: string; type: string; question: string; studentAnswer: string; correctAnswer: string; score: number; gradedAt: string; remedial: boolean }[];
+}
+
+export async function getCourseAnalytics(courseId: string): Promise<CourseAnalytics> {
+  return (await apiClient.get<CourseAnalytics>(`${BASE}/${courseId}/analytics`)).data;
 }

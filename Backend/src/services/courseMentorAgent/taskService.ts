@@ -26,18 +26,19 @@ import { CourseMentorError } from './types';
 import { TASK_TYPE_KEYS, TaskTypeKey, normalizeTaskType } from './taskTypes';
 import { readSubmissionFile } from './submissionContent';
 import { publicTask, type TaskAnswerKey } from './taskView';
+import { cleanTopic, recordTopicAttempt } from './topicMastery';
 
 export const TASKS_PER_REQUEST = 4;
+export const TEST_QUESTIONS = 10;
+const MAX_TESTS_PER_SESSION = 2;
 const MAX_ANSWER_CHARS = 20_000;
 
 // One source of truth: every type in the catalogue (taskTypes.ts, which the
 // prompt lists) is accepted. Model spellings like "case-study" are normalised.
 const taskTypeSchema = z.preprocess(normalizeTaskType, z.enum(TASK_TYPE_KEYS as [TaskTypeKey, ...TaskTypeKey[]]));
-export const generatedSchema = z.object({
-  tasks: z
-    .array(
-      z.object({
+export const generatedTaskSchema = z.object({
         type: taskTypeSchema,
+        topic: z.string().trim().max(200).optional(),
         difficulty: z.enum(['easy', 'medium', 'hard']).default('medium'),
         title: z.string().trim().min(1).max(300),
         instructions: z.string().trim().min(1).max(4000),
@@ -49,11 +50,8 @@ export const generatedSchema = z.object({
         language: z.string().max(40).optional(),
         modelAnswer: z.string().trim().min(1).max(8000),
         rubric: z.array(z.string().trim().min(1).max(400)).min(1).max(8),
-      })
-    )
-    .min(1)
-    .max(8),
 });
+export const generatedSchema = z.object({ tasks: z.array(generatedTaskSchema).min(1).max(12) });
 
 const gradeSchema = z.object({
   score: z.coerce.number().min(0).max(100),
@@ -78,13 +76,18 @@ async function ownedSession(studentId: string, sessionId: string) {
   return s;
 }
 
-export async function generateTasks(studentId: string, sessionId: string, opts: { homework: boolean; difficulty?: 'easy' | 'medium' | 'hard' }) {
+export async function generateTasks(studentId: string, sessionId: string, opts: { homework: boolean; difficulty?: 'easy' | 'medium' | 'hard'; test?: boolean }) {
   const session = await ownedSession(studentId, sessionId);
   if (opts.homework) {
     const already = await prisma.mentorTask.count({ where: { sessionId, isHomework: true } });
     if (already > 0) throw new CourseMentorError(409, 'Homework for this lesson was already given.', 'HOMEWORK_EXISTS');
   } else if (session.status === 'COMPLETED') {
     throw new CourseMentorError(409, 'This lesson is finished.', 'LESSON_DONE');
+  }
+  if (opts.test && !opts.homework) {
+    // Bounded cost: a lesson test is a 10-question gpt-4o call, so a session gets at most two (more practice = weak-spot rounds).
+    const existing = await prisma.mentorTask.count({ where: { sessionId, isHomework: false, isRemedial: false, type: 'QUIZ' } });
+    if (existing >= TEST_QUESTIONS * MAX_TESTS_PER_SESSION) throw new CourseMentorError(409, 'The lesson test was already generated.', 'TEST_EXISTS');
   }
   await consumeUsage(studentId, 'aiCalls');
 
@@ -95,16 +98,26 @@ export async function generateTasks(studentId: string, sessionId: string, opts: 
   const recentMistakes = graded.flatMap((t) => (t.answerKey as unknown as AnswerKey).lastMistakes ?? []).slice(0, 6);
 
   const ctx = await loadLessonContext(session.enrollmentId, session.lessonId, session.locale, 3);
+  const isTest = !!opts.test && !opts.homework;
   const draft = await jsonWithModel(
-    opts.homework ? 'main' : 'mini',
-    buildTaskGenerationPrompt(ctx, { count: opts.homework ? 2 : TASKS_PER_REQUEST, homework: opts.homework, difficulty, recentMistakes }),
+    opts.homework || isTest ? 'main' : 'mini',
+    buildTaskGenerationPrompt(ctx, { count: opts.homework ? 2 : isTest ? TEST_QUESTIONS : TASKS_PER_REQUEST, homework: opts.homework, difficulty, recentMistakes, test: isTest }),
     generatedSchema,
-    4000,
+    isTest ? 8000 : 4000,
     { userId: studentId, kind: 'TASK' }
   );
 
+  return storeGeneratedTasks(sessionId, draft.tasks, { homework: opts.homework, remedial: false, fallbackTopic: ctx.topics[0] ?? ctx.title });
+}
+
+// Saves model-drafted tasks: validates quiz shape, keeps answer keys server-side, tags every task with its topic.
+export async function storeGeneratedTasks(
+  sessionId: string,
+  drafts: z.infer<typeof generatedTaskSchema>[],
+  opts: { homework: boolean; remedial: boolean; fallbackTopic: string; topic?: string }
+) {
   const created = [];
-  for (const t of draft.tasks) {
+  for (const t of drafts) {
     // A quiz without valid options/answer can't be auto-graded: grade it as text.
     const isQuiz = t.type === 'QUIZ' && t.options && t.options.length >= 2 && t.correctOption !== undefined && t.correctOption < t.options.length;
     const content: TaskContent = { title: t.title, instructions: t.instructions, ...(isQuiz ? { options: t.options } : {}), ...(t.starterCode ? { starterCode: t.starterCode } : {}), ...(t.language ? { language: t.language } : {}) };
@@ -117,6 +130,8 @@ export async function generateTasks(studentId: string, sessionId: string, opts: 
           sessionId,
           type: isQuiz ? 'QUIZ' : t.type === 'QUIZ' ? 'SHORT_ANSWER' : t.type,
           isHomework: opts.homework,
+          isRemedial: opts.remedial,
+          topic: opts.topic ?? cleanTopic(t.topic, opts.fallbackTopic),
           difficulty: t.difficulty,
           content: content as unknown as Prisma.InputJsonValue,
           answerKey: answerKey as unknown as Prisma.InputJsonValue,
@@ -198,6 +213,10 @@ export async function submitTask(
     mistakes = graded.mistakes;
   }
 
+  // Weak-spot tracking: one row per (student, topic); the browser uses the status to open the follow-up practice.
+  const topic = cleanTopic(task.topic, task.session.lesson.title);
+  const weakSpot = await recordTopicAttempt(task.session.enrollmentId, topic, score);
+
   const updated = await prisma.mentorTask.update({
     where: { id: taskId },
     data: {
@@ -210,5 +229,5 @@ export async function submitTask(
       answerKey: { ...key, lastMistakes: mistakes } as unknown as Prisma.InputJsonValue,
     },
   });
-  return publicTask(updated);
+  return { ...publicTask(updated), weakSpot };
 }
