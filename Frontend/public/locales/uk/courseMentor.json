@@ -291,7 +291,11 @@
     "studentAll": "Усі",
     "groupOpenThrough": "Відкрито для всіх до уроку {{n}}",
     "openThrough": "Відкрито до уроку {{n}}",
-    "confirmAll": "Відкрити всі уроки зараз?"
+    "confirmAll": "Відкрити всі уроки зараз?",
+    "openAheadLabel": "Відкривати уроки автоматично",
+    "openAheadOff": "У день уроку",
+    "openAheadOption": "За {{n}} дн. до уроку",
+    "openAheadHint": "Учні можуть відкрити наступний урок до його дати й підготуватися."
   },
   "command": {
     "tabs": {

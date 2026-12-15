@@ -1,6 +1,6 @@
 /**
  * Course Mentor Agent — class calendar.
- * Exports: isoDate, parseIsoDate, listClassDays, allocateLessonsToModules.
+ * Exports: isoDate, parseIsoDate, addDaysIso, listClassDays, allocateLessonsToModules.
  *
  * Pure date math, no AI: which calendar days the class actually meets, and
  * how many of those days each module gets. Kept deterministic on purpose so
@@ -21,6 +21,11 @@ export function parseIsoDate(value: string): Date {
   const d = new Date(`${value}T00:00:00.000Z`);
   if (Number.isNaN(d.getTime())) throw new Error(`Invalid date: ${value}`);
   return d;
+}
+
+// YYYY-MM-DD plus whole days (UTC, so no daylight-saving drift).
+export function addDaysIso(value: string, days: number): string {
+  return isoDate(new Date(parseIsoDate(value).getTime() + days * DAY_MS));
 }
 
 // ISO weekday: 1 = Monday ... 7 = Sunday.

@@ -291,7 +291,11 @@
     "studentAll": "Alle",
     "groupOpenThrough": "Für alle offen bis Lektion {{n}}",
     "openThrough": "Offen bis Lektion {{n}}",
-    "confirmAll": "Jetzt jede Lektion freischalten?"
+    "confirmAll": "Jetzt jede Lektion freischalten?",
+    "openAheadLabel": "Lektionen automatisch freischalten",
+    "openAheadOff": "Am Tag der Lektion",
+    "openAheadOption": "{{n}} Tag(e) vor der Lektion",
+    "openAheadHint": "Lernende können die nächste Lektion schon vor ihrem Termin öffnen und sich vorbereiten."
   },
   "command": {
     "tabs": {

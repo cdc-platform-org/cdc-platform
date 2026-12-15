@@ -11,7 +11,7 @@ import { useTranslation } from 'next-i18next';
 import ReactMarkdown from 'react-markdown';
 import { Users, Loader2, RefreshCw, ChevronDown, Paperclip, X, AlertTriangle, Home, Unlock } from 'lucide-react';
 import {
-  ClassOverview, StudentReport, UnlockRequest, getClassOverview, getStudentReport, getTaskAttachmentUrl, unlockLessons, apiErrorMessage,
+  ClassOverview, StudentReport, UnlockRequest, getClassOverview, getStudentReport, getTaskAttachmentUrl, unlockLessons, setOpenAheadDays, apiErrorMessage,
 } from '../../../services/courseMentorService';
 
 function scoreTone(score: number | null): string {
@@ -157,6 +157,18 @@ export default function StudentsPanel({ courseId }: { courseId: string }) {
       setUnlocking(null);
     }
   };
+  // Automatic early opening for the whole group (0 = on the lesson day).
+  const changeOpenAhead = async (days: number) => {
+    setUnlocking('ahead');
+    try {
+      await setOpenAheadDays(courseId, days);
+      await load();
+    } catch (err) {
+      setError(apiErrorMessage(err, t('errors.generic')));
+    } finally {
+      setUnlocking(null);
+    }
+  };
   const btn = 'inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold text-cdc-ink bg-cdc-bg border border-cdc-border cursor-pointer disabled:opacity-60';
 
   const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—');
@@ -184,6 +196,15 @@ export default function StudentsPanel({ courseId }: { courseId: string }) {
             <button type="button" className={btn} disabled={!!unlocking} onClick={() => unlock('g-all', { scope: 'group', mode: 'all' })}>{unlocking === 'g-all' && <Loader2 className="w-3 h-3 animate-spin" aria-hidden />}{t('unlock.groupAll')}</button>
             <button type="button" className={btn} disabled={!!unlocking} onClick={() => unlock('g-reset', { scope: 'group', mode: 'reset' })}>{t('unlock.reset')}</button>
           </div>
+          <label className="flex flex-wrap items-center gap-2 text-xs font-bold text-cdc-ink">
+            {t('unlock.openAheadLabel')}
+            <select value={data.openAheadDays} disabled={!!unlocking} onChange={(e) => changeOpenAhead(Number(e.target.value))}
+              className="rounded-lg border border-cdc-border bg-cdc-bg px-2 py-1.5 text-xs font-semibold text-cdc-ink">
+              <option value={0}>{t('unlock.openAheadOff')}</option>
+              {[1, 2, 3, 7].map((n) => <option key={n} value={n}>{t('unlock.openAheadOption', { n })}</option>)}
+            </select>
+          </label>
+          <p className="text-xs text-cdc-muted">{t('unlock.openAheadHint')}</p>
           {data.groupUnlockedThrough > 0 && <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">{t('unlock.groupOpenThrough', { n: data.groupUnlockedThrough })}</p>}
         </div>
       )}

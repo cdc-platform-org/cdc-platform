@@ -291,7 +291,11 @@
     "studentAll": "Բոլորը",
     "groupOpenThrough": "Բոլորի համար բաց է մինչև {{n}}-րդ դասը",
     "openThrough": "Բաց է մինչև {{n}}-րդ դասը",
-    "confirmAll": "Բացե՞լ բոլոր դասերը հիմա։"
+    "confirmAll": "Բացե՞լ բոլոր դասերը հիմա։",
+    "openAheadLabel": "Դասերը բացել ավտոմատ",
+    "openAheadOff": "Դասի օրը",
+    "openAheadOption": "Դասից {{n}} օր առաջ",
+    "openAheadHint": "Սովորողները կարող են հաջորդ դասը բացել ժամկետից առաջ և պատրաստվել։"
   },
   "command": {
     "tabs": {

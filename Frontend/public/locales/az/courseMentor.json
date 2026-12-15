@@ -291,7 +291,11 @@
     "studentAll": "Hamısı",
     "groupOpenThrough": "Hamı üçün {{n}}-ci dərsə qədər açıqdır",
     "openThrough": "{{n}}-ci dərsə qədər açıqdır",
-    "confirmAll": "Bütün dərslər indi açılsın?"
+    "confirmAll": "Bütün dərslər indi açılsın?",
+    "openAheadLabel": "Dərsləri avtomatik aç",
+    "openAheadOff": "Dərs günü",
+    "openAheadOption": "Dərsdən {{n}} gün əvvəl",
+    "openAheadHint": "Tələbələr növbəti dərsi tarixindən əvvəl açıb hazırlaşa bilər."
   },
   "command": {
     "tabs": {
