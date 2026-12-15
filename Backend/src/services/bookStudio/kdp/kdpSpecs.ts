@@ -40,17 +40,24 @@ export interface GutterTier {
   insideIn: number;
 }
 
-// VERIFY: the plan's brief lists the first three tiers; the 501–828 tier is KDP's published value for very long books.
+// VERIFY: the brief lists the first three tiers; 501–700 and 701–828 are KDP's published values for very long books
+// (the 701+ tier needs 0.875 in — found by the A0 correctness review).
 export const KDP_GUTTER_TIERS: readonly GutterTier[] = [
   { minPages: 24, maxPages: 150, insideIn: 0.375 },
   { minPages: 151, maxPages: 300, insideIn: 0.5 },
   { minPages: 301, maxPages: 500, insideIn: 0.625 },
-  { minPages: 501, maxPages: 828, insideIn: 0.75 },
+  { minPages: 501, maxPages: 700, insideIn: 0.75 },
+  { minPages: 701, maxPages: 828, insideIn: 0.875 },
 ];
 
 // VERIFY: paperback page-count limits.
 export const KDP_MIN_PAGES = 24;
 export const KDP_MAX_PAGES = 828;
+// VERIFY: black ink on cream paper tops out lower than white / colour.
+const KDP_MAX_PAGES_BY_PAPER: Readonly<Record<PaperType, number>> = { white: 828, cream: 776, premiumColor: 828 };
+export function maxPagesFor(paper: PaperType): number {
+  return KDP_MAX_PAGES_BY_PAPER[paper];
+}
 // VERIFY: KDP prints spine text only on books of 79+ pages; below that the spine stays plain.
 export const SPINE_TEXT_MIN_PAGES = 79;
 

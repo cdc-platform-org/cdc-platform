@@ -58,5 +58,14 @@ Fixture: 6×9 in, with bleed, EN and KA, built through the real page-count ↔ g
 - Typst in the Docker image (static binary, Apache-2.0; ~22 MB zip) and running it as an untrusted-input subprocess (all text is passed as JSON data, never as Typst code — keep it that way).
 - No AI calls, no storage, no Bible/Manuscript tables yet (Phase A1+).
 
-## 4. How it was verified
-`tsc --noEmit` (Backend + Frontend) clean; Backend jest `bookStudio` suites (kdp 19, costGuard 12, isolation 5, preflight 5) and `routes/admin/bookStudio` (7, against a private Postgres with the full migration chain applied from scratch); ESLint clean on all new files (one test-file `any` warning). The spike script is a manual tool, not part of CI.
+## 4. Review findings fixed before merge
+Two read-only reviewers (security, correctness) ran on the first commit. Fixed here, each with a test that fails without the fix:
+- **costGuard**: a throw after a possibly-billed call is now billed at the estimate (only `NotChargedError` releases), so a timeout cannot dodge the daily cap; `release()` can no longer turn SETTLED spend into RELEASED; crash recovery now *settles* stale reservations at their estimate (`settleStale`) instead of forgetting them.
+- **Limits loader**: Georgian projects get the scaled Book Engine cap (KA $30 vs EN $15); a module must be selected on the project *and* on globally; the default project cap = language cap + caps of the other selected modules.
+- **KDP tables**: 701–828 pages need a 0.875 in gutter (was 0.75); cream paper tops out at 776 pages. The plan §7.1 was corrected too.
+- **PDF inspector**: CTM multiplication order (rotated non-square images swapped axes), string/inline-image bytes no longer read as operators, images and fonts inside Form XObjects are found, one unembedded font dict taints a shared BaseFont.
+- **Security**: only SUPER_ADMIN may set a custom project spend cap; TTS provider is an allow-list; the spike script refuses to wipe a non-empty directory it did not create; the cost lock uses the two-key advisory form.
+- Known and left for later: the audit row of a settings change is written right after the update rather than in the same transaction (low).
+
+## 5. How it was verified
+`tsc --noEmit` (Backend + Frontend) clean; Backend jest `bookStudio` suites (kdp 20, costGuard 18, isolation 5, preflight 10) and `routes/admin/bookStudio` (10, against a private Postgres with the full migration chain applied from scratch); ESLint clean on all new files (one test-file `any` warning). The spike script is a manual tool, not part of CI.

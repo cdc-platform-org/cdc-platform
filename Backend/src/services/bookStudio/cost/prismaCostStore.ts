@@ -12,8 +12,10 @@ import { MODULE_DEFAULTS, STUDIO_MODULE_KEYS, StudioModuleKey } from '../modules
 import { getStudioSettings } from '../settings';
 import { CostEventRecord, CostGuard, CostLimits, CostStore, CostTx, createCostGuard } from './costGuard';
 
-// Arbitrary but fixed: "book studio cost" — must differ from any other advisory-lock key in the codebase.
-const COST_LOCK_KEY = 7_274_001;
+// Two-key form: Postgres keeps (classId, objectId) locks in a different key space from the single-bigint locks other
+// features take with hashtext(...), so a hash collision elsewhere can never make cost reservations wait.
+const COST_LOCK_CLASS = 7_274;
+const COST_LOCK_OBJECT = 1;
 
 type Db = Prisma.TransactionClient;
 
@@ -59,11 +61,18 @@ function txFor(db: Db): CostTx {
       }));
     },
     async release(id, note) {
-      await db.studioCostEvent.update({ where: { id }, data: { status: 'RELEASED', note, settledAt: new Date() } });
+      // Guarded: never turn real (SETTLED) spend into RELEASED.
+      await db.studioCostEvent.updateMany({ where: { id, status: 'RESERVED' }, data: { status: 'RELEASED', note, settledAt: new Date() } });
     },
-    async releaseStale(cutoff) {
-      const res = await db.studioCostEvent.updateMany({ where: { status: 'RESERVED', createdAt: { lt: cutoff } }, data: { status: 'RELEASED', note: 'stale reservation released', settledAt: new Date() } });
-      return res.count;
+    async settleStale(cutoff) {
+      const stale = await db.studioCostEvent.findMany({ where: { status: 'RESERVED', createdAt: { lt: cutoff } }, select: { id: true, estimatedUsd: true } });
+      for (const row of stale) {
+        await db.studioCostEvent.updateMany({
+          where: { id: row.id, status: 'RESERVED' },
+          data: { status: 'SETTLED', actualUsd: row.estimatedUsd, note: 'stale reservation, assumed billed at estimate', settledAt: new Date() },
+        });
+      }
+      return stale.length;
     },
   };
 }
@@ -71,7 +80,7 @@ function txFor(db: Db): CostTx {
 export const prismaCostStore: CostStore = {
   transaction(fn) {
     return prisma.$transaction(async (db) => {
-      await db.$executeRaw`SELECT pg_advisory_xact_lock(${COST_LOCK_KEY})`;
+      await db.$executeRaw`SELECT pg_advisory_xact_lock(${COST_LOCK_CLASS}::int, ${COST_LOCK_OBJECT}::int)`;
       return fn(txFor(db));
     });
   },
@@ -80,11 +89,21 @@ export const prismaCostStore: CostStore = {
 export async function loadCostLimits(projectId: string): Promise<CostLimits> {
   const [settings, project] = await Promise.all([
     getStudioSettings(),
-    prisma.studioProject.findUnique({ where: { id: projectId }, select: { status: true, spendCapUsd: true } }),
+    prisma.studioProject.findUnique({ where: { id: projectId }, select: { status: true, spendCapUsd: true, language: true, modules: true } }),
   ]);
   if (!project) throw new Error(`studio project not found: ${projectId}`);
+  const selected = new Set(Array.isArray(project.modules) ? (project.modules as unknown[]).filter((m): m is string => typeof m === 'string') : []);
+  // Georgian books cost ~2x the tokens (plan §9A.6): the Book Engine's per-project cap scales with the KA/EN default ratio.
+  const kaScale = project.language === 'KA' && settings.projectCapEnUsd > 0 ? settings.projectCapKaUsd / settings.projectCapEnUsd : 1;
   const modules = Object.fromEntries(
-    STUDIO_MODULE_KEYS.map((key) => [key, { enabled: settings.modules[key].enabled, capUsd: settings.modules[key].capUsd }]),
+    STUDIO_MODULE_KEYS.map((key) => [
+      key,
+      {
+        // A module must be on globally AND selected for this project.
+        enabled: settings.modules[key].enabled && selected.has(key),
+        capUsd: key === 'book-engine' ? settings.modules[key].capUsd * kaScale : settings.modules[key].capUsd,
+      },
+    ]),
   ) as CostLimits['modules'];
   return {
     dailyCapUsd: settings.dailyCapUsd,

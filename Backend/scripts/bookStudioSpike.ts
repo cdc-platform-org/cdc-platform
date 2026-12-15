@@ -168,7 +168,12 @@ const summary: Array<Record<string, unknown>> = [];
 const record = (name: string, ok: boolean, detail: unknown) => { summary.push({ name, ok, detail }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}`, typeof detail === 'string' ? detail : JSON.stringify(detail)); };
 
 async function main() {
+  // Never wipe a directory this script did not create: SPIKE_OUT must be new/empty or carry our marker file.
+  const marker = path.join(OUT, '.book-studio-spike');
+  if (fs.existsSync(OUT) && fs.readdirSync(OUT).length > 0 && !fs.existsSync(marker)) throw new Error(`SPIKE_OUT ${OUT} is not empty and was not created by this script`);
   fs.rmSync(OUT, { recursive: true, force: true });
+  fs.mkdirSync(OUT, { recursive: true });
+  fs.writeFileSync(marker, 'created by scripts/bookStudioSpike.ts\n');
   prepareFonts(path.join(OUT, 'fonts'));
   console.log('typst', spawnSync(TYPST!, ['--version'], { encoding: 'utf8' }).stdout.trim());
 

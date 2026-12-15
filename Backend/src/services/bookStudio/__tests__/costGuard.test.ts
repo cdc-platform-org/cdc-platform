@@ -1,4 +1,4 @@
-import { CostCapError, CostEventRecord, CostLimits, CostStore, CostTx, createCostGuard } from '../cost/costGuard';
+import { CostCapError, NotChargedError, CostEventRecord, CostLimits, CostStore, CostTx, createCostGuard } from '../cost/costGuard';
 
 // In-memory store: single-threaded JS plus a promise chain stands in for the DB advisory lock.
 function memoryStore(): { store: CostStore; rows: CostEventRecord[] } {
@@ -15,6 +15,10 @@ function memoryStore(): { store: CostStore; rows: CostEventRecord[] } {
         .reduce((s, r) => s + (r.actualUsd ?? r.estimatedUsd), 0);
     },
     async insert(row) {
+      // Like the DB unique key: a second insert for the same key must fail, so a "retry" test proves reopen() is used.
+      if (rows.some((r) => r.projectId === row.projectId && r.module === row.module && r.stage === row.stage && r.itemKey === row.itemKey && r.attempt === row.attempt)) {
+        throw new Error('unique constraint');
+      }
       const rec: CostEventRecord = { ...row, id: `e${++seq}`, status: 'RESERVED', actualUsd: null };
       rows.push(rec);
       return rec;
@@ -30,11 +34,12 @@ function memoryStore(): { store: CostStore; rows: CostEventRecord[] } {
       return r;
     },
     async release(id) {
-      rows.find((x) => x.id === id)!.status = 'RELEASED';
+      const r = rows.find((x) => x.id === id)!;
+      if (r.status === 'RESERVED') r.status = 'RELEASED'; // same guard as the Prisma store
     },
-    async releaseStale(cutoff) {
+    async settleStale(cutoff) {
       const stale = rows.filter((r) => r.status === 'RESERVED' && r.createdAt < cutoff);
-      stale.forEach((r) => { r.status = 'RELEASED'; });
+      stale.forEach((r) => { r.status = 'SETTLED'; r.actualUsd = r.estimatedUsd; });
       return stale.length;
     },
   };
@@ -134,11 +139,36 @@ describe('costGuard', () => {
     expect(results.filter((r) => r.status === 'rejected').every((r) => (r as PromiseRejectedResult).reason instanceof CostCapError)).toBe(true);
   });
 
-  test('guarded() settles on success and releases on failure', async () => {
+  test('guarded() settles on success and releases only a NotChargedError', async () => {
     const { guard, rows } = setup();
     await expect(guard.guarded(req({ stage: 'ok' }), async () => ({ result: 'done', actualUsd: 0.4 }))).resolves.toBe('done');
-    await expect(guard.guarded(req({ stage: 'bad' }), async () => { throw new Error('boom'); })).rejects.toThrow('boom');
+    await expect(guard.guarded(req({ stage: 'bad' }), async () => { throw new NotChargedError('validation failed before the call'); })).rejects.toThrow('validation');
     expect(rows.map((r) => r.status)).toEqual(['SETTLED', 'RELEASED']);
+  });
+
+  test('guarded() bills the estimate when the call throws after it may have been charged (timeout cannot dodge the cap)', async () => {
+    const { guard, rows } = setup({ dailyCapUsd: 5, projectCapUsd: 1000, modules: { ...LIMITS.modules, 'book-engine': { enabled: true, capUsd: 1000 } } });
+    for (let k = 1; k <= 2; k += 1) {
+      await expect(guard.guarded(req({ stage: 'paid', attempt: k, estimateUsd: 2 }), async () => { throw new Error('ETIMEDOUT'); })).rejects.toThrow('ETIMEDOUT');
+    }
+    expect(rows.map((r) => [r.status, r.actualUsd])).toEqual([['SETTLED', 2], ['SETTLED', 2]]);
+    await expect(guard.reserve(req({ stage: 'paid', attempt: 3, estimateUsd: 2 }))).rejects.toMatchObject({ code: 'DAILY_CAP' }); // 4 + 2 > 5
+  });
+
+  test('a callback that settles itself and then throws is not settled twice or released', async () => {
+    const { guard, rows } = setup();
+    await expect(guard.guarded(req({ estimateUsd: 2 }), async (r) => { await r.settle(1.5); throw new Error('post-processing failed'); })).rejects.toThrow('post-processing');
+    expect(rows[0]).toMatchObject({ status: 'SETTLED', actualUsd: 1.5 });
+  });
+
+  test('release() on a reused SETTLED reservation cannot erase real spend', async () => {
+    const { guard, rows } = setup();
+    const first = await guard.reserve(req({ estimateUsd: 3 }));
+    await first.settle(3);
+    const again = await guard.reserve(req({ estimateUsd: 3 }));
+    expect(again.reused).toBe(true);
+    await again.release('caller gave up');
+    expect(rows[0].status).toBe('SETTLED');
   });
 
   test('guarded() refuses to run the same paid step twice', async () => {
@@ -147,12 +177,35 @@ describe('costGuard', () => {
     await expect(guard.guarded(req(), async () => ({ result: 2, actualUsd: 1 }))).rejects.toMatchObject({ code: 'ALREADY_RESERVED' });
   });
 
-  test('stale reservations from a crashed run are released', async () => {
+  test('stale reservations from a crashed run are settled at their estimate, not forgotten', async () => {
     const { guard, rows, clock } = setup();
-    await guard.reserve(req());
+    await guard.reserve(req({ estimateUsd: 7 }));
     clock.now = new Date('2026-12-15T11:00:00Z');
-    expect(await guard.releaseStale(30 * 60 * 1000)).toBe(1);
-    expect(rows[0].status).toBe('RELEASED');
+    expect(await guard.settleStale(30 * 60 * 1000)).toBe(1);
+    expect(rows[0]).toMatchObject({ status: 'SETTLED', actualUsd: 7 });
+    // the retry needs a new attempt number; the old key is never reopened
+    await expect(guard.reserve(req({ estimateUsd: 7 }))).resolves.toMatchObject({ reused: true });
+  });
+
+  test('per-module cap blocks even when the project cap has room', async () => {
+    const { guard } = setup({ projectCapUsd: 100, modules: { ...LIMITS.modules, 'book-engine': { enabled: true, capUsd: 5 } } });
+    await guard.reserve(req({ stage: 'a', estimateUsd: 4 }));
+    await expect(guard.reserve(req({ stage: 'b', estimateUsd: 1.5 }))).rejects.toMatchObject({ code: 'MODULE_CAP', limitUsd: 5 });
+  });
+
+  test('monthly window includes earlier days of the month, daily window does not', async () => {
+    const { guard, clock } = setup({ dailyCapUsd: 5, monthlyCapUsd: 8, projectCapUsd: 100, modules: { ...LIMITS.modules, 'book-engine': { enabled: true, capUsd: 100 } } }, new Date('2026-12-02T10:00:00Z'));
+    await guard.reserve(req({ stage: 'early', estimateUsd: 5 }));
+    clock.now = new Date('2026-12-15T10:00:00Z');
+    await expect(guard.reserve(req({ stage: 'late', estimateUsd: 4 }))).rejects.toMatchObject({ code: 'MONTHLY_CAP' }); // 5 (Dec 2) + 4 > 8
+    await expect(guard.reserve(req({ stage: 'late', estimateUsd: 3 }))).resolves.toBeDefined(); // daily is empty, month = 8
+  });
+
+  test('day boundary is UTC, not the host time zone', async () => {
+    const { guard, clock } = setup({ dailyCapUsd: 5, projectCapUsd: 100, modules: { ...LIMITS.modules, 'book-engine': { enabled: true, capUsd: 100 } } }, new Date('2026-12-15T19:30:00Z'));
+    await guard.reserve(req({ stage: 'a', estimateUsd: 5 }));
+    clock.now = new Date('2026-12-15T22:30:00Z'); // after local midnight in UTC+4, still the same UTC day
+    await expect(guard.reserve(req({ stage: 'b', estimateUsd: 1 }))).rejects.toMatchObject({ code: 'DAILY_CAP' });
   });
 
   test('rejects a negative or non-finite estimate; archived projects cannot spend', async () => {

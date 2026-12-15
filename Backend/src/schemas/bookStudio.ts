@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { KDP_TRIMS } from '../services/bookStudio/kdp/kdpSpecs';
 import { STUDIO_MODULE_KEYS } from '../services/bookStudio/modules';
 
+export const TTS_PROVIDERS = ['azure', 'elevenlabs'] as const;
 const usd = z.number().min(0).max(5000);
 
 export const studioSettingsUpdateSchema = z.object({
@@ -14,7 +15,8 @@ export const studioSettingsUpdateSchema = z.object({
   projectCapEnUsd: usd.optional(),
   projectCapKaUsd: usd.optional(),
   modules: z.record(z.string(), z.object({ enabled: z.boolean().optional(), capUsd: usd.optional() })).optional(),
-  providers: z.object({ tts: z.object({ ka: z.string().min(1).max(40).optional(), en: z.string().min(1).max(40).optional() }).optional() }).optional(),
+  // Allow-list, not free text: a later phase maps this value to an adapter, so it must never be arbitrary input.
+  providers: z.object({ tts: z.object({ ka: z.enum(TTS_PROVIDERS).optional(), en: z.enum(TTS_PROVIDERS).optional() }).optional() }).optional(),
 });
 
 const trimKeys = Object.keys(KDP_TRIMS) as [keyof typeof KDP_TRIMS, ...Array<keyof typeof KDP_TRIMS>];

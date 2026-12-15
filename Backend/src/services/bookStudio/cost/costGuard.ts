@@ -68,9 +68,13 @@ export interface CostTx {
   /** Re-open a RELEASED row for a new attempt of the same key. */
   reopen(id: string, estimatedUsd: number): Promise<CostEventRecord>;
   settle(id: string, patch: { actualUsd: number; model?: string; tokensIn?: number; tokensOut?: number; images?: number; note?: string }): Promise<CostEventRecord>;
+  /** Only a still-RESERVED row can be released; a SETTLED row is real spend and is never undone. */
   release(id: string, note?: string): Promise<void>;
-  /** Release RESERVED rows older than the cutoff (crash recovery). Returns how many. */
-  releaseStale(cutoff: Date): Promise<number>;
+  /**
+   * Crash recovery: RESERVED rows older than the cutoff are SETTLED at their estimate (we cannot know whether the paid
+   * call happened, so the safe assumption for a spend cap is "it was billed"). Returns how many.
+   */
+  settleStale(cutoff: Date): Promise<number>;
 }
 
 export interface CostStore {
@@ -88,6 +92,18 @@ export interface ReserveRequest {
   model?: string;
 }
 
+/**
+ * Throw this from a guarded() callback when the paid call was NEVER made or was refused before billing (validation
+ * failed, provider returned 4xx before work). Any other error is assumed to have been billed at the estimate.
+ */
+export class NotChargedError extends Error {
+  readonly notCharged = true;
+  constructor(message: string) {
+    super(message);
+    this.name = 'NotChargedError';
+  }
+}
+
 export interface Reservation {
   id: string;
   /** True when this call returned an already-existing reservation (idempotent retry). */
@@ -98,9 +114,13 @@ export interface Reservation {
 
 export interface CostGuard {
   reserve(req: ReserveRequest): Promise<Reservation>;
-  /** reserve → run → settle; releases the hold if `fn` throws. `fn` returns the measured cost. */
+  /**
+   * reserve → run → settle. `fn` returns the measured cost. If `fn` throws, the hold is released only for a
+   * NotChargedError; any other error is billed at the estimate (the call may already have been charged).
+   */
   guarded<T>(req: ReserveRequest, fn: (r: Reservation) => Promise<{ result: T; actualUsd: number; meta?: Parameters<Reservation['settle']>[1] }>): Promise<T>;
-  releaseStale(olderThanMs: number): Promise<number>;
+  /** Settles reservations older than `olderThanMs` at their estimate (assumed billed). Returns how many. */
+  settleStale(olderThanMs: number): Promise<number>;
 }
 
 const EPS = 1e-9;
@@ -162,16 +182,23 @@ export function createCostGuard(deps: {
       return { row: created, reused: false };
     });
 
+    // A reservation is "open" only while its row is RESERVED. A reused SETTLED row is real spend: this handle can
+    // neither settle nor release it again (the A0 correctness review found release() could erase settled spend).
+    let open = row.status === 'RESERVED';
     return {
       id: row.id,
       reused,
       async settle(actualUsd, meta) {
         if (!Number.isFinite(actualUsd) || actualUsd < 0) throw new Error('actualUsd must be a non-negative number');
+        if (!open) return { overrunUsd: 0 };
+        open = false;
         await deps.store.transaction((tx) => tx.settle(row.id, { actualUsd, ...meta }));
         // A paid call cannot be un-made: an overrun is recorded and bites at the NEXT reserve().
         return { overrunUsd: Math.max(0, actualUsd - row.estimatedUsd) };
       },
       async release(note) {
+        if (!open) return;
+        open = false;
         await deps.store.transaction((tx) => tx.release(row.id, note));
       },
     };
@@ -189,7 +216,11 @@ export function createCostGuard(deps: {
       try {
         outcome = await fn(reservation);
       } catch (err) {
-        await reservation.release(err instanceof Error ? err.message.slice(0, 200) : 'failed');
+        const message = err instanceof Error ? err.message.slice(0, 200) : 'failed';
+        if ((err as { notCharged?: unknown } | null)?.notCharged === true) await reservation.release(message);
+        // Anything else may have happened AFTER the provider billed (timeout, post-processing error): count the
+        // estimate so the daily cap cannot be dodged by throwing. settle() is a no-op if fn already settled.
+        else await reservation.settle(req.estimateUsd, { note: `failed after call, billed at estimate: ${message}` });
         throw err;
       }
       // Outside the try on purpose: once the paid call has returned, its cost is real and must be recorded,
@@ -197,9 +228,9 @@ export function createCostGuard(deps: {
       await reservation.settle(outcome.actualUsd, outcome.meta);
       return outcome.result;
     },
-    releaseStale(olderThanMs) {
+    settleStale(olderThanMs) {
       const cutoff = new Date(now().getTime() - olderThanMs);
-      return deps.store.transaction((tx) => tx.releaseStale(cutoff));
+      return deps.store.transaction((tx) => tx.settleStale(cutoff));
     },
   };
 }

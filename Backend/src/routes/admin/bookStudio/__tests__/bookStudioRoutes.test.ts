@@ -11,6 +11,7 @@ import { createUser } from '../../../../test/factories';
 import { errorHandler } from '../../../../middleware/errorHandler';
 import bookStudioRouter from '../index';
 import { createCostGuard } from '../../../../services/bookStudio/cost/costGuard';
+import { updateStudioSettings } from '../../../../services/bookStudio/settings';
 import { loadCostLimits, prismaCostStore } from '../../../../services/bookStudio/cost/prismaCostStore';
 
 // Identity comes from a header; the REAL requireAdminRole still reads adminRole from the database.
@@ -87,6 +88,8 @@ describe('book studio admin API', () => {
     expect(en.status).toBe(201);
     expect(en.json.data).toMatchObject({ trimPreset: '6x9', paperType: 'white', spendCapUsd: 15, status: 'DRAFT' });
     expect(ka.json.data).toMatchObject({ language: 'KA', trimPreset: '5.5x8.5', bleed: true, spendCapUsd: 30 });
+    expect((await call('POST', '/projects', manager, { title: 'T', genre: 'x', language: 'EN', spendCapUsd: 5000 })).status).toBe(403);
+    expect((await call('POST', '/projects', superAdmin, { title: 'T', genre: 'x', language: 'EN', spendCapUsd: 40 })).json.data.spendCapUsd).toBe(40);
     const one = await call('GET', `/projects/${en.json.data.id}`, manager);
     expect(one.json.data.spentUsd).toBe(0);
     expect((await call('GET', '/projects/does-not-exist', manager)).status).toBe(404);
@@ -98,6 +101,7 @@ describe('book studio admin API', () => {
   test('only SUPER_ADMIN may change caps, and the change is audited', async () => {
     expect((await call('PUT', '/settings', manager, { dailyCapUsd: 500 })).status).toBe(403);
     expect((await call('PUT', '/settings', superAdmin, { dailyCapUsd: -1 })).status).toBe(400);
+    expect((await call('PUT', '/settings', superAdmin, { providers: { tts: { ka: '../evil' } } })).status).toBe(400);
     const ok = await call('PUT', '/settings', superAdmin, { dailyCapUsd: 75, modules: { marketing: { enabled: true } } });
     expect(ok.status).toBe(200);
     expect(ok.json.data.dailyCapUsd).toBe(75);
@@ -143,5 +147,33 @@ describe('prismaCostStore against Postgres', () => {
     const project = await prisma.studioProject.create({ data: { createdById: manager.id, title: 'film off', genre: 'g', language: 'EN', status: 'ACTIVE' } });
     const guard = createCostGuard({ store: prismaCostStore, getLimits: loadCostLimits });
     await expect(guard.reserve({ projectId: project.id, module: 'film', stage: 'video', estimateUsd: 1 })).rejects.toMatchObject({ code: 'MODULE_DISABLED' });
+  });
+
+  test('a Georgian project gets the larger Book Engine cap (KA $30 vs EN $15 module cap)', async () => {
+    const ka = await prisma.studioProject.create({ data: { createdById: manager.id, title: 'ka cap', genre: 'g', language: 'KA', status: 'ACTIVE', spendCapUsd: 30 } });
+    const en = await prisma.studioProject.create({ data: { createdById: manager.id, title: 'en cap', genre: 'g', language: 'EN', status: 'ACTIVE', spendCapUsd: 30 } });
+    const guard = createCostGuard({ store: prismaCostStore, getLimits: loadCostLimits });
+    await expect(guard.reserve({ projectId: ka.id, module: 'book-engine', stage: 'draft', itemKey: 'a', estimateUsd: 20 })).resolves.toBeDefined();
+    await expect(guard.reserve({ projectId: en.id, module: 'book-engine', stage: 'draft', itemKey: 'a', estimateUsd: 20 })).rejects.toMatchObject({ code: 'MODULE_CAP' });
+  });
+
+  test('a module must be selected for the project, not only switched on globally', async () => {
+    await updateStudioSettings({ modules: { marketing: { enabled: true } } });
+    try {
+      const bookOnly = await prisma.studioProject.create({ data: { createdById: manager.id, title: 'book only', genre: 'g', language: 'EN', status: 'ACTIVE', modules: ['book-engine'] } });
+      const withMarketing = await prisma.studioProject.create({ data: { createdById: manager.id, title: 'with mkt', genre: 'g', language: 'EN', status: 'ACTIVE', spendCapUsd: 25, modules: ['book-engine', 'marketing'] } });
+      const guard = createCostGuard({ store: prismaCostStore, getLimits: loadCostLimits });
+      await expect(guard.reserve({ projectId: bookOnly.id, module: 'marketing', stage: 'mockups', estimateUsd: 1 })).rejects.toMatchObject({ code: 'MODULE_DISABLED' });
+      await expect(guard.reserve({ projectId: withMarketing.id, module: 'marketing', stage: 'mockups', estimateUsd: 1 })).resolves.toBeDefined();
+    } finally {
+      await updateStudioSettings({ modules: { marketing: { enabled: false } } });
+    }
+  });
+
+  test('the default project cap adds the caps of the other selected modules', async () => {
+    const res = await call('POST', '/projects', manager, { title: 'bundle', genre: 'g', language: 'EN', modules: ['book-engine', 'marketing', 'audio'] });
+    expect(res.json.data.spendCapUsd).toBe(15 + 5 + 15);
+    const ka = await call('POST', '/projects', manager, { title: 'ka bundle', genre: 'g', language: 'KA', modules: ['book-engine', 'audio'] });
+    expect(ka.json.data.spendCapUsd).toBe(30 + 15);
   });
 });

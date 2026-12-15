@@ -49,6 +49,10 @@ router.get('/projects', async (_req: Request, res: Response) => {
 router.post('/projects', async (req: Request, res: Response) => {
   const parsed = createStudioProjectSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ message: 'Invalid project.', issues: parsed.error.issues });
+  // Caps are SUPER_ADMIN-only: a manager gets the settings default for the language and cannot override it here.
+  if (parsed.data.spendCapUsd !== undefined && req.adminRole !== 'SUPER_ADMIN') {
+    return res.status(403).json({ message: 'Only a SUPER_ADMIN can set a custom project spend cap.' });
+  }
   res.status(201).json({ data: await createStudioProject(req.user!.id, parsed.data) });
 });
 

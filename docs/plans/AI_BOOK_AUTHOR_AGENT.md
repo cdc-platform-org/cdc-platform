@@ -264,9 +264,9 @@ Back cover: blurb, review-style hook (never fake reviews), author line, barcode 
 - Trims: `6×9`, `8.5×11`, `8.5×8.5`, `5.5×8.5` in; presets in one `kdpSpecs.ts` (single source of truth, unit-tested).
 - Bleed: when enabled, page = trim + **0.125" top, bottom and outside** (width +0.125, height +0.25); **no bleed on the gutter side**.
 - Inside (gutter) margin by final page count **(verify)**: 24–150 pp **0.375"** · 151–300 **0.5"** · 301–500 **0.625"** ·
-  501–828 **0.75"** (the brief lists the first three; the fourth is KDP's published tier for very long books).
+  501–700 **0.75"** · 701–828 **0.875"** (the brief lists the first three; the last two are KDP's published tiers for very long books — corrected in the A0 review).
   Other margins ≥ 0.25" (≥ 0.375" with bleed) — templates use larger, typographic margins (≥ 0.5" top/bottom/outside).
-- Page count: KDP paperback min 24 / max 828 **(verify)**; even; blank pages are allowed but counted.
+- Page count: KDP paperback min 24 / max 828 (**black ink on cream paper: 776**) **(verify)**; even; blank pages are allowed but counted.
 - Fonts embedded and subset; images ≥ 300 ppi effective (or flagged); no layers/forms/JS; RGB or CMYK fine; PDF 1.4–1.7.
 
 ### 7.2 Full-wrap cover

@@ -6,7 +6,7 @@
  * resolution, cover dimensions from the final page count. Margin measurement, barcode-zone emptiness and safe-zone
  * checks need the rendered pixels and arrive with the typesetting milestone (M2/M3).
  */
-import { coverDimensions, interiorPageSize, KDP_MAX_PAGES, KDP_MIN_PAGES, normalizePageCount, PaperType, TrimPreset } from '../kdp/kdpSpecs';
+import { coverDimensions, interiorPageSize, KDP_MIN_PAGES, maxPagesFor, normalizePageCount, PaperType, TrimPreset } from '../kdp/kdpSpecs';
 import type { PdfReport } from './pdfInspect';
 
 export interface Issue {
@@ -17,6 +17,8 @@ export interface Issue {
 
 export interface InteriorSpec {
   trim: TrimPreset;
+  /** Defaults to white paper (828 pages); cream tops out at 776. */
+  paper?: PaperType;
   bleed: boolean;
   /** Pages the typesetter reports; must equal the PDF's page count. */
   declaredPages?: number;
@@ -51,8 +53,9 @@ function fontAndImageIssues(report: PdfReport, issues: Issue[]) {
 export function checkInterior(report: PdfReport, spec: InteriorSpec): Issue[] {
   const issues: Issue[] = [];
   const expected = interiorPageSize(spec.trim, spec.bleed);
-  if (report.pageCount < KDP_MIN_PAGES || report.pageCount > KDP_MAX_PAGES) {
-    issues.push({ severity: 'ERROR', code: 'PAGE_COUNT_RANGE', message: `${report.pageCount} pages is outside KDP's ${KDP_MIN_PAGES}–${KDP_MAX_PAGES}` });
+  const maxPages = maxPagesFor(spec.paper ?? 'white');
+  if (report.pageCount < KDP_MIN_PAGES || report.pageCount > maxPages) {
+    issues.push({ severity: 'ERROR', code: 'PAGE_COUNT_RANGE', message: `${report.pageCount} pages is outside KDP's ${KDP_MIN_PAGES}–${maxPages}` });
   }
   if (report.pageCount % 2 !== 0) issues.push({ severity: 'ERROR', code: 'PAGE_COUNT_ODD', message: `page count ${report.pageCount} must be even (pad to ${normalizePageCount(report.pageCount)})` });
   if (spec.declaredPages !== undefined && spec.declaredPages !== report.pageCount) {

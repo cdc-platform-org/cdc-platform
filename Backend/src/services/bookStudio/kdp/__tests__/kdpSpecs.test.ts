@@ -1,6 +1,6 @@
 import {
   barcodeZone, coverDimensions, gutterForPageCount, interiorPageSize, minOuterMargin, normalizePageCount,
-  spineTextAllowed, spineWidth, stabilizePageCount, KDP_TRIMS,
+  spineTextAllowed, spineWidth, stabilizePageCount, KDP_TRIMS, maxPagesFor,
 } from '../kdpSpecs';
 
 describe('kdpSpecs', () => {
@@ -11,7 +11,7 @@ describe('kdpSpecs', () => {
   });
 
   test.each([
-    [24, 0.375], [150, 0.375], [151, 0.5], [152, 0.5], [300, 0.5], [301 + 1, 0.625], [500, 0.625], [502, 0.75], [828, 0.75],
+    [24, 0.375], [150, 0.375], [151, 0.5], [152, 0.5], [300, 0.5], [301 + 1, 0.625], [500, 0.625], [502, 0.75], [700, 0.75], [702, 0.875], [760, 0.875], [828, 0.875],
   ])('gutter for %i pages = %f in', (pages, gutter) => {
     expect(gutterForPageCount(pages)).toBe(gutter);
   });
@@ -82,7 +82,14 @@ describe('kdpSpecs', () => {
     expect(result.insideIn).toBe(0.5);
   });
 
-  test('stabilizePageCount fails loudly if it never settles', () => {
-    expect(() => stabilizePageCount((g) => g + 1000, 100, 2)).toThrow();
+  test('stabilizePageCount fails loudly if it never settles within maxIterations', () => {
+    // every wider gutter pushes the book into the next tier, so no iteration is ever stable
+    const grow = (g: number) => (g === 0.375 ? 152 : g === 0.5 ? 302 : g === 0.625 ? 502 : 702);
+    expect(() => stabilizePageCount(grow, 100, 2)).toThrow(/did not stabilise/);
+  });
+
+  test('cream paper has a lower page limit than white', () => {
+    expect(maxPagesFor('cream')).toBe(776);
+    expect(maxPagesFor('white')).toBe(828);
   });
 });

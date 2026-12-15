@@ -17,6 +17,12 @@ export async function writeAudit(actorId: string, action: string, projectId: str
   await prisma.studioAuditLog.create({ data: { actorId, action, projectId, detail: detail as Prisma.InputJsonValue } });
 }
 
+/** Whole-project default (plan §9H): the language's Book Engine cap plus the cap of every OTHER selected module. */
+function defaultSpendCap(settings: Awaited<ReturnType<typeof getStudioSettings>>, language: 'EN' | 'KA', modules: StudioModuleKey[]): number {
+  const others = modules.filter((m) => m !== 'book-engine').reduce((sum, m) => sum + settings.modules[m].capUsd, 0);
+  return defaultProjectCapUsd(settings, language) + others;
+}
+
 export async function createStudioProject(actorId: string, input: z.infer<typeof createStudioProjectSchema>) {
   const settings = await getStudioSettings();
   const project = await prisma.studioProject.create({
@@ -29,7 +35,7 @@ export async function createStudioProject(actorId: string, input: z.infer<typeof
       paperType: input.paperType,
       bleed: input.bleed,
       modules: input.modules,
-      spendCapUsd: input.spendCapUsd ?? defaultProjectCapUsd(settings, input.language),
+      spendCapUsd: input.spendCapUsd ?? defaultSpendCap(settings, input.language, input.modules),
     },
   });
   await writeAudit(actorId, 'project.create', project.id, { language: project.language, spendCapUsd: project.spendCapUsd });
