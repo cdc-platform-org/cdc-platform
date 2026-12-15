@@ -3,12 +3,12 @@
  * may still build courses for students who buy their own passes, within FREE_TEACHER_LIMITS (config/courseMentorPricing.ts):
  * planning and OCR are paid by us, so they are bounded, and counted per teacher (MentorTeacherUsage) so deleting a course gives
  * nothing back. Every limit is checked on the server before the AI call.
- * Exports: TeacherQuota, teacherHasTool, getTeacherQuota, assertCanCreateCourse, enforceCourseLimit, claimPlanRun, releasePlanRun,
+ * Exports: TeacherQuota, teacherHasTool, teacherCohortLimit, getTeacherQuota, assertCanCreateCourse, enforceCourseLimit, claimPlanRun, releasePlanRun,
  * reserveOcrPages.
  */
 import { prisma } from '../../../lib/prisma';
 import { resolveDigitalToolAccess } from '../../marketplace/digitalToolAccessService';
-import { FREE_TEACHER_LIMITS } from '../../../config/courseMentorPricing';
+import { FREE_TEACHER_LIMITS, MENTOR_PASS_PRICE_MINOR, TEACHER_COHORT_MAX_STUDENTS } from '../../../config/courseMentorPricing';
 import { CourseMentorError } from '../types';
 
 export interface TeacherQuota {
@@ -17,6 +17,10 @@ export interface TeacherQuota {
   courses: { used: number; limit: number };
   ocrPages: { used: number; limit: number };
   planRuns: { used: number; limit: number };
+  /** What ONE learner pays for the Mentor pass per 30 days (minor units): a per-learner fee, never a group bundle. */
+  learnerPriceMinor: number;
+  /** Students a grant-covered class may seat without passes (null = no cohort limit). */
+  cohortLimit: number | null;
 }
 
 /**
@@ -31,6 +35,17 @@ export async function teacherHasTool(teacherId: string): Promise<boolean> {
   return access.allowed && (access.source === 'ADMIN' || access.source === 'GRANT');
 }
 
+/**
+ * Most students a teacher may seat without passes: TEACHER_COHORT_MAX_STUDENTS for an admin-issued grant (a school / pilot with no payer
+ * per student), null = no limit (the admin team itself, and free teachers, whose students each hold their own pass).
+ */
+export async function teacherCohortLimit(teacherId: string): Promise<number | null> {
+  const teacher = await prisma.user.findUnique({ where: { id: teacherId }, select: { email: true } });
+  if (!teacher) return null;
+  const access = await resolveDigitalToolAccess(teacherId, teacher.email, 'course-mentor');
+  return access.allowed && access.source === 'GRANT' ? TEACHER_COHORT_MAX_STUDENTS : null;
+}
+
 /** Creates the teacher's counter row if missing; safe when called in parallel (an upsert is not: both may try to insert). */
 async function ensureUsageRow(teacherId: string): Promise<void> {
   await prisma.mentorTeacherUsage.createMany({ data: [{ teacherId }], skipDuplicates: true });
@@ -41,12 +56,14 @@ async function usageOf(teacherId: string) {
 }
 
 export async function getTeacherQuota(teacherId: string): Promise<TeacherQuota> {
-  const [unlimited, courses, usage] = await Promise.all([teacherHasTool(teacherId), prisma.mentorCourse.count({ where: { teacherId } }), usageOf(teacherId)]);
+  const [unlimited, courses, usage, cohortLimit] = await Promise.all([teacherHasTool(teacherId), prisma.mentorCourse.count({ where: { teacherId } }), usageOf(teacherId), teacherCohortLimit(teacherId)]);
   return {
     unlimited,
     courses: { used: courses, limit: FREE_TEACHER_LIMITS.courses },
     ocrPages: { used: usage.ocrPages, limit: FREE_TEACHER_LIMITS.ocrPages },
     planRuns: { used: usage.planRuns, limit: FREE_TEACHER_LIMITS.planRuns },
+    learnerPriceMinor: MENTOR_PASS_PRICE_MINOR.MENTOR,
+    cohortLimit,
   };
 }
 

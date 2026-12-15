@@ -1,5 +1,5 @@
 {
-  "pageTitle": "Mentor assistant personnel",
+  "pageTitle": "Gestion de groupes et assistant IA",
   "pageSubtitle": "Ajoutez n'importe quel support, indiquez le public, le résultat voulu et le planning : le mentor planifie et enseigne.",
   "loading": "Chargement...",
   "actions": {
@@ -145,23 +145,24 @@
     "hard": "difficile"
   },
   "plan": {
-    "summaryTitle": "Vue d'ensemble de l'agent",
-    "notesTitle": "Notes pour l'enseignant",
-    "module": "Module {{n}}",
-    "lessonsCount_one": "{{count}} séance",
-    "lessonsCount_other": "{{count}} séances",
-    "title": "Plan du cours",
-    "subtitle": "L'agent lit les supports, ordonne les thèmes et attribue une séance à chaque jour de cours.",
-    "build": "Créer le plan",
-    "rebuild": "Refaire le plan",
-    "approve": "Approuver le plan",
-    "confirmRebuild": "Le plan actuel et vos modifications seront remplacés. Continuer ?",
-    "needDocuments": "Téléversez au moins un document pour créer le plan.",
-    "waitDocuments": "Les documents sont en cours de traitement ; vous pourrez créer le plan dans un instant.",
-    "progressStructure": "L'agent lit les supports et conçoit les modules...",
-    "progressLessons": "Planification des séances : {{done}} / {{total}}",
-    "progressHint": "Cela peut prendre quelques minutes. Vous pouvez fermer la page ; la planification continue.",
-    "failed": "La planification a échoué."
+    "title": "Mon forfait et mes limites",
+    "free": "Forfait gratuit : créer et gérer des groupes ne vous coûte rien, dans les limites ci-dessous.",
+    "school": "Forfait école / pilote : votre classe apprend sans pass élève, jusqu'à {{max}} élèves par classe.",
+    "perLearner": "Chaque élève paie {{price}} / mois (tarif par élève), ce n'est pas un forfait de groupe ni illimité.",
+    "usage": "Où sont dépensées vos limites gratuites",
+    "courses": "Cours créés",
+    "planRuns": "Générations de plan (l'IA construit le plan du cours)",
+    "ocrPages": "Pages scannées lues par OCR",
+    "left": "{{n}} restant(s)",
+    "usedUp": "épuisé",
+    "saveOcrTitle": "Économiser des pages OCR",
+    "saveOcrTips": [
+      "Collez le texte du support au lieu d'importer des pages scannées.",
+      "Préférez les DOCX ou PDF textuels : ils sont lus gratuitement, seules les pages scannées utilisent l'OCR.",
+      "Importez chaque livre une fois et supprimez les doublons ou scans illisibles avant la génération du plan."
+    ],
+    "more": "Besoin de plus de cours, de générations de plan ou de pages OCR ? Contactez-nous : nous en ajoutons ou vous passons à un forfait école.",
+    "contact": "Nous contacter"
   },
   "detail": {
     "subtitle": "{{start}} – {{end}} · {{days}} jours de cours · {{minutes}} min",
@@ -395,7 +396,8 @@
     "classCovered": "Votre offre couvre toute la classe : les élèves n'ont pas besoin de pass.",
     "studentsPay": "Offre gratuite : chaque élève achète son propre pass (Essentiel ou Mentor).",
     "column": "Pass",
-    "none": "Aucun pass"
+    "none": "Aucun pass",
+    "perLearner": "/ mois (tarif par élève)"
   },
   "codes": {
     "PASS_REQUIRED": "Choisis un pass pour ouvrir les leçons de ce cours.",
@@ -404,8 +406,10 @@
     "BASIC_REGRADE": "Cette réponse est déjà notée. Une nouvelle notation est incluse dans le pass Mentor.",
     "MONTHLY_AI_BUDGET": "La limite IA de ce mois est atteinte. Elle se renouvelle au début du mois prochain.",
     "DAILY_LIMIT": "La limite du jour est atteinte. Continue demain.",
-    "FREE_LIMIT_COURSES": "L'offre gratuite permet 3 cours. Supprimes-en un ou contacte-nous pour une offre école.",
-    "FREE_LIMIT_PLANS": "Les générations de plan de l'offre gratuite sont épuisées. Contacte-nous pour une offre école."
+    "FREE_LIMIT_COURSES": "L'offre gratuite permet 2 cours. Supprimes-en un ou contacte-nous pour une offre école.",
+    "FREE_LIMIT_PLANS": "Les générations de plan de l'offre gratuite sont épuisées. Contacte-nous pour une offre école.",
+    "COHORT_FULL": "Cette classe est complète (30 élèves). Demande à ton enseignant un forfait école.",
+    "MENTOR_ONLY": "Le test de la leçon est inclus dans le pass Mentor."
   },
   "quota": {
     "unlimited": "Votre offre est active : sans limites, et toute la classe apprend sans pass.",

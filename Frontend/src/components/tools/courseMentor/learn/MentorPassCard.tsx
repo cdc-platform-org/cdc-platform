@@ -90,7 +90,7 @@ export default function MentorPassCard({ seat, onGranted }: Props) {
                   </p>
                   <p className="text-2xl font-extrabold text-cdc-ink mt-1">
                     {info ? formatGel(info.prices[tier]) : '…'}
-                    <span className="text-sm font-semibold text-cdc-muted"> / {t('pass.days', { n: info?.days ?? 30 })}</span>
+                    <span className="text-sm font-semibold text-cdc-muted"> {t('pass.perLearner')}</span>
                   </p>
                   <ul className="mt-3 space-y-1.5 text-sm text-cdc-ink flex-1">
                     {list.map((f, i) => (

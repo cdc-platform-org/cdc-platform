@@ -27,6 +27,10 @@ export interface TeacherQuota {
   courses: { used: number; limit: number };
   ocrPages: { used: number; limit: number };
   planRuns: { used: number; limit: number };
+  /** What one learner pays for the Mentor pass per 30 days (minor units). */
+  learnerPriceMinor: number;
+  /** Students a grant-covered class may seat without passes (null = no cohort limit). */
+  cohortLimit: number | null;
 }
 
 export async function getMentorPass(): Promise<MentorPassInfo> {
@@ -45,7 +49,7 @@ export async function getTeacherQuota(): Promise<TeacherQuota> {
 export const formatGel = (minor: number): string => `${(minor / 100).toFixed(minor % 100 ? 2 : 0)} ₾`;
 
 /** Server error codes of the pass / free-plan rules that have their own translated text (courseMentor.json "codes"). */
-const CODED_ERRORS = new Set(['PASS_REQUIRED', 'BASIC_CHAT_LIMIT', 'BASIC_PRACTICE_DONE', 'BASIC_REGRADE', 'MONTHLY_AI_BUDGET', 'DAILY_LIMIT', 'FREE_LIMIT_COURSES', 'FREE_LIMIT_PLANS']);
+const CODED_ERRORS = new Set(['PASS_REQUIRED', 'BASIC_CHAT_LIMIT', 'BASIC_PRACTICE_DONE', 'BASIC_REGRADE', 'MONTHLY_AI_BUDGET', 'DAILY_LIMIT', 'FREE_LIMIT_COURSES', 'FREE_LIMIT_PLANS', 'COHORT_FULL', 'MENTOR_ONLY']);
 
 /** "codes.<CODE>" for a known pass / limit error, else null (the caller then shows the server's own message). */
 export function mentorErrorKey(err: unknown): string | null {

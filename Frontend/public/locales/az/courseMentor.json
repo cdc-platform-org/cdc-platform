@@ -1,5 +1,5 @@
 {
-  "pageTitle": "Şəxsi köməkçi mentor",
+  "pageTitle": "Qrup idarəsi və AI köməkçi",
   "pageSubtitle": "İstənilən tədris materialını yükləyin, kimin üçün olduğunu, istədiyiniz nəticəni və cədvəli göstərin — mentor planlaşdırıb öyrədəcək.",
   "loading": "Yüklənir...",
   "actions": {
@@ -145,23 +145,24 @@
     "hard": "çətin"
   },
   "plan": {
-    "summaryTitle": "Agentin icmalı",
-    "notesTitle": "Müəllim üçün qeydlər",
-    "module": "Modul {{n}}",
-    "lessonsCount_one": "{{count}} dərs",
-    "lessonsCount_other": "{{count}} dərs",
-    "title": "Kurs planı",
-    "subtitle": "Agent materialları oxuyur, mövzuları sıralayır və hər dərs gününə bir dərs təyin edir.",
-    "build": "Planı tərtib et",
-    "rebuild": "Planı yenidən tərtib et",
-    "approve": "Planı təsdiqlə",
-    "confirmRebuild": "Mövcud plan və düzəlişləriniz əvəz olunacaq. Davam edilsin?",
-    "needDocuments": "Plan üçün ən azı bir sənəd yükləyin.",
-    "waitDocuments": "Sənədlər hələ emal olunur; bir azdan planı tərtib edə bilərsiniz.",
-    "progressStructure": "Agent materialları oxuyur və modulları qurur...",
-    "progressLessons": "Dərslər planlaşdırılır: {{done}} / {{total}}",
-    "progressHint": "Bu bir neçə dəqiqə çəkə bilər. Səhifəni bağlaya bilərsiniz; planlaşdırma davam edəcək.",
-    "failed": "Planlaşdırma alınmadı."
+    "title": "Mənim planım və limitlərim",
+    "free": "Pulsuz plan: qrup yaratmaq və idarə etmək aşağıdakı limitlər daxilində sizə heç nəyə başa gəlmir.",
+    "school": "Məktəb / pilot planı: sinfiniz tələbə pasları olmadan oxuyur, bir sinifdə ən çox {{max}} tələbə.",
+    "perLearner": "Hər tələbə ayda {{price}} ödəyir (1 tələbənin haqqı), bu qrup və ya limitsiz paket deyil.",
+    "usage": "Pulsuz limitlər harada xərclənir",
+    "courses": "Yaradılmış kurslar",
+    "planRuns": "Plan yaradılmaları (AI kurs planını qurur)",
+    "ocrPages": "OCR ilə oxunan skan səhifələr",
+    "left": "{{n}} qalıb",
+    "usedUp": "bitib",
+    "saveOcrTitle": "OCR səhifələrinə necə qənaət etmək olar",
+    "saveOcrTips": [
+      "Skan edilmiş səhifələri yükləmək əvəzinə materialın mətnini yapışdırın.",
+      "DOCX və ya mətn əsaslı PDF seçin: pulsuz oxunur, yalnız skan səhifələr OCR işlədir.",
+      "Hər kitabı bir dəfə yükləyin, plan yaradılmazdan əvvəl dublikatları və oxunmayan skanları silin."
+    ],
+    "more": "Daha çox kurs, plan yaradılması və ya OCR səhifəsi lazımdır? Bizimlə əlaqə saxlayın: əlavə edək və ya məktəb planına keçirək.",
+    "contact": "Bizimlə əlaqə"
   },
   "detail": {
     "subtitle": "{{start}} – {{end}} · {{days}} dərs günü · {{minutes}} dəq",
@@ -395,7 +396,8 @@
     "classCovered": "Planınız bütün sinfi əhatə edir: şagirdlərə ayrıca keçid lazım deyil.",
     "studentsPay": "Pulsuz plan: hər şagird öz keçidini (Əsas və ya Mentor) alır.",
     "column": "Keçid",
-    "none": "Keçid yoxdur"
+    "none": "Keçid yoxdur",
+    "perLearner": "/ ay (1 tələbənin haqqı)"
   },
   "codes": {
     "PASS_REQUIRED": "Bu kursun dərslərini açmaq üçün keçid seç.",
@@ -404,8 +406,10 @@
     "BASIC_REGRADE": "Bu cavab artıq qiymətləndirilib. Yenidən qiymətləndirmə Mentor keçidi ilə gəlir.",
     "MONTHLY_AI_BUDGET": "Bu ayın süni intellekt limiti bitib. Gələn ayın əvvəlində yenilənir.",
     "DAILY_LIMIT": "Bugünkü limitə çatıldı. Sabah davam et.",
-    "FREE_LIMIT_COURSES": "Pulsuz plan 3 kursa icazə verir. Birini sil və ya məktəb planı üçün bizimlə əlaqə saxla.",
-    "FREE_LIMIT_PLANS": "Pulsuz planın plan yaratma hüququ bitib. Məktəb planı üçün bizimlə əlaqə saxla."
+    "FREE_LIMIT_COURSES": "Pulsuz plan 2 kursa icazə verir. Birini sil və ya məktəb planı üçün bizimlə əlaqə saxla.",
+    "FREE_LIMIT_PLANS": "Pulsuz planın plan yaratma hüququ bitib. Məktəb planı üçün bizimlə əlaqə saxla.",
+    "COHORT_FULL": "Bu qrup doludur (30 tələbə). Müəllimindən məktəb planı barədə soruş.",
+    "MENTOR_ONLY": "Dərs testi Mentor pasına daxildir."
   },
   "quota": {
     "unlimited": "Planınız aktivdir: limit yoxdur və bütün sinif keçidsiz öyrənir.",

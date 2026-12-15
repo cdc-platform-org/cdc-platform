@@ -1,5 +1,5 @@
 {
-  "pageTitle": "Persönlicher Assistenz-Mentor",
+  "pageTitle": "Gruppenverwaltung & KI-Assistent",
   "pageSubtitle": "Laden Sie beliebiges Lernmaterial hoch, sagen Sie für wen, welches Ergebnis und welcher Zeitplan – der Mentor plant und unterrichtet.",
   "loading": "Wird geladen...",
   "actions": {
@@ -145,23 +145,24 @@
     "hard": "schwer"
   },
   "plan": {
-    "summaryTitle": "Überblick des Agenten",
-    "notesTitle": "Hinweise für die Lehrkraft",
-    "module": "Modul {{n}}",
-    "lessonsCount_one": "{{count}} Stunde",
-    "lessonsCount_other": "{{count}} Stunden",
-    "title": "Kursplan",
-    "subtitle": "Der Agent liest die Materialien, ordnet die Themen und weist jedem Unterrichtstag eine Stunde zu.",
-    "build": "Plan erstellen",
-    "rebuild": "Plan neu erstellen",
-    "approve": "Plan freigeben",
-    "confirmRebuild": "Der aktuelle Plan und Ihre Änderungen werden ersetzt. Fortfahren?",
-    "needDocuments": "Laden Sie mindestens ein Dokument hoch, um den Plan zu erstellen.",
-    "waitDocuments": "Die Dokumente werden noch verarbeitet; gleich können Sie den Plan erstellen.",
-    "progressStructure": "Der Agent liest die Materialien und entwirft Module...",
-    "progressLessons": "Stunden werden geplant: {{done}} / {{total}}",
-    "progressHint": "Das kann einige Minuten dauern. Sie können die Seite schließen; die Planung läuft weiter.",
-    "failed": "Planung fehlgeschlagen."
+    "title": "Mein Plan und meine Limits",
+    "free": "Gratis-Plan: Gruppen erstellen und verwalten kostet dich nichts, innerhalb der Limits unten.",
+    "school": "Schul-/Pilotplan: Deine Klasse lernt ohne Lernenden-Pässe, bis zu {{max}} Lernende pro Klasse.",
+    "perLearner": "Lernende zahlen {{price}} / Monat pro Person (Gebühr pro Lernendem), kein Gruppen- oder Unlimited-Paket.",
+    "usage": "Wofür deine Gratis-Limits verbraucht werden",
+    "courses": "Erstellte Kurse",
+    "planRuns": "Plan-Generierungen (KI erstellt den Kursplan)",
+    "ocrPages": "Per OCR gelesene Scan-Seiten",
+    "left": "{{n}} übrig",
+    "usedUp": "aufgebraucht",
+    "saveOcrTitle": "OCR-Seiten sparen",
+    "saveOcrTips": [
+      "Füge den Text des Materials ein, statt Scans hochzuladen.",
+      "Bevorzuge DOCX oder Text-PDFs: Sie werden kostenlos gelesen, nur gescannte Seiten brauchen OCR.",
+      "Lade jedes Buch nur einmal hoch und lösche Duplikate oder unlesbare Scans vor der Plan-Generierung."
+    ],
+    "more": "Mehr Kurse, Plan-Generierungen oder OCR-Seiten nötig? Schreib uns: Wir erweitern oder wechseln dich auf einen Schulplan.",
+    "contact": "Kontakt"
   },
   "detail": {
     "subtitle": "{{start}} – {{end}} · {{days}} Unterrichtstage · {{minutes}} Min.",
@@ -395,7 +396,8 @@
     "classCovered": "Ihr Plan deckt die ganze Klasse ab: Lernende brauchen keinen eigenen Pass.",
     "studentsPay": "Kostenloser Plan: Alle Lernenden kaufen einen eigenen Pass (Basis oder Mentor).",
     "column": "Pass",
-    "none": "Kein Pass"
+    "none": "Kein Pass",
+    "perLearner": "/ Monat (Gebühr pro Lernendem)"
   },
   "codes": {
     "PASS_REQUIRED": "Wähle einen Pass, um die Lektionen dieses Kurses zu öffnen.",
@@ -404,8 +406,10 @@
     "BASIC_REGRADE": "Diese Antwort ist bereits bewertet. Eine erneute Bewertung gibt es mit dem Mentor-Pass.",
     "MONTHLY_AI_BUDGET": "Das KI-Limit dieses Monats ist aufgebraucht. Es erneuert sich zu Beginn des nächsten Monats.",
     "DAILY_LIMIT": "Das heutige Limit ist erreicht. Mach morgen weiter.",
-    "FREE_LIMIT_COURSES": "Der kostenlose Plan erlaubt 3 Kurse. Lösche einen oder kontaktiere uns für einen Schulplan.",
-    "FREE_LIMIT_PLANS": "Die Plan-Erstellungen des kostenlosen Plans sind aufgebraucht. Kontaktiere uns für einen Schulplan."
+    "FREE_LIMIT_COURSES": "Der kostenlose Plan erlaubt 2 Kurse. Lösche einen oder kontaktiere uns für einen Schulplan.",
+    "FREE_LIMIT_PLANS": "Die Plan-Erstellungen des kostenlosen Plans sind aufgebraucht. Kontaktiere uns für einen Schulplan.",
+    "COHORT_FULL": "Diese Klasse ist voll (30 Lernende). Frag deine Lehrkraft nach einem Schulplan.",
+    "MENTOR_ONLY": "Der Lektionstest ist im Mentor-Pass enthalten."
   },
   "quota": {
     "unlimited": "Ihr Plan ist aktiv: keine Limits, und die ganze Klasse lernt ohne Pässe.",

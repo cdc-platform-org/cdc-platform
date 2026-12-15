@@ -16,6 +16,7 @@ import SEOHead from '../../../../../src/components/seo/SEOHead';
 import ToolShell, { ToolPageHeader } from '../../../../../src/components/tools/ToolShell';
 import ToolMediaBanner from '../../../../../src/components/tools/ToolMediaBanner';
 import { inputClass } from '../../../../../src/components/tools/courseMentor/CourseForm';
+import { mentorErrorKey } from '../../../../../src/services/mentorPassService';
 import { joinMentorCourse, listMyMentorCourses, MyMentorCourse, apiErrorMessage } from '../../../../../src/services/courseMentorService';
 
 function LearnHome() {
@@ -38,7 +39,8 @@ function LearnHome() {
       const { courseId } = await joinMentorCourse(code);
       router.push(`/dashboard/tools/course-mentor/learn/${courseId}`);
     } catch (err) {
-      setError(apiErrorMessage(err, t('errors.generic')));
+      const key = mentorErrorKey(err); // COHORT_FULL: a grant-covered class is bounded
+      setError(key ? t(key) : apiErrorMessage(err, t('errors.generic')));
       setBusy(false);
     }
   };

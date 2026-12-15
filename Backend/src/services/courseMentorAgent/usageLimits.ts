@@ -4,8 +4,7 @@
  * A mentor-course call passes its seat's tier limits (seats/seatAccess.ts, config/courseMentorPricing.ts): those daily caps and that
  * monthly AI ceiling replace the defaults below; every other caller (AI-led courses, personal courses) is unchanged.
  *
- * The seat price assumes a bounded worst case (~14 GEL/student/month incl.
- * gpt-4o escalations; see README.md "ხარჯი").
+ * The seat price assumes a bounded worst case: a tier's monthly AI cap is 0.17 x its price (config/courseMentorPricing.ts).
  * These caps make that bound real: a student can chat a lot during a
  * 3-hour lesson, but scripts or abuse can't run up an unbounded bill.
  */
@@ -20,8 +19,7 @@ export const DAILY_LIMITS = {
   messages: 80, // tutor chat turns
   aiCalls: 60, // task generation + grading + evaluations
   // Turns answered by gpt-4o instead of mini when the student is stuck or the
-  // code is hard. Each costs ~0.04 GEL more than a mini turn; 6/day keeps the
-  // worst case well inside the 19 GEL seat price.
+  // code is hard. Each costs ~0.04 GEL more than a mini turn; the tier's monthly cap bounds the total.
   escalations: 6,
 } as const;
 
