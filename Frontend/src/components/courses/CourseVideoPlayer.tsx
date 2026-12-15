@@ -13,17 +13,21 @@ interface CourseVideoPlayerProps {
   embedUrl: string | null;
   title: string;
   videos?: LessonVideos;
+  /** The language the lesson is set to (the learn page's language bar); defaults to the site language. */
+  language?: 'ka' | 'en';
+  /** The viewer used the player's own KA | EN switch. */
+  onLanguageChange?: (code: 'ka' | 'en') => void;
 }
 
 // Two spots, far apart: enough to trace a leaked recording to the account without covering the lesson.
 // A casual screen-recording deterrent, not DRM, which Bunny Stream does not provide at this tier.
 const WATERMARK_SPOTS = ['left-[10%] top-[24%]', 'right-[10%] bottom-[28%]'];
 
-export default function CourseVideoPlayer({ embedUrl, title, videos }: CourseVideoPlayerProps) {
+export default function CourseVideoPlayer({ embedUrl, title, videos, language: wanted, onLanguageChange }: CourseVideoPlayerProps) {
   const { user } = useAuth();
   const { t } = useTranslation('courses');
   const { locale } = useRouter();
-  const { src, language, languages, switchable, choose, frame } = useLanguageVideo(embedUrl, videos, locale === 'ka' ? 'ka' : 'en');
+  const { src, language, languages, switchable, choose, frame } = useLanguageVideo(embedUrl, videos, wanted ?? (locale === 'ka' ? 'ka' : 'en'));
   // Admin-team accounts review the content itself, so they see it without the mark.
   const watermarkText = user && !user.adminRole ? user.email : '';
 
@@ -62,7 +66,7 @@ export default function CourseVideoPlayer({ embedUrl, title, videos }: CourseVid
             <button
               key={code}
               type="button"
-              onClick={() => choose(code)}
+              onClick={() => { choose(code); onLanguageChange?.(code); }}
               aria-pressed={code === language}
               className={`border-none px-3 py-1.5 cursor-pointer ${code === language ? 'bg-white text-slate-900' : 'bg-transparent text-white hover:bg-white/15'}`}
             >

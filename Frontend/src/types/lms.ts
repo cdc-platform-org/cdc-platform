@@ -161,10 +161,13 @@ export interface LmsLesson {
   locked?: boolean;
   id: string;
   title: string;
+  /** English title; null/absent = no translation (the Georgian title is shown). */
+  titleEn?: string | null;
   durationSeconds: number;
   order: number;
   resources: string[];
   assignmentPrompt: string | null;
+  assignmentPromptEn?: string | null;
   completed: boolean;
   embedUrl: string | null;
   thumbnailUrl: string | null;
@@ -184,6 +187,7 @@ export interface LmsLesson {
 export interface LmsSection {
   id: string;
   title: string;
+  titleEn?: string | null;
   order: number;
   lessons: LmsLesson[];
 }

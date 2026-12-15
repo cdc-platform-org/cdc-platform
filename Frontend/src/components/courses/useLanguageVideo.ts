@@ -26,6 +26,15 @@ export function useLanguageVideo(embedUrl: string | null, videos: LessonVideos |
   // The second the newly chosen video still has to be moved to (0 = nothing to do).
   const resumeAt = useRef(0);
 
+  // The lesson-level language bar changed the wanted language: follow it, and resume at the same second.
+  const lastSite = useRef(siteLanguage);
+  useEffect(() => {
+    if (lastSite.current === siteLanguage) return;
+    lastSite.current = siteLanguage;
+    resumeAt.current = Math.floor(position.current);
+    setChosen(null);
+  }, [siteLanguage]);
+
   const preferred = chosen ?? siteLanguage;
   const language = videos?.[preferred] ? preferred : languages.find((l) => videos?.[l] === embedUrl) ?? languages[0] ?? null;
   const base = (language && videos?.[language]) || embedUrl;
