@@ -4,6 +4,7 @@
  * landing never jumps to the CDC header and footer in the middle of the flow (the frame is defined in src/components/aia/AiaShell.tsx).
  */
 import { GetStaticProps } from 'next';
+import { useRouter } from 'next/router';
 import { useTranslation } from 'next-i18next';
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import AiaShell from '../src/components/aia/AiaShell';
@@ -12,9 +13,10 @@ import SkillTestFlow from '../src/components/skillTest/SkillTestFlow';
 
 export default function SkillTestPage() {
   const { t } = useTranslation('skillTest');
+  const router = useRouter();
   return (
     <AiaShell>
-      <SEOHead title={t('title')} description={t('metaDescription')} canonicalPath="/skill-test" />
+      <SEOHead title={t('title')} description={t('metaDescription')} canonicalPath="/skill-test" ogImage={`/api/og/page/diagnostics${router.locale === 'ka' ? '' : '?lang=en'}`} ogImageWidth={1200} ogImageHeight={630} />
       <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6">
         <h1 className="text-3xl font-bold text-cdc-ink">{t('title')}</h1>
         <p className="mt-2 text-sm text-cdc-muted">{t('subtitle')}</p>

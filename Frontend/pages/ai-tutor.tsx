@@ -10,6 +10,7 @@ import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 export default function AiTutorPage() {
   return (
     <SimpleSiteLayout
+      ogCard="ai-tutor"
       titleKa="AI რეპეტიტორი"
       titleEn="AI Tutor"
       descriptionKa="პირადი AI რეპეტიტორი 24/7: ადაპტიური პრაქტიკა სუსტ თემებზე, ღრმა თეორია, ტესტები და მასწავლებლის ანალიტიკა."

@@ -211,7 +211,9 @@ export default function CourseDetailPage({ initialCourse }: { initialCourse: Cou
       <SEOHead
         title={title}
         description={course.description.replace(/[#*`_>-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 200)}
-        ogImage={course.thumbnailUrl ?? undefined}
+        ogImage={`/api/og/course/${course.id}${lang === 'en' ? '?lang=en' : ''}`}
+        ogImageWidth={1200}
+        ogImageHeight={630}
         ogType="product"
       />
       <SiteHeader />

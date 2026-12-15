@@ -227,7 +227,9 @@ function StoreProductContent({ initialProduct }: { initialProduct: DigitalProduc
       <SEOHead
         title={productTitle(product, contentLang)}
         description={productDescription(product, contentLang).replace(/[#*`_>[\]()-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 200)}
-        ogImage={product.imageUrl ?? undefined}
+        ogImage={`/api/og/product/${product.id}${contentLang === 'en' ? '?lang=en' : ''}`}
+        ogImageWidth={1200}
+        ogImageHeight={630}
         ogType="product"
       />
       <SiteHeader />

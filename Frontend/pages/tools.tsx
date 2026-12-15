@@ -805,6 +805,9 @@ export default function ToolsPage() {
       <SEOHead
         title={t.title}
         description={META_DESCRIPTION[router.locale ?? 'ka'] ?? META_DESCRIPTION.en}
+        ogImage={`/api/og/page/tools${lang === 'ka' ? '' : '?lang=en'}`}
+        ogImageWidth={1200}
+        ogImageHeight={630}
         jsonLd={buildSoftwareApplicationSchema({
           type: 'SoftwareApplication',
           name: tm('catalogTitle'),
