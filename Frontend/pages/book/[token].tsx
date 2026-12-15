@@ -6,6 +6,7 @@ import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import { useTranslation } from 'next-i18next';
 import SiteHeader from '../../src/components/layout/SiteHeader';
 import SiteFooter from '../../src/components/layout/SiteFooter';
+import { fetchSharedBookMeta, isValidShareToken, type SharedBookMeta } from '../../lib/sharedBookMeta';
 import SEOHead from '../../src/components/seo/SEOHead';
 import FlipBook from '../../src/components/tools/childrensBook/FlipBook';
 import { SharedAnimation } from '../../src/components/tools/childrensBook/AnimationCard';
@@ -15,7 +16,7 @@ import { SharedBook, getSharedBook, sharedBookAssetUrl } from '../../src/service
 // the QR code on the PDF's back cover or a link the parent shared. No
 // login; the token is the key and the parent can switch it off. Not indexed.
 
-export default function SharedBookPage() {
+export default function SharedBookPage({ shareMeta }: { shareMeta: SharedBookMeta | null }) {
   const { t } = useTranslation('childrensBook');
   const router = useRouter();
   const token = typeof router.query.token === 'string' ? router.query.token : null;
@@ -49,7 +50,16 @@ export default function SharedBookPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-[#f7f2fd] to-white">
-      <SEOHead title={book ? book.title : t('sharedPageTitle')} description={t('sharedPageDescription')} noIndex />
+      {/* noIndex keeps the page out of search; the og:* tags still render so chat/social crawlers show the real
+          cover card (/api/og/book/<token>). Without share metadata (unknown/switched-off link) the generic site preview is used. */}
+      <SEOHead
+        title={book ? book.title : shareMeta?.title ?? t('sharedPageTitle')}
+        description={shareMeta?.description ?? t('sharedPageDescription')}
+        noIndex
+        {...(shareMeta && token
+          ? { ogType: 'book' as const, ogImage: `/api/og/book/${encodeURIComponent(token)}`, ogImageWidth: 1200, ogImageHeight: 630, ogImageAlt: shareMeta.title }
+          : {})}
+      />
       <SiteHeader />
       <main className="mx-auto max-w-6xl px-4 py-6">
         {missing ? (
@@ -90,6 +100,10 @@ export default function SharedBookPage() {
   );
 }
 
-export const getServerSideProps: GetServerSideProps = async ({ locale }) => ({
-  props: { ...(await serverSideTranslations(locale ?? 'ka', ['common', 'childrensBook', 'bookAnimation'])) },
-});
+export const getServerSideProps: GetServerSideProps = async ({ locale, params, res }) => {
+  const token = params?.token;
+  const shareMeta = isValidShareToken(token) ? await fetchSharedBookMeta(token) : null;
+  // Short CDN cache: the parent can switch the link off, and crawlers re-scrape rarely anyway.
+  res.setHeader('Cache-Control', shareMeta ? 'public, s-maxage=300, stale-while-revalidate=600' : 'no-store');
+  return { props: { shareMeta, ...(await serverSideTranslations(locale ?? 'ka', ['common', 'childrensBook', 'bookAnimation'])) } };
+};

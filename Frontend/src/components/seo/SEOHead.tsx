@@ -13,7 +13,7 @@ import {
   localizedUrl,
 } from '@/src/utils/seo';
 
-export type OgType = 'website' | 'article' | 'product';
+export type OgType = 'website' | 'article' | 'product' | 'book';
 
 export interface SEOHeadProps {
   /** Page-specific title, WITHOUT the site suffix — this component appends
