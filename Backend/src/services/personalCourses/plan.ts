@@ -43,7 +43,6 @@ export async function resolvePersonalPlan(userId: string, now = new Date()): Pro
 export function upgradeOffers() {
   return {
     monthlyGel: LEARNING_PASS_PRICES_GEL.monthly30,
-    weeklyGel: LEARNING_PASS_PRICES_GEL.payg7,
     options: ['FINISH_CURRENT', 'SWAP_FOCUS', 'UPGRADE_MONTHLY'] as const,
   };
 }
