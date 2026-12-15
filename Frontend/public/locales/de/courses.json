@@ -243,6 +243,7 @@
     "expired": "Deine kostenlose Testphase ist beendet. Dein Fortschritt ist gespeichert.",
     "cta": "Mit vollem Zugang weitermachen"
   },
+  "currentLesson": "Jetzt",
   "lessonLang": {
     "label": "Lesson language",
     "pickBefore": "Which language do you want to learn in?",

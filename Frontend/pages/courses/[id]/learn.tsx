@@ -745,8 +745,9 @@ function LearnContent() {
                           key={lesson.id}
                           type="button"
                           onClick={() => setActiveLessonId(lesson.id)}
-                          className={`w-full flex items-center gap-3 px-4 py-3 text-left text-xs cursor-pointer border-none transition-colors ${
-                            lesson.id === activeLessonId ? 'bg-cdc-primary-soft text-cdc-primary-ink' : 'bg-transparent text-cdc-muted hover:bg-cdc-bg'
+                          aria-current={lesson.id === activeLessonId ? 'true' : undefined}
+                          className={`w-full flex items-center gap-3 px-4 py-3 text-left text-xs cursor-pointer border-y-0 border-r-0 border-l-4 transition-colors ${
+                            lesson.id === activeLessonId ? 'border-cdc-primary bg-cdc-primary-soft font-bold text-cdc-primary-ink' : 'border-transparent bg-transparent text-cdc-muted hover:bg-cdc-bg'
                           }`}
                         >
                           <span
@@ -760,6 +761,7 @@ function LearnContent() {
                             ✓
                           </span>
                           <span className="flex-1 truncate">{pick(lesson.title, lesson.titleEn)}</span>
+                          {lesson.id === activeLessonId && <span className="shrink-0 rounded-full bg-cdc-primary px-2 py-0.5 text-[10px] font-bold text-white">{t('currentLesson')}</span>}
                           {lesson.locked ? <span aria-label={t('freeLessons.locked')} title={t('freeLessons.locked')}>🔒</span> : !fullAccess && <span className="shrink-0 rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-bold text-green-800">{t('freeLessons.free')}</span>}
                           <span className="shrink-0 text-slate-500">{formatDuration(lesson.durationSeconds)}</span>
                         </button>

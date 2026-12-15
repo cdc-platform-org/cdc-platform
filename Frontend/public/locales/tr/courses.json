@@ -243,6 +243,7 @@
     "expired": "Ücretsiz denemen sona erdi. İlerlemen kaydedildi.",
     "cta": "Tam erişimle devam et"
   },
+  "currentLesson": "Şimdi",
   "lessonLang": {
     "label": "Lesson language",
     "pickBefore": "Which language do you want to learn in?",

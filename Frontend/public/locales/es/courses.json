@@ -243,6 +243,7 @@
     "expired": "Tu prueba gratuita ha terminado. Tu progreso está guardado.",
     "cta": "Continuar con acceso completo"
   },
+  "currentLesson": "Ahora",
   "lessonLang": {
     "label": "Lesson language",
     "pickBefore": "Which language do you want to learn in?",

@@ -20,7 +20,6 @@ export interface PlanInfo {
 }
 export interface Offers {
   monthlyGel: number;
-  weeklyGel: number;
   options: string[];
 }
 export interface CourseCard {

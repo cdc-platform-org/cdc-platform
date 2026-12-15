@@ -243,6 +243,7 @@
     "expired": "Your free trial has ended. Your progress is saved.",
     "cta": "Continue with full access"
   },
+  "currentLesson": "Now",
   "lessonLang": {
     "label": "Lesson language",
     "pickBefore": "Which language do you want to learn in?",

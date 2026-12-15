@@ -243,6 +243,7 @@
     "expired": "Pulsuz sınağın bitdi. İrəliləyişin saxlanılıb.",
     "cta": "Tam girişlə davam et"
   },
+  "currentLesson": "İndi",
   "lessonLang": {
     "label": "Lesson language",
     "pickBefore": "Which language do you want to learn in?",

@@ -243,6 +243,7 @@
     "expired": "Твоя безкоштовна пробна версія закінчилась. Прогрес збережено.",
     "cta": "Продовжити з повним доступом"
   },
+  "currentLesson": "Зараз",
   "lessonLang": {
     "label": "Lesson language",
     "pickBefore": "Which language do you want to learn in?",

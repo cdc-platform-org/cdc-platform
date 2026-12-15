@@ -243,6 +243,7 @@
     "expired": "Քո անվճար փորձաշրջանն ավարտվեց։ Առաջընթացդ պահպանված է։",
     "cta": "Շարունակել լիարժեք հասանելիությամբ"
   },
+  "currentLesson": "Հիմա",
   "lessonLang": {
     "label": "Lesson language",
     "pickBefore": "Which language do you want to learn in?",
