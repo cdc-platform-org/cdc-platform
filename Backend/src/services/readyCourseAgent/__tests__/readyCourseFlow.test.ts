@@ -72,7 +72,7 @@ afterAll(async () => {
 
 test('builds a DRAFT course from verified knowledge only, then publishes it with one click; monthly is refused', async () => {
   const { courseId } = await createReadyCourse(
-    { title: `Design ${suffix}`, topic: 'Graphic design basics: colour and type', category: 'Design', folderIds: [folderId], sourceKeys: [], priceGel: 99, billingType: 'ONE_TIME', lessonCount: 4, teachingLocale: 'ka' },
+    { title: `Design ${suffix}`, topic: 'Graphic design basics: colour and type', category: 'Design', folderIds: [folderId], sourceKeys: [], priceGel: 99, billingType: 'ONE_TIME', lessonCount: 4, teachingLocale: 'ka', teachingLocales: ['ka'] },
     adminId
   );
   courseIds.push(courseId);

@@ -21,6 +21,7 @@ import { processDocument } from '../courseMentorAgent/documentIngestion';
 import { runCoursePlanning } from '../courseMentorAgent/curriculumPlanner';
 import { listHubEntries } from '../knowledgeBase';
 import type { CreateReadyCourseInput } from '../../schemas/readyCourseSchemas';
+import { localizeCatalog } from './localize';
 import { loadVerifiedDocuments, VerifiedDocument } from './ragSources';
 import { matchStudioLinks, StudioTool } from './studioLinks';
 import { BUILD_STALE_MS, RagSourceState, ReadyCourseError, SELF_PACED_START } from './types';
@@ -55,8 +56,8 @@ export async function createReadyCourse(input: CreateReadyCourseInput, adminId: 
         status: 'DRAFT',
         deliveryMode: 'AI_AGENT_COURSE',
         billingType: input.billingType,
-        language: input.teachingLocale === 'ka' ? 'GEORGIAN' : 'ENGLISH',
-        teachingLanguages: [input.teachingLocale],
+        language: input.teachingLocales.length > 1 ? 'BOTH' : input.teachingLocale === 'ka' ? 'GEORGIAN' : 'ENGLISH',
+        teachingLanguages: input.teachingLocales,
         learnTools: [],
         mentorName: 'Aia',
       },
@@ -146,6 +147,7 @@ export async function runReadyCourseBuild(courseId: string): Promise<void> {
     if (planned.status !== 'PLAN_READY') throw new Error(planned.planError || 'The course plan could not be generated.');
 
     await materializeCourse(courseId);
+    await localizeCatalog(courseId);
     await prisma.courseAgentConfig.update({
       where: { courseId },
       data: { ragBuildStatus: 'READY', ragBuildError: null, ragSourceState: state as unknown as Prisma.InputJsonValue, ragSyncedAt: new Date() },

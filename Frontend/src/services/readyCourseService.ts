@@ -46,7 +46,9 @@ export interface CreateReadyCourseBody {
   priceGel: number;
   billingType: BillingType;
   lessonCount: number;
-  teachingLocale: string;
+  teachingLocale?: string;
+  /** Languages the course is taught in (ka, en); the first is the one the agent builds in, the other is translated. */
+  teachingLocales: string[];
 }
 
 export interface UpdatePreview {
