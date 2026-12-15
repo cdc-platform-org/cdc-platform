@@ -45,13 +45,15 @@ export type ChapterDoc = z.infer<typeof chapterDocSchema>;
 
 /** One linguistic-editor finding about a sentence/span of a chapter (plan §9A.4). */
 export const findingSchema = z.object({
+  // Block number the editor saw (`[n]` in its prompt); preferred over text search so a repeated word maps to the right block.
+  index: z.number().int().min(0).max(500).optional(),
   span: t(600),
   category: z.enum(['grammar', 'case', 'conjugation', 'syntax', 'calque', 'register', 'spelling', 'filler']),
   severity: z.enum(['error', 'warning']),
   suggestion: z.string().trim().max(600).default(''),
 });
 export type Finding = z.infer<typeof findingSchema>;
-export const findingsDocSchema = z.object({ findings: z.array(findingSchema).max(80) });
+export const findingsDocSchema = z.object({ findings: z.array(findingSchema).max(40) });
 
 /** Plain text of a chapter in reading order (used by QA metrics, the memory step and the next chapter's context). */
 export function blocksToText(blocks: Block[]): string {

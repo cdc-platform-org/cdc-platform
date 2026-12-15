@@ -82,6 +82,7 @@ describe('A1 endpoints', () => {
     expect((await call('GET', `/projects/${projectId}/bible/versions`, manager)).json.data).toHaveLength(2);
     expect((await call('GET', `/projects/${projectId}/bible/versions/1`, manager)).status).toBe(200);
     expect((await call('GET', `/projects/${projectId}/bible/versions/abc`, manager)).status).toBe(400);
+    expect((await call('GET', `/projects/${projectId}/bible/versions/61`, manager)).status).toBe(404); // valid number beyond 60: not found, not 'bad'
 
     expect((await call('POST', `/projects/${projectId}/bible/lock`, manager, { part: 'visual' })).json.data.lockedParts).toEqual(['visual']);
     const changed = sampleBible(projectId, 'EN'); changed.visual.artDirection = 'neon';
@@ -93,14 +94,14 @@ describe('A1 endpoints', () => {
   });
 
   test('outline: price first, then generate (mock model), approve, chapter 1 draft, approve chapter', async () => {
-    const est = await call('POST', `/projects/${projectId}/outline/estimate`, manager, { chapters: 3, wordsPerChapter: 800 });
+    const est = await call('POST', `/projects/${projectId}/outline/estimate`, manager, { chapters: 3, wordsPerChapter: 300 });
     expect(est.status).toBe(200);
     expect(est.json.data.estimateUsd).toBeGreaterThan(0);
     expect(mockComplete).not.toHaveBeenCalled(); // an estimate never calls the model
     expect((await call('POST', `/projects/${projectId}/outline/estimate`, manager, { chapters: 1 })).status).toBe(400);
 
     mockComplete.mockResolvedValueOnce(reply(outlineJson('EN')));
-    const gen = await call('POST', `/projects/${projectId}/outline`, manager, { chapters: 3, wordsPerChapter: 800 });
+    const gen = await call('POST', `/projects/${projectId}/outline`, manager, { chapters: 3, wordsPerChapter: 300 });
     expect(gen.status).toBe(201);
     expect(gen.json.data.costUsd).toBeGreaterThan(0);
     expect((await call('POST', `/projects/${projectId}/chapters/1/draft`, manager)).status).toBe(409); // outline not approved yet

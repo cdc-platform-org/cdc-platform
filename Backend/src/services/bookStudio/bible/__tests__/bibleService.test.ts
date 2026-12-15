@@ -4,7 +4,7 @@ import { createUser } from '../../../../test/factories';
 import { Bible } from '../../../../schemas/bookStudioBible';
 import { createStudioProject } from '../../projects';
 import { sampleBible } from '../../__tests__/fixtures';
-import { BibleConflictError, BibleInputError, BibleLockedError, getBibleVersion, getOrCreateBible, listBibleVersions, lockBiblePart, saveBible, unlockBiblePart } from '../bibleService';
+import { BibleConflictError, BibleInputError, BibleLockedError, clearStaleParts, getBibleVersion, getOrCreateBible, listBibleVersions, lockBiblePart, saveBible, unlockBiblePart } from '../bibleService';
 
 let adminId: string;
 let projectId: string;
@@ -96,10 +96,43 @@ describe('lock and stale logic', () => {
     const visual = clone(cur.json as Bible); visual.visual.artDirection = 'warm watercolour';
     await expect(saveBible(projectId, visual, { adminId, expectedVersion: cur.version })).resolves.toMatchObject({ changed: true });
     const relocked = await lockBiblePart(projectId, 'visual', adminId);
-    expect(relocked.staleParts).toEqual([]);
+    expect(relocked.staleParts).toEqual(['visual']); // re-locking rebuilds nothing, so it must not declare assets current
+    expect((await clearStaleParts(projectId, ['visual'])).staleParts).toEqual([]); // only the rebuild step clears it
     await expect(lockBiblePart(projectId, 'plot', adminId)).rejects.toBeInstanceOf(BibleInputError);
     await expect(lockBiblePart(projectId, 'character:ghost', adminId)).rejects.toBeInstanceOf(BibleInputError);
     await expect(unlockBiblePart(projectId, 'character:ghost', adminId)).rejects.toBeInstanceOf(BibleInputError);
     expect((await prisma.studioAuditLog.count({ where: { actorId: adminId, action: 'bible.unlock', projectId } }))).toBe(1);
+  });
+});
+
+describe('stricter rules found in review', () => {
+  test('everything in the canonical descriptor is frozen for a locked character (age, name, role), not only the look', async () => {
+    const cur = await getOrCreateBible(projectId);
+    const age = clone(cur.json as Bible); age.characters[0].ageAppearance = '70';
+    await expect(saveBible(projectId, age, { adminId, expectedVersion: cur.version })).rejects.toBeInstanceOf(BibleLockedError);
+    const role = clone(cur.json as Bible); role.characters[0].role = 'villain';
+    await expect(saveBible(projectId, role, { adminId, expectedVersion: cur.version })).rejects.toBeInstanceOf(BibleLockedError);
+  });
+
+  test('duplicate character ids cannot be used to slip past the lock check', async () => {
+    const cur = await getOrCreateBible(projectId);
+    const twin = clone(cur.json as Bible); twin.characters.push({ ...JSON.parse(JSON.stringify(twin.characters[0])), physical: { distinctiveMarks: [], hair: 'bald' } });
+    await expect(saveBible(projectId, twin, { adminId, expectedVersion: cur.version })).rejects.toBeInstanceOf(BibleInputError);
+  });
+
+  test('keys that later phases use as blob paths or SSML values are pinned now', async () => {
+    const cur = await getOrCreateBible(projectId);
+    const evil = clone(cur.json as Bible); evil.characters[0].visualRef.sheetKeys.front = '../../etc/passwd';
+    await expect(saveBible(projectId, evil, { adminId, expectedVersion: cur.version })).rejects.toBeInstanceOf(BibleInputError);
+    const ssml = clone(cur.json as Bible); ssml.characters[0].voice.providerMap.ssmlStyle = '"><prosody';
+    await expect(saveBible(projectId, ssml, { adminId, expectedVersion: cur.version })).rejects.toBeInstanceOf(BibleInputError);
+  });
+
+  test('two simultaneous locks both survive (no lost update)', async () => {
+    const p2 = (await createStudioProject(adminId, { title: 'Lock race', genre: 'x', language: 'EN', trimPreset: '6x9', paperType: 'white', bleed: false, modules: ['book-engine'] })).id;
+    const cur = await getOrCreateBible(p2);
+    await saveBible(p2, sampleBible(p2, 'EN'), { adminId, expectedVersion: cur.version });
+    await Promise.all([lockBiblePart(p2, 'visual', adminId), lockBiblePart(p2, 'character:mari', adminId)]);
+    expect((await getOrCreateBible(p2)).lockedParts).toEqual(['character:mari', 'visual']);
   });
 });

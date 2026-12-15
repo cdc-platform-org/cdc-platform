@@ -70,6 +70,9 @@ export interface CallAzureChatOptions {
   jsonMode?: boolean;
   maxOutputTokens?: number;
   signal?: AbortSignal;
+  // Per-request SDK timeout in ms, overriding the client's 60 s default. Opt-in: only long-form callers (Book Studio chapters)
+  // set it; everyone else keeps the 60 s behaviour.
+  requestTimeoutMs?: number;
   // Primary-resource deployment to call instead of AZURE_OPENAI_DEPLOYMENT_NAME
   // (the AI gateway's main/mini tiers). The secondary region keeps its own
   // AZURE_OPENAI_DEPLOYMENT_NAME_SECONDARY when that is set.
@@ -131,7 +134,7 @@ export async function callAzureChatCompletionFull(options: CallAzureChatOptions)
   const regions: { label: string; call: () => Promise<AzureChatCompletionResult> }[] = [
     {
       label: 'primary',
-      call: async () => toResult(await getAzureOpenaiClient().chat.completions.create(buildArgs(primaryDeployment), { signal: options.signal })),
+      call: async () => toResult(await getAzureOpenaiClient().chat.completions.create(buildArgs(primaryDeployment), { signal: options.signal, timeout: options.requestTimeoutMs })),
     },
   ];
   if (isSecondaryAzureConfigured()) {
@@ -140,7 +143,7 @@ export async function callAzureChatCompletionFull(options: CallAzureChatOptions)
       call: async () =>
         toResult(
           await getSecondaryClient().chat.completions.create(
-            buildArgs(AZURE_OPENAI_DEPLOYMENT_NAME_SECONDARY || primaryDeployment), { signal: options.signal }
+            buildArgs(AZURE_OPENAI_DEPLOYMENT_NAME_SECONDARY || primaryDeployment), { signal: options.signal, timeout: options.requestTimeoutMs }
           )
         ),
     });

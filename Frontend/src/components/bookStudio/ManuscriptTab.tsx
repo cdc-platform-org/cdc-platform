@@ -40,7 +40,7 @@ export default function ManuscriptTab({ c, project }: { c: EngineCopy; project: 
 
   return (
     <section className="space-y-6">
-      {project.language === 'KA' && <p className="max-w-3xl rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{c.kaNote}</p>}
+      {project.language === 'KA' && <p className="max-w-3xl rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{c.kaNote} {c.kaMaxWords}</p>}
       <div className="space-y-3">
         <h2 className="text-lg font-semibold text-gray-900">{c.outlineTitle}</h2>
         {!approvedOutline && (
@@ -49,7 +49,7 @@ export default function ManuscriptTab({ c, project }: { c: EngineCopy; project: 
               <input type="number" min={3} max={40} value={params.chapters} onChange={(e) => setParams({ ...params, chapters: Number(e.target.value) })} className="mt-1 block w-28 rounded border border-gray-300 px-2 py-1" />
             </label>
             <label className="text-sm text-gray-600">{c.wordsPerChapter}
-              <input type="number" min={300} max={5000} step={100} value={params.words} onChange={(e) => setParams({ ...params, words: Number(e.target.value) })} className="mt-1 block w-28 rounded border border-gray-300 px-2 py-1" />
+              <input type="number" min={300} max={project.language === 'KA' ? 3000 : 5000} step={100} value={params.words} onChange={(e) => setParams({ ...params, words: Number(e.target.value) })} className="mt-1 block w-28 rounded border border-gray-300 px-2 py-1" />
             </label>
             <button type="button" disabled={busy} onClick={() => showCost('outline', () => estimateOutline(project.id, params.chapters, params.words))} className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700">{c.showCost}</button>
             {estimates.outline && (
@@ -100,6 +100,14 @@ export default function ManuscriptTab({ c, project }: { c: EngineCopy; project: 
           {detail?.qaReport && (
             <div className="rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm">
               <p className="font-semibold">{detail.qaReport.ok ? c.qaPassed : c.qaFailed} · {detail.number}. {detail.title}</p>
+              {!!detail.qaReport.editorFindings?.length && (
+                <div className="mt-2">
+                  <p className="text-xs font-semibold text-red-700">{c.editorFindings}</p>
+                  <ul className="mt-1 space-y-1 text-xs text-gray-700">
+                    {detail.qaReport.editorFindings.map((f, n) => <li key={n}>[{f.category}] „{f.span}“ {f.suggestion}</li>)}
+                  </ul>
+                </div>
+              )}
               <ul className="mt-2 space-y-1 text-xs text-gray-700">
                 {detail.qaReport.issues.map((i, n) => <li key={n}><span className={i.severity === 'ERROR' ? 'font-semibold text-red-700' : 'text-amber-700'}>{i.severity}</span> {i.code}{i.paragraph ? ` ¶${i.paragraph}` : ''}: {i.detail}</li>)}
               </ul>

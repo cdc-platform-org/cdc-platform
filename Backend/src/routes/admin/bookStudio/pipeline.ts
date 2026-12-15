@@ -12,7 +12,7 @@
  */
 import { NextFunction, Request, RequestHandler, Response, Router } from 'express';
 import { prisma } from '../../../lib/prisma';
-import { biblePartSchema, bibleSaveSchema, chapterNumberSchema, outlineParamsSchema } from '../../../schemas/bookStudio';
+import { biblePartSchema, bibleSaveSchema, bibleVersionNumberSchema, chapterNumberSchema, outlineParamsSchema } from '../../../schemas/bookStudio';
 import { getBibleVersion, getOrCreateBible, listBibleVersions, lockBiblePart, saveBible, unlockBiblePart } from '../../../services/bookStudio/bible/bibleService';
 import { CostCapError } from '../../../services/bookStudio/cost/costGuard';
 import { approveChapter, draftChapter, estimateChapterCost, getChapter, listChapters } from '../../../services/bookStudio/pipeline/chapters';
@@ -67,7 +67,7 @@ router.get('/projects/:id/bible/versions', wrap(async (req, res) => {
   res.json({ data: await listBibleVersions(pid(req)) });
 }));
 router.get('/projects/:id/bible/versions/:v', wrap(async (req, res) => {
-  const v = chapterNumberSchema.safeParse(req.params.v);
+  const v = bibleVersionNumberSchema.safeParse(req.params.v);
   if (!v.success) return res.status(400).json({ message: 'Bad version.' });
   const row = await getBibleVersion(pid(req), v.data);
   if (!row) return res.status(404).json({ message: 'Version not found.' });

@@ -110,7 +110,7 @@ export interface OutlineRow { status: 'DRAFT' | 'APPROVED'; json: { title: strin
 export interface QaIssueRow { code: string; severity: 'ERROR' | 'WARNING'; detail: string; paragraph?: number }
 export interface ChapterRow {
   id: string; number: number; title: string; status: 'DRAFT' | 'QA_FAILED' | 'READY_FOR_REVIEW' | 'APPROVED'; wordCount: number; bibleVersion: number;
-  qaReport?: { ok: boolean; issues: QaIssueRow[]; cycles: number; costUsd: number };
+  qaReport?: { ok: boolean; issues: QaIssueRow[]; editorFindings?: Array<{ span: string; category: string; suggestion: string }>; cycles: number; costUsd: number };
 }
 
 export async function getBible(projectId: string): Promise<BibleState> {

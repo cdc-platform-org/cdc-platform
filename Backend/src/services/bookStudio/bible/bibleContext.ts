@@ -16,11 +16,13 @@ const LABELS: Record<Lang, Record<string, string>> = {
     premise: 'Premise', audience: 'Audience', tone: 'Tone', themes: 'Themes', claim: 'Unique angle', style: 'Style', register: 'Register',
     banned: 'Banned phrases', names: 'Name registry', preferred: 'Prefer native wording', world: 'World and rules', glossary: 'Glossary',
     characters: 'Characters', address: 'Form of address', dos: 'Do and do not',
+    face: 'face', hair: 'hair', eyes: 'eyes', skin: 'skin', marks: 'marks', age: 'age', aliases: 'aliases', traits: 'traits', speechRegister: 'speech register', sampleLine: 'sample line',
   },
   KA: {
     premise: 'პრემისა', audience: 'აუდიტორია', tone: 'ტონი', themes: 'თემები', claim: 'უნიკალური ხედვა', style: 'სტილი', register: 'რეგისტრი',
     banned: 'აკრძალული ფრაზები', names: 'სახელების რეესტრი', preferred: 'სასურველი ქართული ფორმულირებები', world: 'სამყარო და წესები',
     glossary: 'ტერმინები', characters: 'პერსონაჟები', address: 'მიმართვის ფორმა', dos: 'რა შეიძლება და რა არა',
+    face: 'სახე', hair: 'თმა', eyes: 'თვალები', skin: 'კანი', marks: 'გამორჩეული ნიშნები', age: 'ასაკი', aliases: 'ფსევდონიმები', traits: 'თვისებები', speechRegister: 'მეტყველების რეგისტრი', sampleLine: 'სანიმუშო ფრაზა',
   },
 };
 
@@ -33,20 +35,22 @@ export function fence(label: string, text: string): string {
 const join = (items: Array<string | undefined>, sep = '; ') => items.filter((x): x is string => !!x && x.trim() !== '').join(sep);
 
 /** The one canonical description of a character. Every module that mentions the character uses exactly this string. */
-export function characterDescriptor(c: Character): string {
+export function characterDescriptor(c: Character, lang: Lang = 'EN'): string {
+  const L = LABELS[lang];
   const p = c.physical;
-  const look = join([p.height, p.build, p.face && `face: ${p.face}`, p.hair && `hair: ${p.hair}`, p.eyes && `eyes: ${p.eyes}`, p.skin && `skin: ${p.skin}`, p.distinctiveMarks.length ? `marks: ${p.distinctiveMarks.join(', ')}` : undefined], ', ');
+  const look = join([p.height, p.build, p.face && `${L.face}: ${p.face}`, p.hair && `${L.hair}: ${p.hair}`, p.eyes && `${L.eyes}: ${p.eyes}`, p.skin && `${L.skin}: ${p.skin}`, p.distinctiveMarks.length ? `${L.marks}: ${p.distinctiveMarks.join(', ')}` : undefined], ', ');
   const age = c.ageAppearance ?? c.ageStory;
-  return join([c.name, c.role, age && `age ${age}`, look], ', ');
+  return join([c.name, c.role, age && `${L.age} ${age}`, look], ', ');
 }
 
-function characterBlock(c: Character): string {
+function characterBlock(c: Character, lang: Lang): string {
+  const L = LABELS[lang];
   return [
-    `- ${characterDescriptor(c)}`,
-    c.aliases.length ? `  aliases: ${c.aliases.join(', ')}` : '',
-    c.personality.traits.length ? `  traits: ${c.personality.traits.join(', ')}` : '',
-    c.speech.register ? `  speech register: ${c.speech.register}` : '',
-    c.speech.sampleLines.length ? `  sample line: ${c.speech.sampleLines[0]}` : '',
+    `- ${characterDescriptor(c, lang)}`,
+    c.aliases.length ? `  ${L.aliases}: ${c.aliases.join(', ')}` : '',
+    c.personality.traits.length ? `  ${L.traits}: ${c.personality.traits.join(', ')}` : '',
+    c.speech.register ? `  ${L.speechRegister}: ${c.speech.register}` : '',
+    c.speech.sampleLines.length ? `  ${L.sampleLine}: ${c.speech.sampleLines[0]}` : '',
   ].filter(Boolean).join('\n');
 }
 
@@ -71,7 +75,8 @@ export function buildTextContext(bible: Bible): string {
   ], '\n');
   if (worldText) sections.push(fence(L.world, worldText));
   if (bible.characters.length) {
-    sections.push(fence(L.characters, [...bible.characters].sort((a, b) => a.id.localeCompare(b.id)).map(characterBlock).join('\n')));
+    // plain code-unit comparison, not localeCompare: the prompt must not depend on the host's ICU locale
+    sections.push(fence(L.characters, [...bible.characters].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).map((c) => characterBlock(c, bible.meta.language)).join('\n')));
   }
   return sections.join('\n\n');
 }

@@ -25,11 +25,18 @@ import { buildChapterPrompt, buildEditorReviewPrompt, buildMemoryPrompt, buildRe
 import { runJsonStage } from './stageRunner';
 
 const MAX_QA_CYCLES = 2;
-const REVIEW_TOKENS = 2500;
-const REWRITE_TOKENS = 4000;
-const MEMORY_TOKENS = 900;
+const REVIEW_TOKENS = 8000; // up to 40 findings x (span + suggestion), Georgian costs ~2 chars/token
+const REWRITE_DEFAULT_TOKENS = 6000; // used for the price estimate; the real call is sized from the flagged text
+const MEMORY_TOKENS = 1500;
+const CHARS_PER_TOKEN = { EN: 4, KA: 1.8 } as const;
 
-export interface ChapterResult { chapterId: string; number: number; status: string; report: QaReport; costUsd: number; cycles: number }
+/** Output budget for a rewrite of the flagged blocks: their size in tokens with 1.6x headroom, never below 2k (truncation = a billed failure). */
+function rewriteTokens(lang: 'EN' | 'KA', blocks: Block[], flagged: Array<{ index: number }>): number {
+  const chars = flagged.reduce((n, f) => n + blocksToText([blocks[f.index]]).length, 0);
+  return Math.min(16_000, Math.max(2000, Math.ceil((chars / CHARS_PER_TOKEN[lang]) * 1.6) + 400));
+}
+
+export interface ChapterResult { chapterId: string; number: number; status: string; report: QaReport; editorFindings: Finding[]; costUsd: number; cycles: number }
 
 export const listChapters = (projectId: string) => prisma.studioChapter.findMany({ where: { projectId }, orderBy: { number: 'asc' }, select: { id: true, number: true, title: true, status: true, wordCount: true, bibleVersion: true, updatedAt: true } });
 export const getChapter = (projectId: string, number: number) => prisma.studioChapter.findUnique({ where: { projectId_number: { projectId, number } } });
@@ -57,10 +64,12 @@ export async function estimateChapterCost(projectId: string, number: number) {
   const draft = estimateTextCostUsd({ promptChars: draftPrompt.text.length, language: lang, maxOutputTokens: maxOutputTokensForChapter(lang, ch.targetWords) });
   const chapterChars = ch.targetWords * (lang === 'KA' ? 8 : 6);
   const review = lang === 'KA' ? estimateTextCostUsd({ promptChars: draftPrompt.text.length + chapterChars, language: lang, maxOutputTokens: REVIEW_TOKENS }) : 0;
-  const rewrite = estimateTextCostUsd({ promptChars: draftPrompt.text.length / 2 + chapterChars / 3, language: lang, maxOutputTokens: REWRITE_TOKENS });
+  const rewrite = estimateTextCostUsd({ promptChars: draftPrompt.text.length / 2 + chapterChars / 3, language: lang, maxOutputTokens: REWRITE_DEFAULT_TOKENS });
   const memory = estimateTextCostUsd({ promptChars: MEMORY_MAX_CHARS + chapterChars, language: lang, maxOutputTokens: MEMORY_TOKENS });
-  const expected = draft + review * 1 + memory;
-  const worst = draft * 2 + (review + rewrite) * MAX_QA_CYCLES + memory;
+  const expected = draft + review + memory;
+  // Worst case = every step retried once (maxAttempts 2), the repair cycles all used, plus the closing review of the last repair.
+  // The provider client may also re-ask on malformed JSON inside one call (billed, but bounded by the caps); that is not priced in.
+  const worst = 2 * (draft + review * (lang === 'KA' ? MAX_QA_CYCLES + 1 : 0) + rewrite * MAX_QA_CYCLES + memory);
   const r = (n: number) => Math.round(n * 10_000) / 10_000;
   return { language: lang, expectedUsd: r(expected), worstCaseUsd: r(worst), parts: { draft: r(draft), review: r(review), rewritePerCycle: r(rewrite), memory: r(memory) } };
 }
@@ -90,7 +99,9 @@ function deterministicFindings(report: QaReport, blocks: Block[]): Array<{ index
 function modelFindingsToBlocks(findings: Finding[], blocks: Block[]): Array<{ index: number; findings: Finding[] }> {
   const byBlock = new Map<number, Finding[]>();
   for (const f of findings) {
-    const i = blocks.findIndex((b) => blocksToText([b]).includes(f.span));
+    // Prefer the block number the editor saw; fall back to the first block containing the quoted span.
+    const byIndex = f.index !== undefined && blocks[f.index] && blocksToText([blocks[f.index]]).includes(f.span) ? f.index : -1;
+    const i = byIndex >= 0 ? byIndex : blocks.findIndex((b) => blocksToText([b]).includes(f.span));
     if (i >= 0) byBlock.set(i, [...(byBlock.get(i) ?? []), f]);
   }
   return [...byBlock.entries()].map(([index, findings]) => ({ index, findings }));
@@ -122,10 +133,14 @@ export async function draftChapter(projectId: string, number: number, adminId: s
   cost += drafted.costUsd;
   let blocks: Block[] = drafted.value.blocks;
 
-  let report = runQa(lang, paragraphsOf(blocks), { allowedLatin, bannedPhrases: c.bible.style.bannedPhrases });
+  const qaOpts = { allowedLatin, bannedPhrases: c.bible.style.bannedPhrases, targetWords: ch.targetWords };
+  let report = runQa(lang, paragraphsOf(blocks), qaOpts);
+  let editorFindings: Finding[] = [];
   let editorRan = false;
   let cycles = 0;
-  for (let cycle = 1; cycle <= MAX_QA_CYCLES; cycle += 1) {
+  // Up to MAX_QA_CYCLES repairs. The extra (last) iteration only REVIEWS the final text so the report never claims a repair worked
+  // without checking it; for KA that closing review is the editor pass over the finished chapter.
+  for (let cycle = 1; cycle <= MAX_QA_CYCLES + 1; cycle += 1) {
     let modelFlags: Array<{ index: number; findings: Finding[] }> = [];
     if (lang === 'KA') {
       // Mandatory Georgian literary-editor pass (plan §9A.4): runs before the chapter can be marked ready.
@@ -135,15 +150,17 @@ export async function draftChapter(projectId: string, number: number, adminId: s
       });
       cost += review.costUsd;
       editorRan = true;
-      modelFlags = modelFindingsToBlocks(review.value.findings.filter((f) => f.severity === 'error'), blocks);
+      // Every error finding is kept for the admin (matched to a block or not); only matched ones can drive a rewrite.
+      editorFindings = review.value.findings.filter((f) => f.severity === 'error');
+      modelFlags = modelFindingsToBlocks(editorFindings, blocks);
     }
     const flagged = mergeFlagged(deterministicFindings(report, blocks), modelFlags);
-    if (flagged.length === 0) break;
+    if (flagged.length === 0 || cycle > MAX_QA_CYCLES) break;
     cycles = cycle;
     const rewrite = await runJsonStage({
       ...common, language: lang, stage: 'rewrite', itemKey: `${number}:${cycle}`, prompt: buildRewritePrompt(c.bible, blocks, flagged),
       schema: z.object({ blocks: z.array(z.object({ index: z.number().int().min(0), block: blockSchema })).max(60) }),
-      maxOutputTokens: REWRITE_TOKENS, temperature: 0.4,
+      maxOutputTokens: rewriteTokens(lang, blocks, flagged), temperature: 0.4,
     });
     cost += rewrite.costUsd;
     const allowedIdx = new Set(flagged.map((f) => f.index));
@@ -153,7 +170,7 @@ export async function draftChapter(projectId: string, number: number, adminId: s
       if (allowedIdx.has(r.index) && next[r.index] && next[r.index].type === r.block.type) next[r.index] = r.block;
     }
     try { assertOutputLanguage(lang, blocksToText(next), allowedLatin); blocks = next; } catch { /* a rewrite that leaked the language is discarded */ }
-    report = runQa(lang, paragraphsOf(blocks), { allowedLatin, bannedPhrases: c.bible.style.bannedPhrases });
+    report = runQa(lang, paragraphsOf(blocks), qaOpts);
   }
   if (lang === 'KA' && !editorRan) throw new PipelineStateError('The Georgian literary-editor pass did not run.');
 
@@ -164,15 +181,27 @@ export async function draftChapter(projectId: string, number: number, adminId: s
   });
   cost += memoryRun.costUsd;
 
-  const status = report.ok ? 'READY_FOR_REVIEW' : 'QA_FAILED';
+  // Ready only if the deterministic QA is clean AND the editor's last look at the final text found no errors.
+  const status = report.ok && editorFindings.length === 0 ? 'READY_FOR_REVIEW' : 'QA_FAILED';
   const data = {
     title: ch.title, blocks: blocks as unknown as object, status: status as 'READY_FOR_REVIEW' | 'QA_FAILED',
-    qaReport: { ...report, cycles, costUsd: Math.round(cost * 10_000) / 10_000 } as unknown as object,
+    qaReport: { ...report, ok: status === 'READY_FOR_REVIEW', editorFindings, cycles, costUsd: Math.round(cost * 10_000) / 10_000 } as unknown as object,
     bibleVersion: c.bibleVersion, promptVersion: PROMPT_VERSION, wordCount: countWords(text), memoryAfter: memoryRun.value.memory.slice(0, MEMORY_MAX_CHARS),
   };
-  const row = await prisma.studioChapter.upsert({ where: { projectId_number: { projectId, number } }, create: { projectId, number, ...data }, update: data });
+  // The APPROVED check at the top ran minutes ago: write conditionally so an approval that landed meanwhile is never overwritten.
+  let row;
+  if (existing) {
+    const res = await prisma.studioChapter.updateMany({ where: { projectId, number, status: { not: 'APPROVED' } }, data });
+    if (res.count !== 1) throw new PipelineStateError('This chapter was approved while it was being redrafted; the new draft was discarded.');
+    row = await prisma.studioChapter.findUniqueOrThrow({ where: { projectId_number: { projectId, number } } });
+  } else {
+    try { row = await prisma.studioChapter.create({ data: { projectId, number, ...data } }); } catch (err) {
+      if ((err as { code?: string }).code === 'P2002') throw new PipelineStateError('Another draft of this chapter was saved first.');
+      throw err;
+    }
+  }
   await writeAudit(adminId, 'chapter.draft', projectId, { number, status, costUsd: cost, cycles });
-  return { chapterId: row.id, number, status, report, costUsd: cost, cycles };
+  return { chapterId: row.id, number, status, report, editorFindings, costUsd: cost, cycles };
 }
 
 export async function approveChapter(projectId: string, number: number, adminId: string) {

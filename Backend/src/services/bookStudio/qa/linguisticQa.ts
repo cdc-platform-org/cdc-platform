@@ -22,6 +22,7 @@ export interface QaReport {
   hits: QaHit[];
 }
 
+const MIN_LENGTH_SHARE = 0.5; // below half of the planned length the chapter is treated as under-delivered, never padded
 const MKHEDRULI = /[ა-ჺჽ-ჿ]/gu;
 const HISTORIC_OR_MTAVRULI = /[Ⴀ-჏ⴀ-⴯Ა-Ჿ]/u;
 const CYRILLIC = /\p{Script=Cyrillic}+/gu;
@@ -49,6 +50,7 @@ export const languageShare = scriptShare;
 export function assertOutputLanguage(language: 'EN' | 'KA', text: string, allowedLatin: string[] = []): void {
   let probe = text;
   for (const name of allowedLatin) if (name) probe = probe.split(name).join(' ');
+  if (letters(probe) === 0) throw new LanguageGuardError('The output contains no text.');
   const share = scriptShare(probe);
   if (language === 'KA' && share < THRESHOLDS.minMkhedruliShareChapter) {
     throw new LanguageGuardError(`KA output is only ${(share * 100).toFixed(0)}% Georgian script; the pipeline never drafts in another language and translates.`);
@@ -66,7 +68,7 @@ function stdDev(xs: number[]): number {
 }
 const count = (haystack: string, needle: string) => (needle ? haystack.split(needle).length - 1 : 0);
 
-export function runQa(language: 'EN' | 'KA', paragraphs: string[], opts: { allowedLatin?: string[]; bannedPhrases?: string[] } = {}): QaReport {
+export function runQa(language: 'EN' | 'KA', paragraphs: string[], opts: { allowedLatin?: string[]; bannedPhrases?: string[]; targetWords?: number } = {}): QaReport {
   const issues: QaIssue[] = [];
   const hits: QaHit[] = [];
   const full = paragraphs.join('\n\n');
@@ -97,6 +99,10 @@ export function runQa(language: 'EN' | 'KA', paragraphs: string[], opts: { allow
   const fillers = language === 'KA' ? scan(KA_FILLERS, 'FILLER_DENSITY', false) : 0;
   const banned = scan((opts.bannedPhrases ?? []).filter(Boolean), 'BANNED_PHRASE', true);
 
+  if (opts.targetWords && words < opts.targetWords * MIN_LENGTH_SHARE) {
+    issues.push({ code: 'TOO_SHORT', severity: 'ERROR', detail: `${words} words, the plan asks for about ${opts.targetWords} (min ${Math.round(opts.targetWords * MIN_LENGTH_SHARE)})` });
+  }
+  if (words === 0) issues.push({ code: 'EMPTY', severity: 'ERROR', detail: 'the chapter has no text' });
   const m = { clichesPer1k: round(per1k(cliches)), calquesPer1k: round(per1k(calques)), fillersPer1k: round(per1k(fillers)), sentenceLengthStdDev: round(stdDev(lengths)), repeatedOpenerShare: round(repeatedOpenerShare), mkhedruliShare: null as number | null };
 
   if (m.clichesPer1k > THRESHOLDS.clichesPer1k) issues.push({ code: 'CLICHE_DENSITY', severity: 'ERROR', detail: `${m.clichesPer1k} cliché hits per 1k words (max ${THRESHOLDS.clichesPer1k})` });
@@ -115,7 +121,7 @@ export function runQa(language: 'EN' | 'KA', paragraphs: string[], opts: { allow
       const cyr = probe.match(CYRILLIC);
       if (cyr) issues.push({ code: 'CYRILLIC_RUN', severity: 'ERROR', detail: `Cyrillic text: ${cyr.slice(0, 3).join(', ')}`, paragraph: i + 1 });
       const lat = (probe.match(LATIN_RUN) ?? []).filter((w) => w.length > 1);
-      if (lat.length) issues.push({ code: 'LATIN_RUN', severity: 'WARNING', detail: `Latin words outside the name registry: ${[...new Set(lat)].slice(0, 5).join(', ')}`, paragraph: i + 1 });
+      if (lat.length) issues.push({ code: 'LATIN_RUN', severity: 'ERROR', detail: `Latin words outside the name registry: ${[...new Set(lat)].slice(0, 5).join(', ')}`, paragraph: i + 1 });
       if (p !== p.normalize('NFC')) issues.push({ code: 'NOT_NFC', severity: 'ERROR', detail: 'text is not NFC-normalised', paragraph: i + 1 });
       if (HISTORIC_OR_MTAVRULI.test(p)) issues.push({ code: 'UNEXPECTED_LETTER_FORM', severity: 'WARNING', detail: 'Mtavruli/Asomtavruli/Nuskhuri letters found', paragraph: i + 1 });
       if (/ {2,}/.test(p)) issues.push({ code: 'DOUBLE_SPACE', severity: 'WARNING', detail: 'double space', paragraph: i + 1 });

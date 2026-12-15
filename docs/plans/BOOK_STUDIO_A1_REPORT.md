@@ -14,8 +14,17 @@ Plan: `docs/plans/AI_BOOK_AUTHOR_AGENT.md` §4, §9A, §9C. Builds on A0 (PR 254
 - **Admin**: Bible and Manuscript tabs in `/admin/book-studio` (JSON Bible editor, locks, version history, outline/chapter gates with price-before-click).
 - Migration `20261215200000_book_studio_a1`: `studio_bibles`, `studio_bible_versions`, `studio_outlines`, `studio_chapters`, `studio_stage_runs`.
 
+## Review findings fixed before merge
+Two read-only reviewers (security, correctness) ran on the first A1 commit. All high/medium and all low items are fixed, each with a test (the type-guard test was mutation-checked: removing the guard now fails it):
+- **Cost accounting**: a timeout/reset/5xx with no usage report is billed at the estimate (only a provably-unsent refusal is released); the attempt number comes from the cost ledger, and orphaned reservations from a crash are settled at their estimate, so a restart can no longer wedge a chapter forever; per-request Azure timeout is opt-in (`requestTimeoutMs`, default stays 60 s for everyone else) so long Georgian chapters can finish.
+- **KA editor**: its findings are kept and shown to the admin (matched to a block or not); a closing review looks at the FINAL text, and a chapter with open editor errors is `QA_FAILED`. Findings carry the block number so a repeated word maps to the right block.
+- **Budgets**: review/rewrite/memory output limits sized from the input; the outline's chapter count is fixed to the request and `targetWords` is clamped to +-30%; Georgian chapters are capped at 3000 words; worst-case price counts retries of every step.
+- **Races**: outline/chapter writes are conditional (an approval that lands during generation is never overwritten); Bible save/lock/unlock run under one per-project advisory lock; re-locking no longer clears `stale` (`clearStaleParts` does, after a rebuild).
+- **QA**: unexpected Latin words are errors in KA; empty/too-short chapters fail; empty text fails the language guard.
+- **Bible**: lock freezes everything in the canonical descriptor (name, role, ages, look); duplicate character/location ids rejected; blob keys and SSML values pinned by regex; KA descriptor labels are Georgian; character order no longer depends on host locale.
+
 ## Verified
-tsc (Backend, Frontend), eslint 0 errors, jest against a private Postgres DB (service + route suites with a scripted fake model: caps stop a call before it is made, billed retries, language guard, repair-only-flagged-blocks, QA_FAILED, approval gates, concurrency, locks).
+tsc (Backend, Frontend), eslint 0 errors, jest 122 tests against a private Postgres DB (service + route suites with a scripted fake model: caps stop a call before it is made, billed retries, language guard, repair-only-flagged-blocks, QA_FAILED, approval gates, concurrency, locks).
 
 ## NOT verified — be honest
 - **No real model call was made.** Prompt quality, JSON compliance and cost numbers are unmeasured; token prices (`BOOK_STUDIO_TEXT_*_USD_PER_M`) are the platform's general rates, VERIFY on the Azure invoice. The first real book is the measurement (plan §8.1).

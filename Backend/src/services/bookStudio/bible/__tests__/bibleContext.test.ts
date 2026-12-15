@@ -47,4 +47,22 @@ describe('BibleContext is deterministic code', () => {
   test('KA projects get Georgian section labels', () => {
     expect(buildTextContext(sampleBible('p', 'KA'))).toContain('<<<პრემისა');
   });
+
+  test('KA text context uses Georgian labels for the character descriptor too, and the canonical EN descriptor is unchanged', () => {
+    const ka = sampleBible('p', 'KA');
+    expect(characterDescriptor(ka.characters[0], 'KA')).toContain('თმა: short dark hair');
+    expect(buildTextContext(ka)).toContain(characterDescriptor(ka.characters[0], 'KA'));
+    expect(buildTextContext(ka)).not.toMatch(/\bhair:/);
+    expect(characterDescriptor(ka.characters[0])).toContain('hair: short dark hair'); // image/video prompts keep the English form
+    expect(buildImageContext(ka, ['mari'])).toContain(characterDescriptor(ka.characters[0]));
+  });
+
+  test('character order does not depend on the host locale', () => {
+    const b = sampleBible('p', 'EN');
+    const mk = (id: string) => ({ ...JSON.parse(JSON.stringify(b.characters[0])), id, name: id });
+    const ctx = buildTextContext({ ...b, characters: [mk('y'), mk('i'), mk('aa'), mk('z')] });
+    const order = ['aa', 'i', 'y', 'z'].map((n) => ctx.indexOf(`- ${n},`));
+    expect(order).toEqual([...order].sort((a, b2) => a - b2));
+    expect(order.every((i) => i > 0)).toBe(true);
+  });
 });

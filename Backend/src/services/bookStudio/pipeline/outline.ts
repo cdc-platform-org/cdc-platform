@@ -18,7 +18,9 @@ import { TextModel } from './modelClient';
 import { CostGuard } from '../cost/costGuard';
 import { assertOutputLanguage } from '../qa/linguisticQa';
 
-const OUTLINE_MAX_TOKENS = 4000;
+const OUTLINE_MAX_TOKENS = 6000;
+// Georgian costs ~4 tokens per word; beyond this a single chapter call would be cut off at the output limit and fail (billed).
+const KA_MAX_WORDS_PER_CHAPTER = 3000;
 
 export class PipelineStateError extends Error {
   readonly status = 409;
@@ -26,6 +28,12 @@ export class PipelineStateError extends Error {
 
 export function getOutline(projectId: string) {
   return prisma.studioOutline.findUnique({ where: { projectId } });
+}
+
+function assertParams(language: 'EN' | 'KA', p: { chapters: number; wordsPerChapter: number }) {
+  if (language === 'KA' && p.wordsPerChapter > KA_MAX_WORDS_PER_CHAPTER) {
+    throw new PipelineStateError(`Georgian chapters are limited to ${KA_MAX_WORDS_PER_CHAPTER} words (a longer one would not fit in one model answer).`);
+  }
 }
 
 async function loadReady(projectId: string) {
@@ -39,6 +47,7 @@ async function loadReady(projectId: string) {
 
 export async function estimateOutlineCost(projectId: string, p: { chapters: number; wordsPerChapter: number }) {
   const { bible } = await loadReady(projectId);
+  assertParams(bible.meta.language, p);
   const prompt = buildOutlinePrompt(bible, p);
   const usd = estimateTextCostUsd({ promptChars: prompt.text.length, language: bible.meta.language, maxOutputTokens: OUTLINE_MAX_TOKENS });
   return { estimateUsd: usd, worstCaseUsd: Math.round(usd * 2 * 10_000) / 10_000, note: 'worst case = one retry after an unusable answer' };
@@ -51,19 +60,35 @@ export async function generateOutline(
   const existing = await getOutline(projectId);
   if (existing?.status === 'APPROVED') throw new PipelineStateError('The outline is approved and cannot be regenerated.');
   const { bible, bibleVersion } = await loadReady(projectId);
+  assertParams(bible.meta.language, p);
   const prompt = buildOutlinePrompt(bible, p);
   const allowedLatin = bible.style.nameRegistry.map((n) => n.name);
   const { value, costUsd } = await runJsonStage({
     projectId, language: bible.meta.language, stage: 'outline', prompt, schema: outlineSchema, maxOutputTokens: OUTLINE_MAX_TOKENS, temperature: 0.7,
-    validate: (o) => assertOutputLanguage(bible.meta.language, [o.title, o.subtitle ?? '', ...o.chapters.flatMap((c) => [c.title, c.summary, ...c.beats])].join('\n'), allowedLatin),
+    validate: (o) => {
+      // The admin chose the size and the price: the model may not change the chapter count.
+      if (o.chapters.length !== p.chapters) throw new Error(`the outline has ${o.chapters.length} chapters, ${p.chapters} were requested`);
+      assertOutputLanguage(bible.meta.language, [o.title, o.subtitle ?? '', ...o.chapters.flatMap((c) => [c.title, c.summary, ...c.beats])].join('\n'), allowedLatin);
+    },
     model: deps.model, guard: deps.guard,
   });
-  const row = await prisma.studioOutline.upsert({
-    where: { projectId },
-    create: { projectId, json: value, bibleVersion, promptVersion: prompt.version },
-    update: { json: value, bibleVersion, promptVersion: prompt.version, status: 'DRAFT' },
-  });
-  await writeAudit(adminId, 'outline.generate', projectId, { costUsd, chapters: value.chapters.length });
+  // The model's per-chapter length also sets the spending ceiling of every later call: keep it within 30% of what the admin asked for.
+  const lo = Math.round(p.wordsPerChapter * 0.7);
+  const hi = Math.round(p.wordsPerChapter * 1.3);
+  const bounded = { ...value, chapters: value.chapters.map((c) => ({ ...c, targetWords: Math.min(hi, Math.max(lo, c.targetWords)) })) };
+  // Conditional write: approval may have landed while the model was working; an approved outline is never overwritten.
+  let row;
+  if (existing) {
+    const res = await prisma.studioOutline.updateMany({ where: { projectId, status: 'DRAFT' }, data: { json: bounded, bibleVersion, promptVersion: prompt.version } });
+    if (res.count !== 1) throw new PipelineStateError('The outline was approved while a new one was being generated; the new draft was discarded.');
+    row = await prisma.studioOutline.findUniqueOrThrow({ where: { projectId } });
+  } else {
+    try { row = await prisma.studioOutline.create({ data: { projectId, json: bounded, bibleVersion, promptVersion: prompt.version } }); } catch (err) {
+      if ((err as { code?: string }).code === 'P2002') throw new PipelineStateError('Another outline was saved first.');
+      throw err;
+    }
+  }
+  await writeAudit(adminId, 'outline.generate', projectId, { costUsd, chapters: bounded.chapters.length });
   return { outline: row, costUsd };
 }
 

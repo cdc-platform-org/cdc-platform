@@ -43,9 +43,11 @@ export function changedLockedParts(before: Bible, after: Bible, locked: string[]
       const id = part.slice('character:'.length);
       const a = before.characters.find((c) => c.id === id);
       const b = after.characters.find((c) => c.id === id);
-      // a locked character may not vanish, and its look (physical, wardrobe, visualRef) is frozen; its story fields stay editable
+      // A locked character may not vanish and everything that feeds its canonical descriptor/visual reference is frozen
+      // (name, role, ages, physical, wardrobe, visualRef); personality, speech and voice stay editable.
       if (!a) continue;
-      if (!b || canonicalJson([a.physical, a.wardrobe, a.visualRef]) !== canonicalJson([b.physical, b.wardrobe, b.visualRef])) changed.push(part);
+      const frozen = (c: Bible['characters'][number]) => [c.name, c.role, c.ageAppearance, c.ageStory, c.physical, c.wardrobe, c.visualRef];
+      if (!b || canonicalJson(frozen(a)) !== canonicalJson(frozen(b))) changed.push(part);
     }
   }
   return changed;
@@ -65,60 +67,78 @@ export async function getOrCreateBible(projectId: string) {
   });
 }
 
+type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
+
+/** Serialises every mutation of one project's Bible (save, lock, unlock) so a lock can never land between a save's check and write. */
+async function withBibleLock<T>(projectId: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`studio-bible:${projectId}`}))`;
+    return fn(tx);
+  });
+}
+
 export async function saveBible(projectId: string, input: unknown, opts: { adminId: string; expectedVersion: number; note?: string }) {
   const parsed = bibleSchema.safeParse(input);
   if (!parsed.success) throw Object.assign(new BibleInputError('Invalid Bible.'), { issues: parsed.error.issues });
   const next = parsed.data;
-  const current = await getOrCreateBible(projectId);
+  await getOrCreateBible(projectId);
   const project = await prisma.studioProject.findUniqueOrThrow({ where: { id: projectId }, select: { language: true } });
   if (next.meta.projectId !== projectId) throw new BibleInputError('meta.projectId does not match this project.');
   if (next.meta.language !== project.language) throw new BibleInputError('The project language cannot be changed through the Bible.');
-
-  const before = bibleSchema.parse(current.json);
   const nextHash = contentHash(next);
-  if (nextHash === current.contentHash) return { bible: current, changed: false };
-  if (current.version !== opts.expectedVersion) throw new BibleConflictError(current.version);
 
-  const violated = changedLockedParts(before, next, asStrings(current.lockedParts));
-  if (violated.length) throw new BibleLockedError(violated);
-
-  const version = current.version + 1;
-  const row = await prisma.$transaction(async (tx) => {
-    // updateMany with the version in the filter is the real concurrency guard (two saves from the same version: one wins)
+  return withBibleLock(projectId, async (tx) => {
+    // Everything below sees the row exactly as it is now and nobody can lock/unlock/save until this transaction ends.
+    const current = await tx.studioBible.findUniqueOrThrow({ where: { projectId } });
+    if (nextHash === current.contentHash) return { bible: current, changed: false };
+    if (current.version !== opts.expectedVersion) throw new BibleConflictError(current.version);
+    const violated = changedLockedParts(bibleSchema.parse(current.json), next, asStrings(current.lockedParts));
+    if (violated.length) throw new BibleLockedError(violated);
+    const version = current.version + 1;
     const res = await tx.studioBible.updateMany({ where: { projectId, version: current.version }, data: { version, contentHash: nextHash, json: next } });
     if (res.count !== 1) throw new BibleConflictError(current.version);
     await tx.studioBibleVersion.create({ data: { projectId, version, contentHash: nextHash, json: next, note: opts.note?.slice(0, 200), createdById: opts.adminId } });
-    return tx.studioBible.findUniqueOrThrow({ where: { projectId } });
+    return { bible: await tx.studioBible.findUniqueOrThrow({ where: { projectId } }), changed: true };
   });
-  return { bible: row, changed: true };
 }
 
 export async function lockBiblePart(projectId: string, part: string, adminId: string) {
   if (!LOCKABLE_PART.test(part)) throw new BibleInputError('Lockable parts are "visual" and "character:<id>".');
-  const row = await getOrCreateBible(projectId);
-  const json = bibleSchema.parse(row.json);
-  if (part.startsWith('character:') && !json.characters.some((c) => `character:${c.id}` === part)) throw new BibleInputError('No such character.');
-  const locked = new Set(asStrings(row.lockedParts));
-  locked.add(part);
-  const stale = asStrings(row.staleParts).filter((p) => p !== part); // locking = the part's assets are current again
-  const updated = await prisma.studioBible.update({ where: { projectId }, data: { lockedParts: [...locked].sort(), staleParts: stale } });
+  await getOrCreateBible(projectId);
+  const updated = await withBibleLock(projectId, async (tx) => {
+    const row = await tx.studioBible.findUniqueOrThrow({ where: { projectId } });
+    const json = bibleSchema.parse(row.json);
+    if (part.startsWith('character:') && !json.characters.some((c) => `character:${c.id}` === part)) throw new BibleInputError('No such character.');
+    const locked = new Set(asStrings(row.lockedParts));
+    locked.add(part);
+    // Locking does NOT clear `stale`: nothing was rebuilt by locking. Only the rebuild step may clear it (clearStaleParts).
+    return tx.studioBible.update({ where: { projectId }, data: { lockedParts: [...locked].sort() } });
+  });
   await writeAudit(adminId, 'bible.lock', projectId, { part });
   return updated;
 }
 
 /** Unlocking marks the part stale: every asset built from it must be rebuilt (plan §9C.3 rule 2). */
 export async function unlockBiblePart(projectId: string, part: string, adminId: string) {
-  const row = await getOrCreateBible(projectId);
-  const locked = asStrings(row.lockedParts);
-  if (!locked.includes(part)) throw new BibleInputError('That part is not locked.');
-  const stale = new Set(asStrings(row.staleParts));
-  stale.add(part);
-  const updated = await prisma.studioBible.update({
-    where: { projectId },
-    data: { lockedParts: locked.filter((p) => p !== part), staleParts: [...stale].sort() },
+  await getOrCreateBible(projectId);
+  const updated = await withBibleLock(projectId, async (tx) => {
+    const row = await tx.studioBible.findUniqueOrThrow({ where: { projectId } });
+    const locked = asStrings(row.lockedParts);
+    if (!locked.includes(part)) throw new BibleInputError('That part is not locked.');
+    const stale = new Set(asStrings(row.staleParts));
+    stale.add(part);
+    return tx.studioBible.update({ where: { projectId }, data: { lockedParts: locked.filter((p) => p !== part), staleParts: [...stale].sort() } });
   });
-  await writeAudit(adminId, 'bible.unlock', projectId, { part, staleParts: [...stale] });
+  await writeAudit(adminId, 'bible.unlock', projectId, { part, staleParts: asStrings(updated.staleParts) });
   return updated;
+}
+
+/** Called by a downstream module once it has rebuilt everything that depended on `parts`. */
+export async function clearStaleParts(projectId: string, parts: string[]) {
+  return withBibleLock(projectId, async (tx) => {
+    const row = await tx.studioBible.findUniqueOrThrow({ where: { projectId } });
+    return tx.studioBible.update({ where: { projectId }, data: { staleParts: asStrings(row.staleParts).filter((p) => !parts.includes(p)) } });
+  });
 }
 
 export function listBibleVersions(projectId: string) {

@@ -18,6 +18,8 @@ import { BuiltPrompt } from './prompts';
 import { actualTextCostUsd, estimateTextCostUsd } from './estimates';
 import { azureTextModel, ModelCallError, TextModel } from './modelClient';
 
+const STALE_RESERVATION_MS = 30 * 60 * 1000;
+
 export class InvalidOutputError extends Error {
   constructor(message: string) { super(message); this.name = 'InvalidOutputError'; }
 }
@@ -46,9 +48,14 @@ export async function runJsonStage<T>(a: JsonStageArgs<T>): Promise<{ value: T; 
   const estimateUsd = estimateTextCostUsd({ promptChars: a.prompt.text.length, language: a.language, maxOutputTokens: a.maxOutputTokens });
   let spent = 0;
   let lastError: Error | null = null;
+  // Reservations orphaned by a crash/restart are settled at their estimate (assumed billed) so they cannot block or hide spend.
+  await guard.settleStale(STALE_RESERVATION_MS).catch(() => 0);
 
   for (let n = 1; n <= maxAttempts; n += 1) {
-    const attempt = (await prisma.studioStageRun.count({ where: { projectId: a.projectId, stage: a.stage, itemKey } })) + 1;
+    // The attempt number comes from the COST LEDGER (a reservation exists from the moment reserve() returns), not from run rows
+    // (written only after the call). A crash mid-call must not make every later try collide with the orphaned reservation.
+    const last = await prisma.studioCostEvent.aggregate({ where: { projectId: a.projectId, module: 'book-engine', stage: a.stage, itemKey }, _max: { attempt: true } });
+    const attempt = (last._max.attempt ?? 0) + 1;
     let tokens = { promptTokens: 0, completionTokens: 0 };
     let costUsd = 0;
     let status = 'OK';
@@ -61,7 +68,13 @@ export async function runJsonStage<T>(a: JsonStageArgs<T>): Promise<{ value: T; 
         } catch (err) {
           const usage = err instanceof ModelCallError ? err.usage : { promptTokens: 0, completionTokens: 0 };
           tokens = usage;
-          if (usage.promptTokens + usage.completionTokens === 0) throw new NotChargedError(err instanceof Error ? err.message : 'model unavailable');
+          if (usage.promptTokens + usage.completionTokens === 0) {
+            // Provably never sent (not configured / refused): release. Anything else (timeout, reset, 5xx) may have been generated
+            // and billed: rethrow so guarded() keeps the estimate on the books, and record that on the run row.
+            if (err instanceof ModelCallError && err.notSent) throw new NotChargedError(err.message);
+            costUsd = estimateUsd;
+            throw err;
+          }
           costUsd = actualTextCostUsd(usage.promptTokens, usage.completionTokens);
           await r.settle(costUsd, { note: 'call failed after billing' });
           throw err;

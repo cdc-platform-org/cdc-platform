@@ -41,6 +41,8 @@ export function engineCopy(locale: string | undefined) {
     capReached: en ? 'A spending cap blocks this action.' : 'ხარჯის ლიმიტი ამ მოქმედებას აჩერებს.',
     failedBilled: en ? 'The model gave no usable answer. The attempts were billed and logged; nothing was saved.' : 'მოდელმა გამოსადეგი პასუხი ვერ მოგვცა. მცდელობები ანაზღაურებადია და ჩაწერილია; არაფერი შენახულა.',
     failed: en ? 'The action failed.' : 'მოქმედება ვერ შესრულდა.',
+    editorFindings: en ? 'Editor findings still open' : 'რედაქტორის გადაუჭრელი შენიშვნები',
+    kaMaxWords: en ? 'Georgian chapters: up to 3000 words.' : 'ქართული თავი: მაქსიმუმ 3000 სიტყვა.',
     words: en ? 'words' : 'სიტყვა',
     qaPassed: en ? 'QA passed' : 'შემოწმება გავლილია',
     qaFailed: en ? 'QA found problems' : 'შემოწმებამ პრობლემები აჩვენა',

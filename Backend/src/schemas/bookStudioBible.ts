@@ -13,6 +13,10 @@ export const BIBLE_SCHEMA_VERSION = 1;
 const short = z.string().trim().max(200);
 const text = z.string().trim().max(2000);
 const list = (item: z.ZodType<string> = short) => z.array(item).max(60);
+// Keys that later phases use as blob paths / SSML attributes are pinned NOW (no `..`, no markup), not left as free text.
+const blobKey = z.string().regex(/^[a-z0-9][a-z0-9/_.-]{0,150}$/i, 'blob key').refine((k) => !k.includes('..'), 'no ..');
+const voiceName = z.string().regex(/^[A-Za-z0-9:_-]{1,80}$/, 'voice name');
+const ssmlStyle = z.string().regex(/^[A-Za-z0-9_-]{1,40}$/, 'ssml style');
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'hex colour like #1a2b3c');
 
 export const characterSchema = z.object({
@@ -36,13 +40,13 @@ export const characterSchema = z.object({
   voice: z.object({
     language: short.optional(), gender: short.optional(), ageRange: short.optional(), timbre: short.optional(), pace: short.optional(),
     pitch: short.optional(), accent: short.optional(), emotionRange: short.optional(),
-    providerMap: z.object({ azureVoice: short.optional(), ssmlStyle: short.optional(), fallbackVoices: list() }).default({ fallbackVoices: [] }),
-    sampleLine: text.optional(), approvedSampleKey: short.optional(),
+    providerMap: z.object({ azureVoice: voiceName.optional(), ssmlStyle: ssmlStyle.optional(), fallbackVoices: z.array(voiceName).max(20) }).default({ fallbackVoices: [] }),
+    sampleLine: text.optional(), approvedSampleKey: blobKey.optional(),
   }).default({ providerMap: { fallbackVoices: [] } }),
   visualRef: z.object({
     prompt: text.optional(),
-    sheetKeys: z.object({ front: short.optional(), side: short.optional(), back: short.optional(), expressions: list() }).default({ expressions: [] }),
-    referenceImageKeys: list(), seedNotes: text.optional(), lockedAt: short.optional(), qaScore: z.number().min(0).max(1).optional(),
+    sheetKeys: z.object({ front: blobKey.optional(), side: blobKey.optional(), back: blobKey.optional(), expressions: z.array(blobKey).max(30) }).default({ expressions: [] }),
+    referenceImageKeys: z.array(blobKey).max(30), seedNotes: text.optional(), lockedAt: short.optional(), qaScore: z.number().min(0).max(1).optional(),
   }).default({ sheetKeys: { expressions: [] }, referenceImageKeys: [] }),
 });
 export type Character = z.infer<typeof characterSchema>;
@@ -76,8 +80,16 @@ export const bibleSchema = z.object({
     negativePrompts: list(), bannedElements: list(), typographyTokens: list(),
   }),
   characters: z.array(characterSchema).max(40),
-  assets: z.object({ styleSamples: list(), characterSheets: list(), locationPlates: list() }).default({ styleSamples: [], characterSheets: [], locationPlates: [] }),
+  assets: z.object({ styleSamples: z.array(blobKey).max(60), characterSheets: z.array(blobKey).max(60), locationPlates: z.array(blobKey).max(60) }).default({ styleSamples: [], characterSheets: [], locationPlates: [] }),
+}).superRefine((b, ctx) => {
+  // Ids must be unique: the lock check and the prompt builders address characters/locations by id.
+  const dup = (ids: string[]) => ids.find((id, n) => ids.indexOf(id) !== n);
+  const c = dup(b.characters.map((x) => x.id));
+  if (c) ctx.addIssue({ code: 'custom', path: ['characters'], message: `duplicate character id "${c}"` });
+  const l = dup(b.world.locations.map((x) => x.id));
+  if (l) ctx.addIssue({ code: 'custom', path: ['world', 'locations'], message: `duplicate location id "${l}"` });
 });
+
 export type Bible = z.infer<typeof bibleSchema>;
 
 /** Starting point for a new project: valid, empty of creative content. */

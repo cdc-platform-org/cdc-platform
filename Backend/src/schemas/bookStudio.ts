@@ -53,3 +53,4 @@ export const outlineParamsSchema = z.object({
   wordsPerChapter: z.number().int().min(300).max(5000).default(1500),
 });
 export const chapterNumberSchema = z.coerce.number().int().min(1).max(60);
+export const bibleVersionNumberSchema = z.coerce.number().int().min(1).max(1_000_000);

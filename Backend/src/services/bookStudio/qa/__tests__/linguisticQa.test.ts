@@ -39,11 +39,11 @@ describe('linguistic QA (deterministic)', () => {
     expect(messy.ok).toBe(false);
   });
 
-  test('KA: Latin names from the registry are allowed, others are only warned about', () => {
+  test('KA: Latin names from the registry are allowed, others are errors', () => {
     const withName = ['ჩვენ ვმუშაობთ Notion-ში ყოველ დილით და ვწერთ ახალ ამოცანებს ერთ გრძელ სიაში.'];
     expect(runQa('KA', withName, { allowedLatin: ['Notion'] }).issues.find((i) => i.code === 'LATIN_RUN')).toBeUndefined();
     const w = runQa('KA', withName).issues.find((i) => i.code === 'LATIN_RUN');
-    expect(w?.severity).toBe('WARNING');
+    expect(w?.severity).toBe('ERROR'); // plan §9A.4: unexpected Latin runs are errors
   });
 
   test('unexpected historic/Mtavruli letters and non-NFC text are reported', () => {
@@ -59,5 +59,13 @@ describe('linguistic QA (deterministic)', () => {
     expect(() => assertOutputLanguage('KA', KA_PARAS.join(' '))).not.toThrow();
     expect(() => assertOutputLanguage('EN', KA_PARAS.join(' '))).toThrow(LanguageGuardError);
     expect(() => assertOutputLanguage('KA', `${KA_PARAS.join(' ')} Notion`, ['Notion'])).not.toThrow();
+  });
+
+  test('too-short and empty chapters fail; empty text cannot pass the language guard', () => {
+    expect(runQa('EN', ['Short text here.'], { targetWords: 1500 }).issues.map((i) => i.code)).toContain('TOO_SHORT');
+    expect(runQa('EN', EN_PARAS, { targetWords: 200 }).issues.map((i) => i.code)).not.toContain('TOO_SHORT');
+    expect(runQa('EN', [], { targetWords: 100 }).issues.map((i) => i.code)).toEqual(expect.arrayContaining(['EMPTY', 'TOO_SHORT']));
+    expect(() => assertOutputLanguage('KA', '')).toThrow(LanguageGuardError);
+    expect(() => assertOutputLanguage('KA', '\n\n ')).toThrow(LanguageGuardError);
   });
 });
