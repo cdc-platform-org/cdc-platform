@@ -11,8 +11,9 @@ import { SupportedLocale } from '../../../utils/locale';
 
 export default function MentorPanelCard({ lang, mentor }: { lang: SupportedLocale; mentor: MentorCommandData }) {
   const ka = lang === 'ka';
-  if (mentor.loading) return null;
-  const { kpi, studentCourses } = mentor;
+  const { kpi, studentCourses, teacherCourses } = mentor;
+  // Nothing to show for users who neither teach nor study in the mentor tool.
+  if (mentor.loading || (teacherCourses.length === 0 && studentCourses.length === 0)) return null;
   const stats = [
     { label: ka ? 'აქტიური კურსები' : 'Active courses', value: kpi.activeCourses, icon: BookOpen },
     { label: ka ? 'ჯგუფები' : 'Groups', value: kpi.groups, icon: GraduationCap },
