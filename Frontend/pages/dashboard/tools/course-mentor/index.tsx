@@ -24,6 +24,8 @@ function CourseMentorHome() {
   const { t } = useTranslation('courseMentor');
   const router = useRouter();
   const [showForm, setShowForm] = useState(false);
+  // Students without a teacher seat get no "new course" button (the API would answer 403).
+  const [canTeach, setCanTeach] = useState(true);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -52,7 +54,7 @@ function CourseMentorHome() {
               className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold text-cdc-ink bg-cdc-surface border border-cdc-border no-underline">
               <BookOpen className="w-4 h-4" aria-hidden />{t('learn.iAmStudent')}
             </Link>
-            {!showForm && (
+            {canTeach && !showForm && (
               <button type="button" onClick={() => setShowForm(true)}
                 className="inline-flex items-center gap-2 rounded-xl bg-cdc-primary px-4 py-2.5 text-sm font-bold text-white border-none cursor-pointer">
                 <Plus className="w-4 h-4" aria-hidden />{t('actions.newCourse')}
@@ -63,7 +65,7 @@ function CourseMentorHome() {
       />
       <ToolMediaBanner slug="course-mentor" alt={t('pageTitle')} />
 
-      {showForm && (
+      {canTeach && showForm && (
         <section className="rounded-2xl border border-cdc-border bg-cdc-surface p-4 md:p-6 mb-8">
           <h2 className="text-lg font-extrabold text-cdc-ink mb-1">{t('newCourse.title')}</h2>
           <p className="text-sm text-cdc-muted mb-4">{t('newCourse.subtitle')}</p>
@@ -82,7 +84,7 @@ function CourseMentorHome() {
         </section>
       )}
 
-      <CommandCenter onNewCourse={() => setShowForm(true)} />
+      <CommandCenter onNewCourse={() => setShowForm(true)} onTeacherAccess={setCanTeach} />
     </ToolShell>
   );
 }

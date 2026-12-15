@@ -44,6 +44,8 @@ export interface MentorKpi {
 
 export interface MentorCommandData {
   loading: boolean;
+  /** False when the teacher API answered 403 (no seat on the tool): the user can still study as a student. */
+  teacherAccess: boolean;
   teacherCourses: CourseRollup[];
   studentCourses: MyMentorCourse[];
   kpi: MentorKpi;
@@ -76,6 +78,7 @@ export function useMentorCommandData(): MentorCommandData {
   const [loading, setLoading] = useState(true);
   const [teacherCourses, setTeacherCourses] = useState<CourseRollup[]>([]);
   const [studentCourses, setStudentCourses] = useState<MyMentorCourse[]>([]);
+  const [teacherAccess, setTeacherAccess] = useState(true);
   const [nonce, setNonce] = useState(0);
   const reload = useCallback(() => setNonce((n) => n + 1), []);
 
@@ -84,8 +87,12 @@ export function useMentorCommandData(): MentorCommandData {
     setLoading(true);
     (async () => {
       // A user without the tool seat gets 403 on the teacher list — that just means "no teacher side".
+      let locked = false;
       const [mine, learning] = await Promise.all([
-        listCourses().catch(() => [] as MentorCourseListItem[]),
+        listCourses().catch((err) => {
+          locked = (err as { response?: { status?: number } })?.response?.status === 403;
+          return [] as MentorCourseListItem[];
+        }),
         listMyMentorCourses().catch(() => [] as MyMentorCourse[]),
       ]);
       const visible = mine.filter((c) => c.status !== 'ARCHIVED');
@@ -98,6 +105,7 @@ export function useMentorCommandData(): MentorCommandData {
         ),
       );
       if (cancelled) return;
+      setTeacherAccess(!locked);
       setTeacherCourses(rolled);
       setStudentCourses(learning);
       setLoading(false);
@@ -116,5 +124,5 @@ export function useMentorCommandData(): MentorCommandData {
     avgMastery: average(masteries),
     remediation: masteries.filter((v) => v < MASTERY_TARGET).length,
   };
-  return { loading, teacherCourses, studentCourses, kpi, reload };
+  return { loading, teacherAccess, teacherCourses, studentCourses, kpi, reload };
 }
