@@ -1,5 +1,5 @@
 /**
- * The student's AI Mentor pass: two plans (BASIC 7 GEL / MENTOR 19 GEL, 30 days, no auto-charge), an optional promo / gift code,
+ * The student's AI Mentor pass: two plans (BASIC 7 GEL / MENTOR 29 GEL per learner, 30 days, no auto-charge), an optional promo / gift code,
  * and the current pass with its end date and renew / upgrade buttons. Shown on the course page (learn/[courseId].tsx) when the
  * student has no seat, and in compact form above the lessons while a pass runs. Prices come from the server (GET /learn/pass);
  * checkout re-prices everything (Backend routes/payments/mentorPassCheckout.ts).

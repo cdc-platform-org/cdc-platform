@@ -1,7 +1,7 @@
 /**
  * /dashboard/tools/course-mentor/learn — Personal Mentor, student home: join a
- * class with the teacher's code and see my courses. A lesson itself is
- * [courseId].tsx. Students don't pay; access follows the teacher's plan.
+ * class with the teacher's code, see my groups and buy / renew my own pass (MentorPassCard; a school or pilot teacher covers the
+ * class instead). A lesson itself is [courseId].tsx.
  */
 import { FormEvent, useEffect, useState } from 'react';
 import { GetServerSideProps } from 'next';
@@ -16,13 +16,17 @@ import SEOHead from '../../../../../src/components/seo/SEOHead';
 import ToolShell, { ToolPageHeader } from '../../../../../src/components/tools/ToolShell';
 import ToolMediaBanner from '../../../../../src/components/tools/ToolMediaBanner';
 import { inputClass } from '../../../../../src/components/tools/courseMentor/CourseForm';
-import { mentorErrorKey } from '../../../../../src/services/mentorPassService';
+import MentorPassCard from '../../../../../src/components/tools/courseMentor/learn/MentorPassCard';
+import { getMentorPass, mentorErrorKey, MentorSeat } from '../../../../../src/services/mentorPassService';
 import { joinMentorCourse, listMyMentorCourses, MyMentorCourse, apiErrorMessage } from '../../../../../src/services/courseMentorService';
 
 function LearnHome() {
   const { t } = useTranslation('courseMentor');
   const router = useRouter();
   const [courses, setCourses] = useState<MyMentorCourse[] | null>(null);
+  // The student's best own pass (null = none yet): drives the buy / renew card under the join form.
+  const [seat, setSeat] = useState<MentorSeat | null>(null);
+  const [passLoaded, setPassLoaded] = useState(false);
   const [code, setCode] = useState(typeof router.query.code === 'string' ? router.query.code : '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -30,6 +34,15 @@ function LearnHome() {
   useEffect(() => {
     listMyMentorCourses().then(setCourses).catch((err) => setError(apiErrorMessage(err, t('errors.load'))));
   }, [t]);
+
+  const loadPass = () => getMentorPass()
+    .then((info) => {
+      const best = [...info.passes].sort((a, b) => (a.tier === b.tier ? b.expiresAt.localeCompare(a.expiresAt) : a.tier === 'MENTOR' ? -1 : 1))[0];
+      setSeat(best ? { tier: best.tier, source: 'PASS', expiresAt: best.expiresAt } : null);
+    })
+    .catch(() => setSeat(null))
+    .finally(() => setPassLoaded(true));
+  useEffect(() => { loadPass(); }, []);
 
   const join = async (e: FormEvent) => {
     e.preventDefault();
@@ -61,6 +74,8 @@ function LearnHome() {
           {busy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <KeyRound className="w-4 h-4" aria-hidden />}{t('learn.join')}
         </button>
       </form>
+
+      {passLoaded && <MentorPassCard key={seat?.expiresAt ?? 'none'} seat={seat} onGranted={loadPass} />}
 
       {error && <p role="alert" className="text-sm font-semibold text-red-600 mb-4">{error}</p>}
       {!courses && !error && <Loader2 className="w-6 h-6 animate-spin text-cdc-muted" aria-label={t('loading')} />}

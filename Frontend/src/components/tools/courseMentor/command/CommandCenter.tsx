@@ -1,6 +1,6 @@
 /**
  * Mentor command centre shell: KPI strip + tabs (courses & groups, roster,
- * weak topics, my learning). Owns the data hook; tabs are presentational.
+ * weak topics, my groups). Owns the data hook; tabs are presentational.
  */
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
