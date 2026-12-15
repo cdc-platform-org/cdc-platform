@@ -31,7 +31,12 @@ export async function translateOutline(outline: Outline, from: string, to: strin
   return parsed;
 }
 
-export async function localizeCatalog(courseId: string): Promise<void> {
+/**
+ * onlyUntranslated (after an update of a published course): leave the course title/description alone and write only the sections
+ * and lessons whose other-language text still equals the main one - those are exactly the items the update just overwrote
+ * (update.ts writes the same text into both fields), so an admin's hand-made translation of the rest survives.
+ */
+export async function localizeCatalog(courseId: string, opts: { onlyUntranslated?: boolean } = {}): Promise<void> {
   try {
     const course = await prisma.course.findUniqueOrThrow({
       where: { id: courseId },
@@ -52,11 +57,14 @@ export async function localizeCatalog(courseId: string): Promise<void> {
 
     // ka text goes to the plain fields, en text to the *En fields.
     const f = (text: string | null | undefined) => (text ?? null);
+    // Text of the other language as stored now (en = titleEn, ka = title); equal to the main text = not translated yet.
+    const stale = (x: { title: string; titleEn: string | null }) => !opts.onlyUntranslated || (other === 'en' ? x.titleEn : x.title) == null || (other === 'en' ? x.titleEn : x.title) === src(x);
     await prisma.$transaction(async (tx) => {
-      await tx.course.update({ where: { id: courseId }, data: other === 'en' ? { titleEn: out.title, descriptionEn: f(out.description) } : { title: out.title, description: out.description ?? course.description } });
+      if (!opts.onlyUntranslated) await tx.course.update({ where: { id: courseId }, data: other === 'en' ? { titleEn: out.title, descriptionEn: f(out.description) } : { title: out.title, description: out.description ?? course.description } });
       for (const [si, s] of course.sections.entries()) {
-        await tx.courseSection.update({ where: { id: s.id }, data: other === 'en' ? { titleEn: out.sections[si].title } : { title: out.sections[si].title } });
+        if (stale(s)) await tx.courseSection.update({ where: { id: s.id }, data: other === 'en' ? { titleEn: out.sections[si].title } : { title: out.sections[si].title } });
         for (const [li, l] of s.lessons.entries()) {
+          if (!stale(l)) continue;
           const t = out.sections[si].lessons[li];
           await tx.lesson.update({ where: { id: l.id }, data: other === 'en' ? { titleEn: t.title, assignmentPromptEn: f(t.assignmentPrompt) } : { title: t.title, assignmentPrompt: f(t.assignmentPrompt) } });
         }
