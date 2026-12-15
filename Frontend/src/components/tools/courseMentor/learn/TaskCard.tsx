@@ -72,8 +72,8 @@ export default function TaskCard({ task, disabled, onUpdated }: { task: MentorTa
         <span className="rounded-md bg-cdc-primary-soft px-2 py-0.5 text-[11px] font-bold text-cdc-primary-ink">{t(`practiceType.${task.type}`)}</span>
         <span className="text-[11px] text-cdc-muted">{t(`difficulty.${task.difficulty}`)}</span>
         {graded && task.score !== null && (
-          <span className={`ml-auto inline-flex items-center gap-1 text-sm font-extrabold ${task.score >= 60 ? 'text-emerald-600' : 'text-red-600'}`}>
-            {task.score >= 60 ? <CheckCircle2 className="w-4 h-4" aria-hidden /> : <XCircle className="w-4 h-4" aria-hidden />}
+          <span className={`ml-auto inline-flex items-center gap-1 text-sm font-extrabold ${task.score >= 80 ? 'text-emerald-600' : 'text-red-600'}`}>
+            {task.score >= 80 ? <CheckCircle2 className="w-4 h-4" aria-hidden /> : <XCircle className="w-4 h-4" aria-hidden />}
             {Math.round(task.score)}/100
           </span>
         )}

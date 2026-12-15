@@ -29,6 +29,11 @@ export default function LessonSessionView({ initial }: { initial: LessonSession 
   // Adaptive weak-spot loop: topic -> where the student stands now; remedialBusy = the topic being prepared.
   const [weak, setWeak] = useState<Record<string, MasteryStatus>>({});
   const [remedialBusy, setRemedialBusy] = useState<string | null>(null);
+  // Latest tasks / weak map for async callbacks: two answers or a finished remedial round must never overwrite each other with a stale snapshot.
+  const tasksRef = useRef(session.tasks);
+  const weakRef = useRef(weak);
+  tasksRef.current = session.tasks;
+  weakRef.current = weak;
   const [error, setError] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const done = session.status === 'COMPLETED';
@@ -93,10 +98,12 @@ export default function LessonSessionView({ initial }: { initial: LessonSession 
   // A graded answer updates the task, then the weak-spot loop: once no classwork question is left open (so a 10-question test is
   // not interrupted), every topic still below the bar gets an automatic explanation + extra questions until it is mastered.
   const onTaskUpdated = (task: GradedTask) => {
-    const nextTasks = session.tasks.map((x) => (x.id === task.id ? task : x));
-    setSession((s) => ({ ...s, tasks: nextTasks }));
-    if (task.weakSpot) setWeak((w) => ({ ...w, [task.weakSpot!.topic]: task.weakSpot!.status }));
-    const nextWeak = { ...weak, ...(task.weakSpot ? { [task.weakSpot.topic]: task.weakSpot.status } : {}) };
+    const nextTasks = tasksRef.current.map((x) => (x.id === task.id ? task : x));
+    tasksRef.current = nextTasks;
+    setSession((s) => ({ ...s, tasks: s.tasks.map((x) => (x.id === task.id ? task : x)) }));
+    const nextWeak = { ...weakRef.current, ...(task.weakSpot ? { [task.weakSpot.topic]: task.weakSpot.status } : {}) };
+    weakRef.current = nextWeak;
+    if (task.weakSpot) setWeak(nextWeak);
     const classworkOpen = nextTasks.some((x) => !x.isHomework && x.gradedAt === null);
     if (!classworkOpen && !done) {
       const topics = Object.entries(nextWeak).filter(([, status]) => status !== 'MASTERED').map(([topic]) => topic).slice(0, 2);
@@ -108,6 +115,8 @@ export default function LessonSessionView({ initial }: { initial: LessonSession 
     setRemedialBusy(topic);
     try {
       const r = await requestRemedial(session.id, topic);
+      const knownIds = new Set(tasksRef.current.map((x) => x.id));
+      tasksRef.current = [...tasksRef.current, ...r.tasks.filter((x) => !knownIds.has(x.id))];
       setSession((s) => {
         const known = new Set(s.tasks.map((x) => x.id));
         const now = new Date().toISOString();

@@ -60,7 +60,7 @@ const gradeSchema = z.object({
   mistakes: z.array(z.string().max(400)).max(6).default([]),
 });
 
-interface TaskContent { title: string; instructions: string; options?: string[]; starterCode?: string; language?: string }
+interface TaskContent { title: string; instructions: string; options?: string[]; starterCode?: string; language?: string; test?: boolean }
 type AnswerKey = TaskAnswerKey;
 export { publicTask };
 
@@ -86,7 +86,7 @@ export async function generateTasks(studentId: string, sessionId: string, opts: 
   }
   if (opts.test && !opts.homework) {
     // Bounded cost: a lesson test is a 10-question gpt-4o call, so a session gets at most two (more practice = weak-spot rounds).
-    const existing = await prisma.mentorTask.count({ where: { sessionId, isHomework: false, isRemedial: false, type: 'QUIZ' } });
+    const existing = await prisma.mentorTask.count({ where: { sessionId, content: { path: ['test'], equals: true } } });
     if (existing >= TEST_QUESTIONS * MAX_TESTS_PER_SESSION) throw new CourseMentorError(409, 'The lesson test was already generated.', 'TEST_EXISTS');
   }
   await consumeUsage(studentId, 'aiCalls');
@@ -107,20 +107,23 @@ export async function generateTasks(studentId: string, sessionId: string, opts: 
     { userId: studentId, kind: 'TASK' }
   );
 
-  return storeGeneratedTasks(sessionId, draft.tasks, { homework: opts.homework, remedial: false, fallbackTopic: ctx.topics[0] ?? ctx.title });
+  return storeGeneratedTasks(sessionId, draft.tasks, { homework: opts.homework, remedial: false, test: isTest, fallbackTopic: ctx.topics[0] ?? ctx.title });
 }
 
 // Saves model-drafted tasks: validates quiz shape, keeps answer keys server-side, tags every task with its topic.
 export async function storeGeneratedTasks(
   sessionId: string,
   drafts: z.infer<typeof generatedTaskSchema>[],
-  opts: { homework: boolean; remedial: boolean; fallbackTopic: string; topic?: string }
+  opts: { homework: boolean; remedial: boolean; fallbackTopic: string; topic?: string; test?: boolean }
 ) {
   const created = [];
-  for (const t of drafts) {
+  // A weak-spot round is quick auto-gradable practice: files, code and projects are not allowed there.
+  const accepted = opts.remedial ? drafts.filter((d) => d.type === 'QUIZ' || d.type === 'SHORT_ANSWER') : drafts;
+  if (opts.remedial && accepted.length === 0) throw new CourseMentorError(502, 'The practice could not be prepared. Please try again.', 'REMEDIAL_FAILED');
+  for (const t of accepted) {
     // A quiz without valid options/answer can't be auto-graded: grade it as text.
     const isQuiz = t.type === 'QUIZ' && t.options && t.options.length >= 2 && t.correctOption !== undefined && t.correctOption < t.options.length;
-    const content: TaskContent = { title: t.title, instructions: t.instructions, ...(isQuiz ? { options: t.options } : {}), ...(t.starterCode ? { starterCode: t.starterCode } : {}), ...(t.language ? { language: t.language } : {}) };
+    const content: TaskContent = { title: t.title, instructions: t.instructions, ...(isQuiz ? { options: t.options } : {}), ...(t.starterCode ? { starterCode: t.starterCode } : {}), ...(t.language ? { language: t.language } : {}), ...(opts.test ? { test: true } : {}) };
     // Notes are kept only when there is exactly one per option (else they would point at the wrong option).
     const notes = isQuiz && t.optionNotes?.length === t.options!.length ? { optionNotes: t.optionNotes } : {};
     const answerKey: AnswerKey = { modelAnswer: t.modelAnswer, rubric: t.rubric, ...(isQuiz ? { correctOption: t.correctOption, ...notes } : {}) };

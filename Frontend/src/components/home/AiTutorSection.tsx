@@ -44,7 +44,15 @@ export default function AiTutorSection({ headingLevel = 2 }: { headingLevel?: 1 
   const c = COPY[locale === 'ka' ? 'ka' : 'en'];
   return (
     <section id="ai-tutor" className="max-w-7xl mx-auto pt-16 sm:pt-24" aria-labelledby="ai-tutor-title">
-      <SectionHeader id="ai-tutor-title" title={headingLevel === 1 ? <span role="heading" aria-level={1}>{c.title}</span> : c.title} subtitle={c.subtitle} eyebrow={c.eyebrow} />
+      {headingLevel === 1 ? (
+        <div className="mb-8 sm:mb-12 max-w-3xl">
+          <span className="cdc-eyebrow mb-4">{c.eyebrow}</span>
+          <h1 id="ai-tutor-title" style={{ lineHeight: 1.25 }} className="text-2xl sm:text-3xl lg:text-[2.5rem] font-extrabold tracking-tight text-cdc-ink">{c.title}</h1>
+          <p className="mt-3 text-sm sm:text-base leading-relaxed text-cdc-muted">{c.subtitle}</p>
+        </div>
+      ) : (
+        <SectionHeader id="ai-tutor-title" title={c.title} subtitle={c.subtitle} eyebrow={c.eyebrow} />
+      )}
       <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
         {c.cards.map((card, i) => {
           const Icon = ICONS[i];

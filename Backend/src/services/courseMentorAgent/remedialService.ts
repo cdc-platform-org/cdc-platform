@@ -60,7 +60,9 @@ export async function generateRemedial(studentId: string, sessionId: string, raw
     const idx = t.answer !== null && /^\d+$/.test(t.answer) ? Number(t.answer) : null;
     return {
       question: content.title ?? t.type,
-      chosen: t.type === 'QUIZ' && idx !== null ? content.options?.[idx] ?? '' : (t.answer ?? '').slice(0, 300),
+      // Only the chosen option of a quiz (model-written text) goes into the prompt: a learner's own written answer must never reach
+      // the prompt that writes answer keys (same rule as task generation).
+      chosen: t.type === 'QUIZ' && idx !== null ? content.options?.[idx] ?? '' : '(written answer, not shown)',
       note: (key.lastMistakes ?? []).join('; '),
     };
   });
