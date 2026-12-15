@@ -1,6 +1,6 @@
 /**
  * Compact 3-item trust list shown right under the primary CTA of a hero (home page and the DXF landing):
- * Google for Startups "G", shield-check, lock, plus an optional Microsoft for Startups / Azure line. Texts are passed in already translated (each page owns its copy:
+ * Google for Startups "G", an optional Microsoft for Startups / Azure line (right below Google), shield-check, lock. Texts are passed in already translated (each page owns its copy:
  * aiaHome.json / cncDxfApp.json). `tone="themed"` follows the site's light/dark theme (home hero);
  * `tone="dark"` is for heroes that are always on a dark background (DXF landing).
  */
@@ -15,14 +15,14 @@ interface HeroTrustStripProps {
   tone?: 'themed' | 'dark';
 }
 
-// Microsoft four-square mark in a single tone (currentColor) so it stays subtle next to the other icons.
-function MicrosoftMark({ className }: { className: string }) {
+// Official Microsoft four-square mark in its brand colours, matching the full-colour Google "G" next to it.
+function MicrosoftMark() {
   return (
-    <svg viewBox="0 0 23 23" className={`h-4 w-4 shrink-0 ${className}`} fill="currentColor" aria-hidden="true">
-      <rect x="1" y="1" width="10" height="10" />
-      <rect x="12" y="1" width="10" height="10" />
-      <rect x="1" y="12" width="10" height="10" />
-      <rect x="12" y="12" width="10" height="10" />
+    <svg viewBox="0 0 23 23" className="h-4 w-4 shrink-0" aria-hidden="true">
+      <rect x="1" y="1" width="10" height="10" fill="#F25022" />
+      <rect x="12" y="1" width="10" height="10" fill="#7FBA00" />
+      <rect x="1" y="12" width="10" height="10" fill="#00A4EF" />
+      <rect x="12" y="12" width="10" height="10" fill="#FFB900" />
     </svg>
   );
 }
@@ -42,12 +42,13 @@ function GoogleG() {
 export default function HeroTrustStrip({ google, free, noCard, microsoft, tone = 'themed' }: HeroTrustStripProps) {
   const text = tone === 'dark' ? 'text-slate-300' : 'text-[color:var(--h-muted)]';
   const icon = tone === 'dark' ? 'text-cyan-300' : 'text-violet-600 dark:text-cyan-300';
-  const items = [
-    { key: 'google', node: <GoogleG />, label: google },
+  // Order: the two startup-program badges first (Google, then Microsoft), then the free-trial / no-card guarantees.
+  const items = [{ key: 'google', node: <GoogleG />, label: google }];
+  if (microsoft) items.push({ key: 'microsoft', node: <MicrosoftMark />, label: microsoft });
+  items.push(
     { key: 'free', node: <ShieldCheck className={`h-4 w-4 shrink-0 ${icon}`} aria-hidden="true" />, label: free },
     { key: 'noCard', node: <Lock className={`h-4 w-4 shrink-0 ${icon}`} aria-hidden="true" />, label: noCard },
-  ];
-  if (microsoft) items.push({ key: 'microsoft', node: <MicrosoftMark className={icon} />, label: microsoft });
+  );
   // Stacked on phones, wrapping row from sm up; items never break mid-label on desktop.
   return (
     <ul className="m-0 mt-5 flex list-none flex-col gap-2 p-0 sm:flex-row sm:flex-wrap sm:gap-x-5 sm:gap-y-2" data-testid="hero-trust-strip">
