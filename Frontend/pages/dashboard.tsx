@@ -35,6 +35,7 @@ import { resolveLocale } from '@/src/utils/locale';
 import { dashboardDict } from '../src/components/dashboard/home/dashboardDict';
 import { DashboardTab } from '../src/components/dashboard/home/dashboardShared';
 import DashboardSidebar from '../src/components/dashboard/home/DashboardSidebar';
+import { useMentorCommandData } from '../src/components/tools/courseMentor/command/useMentorCommandData';
 import OverviewTab from '../src/components/dashboard/home/OverviewTab';
 import WorkspaceAccessCards from '../src/components/dashboard/WorkspaceAccessCards';
 import CoursesTab from '../src/components/dashboard/home/CoursesTab';
@@ -72,6 +73,8 @@ function DashboardContent() {
   // trainerWorkspaceService.ts). Deliberately not a Role check — a Mentor or
   // admin without a TrainerProfile must not see it.
   const [isTrainer, setIsTrainer] = useState(false);
+  // Personal Mentor Panel numbers: shared by the sidebar badge and the overview widget.
+  const mentor = useMentorCommandData();
 
   // ── Data loaded once on mount (see load() below) ──
   const [loading, setLoading] = useState(true);
@@ -249,6 +252,7 @@ function DashboardContent() {
           showGigs={gigs.length > 0 || user?.primaryIntent === 'TALENT'}
           canSubmitProduct={canSubmitProduct}
           isTrainer={isTrainer}
+          mentorBadge={mentor.kpi.groups + mentor.kpi.students}
           onOpenMentorship={mentorship.openMentorshipModal}
           onLogout={() => { logout(); router.push('/'); }}
         />
@@ -276,6 +280,7 @@ function DashboardContent() {
                   downloadingProductId={downloadingProductId}
                   productDownloadError={productDownloadError}
                   setActiveTab={setActiveTab}
+                  mentor={mentor}
                 />
                 </>
               )}

@@ -9,6 +9,8 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { ArrowRight, Award, GraduationCap, Receipt, Search, Sparkles, Wallet } from 'lucide-react';
+import MentorPanelCard from './MentorPanelCard';
+import { MentorCommandData } from '../../tools/courseMentor/command/useMentorCommandData';
 import MyPurchasesPanel, { purchasedBooks } from '../MyPurchasesPanel';
 import { User } from '../../../types/auth';
 import { MyCourseWithProgress } from '../../../types/lms';
@@ -33,6 +35,7 @@ interface OverviewTabProps {
   downloadingProductId: string | null;
   productDownloadError: string | null;
   setActiveTab: (tab: DashboardTab) => void;
+  mentor: MentorCommandData;
 }
 
 export default function OverviewTab({
@@ -50,6 +53,7 @@ export default function OverviewTab({
   downloadingProductId,
   productDownloadError,
   setActiveTab,
+  mentor,
 }: OverviewTabProps) {
   const router = useRouter();
   const ka = lang === 'ka';
@@ -148,6 +152,8 @@ export default function OverviewTab({
           </button>
         ))}
       </div>
+
+      <MentorPanelCard lang={lang} mentor={mentor} />
 
       <MyPurchasesPanel
         compact

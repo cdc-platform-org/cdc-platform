@@ -9,6 +9,7 @@ import Link from 'next/link';
 import {
   Award,
   Briefcase,
+  Compass,
   CalendarClock,
   GraduationCap,
   LayoutDashboard,
@@ -29,7 +30,7 @@ import { DashboardTab } from './dashboardShared';
 
 type SideItem =
   | { kind: 'tab'; key: DashboardTab; label: string; icon: typeof LayoutDashboard; badge?: number }
-  | { kind: 'link'; href: string; label: string; icon: typeof LayoutDashboard };
+  | { kind: 'link'; href: string; label: string; icon: typeof LayoutDashboard; badge?: number };
 
 interface DashboardSidebarProps {
   t: DashboardStrings;
@@ -44,6 +45,8 @@ interface DashboardSidebarProps {
   canSubmitProduct: boolean;
   isTrainer: boolean;
   onOpenMentorship: () => void;
+  /** Groups + students for the Personal Mentor Panel badge (0 hides it). */
+  mentorBadge?: number;
   onLogout: () => void;
 }
 
@@ -66,6 +69,7 @@ export default function DashboardSidebar({
   canSubmitProduct,
   isTrainer,
   onOpenMentorship,
+  mentorBadge = 0,
   onLogout,
 }: DashboardSidebarProps) {
   const ka = lang === 'ka';
@@ -78,6 +82,7 @@ export default function DashboardSidebar({
         { kind: 'tab', key: 'courses', label: t.tabCourses, icon: GraduationCap },
         { kind: 'link', href: '/dashboard/passport', label: ka ? 'ციფრული პასპორტი' : 'Digital Skill Passport', icon: Award },
         { kind: 'link', href: '/dashboard/live-trainings', label: ka ? 'ლაივ ტრენინგები' : 'Live trainings', icon: Video },
+        { kind: 'link', href: '/dashboard/tools/course-mentor', label: ka ? 'პირადი მენტორის პანელი' : 'Personal Mentor Panel', icon: Compass, badge: mentorBadge },
         { kind: 'link', href: '/dashboard/mentorship-sessions', label: t.tabMentorshipSessions, icon: CalendarClock },
         { kind: 'link', href: '/dashboard/career-quiz', label: ka ? 'ჩემი კარიერული ტესტი' : 'My Career Test', icon: Award },
       ],
@@ -127,6 +132,9 @@ export default function DashboardSidebar({
                   <Link key={item.href} href={item.href} className={sideItemClass(false)}>
                     <Icon className="w-4 h-4 shrink-0" />
                     <span className="flex-1">{item.label}</span>
+                    {!!item.badge && item.badge > 0 && (
+                      <span className="text-[11px] font-bold px-1.5 rounded bg-cdc-primary-soft text-cdc-primary-ink">{item.badge}</span>
+                    )}
                   </Link>
                 );
               }
