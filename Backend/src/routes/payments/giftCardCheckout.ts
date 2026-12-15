@@ -25,7 +25,7 @@ router.post(
   requireApproved,
   async (req: Request, res: Response) => {
     const parsed = checkoutGiftCardSchema.safeParse(req.body);
-    if (!parsed.success) return res.status(400).json({ message: parsed.error.errors[0]?.message ?? 'Invalid gift card details.', errors: parsed.error.errors });
+    if (!parsed.success) return res.status(400).json({ message: parsed.error.issues[0]?.message ?? 'Invalid gift card details.', errors: parsed.error.issues });
     const input = parsed.data;
     const amount = giftCardAmountTetri(input.amountGel);
 
@@ -46,7 +46,7 @@ router.post(
       return { giftCard, bogPayment };
     });
 
-    const { successRedirectUrl, failRedirectUrl } = resultRedirects(bogPayment.id);
+    const { successRedirectUrl, failRedirectUrl } = resultRedirects(bogPayment.id, req);
     const order = await createBogOrderOrRespond(res, {
       externalOrderId: bogPayment.id,
       amount,

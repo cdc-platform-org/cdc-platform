@@ -123,7 +123,9 @@ export const MAX_TTS_TEXT_LENGTH = 8000;
 
 // `outputFormat` is optional: the live avatar needs raw 16 kHz PCM
 // ('raw-16khz-16bit-mono-pcm') instead of the default narration MP3.
-export async function synthesizeSpeech(params: { text: string; voiceShortName: string; voiceLocale: string; speed: number; narration?: boolean; outputFormat?: string }): Promise<Buffer> {
+export async function synthesizeSpeech(params: { text: string; voiceShortName: string; voiceLocale: string; speed: number; narration?: boolean; outputFormat?: string; pitch?: string; sentencePauseMs?: number; fallbackVoiceShortName?: string;
+  /** Told which voice actually spoke (the fallback one when the preferred voice was rejected), so callers can warn about it. */
+  onVoice?: (voiceShortName: string) => void }): Promise<Buffer> {
   if (!isTtsConfigured()) {
     throw new AzureSpeechError('Azure Speech is not configured (AZURE_SPEECH_KEY/AZURE_SPEECH_REGION missing).', 501);
   }
@@ -144,8 +146,37 @@ export async function synthesizeSpeech(params: { text: string; voiceShortName: s
     const supported = voices.find((v) => v.shortName === params.voiceShortName)?.styles ?? [];
     style = ['narration-relaxed', 'narration-professional', 'gentle'].find((candidate) => supported.includes(candidate));
   }
-  const ssml = buildSsml({ text: params.text, voiceShortName: params.voiceShortName, locale: params.voiceLocale, speed: params.speed, style });
+  const format = params.outputFormat ?? AZURE_TTS_OUTPUT_FORMAT;
+  const build = (voiceShortName: string) => buildSsml({ text: params.text, voiceShortName, locale: params.voiceLocale, speed: params.speed, style, pitch: params.pitch, sentencePauseMs: params.sentencePauseMs });
+  try {
+    const audio = await postSsml(build(params.voiceShortName), format);
+    params.onVoice?.(params.voiceShortName);
+    return audio;
+  } catch (err) {
+    // A rejected voice (400/404: not offered in this resource's region) falls back to the proven sibling voice, once.
+    const rejected = err instanceof AzureSpeechError && err.status === 503 && /HTTP (400|404)\b/.test(err.message);
+    if (!rejected || !params.fallbackVoiceShortName || params.fallbackVoiceShortName === params.voiceShortName) throw err;
+    console.error(`[azureSpeechService] voice ${params.voiceShortName} rejected, using ${params.fallbackVoiceShortName}`);
+    const audio = await postSsml(build(params.fallbackVoiceShortName), format);
+    params.onVoice?.(params.fallbackVoiceShortName);
+    return audio;
+  }
+}
 
+// One synthesis request; a single retry on 429/5xx smooths over Azure's brief per-resource rate limiting.
+async function postSsml(ssml: string, outputFormat: string): Promise<Buffer> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await postSsmlOnce(ssml, outputFormat);
+    } catch (err) {
+      const transient = err instanceof AzureSpeechError && (err.status === 429 || (err.status === 503 && /HTTP (429|5\d\d)\b|timed out/.test(err.message)));
+      if (!transient || attempt >= 1) throw err;
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+  }
+}
+
+async function postSsmlOnce(ssml: string, outputFormat: string): Promise<Buffer> {
   let response: Response;
   try {
     response = await fetch(`https://${regionalHost()}/cognitiveservices/v1`, {
@@ -153,7 +184,7 @@ export async function synthesizeSpeech(params: { text: string; voiceShortName: s
       headers: {
         'Ocp-Apim-Subscription-Key': AZURE_SPEECH_KEY,
         'Content-Type': 'application/ssml+xml',
-        'X-Microsoft-OutputFormat': params.outputFormat ?? AZURE_TTS_OUTPUT_FORMAT,
+        'X-Microsoft-OutputFormat': outputFormat,
         'User-Agent': 'cdc-platform-media-studio',
       },
       body: ssml,

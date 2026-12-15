@@ -113,6 +113,7 @@ describe('sentinel: what must pass untouched', () => {
     const t0 = Date.now();
     const r = bash(big);
     assert.ok(Date.now() - t0 < 5000, `took ${Date.now() - t0} ms`);
+    assert.ok(r.out, `no hook answer: exit ${r.code}, ${r.stdout.length} bytes on stdout, stderr: ${r.stderr.slice(0, 300)}`);
     assert.ok(r.out.updatedToolOutput.stdout.endsWith(`key=${marker('stripe-live-key')}\n`));
   });
 });

@@ -39,7 +39,7 @@ router.get('/:trainingId/guides', async (req, res) => {
 });
 router.patch('/:trainingId/guides/settings', async (req, res) => {
   const result = guideSettingsSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const trainingId = req.params.trainingId;
   const data = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM live_trainings WHERE id = ${trainingId} FOR UPDATE`;
@@ -58,7 +58,7 @@ router.patch('/:trainingId/guides/settings', async (req, res) => {
 });
 router.post('/:trainingId/guides/days', async (req, res) => {
   const result = trainingDaySchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const trainingId = req.params.trainingId;
   const day = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM live_trainings WHERE id = ${trainingId} FOR UPDATE`;
@@ -70,7 +70,7 @@ router.post('/:trainingId/guides/days', async (req, res) => {
 });
 router.put('/:trainingId/guides/days/:dayId', async (req, res) => {
   const result = trainingDaySchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const trainingId = req.params.trainingId;
   const day = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM live_trainings WHERE id = ${trainingId} FOR UPDATE`;
@@ -93,7 +93,7 @@ router.put('/:trainingId/guides/days/:dayId', async (req, res) => {
 });
 router.post('/:trainingId/guides/reorder', async (req, res) => {
   const result = z.object({ dayIds: z.array(z.string().uuid()).min(1).max(366) }).safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const trainingId = req.params.trainingId;
   await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM live_trainings WHERE id = ${trainingId} FOR UPDATE`;
@@ -128,7 +128,7 @@ router.post('/:trainingId/guides/import-vibe-coding', async (req, res) => {
 });
 router.post('/:trainingId/guides/sources', async (req, res) => {
   const result = guideSourceSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const trainingId = req.params.trainingId;
   const data = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM live_trainings WHERE id = ${trainingId} FOR UPDATE`;
@@ -140,7 +140,7 @@ router.post('/:trainingId/guides/sources', async (req, res) => {
 });
 router.put('/:trainingId/guides/sources/:sourceId', async (req, res) => {
   const result = guideSourceSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const trainingId = req.params.trainingId;
   const updated = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM live_trainings WHERE id = ${trainingId} FOR UPDATE`;

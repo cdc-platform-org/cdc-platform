@@ -10,6 +10,8 @@
  *   GET  /sessions/:sessionId
  *   POST /sessions/:sessionId/messages           { text }
  *   POST /sessions/:sessionId/tasks              { homework?, difficulty? }
+ *   POST /sessions/:sessionId/theory
+ *   POST /sessions/:sessionId/remedial           { topic }
  *   POST /sessions/:sessionId/finish
  *   POST /tasks/:taskId/submit                   multipart: answer?, file?
  *   GET  /pass                                   my mentor passes + prices (checkout: routes/payments/mentorPassCheckout.ts)
@@ -32,6 +34,8 @@ import {
   finishLessonSession,
   generateTasks,
   submitTask,
+  getLessonTheory,
+  generateRemedial,
 } from '../services/courseMentorAgent';
 import { SUBMISSION_EXTENSIONS } from '../services/courseMentorAgent/submissionContent';
 import { activeMentorPasses } from '../services/courseMentorAgent/seats/passService';
@@ -120,8 +124,19 @@ router.post('/sessions/:sessionId/messages', chatRateLimit, handle(async (req, r
 }));
 
 router.post('/sessions/:sessionId/tasks', chatRateLimit, handle(async (req, res) => {
-  const opts = z.object({ homework: z.boolean().default(false), difficulty: z.enum(['easy', 'medium', 'hard']).optional() }).parse(req.body ?? {});
+  const opts = z.object({ homework: z.boolean().default(false), difficulty: z.enum(['easy', 'medium', 'hard']).optional(), test: z.boolean().optional() }).parse(req.body ?? {});
   res.json({ tasks: await generateTasks(req.user!.id, req.params.sessionId, opts) });
+}));
+
+// Long-form theory page of the lesson (generated once per language, then cached for every student).
+router.post('/sessions/:sessionId/theory', chatRateLimit, handle(async (req, res) => {
+  res.json(await getLessonTheory(req.user!.id, req.params.sessionId));
+}));
+
+// Adaptive weak-spot practice: re-explanation + fresh questions on a topic the student is still weak on.
+router.post('/sessions/:sessionId/remedial', chatRateLimit, handle(async (req, res) => {
+  const { topic } = z.object({ topic: z.string().trim().min(1).max(200) }).parse(req.body);
+  res.json(await generateRemedial(req.user!.id, req.params.sessionId, topic));
 }));
 
 router.post('/sessions/:sessionId/finish', handle(async (req, res) => {

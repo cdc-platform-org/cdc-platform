@@ -28,7 +28,7 @@ router.get('/', async (req: Request, res: Response) => {
 
 router.post('/', async (req: Request, res: Response) => {
   const result = teamMemberCreateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const { bio, bioEn, nameEn, roleEn, imageUrl, profileUrl, ...rest } = result.data;
   const member = await prisma.teamMember.create({
@@ -48,7 +48,7 @@ router.post('/', async (req: Request, res: Response) => {
 
 router.put('/:id', async (req: Request, res: Response) => {
   const result = teamMemberUpdateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const { bio, bioEn, nameEn, roleEn, imageUrl, profileUrl, ...rest } = result.data;
   try {

@@ -118,12 +118,15 @@ async function findReusablePendingOrder(userId: string, purpose: StripePurpose, 
 
 async function createStripeSessionOrRespond(
   res: Response,
-  params: Parameters<typeof createStripeCheckoutSession>[0]
+  params: Parameters<typeof createStripeCheckoutSession>[0],
+  // Runs BEFORE the error response is sent, so a client that sees 502 can rely on the cleanup already being committed.
+  cleanupOnFailure?: () => Promise<void>
 ): Promise<ReturnType<typeof createStripeCheckoutSession> extends Promise<infer T> ? T | null : never> {
   try {
     return await createStripeCheckoutSession(params);
   } catch (err) {
     console.error('[stripe] createStripeCheckoutSession failed:', err instanceof Error ? err.message : err);
+    if (cleanupOnFailure) await cleanupOnFailure();
     if (err instanceof StripeNotConfiguredError) {
       res.status(501).json({ message: err.message });
     } else {
@@ -424,7 +427,7 @@ router.post('/checkout/english-tutor', checkoutRateLimit, authenticate, requireA
     externalOrderId: stripePayment.id,
     amount,
     currency: currency.toLowerCase() as 'usd' | 'eur',
-    productName: 'IMIAKO — AI English Tutor (1 month)',
+    productName: 'English Language Mentor (1 month)',
     successUrl,
     cancelUrl,
     customerEmail: req.user!.email,
@@ -502,7 +505,7 @@ async function createMentorshipCheckoutRecordsStripe(params: {
 // ============================================================
 router.post('/checkout/mentorship', checkoutRateLimit, authenticate, requireApproved, async (req: Request, res: Response) => {
   const result = checkoutMentorshipSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const mentor = await prisma.user.findUnique({ where: { id: result.data.mentorId } });
   if (!mentor || mentor.role !== 'Mentor') return res.status(404).json({ message: 'Mentor not found.' });
   if (!mentor.mentorHourlyRate || mentor.mentorHourlyRate <= 0) {
@@ -721,7 +724,7 @@ router.post('/checkout/product/:productId', checkoutRateLimit, authenticate, req
 // ============================================================
 router.post('/checkout/gift-card', checkoutRateLimit, authenticate, requireApproved, async (req: Request, res: Response) => {
   const parsed = checkoutGiftCardSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ message: parsed.error.errors[0]?.message ?? 'Invalid gift card details.', errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ message: parsed.error.issues[0]?.message ?? 'Invalid gift card details.', errors: parsed.error.issues });
   const input = parsed.data;
   const amountGel = giftCardAmountTetri(input.amountGel); // tetri, like every amountGel
   const currency = checkoutCurrency(req);
@@ -756,15 +759,14 @@ router.post('/checkout/gift-card', checkoutRateLimit, authenticate, requireAppro
     customerEmail: req.user!.email,
     // An unpaid card must not stay payable for Stripe's default 24h.
     expiresAt: Math.floor(Date.now() / 1000) + LEARNING_CHECKOUT_EXPIRY_SECONDS,
-  });
-  if (!session) {
-    // Gateway unreachable/unconfigured: nothing was charged, drop the card.
+  }, async () => {
+    // Gateway unreachable/unconfigured: nothing was charged, drop the card (before the error response goes out).
     await prisma.$transaction(async (tx) => {
       await tx.stripePayment.update({ where: { id: stripePayment.id }, data: { status: 'FAILED' } });
       await cancelGiftCardPurchase(giftCard.id, tx);
     });
-    return;
-  }
+  });
+  if (!session) return;
   const updated = await prisma.stripePayment.update({
     where: { id: stripePayment.id },
     data: { stripeSessionId: session.stripeSessionId, checkoutUrl: session.checkoutUrl },

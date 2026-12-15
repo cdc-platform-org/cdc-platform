@@ -77,7 +77,7 @@ router.post('/:id/approve', async (req: Request, res: Response) => {
 
 router.post('/:id/reject', async (req: Request, res: Response) => {
   const result = mentorApplicationRejectSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const claim = await prisma.mentorApplication.updateMany({
     where: { id: req.params.id, status: 'PENDING' },

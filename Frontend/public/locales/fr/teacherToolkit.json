@@ -1,0 +1,20 @@
+{
+  "title": "Mes supports de cours (privés)",
+  "subtitle": "Diapositives, PDF, études de cas et devoirs. L'assistant IA de ce cours s'appuie dessus ; les autres cours ne les voient pas.",
+  "optional": "Facultatif :",
+  "upload": "Importer un fichier",
+  "linkPlaceholder": "Lien (page web, Google Docs, YouTube)",
+  "addLink": "Ajouter le lien",
+  "confirmFirst": "Avant l'import, confirmez que vous avez le droit d'utiliser ces supports.",
+  "empty": "Aucun support ajouté pour le moment.",
+  "sharedLabel": "Partagé",
+  "delete": "Supprimer",
+  "deleteConfirm": "Supprimer « {{name}} » ? Le fichier et son texte seront définitivement effacés.",
+  "loadError": "Impossible de charger la liste des supports.",
+  "actionError": "L'action a échoué. Veuillez réessayer.",
+  "status": {
+    "PROCESSING": "Traitement…",
+    "READY": "Prêt",
+    "FAILED": "Lecture impossible"
+  }
+}

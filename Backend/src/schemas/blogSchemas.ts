@@ -1,3 +1,4 @@
+import { partialUpdate } from './partialUpdate';
 import { z } from 'zod';
 
 export const blogPostCreateSchema = z.object({
@@ -15,7 +16,7 @@ export const blogPostCreateSchema = z.object({
   published: z.boolean().optional().default(true),
 });
 
-export const blogPostUpdateSchema = blogPostCreateSchema.partial();
+export const blogPostUpdateSchema = partialUpdate(blogPostCreateSchema);
 
 export const blogCommentSchema = z.object({
   content: z.string().trim().min(1, 'Comment cannot be empty.').max(2000),

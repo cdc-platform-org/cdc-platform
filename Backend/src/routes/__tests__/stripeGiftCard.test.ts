@@ -16,7 +16,7 @@ import { JWT_SECRET } from '../../utils/env';
 import { createUser } from '../../test/factories';
 import stripePaymentsRouter, { applyStripePaymentResult, markStripeCheckoutExpired, revokeGiftCardForStripeIntent } from '../stripePayments';
 import { errorHandler } from '../../middleware/errorHandler';
-import { createStripeCheckoutSession } from '../../services/payments/stripePaymentService';
+import { StripeNotConfiguredError, createStripeCheckoutSession } from '../../services/payments/stripePaymentService';
 
 const mockSendGiftCardEmail = jest.fn();
 const mockSendDelivered = jest.fn();
@@ -116,6 +116,17 @@ describe('Stripe gift card checkout', () => {
     const cards = await prisma.giftCard.findMany({ where: { purchaserId: buyer.id } });
     expect(cards).toHaveLength(1);
     expect(cards[0].status).toBe('CANCELLED');
+    const payment = await prisma.stripePayment.findFirstOrThrow({ where: { userId: buyer.id, purpose: 'GIFT_CARD' } });
+    expect(payment.status).toBe('FAILED'); // a PENDING row with no session would never be resolved by reconciliation
+  });
+
+  it('answers 501 and drops the card when Stripe is not configured', async () => {
+    jest.mocked(createStripeCheckoutSession).mockRejectedValueOnce(new StripeNotConfiguredError());
+    const buyer = await createUser();
+    const { res } = await startCheckout(buyer);
+    expect(res.status).toBe(501);
+    const cards = await prisma.giftCard.findMany({ where: { purchaserId: buyer.id } });
+    expect(cards.map((c) => c.status)).toEqual(['CANCELLED']);
   });
 });
 

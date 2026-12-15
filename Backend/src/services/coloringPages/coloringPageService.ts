@@ -40,7 +40,7 @@ function buildImagePrompt(subject: string): string {
   );
 }
 
-// `opts.trial`: the route already spent a 3-day trial unit for this page,
+// `opts.trial`: the route already spent a 7-day trial unit for this page,
 // so no credit is reserved (same path as included course/subscription access).
 export async function generateColoringPage(userId: string, rawTopic: string, opts: { trial?: boolean } = {}) {
   if (!isAzureImageConfigured() || !isContentSafetyConfigured()) {

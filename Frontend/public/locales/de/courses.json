@@ -1,4 +1,7 @@
 {
+  "languagesCount": "{{count}} Sprachen",
+  "tryFreeLesson": "{{count}} Lektion kostenlos testen",
+  "tryFreeLessons": "{{count}} Lektionen kostenlos testen",
   "loading": "Wird geladen…",
   "enroll": "Jetzt einschreiben →",
   "soldOut": "Ausgebucht",
@@ -134,6 +137,8 @@
   "signInToEnroll": "Bitte melden Sie sich an, um sich für einen Kurs einzuschreiben",
   "tabAll": "Alle",
   "tabVideoCourses": "Video-Kurse",
+  "tabReadyMadeCourses": "Fertige KI-Kurse",
+  "readyMadeBadge": "Fertiger KI-Kurs",
   "tabLiveTrainings": "Live-Schulungen",
   "tabAiTeachers": "🤖 KI Digitale Lehrer",
   "aiTeachersSubtitle": "Lernen Sie mit interaktiven KI-Assistenten — 24/7 verfügbar, in Ihrem eigenen Tempo.",
@@ -237,5 +242,21 @@
     "lastDay": "Kostenlose Testphase · letzter Tag",
     "expired": "Deine kostenlose Testphase ist beendet. Dein Fortschritt ist gespeichert.",
     "cta": "Mit vollem Zugang weitermachen"
+  },
+  "freeLessons": {
+    "free": "Kostenlos",
+    "lockedTitle": "Melde dich an, um diese Lektion zu öffnen",
+    "lockedBody": "Die ersten Lektionen dieses Kurses sind kostenlos. Schreibe dich ein, um diese und alle folgenden Lektionen zu öffnen.",
+    "cta": "Zum Kurs anmelden",
+    "banner": "Du lernst mit den kostenlosen Lektionen. Melde dich an, um den Rest, die Prüfung und die KI-Funktionen freizuschalten.",
+    "locked": "Gesperrt"
+  },
+  "selfCheck": {
+    "title": "Selbsttest",
+    "right": "Richtig.",
+    "wrong": "Nicht ganz.",
+    "score": "Ergebnis: {{right}} / {{total}}",
+    "again": "Noch einmal",
+    "task": "Kurze offene Antwort"
   }
 }

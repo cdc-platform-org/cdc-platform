@@ -1,5 +1,5 @@
 // Paywall shown when a logged-in user opens an AI tool without access:
-// tool name + rich description, the free 3-day trial (if unused) and a
+// tool name + rich description, the free 7-day trial (if unused) and a
 // direct purchase with promo / gift card code. Never asks for admin approval.
 // Pricing models: MONTHLY (30-day purchase), PER_BOOK (children's book, paid
 // at the book's own checkout) and CREDIT_PACKS (coloring pages).
@@ -18,6 +18,7 @@ import type { AiToolKey, AiToolsLocale } from '../../../content/aiTools';
 import { formatDate, formatGel } from '../../../content/aiTools';
 import { AI_TOOL_META, TIME_ONLY_TRIAL_TOOLS } from './toolMeta';
 import ToolUsageRules from '../ToolUsageRules';
+import GiftThisButton from '../../giftCards/GiftThisButton';
 
 // Same pack table as Backend services/coloringPages/coloringPacks.ts; the
 // server always re-prices, this only labels the buttons.
@@ -66,7 +67,12 @@ export default function AiToolPaywall({ toolKey, copy, access, onRefresh, onCont
   const start = async () => {
     setBusy('trial'); setError(null);
     try { await startAiToolTrial(toolKey); onRefresh(); }
-    catch (err) { setError(errorMessage(err, t.error)); setBusy(null); }
+    catch (err) {
+      // Abuse-check refusals get a translated sentence; anything else keeps the server text.
+      const code = (err as { response?: { data?: { code?: string } } })?.response?.data?.code;
+      setError(code && code in t.trialErrors ? t.trialErrors[code as keyof typeof t.trialErrors] : errorMessage(err, t.error));
+      setBusy(null);
+    }
   };
 
   const buy = async () => {
@@ -191,6 +197,11 @@ export default function AiToolPaywall({ toolKey, copy, access, onRefresh, onCont
                 <p className="mt-2 flex items-start gap-1.5 text-[11px] text-cdc-muted leading-relaxed">
                   <ShieldCheck className="w-3.5 h-3.5 mt-px shrink-0" aria-hidden />{pricing.model === 'CREDIT_PACKS' ? t.packNote : t.noAutoRenew}
                 </p>
+                {pricing.model === 'MONTHLY' && (
+                  <div className="mt-3">
+                    <GiftThisButton priceMinor={listPrice} itemTitle={tool.name} itemPath={`/dashboard/tools/${toolKey}`} lang={router.locale ?? 'en'} label={t.giftSend} />
+                  </div>
+                )}
               </>
             )}
             {error && <p role="alert" className="mt-3 text-xs font-medium text-red-600 dark:text-red-400">{error}</p>}

@@ -59,7 +59,7 @@ function errorMessage(err: unknown, fallback: string): string {
 
 router.post('/preview', async (req: Request, res: Response) => {
   const parsed = commandSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   try {
     const { plan, costUsd } = await parseCommand(parsed.data.command, 'interactive');
     // estimate: images, minutes and USD the run would take (shown before Run).
@@ -71,7 +71,7 @@ router.post('/preview', async (req: Request, res: Response) => {
 
 router.post('/jobs', async (req: Request, res: Response) => {
   const body = z.object({ command: z.string().trim().max(2000).optional(), plan: pipelinePlanSchema.optional() }).safeParse(req.body ?? {});
-  if (!body.success) return res.status(400).json({ errors: body.error.errors });
+  if (!body.success) return res.status(400).json({ errors: body.error.issues });
   if (!body.data.plan && !body.data.command) return res.status(400).json({ message: 'Send a command or a plan.' });
   if (!isAzureImageConfigured()) return res.status(503).json({ message: 'Azure gpt-image-2 is not configured (AZURE_IMAGE_* env).' });
   let plan: PipelinePlan;
@@ -164,7 +164,7 @@ router.post('/trends/compose-command', async (req: Request, res: Response) => {
   const parsed = z
     .object({ rank: z.number().int().min(1).max(20), count: z.number().int().min(1).max(10).optional(), format: z.string().max(40).optional() })
     .safeParse(req.body ?? {});
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   const latest = await getLatestBrief();
   const trend = latest?.brief.trends.find((t) => t.rank === parsed.data.rank);
   if (!trend) return res.status(404).json({ message: 'Trend not found in the latest brief.' });
@@ -192,7 +192,7 @@ router.post('/etsy/disconnect', async (_req: Request, res: Response) => {
 
 router.put('/etsy/settings', async (req: Request, res: Response) => {
   const parsed = z.object({ autoPublishOnApprove: z.boolean().optional(), alwaysUsePortal: z.boolean().optional() }).safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   const updated = await prisma.etsyConnection.updateMany({ data: parsed.data });
   if (!updated.count) return res.status(409).json({ message: 'Connect the Etsy shop first.' });
   res.json({ data: await getEtsyConnection() });
@@ -200,7 +200,7 @@ router.put('/etsy/settings', async (req: Request, res: Response) => {
 
 router.post('/etsy/publish', async (req: Request, res: Response) => {
   const parsed = z.object({ productId: z.string().uuid(), rebuildEnAssets: z.boolean().optional() }).safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   const [conn, product] = await Promise.all([prisma.etsyConnection.findFirst({ select: { id: true } }), prisma.digitalProduct.findUnique({ where: { id: parsed.data.productId }, select: { id: true } })]);
   if (!conn) return res.status(409).json({ message: 'Connect the Etsy shop first.' });
   if (!product) return res.status(404).json({ message: 'Product not found.' });
@@ -224,7 +224,7 @@ router.post('/etsy/portal/:pageId/regenerate', async (req: Request, res: Respons
 
 router.put('/etsy/portal/:pageId', async (req: Request, res: Response) => {
   const parsed = z.object({ requireOrderUnlock: z.boolean() }).safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   const r = await prisma.etsyAccessPage.updateMany({ where: { id: req.params.pageId, kind: 'STUDIO' }, data: parsed.data });
   if (!r.count) return res.status(404).json({ message: 'Portal page not found.' });
   res.json({ data: { pageId: req.params.pageId, ...parsed.data } });
@@ -247,7 +247,7 @@ router.post('/etsy/listings/:listingId/access-pdf', async (req: Request, res: Re
   const parsed = z
     .object({ productId: z.string().uuid().optional(), apply: z.boolean().optional(), removeFileId: z.number().int().positive().optional(), confirmActive: z.boolean().optional() })
     .safeParse(req.body ?? {});
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   try {
     res.json({ data: await attachAccessPdf({ listingId, ...parsed.data }) });
   } catch (err) {

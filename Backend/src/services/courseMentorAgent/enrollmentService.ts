@@ -11,6 +11,7 @@ import { isoDate } from './calendar';
 import { CourseMentorError } from './types';
 import { assertLinkedCourseAccess } from '../courseAgent/progressBridge';
 import { resolveSeat, seatSummary } from './seats/seatAccess';
+import { isLessonOpen } from './lessonAccess';
 
 // Who pays is decided per student by the seat (seats/seatAccess.ts); this only checks the course is open for learning.
 export async function assertCourseServing(courseId: string) {
@@ -70,7 +71,7 @@ export async function getMyCourse(studentId: string, courseId: string) {
   const course = await prisma.mentorCourse.findUniqueOrThrow({
     where: { id: courseId },
     select: {
-      id: true, title: true, minutesPerLesson: true,
+      id: true, title: true, minutesPerLesson: true, unlockedThrough: true,
       modules: { orderBy: { position: 'asc' }, select: { id: true, position: true, title: true } },
       lessons: { orderBy: { position: 'asc' }, select: { id: true, moduleId: true, position: true, date: true, kind: true, title: true, objectives: true } },
     },
@@ -85,13 +86,16 @@ export async function getMyCourse(studentId: string, courseId: string) {
   const seat = await resolveSeat(studentId, courseId);
   const byLesson = new Map(sessions.map((s) => [s.lessonId, s]));
   const today = isoDate(new Date());
+  // Teacher-led courses release lessons by date; the teacher can unlock ahead (lessonAccess.ts). AI-led courses are self-paced: never locked.
   const lessons = course.lessons.map((l) => {
     const s = byLesson.get(l.id);
-    return { ...l, date: isoDate(l.date), status: s?.status ?? 'NOT_STARTED', score: s?.score ?? null };
+    const date = isoDate(l.date);
+    const locked = !agentConfig && !isLessonOpen({ position: l.position, date }, today, { course: course.unlockedThrough, student: enrollment.unlockedThrough });
+    return { ...l, date, status: s?.status ?? 'NOT_STARTED', score: s?.score ?? null, locked };
   });
   const current =
-    lessons.find((l) => l.date <= today && l.status !== 'COMPLETED') ??
-    lessons.find((l) => l.status !== 'COMPLETED') ??
+    lessons.find((l) => l.date <= today && l.status !== 'COMPLETED' && !l.locked) ??
+    lessons.find((l) => l.status !== 'COMPLETED' && !l.locked) ??
     null;
   const scored = lessons.filter((l) => l.score !== null);
   return {

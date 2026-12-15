@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import { callTextModel, isAiAgentConfigured } from '../ai/aiAgentService';
+import { safeFetch } from '../courseMentorAgent/sources/urlSources';
 
 // ============================================================
 // AI PRODUCT MODERATION AGENT — reviews a marketplace submission
@@ -52,27 +53,26 @@ export interface ModerationResult {
   brokenImageUrls: string[];
 }
 
-const IMAGE_FETCH_TIMEOUT_MS = 15_000;
+// Product image URLs are typed by sellers, so fetching them is an SSRF door (security audit F5, 2026-12-05): a seller
+// could point a cover at http://169.254.169.254/... or an internal host and learn what answers. Every fetch therefore
+// goes through safeFetch, which only connects to public unicast addresses (checked inside the socket's own DNS lookup,
+// on every redirect hop), refuses credentials in the URL, and aborts after 30 s. Images are also size-capped here.
+const MAX_MODERATION_IMAGE_BYTES = 8 * 1024 * 1024;
 
-async function fetchImageAsInlineData(url: string): Promise<{ mimeType: string; data: string } | null> {
+async function fetchPublicImage(url: string): Promise<{ mimeType: string; data: Buffer } | null> {
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), IMAGE_FETCH_TIMEOUT_MS);
-    let response: Response;
-    try {
-      response = await fetch(url, { signal: controller.signal });
-    } finally {
-      clearTimeout(timeout);
-    }
-    if (!response.ok) return null;
-    const mimeType = response.headers.get('content-type') || '';
-    if (!mimeType.startsWith('image/')) return null;
-    const buffer = Buffer.from(await response.arrayBuffer());
-    if (buffer.length === 0) return null;
-    return { mimeType, data: buffer.toString('base64') };
+    const { buffer, contentType } = await safeFetch(url, MAX_MODERATION_IMAGE_BYTES);
+    const mimeType = contentType.split(';')[0].trim();
+    if (!mimeType.startsWith('image/') || buffer.length === 0) return null;
+    return { mimeType, data: buffer };
   } catch {
     return null;
   }
+}
+
+async function fetchImageAsInlineData(url: string): Promise<{ mimeType: string; data: string } | null> {
+  const image = await fetchPublicImage(url);
+  return image ? { mimeType: image.mimeType, data: image.data.toString('base64') } : null;
 }
 
 // Gallery screenshots don't get a full vision pass (cost/latency of
@@ -81,18 +81,7 @@ async function fetchImageAsInlineData(url: string): Promise<{ mimeType: string; 
 // catch the actual failure mode this guards against (a broken/dead image
 // link), which the admin/submitter can't easily notice themselves.
 async function checkImageReachable(url: string): Promise<boolean> {
-  try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), IMAGE_FETCH_TIMEOUT_MS);
-    try {
-      const response = await fetch(url, { method: 'GET', signal: controller.signal });
-      return response.ok && (response.headers.get('content-type') || '').startsWith('image/');
-    } finally {
-      clearTimeout(timeout);
-    }
-  } catch {
-    return false;
-  }
+  return (await fetchPublicImage(url)) !== null;
 }
 
 function buildPrompt(input: ModerationInput, brokenImageUrls: string[]): string {
@@ -136,10 +125,14 @@ Respond with strict JSON matching this shape:
 export async function moderateProduct(input: ModerationInput): Promise<ModerationResult | null> {
   if (!isAiAgentConfigured()) return null;
 
-  const [cover, ...galleryReachable] = await Promise.all([
-    fetchImageAsInlineData(input.imageUrl),
-    ...input.previewImages.map(checkImageReachable),
-  ]);
+  // Gallery images are probed one after another (each probe downloads up to 8 MB), so a submission with many large
+  // images cannot hold 16 downloads in memory at once.
+  const probeGallery = async (): Promise<boolean[]> => {
+    const results: boolean[] = [];
+    for (const url of input.previewImages) results.push(await checkImageReachable(url));
+    return results;
+  };
+  const [cover, galleryReachable] = await Promise.all([fetchImageAsInlineData(input.imageUrl), probeGallery()]);
 
   const brokenImageUrls: string[] = [];
   if (!cover) brokenImageUrls.push(input.imageUrl);

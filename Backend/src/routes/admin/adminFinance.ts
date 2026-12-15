@@ -71,6 +71,7 @@ async function resolveReferenceLabel(purpose: string, referenceId: string): Prom
   if (purpose === 'LEARNING_PASS') return referenceId.startsWith('PAYG_7_DAY') ? 'Learning pass (7 days, one course)' : 'Learning pass (30 days, all courses)';
   if (purpose === 'EDUCATOR_VIP') return 'Educator VIP (30 days)';
   if (purpose === 'BUSINESS_AI_AGENT') return 'Business AI agent (30 days)';
+  if (purpose === 'QR_CODE') return referenceId === 'qr-plan-annual' ? 'LEGO QR generator: annual plan' : 'LEGO QR generator: monthly plan';
   if (purpose === 'HR_SUPPORT') return 'HR support request';
   return referenceId;
 }
@@ -152,6 +153,7 @@ router.get('/course-payments', async (req: Request, res: Response) => {
     if (p.purpose === 'LEARNING_PASS') return p.referenceId.startsWith('PAYG_7_DAY') ? 'Learning pass (7 days, one course)' : 'Learning pass (30 days, all courses)';
     if (p.purpose === 'EDUCATOR_VIP') return 'Educator VIP (30 days)';
     if (p.purpose === 'BUSINESS_AI_AGENT') return 'Business AI agent (30 days)';
+    if (p.purpose === 'QR_CODE') return p.referenceId === 'qr-plan-annual' ? 'LEGO QR generator: annual plan' : 'LEGO QR generator: monthly plan';
     if (p.purpose === 'HR_SUPPORT') return 'HR support request';
     return p.referenceId;
   }
@@ -281,7 +283,7 @@ const refundSchema = z.object({
 
 router.post('/course-payments/:id/refund', async (req: Request, res: Response) => {
   const parsed = refundSchema.safeParse(req.body ?? {});
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   const { amount, revokeAccess, recordOnly, reason } = parsed.data;
   try {
     const result = await refundBogPayment({
@@ -328,7 +330,7 @@ const grantSchema = z.object({
 
 router.post('/course-access/grant', async (req: Request, res: Response) => {
   const result = grantSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const [user, course] = await Promise.all([
     prisma.user.findUnique({ where: { email: result.data.userEmail } }),
@@ -337,11 +339,19 @@ router.post('/course-access/grant', async (req: Request, res: Response) => {
   if (!user) return res.status(404).json({ message: 'No user found with that email.' });
   if (!course) return res.status(404).json({ message: 'Course not found.' });
 
+  const alreadyEnrolled = await prisma.courseEnrollment.findUnique({
+    where: { userId_courseId: { userId: user.id, courseId: course.id } },
+    select: { id: true },
+  });
   const enrollment = await prisma.courseEnrollment.upsert({
     where: { userId_courseId: { userId: user.id, courseId: course.id } },
     update: {},
     create: { userId: user.id, courseId: course.id },
   });
+  // Same auto-grant as completeCoursePurchase: first enrollment => Student badge.
+  if (!alreadyEnrolled) {
+    await prisma.user.updateMany({ where: { id: user.id, isStudentBadge: false }, data: { isStudentBadge: true } });
+  }
   await logAdminAction({
     action: 'finance.course.manual-grant',
     targetType: 'CourseEnrollment',
@@ -367,7 +377,7 @@ router.get('/billing-settings', async (_req: Request, res: Response) => {
 
 router.put('/billing-settings', async (req: Request, res: Response) => {
   const result = updateBillingSettingsSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const existing = await prisma.billingSettings.findFirst({ orderBy: { updatedAt: 'desc' } });
   // "" means "clear this field" (see updateBillingSettingsSchema's own

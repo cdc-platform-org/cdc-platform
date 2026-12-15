@@ -8,6 +8,7 @@
  *   PUT /:id
  *   DELETE /:id
  */
+import { partialUpdate } from '../../schemas/partialUpdate';
 import { Router, Request, Response } from 'express';
 import multer from 'multer';
 import crypto from 'crypto';
@@ -17,6 +18,7 @@ import { prisma } from '../../lib/prisma';
 import { authenticate, requireAdminRole } from '../../middleware/auth';
 import { logAdminAction } from '../../services/account/auditLogService';
 import { uploadImage } from '../../services/integrations/imageStorage';
+import { sanitizeProjectHtml } from '../../services/content/sanitizeProjectHtml';
 import { callTextModel, AiAgentError, isAiAgentConfigured, InlineImagePart } from '../../services/ai/aiAgentService';
 
 const router = Router();
@@ -108,6 +110,7 @@ Respond with strict JSON matching this shape:
   res.json({
     data: {
       ...result.data,
+      fullContent: sanitizeProjectHtml(result.data.fullContent),
       coverImage: imageUrls[0],
       galleryImages: imageUrls.slice(1),
     },
@@ -144,23 +147,26 @@ router.get('/:id', async (req: Request, res: Response) => {
 
 router.post('/', async (req: Request, res: Response) => {
   const result = projectSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const { date, ...rest } = result.data;
   const project = await prisma.project.create({
-    data: { ...rest, date: new Date(date), createdById: req.user!.id },
+    data: { ...rest, fullContent: sanitizeProjectHtml(rest.fullContent), date: new Date(date), createdById: req.user!.id },
   });
   await logAdminAction({ action: 'project.create', targetType: 'Project', targetId: project.id, performedById: req.user!.id });
   res.status(201).json({ data: project });
 });
 
 router.put('/:id', async (req: Request, res: Response) => {
-  const result = projectSchema.partial().safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  const result = partialUpdate(projectSchema).safeParse(req.body);
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const { date, ...rest } = result.data;
   const project = await prisma.project
     .update({
       where: { id: req.params.id },
-      data: { ...rest, ...(date !== undefined ? { date: new Date(date) } : {}) },
+      data: {
+        ...rest,
+        ...(rest.fullContent !== undefined ? { fullContent: sanitizeProjectHtml(rest.fullContent) } : {}),
+        ...(date !== undefined ? { date: new Date(date) } : {}) },
     })
     .catch(() => null);
   if (!project) return res.status(404).json({ message: 'Project not found.' });

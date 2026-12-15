@@ -44,7 +44,7 @@ router.get('/specialists', async (_req: Request, res: Response) => {
 
 router.post('/:id/assign', async (req: Request, res: Response) => {
   const result = assignHRSpecialistSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const specialist = await prisma.user.findUnique({ where: { id: result.data.specialistId } });
   if (!specialist || !specialist.isHrSpecialist) {
@@ -73,7 +73,7 @@ router.post('/:id/assign', async (req: Request, res: Response) => {
 // Escrow release/refund decision — SUPER_ADMIN only (money actions).
 router.post('/:id/dispute/resolve', requireAdminRole('SUPER_ADMIN'), async (req: Request, res: Response) => {
   const result = resolveHRSupportDisputeSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const request = await prisma.hRSupportRequest.findUnique({ where: { id: req.params.id } });
   if (!request) return res.status(404).json({ message: 'HR Assistance request not found.' });

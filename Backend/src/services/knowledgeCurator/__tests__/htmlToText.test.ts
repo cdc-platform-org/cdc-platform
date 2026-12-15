@@ -6,7 +6,8 @@ describe('htmlToText on hostile pages', () => {
   it('stays fast on a huge run of spaces and tabs', () => {
     const started = Date.now();
     const text = htmlToText(`<html><body><main><p>Start${' \t'.repeat(150_000)}end</p></main></body></html>`);
-    expect(Date.now() - started).toBeLessThan(1500);
+    // Linear takes well under a second; the quadratic regex needed minutes. 5 s keeps the guard but survives a loaded CI runner.
+    expect(Date.now() - started).toBeLessThan(5000);
     expect(text).toContain('Start');
     expect(text).toContain('end');
   });

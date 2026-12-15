@@ -28,7 +28,6 @@ import {
 import SiteHeader from '../src/components/layout/SiteHeader';
 import SiteFooter from '../src/components/layout/SiteFooter';
 import BackButton from '../src/components/common/BackButton';
-import CyberSentinelWaitlistModal from '../src/components/tools/CyberSentinelWaitlistModal';
 import ProductOverviewCard from '../src/components/tools/ProductOverviewCard';
 import { PRODUCT_OVERVIEW } from '../src/data/productOverviews';
 import { useAuth } from '../src/context/AuthContext';
@@ -75,7 +74,7 @@ const dict = {
     aiBullet2: 'საკუთარი ცოდნის ბაზა კითხვა-პასუხის ფორმატში',
     aiBullet3: 'ჩასაშენებელი ვიჯეტი — ერთი კოდი და მზადაა',
     aiBullet4: 'ვიზიტორთა საუბრების ანალიტიკა',
-    aiCta: '3 დღე უფასოდ',
+    aiCta: `უფასო საცდელი (${AI_TOOL_TRIAL_DAYS} დღე)`,
     aiAvailable: 'ხელმისაწვდომია',
     // Card 2 — Proctored Exam
     examTitle: 'AI გამოცდა ზედამხედველობით',
@@ -84,11 +83,11 @@ const dict = {
     examBullet2: 'რეალურ დროში ქცევითი მონიტორინგი',
     examBullet3: 'ავტომატური უნარების შეფასების მატრიცა',
     examBullet4: '1-სტრიქონიანი ჩასაშენებელი კოდი',
-    examCta: '10 დღე უფასოდ',
+    examCta: `უფასო საცდელი (${AI_TOOL_TRIAL_DAYS} დღე)`,
     // Card 3 — Candidate Screener
-    tutorTitle: 'IMIAKO — AI ინგლისურის რეპეტიტორი',
+    tutorTitle: 'ინგლისური ენის მენტორი',
     tutorDesc: 'ინგლისური ნულიდან, ნაბიჯ-ნაბიჯ: A1 კურსი, კითხვა, წერა, გრამატიკა, ლექსიკა, მოსმენა და დიალოგი — ახსნილი ქართულად.',
-    tutorBadge: `${AI_TOOL_TRIAL_DAYS}-დღიანი უფასო საცდელი`,
+    tutorBadge: `უფასო საცდელი გაკვეთილები (${AI_TOOL_TRIAL_DAYS} დღე)`,
     tutorCta: 'სწავლის დაწყება',
     screenerTitle: 'AI კანდიდატების შერჩევა და HR ასისტენტი',
     screenerDesc: 'AI ასისტენტი, რომელიც დამსაქმებლებს ეხმარება კანდიდატების პირველად გადარჩევასა და HR პროცესების ავტომატიზაციაში.',
@@ -100,7 +99,6 @@ const dict = {
     sentinelBullet2: 'პროაქტიული ჰაკერული შეტევების ბლოკირება & AI ქცევითი ანალიზი',
     sentinelBullet3: 'ყოველდღიური AI ანგარიში და საფრთხეების მართვა',
     sentinelBullet4: 'პერსონალური მონაცემების გაჟონვისგან დაცვა',
-    sentinelCta: 'ადრეული წვდომის მიღება',
     comingSoon: 'მალე',
     availableHeading: 'ხელმისაწვდომია ახლა',
     comingSoonHeading: 'მალე დაემატება',
@@ -144,7 +142,7 @@ const dict = {
     aiBullet2: 'Your own Q&A-style knowledge base',
     aiBullet3: 'An embeddable widget — one snippet and it is live',
     aiBullet4: 'Visitor conversation analytics',
-    aiCta: '3 Days Free',
+    aiCta: `Free trial (${AI_TOOL_TRIAL_DAYS} days)`,
     aiAvailable: 'Available now',
     examTitle: 'AI Proctored Exam & Skill Assessment System',
     examDesc: 'AI-powered online exams with real-time proctoring and automated candidate skill assessment.',
@@ -152,10 +150,10 @@ const dict = {
     examBullet2: 'Real-time behavioral proctoring',
     examBullet3: 'Automated skill assessment matrix',
     examBullet4: '1-line embed script',
-    examCta: '10 Days Free',
-    tutorTitle: 'IMIAKO — AI English Tutor',
+    examCta: `Free trial (${AI_TOOL_TRIAL_DAYS} days)`,
+    tutorTitle: 'English Language Mentor',
     tutorDesc: 'English from zero, step by step: an A1 course plus reading, writing, grammar, vocabulary, listening and dialogue practice — explained in your language.',
-    tutorBadge: `${AI_TOOL_TRIAL_DAYS}-day free trial`,
+    tutorBadge: `Free trial lessons (${AI_TOOL_TRIAL_DAYS} days)`,
     tutorCta: 'Start learning',
     screenerTitle: 'AI Candidate Screener & HR Assistant',
     screenerDesc: 'An AI assistant that helps employers pre-screen candidates and automate HR workflows.',
@@ -166,7 +164,6 @@ const dict = {
     sentinelBullet2: 'Proactive hacking-attempt blocking & AI behavioral analysis',
     sentinelBullet3: 'Daily AI report and threat management',
     sentinelBullet4: 'Protection against personal data leaks',
-    sentinelCta: 'Get Early Access',
     comingSoon: 'Coming Soon',
     availableHeading: 'Available now',
     comingSoonHeading: 'Coming soon',
@@ -206,7 +203,7 @@ const dict = {
     aiBullet2: 'Your own Q&A-style knowledge base',
     aiBullet3: 'An embeddable widget — one snippet and it is live',
     aiBullet4: 'Visitor conversation analytics',
-    aiCta: '3 Days Free',
+    aiCta: `Kostenlose Testphase (${AI_TOOL_TRIAL_DAYS} Tage)`,
     aiAvailable: 'Available now',
     examTitle: 'AI Proctored Exam & Skill Assessment System',
     examDesc: 'AI-powered online exams with real-time proctoring and automated candidate skill assessment.',
@@ -214,10 +211,10 @@ const dict = {
     examBullet2: 'Real-time behavioral proctoring',
     examBullet3: 'Automated skill assessment matrix',
     examBullet4: '1-line embed script',
-    examCta: '10 Days Free',
-    tutorTitle: 'IMIAKO — AI English Tutor',
+    examCta: `Kostenlose Testphase (${AI_TOOL_TRIAL_DAYS} Tage)`,
+    tutorTitle: 'Englischmentor',
     tutorDesc: 'English from zero, step by step: an A1 course plus reading, writing, grammar, vocabulary, listening and dialogue practice — explained in your language.',
-    tutorBadge: `${AI_TOOL_TRIAL_DAYS} Tage kostenlos testen`,
+    tutorBadge: `Kostenlose Probelektionen (${AI_TOOL_TRIAL_DAYS} Tage)`,
     tutorCta: 'Start learning',
     screenerTitle: 'AI Candidate Screener & HR Assistant',
     screenerDesc: 'An AI assistant that helps employers pre-screen candidates and automate HR workflows.',
@@ -228,7 +225,6 @@ const dict = {
     sentinelBullet2: 'Proactive hacking-attempt blocking & AI behavioral analysis',
     sentinelBullet3: 'Daily AI report and threat management',
     sentinelBullet4: 'Protection against personal data leaks',
-    sentinelCta: 'Get Early Access',
     comingSoon: 'Coming Soon',
     availableHeading: 'Available now',
     comingSoonHeading: 'Coming soon',
@@ -268,7 +264,7 @@ const dict = {
     aiBullet2: 'Your own Q&A-style knowledge base',
     aiBullet3: 'An embeddable widget — one snippet and it is live',
     aiBullet4: 'Visitor conversation analytics',
-    aiCta: '3 Days Free',
+    aiCta: `Prueba gratis (${AI_TOOL_TRIAL_DAYS} días)`,
     aiAvailable: 'Available now',
     examTitle: 'AI Proctored Exam & Skill Assessment System',
     examDesc: 'AI-powered online exams with real-time proctoring and automated candidate skill assessment.',
@@ -276,10 +272,10 @@ const dict = {
     examBullet2: 'Real-time behavioral proctoring',
     examBullet3: 'Automated skill assessment matrix',
     examBullet4: '1-line embed script',
-    examCta: '10 Days Free',
-    tutorTitle: 'IMIAKO — AI English Tutor',
+    examCta: `Prueba gratis (${AI_TOOL_TRIAL_DAYS} días)`,
+    tutorTitle: 'Mentor de inglés',
     tutorDesc: 'English from zero, step by step: an A1 course plus reading, writing, grammar, vocabulary, listening and dialogue practice — explained in your language.',
-    tutorBadge: `Prueba gratuita de ${AI_TOOL_TRIAL_DAYS} días`,
+    tutorBadge: `Lecciones de prueba gratis (${AI_TOOL_TRIAL_DAYS} días)`,
     tutorCta: 'Start learning',
     screenerTitle: 'AI Candidate Screener & HR Assistant',
     screenerDesc: 'An AI assistant that helps employers pre-screen candidates and automate HR workflows.',
@@ -290,7 +286,6 @@ const dict = {
     sentinelBullet2: 'Proactive hacking-attempt blocking & AI behavioral analysis',
     sentinelBullet3: 'Daily AI report and threat management',
     sentinelBullet4: 'Protection against personal data leaks',
-    sentinelCta: 'Get Early Access',
     comingSoon: 'Coming Soon',
     availableHeading: 'Available now',
     comingSoonHeading: 'Coming soon',
@@ -330,7 +325,7 @@ const dict = {
     aiBullet2: 'Your own Q&A-style knowledge base',
     aiBullet3: 'An embeddable widget — one snippet and it is live',
     aiBullet4: 'Visitor conversation analytics',
-    aiCta: '3 Days Free',
+    aiCta: `Essai gratuit (${AI_TOOL_TRIAL_DAYS} jours)`,
     aiAvailable: 'Available now',
     examTitle: 'AI Proctored Exam & Skill Assessment System',
     examDesc: 'AI-powered online exams with real-time proctoring and automated candidate skill assessment.',
@@ -338,10 +333,10 @@ const dict = {
     examBullet2: 'Real-time behavioral proctoring',
     examBullet3: 'Automated skill assessment matrix',
     examBullet4: '1-line embed script',
-    examCta: '10 Days Free',
-    tutorTitle: 'IMIAKO — AI English Tutor',
+    examCta: `Essai gratuit (${AI_TOOL_TRIAL_DAYS} jours)`,
+    tutorTitle: 'Mentor en anglais',
     tutorDesc: 'English from zero, step by step: an A1 course plus reading, writing, grammar, vocabulary, listening and dialogue practice — explained in your language.',
-    tutorBadge: `Essai gratuit de ${AI_TOOL_TRIAL_DAYS} jours`,
+    tutorBadge: `Leçons d’essai gratuites (${AI_TOOL_TRIAL_DAYS} jours)`,
     tutorCta: 'Start learning',
     screenerTitle: 'AI Candidate Screener & HR Assistant',
     screenerDesc: 'An AI assistant that helps employers pre-screen candidates and automate HR workflows.',
@@ -352,7 +347,6 @@ const dict = {
     sentinelBullet2: 'Proactive hacking-attempt blocking & AI behavioral analysis',
     sentinelBullet3: 'Daily AI report and threat management',
     sentinelBullet4: 'Protection against personal data leaks',
-    sentinelCta: 'Get Early Access',
     comingSoon: 'Coming Soon',
     availableHeading: 'Available now',
     comingSoonHeading: 'Coming soon',
@@ -392,7 +386,7 @@ const dict = {
     aiBullet2: 'Your own Q&A-style knowledge base',
     aiBullet3: 'An embeddable widget — one snippet and it is live',
     aiBullet4: 'Visitor conversation analytics',
-    aiCta: '3 Days Free',
+    aiCta: `Безкоштовна пробна версія (${AI_TOOL_TRIAL_DAYS} днів)`,
     aiAvailable: 'Available now',
     examTitle: 'AI Proctored Exam & Skill Assessment System',
     examDesc: 'AI-powered online exams with real-time proctoring and automated candidate skill assessment.',
@@ -400,10 +394,10 @@ const dict = {
     examBullet2: 'Real-time behavioral proctoring',
     examBullet3: 'Automated skill assessment matrix',
     examBullet4: '1-line embed script',
-    examCta: '10 Days Free',
-    tutorTitle: 'IMIAKO — AI English Tutor',
+    examCta: `Безкоштовна пробна версія (${AI_TOOL_TRIAL_DAYS} днів)`,
+    tutorTitle: 'Ментор англійської мови',
     tutorDesc: 'English from zero, step by step: an A1 course plus reading, writing, grammar, vocabulary, listening and dialogue practice — explained in your language.',
-    tutorBadge: `${AI_TOOL_TRIAL_DAYS}-денна безкоштовна пробна версія`,
+    tutorBadge: `Безкоштовні пробні уроки (${AI_TOOL_TRIAL_DAYS} днів)`,
     tutorCta: 'Start learning',
     screenerTitle: 'AI Candidate Screener & HR Assistant',
     screenerDesc: 'An AI assistant that helps employers pre-screen candidates and automate HR workflows.',
@@ -414,7 +408,6 @@ const dict = {
     sentinelBullet2: 'Proactive hacking-attempt blocking & AI behavioral analysis',
     sentinelBullet3: 'Daily AI report and threat management',
     sentinelBullet4: 'Protection against personal data leaks',
-    sentinelCta: 'Get Early Access',
     comingSoon: 'Coming Soon',
     availableHeading: 'Available now',
     comingSoonHeading: 'Coming soon',
@@ -602,7 +595,6 @@ export default function ToolsPage() {
   const { isAuthenticated, user } = useAuth();
   const viewerIsAdmin = !!user?.adminRole;
   const { openAuthModal } = useAuthModal();
-  const [showWaitlistModal, setShowWaitlistModal] = useState(false);
   const [overviewModal, setOverviewModal] = useState<'enterpriseAi' | 'examProctoring' | 'agsaia' | null>(null);
   const overview = PRODUCT_OVERVIEW[lang];
 
@@ -777,7 +769,6 @@ export default function ToolsPage() {
       ], sentinelCms, catLang),
       imageUrl: sentinelCms?.imageUrl,
       videoUrl: sentinelCms?.videoUrl,
-      cta: { label: t.sentinelCta, onClick: () => setShowWaitlistModal(true) },
     },
     {
       key: 'ag-saia',
@@ -814,6 +805,9 @@ export default function ToolsPage() {
       <SEOHead
         title={t.title}
         description={META_DESCRIPTION[router.locale ?? 'ka'] ?? META_DESCRIPTION.en}
+        ogImage={`/api/og/page/tools${lang === 'ka' ? '' : '?lang=en'}`}
+        ogImageWidth={1200}
+        ogImageHeight={630}
         jsonLd={buildSoftwareApplicationSchema({
           type: 'SoftwareApplication',
           name: tm('catalogTitle'),
@@ -889,7 +883,6 @@ export default function ToolsPage() {
 
       <SiteFooter />
 
-      {showWaitlistModal && <CyberSentinelWaitlistModal lang={lang} onClose={() => setShowWaitlistModal(false)} />}
 
       {overviewModal && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 px-4 py-8" onClick={() => setOverviewModal(null)}>

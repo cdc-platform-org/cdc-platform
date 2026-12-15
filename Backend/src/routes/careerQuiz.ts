@@ -18,7 +18,7 @@ const router = Router();
 // (an anonymous quiz has no identity to rate-limit against).
 router.post('/submit', authenticate, async (req: Request, res: Response) => {
   const result = careerQuizSubmitSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const submittedToday = await countTodaysSubmissions(req.user!.id);
   if (submittedToday >= DAILY_QUIZ_LIMIT) {

@@ -573,7 +573,7 @@ function ExerciseView(props: ExerciseViewProps) {
           <AudioButtons text={en(ex.en)} t={t} />
           {ex.note && (
             <div className="max-w-md rounded-2xl bg-purple-50 dark:bg-purple-500/10 text-purple-800 dark:text-purple-200 px-4 py-3 text-sm text-left">
-              <span className="font-black">IMIAKO: </span>
+              <span className="font-black">English Language Mentor: </span>
               {ka(ex.note)}
             </div>
           )}

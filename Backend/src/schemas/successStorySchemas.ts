@@ -1,3 +1,4 @@
+import { partialUpdate } from './partialUpdate';
 import { z } from 'zod';
 
 export const successStoryCreateSchema = z.object({
@@ -26,4 +27,4 @@ export const successStoryCreateSchema = z.object({
   isFeatured: z.boolean().optional().default(true),
 });
 
-export const successStoryUpdateSchema = successStoryCreateSchema.partial();
+export const successStoryUpdateSchema = partialUpdate(successStoryCreateSchema);

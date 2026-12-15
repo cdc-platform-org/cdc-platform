@@ -50,7 +50,7 @@ router.get('/folders', handle(async (req, res) => res.json({ data: await listFol
 
 router.post('/folders', handle(async (req, res) => {
   const parsed = folderCreateSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   const folder = await createFolder(parsed.data);
   await logAdminAction({ action: 'knowledge-folder.create', targetType: 'KnowledgeFolder', targetId: folder.id, performedById: req.user!.id });
   res.status(201).json({ data: folder });
@@ -58,7 +58,7 @@ router.post('/folders', handle(async (req, res) => {
 
 router.patch('/folders/:id', handle(async (req, res) => {
   const parsed = folderUpdateSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   await updateFolder(req.params.id, parsed.data);
   await logAdminAction({ action: 'knowledge-folder.update', targetType: 'KnowledgeFolder', targetId: req.params.id, performedById: req.user!.id });
   res.json({ data: { id: req.params.id } });
@@ -66,14 +66,14 @@ router.patch('/folders/:id', handle(async (req, res) => {
 
 router.get('/documents', handle(async (req, res) => {
   const parsed = documentListQuerySchema.safeParse(req.query);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   const { type, ...rest } = parsed.data;
   res.json({ data: await listDocuments({ ...rest, resourceType: type }) });
 }));
 
 router.patch('/documents', handle(async (req, res) => {
   const parsed = documentPatchSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   const { sourceFilename, ...patch } = parsed.data;
   const result = await updateDocument(sourceFilename, patch);
   await logAdminAction({ action: 'knowledge-document.update', targetType: 'CdcKnowledgeDocument', targetId: sourceFilename, performedById: req.user!.id, metadata: { fields: Object.keys(patch), status: result.status, visibility: result.visibility } });
@@ -102,8 +102,10 @@ router.get('/curator/status', handle(async (req, res) => {
 
 router.post('/curator/run', curatorLimit, handle(async (req, res) => {
   const parsed = curatorRunSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
 
+  // Photo / video runs write the topic into text Aia may read later: only a topic an admin typed, never a gap's guest-written one.
+  if ((parsed.data.materialType === 'PHOTO' || parsed.data.materialType === 'VIDEO') && !parsed.data.topic) return res.status(400).json({ message: 'Photo and video runs need a typed topic.', code: 'TOPIC_REQUIRED' });
   let topic = parsed.data.topic ?? '';
   let moduleHints: string[] = [];
   let gapId: string | null = null;
@@ -118,14 +120,15 @@ router.post('/curator/run', curatorLimit, handle(async (req, res) => {
   // run: check-then-book would let several parallel requests all see "29 of 30 used" and all start.
   await prisma.auditLog.create({ data: { action: 'knowledge-curator.run', targetType: 'AiaKnowledgeGap', targetId: gapId ?? 'topic', performedById: req.user!.id } });
   if ((await runsToday()) > CURATOR_DAILY_RUN_CAP) return res.status(429).json({ message: 'The daily limit of curator runs is used up.', code: 'DAILY_CAP' });
-  const result = await curateTopic({ topic, moduleHints, gapId });
-  await logAdminAction({ action: 'knowledge-curator.result', targetType: 'AiaKnowledgeGap', targetId: gapId ?? 'topic', performedById: req.user!.id, metadata: { created: result.created.length, skipped: result.skipped.length, failed: result.failed.length, pages: result.pagesFetched } });
+  // autoVerify: only pages from the eight official web-development sites (sourceRegistry.AUTO_VERIFY_HOSTS) are VERIFIED by the agent; all else waits as PENDING (owner rule 2026-12-09).
+  const result = await curateTopic({ topic, moduleHints, gapId, materialType: parsed.data.materialType, folderId: parsed.data.folderId, autoVerify: true });
+  await logAdminAction({ action: 'knowledge-curator.result', targetType: 'AiaKnowledgeGap', targetId: gapId ?? 'topic', performedById: req.user!.id, metadata: { materialType: parsed.data.materialType ?? 'ALL', created: result.created.length, skipped: result.skipped.length, failed: result.failed.length, pages: result.pagesFetched } });
   res.json({ data: result });
 }));
 
 router.post('/curator/freshness', curatorLimit, handle(async (req, res) => {
   const parsed = freshnessSchema.safeParse(req.body ?? {});
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   const result = await checkFreshness({ force: parsed.data.force });
   await logAdminAction({ action: 'knowledge-curator.freshness', targetType: 'CdcKnowledgeDocument', targetId: 'all', performedById: req.user!.id, metadata: { checked: result.checked, broken: result.broken.length } });
   res.json({ data: result });

@@ -56,7 +56,7 @@ router.get('/me', authenticate, requireNotBannedOrDeleted, requireRole('Student'
 // ============================================================
 router.post('/payout-requests', authenticate, requireRole('Student', 'Mentor'), requireApproved, async (req: Request, res: Response) => {
   const result = createPayoutRequestSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   // The balance check and the request insert used to be separate,
   // non-transactional steps — two concurrent requests (double-click, or a

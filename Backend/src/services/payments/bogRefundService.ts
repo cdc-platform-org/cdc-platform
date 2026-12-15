@@ -9,6 +9,7 @@ import { revokeLearningPassPayment } from './learningPassFulfillment';
 import * as Sentry from '@sentry/node';
 import { BogPayment, Prisma } from '@prisma/client';
 import { releaseGiftCardHold } from './giftCardService';
+import { QR_PLAN_ANNUAL, QR_PLAN_MONTHLY } from './qrCodeAccess';
 import { prisma } from '../../lib/prisma';
 import { BogNotConfiguredError, refundBogOrder } from './bogPaymentService';
 import { logAdminAction } from '../account/auditLogService';
@@ -236,6 +237,11 @@ async function revokeAccess(tx: Tx, payment: BogPayment): Promise<AccessRevocati
       }
       return { revoked: takeBack > 0, note: `${takeBack} of ${topup.credits} credits taken back (the rest was already spent).` };
     }
+    case 'QR_CODE':
+      // The status change below already stops the plan from counting. Codes already made stay valid: they are permanent.
+      return payment.referenceId === QR_PLAN_MONTHLY || payment.referenceId === QR_PLAN_ANNUAL
+        ? { revoked: true, note: 'The QR plan ends now. QR codes already made stay valid.' }
+        : { revoked: false, note: 'No automatic access revocation for this payment type.' };
     default:
       return { revoked: false, note: 'No automatic access revocation for this payment type.' };
   }

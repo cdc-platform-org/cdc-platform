@@ -39,6 +39,21 @@ describe('courseSaleService', () => {
       expect(walletEntries).toHaveLength(1);
     });
 
+    it('grants the Student badge on a new enrollment, and does not re-grant one an admin removed', async () => {
+      const buyer = await createUser();
+      const course = await createCourse({ originalPrice: 0 });
+      expect((await prisma.user.findUniqueOrThrow({ where: { id: buyer.id } })).isStudentBadge).toBe(false);
+
+      await completeCoursePurchase({ userId: buyer.id, courseId: course.id, amount: 0 });
+      expect((await prisma.user.findUniqueOrThrow({ where: { id: buyer.id } })).isStudentBadge).toBe(true);
+
+      // Admin clears the badge by hand; a repeat completion (webhook redelivery)
+      // is not a new enrollment, so it must not switch it back on.
+      await prisma.user.update({ where: { id: buyer.id }, data: { isStudentBadge: false } });
+      await completeCoursePurchase({ userId: buyer.id, courseId: course.id, amount: 0 });
+      expect((await prisma.user.findUniqueOrThrow({ where: { id: buyer.id } })).isStudentBadge).toBe(false);
+    });
+
     it('atomic claim: two concurrent completions of the same purchase credit the instructor exactly once', async () => {
       await upsertCommissionPercentage('COURSE', 20, 'test');
       const buyer = await createUser();

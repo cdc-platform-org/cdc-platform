@@ -211,7 +211,9 @@ export default function CourseDetailPage({ initialCourse }: { initialCourse: Cou
       <SEOHead
         title={title}
         description={course.description.replace(/[#*`_>-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 200)}
-        ogImage={course.thumbnailUrl ?? undefined}
+        ogImage={`/api/og/course/${course.id}${lang === 'en' ? '?lang=en' : ''}`}
+        ogImageWidth={1200}
+        ogImageHeight={630}
         ogType="product"
       />
       <SiteHeader />
@@ -280,7 +282,7 @@ export default function CourseDetailPage({ initialCourse }: { initialCourse: Cou
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <CourseVideoPlayer embedUrl={previewLesson.embedUrl} title={previewLesson.title} />
+            <CourseVideoPlayer key={previewLesson.id} embedUrl={previewLesson.embedUrl} videos={previewLesson.videos} title={previewLesson.title} />
           </div>
         </div>
       )}
@@ -311,12 +313,6 @@ export default function CourseDetailPage({ initialCourse }: { initialCourse: Cou
 
 
       <SiteFooter />
-      <nav aria-label={t('detailPage.navigation')} className="fixed inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-[min(760px,calc(100%-24px))] z-40 rounded-xl border border-white/10 bg-neutral-900/95 text-white backdrop-blur-xl shadow-xl" style={{ bottom: 'calc(var(--tabbar-h, 0px) + var(--adminbar-h, 0px) + 12px)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
-        <div className="max-w-7xl mx-auto px-4 py-3 flex items-center gap-3 sm:gap-6">
-          <div className="flex-1 min-w-0 flex items-center gap-5 overflow-x-auto whitespace-nowrap text-xs sm:text-sm font-bold">{['course', 'trailer', 'details', 'lessons', 'instructor'].map(id => <a key={id} href={`#${id}`} onClick={() => setDetailTab(id === 'lessons' ? 'curriculum' : 'overview')} className="py-2 text-white/70 hover:text-white no-underline">{t(`detailPage.nav.${id}`)}</a>)}</div>
-          <CourseCtaButton {...ctaProps} showPrice className="shrink-0 text-xs sm:text-sm" />
-        </div>
-      </nav>
     </div>
   );
 }

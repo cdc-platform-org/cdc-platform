@@ -291,6 +291,9 @@ enum BogPaymentPurpose {
   // A top-up of AI-tool credits (referenceId -> AiCreditTopup.id). DIRECT.
   // Fulfillment adds the credits to AiCreditWallet.topupBalance, see services/aiCredits/.
   AI_CREDITS
+  // One LEGO QR code (referenceId marks the credit unused/used), DIRECT. Grants nothing on completion;
+  // see services/payments/qrCodeCredits.ts.
+  QR_CODE
 }
 
 // Whether a payment settles straight to its destination the moment it
@@ -444,6 +447,12 @@ model User {
   // MODERATOR gets. Set manually by a SuperAdmin for now (no self-serve
   // application flow yet).
   isHrSpecialist                Boolean                 @default(false)
+  // "Student" badge shown in /admin/users. NOT a role: User.role 'Student' is
+  // the default account type (shown to admins as "User") and still gates the
+  // freelancer features. This flag is granted automatically when a course
+  // enrollment is created (completeCoursePurchase / admin manual grant) and
+  // an admin can set or clear it by hand.
+  isStudentBadge                Boolean                 @default(false)
   readinessRecords              CourseReadinessRecord[]
   // Set when a freelancer skill exam attempt is force-submitted for
   // repeated anti-cheat violations (tab switch/fullscreen exit, see
@@ -840,6 +849,7 @@ model User {
   liveTrainingCertificates      LiveTrainingCertificate[]
   careerQuizSubmissions         CareerQuizSubmission[]
   bookProjects                  BookProject[]
+  studioProjects                StudioProject[]
   coloringAccount               ColoringAccount?
   coloringPages                 ColoringPage[]
   coloringCreditPurchases       ColoringCreditPurchase[]
@@ -876,6 +886,8 @@ model User {
   accessGrantsReceived          AccessGrant[]                  @relation("AccessGrantsReceived")
   accessGrantsCreated           AccessGrant[]                  @relation("AccessGrantsCreated")
   aiToolTrials                  AiToolTrial[]
+  // Universal ecosystem tool access (config/ecosystemTools.ts, services/toolAccess/).
+  toolAccess                    UserToolAccess[]
   // Funnel: the one 7-day learning trial of this account, paid learning passes, and the mentor AI cost ledger.
   learningTrial                 LearningTrial?
   learningPasses                LearningPass[]
@@ -1324,6 +1336,14 @@ enum CourseDeliveryMode {
   AI_AGENT_COURSE
 }
 
+// How a catalog course is paid for. ONE_TIME = one payment, lasting access (every course so far). MONTHLY = a 30-day
+// access period paid again each month; chosen by the ready-made course agent (services/readyCourseAgent), and refused at
+// publish time until the monthly renewal checkout exists (services/readyCourseAgent/publish.ts).
+enum CourseBillingType {
+  ONE_TIME
+  MONTHLY
+}
+
 // What the Focus Guard (Frontend/src/components/courseProctoring) reports.
 // Browser-detectable signals only — nothing here involves a camera or an AI call.
 // RULES_ACCEPTED / LIMIT_REACHED are written by the server flow, not counted as warnings.
@@ -1533,6 +1553,7 @@ model Course {
   // fields below; AI_AGENT_COURSE is an individual, self-paced course taught by
   // the AI teacher (see CourseAgentConfig) with unlimited seats.
   deliveryMode          CourseDeliveryMode @default(LIVE_WORKSHOP)
+  billingType           CourseBillingType  @default(ONE_TIME)
   // Academic-integrity guard (Focus Guard) for AI_AGENT_COURSE lessons and its
   // exam: client-side detection + CourseProctoringEvent log, zero AI cost.
   // Only takes effect when deliveryMode is AI_AGENT_COURSE — a live workshop
@@ -1566,6 +1587,7 @@ model Course {
   knowledgeVersions      CourseKnowledgeVersion[]
   knowledgeSources       CourseKnowledgeSource[]
   knowledgeRuns          CourseKnowledgeUpdateRun[]
+  toolkit                CourseToolkit?
 
   @@index([status])
   @@index([instructorId])
@@ -1930,6 +1952,9 @@ model Lesson {
   conspectusKa       String?
   conspectusEn       String?
   conspectusRu       String?
+  // AI slides / audio drill / practice per language, written by services/learning/lessonGeneration.
+  // Admin-only: student lesson responses list their fields one by one and must not include it.
+  generatedContent   Json?
   createdAt          DateTime         @default(now())
   updatedAt          DateTime         @updatedAt
 
@@ -2017,6 +2042,8 @@ model ManualCertificate {
   courseTitleKa    String
   courseTitleEn    String?
   instructorName   String
+  // Skills and tools listed on page 2 of the certificate (one entry each); empty = section omitted.
+  skills           String[]  @default([])
   issueDate        DateTime
   issuedByAdminId  String
   emailSentAt      DateTime?
@@ -2485,12 +2512,9 @@ model CyberSentinelDevice {
   @@map("cyber_sentinel_devices")
 }
 
-// Pre-launch lead capture from the "Get Early Access" modal on the /tools
-// "მალე" card — deliberately separate from CyberSentinelDevice above:
-// this is an anonymous visitor expressing interest (no account, no actual
-// software), not a registered installation. No status/review workflow
-// (unlike StudioInquiry) — a waitlist signup doesn't need one, just a list
-// for launch-day outreach (see routes/adminCyberSentinel.ts).
+// Pre-launch signups from the former "Get Early Access" modal on /tools. The
+// feature (form, routes, admin page) was removed; the table is kept so the
+// collected rows are not lost.
 model CyberSentinelWaitlistEntry {
   id        String   @id @default(uuid())
   name      String
@@ -3056,6 +3080,58 @@ model AccessGrant {
   @@index([userId])
   @@index([email])
   @@map("access_grants")
+}
+
+// ============================================================
+// UNIVERSAL ECOSYSTEM TOOL ACCESS (services/toolAccess/, registry config/ecosystemTools.ts)
+// One row per user per ecosystem tool: the self-started auto-trial or an admin grant (+N days, a date, unlimited),
+// and the admin's revoke. It is one more access source inside digitalToolAccessService (source ECOSYSTEM); paid
+// passes, courses and the capped AiToolTrial keep working as before.
+// ============================================================
+enum ToolAccessStatus {
+  trial
+  active
+  expired
+  revoked
+}
+
+model UserToolAccess {
+  id               String           @id @default(uuid())
+  userId           String
+  user             User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  toolKey          String
+  status           ToolAccessStatus
+  // null with isUnlimited=true; past = expired (written back lazily by checkToolAccess).
+  expiresAt        DateTime?
+  isUnlimited      Boolean          @default(false)
+  // Set once when the free auto-trial starts; never cleared, so the trial is once-only even after a revoke.
+  trialUsedAt      DateTime?
+  // The admin who last granted, extended or revoked (null = the user's own auto-trial).
+  grantedByAdminId String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  @@unique([userId, toolKey])
+  @@index([toolKey, status])
+  @@map("user_tool_access")
+}
+
+// Per-tool admin settings for the self-started trial. A tool without a row uses the registry default.
+model ToolAccessConfig {
+  toolKey          String   @id
+  autoTrialEnabled Boolean  @default(true)
+  defaultTrialDays Int      @default(7)
+  // AI credits put in the user's wallet once, when the auto-trial starts (the trial's AI actions are paid with credits).
+  trialCredits     Int      @default(0)
+  // Admin-set "how to use" video (YouTube / Vimeo / Bunny / .mp4, https only) shown in the tool's studio, header and landing.
+  tutorialVideoUrl String?
+  // Admin-managed showcase photos for the tool's landing page: ordered [{ id, imageUrl, title, description }]
+  // (services/toolAccess/toolShowcaseService.ts). Null = the landing keeps its built-in default pictures.
+  showcaseImages   Json?
+  updatedByAdminId String?
+  updatedAt        DateTime @updatedAt
+
+  @@map("tool_access_configs")
 }
 
 // One free 3-day trial per user per AI tool (config/aiToolTrials.ts).
@@ -3956,10 +4032,17 @@ model ExamSubmission {
   status                ExamSubmissionStatus @default(IN_PROGRESS)
   startedAt             DateTime             @default(now())
   completedAt           DateTime?
+  // When the student ticked the "a camera frame is saved with every violation" notice before starting. Null = no
+  // consent, and the server then refuses every frame upload for this attempt (services/examEvidence).
+  evidenceConsentAt     DateTime?
+  // Retention period (days) that was shown to the student when they consented; frames of this attempt expire on it, whatever
+  // EXAM_EVIDENCE_RETENTION_DAYS becomes later. Null on attempts made before this column existed (the current setting is used).
+  evidenceRetentionDays Int?
 
   usageRecords     UsageRecord[]
   studyGuide       AdaptiveStudyGuide?
   proctoringEvents ProctoringEvent[]
+  evidence         ProctoringEvidence[]
 
   @@index([examSessionId])
   @@map("exam_submissions")
@@ -3993,9 +4076,52 @@ model ProctoringEvent {
   submission   ExamSubmission      @relation(fields: [submissionId], references: [id], onDelete: Cascade)
   type         ProctoringEventType
   occurredAt   DateTime            @default(now())
+  evidence     ProctoringEvidence[]
 
   @@index([submissionId])
   @@map("proctoring_events")
+}
+
+enum ProctoringEvidenceSeverity {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+// One camera frame captured by the candidate's browser at the moment a violation was reported (exam violation
+// evidence). The image lives in the private Azure container (space 'private-media', prefix exam-evidence/); this row
+// holds only its blob KEY, never a URL - the viewer gets a short-lived signed link after an owner/admin check
+// (services/examEvidence). Rows are deleted by the retention job and with the exam; the violation counts on
+// ProctoringEvent / ExamSubmission are separate and stay. eventId is a best-effort link to the violation row that was
+// logged a moment earlier (SetNull so an event delete never erases the picture's own record). capturedAt is server
+// receipt time; clientDetectedAt is what the browser claimed and is informational only.
+model ProctoringEvidence {
+  id               String                     @id @default(uuid())
+  submissionId     String
+  submission       ExamSubmission             @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  eventId          String?
+  event            ProctoringEvent?           @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  type             ProctoringEventType
+  severity         ProctoringEvidenceSeverity
+  // 0..1 detector confidence reported by the browser's face model (null for signals without one, e.g. tab switch).
+  confidence       Float?
+  // Short whitelisted code (no_face, multiple_faces, ...), never free text from the candidate.
+  reason           String?
+  source           String                     @default("CAMERA")
+  blobKey          String
+  bytes            Int
+  mime             String                     @default("image/jpeg")
+  clientDetectedAt DateTime?
+  capturedAt       DateTime                   @default(now())
+  // capturedAt + the retention period that was in force (and shown to the student) at capture time; the purge deletes on this,
+  // so changing the setting later never lengthens a promise already made. Null only on rows made before this column existed.
+  expiresAt        DateTime?
+
+  @@index([submissionId, capturedAt])
+  @@index([capturedAt])
+  @@index([expiresAt])
+  @@index([eventId])
+  @@map("proctoring_evidence")
 }
 
 // ---- AI Educator VIP Hub — shareable student quizzes ----
@@ -4996,6 +5122,9 @@ model CdcKnowledgeDocument {
   sourceUrl           String?
   officialInstallUrl  String?
   sourceDomain        String?
+  // Course source catalogue metadata (services/startupEnglish): article | video | image | quiz_bank, and the module it serves.
+  sourceType          String?
+  moduleSlug          String?
   // Last time sourceUrl / officialInstallUrl answered 200 over HTTPS on an allow-listed host.
   verifiedAt          DateTime?
   // Last time the links were checked at all (broken = checked after the last success).
@@ -5003,12 +5132,17 @@ model CdcKnowledgeDocument {
   createdBy           KnowledgeCreator      @default(ADMIN)
   sourceGapId         String?
   sourceGap           AiaKnowledgeGap?      @relation(fields: [sourceGapId], references: [id], onDelete: SetNull)
+  // Set only on a copy of a trainer's document made under their consent (services/materialRights/sharedCopy.ts):
+  // such a copy stays AI_ONLY and is deleted when the consent is withdrawn or the original is deleted.
+  originDocumentId    String?
+  originConsentId     String?
   chunks              CdcKnowledgeChunk[]
 
   @@index([sourceFilename])
   @@index([status, visibility])
   @@index([folderId])
   @@index([sourceGapId])
+  @@index([originDocumentId])
   @@map("cdc_knowledge_documents")
 }
 
@@ -5062,6 +5196,8 @@ enum KnowledgeDocStatus {
 enum KnowledgeVisibility {
   PUBLIC
   INTERNAL
+  // Course AI assistants may quote it in an answer; it is never listed or served as a document to visitors.
+  AI_ONLY
 }
 
 enum KnowledgeResourceType {
@@ -6726,6 +6862,9 @@ model MentorCourse {
   planProgress     Json?
   planGeneratedAt  DateTime?
   joinCode         String             @unique
+  // Teacher override of the daily calendar lock: lessons with position <= this are open to the whole group even before
+  // their date (0 = none). A per-student override lives on MentorEnrollment.unlockedThrough.
+  unlockedThrough  Int                @default(0)
   createdAt        DateTime           @default(now())
   updatedAt        DateTime           @updatedAt
 
@@ -6734,6 +6873,9 @@ model MentorCourse {
   modules     MentorModule[]
   lessons     MentorLesson[]
   enrollments MentorEnrollment[]
+  // Set when this row is the private material library of a catalog course (services/materialRights): it is then
+  // hidden from the course-mentor tool and can never be linked to another course.
+  libraryOf   CourseToolkit?
 
   @@index([teacherId, createdAt])
   @@map("mentor_courses")
@@ -6762,6 +6904,9 @@ model MentorSourceDocument {
   // Headings detected in the document ([{ title, level, chunkPosition }]),
   // the compact "table of contents" the planner reads instead of the book.
   outline    Json?
+  // The uploader's confirmation of the right to use this material, and the wording version they confirmed.
+  rightsAttestedAt   DateTime?
+  rightsTermsVersion String?
   createdAt  DateTime             @default(now())
 
   chunks MentorSourceChunk[]
@@ -6829,6 +6974,8 @@ model MentorLesson {
   // BASIC student pass: one practice set + one homework set generated once per lesson and shared by the whole class
   // ({ practice: GeneratedTask[], homework: GeneratedTask[] }, answer keys included: never sent to the browser).
   sharedTasks    Json?
+  // Long-form theory pages (800-1200 words, Markdown) as { <locale>: text }, written once per locale by the main model on first use and shared by all students.
+  theory         Json?
   createdAt      DateTime              @default(now())
   updatedAt      DateTime              @updatedAt
   sessions       MentorLessonSession[]
@@ -6848,7 +6995,10 @@ model MentorEnrollment {
   student   User                  @relation(fields: [studentId], references: [id], onDelete: Cascade)
   joinedAt  DateTime              @default(now())
   active    Boolean               @default(true)
+  // Teacher override of the daily lock for this student only (see MentorCourse.unlockedThrough).
+  unlockedThrough Int                 @default(0)
   sessions  MentorLessonSession[]
+  topicMastery MentorTopicMastery[]
 
   @@unique([courseId, studentId])
   @@index([studentId])
@@ -6928,10 +7078,32 @@ model MentorTask {
   feedback    String?             @db.Text
   submittedAt DateTime?
   gradedAt    DateTime?
+  // Topic tag (one of the lesson's topics) the weak-spot tracker and the teacher analytics group by; null on older tasks.
+  topic       String?
+  // True for follow-up practice generated because the student was weak on `topic`.
+  isRemedial  Boolean             @default(false)
   createdAt   DateTime            @default(now())
 
   @@index([sessionId])
   @@map("mentor_tasks")
+}
+
+// Per student and topic: how the graded answers went. Drives the adaptive weak-spot loop (remedial practice until mastered)
+// and the teacher's "where do students struggle" view. Updated in submitTask, never by the model.
+model MentorTopicMastery {
+  id           String           @id @default(uuid())
+  enrollmentId String
+  enrollment   MentorEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  topic        String
+  attempts     Int              @default(0)
+  failures     Int              @default(0)
+  // Consecutive graded answers at or above the mastery bar (0 = the latest answer was below it).
+  streak       Int              @default(0)
+  lastScore    Float?
+  updatedAt    DateTime         @updatedAt
+
+  @@unique([enrollmentId, topic])
+  @@map("mentor_topic_mastery")
 }
 
 // Daily per-student AI call counter — the cost cap behind the seat price.
@@ -7385,6 +7557,17 @@ model CourseAgentConfig {
   newsWindowDays           Int?
   // Minimum average score (0-100) of a lesson's graded tasks to finish the lesson; null = no bar (a lesson can always be finished).
   lessonPassScore          Int?
+  // Ready-made course agent (services/readyCourseAgent): the course was BUILT from verified knowledge-hub documents.
+  // ragBuildStatus null = not built by the agent; BUILDING | READY | FAILED otherwise (ragBuildError says why it failed).
+  // ragFolderIds / ragSourceKeys = what the admin picked (folders, single documents by sourceFilename); new verified
+  // documents in those folders are what "update with new knowledge" looks for. ragSourceState = per document the hash of
+  // the text the course was built from and the AI-teacher source document it became ({ [sourceFilename]: { hash, title, mentorDocumentId } }).
+  ragBuildStatus           String?
+  ragBuildError            String?
+  ragFolderIds             String[]  @default([])
+  ragSourceKeys            String[]  @default([])
+  ragSourceState           Json?
+  ragSyncedAt              DateTime?
   createdAt                DateTime  @default(now())
   updatedAt                DateTime  @updatedAt
 
@@ -7495,8 +7678,12 @@ model PitchProject {
   course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
   startupName String
   oneLiner    String?
-  // { idea, problem, solution, market, traction, businessModel, ask } free text
+  // { idea, problem, solution, market, traction, businessModel, ask, industry, stage, fundraisingGoal }
   profile     Json
+  // The learner's pitch deck as TEXT (the uploaded file itself is not kept); fed to the AI teacher and simulators as data.
+  deckText      String?   @db.Text
+  deckFileName  String?
+  deckUpdatedAt DateTime?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -8087,6 +8274,10 @@ model PersonalCourseLesson {
   // Sliding window of the mentor chat: the older turns, compressed into a short running summary.
   mentorSummary     String?                 @db.Text
   mentorSummaryUpTo DateTime?
+  // The learner's code from the Code Studio, stored only when they press "submit" ({ html, css, js }, at most 150 KB in all).
+  // Drafts never reach the server: the browser keeps them in localStorage (components/courses/codeStudio/codeDraft.ts).
+  codeSubmission    Json?
+  codeSubmittedAt   DateTime?
   createdAt         DateTime                @default(now())
   updatedAt         DateTime                @updatedAt
 
@@ -8345,4 +8536,299 @@ model OfficeTutorIngestRun {
 
   @@index([startedAt])
   @@map("office_tutor_ingest_runs")
+}
+
+// ============================================================
+// TEACHER TOOLKIT - what a trainer attached to their own catalog course, and the consent record for
+// their material (services/materialRights, services/courseAssistant).
+// ============================================================
+
+model CourseToolkit {
+  courseId              String        @id
+  course                Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  // The course's private material (COURSE_PRIVATE): documents + chunks of this MentorCourse, read by this course only.
+  libraryId             String?       @unique
+  library               MentorCourse? @relation(fields: [libraryId], references: [id], onDelete: SetNull)
+  tools                 Json          @default("{}")
+  configVersion         Int           @default(1)
+  lecturerGradeRequired Boolean       @default(true)
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+
+  @@map("course_toolkits")
+}
+
+// Append-only: withdrawing fills revokedAt, granting again adds a row. Plain ids (no relations) so the record
+// survives the deletion of the document, the course or the account.
+model MaterialConsent {
+  id           String    @id @default(uuid())
+  userId       String
+  courseId     String
+  documentId   String
+  // SHARED_KNOWLEDGE (the only purpose today; nothing is used for model training).
+  purpose      String
+  termsVersion String
+  textHash     String
+  locale       String
+  grantedAt    DateTime  @default(now())
+  revokedAt    DateTime?
+
+  @@index([documentId, revokedAt])
+  @@index([userId])
+  @@map("material_consents")
+}
+
+// One file a signed-in user uploaded to make a QR code (routes/qrUploads.ts): who, what, how big, plus the sha256 so a reported
+// file can be found again. Feeds the per-user storage quota (deletedAt IS NULL rows only) and the admin takedown list
+// (routes/admin/adminQrUploads.ts). userId has no foreign key on purpose: the record must outlive the account for abuse reports.
+model QrUpload {
+  id        String    @id @default(uuid())
+  userId    String
+  kind      String // image | document | video
+  mimeType  String
+  sizeBytes Int
+  sha256    String
+  url       String
+  createdAt DateTime  @default(now())
+  deletedAt DateTime?
+  deletedBy String?
+
+  @@index([userId, deletedAt])
+  @@index([sha256])
+  @@map("qr_uploads")
+}
+
+// One LEGO QR code a user made (services/payments/qrCodeAccess.ts): counts the 5 free codes per account (source FREE) and the daily
+// limit of a paid plan (source PLAN). userId has no foreign key on purpose, same as QrUpload: the record outlives the account.
+model QrCodeIssue {
+  id        String   @id @default(uuid())
+  userId    String
+  source    String // FREE | PLAN
+  createdAt DateTime @default(now())
+
+  @@index([userId, source, createdAt])
+  @@map("qr_code_issues")
+}
+
+// ============================================================
+// Book Studio (standalone Publishing & Transmedia Studio) — Phase A0 tables.
+// Everything here is prefixed Studio* / studio_* and is NOT shared with the Digital
+// Market product agent (see docs/plans/AI_BOOK_AUTHOR_AGENT.md §9B). Bible, stage-run
+// and asset tables arrive with Phase A1+.
+// ============================================================
+
+enum StudioProjectStatus {
+  DRAFT
+  ACTIVE
+  PAUSED_BUDGET
+  ARCHIVED
+}
+
+enum StudioCostStatus {
+  RESERVED // estimated cost held before a paid call
+  SETTLED // the call finished; actualUsd is the measured cost
+  RELEASED // the call failed / was cancelled; counts as zero
+}
+
+model StudioProject {
+  id          String              @id @default(uuid())
+  createdById String
+  createdBy   User                @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  title       String
+  genre       String
+  // EN (KDP + Etsy) or KA (cdc.org.ge + Etsy); locked after the outline gate (plan §9A).
+  language    BookLanguage
+  // KDP print setup. trimPreset: 5.5x8.5 | 6x9 | 8.5x8.5 | 8.5x11. paperType: white | cream | premiumColor.
+  trimPreset  String              @default("6x9")
+  paperType   String              @default("white")
+  bleed       Boolean             @default(false)
+  // Modules switched on for this project: ["book-engine","marketing","audio","film"].
+  modules     Json                @default("[\"book-engine\"]")
+  status      StudioProjectStatus @default(DRAFT)
+  // Hard cap for the whole project in USD (compute estimate, not customer money).
+  spendCapUsd Float               @default(15)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  costEvents StudioCostEvent[]
+  bible      StudioBible?
+  bibleVersions StudioBibleVersion[]
+  outline    StudioOutline?
+  chapters   StudioChapter[]
+  stageRuns  StudioStageRun[]
+
+  @@index([createdById])
+  @@index([status])
+  @@map("studio_projects")
+}
+
+// Singleton row (like ProductAgentSettings): caps, module switches, provider choices.
+model StudioSettings {
+  id            String   @id @default(uuid())
+  // Whole-studio ceilings. Owner decision 2026-12-15: $50/day default, configurable.
+  dailyCapUsd   Float    @default(50)
+  monthlyCapUsd Float    @default(400)
+  // Default per-project cap by book language (KA costs more tokens).
+  projectCapEnUsd Float  @default(15)
+  projectCapKaUsd Float  @default(30)
+  // { "book-engine": { "enabled": true, "capUsd": 15 }, "marketing": {...}, "audio": {...}, "film": {...} }
+  // Only the Book Engine is on by default; the others ship disabled (plan §9H).
+  modules       Json     @default("{}")
+  // Pluggable providers per language, e.g. { "tts": { "ka": "azure", "en": "azure" } } (owner decision 4).
+  providers     Json     @default("{}")
+  updatedAt     DateTime @updatedAt
+
+  @@map("studio_settings")
+}
+
+// The studio's cost ledger. One row per paid call; unique key makes retries idempotent so a retry never
+// double-counts (plan §2 rule 5). Caps are checked against RESERVED + SETTLED rows by services/bookStudio/cost.
+model StudioCostEvent {
+  id           String           @id @default(uuid())
+  projectId    String
+  project      StudioProject    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  module       String
+  stage        String
+  itemKey      String           @default("")
+  attempt      Int              @default(1)
+  status       StudioCostStatus @default(RESERVED)
+  estimatedUsd Float
+  actualUsd    Float?
+  model        String?
+  tokensIn     Int?
+  tokensOut    Int?
+  images       Int?
+  note         String?
+  createdAt    DateTime         @default(now())
+  settledAt    DateTime?
+
+  @@unique([projectId, module, stage, itemKey, attempt])
+  @@index([createdAt])
+  @@index([projectId, module])
+  @@index([status, createdAt])
+  @@map("studio_cost_events")
+}
+
+// Who did what in the studio (caps raised, modules toggled, projects created/archived, "send to store").
+model StudioAuditLog {
+  id        String   @id @default(uuid())
+  actorId   String
+  action    String
+  projectId String?
+  detail    Json     @default("{}")
+  createdAt DateTime @default(now())
+
+  @@index([projectId, createdAt])
+  @@index([createdAt])
+  @@map("studio_audit_logs")
+}
+
+// ---- Book Studio Phase A1: Bible, outline, chapters, stage runs (plan §9C, §4) ----
+
+enum StudioOutlineStatus {
+  DRAFT
+  APPROVED
+}
+
+enum StudioChapterStatus {
+  DRAFT
+  QA_FAILED
+  READY_FOR_REVIEW
+  APPROVED
+}
+
+// Current Story & Character Bible of a project (one row per project). `json` is validated by schemas/bookStudioBible.ts.
+model StudioBible {
+  id            String        @id @default(uuid())
+  projectId     String        @unique
+  project       StudioProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  version       Int           @default(1)
+  contentHash   String
+  json          Json
+  // Parts frozen against model edits, e.g. ["visual", "character:<id>"]. Only an admin unlock changes them.
+  lockedParts   Json          @default("[]")
+  // Parts unlocked since dependent assets were built; downstream modules rebuild only what is stale.
+  staleParts    Json          @default("[]")
+  updatedAt     DateTime      @updatedAt
+  createdAt     DateTime      @default(now())
+
+  @@map("studio_bibles")
+}
+
+// Immutable snapshot per Bible version, so every asset can say which version it was built from.
+model StudioBibleVersion {
+  id          String        @id @default(uuid())
+  projectId   String
+  project     StudioProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  version     Int
+  contentHash String
+  json        Json
+  note        String?
+  createdById String?
+  createdAt   DateTime      @default(now())
+
+  @@unique([projectId, version])
+  @@map("studio_bible_versions")
+}
+
+model StudioOutline {
+  id           String              @id @default(uuid())
+  projectId    String              @unique
+  project      StudioProject       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  status       StudioOutlineStatus @default(DRAFT)
+  json         Json
+  bibleVersion Int
+  promptVersion String
+  approvedById String?
+  approvedAt   DateTime?
+  updatedAt    DateTime            @updatedAt
+  createdAt    DateTime            @default(now())
+
+  @@map("studio_outlines")
+}
+
+model StudioChapter {
+  id            String              @id @default(uuid())
+  projectId     String
+  project       StudioProject       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  // 1-based chapter number from the outline.
+  number        Int
+  title         String
+  // Content-block document consumed by the typesetter (schemas/bookStudioManuscript.ts).
+  blocks        Json
+  status        StudioChapterStatus @default(DRAFT)
+  qaReport      Json?
+  bibleVersion  Int
+  promptVersion String
+  wordCount     Int                 @default(0)
+  // Rolling "book memory" (<= ~1.5k tokens) as it stood after this chapter; the next chapter's context reads it (plan §4 Stage 2).
+  memoryAfter   String              @default("")
+  updatedAt     DateTime            @updatedAt
+  createdAt     DateTime            @default(now())
+
+  @@unique([projectId, number])
+  @@map("studio_chapters")
+}
+
+// One row per model-backed pipeline step (audit trail: language of the call, prompt hash, cost, outcome).
+model StudioStageRun {
+  id            String        @id @default(uuid())
+  projectId     String
+  project       StudioProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  stage         String
+  itemKey       String        @default("")
+  attempt       Int           @default(1)
+  // Language the prompt and the output were written in ("ka" | "en"); the KA guard checks this per creative stage.
+  language      String
+  promptVersion String
+  promptHash    String
+  status        String
+  promptTokens  Int           @default(0)
+  completionTokens Int        @default(0)
+  costUsd       Float         @default(0)
+  error         String?
+  createdAt     DateTime      @default(now())
+
+  @@index([projectId, stage, itemKey])
+  @@map("studio_stage_runs")
 }

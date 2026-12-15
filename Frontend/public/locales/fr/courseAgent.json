@@ -21,7 +21,8 @@
     "lessonsHint": "Le professeur IA explique chaque leçon, propose des exercices, note vos réponses et conserve votre progression.",
     "back": "Retour au cours",
     "notEnrolled": "Inscrivez-vous à ce cours pour utiliser le professeur IA.",
-    "loadError": "Impossible de charger le professeur IA. Veuillez réessayer."
+    "loadError": "Impossible de charger le professeur IA. Veuillez réessayer.",
+    "tabBrief": "Mon brief et mon deck"
   },
   "language": {
     "label": "Langue des explications",
@@ -100,7 +101,48 @@
     "phrases": "Expressions à utiliser",
     "nextSteps": "Prochaines étapes",
     "again": "Démarrer une nouvelle simulation",
-    "needProfile": "Enregistrez d'abord le profil de votre startup dans Pitch Studio.",
+    "needProfile": "Enregistrez d'abord le profil de votre startup.",
     "error": "Une erreur s'est produite. Veuillez réessayer."
+  },
+  "brief": {
+    "intro": "Décrivez votre startup et ajoutez votre deck. Le professeur IA, Pitch Studio, la simulation d’investisseur et la pratique orale s’en servent.",
+    "title": "Brief de la startup",
+    "industry": "Secteur",
+    "stage": "Stade",
+    "goal": "Objectif de levée",
+    "choose": "Choisir",
+    "deckTitle": "Pitch deck",
+    "upload": "Importez un PDF ou PPTX (15 Mo max.)",
+    "reading": "Lecture de vos diapositives...",
+    "paste": "Ou collez le texte des diapositives",
+    "saveText": "Enregistrer le texte",
+    "link": "Ou un lien Google Slides public",
+    "readLink": "Lire le lien",
+    "deckSaved": "Enregistré : {{name}} ({{n}} caractères)",
+    "pasted": "texte collé",
+    "deckPreview": "Voir le texte extrait",
+    "remove": "Supprimer le deck",
+    "privacy": "Seul le texte est conservé, pas le fichier. Votre professeur IA l’utilise ; il est envoyé au modèle d’IA lors des réponses.",
+    "stages": {
+      "IDEA": "Idée",
+      "PRE_SEED": "Pre-seed",
+      "SEED": "Seed",
+      "GROWTH": "Croissance"
+    },
+    "goals": {
+      "GRANT": "Subvention",
+      "ANGEL": "Business angel",
+      "SEED": "Tour d’amorçage",
+      "DEMO_DAY": "Demo Day"
+    },
+    "errors": {
+      "DECK_TYPE": "Importez un fichier PDF ou PPTX.",
+      "DECK_TOO_BIG": "Le fichier est trop volumineux (15 Mo et 80 diapositives max.).",
+      "DECK_SCANNED": "Aucun texte lisible (les diapositives sont des images). Collez le texte.",
+      "DECK_UNREADABLE": "Le fichier n’a pas pu être lu. Collez le texte.",
+      "DECK_LINK": "Le lien n’a pas pu être lu. Il faut un lien Google Slides public.",
+      "DECK_SHORT": "Collez un peu plus de texte.",
+      "NO_PROJECT": "Enregistrez d’abord votre brief."
+    }
   }
 }

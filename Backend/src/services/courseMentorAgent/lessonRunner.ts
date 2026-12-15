@@ -14,6 +14,7 @@
 import { prisma } from '../../lib/prisma';
 import { AzureChatMessage } from '../ai/azureChatCompletionService';
 import { assertCourseServing, assertEnrolled } from './enrollmentService';
+import { assertLessonOpen } from './lessonAccess';
 import { chatWithMain, chatWithMini, jsonWithModel, shouldEscalate } from './mentorModels';
 import { buildEvaluationPrompt, buildTutorSystemPrompt, LessonContext, OPENING_INSTRUCTION } from './prompts/tutorPrompts';
 import { consumeUsage, tryConsumeUsage } from './usageLimits';
@@ -26,6 +27,8 @@ import { isGuardedCourse } from '../courseProctoring/policy';
 import { assertLessonNotPaused } from '../courseProctoring/eventLog';
 import { publicTask } from './taskView';
 import { requireSeat, Seat } from './seats/seatAccess';
+import { loadStudentContext } from '../courseAgent/studentContext';
+import { aiaAssessmentBlock, matchAssignmentTypes, storedAssessment } from '../learning/lessonAssessment';
 
 export const SAFE_LOCALES = ['ka', 'en', 'de', 'es', 'fr', 'tr', 'uk', 'az', 'hy'];
 const HISTORY_TURNS = 16;
@@ -61,8 +64,12 @@ export async function loadLessonContext(enrollmentId: string, lessonId: string, 
     include: { course: { select: { deliveryMode: true, proctoringEnabled: true, proctoringMaxWarnings: true } } },
   });
   const safeLocale = SAFE_LOCALES.includes(locale) ? locale : 'ka';
+  // The learner's own startup brief and deck (if they filled the course workspace).
+  const learner = agentConfig ? await prisma.mentorEnrollment.findUnique({ where: { id: enrollmentId }, select: { studentId: true } }) : null;
+  const studentContext = agentConfig && learner ? await loadStudentContext(learner.studentId, agentConfig.courseId, 4000) : '';
   const agent = agentConfig
     ? {
+        studentContext,
         targetLanguage: agentConfig.targetLanguage,
         knowledgeBlock: renderKnowledgeBlock(await loadKnowledgeForPrompt(agentConfig.courseId), 24),
         languageRule: languageRuleBlock(agentConfig.targetLanguage, safeLocale),
@@ -72,7 +79,16 @@ export async function loadLessonContext(enrollmentId: string, lessonId: string, 
       }
     : undefined;
 
+  // An AI-led lesson stands for a catalog lesson, which may carry a generated quiz and assignments.
+  const catalog = lesson.catalogLessonId
+    ? await prisma.lesson.findUnique({ where: { id: lesson.catalogLessonId }, select: { titleEn: true, assignmentPrompt: true, generatedContent: true } })
+    : null;
+  const syllabus = { title: [lesson.title, ...lesson.topics].join(' '), titleEn: catalog?.titleEn, assignmentPrompt: catalog?.assignmentPrompt };
+  const storedTypes = storedAssessment(catalog?.generatedContent, safeLocale).assignments.map((a) => a.type);
+
   return {
+    checklist: aiaAssessmentBlock({ ...syllabus, generatedContent: catalog?.generatedContent, locale: safeLocale }),
+    practicalTypes: storedTypes.length ? Array.from(new Set(storedTypes)) : matchAssignmentTypes(syllabus),
     courseTitle: lesson.course.title,
     audience: lesson.course.audience,
     goals: lesson.course.goals,
@@ -132,7 +148,7 @@ export async function getLessonSession(studentId: string, sessionId: string) {
       tasks: {
         orderBy: { createdAt: 'asc' },
         // answerKey is read only so publicTask can mark an ANSWERED quiz; it is never sent as-is.
-        select: { id: true, type: true, isHomework: true, difficulty: true, content: true, answerKey: true, answer: true, attachment: true, score: true, feedback: true, submittedAt: true, gradedAt: true },
+        select: { id: true, type: true, isHomework: true, difficulty: true, content: true, answerKey: true, answer: true, attachment: true, score: true, feedback: true, submittedAt: true, gradedAt: true, topic: true, isRemedial: true },
       },
     },
   });
@@ -150,6 +166,7 @@ export async function startLessonSession(studentId: string, courseId: string, le
   const existing = await prisma.mentorLessonSession.findUnique({ where: { enrollmentId_lessonId: { enrollmentId: enrollment.id, lessonId } } });
   if (existing) return getLessonSession(studentId, existing.id);
 
+  await assertLessonOpen(enrollment.id, courseId, lessonId); // teacher-led course: a future lesson stays locked until its date or a teacher unlock
   await assertLessonNotPaused(studentId, courseId, lessonId); // Focus Guard: a lesson paused before its first open costs no opening AI call either
   const safeLocale = SAFE_LOCALES.includes(locale) ? locale : 'ka';
   let opening: string;

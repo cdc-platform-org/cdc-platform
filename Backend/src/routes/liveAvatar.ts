@@ -105,7 +105,7 @@ router.post('/speech', ...guard, speechRateLimit, async (req: Request, res: Resp
     return res.status(501).json({ message: 'Text-to-speech is not configured yet (AZURE_SPEECH_KEY/AZURE_SPEECH_REGION).' });
   }
   const parsed = speechSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
 
   const { text, lang, speed } = parsed.data;
   const voiceShortName = getSpeechVoice(lang) as string; // lang was validated against the registry
@@ -137,7 +137,7 @@ router.post(
   async (req: Request, res: Response) => {
     if (!isTtsConfigured()) return res.status(501).json({ message: 'Speech recognition is not configured yet (AZURE_SPEECH_KEY/AZURE_SPEECH_REGION).' });
     const query = sttQuerySchema.safeParse(req.query);
-    if (!query.success) return res.status(400).json({ errors: query.error.errors });
+    if (!query.success) return res.status(400).json({ errors: query.error.issues });
     const wav = req.body as unknown;
     if (!Buffer.isBuffer(wav) || wav.length === 0) return res.status(415).json({ message: 'Send the recording as audio/wav.' });
 

@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import DOMPurify from 'dompurify';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { Calendar, MapPin, X, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -9,6 +10,7 @@ import { useEscapeToClose } from '../src/hooks/useEscapeToClose';
 import { getProjects } from '../src/services/projectsService';
 import { Project } from '../src/types/project';
 import { resolveLocale } from '@/src/utils/locale';
+import { HTML_CONTENT_ALLOWED_TAGS, HTML_CONTENT_ALLOWED_ATTR } from '../src/utils/richContent';
 
 const EN_STRINGS = {
   title: 'Projects & Past Events',
@@ -39,6 +41,11 @@ function ProjectModal({ project, onClose }: { project: Project; onClose: () => v
   const [activeImage, setActiveImage] = useState(0);
   const images = [project.coverImage, ...project.galleryImages];
   useEscapeToClose(true, onClose);
+  // Second line of defence (security audit F6): the API already sanitizes, this keeps a script out even if it did not.
+  const safeContent = useMemo(
+    () => DOMPurify.sanitize(project.fullContent, { ALLOWED_TAGS: [...HTML_CONTENT_ALLOWED_TAGS, 'h4'], ALLOWED_ATTR: HTML_CONTENT_ALLOWED_ATTR }),
+    [project.fullContent]
+  );
 
   return (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 px-4 py-8" onClick={onClose}>
@@ -111,7 +118,7 @@ function ProjectModal({ project, onClose }: { project: Project; onClose: () => v
           <h2 className="text-xl font-black tracking-wide mb-4 text-slate-900 dark:text-white">{project.title}</h2>
           <div
             className="prose prose-sm dark:prose-invert max-w-none text-slate-700 dark:text-slate-300"
-            dangerouslySetInnerHTML={{ __html: project.fullContent }}
+            dangerouslySetInnerHTML={{ __html: safeContent }}
           />
         </div>
       </div>

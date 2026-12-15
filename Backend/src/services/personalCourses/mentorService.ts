@@ -16,7 +16,7 @@
 import { prisma } from '../../lib/prisma';
 import { chatWithMain, chatWithMini, shouldEscalate } from '../courseMentorAgent/mentorModels';
 import { mentorBudgetStatus } from '../courseMentorAgent/aiCostLedger';
-import { tryConsumeUsage, utcDay } from '../courseMentorAgent/usageLimits';
+import { remainingToday, tryConsumeUsage, utcDay } from '../courseMentorAgent/usageLimits';
 import { AzureChatMessage } from '../ai/azureChatCompletionService';
 import { MAX_MESSAGES_PER_LESSON, splitWindow, windowForPrompt } from './contextWindow';
 import { refundUsage, withDailyUnit } from './dailyUnit';
@@ -24,6 +24,7 @@ import { assertLearnable, loadLesson } from './lessonService';
 import { MentorContext, mentorSystemPrompt, summaryPrompt } from './prompts';
 import { daysUntil } from './priority';
 import { PersonalCourseError, lessonContentSchema } from './types';
+import { aiaAssessmentBlock } from '../learning/lessonAssessment';
 
 const SUMMARY_MAX_CHARS = 1200;
 
@@ -74,12 +75,15 @@ export async function sendMentorMessage(userId: string, lessonId: string, text: 
       lessonTitle: lesson.title,
       objective: lesson.objective,
       explanation: content.explanation,
-      practiceInstructions: content.practice.instructions,
+      practiceInstructions: [content.practice.instructions, ...(content.practice.steps ?? []).map((step, i) => `${i + 1}. ${step.title}: ${step.instructions}`)].join(' | '),
       lessonNumber: lesson.orderIndex + 1,
       lessonCount: progress.length,
       completedLessons: progress.filter((p) => p.completedAt).length,
       recentScores: progress.filter((p) => p.completedAt && p.quizScore !== null).sort((a, b) => b.completedAt!.getTime() - a.completedAt!.getTime()).map((p) => p.quizScore as number),
       chatSummary: lesson.mentorSummary,
+      grounded: lesson.course.grounded,
+      // No stored answers here: the self-check is graded, so its key never enters the chat.
+      checklist: aiaAssessmentBlock({ title: lesson.title, titleEn: lesson.objective }),
     };
     const turns = windowForPrompt(history, lesson.mentorSummaryUpTo);
     const system: AzureChatMessage = { role: 'system', content: mentorSystemPrompt(ctx) };
@@ -115,6 +119,9 @@ export async function sendMentorMessage(userId: string, lessonId: string, text: 
     });
     await prisma.personalCourse.update({ where: { id: lesson.courseId }, data: { lastActivityAt: now } });
     await compressIfNeeded(userId, lessonId, lesson.course.language, [...history, { role: 'USER', content: text, createdAt: now }, { role: 'MENTOR', content: reply, createdAt: answeredAt }], lesson.mentorSummary, lesson.mentorSummaryUpTo);
-    return { reply, escalated };
+    // The counter already includes this message (withDailyUnit took the unit up front), so this is what is left AFTER it - the number
+    // behind the "N messages left today" hint. A failed read must not lose the reply the learner already paid a model call for.
+    const messagesLeft = await remainingToday(userId, 'messages').catch(() => undefined);
+    return { reply, escalated, messagesLeft };
   });
 }

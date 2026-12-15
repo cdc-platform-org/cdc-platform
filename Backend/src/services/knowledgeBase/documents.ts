@@ -96,6 +96,8 @@ export interface NewDocument {
   verifiedAt?: Date | null;
   freshnessCheckedAt?: Date | null;
   sourceGapId?: string | null;
+  originDocumentId?: string | null;
+  originConsentId?: string | null;
 }
 
 export function linkStateOf(doc: { sourceUrl: string | null; officialInstallUrl: string | null; verifiedAt: Date | null; freshnessCheckedAt: Date | null }): LinkState {
@@ -210,6 +212,8 @@ export async function createDocumentRows(doc: NewDocument): Promise<number> {
         verifiedAt: doc.verifiedAt ?? null,
         freshnessCheckedAt: doc.freshnessCheckedAt ?? null,
         sourceGapId: doc.sourceGapId ?? null,
+        originDocumentId: doc.originDocumentId ?? null,
+        originConsentId: doc.originConsentId ?? null,
       })),
     }),
   ]);
@@ -238,6 +242,8 @@ export async function updateDocument(
   const data: Prisma.CdcKnowledgeDocumentUncheckedUpdateManyInput = {};
 
   if (patch.folderId !== undefined) {
+    // A hub entry (tools / links / media) lives in its reserved folder; it changes "folder" by moving category (hubEntries.moveHubEntry).
+    if (sourceFilename.startsWith('aia-hub/')) throw new KnowledgeLibraryError('HUB_ENTRY', 'Move a tool, link or media entry between categories in its own tab.', 409);
     if (!(await prisma.knowledgeFolder.findUnique({ where: { id: patch.folderId }, select: { id: true } }))) throw new KnowledgeLibraryError('FOLDER_NOT_FOUND', 'No such folder.', 404);
     data.folderId = patch.folderId;
   }
@@ -294,6 +300,11 @@ export async function updateDocument(
     if (!content) throw new KnowledgeLibraryError('EMPTY', 'The text cannot be empty.');
     if (content.length > MAX_EDITABLE_CHARS) throw new KnowledgeLibraryError('TOO_LONG', `The text is longer than ${MAX_EDITABLE_CHARS} characters.`);
     contentChanged = content !== head.content;
+  }
+
+  // A copy of a trainer's material (made under their consent) keeps the scope they agreed to: AI answers only, their text as it is.
+  if (head.originConsentId && ((patch.visibility !== undefined && patch.visibility !== head.visibility) || contentChanged)) {
+    throw new KnowledgeLibraryError('CONSENT_SCOPE', "This is a trainer's material shared under their consent: its visibility and text cannot be changed.", 409);
   }
 
   const nextStatus = patch.status ?? head.status;

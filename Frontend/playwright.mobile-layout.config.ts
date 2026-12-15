@@ -15,7 +15,7 @@ export default defineConfig({
   ],
   webServer: [
     { command: 'node e2e/fixtures/mobile-layout-api.mjs', url: 'http://127.0.0.1:4318/api/courses' },
-    { command: 'node node_modules/next/dist/bin/next dev -p 3128', url: 'http://127.0.0.1:3128', timeout: 120000,
+    { command: 'node node_modules/next/dist/bin/next dev --webpack -p 3128', url: 'http://127.0.0.1:3128', timeout: 120000,
       env: { NEXT_PUBLIC_API_URL: 'http://127.0.0.1:4318/api', NEXT_TELEMETRY_DISABLED: '1' } },
   ],
 });

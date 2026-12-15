@@ -93,7 +93,7 @@ router.post(
   requireApproved,
   async (req: Request, res: Response) => {
     const result = checkoutMentorshipSchema.safeParse(req.body);
-    if (!result.success) return res.status(400).json({ errors: result.error.errors });
+    if (!result.success) return res.status(400).json({ errors: result.error.issues });
     const mentor = await prisma.user.findUnique({ where: { id: result.data.mentorId } });
     if (!mentor || mentor.role !== 'Mentor') {
       return res.status(404).json({ message: 'Mentor not found.' });
@@ -132,7 +132,7 @@ router.post(
     await prisma.mentorBookingHistory.create({
       data: { bookingId: booking.id, action: 'CREATED', performedById: req.user!.id, newScheduledAt: scheduledAt },
     });
-    const { successRedirectUrl, failRedirectUrl } = resultRedirects(bogPayment.id);
+    const { successRedirectUrl, failRedirectUrl } = resultRedirects(bogPayment.id, req);
     const order = await createBogOrderOrRespond(res, {
       externalOrderId: bogPayment.id,
       amount: chargeAmount,

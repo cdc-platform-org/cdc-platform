@@ -22,6 +22,8 @@ import { useAuth } from '../../src/context/AuthContext';
 import { useAuthModal } from '../../src/context/AuthModalContext';
 import {
   AI_TOOLS_FILTER,
+  AI_TOOLS_ICON,
+  PRODUCTS_ICON,
   PRODUCT_CATEGORIES,
   highlightRank,
   isAiToolsFilter,
@@ -198,11 +200,11 @@ function MarketplaceContent() {
     const counts = new Map<string, number>();
     products.forEach((p) => counts.set(p.category, (counts.get(p.category) ?? 0) + 1));
     return [
-      { value: AI_TOOLS_FILTER, label: t('aiToolsChip'), emoji: '🤖', count: tools.length },
+      { value: AI_TOOLS_FILTER, label: t('aiToolsChip'), icon: AI_TOOLS_ICON, count: tools.length },
       ...PRODUCT_CATEGORIES.filter((c) => (counts.get(c.key) ?? 0) > 0).map((c) => ({
         value: c.key,
         label: lang === 'ka' ? c.labelKa : c.labelEn,
-        emoji: c.emoji,
+        icon: c.icon,
         count: counts.get(c.key) ?? 0,
       })),
     ];
@@ -220,7 +222,7 @@ function MarketplaceContent() {
   const renderTool = (tool: StoreTool) => <ToolCard tool={tool} lang={lang} />;
   const renderProduct = (product: DigitalProduct) => <ProductCard product={product} lang={lang} />;
   const toolsSection = (initial: number) => (
-    <StoreSection id="ai-tools" emoji="🤖" title={t('saasToolsHeading')} subtitle={t('saasToolsSubheading')} items={filteredTools} initial={initial} renderItem={renderTool} getKey={(x) => x.id} {...sectionLabels} />
+    <StoreSection id="ai-tools" icon={AI_TOOLS_ICON} title={t('saasToolsHeading')} subtitle={t('saasToolsSubheading')} items={filteredTools} initial={initial} renderItem={renderTool} getKey={(x) => x.id} {...sectionLabels} />
   );
 
   const browsing = !activeCategory && !query && !priceActive;
@@ -233,8 +235,8 @@ function MarketplaceContent() {
     body = (
       <>
         {toolsSection(TOOLS_INITIAL)}
-        <StoreSection id="coloring" emoji={coloringLabel.emoji} title={lang === 'ka' ? coloringLabel.labelKa : coloringLabel.labelEn} subtitle={t('coloringSubtitle')} items={coloring} initial={COLORING_INITIAL} renderItem={renderProduct} getKey={(x) => x.id} {...sectionLabels} />
-        <StoreSection id="products" emoji="🛍️" title={t('otherProductsTitle')} subtitle={t('otherProductsSubtitle')} items={others} initial={OTHER_INITIAL} renderItem={renderProduct} getKey={(x) => x.id} {...sectionLabels} />
+        <StoreSection id="coloring" icon={coloringLabel.icon} title={lang === 'ka' ? coloringLabel.labelKa : coloringLabel.labelEn} subtitle={t('coloringSubtitle')} items={coloring} initial={COLORING_INITIAL} renderItem={renderProduct} getKey={(x) => x.id} {...sectionLabels} />
+        <StoreSection id="products" icon={PRODUCTS_ICON} title={t('otherProductsTitle')} subtitle={t('otherProductsSubtitle')} items={others} initial={OTHER_INITIAL} renderItem={renderProduct} getKey={(x) => x.id} {...sectionLabels} />
       </>
     );
   } else if (activeCategory === AI_TOOLS_FILTER) {
@@ -250,7 +252,7 @@ function MarketplaceContent() {
         <StoreSection
           key={activeCategory ?? 'all'}
           id="products"
-          emoji={def?.emoji ?? '🛍️'}
+          icon={def?.icon ?? PRODUCTS_ICON}
           title={def ? (lang === 'ka' ? def.labelKa : def.labelEn) : t('productsHeading')}
           items={list}
           initial={FILTERED_INITIAL}

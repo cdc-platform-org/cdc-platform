@@ -1,5 +1,5 @@
 // Knowledge curator agent, on the real database with the network, the model and the search provider injected:
-// what it writes (always a DRAFT, public-safe, links only from pages it really fetched), what it refuses (invented links,
+// what it writes (a DRAFT with KNOWLEDGE_AGENT_AUTONOMY=false; a VERIFIED entry only for registry-only sources otherwise; public-safe, links only from pages it really fetched), what it refuses (invented links,
 // copied text, login walls, unusable pages, duplicates) and its limits (pages, time, topic words, AI configured).
 import { prisma } from '../../../lib/prisma';
 import { KnowledgeLibraryError } from '../../knowledgeBase/errors';
@@ -16,11 +16,16 @@ const note = (over: Record<string, unknown> = {}) =>
   });
 
 const createdFiles: string[] = [];
+// Most cases pin the strict mode (the agent only drafts); 'safe auto-verify' below switches the shortcut on.
+const autonomyBefore = process.env.KNOWLEDGE_AGENT_AUTONOMY;
 beforeEach(async () => {
+  process.env.KNOWLEDGE_AGENT_AUTONOMY = 'false';
   await prisma.cdcKnowledgeDocument.deleteMany({ where: { sourceFilename: { startsWith: 'curator--' } } });
   await prisma.aiaKnowledgeGap.deleteMany({ where: { topicKey: { startsWith: 'curtest' } } });
 });
 afterAll(async () => {
+  if (autonomyBefore === undefined) delete process.env.KNOWLEDGE_AGENT_AUTONOMY;
+  else process.env.KNOWLEDGE_AGENT_AUTONOMY = autonomyBefore;
   await prisma.cdcKnowledgeDocument.deleteMany({ where: { sourceFilename: { startsWith: 'curator--' } } });
   await prisma.aiaKnowledgeGap.deleteMany({ where: { topicKey: { startsWith: 'curtest' } } });
   await prisma.$disconnect();
@@ -247,5 +252,111 @@ describe('search layer (Layer B)', () => {
   it('is not used at all when none is configured', async () => {
     const { d } = deps({ search: null });
     expect((await curateTopic({ topic: 'Python' }, d)).usedSearch).toBe(false);
+  });
+});
+
+describe('safe auto-verify: only the eight official web-development sites are VERIFIED by the agent', () => {
+  it('react.dev pages are VERIFIED when the caller opts in and agent autonomy is on', async () => {
+    process.env.KNOWLEDGE_AGENT_AUTONOMY = '';
+    const { d } = deps();
+    const result = await curateTopic({ topic: 'React components', autoVerify: true }, d);
+    expect(result.created.find((c) => c.sourceFilename === 'curator--react.md')?.stage).toBe('VERIFIED');
+    expect(await rowOf('curator--react.md')).toMatchObject({ status: 'PUBLISHED', visibility: 'PUBLIC', createdBy: 'CURATOR_AGENT' });
+  });
+
+  it('without the opt-in everything stays PENDING, even react.dev', async () => {
+    process.env.KNOWLEDGE_AGENT_AUTONOMY = '';
+    const { d } = deps();
+    await curateTopic({ topic: 'React components' }, d);
+    expect(await rowOf('curator--react.md')).toMatchObject({ status: 'DRAFT' });
+  });
+
+  it('KNOWLEDGE_AGENT_AUTONOMY=false switches the shortcut off', async () => {
+    const { d } = deps();
+    await curateTopic({ topic: 'React components', autoVerify: true }, d);
+    expect(await rowOf('curator--react.md')).toMatchObject({ status: 'DRAFT' });
+  });
+
+  it('a registry entry on any other host (python.org, w3.org) stays PENDING even with the opt-in', async () => {
+    process.env.KNOWLEDGE_AGENT_AUTONOMY = '';
+    const { d } = deps();
+    await curateTopic({ topic: 'Python programming', autoVerify: true }, d);
+    expect(await rowOf('curator--python.md')).toMatchObject({ status: 'DRAFT' });
+    await curateTopic({ topic: 'html css web standards', autoVerify: true }, d);
+    expect(await rowOf('curator--web-standards.md')).toMatchObject({ status: 'DRAFT' }); // MDN page + w3.org page: one page off the list is enough
+    expect(await rowOf('curator--mdn-web-docs.md')).toMatchObject({ status: 'PUBLISHED' });
+  });
+
+  it('a mixed entry stays PENDING even when its off-list seed could not be downloaded', async () => {
+    process.env.KNOWLEDGE_AGENT_AUTONOMY = '';
+    const fetcher = jest.fn(async (url: string) => {
+      if (url.includes('w3.org')) throw new CuratorFetchError('HTTP_ERROR', 'HTTP 503', 503);
+      return page(url);
+    });
+    const { d } = deps({ fetcher });
+    await curateTopic({ topic: 'html css web standards', autoVerify: true }, d);
+    expect(await rowOf('curator--web-standards.md')).toMatchObject({ status: 'DRAFT' });
+  });
+
+  it('a redirect to another allow-listed host cannot ride along: the FINAL address must be on the list too', async () => {
+    process.env.KNOWLEDGE_AGENT_AUTONOMY = '';
+    const fetcher = jest.fn(async (url: string) => ({ ...page(url), finalUrl: 'https://www.w3.org/standards/' }));
+    const { d } = deps({ fetcher });
+    await curateTopic({ topic: 'React components', autoVerify: true }, d);
+    expect(await rowOf('curator--react.md')).toMatchObject({ status: 'DRAFT' });
+  });
+
+  it('an entry found by the search layer stays PENDING in the same run, even on an auto-verify host', async () => {
+    process.env.KNOWLEDGE_AGENT_AUTONOMY = 'true';
+    const search: SearchProvider = { name: 'brave', search: jest.fn(async () => [{ url: 'https://react.dev/reference/react/useState', title: 'useState' }]) };
+    const { d } = deps({ search });
+    const result = await curateTopic({ topic: 'React', autoVerify: true }, d);
+    const web = result.created.filter((c) => c.sourceFilename.startsWith('curator--web-'));
+    for (const c of web) expect(await rowOf(c.sourceFilename)).toMatchObject({ status: 'DRAFT', createdBy: 'CURATOR_AGENT' });
+    expect(await rowOf('curator--react.md')).toMatchObject({ status: 'PUBLISHED' });
+  });
+});
+
+describe('admin discovery run: material type, folder, media', () => {
+  it('without autoVerify even a registry-only entry stays PENDING when autonomy is on', async () => {
+    process.env.KNOWLEDGE_AGENT_AUTONOMY = 'true';
+    const { d } = deps();
+    const result = await curateTopic({ topic: 'Python programming' }, d);
+    expect(result.created.every((c) => c.stage === 'PENDING')).toBe(true);
+    expect(await rowOf('curator--python.md')).toMatchObject({ status: 'DRAFT', createdBy: 'CURATOR_AGENT' });
+  });
+
+  it('DOCS reads only the documentation / install pages of an entry, TEXT the guides', async () => {
+    const docs = deps();
+    await curateTopic({ topic: 'Python programming', materialType: 'DOCS', autoVerify: true }, docs.d);
+    expect(docs.fetcher.mock.calls.map((c) => c[0])).toEqual(expect.arrayContaining(['https://docs.python.org/3/tutorial/index.html']));
+  });
+
+  it('PHOTO / VIDEO without a search layer writes nothing and says why', async () => {
+    const { d, fetcher, model } = deps();
+    const result = await curateTopic({ topic: 'Python programming', materialType: 'VIDEO', autoVerify: true }, d);
+    expect(result.created).toHaveLength(0);
+    expect(result.skipped[0].reason).toMatch(/search layer/);
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(model).not.toHaveBeenCalled();
+  });
+
+  it('VIDEO: only allow-listed links whose check passes become PENDING media entries, capped per run', async () => {
+    const search: SearchProvider = { name: 'brave', search: jest.fn(async () => [
+      { url: 'https://evil.example.com/v', title: 'x' },
+      { url: 'https://docs.python.org/3/a', title: 'a' },
+      { url: 'https://docs.python.org/3/broken', title: 'b' },
+      { url: 'https://docs.python.org/3/c', title: 'c' },
+      { url: 'https://docs.python.org/3/d', title: 'd' },
+      { url: 'https://docs.python.org/3/e', title: 'e' },
+    ]) };
+    const validateLink = jest.fn(async (url: string) => (url.endsWith('broken') ? { ok: false, finalUrl: null, status: 404, reason: 'HTTP_ERROR: 404', checkedAt: new Date() } : { ok: true, finalUrl: url, status: 200, reason: null, checkedAt: new Date() }));
+    const createEntry = jest.fn(async () => 'aia-hub/media/x-1');
+    const { d } = deps({ search, media: { validateLink, createEntry } });
+    const result = await curateTopic({ topic: 'Python programming', materialType: 'VIDEO', autoVerify: true }, d);
+    expect(validateLink).not.toHaveBeenCalledWith('https://evil.example.com/v');
+    expect(result.failed.map((f) => f.source)).toContain('https://docs.python.org/3/broken');
+    expect(createEntry).toHaveBeenCalledTimes(3);
+    for (const call of createEntry.mock.calls as unknown as Array<[string, { stage: string; mediaKind: string }]>) expect(call[1]).toMatchObject({ stage: 'PENDING', mediaKind: 'video' });
   });
 });

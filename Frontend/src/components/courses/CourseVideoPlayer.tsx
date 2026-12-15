@@ -1,28 +1,39 @@
+/**
+ * Course lesson video: Bunny Stream embed (or a direct file), the KA | EN switch when the lesson has videos in
+ * two languages (useLanguageVideo.ts) and a faint identity watermark for learners. Give it key={lesson.id}.
+ */
+import { useRouter } from 'next/router';
 import { useTranslation } from 'next-i18next';
 import { parseVideoUrl } from '../shared/VideoEmbed';
 import MinimalVideo from './MinimalVideo';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguageVideo, type LessonVideos } from './useLanguageVideo';
 
 interface CourseVideoPlayerProps {
   embedUrl: string | null;
   title: string;
+  videos?: LessonVideos;
 }
 
-// Bunny Stream iframe embed, plus a low-opacity floating identity watermark.
-// This is a casual screen-recording deterrent (makes a leaked recording
-// traceable to the account that made it) — not real DRM or forensic-grade
-// protection, which Bunny Stream doesn't provide at this tier.
-export default function CourseVideoPlayer({ embedUrl, title }: CourseVideoPlayerProps) {
+// Two spots, far apart: enough to trace a leaked recording to the account without covering the lesson.
+// A casual screen-recording deterrent, not DRM, which Bunny Stream does not provide at this tier.
+const WATERMARK_SPOTS = ['left-[10%] top-[24%]', 'right-[10%] bottom-[28%]'];
+
+export default function CourseVideoPlayer({ embedUrl, title, videos }: CourseVideoPlayerProps) {
   const { user } = useAuth();
   const { t } = useTranslation('courses');
-  const watermarkText = user?.email ?? '';
+  const { locale } = useRouter();
+  const { src, language, languages, switchable, choose, frame } = useLanguageVideo(embedUrl, videos, locale === 'ka' ? 'ka' : 'en');
+  // Admin-team accounts review the content itself, so they see it without the mark.
+  const watermarkText = user && !user.adminRole ? user.email : '';
 
   return (
     <div className="relative w-full aspect-video bg-black rounded-2xl overflow-hidden">
-      {embedUrl && parseVideoUrl(embedUrl)?.kind === 'file' ? <MinimalVideo key={embedUrl} src={embedUrl} title={title} /> : embedUrl ? (
+      {src && parseVideoUrl(src)?.kind === 'file' ? <MinimalVideo key={src} src={src} title={title} /> : src ? (
         <iframe
-          key={embedUrl}
-          src={embedUrl}
+          ref={frame}
+          key={src}
+          src={src}
           title={title}
           loading="lazy"
           className="absolute inset-0 w-full h-full border-none"
@@ -36,14 +47,28 @@ export default function CourseVideoPlayer({ embedUrl, title }: CourseVideoPlayer
       )}
 
       {watermarkText && (
-        <div className="absolute inset-0 pointer-events-none flex items-center justify-center overflow-hidden">
-          <div className="grid grid-cols-2 gap-16 -rotate-[20deg] opacity-[0.12] select-none">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <span key={i} className="text-white text-sm font-bold tracking-wide whitespace-nowrap">
-                {watermarkText}
-              </span>
-            ))}
-          </div>
+        <div aria-hidden="true" data-watermark className="absolute inset-0 pointer-events-none select-none overflow-hidden">
+          {WATERMARK_SPOTS.map((spot) => (
+            <span key={spot} className={`absolute ${spot} -rotate-[20deg] whitespace-nowrap text-sm font-semibold tracking-wide text-white opacity-[0.05]`}>
+              {watermarkText}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {switchable && (
+        <div role="group" aria-label="KA | EN" className="absolute right-3 top-3 z-10 flex overflow-hidden rounded-full border border-white/20 bg-black/60 text-xs font-bold backdrop-blur">
+          {languages.map((code) => (
+            <button
+              key={code}
+              type="button"
+              onClick={() => choose(code)}
+              aria-pressed={code === language}
+              className={`border-none px-3 py-1.5 cursor-pointer ${code === language ? 'bg-white text-slate-900' : 'bg-transparent text-white hover:bg-white/15'}`}
+            >
+              {code.toUpperCase()}
+            </button>
+          ))}
         </div>
       )}
     </div>

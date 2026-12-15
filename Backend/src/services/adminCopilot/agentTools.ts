@@ -7,8 +7,11 @@ import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { DIGITAL_TOOLS } from '../../config/digitalTools';
-import { publishVersion, refreshCourseKnowledge, rejectVersion, rollbackToVersion } from '../courseKnowledge';
+import { refreshCourseKnowledge, rollbackToVersion } from '../courseKnowledge';
+// A ready-made course's update proposal rewrites its outdated lessons on publish and drops its fresh sources on reject.
+import { publishCourseVersion, rejectCourseVersion } from '../readyCourseAgent';
 import { isOfficialUrl } from '../knowledgeCurator/sourceRegistry';
+import { assertLinkableMentorCourse, MaterialLinkError } from '../materialRights/library';
 import { CopilotError, WriteTool, change } from './types';
 
 async function loadConfig(courseId: string) {
@@ -44,6 +47,14 @@ const updateAgentConfig: WriteTool = {
     if (args.autoPublish === true && config.officialSourcesOnly) throw new CopilotError('Auto-publish cannot be turned on for a course that reads official sources only: every update needs an admin decision.');
     if (args.mentorCourseId && (await prisma.courseAgentConfig.findFirst({ where: { mentorCourseId: args.mentorCourseId, courseId: { not: args.courseId } }, select: { id: true } }))) {
       throw new CopilotError('This AI-teacher structure already belongs to another course.', 409);
+    }
+    if (args.mentorCourseId && args.mentorCourseId !== config.mentorCourseId) {
+      await assertLinkableMentorCourse(args.mentorCourseId, args.courseId).catch((err) => {
+        throw err instanceof MaterialLinkError ? new CopilotError(err.message, err.status) : err;
+      });
+    }
+    if (config.ragBuildStatus && args.mentorCourseId !== undefined && args.mentorCourseId !== config.mentorCourseId) {
+      throw new CopilotError('The AI-teacher structure of an agent-built course cannot be re-linked.', 409);
     }
     const warnings = args.autoPublish === true ? ['Auto-publish skips admin review: new knowledge versions go live by themselves when validation passes.'] : undefined;
     return { args, preview: { summary: 'Change AI teacher agent settings', target: { type: 'Course agent', id: config.courseId, label: config.course.title }, changes, warnings } };
@@ -137,8 +148,8 @@ const versionAction: WriteTool = {
     };
   },
   async apply(args: z.infer<typeof versionSchema>, ctx) {
-    if (args.op === 'publish') await publishVersion(args.versionId, ctx.adminId);
-    else if (args.op === 'reject') await rejectVersion(args.versionId, args.reason as string, ctx.adminId);
+    if (args.op === 'publish') await publishCourseVersion(args.versionId, ctx.adminId);
+    else if (args.op === 'reject') await rejectCourseVersion(args.versionId, args.reason as string, ctx.adminId);
     else await rollbackToVersion(args.versionId, ctx.adminId);
   },
 };

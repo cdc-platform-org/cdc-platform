@@ -14,7 +14,7 @@ const ka: LegalSection[] = [
   {
     heading: '2. სერვისის აღწერა',
     paragraphs: [
-      'CDC პლატფორმა აერთიანებს: ონლაინ კურსებსა და ლაივ ტრენინგებს (სერტიფიკატებით), გამოცდებსა და უნარების ტესტებს, AI ხელსაწყოებს (AI ასისტენტი IAKO, ინგლისურის AI მასწავლებელი IMIAKO, AI აგენტები, მედია სტუდია), პერსონალიზებულ საბავშვო წიგნებს, ციფრულ მაღაზიას (მათ შორის რედაქტირებადი შაბლონები და დიზაინის რედაქტორი), სასაჩუქრე ბარათებს, ფრილანს ბირჟას (ესქროუ ანგარიშსწორებით), ვაკანსიების დაფას, მენტორობის სესიებს და ფორუმს.',
+      'CDC პლატფორმა აერთიანებს: ონლაინ კურსებსა და ლაივ ტრენინგებს (სერტიფიკატებით), გამოცდებსა და უნარების ტესტებს, AI ხელსაწყოებს (AI ასისტენტი IAKO, ინგლისური ენის მენტორი, AI აგენტები, მედია სტუდია), პერსონალიზებულ საბავშვო წიგნებს, ციფრულ მაღაზიას (მათ შორის რედაქტირებადი შაბლონები და დიზაინის რედაქტორი), სასაჩუქრე ბარათებს, ფრილანს ბირჟას (ესქროუ ანგარიშსწორებით), ვაკანსიების დაფას, მენტორობის სესიებს და ფორუმს.',
       'ფრილანს გარიგებებში, მენტორობასა და ვაკანსიებში CDC ცენტრი მოქმედებს როგორც შუამავალი პლატფორმა (ფრილანს გარიგებებში ასევე ესქროუ აგენტი). ის უზრუნველყოფს უსაფრთხო ტრანზაქციას, მაგრამ არ არის მხარე დამკვეთსა და შემსრულებელს, მენტორსა და სტუდენტს ან დამსაქმებელსა და კანდიდატს შორის ხელშეკრულებაში.',
     ],
   },
@@ -48,12 +48,14 @@ const ka: LegalSection[] = [
     paragraphs: [
       'გადახდის დადასტურების შემდეგ კურსზე წვდომა ავტომატურად და დაუყოვნებლივ იხსნება. ლაივ ტრენინგზე ადგილი ჯავშნით შეზღუდულია და ჩარიცხვა დასტურდება მხოლოდ გადახდის დადასტურების შემდეგ.',
       'კურსის მასალა განკუთვნილია პირადი, არაკომერციული გამოყენებისთვის. აკრძალულია ვიდეოს ჩაწერა, გავრცელება ან ანგარიშის სხვისთვის გაზიარება.',
+      'ტრენერის მასალა: ატვირთულ მასალაზე საავტორო უფლება რჩება ტრენერს, რომელიც ადასტურებს, რომ მისი გამოყენების უფლება აქვს. CDC მასალას ამუშავებს მხოლოდ ამ კურსის სწავლებისთვის, მათ შორის AI სერვისის მომწოდებლების მეშვეობით. ნაგულისხმევად ის მიბმულია მხოლოდ ამ კურსზე და სხვა კურსების AI ასისტენტებს მასზე წვდომა არ აქვთ.',
+      'სხვა კურსების AI ასისტენტებისთვის მასალის ცოდნის გაზიარება შესაძლებელია მხოლოდ ტრენერის ცალკე, არასავალდებულო თანხმობით და CDC-ის შემოწმების შემდეგ; მასალა საჯაროდ არ ქვეყნდება. ტრენერს ნებისმიერ დროს შეუძლია თანხმობის გაუქმება ან მასალის წაშლა. წაშლისას იშლება ფაილი, მისგან ამოღებული ტექსტი და გაზიარებული ასლი; ვინახავთ მხოლოდ ჩანაწერს თანხმობის დროისა და ტექსტის ვერსიის შესახებ.',
     ],
   },
   {
     heading: '7. გამოცდები, უნარების ტესტები და AI ზედამხედველობა',
     paragraphs: [
-      'ზოგიერთი გამოცდა და უნარების ტესტი მიმდინარეობს AI ზედამხედველობით. თქვენი თანხმობით ბრაუზერი იყენებს კამერასა და მიკროფონს და ამოწმებს: ჩანს თუ არა სახე, ხომ არ არის კადრში სხვა პირი, ხომ არ ისმის ფონური ხმა, ტოვებთ თუ არა გამოცდის ფანჯარას ან აკოპირებთ ტექსტს. ვიდეო და აუდიო მუშავდება თქვენს მოწყობილობაზე; ჩვენ ვინახავთ მხოლოდ დარღვევის ტიპსა და დროს.',
+      'ზოგიერთი გამოცდა და უნარების ტესტი მიმდინარეობს AI ზედამხედველობით. თქვენი თანხმობით ბრაუზერი იყენებს კამერასა და მიკროფონს და ამოწმებს: ჩანს თუ არა სახე, ხომ არ არის კადრში სხვა პირი, ხომ არ ისმის ფონური ხმა, ტოვებთ თუ არა გამოცდის ფანჯარას ან აკოპირებთ ტექსტს. ვიდეო და აუდიო მუშავდება თქვენს მოწყობილობაზე და არ ინახება; ვინახავთ დარღვევის ტიპსა და დროს და, თუ გამოცდაზე ეს ფუნქცია ჩართულია და გამოცდის დაწყებამდე დაეთანხმეთ, თითოეული დარღვევის მომენტის კამერის ერთ კადრს შემოწმების მიზნით. კადრს ხედავს მხოლოდ გამოცდის ორგანიზატორი და პლატფორმის ადმინისტრატორი და ის ნაგულისხმევად 30 დღეში ავტომატურად იშლება.',
       'გამოცდის კითხვები შეიძლება შექმნილი იყოს AI-ის დახმარებით. დარღვევების შემთხვევაში გამოცდა შეიძლება გაუქმდეს, ხოლო თაღლითობით მიღებული სერტიფიკატი ან ვერიფიკაცია გაუქმდეს.',
       'ინდივიდუალური AI-აგენტური კურსების გაკვეთილებსა და გამოცდაზე მოქმედებს აკადემიური კეთილსინდისიერების დაცვა (Focus Guard), რომელიც არ იყენებს კამერას, მიკროფონსა და AI-ს. გაკვეთილისა და ტესტის დროს აკრძალულია: სხვა თაბზე ან ფანჯარაზე გადასვლა პასუხების მოსაძებნად; ეკრანის სურათის (სქრინშოტის) გადაღება; ტექსტის კოპირება და სხვა წყაროდან ჩასმა. ბრაუზერი ამ მოქმედებებს ავტომატურად აფიქსირებს, ჩვენ კი ვინახავთ მხოლოდ დარღვევის ტიპსა და დროს, თქვენს ანგარიშთან დაკავშირებით. დაშვებული გაფრთხილებების რაოდენობის გადაჭარბებისას გაკვეთილი რამდენიმე წუთით ჩერდება, გამოცდა კი მასწავლებლის შესამოწმებლად ინიშნება. გაკვეთილზე ჩანს მსუბუქი წყლის ნიშანი თქვენი ელ-ფოსტით ან ID-ით, რათა სხვა მოწყობილობით გადაღებული მასალა ანგარიშთან იყოს დაკავშირებადი. ამ წესებს ადასტურებთ პირველ გაკვეთილამდე.',
     ],
@@ -63,7 +65,7 @@ const ka: LegalSection[] = [
     paragraphs: [
       'AI ხელსაწყოების პასუხები ავტომატურად იქმნება და შეიძლება შეიცავდეს შეცდომებს. ისინი არ წარმოადგენს იურიდიულ, სამედიცინო, ფინანსურ ან სხვა პროფესიულ რჩევას; მნიშვნელოვანი გადაწყვეტილების წინ გადაამოწმეთ.',
       'თქვენ პასუხისმგებელი ხართ იმაზე, რასაც შეიყვანთ და ატვირთავთ. აკრძალულია უკანონო, შეურაცხმყოფელი, სხვისი უფლებების დამრღვევი კონტენტის შექმნა და სხვა ადამიანის პერსონალური მონაცემების ან ფოტოს ატვირთვა მისი თანხმობის გარეშე.',
-      'ფასიანი AI სერვისები (მაგ. IMIAKO PRO ყოველთვიური გამოწერა) იძენს წვდომას მითითებული პერიოდით. გამოწერის გაუქმება შესაძლებელია ნებისმიერ დროს; უკვე გადახდილი პერიოდი ბოლომდე მოქმედებს. AI ხელსაწყოებს შეიძლება ჰქონდეს გამოყენების ლიმიტები.',
+      'ფასიანი AI სერვისები (მაგ. ინგლისური ენის მენტორი PRO ყოველთვიური გამოწერა) იძენს წვდომას მითითებული პერიოდით. გამოწერის გაუქმება შესაძლებელია ნებისმიერ დროს; უკვე გადახდილი პერიოდი ბოლომდე მოქმედებს. AI ხელსაწყოებს შეიძლება ჰქონდეს გამოყენების ლიმიტები.',
     ],
   },
   {
@@ -189,7 +191,7 @@ const en: LegalSection[] = [
   {
     heading: '2. Description of Service',
     paragraphs: [
-      "The CDC Platform combines: online courses and live trainings (with certificates), exams and skill tests, AI tools (the IAKO AI assistant, the IMIAKO AI English tutor, AI agents, Media Studio), personalized children's books, a Digital Store (including editable templates and a design editor), gift cards, a freelance marketplace (with escrow), a job board, mentorship sessions, and a community forum.",
+      "The CDC Platform combines: online courses and live trainings (with certificates), exams and skill tests, AI tools (the IAKO AI assistant, the English Language Mentor, AI agents, Media Studio), personalized children's books, a Digital Store (including editable templates and a design editor), gift cards, a freelance marketplace (with escrow), a job board, mentorship sessions, and a community forum.",
       'For freelance deals, mentorship and vacancies, CDC Center acts as an intermediary platform (and, for freelance deals, as an escrow agent). It secures the transaction but is not a party to the agreement between client and freelancer, mentor and student, or employer and candidate.',
     ],
   },
@@ -223,12 +225,14 @@ const en: LegalSection[] = [
     paragraphs: [
       'Course access opens automatically and immediately after payment is confirmed. Live trainings have limited seats, and enrollment is confirmed only after payment is confirmed.',
       'Course content is for personal, non-commercial use. Recording or redistributing videos, or sharing your account, is prohibited.',
+      "Trainer material: trainers keep the copyright in what they upload and confirm that they have the right to use it. CDC processes it only to teach that course, including through AI service providers. By default it is tied to that course alone, and the AI assistants of other courses have no access to it.",
+      "The knowledge in the material is shared with other courses' AI assistants only with the trainer's separate, optional consent and after a CDC review; it is never published. The trainer can withdraw the consent or delete the material at any time. Deletion removes the file, the text taken from it and any shared copy; we keep only the record of when the consent was given and which wording it was.",
     ],
   },
   {
     heading: '7. Exams, Skill Tests and AI Proctoring',
     paragraphs: [
-      'Some exams and skill tests are AI-proctored. With your permission, your browser uses your camera and microphone to check whether your face is visible, whether another person is in frame, whether there is background voice, and whether you leave the exam window or copy text. Video and audio are processed on your device; we store only the type and time of each flagged event.',
+      'Some exams and skill tests are AI-proctored. With your permission, your browser uses your camera and microphone to check whether your face is visible, whether another person is in frame, whether there is background voice, and whether you leave the exam window or copy text. Video and audio are processed on your device and are not stored. We store the type and time of each flagged event and, where the exam has this turned on and you agreed to it before starting, one camera picture taken at the moment of each violation, so the violation can be checked. Only the exam organizer and platform administrators can see it, and it is deleted automatically after 30 days by default.',
       'Exam questions may be generated with the help of AI. Violations can void an exam, and a certificate or verification obtained by cheating can be revoked.',
       'In individual AI-agent courses, the lessons and the exam are protected by an academic-integrity guard (Focus Guard) that uses no camera, no microphone and no AI. During a lesson or test you must not: switch to another tab or window to look up answers; take screenshots; copy text or paste text from another source. Your browser detects these actions automatically, and we store only the type and time of each violation, linked to your account. When the allowed number of warnings is exceeded, the lesson is paused for a few minutes and the exam is marked for review by the teacher. A light watermark with your email or ID is shown over the lesson so that material captured with another device can be traced back to the account. You confirm these rules before the first lesson.',
     ],
@@ -238,7 +242,7 @@ const en: LegalSection[] = [
     paragraphs: [
       'AI tool outputs are generated automatically and may contain mistakes. They are not legal, medical, financial or other professional advice; double-check before making important decisions.',
       "You are responsible for what you enter and upload. Creating unlawful, abusive or rights-infringing content is prohibited, as is uploading another person's personal data or photo without their consent.",
-      'Paid AI services (e.g. the IMIAKO PRO monthly subscription) give access for the stated period. You can cancel at any time; the period already paid for remains active until it ends. AI tools may have usage limits.',
+      'Paid AI services (e.g. the English Language Mentor PRO monthly subscription) give access for the stated period. You can cancel at any time; the period already paid for remains active until it ends. AI tools may have usage limits.',
     ],
   },
   {

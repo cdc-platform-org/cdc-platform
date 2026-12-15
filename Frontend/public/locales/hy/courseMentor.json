@@ -224,7 +224,23 @@
     "correctAnswer": "Ճիշտ պատասխան",
     "yourAnswer": "Քո պատասխանը",
     "explanation": "Բացատրություն",
-    "explanationFree": "Բացատրությունները պահվում են դասընթացում և AI կրեդիտներ չեն ծախսում, ուստի հասանելի են մնում նաև կրեդիտների սպառումից հետո։"
+    "explanationFree": "Բացատրությունները պահվում են դասընթացում և AI կրեդիտներ չեն ծախսում, ուստի հասանելի են մնում նաև կրեդիտների սպառումից հետո։",
+    "theoryTitle": "Դասի տեսություն",
+    "theoryWords": "{{count}} բառ",
+    "theoryLoading": "Տեսության էջը գրվում է…",
+    "theoryError": "Չհաջողվեց բեռնել տեսությունը։",
+    "theoryRetry": "Կրկին փորձել",
+    "getTest": "Դասի թեստ (10 հարց)",
+    "weakTitle": "Թույլ կետեր",
+    "weakGenerating": "«{{topic}}» թեմայով լրացուցիչ վարժություն է պատրաստվում…",
+    "remedialBadge": "Լրացուցիչ վարժություն",
+    "lockedLesson": "Բացվում է {{date}}",
+    "lockedHint": "Այս դասը բացվում է {{date}}։ Ուսուցիչը կարող է այն ավելի շուտ բացել։",
+    "weakStatus": {
+      "WEAK": "վարժություն է պետք",
+      "PRACTICING": "լավանում է",
+      "MASTERED": "յուրացված է"
+    }
   },
   "reports": {
     "title": "Ուսանողներ և հաշվետվություններ",
@@ -247,6 +263,99 @@
     "notSubmitted": "չի հանձնվել",
     "studentAnswer": "Ուսանողի պատասխանը",
     "openFile": "Կցված ֆայլ"
+  },
+  "analytics": {
+    "title": "Սովորողների վերլուծություն",
+    "avgCompletion": "Միջին ավարտ",
+    "quizAvg": "Թեստի միջին միավոր",
+    "quizAttempts": "Թեստի պատասխաններ",
+    "weakStudents": "Թույլ կետերով սովորողներ",
+    "struggleTitle": "Որտեղ են սովորողները դժվարանում",
+    "noStruggles": "Սխալ պատասխաններ դեռ չկան։",
+    "topicRow": "{{attempts}}-ից {{wrong}} սխալ · {{students}} սովորող · {{weak}} դեռ թույլ է",
+    "completion": "Ավարտ",
+    "quiz": "Թեստ (միջ.)",
+    "weakTopics": "Թույլ թեմաներ",
+    "wrongTitle": "Վերջին սխալ պատասխանները",
+    "studentAnswered": "Սովորողը պատասխանել է",
+    "correctWas": "Ճիշտ պատասխան"
+  },
+  "unlock": {
+    "title": "Դասերի բացում",
+    "hint": "Դասերը բացվում են օրացույցի ամսաթվով։ Շուտ ավարտողների համար բացիր նախապես։",
+    "groupNext": "Բացել հաջորդ դասը բոլորի համար",
+    "groupAll": "Բացել բոլոր դասերը բոլորի համար",
+    "reset": "Վերադառնալ օրացույցին",
+    "studentNext": "Հաջորդը",
+    "studentAll": "Բոլորը",
+    "groupOpenThrough": "Բոլորի համար բաց է մինչև {{n}}-րդ դասը",
+    "openThrough": "Բաց է մինչև {{n}}-րդ դասը",
+    "confirmAll": "Բացե՞լ բոլոր դասերը հիմա։"
+  },
+  "command": {
+    "tabs": {
+      "courses": "My courses & groups",
+      "roster": "Groups & students",
+      "weak": "Weak topics & analytics",
+      "learning": "My learning (as student)"
+    },
+    "kpi": {
+      "courses": "Active courses",
+      "groups": "Groups / classes",
+      "students": "Enrolled students",
+      "mastery": "Average mastery",
+      "remediation": "Need remediation (<80%)"
+    },
+    "copyFailed": "Could not copy the link",
+    "courses": {
+      "empty": "You have no mentor courses yet.",
+      "code": "Code",
+      "studentsCount_one": "{{count}} student",
+      "studentsCount_other": "{{count}} students",
+      "unlocked": "{{open}} / {{total}} lessons unlocked",
+      "classMastery": "Class mastery"
+    },
+    "actions": {
+      "manageGroup": "Manage group",
+      "unlockLessons": "Unlock next lesson",
+      "invite": "Invite link",
+      "copied": "Copied"
+    },
+    "roster": {
+      "empty": "No active groups with students yet.",
+      "noStudents": "No students yet — share the code {{code}}.",
+      "lastActive": "Last active",
+      "never": "never",
+      "progress": "Progress",
+      "noData": "No quiz data",
+      "mastered": "mastered",
+      "remediation": "remediation",
+      "weakTopics": "Weak topics",
+      "noWeak": "No weak topics — great."
+    },
+    "topicStatus": {
+      "WEAK": "weak",
+      "PRACTICING": "practicing",
+      "MASTERED": "mastered"
+    },
+    "weak": {
+      "empty": "No analytics yet — they appear once students start lessons.",
+      "unlockGroup": "Unlock next lesson for the group",
+      "unlockStudent": "Unlock next",
+      "loopRate": "Remediation loop completed",
+      "studentsWeak_one": "{{count}} student with weak spots",
+      "studentsWeak_other": "{{count}} students with weak spots",
+      "noTopics": "No weak topics so far.",
+      "stillWeak_one": "{{count}} still weak",
+      "stillWeak_other": "{{count}} still weak"
+    },
+    "learning": {
+      "empty": "You are not enrolled in any course as a student.",
+      "join": "Join with a code",
+      "unlockedDays": "Unlocked days",
+      "mastery": "Mastery",
+      "continue": "Continue lesson"
+    }
   },
   "pass": {
     "title": "Ընտրիր մենտորի անցագիրը",

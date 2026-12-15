@@ -167,7 +167,7 @@ router.post(
         }).catch((err) => console.error('[payments] sendRegistrationStatusWhatsApp (course PENDING) failed:', err));
       })
       .catch((err) => console.error('[payments] course PENDING WhatsApp user lookup failed:', err));
-    const { successRedirectUrl, failRedirectUrl } = resultRedirects(bogPayment.id);
+    const { successRedirectUrl, failRedirectUrl } = resultRedirects(bogPayment.id, req);
     const order = await createBogOrderOrRespond(res, {
       externalOrderId: bogPayment.id,
       amount: chargeAmount,
@@ -303,7 +303,7 @@ router.post(
         }).catch((err) => console.error('[payments] sendRegistrationStatusWhatsApp (live training PENDING) failed:', err));
       })
       .catch((err) => console.error('[payments] live training PENDING WhatsApp user lookup failed:', err));
-    const { successRedirectUrl, failRedirectUrl } = resultRedirects(bogPayment.id);
+    const { successRedirectUrl, failRedirectUrl } = resultRedirects(bogPayment.id, req);
     const order = await createBogOrderOrRespond(res, {
       externalOrderId: bogPayment.id,
       amount: chargeAmount,

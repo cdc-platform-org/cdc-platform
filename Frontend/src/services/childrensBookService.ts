@@ -413,7 +413,7 @@ export interface SharedBook {
   blurb: string | null;
   pageCount: number;
   hasDedicatedCover: boolean;
-  pages: Array<{ pageNumber: number; storyText: string; hasImage: boolean; hasAudio: boolean }>;
+  pages: Array<{ pageNumber: number; storyText: string; hasImage: boolean; imageVersion?: string | null; hasAudio: boolean }>;
   fullStoryAudio: boolean;
   createUrl: string;
 }

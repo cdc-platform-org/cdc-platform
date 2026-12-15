@@ -4,10 +4,11 @@
  *   GET /                                       - PUBLIC (no auth): only documents with status PUBLISHED and visibility PUBLIC
  *   GET /sources
  *   POST /upload                                - optional form fields folderId and visibility (PUBLIC | INTERNAL)
- *   DELETE /sources/:filename
+ *   DELETE /sources/:filename                   - delete for good: only a document in the trash (ARCHIVED), else 409 NOT_IN_TRASH
  *   GET /gaps?status=OPEN|ADDED|DISMISSED|ALL   - "resources to add": topics Aia found no material for (+ whether the base covers them now)
  *   PATCH /gaps/:id                             - mark a topic added / dismissed / open again
  *   ...everything of routes/admin/adminKnowledgeLibrary.ts (folders, documents, reindex, curator), mounted after the admin guard
+ *   /hub/...                                   - Aia's tools, links and media (routes/admin/adminAiaHub.ts), after the admin guard
  * The gaps come from services/aiaKnowledge (the check Aia runs before showing a new course);
  * uploading, deleting or publishing a document resets the knowledge index at once.
  */
@@ -18,9 +19,10 @@ import { authenticate, requireAdminRole } from '../../middleware/auth';
 import { parseDocumentToMarkdown, chunkMarkdown, DocumentParseError } from '../../services/ai/documentParserService';
 import { logAdminAction } from '../../services/account/auditLogService';
 import { listKnowledgeGaps, setKnowledgeGapStatus } from '../../services/aiaKnowledge';
-import { DEFAULT_FOLDER_SLUG, EMBED_BATCH_LIMIT, createDocumentRows, deleteDocument, embedPendingChunks, folderIdBySlug, indexDocument } from '../../services/knowledgeBase';
+import { DEFAULT_FOLDER_SLUG, EMBED_BATCH_LIMIT, KnowledgeLibraryError, createDocumentRows, embedPendingChunks, folderIdBySlug, indexDocument, purgeDocument } from '../../services/knowledgeBase';
 import { gapListQuerySchema, gapUpdateSchema } from '../../schemas/aiaKnowledgeGapSchemas';
 import knowledgeLibraryRouter from './adminKnowledgeLibrary';
+import aiaHubRouter from './adminAiaHub';
 
 const router = Router();
 
@@ -50,6 +52,7 @@ router.get('/', async (req: Request, res: Response) => {
 
 router.use(authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'));
 router.use(knowledgeLibraryRouter);
+router.use('/hub', aiaHubRouter);
 
 // Grouped by source file, one row per uploaded document — the admin UI's
 // "list of active learned documents" view (not the raw per-chunk rows).
@@ -152,8 +155,13 @@ router.post(
 
 router.delete('/sources/:filename', async (req: Request, res: Response) => {
   const sourceFilename = decodeURIComponent(req.params.filename);
-  const count = await deleteDocument(sourceFilename); // chunk rows go with it; the knowledge index is cleared
-  if (count === 0) return res.status(404).json({ message: 'No document found with that filename.' });
+  // Hard delete is a human admin's act and only from the trash (services/knowledgeBase/lifecycle.ts); chunk rows go with it.
+  try {
+    await purgeDocument(sourceFilename);
+  } catch (err) {
+    if (err instanceof KnowledgeLibraryError) return res.status(err.status).json({ message: err.message, code: err.code });
+    throw err;
+  }
 
   await logAdminAction({
     action: 'cdc-knowledge.delete',
@@ -169,13 +177,13 @@ router.delete('/sources/:filename', async (req: Request, res: Response) => {
 // `blocking` says whether Aia currently refuses such topics (AIA_REQUIRE_KNOWLEDGE) or only records them.
 router.get('/gaps', async (req: Request, res: Response) => {
   const parsed = gapListQuerySchema.safeParse(req.query);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   res.json({ data: await listKnowledgeGaps(parsed.data.status) });
 });
 
 router.patch('/gaps/:id', async (req: Request, res: Response) => {
   const parsed = gapUpdateSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   const updated = await setKnowledgeGapStatus(req.params.id, parsed.data.status, req.user!.id, parsed.data.note);
   if (!updated) return res.status(404).json({ message: 'No such topic.' });
 

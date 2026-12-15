@@ -1,7 +1,8 @@
 /**
  * Service (courses, live trainings & certificates).
  * Exports: getVerificationUrl, CertificateTemplateMissingError, CertificateData,
- * generateVerificationCode, G, generateCertificatePdf.
+ * generateVerificationCode, G, generateCertificatePdf, plus the mixed-script text helpers (splitScriptRuns, widthOfMixedText,
+ * drawMixedScriptText, MixedFontPair, GEORGIAN_FONT_*_PATH) that the A4 certificate in certificateA4Service.ts reuses.
  */
 import { PDFDocument, StandardFonts, rgb, PDFFont, PDFName, PDFArray, PDFRawStream, decodePDFRawStream } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
@@ -22,8 +23,8 @@ const FRONTEND_URL = process.env.FRONTEND_URL || 'https://cdc.org.ge';
 // are the actual font FILES (not the @fontsource CSS/webfont build) — one
 // Georgian-script subset, one Latin/everything-else — split per glyph run at
 // draw time by drawMixedScriptText() below.
-const GEORGIAN_FONT_BOLD_PATH = require.resolve('@fontsource/noto-sans-georgian/files/noto-sans-georgian-georgian-700-normal.woff');
-const GEORGIAN_FONT_REGULAR_PATH = require.resolve('@fontsource/noto-sans-georgian/files/noto-sans-georgian-georgian-400-normal.woff');
+export const GEORGIAN_FONT_BOLD_PATH = require.resolve('@fontsource/noto-sans-georgian/files/noto-sans-georgian-georgian-700-normal.woff');
+export const GEORGIAN_FONT_REGULAR_PATH = require.resolve('@fontsource/noto-sans-georgian/files/noto-sans-georgian-georgian-400-normal.woff');
 
 export function getVerificationUrl(verificationCode: string): string {
   return `${FRONTEND_URL}/verify/${verificationCode}`;
@@ -89,7 +90,7 @@ export function generateVerificationCode(issueDate: Date): string {
 
 const GEORGIAN_CHAR = /[Ⴀ-ჿᲐ-Ჿⴀ-⴯]/;
 
-interface ScriptRun {
+export interface ScriptRun {
   text: string;
   georgian: boolean;
 }
@@ -117,7 +118,7 @@ function sanitizeLatinForWinAnsi(text: string): string {
     .join('');
 }
 
-function splitScriptRuns(text: string): ScriptRun[] {
+export function splitScriptRuns(text: string): ScriptRun[] {
   const runs: ScriptRun[] = [];
   let current = '';
   let currentIsGeorgian: boolean | null = null;
@@ -137,7 +138,7 @@ function splitScriptRuns(text: string): ScriptRun[] {
   return runs;
 }
 
-interface MixedFontPair {
+export interface MixedFontPair {
   georgian: PDFFont;
   latin: PDFFont;
 }
@@ -152,7 +153,7 @@ function countChars(runs: ScriptRun[]): number {
 // upper-case label lines ("PRESENTED TO", role captions), where tracking is
 // what makes them read as captions rather than body text. Georgian is not a
 // connected script, so per-glyph drawing is safe for both fonts.
-function widthOfMixedText(runs: ScriptRun[], size: number, fonts: MixedFontPair, letterSpacing = 0): number {
+export function widthOfMixedText(runs: ScriptRun[], size: number, fonts: MixedFontPair, letterSpacing = 0): number {
   const base = runs.reduce((sum, run) => sum + (run.georgian ? fonts.georgian : fonts.latin).widthOfTextAtSize(run.text, size), 0);
   return letterSpacing ? base + letterSpacing * Math.max(0, countChars(runs) - 1) : base;
 }
@@ -175,7 +176,7 @@ function fitMixedText(
   return { size, runs };
 }
 
-function drawMixedScriptText(
+export function drawMixedScriptText(
   page: import('pdf-lib').PDFPage,
   runs: ScriptRun[],
   opts: { centerX: number; y: number; size: number; color: ReturnType<typeof rgb>; fonts: MixedFontPair; letterSpacing?: number }

@@ -26,6 +26,11 @@ export async function unverifyGraduate(userId: string): Promise<AdminUser> {
   return response.data;
 }
 
+export async function setStudentBadge(userId: string, value: boolean): Promise<AdminUser> {
+  const response = await apiClient.post<AdminUser>(`/admin/users/${userId}/${value ? 'set' : 'unset'}-student-badge`);
+  return response.data;
+}
+
 export async function setHrSpecialist(userId: string): Promise<AdminUser> {
   const response = await apiClient.post<AdminUser>(`/admin/users/${userId}/set-hr-specialist`);
   return response.data;

@@ -1,0 +1,20 @@
+{
+  "title": "My course material (private)",
+  "subtitle": "Slides, PDFs, cases and assignments. This course's AI assistant relies on them; other courses cannot see them.",
+  "optional": "Optional:",
+  "upload": "Upload a file",
+  "linkPlaceholder": "Link (web page, Google Docs, YouTube)",
+  "addLink": "Add link",
+  "confirmFirst": "Before uploading, confirm that you have the right to use the material.",
+  "empty": "No material added yet.",
+  "sharedLabel": "Shared",
+  "delete": "Delete",
+  "deleteConfirm": "Delete \"{{name}}\"? The file and its text will be removed for good.",
+  "loadError": "Could not load the material list.",
+  "actionError": "That did not work. Please try again.",
+  "status": {
+    "PROCESSING": "Processing…",
+    "READY": "Ready",
+    "FAILED": "Could not be read"
+  }
+}

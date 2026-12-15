@@ -21,7 +21,7 @@ export interface EducatorHubState {
   educatorVipPaidUntil?: string | null;
   priceGel?: number;
   usage: EducatorUsage | null;
-  // Unified 3-day trial (Backend aiToolTrialService) and why access is locked.
+  // Unified 7-day trial (Backend aiToolTrialService) and why access is locked.
   trial?: { state: 'AVAILABLE' | 'ACTIVE' | 'EXHAUSTED' | 'EXPIRED' | 'NOT_OFFERED'; used: number; cap: number; remaining: number; endsAt: string | null };
   lockedReason?: 'TRIAL_LIMIT_REACHED' | 'TRIAL_EXPIRED' | 'TOOL_LOCKED' | null;
 }

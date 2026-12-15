@@ -2,6 +2,9 @@
  * Admin authoring of sections and lessons, including lesson video upload
  * (Bunny Stream) and subtitle generation.
  */
+import { Prisma } from '@prisma/client';
+import { allLessonVideoIds, extractBunnyVideoId, withReplacedDefault } from '../../services/learning/lessonVideos';
+import { deleteUnusedBunnyVideos } from '../../services/learning/lessonVideoStore';
 import { Router, Request, Response, NextFunction } from 'express';
 import multer from 'multer';
 import { prisma } from '../../lib/prisma';
@@ -15,7 +18,6 @@ import {
 import {
   createBunnyVideo,
   uploadBunnyVideoBinary,
-  deleteBunnyVideo,
   isBunnyConfigured,
 } from '../../services/integrations/bunnyStreamService';
 import {
@@ -24,6 +26,7 @@ import {
   regenerateLessonSubtitles,
 } from '../../services/learning/subtitleService';
 import { lessonWithPlayback } from './shared';
+import generationRoutes from './generationAdmin';
 
 const router = Router();
 
@@ -31,7 +34,7 @@ const router = Router();
 
 router.post('/:courseId/sections', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), async (req: Request, res: Response) => {
   const result = sectionCreateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const course = await prisma.course.findUnique({ where: { id: req.params.courseId } });
   if (!course) return res.status(404).json({ message: 'Course not found.' });
   const section = await prisma.courseSection.create({ data: { ...result.data, courseId: course.id } });
@@ -40,7 +43,7 @@ router.post('/:courseId/sections', authenticate, requireAdminRole('SUPER_ADMIN',
 
 router.put('/sections/:sectionId', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), async (req: Request, res: Response) => {
   const result = sectionUpdateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   try {
     const section = await prisma.courseSection.update({ where: { id: req.params.sectionId }, data: result.data });
     res.json({ data: section });
@@ -62,30 +65,28 @@ router.delete('/sections/:sectionId', authenticate, requireAdminRole('SUPER_ADMI
 
 router.post('/sections/:sectionId/lessons', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), async (req: Request, res: Response) => {
   const result = lessonCreateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const section = await prisma.courseSection.findUnique({ where: { id: req.params.sectionId } });
   if (!section) return res.status(404).json({ message: 'Section not found.' });
   const lesson = await prisma.lesson.create({ data: { ...result.data, sectionId: section.id } });
   res.status(201).json({ data: { ...lesson, ...lessonWithPlayback(lesson) } });
 });
 
-// Pulls a bare Bunny Stream video GUID out of a pasted embed/play URL
-// (e.g. "https://iframe.mediadelivery.net/embed/710897/<guid>") — passes
-// through unchanged if it's already just the ID.
-function extractBunnyVideoId(input: string): string {
-  const match = input.match(/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})/);
-  return match ? match[1] : input.trim();
-}
-
 router.put('/lessons/:lessonId', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), async (req: Request, res: Response) => {
   const result = lessonUpdateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const { bunnyVideoId, ...rest } = result.data;
   try {
-    const lesson = await prisma.lesson.update({
-      where: { id: req.params.lessonId },
-      data: { ...rest, ...(bunnyVideoId !== undefined ? { bunnyVideoId: bunnyVideoId ? extractBunnyVideoId(bunnyVideoId) : null } : {}) },
-    });
+    // A changed default video also updates the per-language record (services/learning/lessonVideos.ts).
+    let video: { bunnyVideoId?: string | null; generatedContent?: Prisma.InputJsonValue } = {};
+    if (bunnyVideoId !== undefined) {
+      const next = bunnyVideoId ? extractBunnyVideoId(bunnyVideoId) : null;
+      const current = await prisma.lesson.findUnique({ where: { id: req.params.lessonId }, select: { bunnyVideoId: true, generatedContent: true } });
+      if (current && next !== current.bunnyVideoId) {
+        video = { bunnyVideoId: next, generatedContent: withReplacedDefault(current, next).generatedContent as Prisma.InputJsonValue };
+      }
+    }
+    const lesson = await prisma.lesson.update({ where: { id: req.params.lessonId }, data: { ...rest, ...video } });
     res.json({ data: { ...lesson, ...lessonWithPlayback(lesson) } });
   } catch (err: any) {
     if (err.code === 'P2025') return res.status(404).json({ message: 'Lesson not found.' });
@@ -96,9 +97,7 @@ router.put('/lessons/:lessonId', authenticate, requireAdminRole('SUPER_ADMIN', '
 router.delete('/lessons/:lessonId', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), async (req: Request, res: Response) => {
   const lesson = await prisma.lesson.findUnique({ where: { id: req.params.lessonId } });
   if (!lesson) return res.status(404).json({ message: 'Lesson not found.' });
-  if (lesson.bunnyVideoId) {
-    await deleteBunnyVideo(lesson.bunnyVideoId).catch(() => {});
-  }
+  await deleteUnusedBunnyVideos(allLessonVideoIds(lesson), lesson.id);
   await prisma.lesson.delete({ where: { id: lesson.id } });
   res.status(204).send();
 });
@@ -154,17 +153,17 @@ router.post(
     const lesson = await prisma.lesson.findUnique({ where: { id: req.params.lessonId } });
     if (!lesson) return res.status(404).json({ message: 'Lesson not found.' });
 
-    if (lesson.bunnyVideoId) {
-      await deleteBunnyVideo(lesson.bunnyVideoId).catch(() => {});
-    }
-
     try {
       const videoId = await createBunnyVideo(lesson.title);
       await uploadBunnyVideoBinary(videoId, req.file.buffer);
+      // Read again: the upload takes minutes, and generation may have saved text or a video meanwhile.
+      const current = await prisma.lesson.findUniqueOrThrow({ where: { id: lesson.id }, select: { bunnyVideoId: true, generatedContent: true } });
+      const { generatedContent, replaced } = withReplacedDefault(current, videoId);
       const updated = await prisma.lesson.update({
         where: { id: lesson.id },
         data: {
           bunnyVideoId: videoId,
+          generatedContent: generatedContent as Prisma.InputJsonValue,
           subtitlesStatus: isSubtitlePipelineConfigured() ? 'PENDING' : null,
           subtitlesError: null,
           conspectusStatus: isSubtitlePipelineConfigured() ? 'PENDING' : null,
@@ -172,6 +171,8 @@ router.post(
         },
       });
       res.status(201).json({ data: { ...updated, ...lessonWithPlayback(updated) } });
+      // Old videos go only after the new one is saved.
+      await deleteUnusedBunnyVideos(replaced, lesson.id);
       // Fire-and-forget — never blocks/breaks the upload response above; see
       // subtitleService.ts's own top-of-file note on why there's no queue.
       if (isSubtitlePipelineConfigured()) {
@@ -221,4 +222,8 @@ router.post(
   }
 );
 
+// AI generation of lesson video / slides / drill / practice.
+router.use(generationRoutes);
+
 export default router;
+

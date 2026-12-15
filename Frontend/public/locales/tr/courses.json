@@ -1,4 +1,7 @@
 {
+  "languagesCount": "{{count}} dil",
+  "tryFreeLesson": "{{count}} dersi ücretsiz dene",
+  "tryFreeLessons": "{{count}} dersi ücretsiz dene",
   "loading": "Yükleniyor…",
   "enroll": "Şimdi Kayıt Ol →",
   "soldOut": "Kontenjan Doldu",
@@ -134,6 +137,8 @@
   "signInToEnroll": "Bir kursa kayıt olmak için lütfen giriş yapın",
   "tabAll": "Tümü",
   "tabVideoCourses": "Video Kurslar",
+  "tabReadyMadeCourses": "Hazır yapay zekâ kursları",
+  "readyMadeBadge": "Hazır yapay zekâ kursu",
   "tabLiveTrainings": "Canlı Eğitimler",
   "tabAiTeachers": "🤖 AI Dijital Öğretmenler",
   "aiTeachersSubtitle": "Etkileşimli AI asistanlarıyla öğrenin — 7/24 erişilebilir, kendi hızınızda.",
@@ -237,5 +242,21 @@
     "lastDay": "Ücretsiz deneme · son gün",
     "expired": "Ücretsiz denemen sona erdi. İlerlemen kaydedildi.",
     "cta": "Tam erişimle devam et"
+  },
+  "freeLessons": {
+    "free": "Ücretsiz",
+    "lockedTitle": "Bu dersi açmak için kaydol",
+    "lockedBody": "Bu kursun ilk dersleri ücretsizdir. Bu dersi ve sonrakilerin hepsini açmak için kursa kaydol.",
+    "cta": "Kursa kaydol",
+    "banner": "Ücretsiz derslerle öğreniyorsun. Kalanını, sınavı ve yapay zekâ özelliklerini açmak için kaydol.",
+    "locked": "Kilitli"
+  },
+  "selfCheck": {
+    "title": "Kendini sına",
+    "right": "Doğru.",
+    "wrong": "Yanlış.",
+    "score": "Sonuç: {{right}} / {{total}}",
+    "again": "Tekrar dene",
+    "task": "Kısa açık yanıt"
   }
 }

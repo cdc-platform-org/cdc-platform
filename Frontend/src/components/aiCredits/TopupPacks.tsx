@@ -30,6 +30,7 @@ export default function TopupPacks() {
         {TOPUP_PACKS.map((pack) => (
           <button key={pack.id} type="button" disabled={busyPack !== null} onClick={() => topUp(pack.id)}
             className="flex flex-col items-start rounded-xl border border-cdc-border bg-cdc-surface p-4 text-left transition hover:border-cdc-primary disabled:opacity-60">
+            <span className="text-xs font-semibold uppercase tracking-wide text-cdc-primary">{t(`packNames.${pack.id}`)}</span>
             <span className="text-lg font-bold text-cdc-ink">+{pack.credits}</span>
             <span className="text-xs text-cdc-muted">{t('packCredits')}</span>
             <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-cdc-primary">

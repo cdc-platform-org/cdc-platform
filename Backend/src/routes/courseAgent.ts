@@ -9,12 +9,17 @@
  *   POST /:courseId/join
  *   GET  /:courseId/project
  *   PUT  /:courseId/project                 { startupName, oneLiner?, profile }
+ *   POST /:courseId/deck                    multipart "file" (PDF / PPTX, <= 15 MB)
+ *   PUT  /:courseId/deck                    { text } or { link }   (Google Slides)
+ *   DELETE /:courseId/deck
  *   POST /:courseId/drafts/evaluate         { section, text, locale }
  *   GET  /:courseId/drafts?section=
  *   POST /:courseId/qa                      { persona, locale, maxTurns? }
  *   GET  /:courseId/qa
  */
-import { Router, Request, Response } from 'express';
+import { Router, Request, Response, NextFunction } from 'express';
+import multer from 'multer';
+import { z } from 'zod';
 import { authenticate, requireApproved } from '../middleware/auth';
 import { rateLimit } from '../middleware/rateLimit';
 import { CourseMentorError } from '../services/courseMentorAgent/types';
@@ -31,6 +36,11 @@ import {
   getQaSession,
   listQaSessions,
   normalizeLocale,
+  assertDeckAllowed,
+  saveDeckFromFile,
+  saveDeckFromText,
+  removeDeck,
+  MAX_DECK_BYTES,
 } from '../services/courseAgent';
 
 const router = Router();
@@ -38,6 +48,15 @@ router.use(authenticate, requireApproved);
 
 const byUser = (req: Request) => `u:${req.user!.id}`;
 const aiRateLimit = rateLimit({ windowMs: 60 * 1000, max: 10, keyGenerator: byUser, message: 'Too many requests. Please slow down a little.' });
+
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_DECK_BYTES, files: 1, fields: 5 } });
+const deckFile = (req: Request, res: Response, next: NextFunction) =>
+  upload.single('file')(req, res, (err: unknown) => {
+    if (!err) return next();
+    const tooBig = err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE';
+    return res.status(tooBig ? 413 : 400).json({ code: tooBig ? 'DECK_TOO_BIG' : 'DECK_TYPE', message: tooBig ? 'The file is larger than 15 MB.' : 'Upload one PDF or PPTX file.' });
+  });
+const deckTextSchema = z.object({ text: z.string().max(60_000).optional(), link: z.string().trim().max(500).optional() });
 
 const handle =
   (fn: (req: Request, res: Response) => Promise<unknown>) =>
@@ -76,6 +95,28 @@ router.get('/:courseId/project', handle(async (req, res) => {
 
 router.put('/:courseId/project', handle(async (req, res) => {
   res.json({ data: await saveProject(req.user!.id, req.params.courseId, projectSchema.parse(req.body)) });
+}));
+
+// Access first: multer would otherwise buffer 15 MB for anyone who is signed in.
+const deckGate = (req: Request, res: Response, next: NextFunction) =>
+  handle(async () => {
+    await assertDeckAllowed(req.user!.id, req.params.courseId);
+    next();
+  })(req, res);
+
+router.post('/:courseId/deck', aiRateLimit, deckGate, deckFile, handle(async (req, res) => {
+  if (!req.file) return res.status(400).json({ code: 'DECK_TYPE', message: 'Upload a PDF or PPTX file.' });
+  // Multer gives the name as latin1 bytes; Georgian file names arrive as UTF-8.
+  const originalname = Buffer.from(req.file.originalname, 'latin1').toString('utf8');
+  res.json({ data: await saveDeckFromFile(req.user!.id, req.params.courseId, { buffer: req.file.buffer, originalname, mimetype: req.file.mimetype }) });
+}));
+
+router.put('/:courseId/deck', aiRateLimit, handle(async (req, res) => {
+  res.json({ data: await saveDeckFromText(req.user!.id, req.params.courseId, deckTextSchema.parse(req.body)) });
+}));
+
+router.delete('/:courseId/deck', handle(async (req, res) => {
+  res.json({ data: await removeDeck(req.user!.id, req.params.courseId) });
 }));
 
 router.post('/:courseId/drafts/evaluate', aiRateLimit, handle(async (req, res) => {

@@ -27,6 +27,10 @@ export async function createUser(overrides: Partial<Parameters<typeof prisma.use
       password: 'not-a-real-hash',
       name: `Test User ${suffix.slice(0, 8)}`,
       status: 'APPROVED',
+      // Real accounts verify their email before using paid features (free
+      // trials require it, see trialAbuseGuard.ts); pass null to test the
+      // unverified case.
+      emailVerifiedAt: new Date(),
       ...overrides,
     },
   });

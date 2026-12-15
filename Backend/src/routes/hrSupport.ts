@@ -188,7 +188,7 @@ router.post(
   requireRequestOwnerOrAdmin,
   async (req: Request, res: Response) => {
     const result = disputeHRSupportRequestSchema.safeParse(req.body);
-    if (!result.success) return res.status(400).json({ errors: result.error.errors });
+    if (!result.success) return res.status(400).json({ errors: result.error.issues });
     try {
       await flagHRSupportEscrowForReview(req.hrRequest!.id, result.data.reason);
     } catch (err) {
@@ -214,7 +214,7 @@ router.put(
   requireAssignedSpecialistOrAdmin,
   async (req: Request, res: Response) => {
     const result = updateCandidateEvaluationSchema.safeParse(req.body);
-    if (!result.success) return res.status(400).json({ errors: result.error.errors });
+    if (!result.success) return res.status(400).json({ errors: result.error.issues });
     const evaluation = await prisma.candidateEvaluation.findFirst({
       where: { id: req.params.evaluationId, hrRequestId: req.hrRequest!.id },
     });
@@ -238,7 +238,7 @@ router.post(
   requireAssignedSpecialistOrAdmin,
   async (req: Request, res: Response) => {
     const result = deliverHRSupportRequestSchema.safeParse(req.body);
-    if (!result.success) return res.status(400).json({ errors: result.error.errors });
+    if (!result.success) return res.status(400).json({ errors: result.error.issues });
     try {
       await markHRSupportDelivered(req.hrRequest!.id, result.data.reportSummary);
     } catch (err) {

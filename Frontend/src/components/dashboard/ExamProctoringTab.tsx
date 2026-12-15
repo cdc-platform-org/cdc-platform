@@ -19,6 +19,7 @@ import {
   ExamQuestionWithAnswer,
 } from '../../services/examProctoringService';
 import { SupportedLocale } from '../../utils/locale';
+import EvidenceGallery from '../exam/evidence/EvidenceGallery';
 
 type SourceMode = 'file' | 'text' | 'video' | 'image';
 type VideoSourceMode = 'youtube' | 'upload';
@@ -578,7 +579,7 @@ function CreateSidePanel({ form, t }: { form: typeof emptyForm; t: Dict }) {
   );
 }
 
-function SubmissionCard({ sub, t, onError }: { sub: ExamSubmissionRow; t: typeof dict[SupportedLocale]; onError: (msg: string) => void }) {
+function SubmissionCard({ sub, t, lang, evidenceRetentionDays, onError }: { sub: ExamSubmissionRow; t: typeof dict[SupportedLocale]; lang: SupportedLocale; evidenceRetentionDays?: number; onError: (msg: string) => void }) {
   const [downloading, setDownloading] = useState(false);
   const [choosingLanguage, setChoosingLanguage] = useState(false);
   const [generatingRetest, setGeneratingRetest] = useState(false);
@@ -629,6 +630,7 @@ function SubmissionCard({ sub, t, onError }: { sub: ExamSubmissionRow; t: typeof
           {sub.status === 'IN_PROGRESS' ? t.inProgress : sub.status === 'FLAGGED' ? t.flagged : t.completed}
         </span>
       </div>
+      <EvidenceGallery submissionId={sub.id} count={sub._count?.evidence} lang={lang} retentionDays={evidenceRetentionDays} />
       {sub.status !== 'IN_PROGRESS' && (
         <>
           <div className="grid grid-cols-3 sm:grid-cols-7 gap-2 text-center mb-2">
@@ -1375,7 +1377,7 @@ export default function ExamProctoringTab({ lang }: { lang: SupportedLocale }) {
                     <div className="space-y-3">
                       <ClassAnalytics detail={detail} t={t} />
                       {detail.submissions.map((sub) => (
-                        <SubmissionCard key={sub.id} sub={sub} t={t} onError={setActionError} />
+                        <SubmissionCard key={sub.id} sub={sub} t={t} lang={lang} evidenceRetentionDays={detail.evidenceRetentionDays} onError={setActionError} />
                       ))}
                     </div>
                   )}

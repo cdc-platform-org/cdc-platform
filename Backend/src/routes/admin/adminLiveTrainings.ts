@@ -44,6 +44,7 @@ import { completeLiveTrainingEnrollment } from '../../services/learning/liveTrai
 import { createExamSessionSchema, updateExamSessionSchema } from '../../schemas/examProctoringSchemas';
 import { processLiveTrainingSynopsis } from '../../services/learning/liveTrainingSynopsisService';
 import { generateExamQuestions, ExamProctoringAiError, isExamProctoringConfigured } from '../../services/exams/examProctoringService';
+import { deleteLiveTrainingEvidence, deleteSessionEvidence } from '../../services/examEvidence';
 import { setupCourseWorkspace } from '../../services/ai/googleAgentService';
 import { withCurrentLiveTrainingPrice, validateLiveTrainingDiscount, LiveTrainingPricingInput } from '../../services/learning/liveTrainingPricing';
 
@@ -123,7 +124,7 @@ router.get('/', async (_req: Request, res: Response) => {
 
 router.post('/', async (req: Request, res: Response) => {
   const result = liveTrainingCreateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const discountError = validateLiveTrainingDiscount(result.data.price ?? null, result.data.discountPercent, result.data.isOnSale ?? false);
   if (discountError) return res.status(400).json({ message: discountError });
   const { thumbnailUrl, videoUrl, meetingUrl, classroomUrl, recordingUrl, trainerVideoUrl, mediaConsentFormUrl, startDate, endDate, discountEndDate, ...rest } = result.data;
@@ -178,7 +179,7 @@ const generateWorkspaceSchema = z.object({
 
 router.post('/generate-workspace', async (req: Request, res: Response) => {
   const result = generateWorkspaceSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const workspace = await setupCourseWorkspace({
     title: result.data.title,
@@ -197,7 +198,7 @@ router.post('/generate-workspace', async (req: Request, res: Response) => {
 
 router.put('/:id', async (req: Request, res: Response) => {
   const result = liveTrainingUpdateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const { thumbnailUrl, videoUrl, meetingUrl, classroomUrl, recordingUrl, trainerVideoUrl, mediaConsentFormUrl, startDate, endDate, discountEndDate, scheduledAt, ...rest } = result.data;
   try {
     const needsExisting = recordingUrl !== undefined || result.data.price !== undefined || result.data.discountPercent !== undefined || result.data.isOnSale !== undefined;
@@ -279,7 +280,7 @@ const reviewSchema = z.object({
 
 router.post('/:id/review', async (req: Request, res: Response) => {
   const result = reviewSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const existing = await prisma.liveTraining.findUnique({ where: { id: req.params.id }, select: { id: true, reviewStatus: true, published: true } });
   if (!existing) return res.status(404).json({ message: 'Live training not found.' });
   if (!existing.reviewStatus) return res.status(400).json({ message: 'This training was created by an admin and has no review.' });
@@ -330,6 +331,7 @@ router.delete('/:id', async (req: Request, res: Response) => {
     });
   }
   try {
+    await deleteLiveTrainingEvidence(req.params.id); // its final exams' camera frames (services/examEvidence)
     await prisma.liveTraining.delete({ where: { id: req.params.id } });
     await logAdminAction({ action: 'liveTraining.delete', targetType: 'LiveTraining', targetId: req.params.id, performedById: req.user!.id });
     res.status(204).send();
@@ -353,7 +355,7 @@ router.get('/:id/leads', async (req: Request, res: Response) => {
 
 router.patch('/leads/:leadId', async (req: Request, res: Response) => {
   const result = liveTrainingLeadUpdateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   try {
     const lead = await prisma.liveTrainingLead.update({ where: { id: req.params.leadId }, data: result.data });
     await logAdminAction({ action: 'liveTraining.lead.update', targetType: 'LiveTrainingLead', targetId: lead.id, performedById: req.user!.id });
@@ -404,7 +406,7 @@ const grantEnrollmentSchema = z
 
 router.post('/:id/grant', async (req: Request, res: Response) => {
   const result = grantEnrollmentSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const [user, training] = await Promise.all([
     result.data.userId
@@ -543,7 +545,7 @@ router.post('/:id/exam-sessions', async (req: Request, res: Response) => {
   if (!training) return res.status(404).json({ message: 'Live training not found.' });
 
   const result = createExamSessionSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   let generated;
   try {
@@ -603,7 +605,7 @@ router.patch('/:id/exam-sessions/:sessionId', async (req: Request, res: Response
   if (!session) return res.status(404).json({ message: 'Exam session not found.' });
 
   const result = updateExamSessionSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const updated = await prisma.examSession.update({ where: { id: session.id }, data: result.data });
   res.json({ data: updated });
@@ -613,6 +615,7 @@ router.delete('/:id/exam-sessions/:sessionId', async (req: Request, res: Respons
   const session = await loadTrainingExamSession(req.params.id, req.params.sessionId);
   if (!session) return res.status(404).json({ message: 'Exam session not found.' });
 
+  await deleteSessionEvidence(session.id); // stored camera frames would outlive the cascade (services/examEvidence)
   await prisma.examSession.delete({ where: { id: session.id } });
   res.status(204).send();
 });

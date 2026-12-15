@@ -60,7 +60,7 @@ router.post('/live-trainings/:id/guides/days', async (req: Request, res: Respons
     const last = await tx.trainingDay.findFirst({ where: { liveTrainingId: trainingId }, orderBy: { dayNumber: 'desc' }, select: { dayNumber: true } });
     // The trainer never picks a number: a new day is always appended.
     const result = trainingDaySchema.safeParse({ sections: [], ...req.body, dayNumber: (last?.dayNumber ?? 0) + 1 });
-    if (!result.success) return { errors: result.error.errors };
+    if (!result.success) return { errors: result.error.issues };
     // Attendance/feedback Google Form links stay admin-only.
     const { attendanceFormUrl: _a, feedbackFormUrl: _f, ...data } = result.data;
     return tx.trainingDay.create({ data: { ...data, liveTrainingId: trainingId, sections: data.sections as Prisma.InputJsonValue } });
@@ -108,7 +108,7 @@ router.post('/live-trainings/:id/exam-sessions', async (req: Request, res: Respo
   if (!(await assigned(req, res))) return;
   if (!isExamProctoringConfigured()) return res.status(501).json({ message: 'AI exam generation is not configured on this server.' });
   const result = createExamSessionSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const existing = await prisma.examSession.count({ where: { liveTrainingId: req.params.id } });
   if (existing >= MAX_EXAMS_PER_TRAINING) {
     return res.status(409).json({ code: 'EXAM_LIMIT', message: `A training can have at most ${MAX_EXAMS_PER_TRAINING} exams. Delete an unused one first.` });
@@ -189,7 +189,7 @@ router.patch('/live-trainings/:id/exam-sessions/:sessionId', async (req: Request
   const session = await loadSession(req, res);
   if (!session) return;
   const result = updateExamSessionSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const updated = await prisma.examSession.update({
     where: { id: session.id }, data: result.data,
     select: { id: true, status: true, showResultsToCandidate: true },
@@ -229,7 +229,7 @@ router.post('/live-trainings/:id/enrollments/:enrollmentId/complete', async (req
 router.post('/live-trainings/:id/complete-all', async (req: Request, res: Response) => {
   if (!(await assigned(req, res))) return;
   const parsed = z.object({ enrollmentIds: z.array(z.string().uuid()).max(1000).optional() }).safeParse(req.body ?? {});
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   const training = await prisma.liveTraining.findUnique({ where: { id: req.params.id }, select: { title: true } });
   if (!training) return res.status(404).json({ message: 'Live training not found.' });
   const active = await prisma.liveTrainingEnrollment.findMany({
@@ -284,7 +284,7 @@ router.get('/live-trainings/:id/attendance', async (req: Request, res: Response)
 router.put('/live-trainings/:id/attendance', async (req: Request, res: Response) => {
   if (!(await assigned(req, res))) return;
   const parsed = z.object({ userId: z.string().uuid(), date: calendarDate, present: z.boolean() }).safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   const enrollment = await prisma.liveTrainingEnrollment.findFirst({ where: { liveTrainingId: req.params.id, userId: parsed.data.userId, status: { not: 'CANCELLED' } } });
   if (!enrollment) return res.status(404).json({ message: 'This person is not enrolled in the training.' });
   const sessionDate = new Date(`${parsed.data.date}T00:00:00.000Z`);

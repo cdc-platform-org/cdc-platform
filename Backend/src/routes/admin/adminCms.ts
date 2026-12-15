@@ -12,6 +12,10 @@ import { logAdminAction } from '../../services/account/auditLogService';
 import { invalidateToolVisibilityCache } from '../../middleware/toolVisibility';
 import { extractBunnyStorageUrls, deleteBunnyStorageUrlIfManaged } from '../../services/integrations/bunnyStorage';
 import { aboutHubSchema } from '../../services/cms/aboutHubSchema';
+import { aiaBannerSchema, AIA_BANNER_PAGE } from '../../services/cms/aiaBannerSchema';
+
+import { aiaTextsSchema, AIA_TEXTS_PAGE } from '../../services/cms/aiaTextsSchema';
+import { ADMIN_SIDEBAR_PAGE } from '../../services/cms/adminSidebarConfig';
 
 const router = Router();
 
@@ -33,7 +37,9 @@ router.get('/:page', async (req: Request, res: Response) => {
 
 router.put('/:page', async (req: Request, res: Response) => {
   const result = updateContentSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
+  // The admin menu has its own SUPER_ADMIN-only route with its own validation (adminSidebarConfig.ts).
+  if (req.params.page === ADMIN_SIDEBAR_PAGE) return res.status(403).json({ message: 'This page is not editable here.' });
   if (req.params.page === 'tool-catalog') {
     // AI tool instruction videos are embedded on paid tool pages: https only.
     const tools = Array.isArray(result.data.content.tools) ? result.data.content.tools as { slug?: unknown; instructionVideoUrl?: unknown }[] : [];
@@ -42,8 +48,18 @@ router.put('/:page', async (req: Request, res: Response) => {
   }
   if (req.params.page === 'about') {
     const about = aboutHubSchema.safeParse(result.data.content);
-    if (!about.success) return res.status(400).json({ errors: about.error.errors });
+    if (!about.success) return res.status(400).json({ errors: about.error.issues });
     result.data.content = about.data;
+  }
+  if (req.params.page === AIA_TEXTS_PAGE) {
+    const texts = aiaTextsSchema.safeParse(result.data.content);
+    if (!texts.success) return res.status(400).json({ errors: texts.error.issues });
+    result.data.content = texts.data;
+  }
+  if (req.params.page === AIA_BANNER_PAGE) {
+    const banner = aiaBannerSchema.safeParse(result.data.content);
+    if (!banner.success) return res.status(400).json({ errors: banner.error.issues });
+    result.data.content = banner.data;
   }
 
   // CMS content is unstructured JSON (each page owns its own shape), so

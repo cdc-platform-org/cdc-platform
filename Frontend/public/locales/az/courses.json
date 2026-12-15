@@ -1,4 +1,7 @@
 {
+  "languagesCount": "{{count}} dil",
+  "tryFreeLesson": "{{count}} dərsi pulsuz sına",
+  "tryFreeLessons": "{{count}} dərsi pulsuz sına",
   "loading": "Yüklənir…",
   "enroll": "İndi Qeydiyyatdan Keç →",
   "soldOut": "Yerlər Dolub",
@@ -134,6 +137,8 @@
   "signInToEnroll": "Kursa qeydiyyatdan keçmək üçün zəhmət olmasa daxil olun",
   "tabAll": "Hamısı",
   "tabVideoCourses": "Video Kurslar",
+  "tabReadyMadeCourses": "Hazır AI kursları",
+  "readyMadeBadge": "Hazır AI kursu",
   "tabLiveTrainings": "Canlı Təlimlər",
   "tabAiTeachers": "🤖 AI Rəqəmsal Müəllimlər",
   "aiTeachersSubtitle": "İnteraktiv AI assistentləri ilə öyrənin — 24/7 əlçatan, öz sürətinizlə.",
@@ -237,5 +242,21 @@
     "lastDay": "Pulsuz sınaq · son gün",
     "expired": "Pulsuz sınağın bitdi. İrəliləyişin saxlanılıb.",
     "cta": "Tam girişlə davam et"
+  },
+  "freeLessons": {
+    "free": "Pulsuz",
+    "lockedTitle": "Bu dərsi açmaq üçün qeydiyyatdan keç",
+    "lockedBody": "Bu kursun ilk dərsləri pulsuzdur. Bu dərsi və sonrakıların hamısını açmaq üçün kursa yazıl.",
+    "cta": "Kursa qeydiyyatdan keç",
+    "banner": "Pulsuz dərslərlə öyrənirsən. Qalanını, imtahanı və süni intellekt funksiyalarını açmaq üçün qeydiyyatdan keç.",
+    "locked": "Bağlıdır"
+  },
+  "selfCheck": {
+    "title": "Özünüyoxlama",
+    "right": "Düzgündür.",
+    "wrong": "Səhvdir.",
+    "score": "Nəticə: {{right}} / {{total}}",
+    "again": "Yenidən",
+    "task": "Qısa açıq cavab"
   }
 }

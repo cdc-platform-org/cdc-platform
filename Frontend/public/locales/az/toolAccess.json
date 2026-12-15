@@ -1,0 +1,13 @@
+{
+  "checking": "Girişin yoxlanılır…",
+  "starting": "Pulsuz sınağın başlayır…",
+  "signInToStart": "Pulsuz sınağı başlatmaq üçün daxil ol və ya hesab yarat.",
+  "trialStarted": "{{days}} günlük pulsuz sınağın başladı. Tam studiyadan istifadə et.",
+  "error": "Girişini yoxlamaq mümkün olmadı. Yenidən cəhd et.",
+  "retry": "Yenidən cəhd et",
+  "expiredTitle": "Girişin bitdi",
+  "expiredBody": "Yenidən giriş alana qədər yeni fayllar dayandırılıb. Artıq yaratdığın hər şey aşağıdadır və yüklənə bilər.",
+  "revokedTitle": "Giriş dayandırıldı",
+  "revokedBody": "CDC komandası hesabın üçün bu alətə girişi dayandırdı. Əvvəlki faylların aşağıdadır. Bunun səhv olduğunu düşünürsənsə, bizə yaz.",
+  "getAccess": "Giriş əldə et"
+}

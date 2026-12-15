@@ -30,18 +30,19 @@ import { readSubmissionFile } from './submissionContent';
 import { publicTask, type TaskAnswerKey } from './taskView';
 import { requireSeat } from './seats/seatAccess';
 import { basicGradesThisMonth, sharedTaskSet, StoredTask } from './seats/basicTasks';
+import { cleanTopic, recordTopicAttempt } from './topicMastery';
 
 export const TASKS_PER_REQUEST = 4;
+export const TEST_QUESTIONS = 10;
+const MAX_TESTS_PER_SESSION = 2;
 const MAX_ANSWER_CHARS = 20_000;
 
 // One source of truth: every type in the catalogue (taskTypes.ts, which the
 // prompt lists) is accepted. Model spellings like "case-study" are normalised.
 const taskTypeSchema = z.preprocess(normalizeTaskType, z.enum(TASK_TYPE_KEYS as [TaskTypeKey, ...TaskTypeKey[]]));
-export const generatedSchema = z.object({
-  tasks: z
-    .array(
-      z.object({
+export const generatedTaskSchema = z.object({
         type: taskTypeSchema,
+        topic: z.string().trim().max(200).optional(),
         difficulty: z.enum(['easy', 'medium', 'hard']).default('medium'),
         title: z.string().trim().min(1).max(300),
         instructions: z.string().trim().min(1).max(4000),
@@ -53,11 +54,8 @@ export const generatedSchema = z.object({
         language: z.string().max(40).optional(),
         modelAnswer: z.string().trim().min(1).max(8000),
         rubric: z.array(z.string().trim().min(1).max(400)).min(1).max(8),
-      })
-    )
-    .min(1)
-    .max(8),
 });
+export const generatedSchema = z.object({ tasks: z.array(generatedTaskSchema).min(1).max(12) });
 
 const gradeSchema = z.object({
   score: z.coerce.number().min(0).max(100),
@@ -66,7 +64,7 @@ const gradeSchema = z.object({
   mistakes: z.array(z.string().max(400)).max(6).default([]),
 });
 
-interface TaskContent { title: string; instructions: string; options?: string[]; starterCode?: string; language?: string }
+interface TaskContent { title: string; instructions: string; options?: string[]; starterCode?: string; language?: string; test?: boolean }
 type AnswerKey = TaskAnswerKey;
 export { publicTask };
 
@@ -83,32 +81,7 @@ async function ownedSession(studentId: string, sessionId: string) {
   return { ...s, seat };
 }
 
-// Model output -> the rows we store. A quiz without valid options/answer can't be auto-graded: it is graded as text.
-function toStoredTasks(draft: z.infer<typeof generatedSchema>): StoredTask[] {
-  return draft.tasks.map((t) => {
-    const isQuiz = t.type === 'QUIZ' && t.options && t.options.length >= 2 && t.correctOption !== undefined && t.correctOption < t.options.length;
-    const content: TaskContent = { title: t.title, instructions: t.instructions, ...(isQuiz ? { options: t.options } : {}), ...(t.starterCode ? { starterCode: t.starterCode } : {}), ...(t.language ? { language: t.language } : {}) };
-    // Notes are kept only when there is exactly one per option (else they would point at the wrong option).
-    const notes = isQuiz && t.optionNotes?.length === t.options!.length ? { optionNotes: t.optionNotes } : {};
-    const answerKey: AnswerKey = { modelAnswer: t.modelAnswer, rubric: t.rubric, ...(isQuiz ? { correctOption: t.correctOption, ...notes } : {}) };
-    return {
-      type: isQuiz ? 'QUIZ' : t.type === 'QUIZ' ? 'SHORT_ANSWER' : t.type,
-      difficulty: t.difficulty,
-      content: content as unknown as Prisma.InputJsonValue,
-      answerKey: answerKey as unknown as Prisma.InputJsonValue,
-    };
-  });
-}
-
-async function createTasks(sessionId: string, homework: boolean, rows: StoredTask[]) {
-  const created = [];
-  for (const row of rows) {
-    created.push(await prisma.mentorTask.create({ data: { sessionId, type: row.type as TaskTypeKey, isHomework: homework, difficulty: row.difficulty, content: row.content, answerKey: row.answerKey } }));
-  }
-  return created.map(publicTask);
-}
-
-export async function generateTasks(studentId: string, sessionId: string, opts: { homework: boolean; difficulty?: 'easy' | 'medium' | 'hard' }) {
+export async function generateTasks(studentId: string, sessionId: string, opts: { homework: boolean; difficulty?: 'easy' | 'medium' | 'hard'; test?: boolean }) {
   const session = await ownedSession(studentId, sessionId);
   if (opts.homework) {
     const already = await prisma.mentorTask.count({ where: { sessionId, isHomework: true } });
@@ -117,6 +90,13 @@ export async function generateTasks(studentId: string, sessionId: string, opts: 
     throw new CourseMentorError(409, 'This lesson is finished.', 'LESSON_DONE');
   }
   const usage = { tier: session.seat.limits };
+  if (opts.test && !opts.homework) {
+    // The 10-question lesson test is a gpt-4o call: it comes with the Mentor pass, not the BASIC one.
+    if (session.seat.tier === 'BASIC') throw new CourseMentorError(403, 'The lesson test comes with the Mentor pass.', 'MENTOR_ONLY');
+    // Bounded cost: a session gets at most two (more practice = weak-spot rounds).
+    const existing = await prisma.mentorTask.count({ where: { sessionId, content: { path: ['test'], equals: true } } });
+    if (existing >= TEST_QUESTIONS * MAX_TESTS_PER_SESSION) throw new CourseMentorError(409, 'The lesson test was already generated.', 'TEST_EXISTS');
+  }
 
   if (session.seat.tier === 'BASIC') {
     // One practice set per lesson for a BASIC student; more practice is the Mentor pass.
@@ -136,9 +116,9 @@ export async function generateTasks(studentId: string, sessionId: string, opts: 
         4000,
         { userId: studentId, kind: 'TASK' }
       );
-      return toStoredTasks(draft);
+      return toStoredTasks(draft.tasks, { fallbackTopic: ctx.topics[0] ?? ctx.title });
     });
-    return createTasks(sessionId, opts.homework, rows);
+    return createTasks(sessionId, { homework: opts.homework, remedial: false }, rows);
   }
 
   await consumeUsage(studentId, 'aiCalls', usage);
@@ -150,15 +130,71 @@ export async function generateTasks(studentId: string, sessionId: string, opts: 
   const recentMistakes = graded.flatMap((t) => (t.answerKey as unknown as AnswerKey).lastMistakes ?? []).slice(0, 6);
 
   const ctx = await loadLessonContext(session.enrollmentId, session.lessonId, session.locale, 3);
+  const isTest = !!opts.test && !opts.homework;
   const draft = await jsonWithModel(
-    opts.homework ? 'main' : 'mini',
-    buildTaskGenerationPrompt(ctx, { count: opts.homework ? 2 : TASKS_PER_REQUEST, homework: opts.homework, difficulty, recentMistakes }),
+    opts.homework || isTest ? 'main' : 'mini',
+    buildTaskGenerationPrompt(ctx, { count: opts.homework ? 2 : isTest ? TEST_QUESTIONS : TASKS_PER_REQUEST, homework: opts.homework, difficulty, recentMistakes, test: isTest }),
     generatedSchema,
-    4000,
+    isTest ? 8000 : 4000,
     { userId: studentId, kind: 'TASK' }
   );
 
-  return createTasks(sessionId, opts.homework, toStoredTasks(draft));
+  return createTasks(sessionId, { homework: opts.homework, remedial: false }, toStoredTasks(draft.tasks, { test: isTest, fallbackTopic: ctx.topics[0] ?? ctx.title }));
+}
+
+// Model output -> the rows we store. A quiz without valid options/answer can't be auto-graded: it is graded as text; every task is tagged
+// with its topic (the weak-spot tracker and the teacher analytics group by it).
+export function toStoredTasks(
+  drafts: z.infer<typeof generatedTaskSchema>[],
+  opts: { fallbackTopic: string; topic?: string; test?: boolean }
+): StoredTask[] {
+  return drafts.map((t) => {
+    const isQuiz = t.type === 'QUIZ' && t.options && t.options.length >= 2 && t.correctOption !== undefined && t.correctOption < t.options.length;
+    const content: TaskContent = { title: t.title, instructions: t.instructions, ...(isQuiz ? { options: t.options } : {}), ...(t.starterCode ? { starterCode: t.starterCode } : {}), ...(t.language ? { language: t.language } : {}), ...(opts.test ? { test: true } : {}) };
+    // Notes are kept only when there is exactly one per option (else they would point at the wrong option).
+    const notes = isQuiz && t.optionNotes?.length === t.options!.length ? { optionNotes: t.optionNotes } : {};
+    const answerKey: AnswerKey = { modelAnswer: t.modelAnswer, rubric: t.rubric, ...(isQuiz ? { correctOption: t.correctOption, ...notes } : {}) };
+    return {
+      type: isQuiz ? 'QUIZ' : t.type === 'QUIZ' ? 'SHORT_ANSWER' : t.type,
+      difficulty: t.difficulty,
+      topic: opts.topic ?? cleanTopic(t.topic, opts.fallbackTopic),
+      content: content as unknown as Prisma.InputJsonValue,
+      answerKey: answerKey as unknown as Prisma.InputJsonValue,
+    };
+  });
+}
+
+async function createTasks(sessionId: string, flags: { homework: boolean; remedial: boolean }, rows: StoredTask[]) {
+  const created = [];
+  for (const row of rows) {
+    created.push(
+      await prisma.mentorTask.create({
+        data: {
+          sessionId,
+          type: row.type as TaskTypeKey,
+          isHomework: flags.homework,
+          isRemedial: flags.remedial,
+          topic: row.topic ?? null,
+          difficulty: row.difficulty,
+          content: row.content,
+          answerKey: row.answerKey,
+        },
+      })
+    );
+  }
+  return created.map(publicTask);
+}
+
+// Saves model-drafted tasks (remedialService.ts): validates quiz shape, keeps answer keys server-side, tags every task with its topic.
+export async function storeGeneratedTasks(
+  sessionId: string,
+  drafts: z.infer<typeof generatedTaskSchema>[],
+  opts: { homework: boolean; remedial: boolean; fallbackTopic: string; topic?: string; test?: boolean }
+) {
+  // A weak-spot round is quick auto-gradable practice: files, code and projects are not allowed there.
+  const accepted = opts.remedial ? drafts.filter((d) => d.type === 'QUIZ' || d.type === 'SHORT_ANSWER') : drafts;
+  if (opts.remedial && accepted.length === 0) throw new CourseMentorError(502, 'The practice could not be prepared. Please try again.', 'REMEDIAL_FAILED');
+  return createTasks(sessionId, { homework: opts.homework, remedial: opts.remedial }, toStoredTasks(accepted, opts));
 }
 
 export async function submitTask(
@@ -246,6 +282,10 @@ export async function submitTask(
     mistakes = graded.mistakes;
   }
 
+  // Weak-spot tracking: one row per (student, topic); the browser uses the status to open the follow-up practice.
+  const topic = cleanTopic(task.topic, task.session.lesson.title);
+  const weakSpot = await recordTopicAttempt(task.session.enrollmentId, topic, score);
+
   const updated = await prisma.mentorTask.update({
     where: { id: taskId },
     data: {
@@ -258,5 +298,5 @@ export async function submitTask(
       answerKey: { ...key, lastMistakes: mistakes } as unknown as Prisma.InputJsonValue,
     },
   });
-  return publicTask(updated);
+  return { ...publicTask(updated), weakSpot };
 }

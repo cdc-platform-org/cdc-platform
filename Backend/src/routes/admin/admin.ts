@@ -199,7 +199,7 @@ router.post('/users/:id/approve', requireAdminRole('SUPER_ADMIN', 'MANAGER'), as
 
 router.post('/users/:id/reject', requireAdminRole('SUPER_ADMIN', 'MANAGER'), async (req: Request, res: Response) => {
   const result = rejectUserSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const user = await prisma.user.findUnique({ where: { id: req.params.id } });
   if (!user) return res.status(404).json({ message: 'User not found.' });
   if (user.status === 'REJECTED') {
@@ -219,7 +219,7 @@ router.post('/users/:id/reject', requireAdminRole('SUPER_ADMIN', 'MANAGER'), asy
 // baseline).
 router.patch('/users/:id/role', requireAdminRole('SUPER_ADMIN', 'MANAGER'), async (req: Request, res: Response) => {
   const result = updateUserRoleSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   try {
     const updated = await applyUserRoleChange({
       targetUserId: req.params.id,
@@ -239,7 +239,7 @@ router.patch('/users/:id/role', requireAdminRole('SUPER_ADMIN', 'MANAGER'), asyn
 // POST /reject above (same transitions, same rejectionReason side effect).
 router.patch('/users/:id/status', requireAdminRole('SUPER_ADMIN', 'MANAGER'), async (req: Request, res: Response) => {
   const result = updateUserStatusSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   try {
     const updated = await applyUserStatusChange({
       targetUserId: req.params.id,
@@ -289,6 +289,32 @@ router.post(
     res.json(updated);
   }
 );
+
+// Manual set/clear of the "Student" badge (it is also auto-granted on the
+// first course enrollment — see isStudentBadge on the User model).
+router.post('/users/:id/set-student-badge', requireAdminRole('SUPER_ADMIN', 'MANAGER'), async (req: Request, res: Response) => {
+  await setStudentBadge(req, res, true);
+});
+
+router.post('/users/:id/unset-student-badge', requireAdminRole('SUPER_ADMIN', 'MANAGER'), async (req: Request, res: Response) => {
+  await setStudentBadge(req, res, false);
+});
+
+async function setStudentBadge(req: Request, res: Response, value: boolean) {
+  try {
+    const updated = await prisma.user.update({
+      where: { id: req.params.id },
+      data: { isStudentBadge: value },
+      omit: { password: true },
+    });
+    res.json(updated);
+  } catch (err: any) {
+    // P2025 = no such row; a non-UUID id is rejected by Postgres (see the
+    // set-hr-specialist note below) — both are a clean client error, not a 500.
+    if (err.code === 'P2025') return res.status(404).json({ message: 'User not found.' });
+    res.status(400).json({ message: 'Could not update the Student badge — the user id looks invalid.' });
+  }
+}
 
 // Grants/revokes access to /admin/hr-requests's specialist-facing screens
 // (see the isHrSpecialist comment on the User model) — set manually for now,
@@ -342,7 +368,7 @@ router.post('/users/:id/unset-hr-specialist', requireAdminRole('SUPER_ADMIN', 'M
 // can't ban a fellow admin-team member — only SUPER_ADMIN can act on staff.
 router.post('/users/:id/ban', async (req: Request, res: Response) => {
   const result = banUserSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const user = await prisma.user.findUnique({ where: { id: req.params.id } });
   if (!user) return res.status(404).json({ message: 'User not found.' });
   if (user.id === req.user!.id) {
@@ -413,7 +439,7 @@ router.post('/users/:id/unban', async (req: Request, res: Response) => {
  */
 router.patch('/admin/ai-trial', requireAdminRole('SUPER_ADMIN'), async (req: Request, res: Response) => {
   const result = updateAiTrialSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const user = await prisma.user.findUnique({ where: { id: req.params.id }, select: { id: true, role: true, aiTrialEndsAt: true } });
   if (!user) return res.status(404).json({ message: 'User not found.' });
@@ -447,7 +473,7 @@ const updateEducatorVipSchema = z.object({ active: z.boolean() });
 // this deliberately skips that route's role check.
 router.patch('/users/:id/educator-vip', requireAdminRole('SUPER_ADMIN'), async (req: Request, res: Response) => {
   const result = updateEducatorVipSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const user = await prisma.user.findUnique({ where: { id: req.params.id }, select: { id: true } });
   if (!user) return res.status(404).json({ message: 'User not found.' });

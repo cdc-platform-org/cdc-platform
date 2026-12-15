@@ -179,7 +179,7 @@ router.get('/live-trainings/:id/guides', async (req: Request, res: Response) => 
 
 router.put('/live-trainings/:id/guides/days/:dayId', async (req: Request, res: Response) => {
   const result = trainingDaySchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   try {
     await requireAssignedTraining(req.trainerProfileId!, req.params.id);
     const trainingId = req.params.id;

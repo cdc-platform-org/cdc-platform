@@ -133,7 +133,7 @@ router.post(
       return res.status(403).json(employerVerificationRequiredBody());
     }
     const result = postVacancySchema.safeParse(req.body);
-    if (!result.success) return res.status(400).json({ errors: result.error.errors });
+    if (!result.success) return res.status(400).json({ errors: result.error.issues });
     const { status, ...fields } = result.data;
     const vacancy = await prisma.vacancy.create({
       data: {
@@ -157,7 +157,7 @@ router.put(
   requireVacancyOwnerOrAdmin,
   async (req: Request, res: Response) => {
     const result = updateVacancySchema.safeParse(req.body);
-    if (!result.success) return res.status(400).json({ errors: result.error.errors });
+    if (!result.success) return res.status(400).json({ errors: result.error.issues });
     // Publishing a draft is a new publish — same employer-verification gate
     // as POST /. Already-open vacancies keep working whatever their owner's
     // verification state.
@@ -196,7 +196,7 @@ router.post(
     // identical comment on its own /apply route. Soft nudge, not a hard
     // block; the employer sees a Verified/Standard badge on the applicant.
     const result = applyToVacancySchema.safeParse(req.body);
-    if (!result.success) return res.status(400).json({ errors: result.error.errors });
+    if (!result.success) return res.status(400).json({ errors: result.error.issues });
     try {
       const application = await prisma.vacancyApplication.create({
         data: {
@@ -252,7 +252,7 @@ router.post(
   requireVacancyOwnerOrAdmin,
   async (req: Request, res: Response) => {
     const result = reviewVacancyApplicationSchema.safeParse(req.body);
-    if (!result.success) return res.status(400).json({ errors: result.error.errors });
+    if (!result.success) return res.status(400).json({ errors: result.error.issues });
     const application = await prisma.vacancyApplication.findFirst({
       where: { id: req.params.appId, vacancyId: req.vacancy!.id },
     });

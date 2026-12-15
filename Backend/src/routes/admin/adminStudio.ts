@@ -27,7 +27,7 @@ router.get('/', async (req: Request, res: Response) => {
 
 router.patch('/:id', async (req: Request, res: Response) => {
   const result = updateStudioInquirySchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const existing = await prisma.studioInquiry.findUnique({ where: { id: req.params.id } });
   if (!existing) return res.status(404).json({ message: 'Inquiry not found.' });

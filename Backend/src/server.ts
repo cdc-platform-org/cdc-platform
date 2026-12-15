@@ -10,6 +10,7 @@ import 'express-async-errors';
 import express from 'express';
 import languageTeacherRoutes from './routes/languageTeacher'; // Add this import
 import cors from 'cors';
+import { buildAllowedOriginPatterns, originMatches } from './config/corsOrigins';
 import path from 'path';
 import swaggerUi from 'swagger-ui-express';
 import * as Sentry from '@sentry/node';
@@ -24,13 +25,16 @@ import adminTrainingGuideRoutes from './routes/admin/adminTrainingGuides';
 import iakoRoutes from './routes/iako';
 import adminIakoRoutes from './routes/admin/adminIako';
 import adminAccessGrantRoutes from './routes/admin/adminAccessGrants';
+import adminToolAccessRoutes from './routes/admin/adminToolAccess';
 import adminLiveTrainingEnrollmentRoutes from './routes/admin/adminLiveTrainingEnrollments';
 import liveTrainingInviteRoutes from './routes/liveTrainingInvites';
 import adminTrainerRoutes from './routes/admin/adminTrainers';
 import adminLiveTrainingTrainerRoutes from './routes/admin/adminLiveTrainingTrainers';
 import trainerWorkspaceRoutes from './routes/trainerWorkspace';
 import digitalToolRoutes from './routes/digitalTools';
+import toolAccessRoutes from './routes/toolAccess';
 import orderRoutes from './routes/orders';
+import { securityHeaders } from './middleware/securityHeaders';
 import uploadRoutes from './routes/upload';
 import gigsRoutes from './routes/gigs';
 import vacanciesRoutes from './routes/vacancies';
@@ -67,7 +71,9 @@ import adminDisputesRoutes from './routes/admin/adminDisputes';
 import adminExamProctoringRoutes from './routes/admin/adminExamProctoring';
 import adminMentorshipRoutes from './routes/admin/adminMentorship';
 import adminCourseAgentRoutes from './routes/admin/adminCourseAgent';
+import adminReadyCoursesRoutes from './routes/admin/adminReadyCourses';
 import courseAgentRoutes from './routes/courseAgent';
+import adminTranslateRoutes from './routes/admin/adminTranslate';
 import courseProctoringRoutes from './routes/courseProctoring';
 import adminCourseProctoringRoutes from './routes/admin/adminCourseProctoring';
 import adminCopilotRoutes from './routes/admin/adminCopilot';
@@ -75,6 +81,7 @@ import { runDueRefreshes } from './services/courseKnowledge';
 import mentorApplicationRoutes from './routes/mentorApplications';
 import adminMentorApplicationRoutes from './routes/admin/adminMentorApplications';
 import instructorCourseRoutes from './routes/instructorCourses';
+import instructorMaterialRoutes from './routes/instructor/materials';
 import adminCourseModerationRoutes from './routes/admin/adminCourseModeration';
 import hrSupportRoutes from './routes/hrSupport';
 import adminHRSupportRoutes from './routes/admin/adminHRSupport';
@@ -82,6 +89,11 @@ import adminMessagesRoutes from './routes/admin/adminMessages';
 import adminChatModerationRoutes from './routes/admin/adminChatModeration';
 import siteContentRoutes from './routes/siteContent';
 import adminCmsRoutes from './routes/admin/adminCms';
+import adminSidebarConfigRoutes from './routes/admin/adminSidebarConfig';
+import adminMediaUploadRoutes from './routes/admin/adminMediaUploads';
+import qrUploadRoutes from './routes/qrUploads';
+import adminQrUploadRoutes from './routes/admin/adminQrUploads';
+import adminAiaRoutes from './routes/admin/adminAia';
 import studioRoutes from './routes/studio';
 import adminStudioRoutes from './routes/admin/adminStudio';
 import adminCompaniesRoutes from './routes/admin/adminCompanies';
@@ -113,8 +125,6 @@ import studioCasesRoutes from './routes/studioCases';
 import adminStudioCasesRoutes from './routes/admin/adminStudioCases';
 import adminKnowledgeRoutes from './routes/admin/adminKnowledge';
 import adminAiAgentsRoutes from './routes/admin/adminAiAgents';
-import cyberSentinelRoutes from './routes/cyberSentinel';
-import adminCyberSentinelRoutes from './routes/admin/adminCyberSentinel';
 import freelancerExamRoutes from './routes/freelancerExam';
 import skillTestsRoutes from './routes/skillTests';
 import invoicesRoutes from './routes/invoices';
@@ -124,12 +134,17 @@ import adminUpdateAnnouncementRoutes from './routes/admin/adminUpdateAnnouncemen
 import learningTrialRoutes from './routes/learningTrial';
 import skillDiagnosticRoutes from './routes/skillDiagnostic';
 import personalCoursesRoutes from './routes/personalCourses';
+import englishVoiceRoutes from './routes/englishVoice';
 import adminNotificationRoutes from './routes/admin/adminNotifications';
 import productRoutes from './routes/products';
 import adminProductRoutes from './routes/admin/adminProducts';
 import adminProductTemplateRoutes from './routes/admin/adminProductTemplates';
 import designRoutes from './routes/designs';
 import adminProductAgentRoutes from './routes/admin/adminProductAgent';
+import adminBookStudioRoutes from './routes/admin/bookStudio';
+import adminProductStudioRoutes from './routes/admin/adminProductStudio';
+import adminVideoTutorialsRoutes from './routes/admin/adminVideoTutorials';
+import videoTutorialsPublicRoutes from './routes/videoTutorialsPublic';
 import adminStudioPipelineRoutes from './routes/admin/adminStudioPipeline';
 import etsyOAuthCallbackRoutes from './routes/etsyOAuthCallback';
 import studioDownloadRoutes from './routes/studioDownload';
@@ -159,9 +174,12 @@ import childrensBookRoutes from './routes/childrensBook';
 import childrensBookEditRoutes from './routes/childrensBookEdit';
 import coloringPageRoutes from './routes/coloringPages';
 import aiCreditsRoutes from './routes/aiCredits';
+import cncDxfRoutes from './routes/cncDxf';
+import audioStudioRoutes from './routes/audioStudio';
 import bookAnimationRoutes from './routes/bookAnimation';
 import { resumeBookAnimations } from './services/childrensBook/bookAnimationService';
 import examProctoringRoutes from './routes/examProctoring';
+import examEvidenceRoutes from './routes/examEvidence';
 import proctoredPracticeRoutes from './routes/proctoredPractice';
 import { errorHandler } from './middleware/errorHandler';
 import { PORT } from './utils/env';
@@ -224,6 +242,10 @@ const app = express();
 // (Azure's own front-end), matching the actual deployment topology.
 app.set('trust proxy', 1);
 
+// Security audit F8: baseline response headers on every API answer, and no "X-Powered-By: Express" banner.
+app.disable('x-powered-by');
+app.use(securityHeaders);
+
 // Same FRONTEND_URL fallback pattern as auth.ts/payments.ts/emailService.ts,
 // plus ADDITIONAL_CORS_ORIGINS for any other domain that needs to call this
 // API from a browser (comma-separated, e.g. a staging preview URL, or a
@@ -253,29 +275,9 @@ app.set('trust proxy', 1);
 // 'https://cdc.org.ge'), since it's also read elsewhere (auth.ts's email
 // links, payments.ts's redirect URLs) where only one canonical host makes
 // sense.
-const allowedOriginPatterns = [
-  process.env.FRONTEND_URL || 'https://cdc.org.ge',
-  'https://cdc.org.ge',
-  'https://www.cdc.org.ge',
-  ...(process.env.ADDITIONAL_CORS_ORIGINS?.split(',').map((o) => o.trim()).filter(Boolean) ?? []),
-  ...(process.env.NODE_ENV !== 'production' ? ['http://localhost:3000'] : []),
-];
-
-// A pattern is either an exact origin ("https://staging.cdc.org.ge") or a
-// `*.` wildcard ("*.vercel.app") matching any https subdomain of the rest —
-// deliberately https-only and requires at least one label before the
-// suffix, so `*.vercel.app` matches `https://cdc-platform-git-foo.vercel.app`
-// but not `http://vercel.app` or `https://vercel.app` itself.
-function originMatches(origin: string, pattern: string): boolean {
-  if (!pattern.startsWith('*.')) return origin === pattern;
-  const suffix = pattern.slice(1); // ".vercel.app"
-  try {
-    const { protocol, hostname } = new URL(origin);
-    return protocol === 'https:' && hostname.endsWith(suffix) && hostname.length > suffix.length;
-  } catch {
-    return false;
-  }
-}
+// The list itself (plus CNC_DXF_HOSTS for standalone app domains) and the
+// origin matcher live in config/corsOrigins.ts.
+const allowedOriginPatterns = buildAllowedOriginPatterns();
 
 app.use(
   cors({
@@ -314,10 +316,15 @@ app.use(
 // Design documents (editor saves, admin template uploads) can exceed the
 // default 100 KB JSON limit — a multi-page planner is a few hundred KB. The
 // services cap them at MAX_DESIGN_JSON_BYTES; this parser runs first so the
-// global one below skips already-parsed bodies.
-app.use(['/api/designs', '/api/admin/product-templates', '/api/live-classroom'], express.json({ limit: '2mb' }));
+// global one below skips already-parsed bodies. The CNC studio's drawing board sends its strokes as JSON too.
+app.use(['/api/designs', '/api/admin/product-templates', '/api/live-classroom', '/api/cnc-dxf'], express.json({ limit: '2mb' }));
 // Personal Mentor: teachers may paste whole transcripts / articles as material.
+// The pattern studio posts the admin's edited content (guide, size chart, listing copy) with every preview/build call.
+app.use('/api/admin/product-studio', express.json({ limit: '1mb' }));
 app.use('/api/course-mentor/courses', express.json({ limit: '3mb' }));
+// Code Studio hand-ins: up to 150 KB of code (checked in personalCourseSchemas.ts), which JSON escaping makes larger than the 100 KB default.
+// Only this one route: every other personal-course route keeps the 100 KB default.
+app.use(/^\/api\/personal-courses\/lessons\/[^/]+\/code-submission\/?$/, express.json({ limit: '600kb' }));
 app.use(express.json({ verify: (req, _res, buf) => { (req as express.Request).rawBody = buf; } }));
 registerCmo(app);
 app.use('/uploads', express.static(path.join(__dirname, '..', 'public', 'uploads')));
@@ -330,18 +337,22 @@ app.use('/api/admin/live-trainings', adminTrainingGuideRoutes);
 app.use('/api/iako', iakoRoutes);
 app.use('/api/admin/iako', adminIakoRoutes);
 app.use('/api/admin/access-grants', adminAccessGrantRoutes);
+app.use('/api/admin/tool-access', adminToolAccessRoutes);
 app.use('/api/admin/live-trainings', adminLiveTrainingEnrollmentRoutes);
 app.use('/api/live-trainings/invites', liveTrainingInviteRoutes);
 app.use('/api/admin/trainers', adminTrainerRoutes);
 app.use('/api/admin/live-trainings', adminLiveTrainingTrainerRoutes);
 app.use('/api/trainer', trainerWorkspaceRoutes);
 app.use('/api/digital-tools', digitalToolRoutes);
+app.use('/api/tool-access', toolAccessRoutes);
 app.use('/api/courses', courseRoutes);
 app.use('/api/admin/courses', adminCourseDeletionRouter);
 app.use('/api', readinessPassportRoutes);
 app.use('/api/live-classroom', express.json({ limit: '4mb' }), liveClassroomRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/upload', uploadRoutes);
+app.use('/api/admin/qr-uploads', adminQrUploadRoutes);
+app.use('/api/qr-uploads', requireToolVisible('qr-generator'), qrUploadRoutes);
 app.use('/api/gigs', gigsRoutes);
 app.use('/api/vacancies', vacanciesRoutes);
 app.use('/api/admin-panel', adminPanelRoutes);
@@ -358,6 +369,8 @@ app.use('/api/messages', messageRoutes);
 app.use('/api/chat-requests', chatRequestRoutes);
 app.use('/api/cron', cronRoutes);
 app.use('/api/billing', billingRoutes);
+// Camera frames kept with a violation. Mounted first so its candidate-token and owner routes never meet the proctoring tool-access gate.
+app.use('/api/exam-proctoring/evidence', examEvidenceRoutes);
 app.use('/api/exam-proctoring', examProctoringRoutes);
 app.use('/api/proctored-practice', requireToolVisible('proctoring'), proctoredPracticeRoutes);
 app.use('/api/payments', paymentRoutes);
@@ -377,6 +390,8 @@ app.use('/api/admin/disputes', adminDisputesRoutes);
 app.use('/api/admin/exam-proctoring', adminExamProctoringRoutes);
 app.use('/api/admin/mentorship', adminMentorshipRoutes);
 app.use('/api/admin/course-agent', adminCourseAgentRoutes);
+app.use('/api/admin/ready-courses', adminReadyCoursesRoutes);
+app.use('/api/admin/translate-fields', adminTranslateRoutes);
 app.use('/api/course-agent', courseAgentRoutes);
 // Focus Guard for individual AI-agent courses (browser signals + event log, no AI cost) - see routes/courseProctoring.ts.
 app.use('/api/admin/course-proctoring', adminCourseProctoringRoutes);
@@ -388,10 +403,11 @@ app.use('/api/admin/messages', adminMessagesRoutes);
 app.use('/api/admin/chat-moderation', adminChatModerationRoutes);
 app.use('/api/site-content', siteContentRoutes);
 app.use('/api/admin/cms', adminCmsRoutes);
+app.use('/api/admin/sidebar-config', adminSidebarConfigRoutes);
+app.use('/api/admin/media', adminMediaUploadRoutes);
+app.use('/api/admin/aia', adminAiaRoutes);
 app.use('/api/studio', studioRoutes);
 app.use('/api/admin/studio', adminStudioRoutes);
-app.use('/api/cyber-sentinel', requireToolVisible('cyber-sentinel'), cyberSentinelRoutes);
-app.use('/api/admin/cyber-sentinel', adminCyberSentinelRoutes);
 app.use('/api/admin/companies', adminCompaniesRoutes);
 app.use('/api/admin/individual-verifications', adminVerificationsRoutes);
 app.use('/api/ai', aiRoutes);
@@ -444,6 +460,8 @@ app.use('/api/learning-trial', learningTrialRoutes);
 app.use('/api/skill-diagnostic', skillDiagnosticRoutes);
 // "Lego Aia": the learner's own AI-built courses with a priority (focus / active / backlog) + the in-lesson mentor - see routes/personalCourses.ts.
 app.use('/api/personal-courses', personalCoursesRoutes);
+// Voice practice (drill + roleplay) with the AI English mentor for English-course lessons; speech stays in the browser.
+app.use('/api/english-voice', englishVoiceRoutes);
 app.use('/api/admin/notifications', adminNotificationRoutes);
 app.use('/api/admin/update-announcements', adminUpdateAnnouncementRoutes);
 app.use('/api/products', productRoutes);
@@ -451,6 +469,10 @@ app.use('/api/admin/products', adminProductRoutes);
 app.use('/api/admin/product-templates', adminProductTemplateRoutes);
 app.use('/api/designs', designRoutes);
 app.use('/api/admin/product-agent', adminProductAgentRoutes);
+app.use('/api/admin/book-studio', adminBookStudioRoutes);
+app.use('/api/admin/product-studio', adminProductStudioRoutes);
+app.use('/api/public/video-tutorials', videoTutorialsPublicRoutes);
+app.use('/api/admin/video-tutorials', adminVideoTutorialsRoutes);
 app.use('/api/admin/studio-pipeline', adminStudioPipelineRoutes);
 app.use('/api/integrations/etsy', etsyOAuthCallbackRoutes);
 app.use('/api/studio-download', studioDownloadRoutes);
@@ -492,8 +514,11 @@ app.use('/api/childrens-books', childrensBookRoutes);
 app.use('/api/childrens-books', requireToolVisible('childrens-book'), childrensBookEditRoutes);
 app.use('/api/coloring-pages', coloringPageRoutes);
 app.use('/api/ai-credits', aiCreditsRoutes);
+app.use('/api/cnc-dxf', cncDxfRoutes);
+app.use('/api/audio-studio', audioStudioRoutes);
 app.use('/api/mentor-applications', mentorApplicationRoutes);
 app.use('/api/admin/mentor-applications', adminMentorApplicationRoutes);
+app.use('/api/instructor/courses/:courseId/materials', instructorMaterialRoutes);
 app.use('/api/instructor/courses', instructorCourseRoutes);
 app.use('/api/instructor/marketing', creatorMarketingRoutes);
 app.use('/api/admin/course-moderation', adminCourseModerationRoutes);
@@ -576,6 +601,7 @@ import { ffmpegVersion } from './services/productAgent/video/render';
 import { runWeeklyAutoPlan } from './services/marketingPlanner';
 import { sweepScheduledGiftCards } from './services/payments/giftCardService';
 import { purgeOldAnalyticsEvents } from './services/analytics/retention';
+import { purgeExpiredEvidence } from './services/examEvidence';
 
 // Gift cards scheduled for a later date (e.g. a birthday) are emailed by
 // this sweep; deliverGiftCard's atomic claim makes overlapping runs safe.
@@ -592,6 +618,14 @@ scheduleJob('sweepScheduledGiftCards', '*/15 * * * *', async () => {
 scheduleJob('purgeAnalyticsEvents', '41 3 * * *', async () => {
   const removed = await purgeOldAnalyticsEvents();
   if (removed > 0) console.log(`[analytics] purged ${removed} old events`);
+});
+
+// Exam violation evidence (services/examEvidence/): camera frames past their expiry (taken + EXAM_EVIDENCE_RETENTION_DAYS,
+// default 30) are deleted hourly, blobs and rows - hourly so a picture never outlives the promised period by more than an hour.
+// POST /api/cron/purge-exam-evidence does the same for an external scheduler.
+scheduleJob('purgeExamEvidence', '23 * * * *', async () => {
+  const removed = await purgeExpiredEvidence();
+  if (removed > 0) console.log(`[exam-evidence] purged ${removed} expired frames`);
 });
 
 // Product agent (services/productAgent/): hourly check that tops each

@@ -14,6 +14,7 @@ import { useTranslation } from 'next-i18next';
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import { GetStaticProps } from 'next';
 import { resolveLocale } from '../../src/utils/locale';
+import { postAuthPath, safeRedirectPath } from '../../src/utils/postAuthRedirect';
 import SEOHead from '../../src/components/seo/SEOHead';
 
 function LoginPage() {
@@ -41,15 +42,17 @@ function LoginPage() {
     document.documentElement.classList.toggle('dark', next);
   };
 
+  // Destination rules live in utils/postAuthRedirect.ts: a safe ?redirect= first, the admin team in the admin workspace
+  // (after a short "redirecting" notice), everyone else straight to the home page. login() has already stored the session and
+  // updated the auth state by the time this runs, so the header shows the signed-in menu as soon as the page changes.
   const handlePostLogin = (loggedInUser: Awaited<ReturnType<typeof login>>) => {
-    const explicitRedirect = router.query.redirect as string | undefined;
-    if (explicitRedirect) {
-      router.push(explicitRedirect);
-    } else if (loggedInUser.adminRole) {
+    const adminTeam = !!loggedInUser.adminRole;
+    const destination = postAuthPath({ redirect: router.query.redirect, adminTeam });
+    if (adminTeam && !safeRedirectPath(router.query.redirect)) {
       setRedirectingAdmin(true);
-      setTimeout(() => router.push('/admin'), 900);
+      setTimeout(() => router.push(destination), 900);
     } else {
-      router.push('/courses');
+      router.push(destination);
     }
   };
 
@@ -86,8 +89,8 @@ function LoginPage() {
       // An explicit ?redirect= (set by ProtectedRoute when it bounced a
       // guest here) always wins — the user was already headed somewhere
       // specific. Otherwise route by role: admin-team members land in the
-      // Admin Workspace, everyone else in the course catalog.
-      redirectingToAdmin = !!loggedInUser.adminRole && !router.query.redirect;
+      // Admin Workspace, everyone else on the home page.
+      redirectingToAdmin = !!loggedInUser.adminRole && !safeRedirectPath(router.query.redirect);
       handlePostLogin(loggedInUser);
     } catch (err) {
       const axiosErr = err as AxiosError<{ message?: string }>;
@@ -212,7 +215,7 @@ function LoginPage() {
 
         <p className="mt-6 text-center text-sm text-gray-500 dark:text-slate-400">
           {t('login.noAccount')}{' '}
-          <Link href="/auth/register" className="font-medium text-indigo-600 hover:text-indigo-500">
+          <Link href={{ pathname: '/auth/register', query: router.query.redirect ? { redirect: router.query.redirect } : {} }} className="font-medium text-indigo-600 hover:text-indigo-500">
             {t('login.registerLink')}
           </Link>
         </p>

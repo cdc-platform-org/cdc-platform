@@ -38,7 +38,7 @@ router.get('/college-ai-access', async (req: Request, res: Response) => {
 
 router.post('/', async (req: Request, res: Response) => {
   const result = accessGrantSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   try {
     const grant = await createAccessGrant({ ...result.data, createdById: req.user!.id });
     await logAdminAction({ action: 'ACCESS_GRANT_CREATED', targetType: 'ACCESS_GRANT', targetId: grant.id, performedById: req.user!.id, metadata: { resourceType: grant.resourceType, resourceId: grant.resourceId } });

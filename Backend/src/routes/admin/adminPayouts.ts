@@ -60,7 +60,7 @@ router.get('/', async (req: Request, res: Response) => {
 
 router.post('/:id/approve', async (req: Request, res: Response) => {
   const result = reviewPayoutRequestSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const request = await prisma.payoutRequest.findUnique({ where: { id: req.params.id } });
   if (!request) return res.status(404).json({ message: 'Payout request not found.' });
@@ -118,7 +118,7 @@ router.post('/:id/approve', async (req: Request, res: Response) => {
 
 router.post('/:id/reject', async (req: Request, res: Response) => {
   const result = reviewPayoutRequestSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const existing = await prisma.payoutRequest.findUnique({ where: { id: req.params.id } });
   if (!existing) return res.status(404).json({ message: 'Payout request not found.' });

@@ -6,4 +6,6 @@ export * from './access';
 export * from './pitchStudio';
 export * from './investorQa';
 export * from './knowledgeBlock';
+export * from './studentContext';
+export * from './pitchDeck';
 export { PITCH_SECTIONS, INVESTOR_PERSONAS } from './prompts';

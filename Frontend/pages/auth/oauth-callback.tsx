@@ -1,13 +1,18 @@
 import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/router';
 import { useAuth } from '../../src/context/AuthContext';
+import { exchangeOauthCode } from '../../src/services/authService';
+import { takeOauthVerifier } from '../../src/utils/oauthChallenge';
+import { POST_AUTH_HOME } from '../../src/utils/postAuthRedirect';
 
 // Landing point for the GitHub/Facebook redirect-based OAuth flow —
 // routes/auth's /github/callback and /facebook/callback redirect the
-// browser here with ?token=<jwt> once sign-in succeeds server-side (unlike
-// Google's client-side flow, which never leaves the login page). This page
-// just finishes the same localStorage/cookie session setup login() does,
-// then hands off to the dashboard.
+// browser here with ?code=<one-time code> once sign-in succeeds server-side (unlike
+// Google's client-side flow, which never leaves the login page). The code (60 s, single use) is swapped for the
+// session via POST /auth/oauth/exchange and removed from the address bar at once, so no session token ever sits in
+// the URL, the history or a Referer (security audit F9). This page then finishes the same localStorage/cookie session setup login() does,
+// then hands off to the home page like every other sign-in path (utils/postAuthRedirect.ts): "/" is the Aia landing on aia.cdc.org.ge,
+// the app's own home on dxf.cdc.org.ge and the CDC home on the main site.
 export default function OAuthCallbackPage() {
   const router = useRouter();
   const { loginWithToken } = useAuth();
@@ -17,16 +22,21 @@ export default function OAuthCallbackPage() {
     if (!router.isReady || ranOnce.current) return;
     ranOnce.current = true;
 
-    const token = typeof router.query.token === 'string' ? router.query.token : null;
-    if (!token) {
+    const code = typeof router.query.code === 'string' ? router.query.code : null;
+    // Only the tab that started the sign-in holds the verifier; anywhere else the code is useless (login CSRF).
+    const verifier = takeOauthVerifier();
+    if (!code || !verifier) {
       router.replace('/auth/login?error=oauth');
       return;
     }
+    // Drop the code from the address bar before anything else (history, screenshots, shoulder-surfing).
+    window.history.replaceState(null, '', window.location.pathname);
 
-    loginWithToken(token)
-      .then(() => router.replace('/dashboard'))
+    exchangeOauthCode(code, verifier)
+      .then(({ token }) => loginWithToken(token))
+      .then(() => router.replace(POST_AUTH_HOME))
       .catch(() => router.replace('/auth/login?error=oauth'));
-  }, [router.isReady, router.query.token, loginWithToken, router]);
+  }, [router.isReady, router.query.code, loginWithToken, router]);
 
   return (
     <div className="-mx-4 sm:-mx-6 px-4 sm:px-6 min-h-screen flex items-center justify-center bg-slate-100 dark:bg-[#0b0f19]">

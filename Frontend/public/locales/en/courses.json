@@ -1,4 +1,7 @@
 {
+  "languagesCount": "{{count}} languages",
+  "tryFreeLesson": "Try {{count}} free lesson",
+  "tryFreeLessons": "Try {{count}} free lessons",
   "loading": "Loading…",
   "enroll": "Enroll Now →",
   "soldOut": "Sold Out",
@@ -134,6 +137,8 @@
   "signInToEnroll": "Please sign in to enroll in a course",
   "tabAll": "All",
   "tabVideoCourses": "Video Courses",
+  "tabReadyMadeCourses": "Ready-made AI courses",
+  "readyMadeBadge": "Ready-made AI course",
   "tabLiveTrainings": "Live Trainings",
   "tabAiTeachers": "AI Teachers",
   "aiTeachersSubtitle": "Learn through personalized AI tutoring and guided practice.",
@@ -237,5 +242,21 @@
     "lastDay": "Free trial · last day",
     "expired": "Your free trial has ended. Your progress is saved.",
     "cta": "Continue with full access"
+  },
+  "freeLessons": {
+    "free": "Free",
+    "lockedTitle": "Enroll to open this lesson",
+    "lockedBody": "The first lessons of this course are free. Enroll in the course to open this lesson and all the next ones.",
+    "cta": "Enroll in the course",
+    "banner": "You are learning with the free lessons. Enroll to unlock the rest, the exam and the AI features.",
+    "locked": "Locked"
+  },
+  "selfCheck": {
+    "title": "Self-check",
+    "right": "Correct.",
+    "wrong": "Not quite.",
+    "score": "Result: {{right}} / {{total}}",
+    "again": "Try again",
+    "task": "Short open answer"
   }
 }

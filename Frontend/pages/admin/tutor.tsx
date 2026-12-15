@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import Head from 'next/head';
+import Link from 'next/link';
 import AdminGuard from '../../src/components/admin/AdminGuard';
 import AdminLayout from '../../src/components/admin/AdminLayout';
 import {
@@ -41,7 +42,10 @@ function TutorAdminContent() {
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
-      <h1 className="text-2xl font-black mb-1 text-gray-900 dark:text-white">{at("IMIAKO — AI English Tutor")}</h1>
+      <h1 className="text-2xl font-black mb-1 text-gray-900 dark:text-white">{at("English Language Mentor")}</h1>
+      <Link href="/admin/tools?tool=english-tutor" className="inline-flex mb-3 text-sm font-semibold text-indigo-600 dark:text-indigo-400">
+        {at('Edit tool name and appearance')}
+      </Link>
       <p className="text-sm text-gray-500 dark:text-slate-400 mb-6">{at("Analytics, curriculum inspection, audit logs, and prompt configuration.")}</p>
 
       <div className="flex flex-wrap gap-2 mb-6 border-b border-gray-200 dark:border-slate-800">

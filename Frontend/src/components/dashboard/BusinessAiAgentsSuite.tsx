@@ -36,7 +36,7 @@ const dictBase = {
   en: {
     title: 'Business AI Agents',
     subtitle: 'Ready-made AI tools for your business — content, market analysis, and general assistance.',
-    trialActive: (days: number) => `Your free 3-day trial is active (${days} day${days === 1 ? '' : 's'} remaining)`,
+    trialActive: (days: number) => `Your free 7-day trial is active (${days} day${days === 1 ? '' : 's'} remaining)`,
     trialExpired: 'Your trial has expired — contact CDC to continue.',
     verificationPending:
       'Your public registry extract is under review. AI tools are available with the monthly subscription or while you study a course.',
@@ -181,7 +181,7 @@ export default function BusinessAiAgentsSuite({ lang }: { lang: SupportedLocale 
     return () => { active = false; window.removeEventListener('focus', refresh); };
   }, [user?.id, refreshIndex]);
   const hasAccess = !accessError && (accessState?.hasAccess ?? false);
-  // accessSource is the shared AI tool decision (paid / course / admin / 3-day trial).
+  // accessSource is the shared AI tool decision (paid / course / admin / 7-day trial).
   const collegeAccess = accessState?.accessSource === 'COURSE';
   const paidAccess = accessState?.accessSource === 'PAID' || accessState?.accessSource === 'GRANT';
   const daysRemaining = user ? aiTrialDaysRemaining(accessState?.trialEndsAt ?? user.aiTrialEndsAt) : 0;

@@ -37,7 +37,7 @@ router.get('/', async (_req: Request, res: Response) => {
 
 router.post('/', async (req: Request, res: Response) => {
   const parsed = nfcCardCreateSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   const card = await createCard(parsed.data, req.user!.id);
   await logAdminAction({ action: 'nfc-card.create', targetType: TARGET, targetId: card.id, performedById: req.user!.id });
   res.status(201).json({ data: card });
@@ -51,7 +51,7 @@ router.get('/:id', async (req: Request, res: Response) => {
 
 router.put('/:id', async (req: Request, res: Response) => {
   const parsed = nfcCardUpdateSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   const updated = await updateCard(req.params.id, parsed.data);
   if (!updated) return notFound(res);
   const { card, wasActive } = updated;

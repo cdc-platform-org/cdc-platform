@@ -5,7 +5,9 @@
  * token obtained with a leaked password keeps working for up to a week after the password is changed.
  * The password change (routes/auth/accountSettings.ts) and the reset flow (routes/auth/credentials.ts)
  * write `User.sessionsRevokedAt` in the same update that stores the new hash; middleware/auth.ts asks
- * isTokenRevoked() on every authenticated request.
+ * sessionStatus() on every authenticated request. A token whose account no longer exists is an ended session
+ * too (security audit F1) — and a lookup that ERRORS is never treated as "not revoked": it propagates, and the
+ * middleware answers 503 (fail closed).
  *
  * Every token carries the revocation it was signed under as the `sv` (session version) claim: the
  * revocation timestamp in milliseconds, 0 when there was none. A token is accepted only while its `sv`
@@ -20,7 +22,12 @@ import { prisma } from '../../lib/prisma';
 
 const CACHE_TTL_MS = 30_000;
 const MAX_CACHED_USERS = 10_000;
-const cache = new Map<string, { revokedAtMs: number | null; expires: number }>();
+interface Revocation {
+  /** False when no such account exists (deleted, or a token for an id that never existed). */
+  exists: boolean;
+  revokedAtMs: number | null;
+}
+const cache = new Map<string, Revocation & { expires: number }>();
 
 /** Fields to merge into the SAME prisma.user.update that changes the password (no window in between). */
 export function revocationUpdate(at: Date = new Date()): { sessionsRevokedAt: Date } {
@@ -38,19 +45,19 @@ export async function revokeSessions(userId: string): Promise<void> {
   forgetCachedRevocation(userId);
 }
 
-async function readRevokedAtMs(userId: string): Promise<number | null> {
+async function readRevocation(userId: string): Promise<Revocation> {
   const row = await prisma.user.findUnique({ where: { id: userId }, select: { sessionsRevokedAt: true } });
-  return row?.sessionsRevokedAt ? row.sessionsRevokedAt.getTime() : null;
+  return { exists: row !== null, revokedAtMs: row?.sessionsRevokedAt ? row.sessionsRevokedAt.getTime() : null };
 }
 
-async function revokedAtMilliseconds(userId: string): Promise<number | null> {
+async function cachedRevocation(userId: string): Promise<Revocation> {
   const now = Date.now();
   const hit = cache.get(userId);
-  if (hit && hit.expires > now) return hit.revokedAtMs;
-  const revokedAtMs = await readRevokedAtMs(userId);
+  if (hit && hit.expires > now) return hit;
+  const revocation = await readRevocation(userId);
   if (cache.size >= MAX_CACHED_USERS) cache.clear();
-  cache.set(userId, { revokedAtMs, expires: now + CACHE_TTL_MS });
-  return revokedAtMs;
+  cache.set(userId, { ...revocation, expires: now + CACHE_TTL_MS });
+  return revocation;
 }
 
 /**
@@ -58,20 +65,25 @@ async function revokedAtMilliseconds(userId: string): Promise<number | null> {
  * database, never the cache, so a token signed right after a password change carries the new version.
  */
 export async function currentSessionVersion(userId: string): Promise<number> {
-  return (await readRevokedAtMs(userId)) ?? 0;
+  return (await readRevocation(userId)).revokedAtMs ?? 0;
 }
 
+export type SessionStatus = 'valid' | 'revoked' | 'account_missing';
+
 /**
- * True when the token must be refused. With an `sv` claim: whenever it differs from the user's current
- * session version. Without one (a token signed before `sv` existed): when its `iat` (seconds) predates
- * the last revocation — those tokens are at most 7 days old, so this fallback dies out on its own.
+ * Whether the token may still be used. 'account_missing' when no such account exists. With an `sv` claim:
+ * 'revoked' whenever it differs from the user's current session version. Without one (a token signed before
+ * `sv` existed): 'revoked' when its `iat` (seconds) predates the last revocation — those tokens are at most
+ * 7 days old, so this fallback dies out on its own. Throws if the database cannot be read; callers must NOT
+ * treat that as "valid".
  */
-export async function isTokenRevoked(userId: string, issuedAtSec: number | undefined, sessionVersion?: number): Promise<boolean> {
-  const revokedAtMs = await revokedAtMilliseconds(userId);
-  if (revokedAtMs === null) return false;
-  if (typeof sessionVersion === 'number') return sessionVersion !== revokedAtMs;
-  if (typeof issuedAtSec !== 'number') return true; // a token without iat cannot prove it is newer
-  return issuedAtSec < Math.floor(revokedAtMs / 1000);
+export async function sessionStatus(userId: string, issuedAtSec: number | undefined, sessionVersion?: number): Promise<SessionStatus> {
+  const { exists, revokedAtMs } = await cachedRevocation(userId);
+  if (!exists) return 'account_missing';
+  if (revokedAtMs === null) return 'valid';
+  if (typeof sessionVersion === 'number') return sessionVersion !== revokedAtMs ? 'revoked' : 'valid';
+  if (typeof issuedAtSec !== 'number') return 'revoked'; // a token without iat cannot prove it is newer
+  return issuedAtSec < Math.floor(revokedAtMs / 1000) ? 'revoked' : 'valid';
 }
 
 /** Test helper: forget every cached answer. */

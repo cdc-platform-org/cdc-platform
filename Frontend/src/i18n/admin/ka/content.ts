@@ -99,6 +99,8 @@ export const KA_CONTENT: Record<string, string> = {
   "Title (English)": "სათაური (ინგლისურად)",
   "(default) Become a High-Demand Digital-Era Professional": "(ნაგულისხმევი) Become a High-Demand Digital-Era Professional",
   "Subtitle (Georgian)": "ქვესათაური (ქართულად)",
+  "Tagline under the title (Georgian)": "ქვესათაური სათაურის ქვემოთ (ქართულად)",
+  "Tagline under the title (English)": "ქვესათაური სათაურის ქვემოთ (ინგლისურად)",
   "Subtitle (English)": "ქვესათაური (ინგლისურად)",
   "(default) ...and get hired directly on our platform!": "(ნაგულისხმევი) ...and get hired directly on our platform!",
   "HEKS/EPER Card Image": "HEKS/EPER ბარათის სურათი",

@@ -28,12 +28,26 @@ import {
   getPublicDigitalPassportByCode,
 } from '../services/digitalPassportService';
 import { resolveStudentWorkspaceAccess } from '../services/workspaceAccessService';
+import { listCourseStudentsForGrading, listGradableCourses } from '../services/learning/lecturerGrading';
+import { logAdminAction } from '../services/account/auditLogService';
 
 const router = Router();
 const evaluationLimit = rateLimit({ windowMs: 60 * 60 * 1000, max: 6, keyGenerator: (req) => req.user!.id });
 // Anonymous endpoint: a recruiter opens a passport link a handful of times, so 30/min/IP is
 // generous for people and still stops anyone probing codes in bulk.
 const publicPassportLimit = rateLimit({ windowMs: 60 * 1000, max: 30, message: 'Too many passport lookups. Please try again shortly.' });
+
+const graders = requireAdminRole('SUPER_ADMIN', 'MANAGER');
+
+// The admin grading screen (/admin/lecturer-grading).
+router.get('/readiness/admin/courses', authenticate, graders, async (_req: Request, res: Response) => {
+  return res.json({ data: await listGradableCourses() });
+});
+
+router.get('/readiness/admin/courses/:courseId/students', authenticate, graders, async (req: Request, res: Response) => {
+  const search = typeof req.query.search === 'string' ? req.query.search.slice(0, 100) : undefined;
+  return res.json({ data: await listCourseStudentsForGrading(req.params.courseId, { search, page: Number(req.query.page) || 1 }) });
+});
 
 router.get('/readiness/my/summary', authenticate, requireNotBannedOrDeleted, async (req: Request, res: Response) => {
   const enrollments = await prisma.courseEnrollment.findMany({ where: { userId: req.user!.id }, select: { courseId: true } });
@@ -67,13 +81,13 @@ router.post('/readiness/:courseId/attendance-ping', authenticate, requireCourseA
   return res.json(toStudentReadinessView(result));
 });
 
-router.post('/readiness/:courseId/lecturer-grade', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), async (req: Request, res: Response) => {
+router.post('/readiness/:courseId/lecturer-grade', authenticate, graders, async (req: Request, res: Response) => {
   const { studentId, lecturerScore, lecturerNote } = req.body as {
     studentId?: string;
     lecturerScore?: number;
     lecturerNote?: string;
   };
-  if (typeof studentId !== 'string' || !studentId || typeof lecturerScore !== 'number' || !Number.isFinite(lecturerScore) || lecturerScore < 0 || lecturerScore > 100 || (lecturerNote != null && typeof lecturerNote !== 'string')) {
+  if (typeof studentId !== 'string' || !studentId || typeof lecturerScore !== 'number' || !Number.isFinite(lecturerScore) || lecturerScore < 0 || lecturerScore > 100 || (lecturerNote != null && (typeof lecturerNote !== 'string' || lecturerNote.length > 2000))) {
     return res.status(400).json({ message: 'studentId and lecturerScore are required' });
   }
   const access = await checkCourseAccess(studentId, req.params.courseId);
@@ -90,6 +104,8 @@ router.post('/readiness/:courseId/lecturer-grade', authenticate, requireAdminRol
     lecturerEvaluatedById: req.user!.id,
   });
   if (!result) return res.status(404).json({ message: 'Course not found' });
+  // A grade decides who may sit the certificate exam, so every change is traceable.
+  await logAdminAction({ action: 'readiness.lecturerGrade', targetType: 'CourseReadinessRecord', targetId: result.record.id, performedById: req.user!.id, metadata: { studentId, courseId: req.params.courseId, lecturerScore: result.record.lecturerScore } });
   return res.json(result);
 });
 

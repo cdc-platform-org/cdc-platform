@@ -17,6 +17,7 @@
  * unpublishing a running training would lock enrolled students out, so a
  * content change on an approved training goes through an admin instead.
  */
+import { partialUpdate } from '../schemas/partialUpdate';
 import { Router, Request, Response, NextFunction } from 'express';
 import multer from 'multer';
 import path from 'path';
@@ -24,8 +25,10 @@ import { z } from 'zod';
 import { uploadImage } from '../services/integrations/imageStorage';
 import { prisma } from '../lib/prisma';
 import { ensureTrainingMentor, refreshTrainingMentorScope } from '../services/iako/autoTrainingMentorService';
+import { isForeignEmbed } from '../services/learning/mentorVideoLinks';
 
 const router = Router();
+const FOREIGN_VIDEO = 'This video does not belong to your courses.';
 
 const url = z.string().trim().url().max(2000);
 const optionalUrl = url.optional().nullable().or(z.literal(''));
@@ -62,7 +65,7 @@ const createSchema = z.object({
   scheduleDays: logisticsFields.scheduleDays.optional(),
 }).refine((d) => !d.startDate || !d.endDate || new Date(d.endDate) >= new Date(d.startDate), { message: 'endDate cannot be before startDate.', path: ['endDate'] });
 
-const updateSchema = z.object({ ...contentFields, ...logisticsFields }).partial()
+const updateSchema = partialUpdate(z.object({ ...contentFields, ...logisticsFields }))
   .refine((d) => !d.startDate || !d.endDate || new Date(d.endDate) >= new Date(d.startDate), { message: 'endDate cannot be before startDate.', path: ['endDate'] });
 
 function toData(input: z.infer<typeof updateSchema>) {
@@ -80,7 +83,8 @@ function toData(input: z.infer<typeof updateSchema>) {
 
 router.post('/live-trainings', async (req: Request, res: Response) => {
   const result = createSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
+  if (await isForeignEmbed(result.data.videoUrl, req.user!.id)) return res.status(403).json({ message: FOREIGN_VIDEO });
   const training = await prisma.$transaction(async (tx) => {
     const created = await tx.liveTraining.create({
       data: {
@@ -111,7 +115,7 @@ async function loadOwnTraining(req: Request, res: Response) {
 
 router.put('/live-trainings/:id', async (req: Request, res: Response) => {
   const result = updateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const training = await loadOwnTraining(req, res);
   if (!training) return;
   if (training.reviewStatus === 'REJECTED') return res.status(409).json({ code: 'REJECTED', message: 'This training was rejected and can no longer be edited.' });
@@ -119,6 +123,7 @@ router.put('/live-trainings/:id', async (req: Request, res: Response) => {
   if (training.reviewStatus === 'APPROVED' && changesContent) {
     return res.status(409).json({ code: 'APPROVED_CONTENT_LOCKED', message: 'After approval only the schedule, meeting link and seats can be changed. Contact an admin for other changes.' });
   }
+  if (result.data.videoUrl !== training.videoUrl && (await isForeignEmbed(result.data.videoUrl, req.user!.id))) return res.status(403).json({ message: FOREIGN_VIDEO });
   const updated = await prisma.liveTraining.update({ where: { id: training.id }, data: toData(result.data) });
   if (result.data.title !== undefined || result.data.description !== undefined || result.data.category !== undefined || result.data.format !== undefined) {
     refreshTrainingMentorScope(updated).catch((err) => console.error(`[trainerLiveTrainings] mentor refresh failed for ${updated.id}:`, err));

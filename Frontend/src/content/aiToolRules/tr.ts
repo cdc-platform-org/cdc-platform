@@ -38,6 +38,11 @@ const tr: ToolRulesLocale = {
       limits: ['5 dakikada 20 istek'],
       wontWork: ['Dosya veya tablo yüklemek — rakamları göreve yapıştırın', 'Anlık internet veya piyasa verisi — ajanlar web’de arama yapmaz', 'Uzman incelemesi olmadan hukuki veya mali kararlar'],
     },
+    'cnc-dxf': {
+      accepts: ['8 MB’a kadar JPG, PNG veya WebP fotoğraf', 'Genişlik 20–600 mm; yükseklik fotoğrafa göre belirlenir', 'Ahşap / kontrplak şablonu veya deri / akrilik için kazıma + kesim'],
+      limits: ['Ücretsiz demo: filigranlı tek önizleme, dosya yok', 'Standart dosya 1 kredi, yapay zekâ portresi 5 kredi', '29 ₾’lik geçişle günde 16 kredi; yüklemeler 5 / 10 / 15 ₾'],
+      wontWork: ['Grup fotoğrafları, güneş gözlüğü veya ağır filtreler: yüz konturları gürültülü çıkar', 'Çok karanlık veya bulanık görüntüler', 'Gölge ve renk: sonuç siyah-beyaz çizgi çalışmasıdır', 'DXF okumayan makineler: bunun yerine SVG dosyasını kullanın'],
+    },
     'chatbot-builder': {
       accepts: ['Bilgi dosyaları: PDF, DOCX, MD veya TXT, her biri en fazla 20 MB', 'Soru-cevap kayıtları ve 10–4.000 karakterlik talimat', 'Sohbetin görünebileceği en fazla 20 site alan adı'],
       limits: ['Hesap başına 1 aktif sohbet botu', 'Ayda en fazla 2.000 yanıt', 'Her ziyaretçi 5 dakikada 30 mesaj gönderebilir'],

@@ -15,6 +15,7 @@ import { consumeUsage } from '../courseMentorAgent/usageLimits';
 import { CourseMentorError } from '../courseMentorAgent/types';
 import { assertAgentCourseAccess, normalizeLocale } from './access';
 import { loadKnowledgeForPrompt, renderKnowledgeBlock } from './knowledgeBlock';
+import { loadCourseSources, renderStudentContext } from './studentContext';
 import { buildInvestorReportPrompt, buildInvestorTurnPrompt, INVESTOR_PERSONAS, InvestorPersona, PitchProfile } from './prompts';
 
 const MAX_ANSWER_CHARS = 3000;
@@ -80,6 +81,7 @@ export async function startQaSession(userId: string, courseId: string, input: { 
     buildInvestorTurnPrompt({
       persona, startupName: project.startupName, profile: project.profile as PitchProfile, history: [], answeredQuestion: null, answer: null,
       position: 0, maxTurns, targetLanguage: config.targetLanguage, explanationLocale: locale, knowledgeBlock: renderKnowledgeBlock(knowledge, 12),
+      studentBlock: renderStudentContext(project), sourcesBlock: await loadCourseSources(courseId, 'investor questions objections traction market business model', 2),
     }),
     firstQuestionSchema,
     500
@@ -113,6 +115,7 @@ export async function answerQaTurn(userId: string, sessionId: string, rawAnswer:
       persona, startupName: session.project.startupName, profile: session.project.profile as PitchProfile, history,
       answeredQuestion: turn.question, answer, position: turn.position, maxTurns: session.maxTurns,
       targetLanguage: config.targetLanguage, explanationLocale: session.explanationLocale, knowledgeBlock: renderKnowledgeBlock(knowledge, 12),
+      studentBlock: renderStudentContext(session.project), sourcesBlock: await loadCourseSources(session.project.courseId, `${turn.question} ${answer.slice(0, 300)}`, 2),
     }),
     turnSchema,
     1600

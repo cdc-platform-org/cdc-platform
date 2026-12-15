@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { generateCourseVideos } from '../../../services/courseService';
 /**
  * Admin course form pieces that tell the two course formats apart: the "live training / workshop" vs
  * "individual AI-agent course" switch, and the settings that only an AI-agent course has (link to its AI course
@@ -51,6 +53,21 @@ export function AiAgentCourseSettings({
   maxWarnings: number;
   onChange: (next: { proctoringEnabled: boolean; proctoringMaxWarnings: number }) => void;
 }) {
+  const [generatingVideos, setGeneratingVideos] = useState(false);
+
+  const handleGenerateCourseVideos = async () => {
+    if (!courseId || generatingVideos) return;
+    setGeneratingVideos(true);
+    try {
+      const res = await generateCourseVideos(courseId, false);
+      alert(res.message);
+    } catch (err: any) {
+      alert(err?.response?.data?.message || at("Failed to start AI video generation."));
+    } finally {
+      setGeneratingVideos(false);
+    }
+  };
+
   return (
     <div className="rounded-xl border border-indigo-200 dark:border-indigo-900/60 bg-indigo-50/40 dark:bg-indigo-950/20 p-4 space-y-4">
       <div className="flex flex-wrap items-center gap-3">
@@ -100,3 +117,4 @@ export function AiAgentCourseSettings({
     </div>
   );
 }
+

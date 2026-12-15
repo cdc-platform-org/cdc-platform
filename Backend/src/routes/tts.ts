@@ -56,7 +56,7 @@ router.post('/synthesize', authenticate, requireDigitalToolAccess('media-studio'
     return res.status(501).json({ message: 'Text-to-speech is not configured yet (AZURE_SPEECH_KEY/AZURE_SPEECH_REGION).' });
   }
   const parsed = synthesizeSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
 
   try {
     const audio = await synthesizeSpeech({ ...parsed.data, narration: true });

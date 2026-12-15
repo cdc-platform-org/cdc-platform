@@ -15,6 +15,8 @@ import { courseRequestRevisionSchema, courseRejectSchema } from '../../schemas/c
 import { logAdminAction } from '../../services/account/auditLogService';
 import { notifyCoursePublished } from '../../services/updateNotifications';
 import { getBunnyEmbedUrl, getBunnyThumbnailUrl } from '../../services/integrations/bunnyStreamService';
+import { lessonVideoUrls } from '../../services/learning/lessonVideos';
+import { signEmbedUrl } from '../../services/integrations/bunnySignedEmbed';
 
 // ============================================================
 // ADMIN COURSE MODERATION QUEUE — reviews Mentor-authored courses submitted
@@ -71,12 +73,14 @@ router.get('/:id', async (req: Request, res: Response) => {
   res.json({
     data: {
       ...course,
+      introVideoUrl: signEmbedUrl(course.introVideoUrl),
       sections: sections.map((section) => ({
         ...section,
         lessons: section.lessons.map((lesson) => ({
           ...lesson,
           embedUrl: lesson.bunnyVideoId ? getBunnyEmbedUrl(lesson.bunnyVideoId) : null,
           thumbnailUrl: lesson.bunnyVideoId ? getBunnyThumbnailUrl(lesson.bunnyVideoId) : null,
+          videos: lessonVideoUrls(lesson),
         })),
       })),
       reviewHistory,
@@ -133,7 +137,7 @@ router.post('/:id/approve', async (req: Request, res: Response) => {
 
 router.post('/:id/request-revision', async (req: Request, res: Response) => {
   const result = courseRequestRevisionSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   try {
     const updated = await claimTransition(req.params.id, ['PENDING_REVIEW'], 'NEEDS_REVISION');
     await prisma.courseReviewHistory.create({
@@ -162,7 +166,7 @@ router.post('/:id/request-revision', async (req: Request, res: Response) => {
 
 router.post('/:id/reject', async (req: Request, res: Response) => {
   const result = courseRejectSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   try {
     const updated = await claimTransition(req.params.id, ['PENDING_REVIEW'], 'REJECTED');
     await prisma.courseReviewHistory.create({

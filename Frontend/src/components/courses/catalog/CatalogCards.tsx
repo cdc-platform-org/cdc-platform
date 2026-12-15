@@ -97,12 +97,11 @@ export function CatalogAiTeacherCard({
         )}
         <span className={`${typeBadge} bg-cdc-accent`}>{t('tabAiTeachers')}</span>
       </div>
-      <span className="cdc-chip self-start mt-4">{badge}</span>
-      <h3 className="mt-3 text-lg font-bold text-cdc-ink group-hover:text-cdc-primary-ink transition-colors">{title}</h3>
+      <h3 className="mt-4 text-lg font-bold text-cdc-ink group-hover:text-cdc-primary-ink transition-colors">{title}</h3>
       <p className="mt-2 text-sm leading-relaxed text-cdc-muted line-clamp-3">{desc}</p>
-      <div className="mt-auto pt-5 flex items-center justify-between gap-2">
-        <span className="text-xl font-extrabold text-cdc-ink">{t('priceFree')}</span>
-        <span className="vip-btn-primary">{t('aiTeachersLaunchCta')}</span>
+      <div className="mt-auto pt-5">
+        <p className="mb-3 text-sm font-extrabold leading-snug text-cdc-ink">{badge}</p>
+        <span className="vip-btn-primary w-full">{t('aiTeachersLaunchCta')}</span>
       </div>
     </div>
   );

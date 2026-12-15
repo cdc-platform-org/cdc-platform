@@ -11,9 +11,8 @@
  * their existing frontend-only behaviour and are not enforced here.
  */
 import { Request, Response, NextFunction } from 'express';
-import jwt from 'jsonwebtoken';
 import { prisma } from '../lib/prisma';
-import { JWT_SECRET } from '../utils/env';
+import { checkSession } from './auth';
 
 const TOOL_CATALOG_PAGE = 'tool-catalog';
 const CACHE_TTL_MS = 30_000;
@@ -36,14 +35,17 @@ async function adminOnlySlugs(): Promise<Set<string>> {
 }
 
 async function isAdminCaller(req: Request): Promise<boolean> {
-  const header = req.headers.authorization;
-  if (!header?.startsWith('Bearer ')) return false;
   try {
-    const payload = jwt.verify(header.slice('Bearer '.length), JWT_SECRET, { algorithms: ['HS256'] }) as { userId: string };
+    // Same strict session check as authenticate() (middleware/auth.ts): an OAuth-state or otherwise
+    // malformed token is never an admin, and neither is a revoked session or one we cannot verify.
+    const session = await checkSession(req.headers.authorization);
+    if (session.kind !== 'ok') return false;
     // adminRole is not in the JWT — same DB lookup requireAdminRole() does.
-    const user = await prisma.user.findUnique({ where: { id: payload.userId }, select: { adminRole: true, isBanned: true } });
+    const user = await prisma.user.findUnique({ where: { id: session.user.id }, select: { adminRole: true, isBanned: true } });
     return !!user?.adminRole && !user.isBanned;
   } catch {
+    // Any error means "not proven admin" — the outer catch in requireToolVisible fails OPEN for a CMS
+    // read problem, which must not extend to who counts as an admin.
     return false;
   }
 }

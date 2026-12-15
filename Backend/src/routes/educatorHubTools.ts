@@ -29,7 +29,7 @@ const meter = requireDigitalToolAccess('educator-hub', { meter: 1 });
 function validate(schema: z.ZodTypeAny) {
   return (req: Request, res: Response, next: NextFunction) => {
     const parsed = schema.safeParse(req.body);
-    if (!parsed.success) return res.status(400).json({ code: 'VALIDATION', errors: parsed.error.errors });
+    if (!parsed.success) return res.status(400).json({ code: 'VALIDATION', errors: parsed.error.issues });
     res.locals.body = parsed.data;
     next();
   };

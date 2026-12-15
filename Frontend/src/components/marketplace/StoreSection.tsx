@@ -2,11 +2,11 @@
 // products...): shows the first `initial` items and a "Show more" button
 // that reveals the rest in place (and "Show less" to fold them again).
 import { ReactNode, useState } from 'react';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronDown, ChevronUp, type LucideIcon } from 'lucide-react';
 
 interface StoreSectionProps<T> {
   id: string;
-  emoji: string;
+  icon: LucideIcon;
   title: string;
   subtitle?: string;
   items: T[];
@@ -18,7 +18,7 @@ interface StoreSectionProps<T> {
   action?: ReactNode;
 }
 
-export default function StoreSection<T>({ id, emoji, title, subtitle, items, initial, renderItem, getKey, showMoreLabel, showLessLabel, action }: StoreSectionProps<T>) {
+export default function StoreSection<T>({ id, icon: Icon, title, subtitle, items, initial, renderItem, getKey, showMoreLabel, showLessLabel, action }: StoreSectionProps<T>) {
   const [expanded, setExpanded] = useState(false);
   if (items.length === 0) return null;
   const visible = expanded ? items : items.slice(0, initial);
@@ -28,8 +28,10 @@ export default function StoreSection<T>({ id, emoji, title, subtitle, items, ini
     <section id={id} className="mb-12 scroll-mt-24" aria-labelledby={`${id}-title`}>
       <div className="flex items-end justify-between gap-4 mb-5">
         <div>
-          <h2 id={`${id}-title`} className="text-lg md:text-xl font-black tracking-wide flex items-center gap-2">
-            <span aria-hidden>{emoji}</span>
+          <h2 id={`${id}-title`} className="text-lg md:text-xl font-black tracking-wide flex items-center gap-3">
+            <span aria-hidden className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-violet-500/15 to-cyan-500/15 ring-1 ring-inset ring-violet-500/25 text-violet-600 dark:text-cyan-300">
+              <Icon className="w-[18px] h-[18px]" strokeWidth={1.75} />
+            </span>
             {title}
             <span className="text-xs font-bold text-slate-400 dark:text-slate-500">({items.length})</span>
           </h2>

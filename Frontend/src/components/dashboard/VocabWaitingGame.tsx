@@ -52,7 +52,7 @@ const ROUND_MS = 5000;
 
 const dict = {
   ka: {
-    heading: 'IMIAKO ამზადებს თქვენს პერსონალურ გაკვეთილებს…',
+    heading: 'ინგლისური ენის მენტორი ამზადებს თქვენს პერსონალურ გაკვეთილებს…',
     subheading: 'დროის მოსაკლავად, ითამაშეთ Vocab Rush!',
     prompt: 'რომელი სიტყვაა სინონიმი?',
     streak: (n: number) => `${n} სწორი პასუხი ზედიზედ!`,
@@ -62,7 +62,7 @@ const dict = {
     continueCta: 'გადადი გაკვეთილზე →',
   },
   en: {
-    heading: 'IMIAKO is preparing your personal lesson…',
+    heading: 'English Language Mentor is preparing your personal lesson…',
     subheading: 'While you wait, play Vocab Rush!',
     prompt: 'Which word means the same?',
     streak: (n: number) => `${n} correct in a row!`,

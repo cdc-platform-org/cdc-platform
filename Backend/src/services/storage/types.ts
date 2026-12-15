@@ -42,6 +42,9 @@ export interface UploadInput {
   // feature code never handles raw filesystem/URL escaping itself.
   filename: string;
   folder?: string;
+  // Optional Cache-Control stored with the object (private adapters only), e.g. 'private, no-store' for evidence pictures
+  // so a reviewer's browser does not keep a copy after the short signed link has expired.
+  cacheControl?: string;
 }
 
 export interface AuthorizedDownload {

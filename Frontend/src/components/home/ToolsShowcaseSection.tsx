@@ -6,6 +6,7 @@ import { BarChart3, BookOpen, Bot, Code2, Gift, Globe, GraduationCap, Lock, Mess
 import Link from 'next/link';
 import type { TFunction } from 'i18next';
 import { IMIAKO_OFFER_VARS } from '@/src/config/aiToolOffer';
+import { useEnglishMentorName } from '@/src/hooks/useEnglishMentorName';
 
 interface ToolsShowcaseSectionProps {
   // Kept for the existing call site; styling is token-based now.
@@ -16,6 +17,7 @@ interface ToolsShowcaseSectionProps {
 }
 
 export default function ToolsShowcaseSection({ t, canUseAiAssistant, handleAiCtaClick }: ToolsShowcaseSectionProps) {
+  const mentorName = useEnglishMentorName();
   return (
     <>
       {/* 🛠️ DIGITAL TOOLS SHOWCASE — promotes /tools; the AI Assistant is the
@@ -101,7 +103,7 @@ export default function ToolsShowcaseSection({ t, canUseAiAssistant, handleAiCta
               </div>
               <div className="flex-1">
                 <div className="flex flex-wrap items-center gap-2 mb-2">
-                  <h3 className="text-xl font-extrabold text-cdc-ink">{t('imiakoHeroTitle')}</h3>
+                  <h3 className="text-xl font-extrabold text-cdc-ink">{mentorName}</h3>
                   <span className="text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
                     {t('availableNow')}
                   </span>

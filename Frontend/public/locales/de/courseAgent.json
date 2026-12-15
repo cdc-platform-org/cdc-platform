@@ -21,7 +21,8 @@
     "lessonsHint": "Die KI-Lehrkraft erklärt jede Lektion, gibt Übungen, bewertet deine Antworten und speichert deinen Fortschritt.",
     "back": "Zurück zum Kurs",
     "notEnrolled": "Melde dich für diesen Kurs an, um die KI-Lehrkraft zu nutzen.",
-    "loadError": "Die KI-Lehrkraft konnte nicht geladen werden. Bitte versuche es erneut."
+    "loadError": "Die KI-Lehrkraft konnte nicht geladen werden. Bitte versuche es erneut.",
+    "tabBrief": "Mein Briefing und Deck"
   },
   "language": {
     "label": "Erklärsprache",
@@ -100,7 +101,48 @@
     "phrases": "Nützliche Formulierungen",
     "nextSteps": "Nächste Schritte",
     "again": "Neue Simulation starten",
-    "needProfile": "Speichere zuerst dein Startup-Profil im Pitch Studio.",
+    "needProfile": "Speichere zuerst dein Startup-Profil.",
     "error": "Etwas ist schiefgelaufen. Bitte versuche es erneut."
+  },
+  "brief": {
+    "intro": "Beschreibe dein Startup und füge dein Deck hinzu. KI-Lehrkraft, Pitch Studio, Investorensimulation und Sprachübung nutzen es.",
+    "title": "Startup-Briefing",
+    "industry": "Branche",
+    "stage": "Phase",
+    "goal": "Finanzierungsziel",
+    "choose": "Auswählen",
+    "deckTitle": "Pitch Deck",
+    "upload": "PDF oder PPTX hochladen (max. 15 MB)",
+    "reading": "Folien werden gelesen...",
+    "paste": "Oder den Folientext einfügen",
+    "saveText": "Text speichern",
+    "link": "Oder ein öffentlicher Google-Slides-Link",
+    "readLink": "Link einlesen",
+    "deckSaved": "Gespeichert: {{name}} ({{n}} Zeichen)",
+    "pasted": "eingefügter Text",
+    "deckPreview": "Ausgelesenen Text anzeigen",
+    "remove": "Deck entfernen",
+    "privacy": "Nur der Text wird gespeichert, nicht die Datei. Deine KI-Lehrkraft nutzt ihn; beim Antworten wird er an das KI-Modell gesendet.",
+    "stages": {
+      "IDEA": "Idee",
+      "PRE_SEED": "Pre-seed",
+      "SEED": "Seed",
+      "GROWTH": "Wachstum"
+    },
+    "goals": {
+      "GRANT": "Förderung",
+      "ANGEL": "Business Angel",
+      "SEED": "Seed-Runde",
+      "DEMO_DAY": "Demo Day"
+    },
+    "errors": {
+      "DECK_TYPE": "Lade eine PDF- oder PPTX-Datei hoch.",
+      "DECK_TOO_BIG": "Die Datei ist zu groß (max. 15 MB und 80 Folien).",
+      "DECK_SCANNED": "Kein lesbarer Text (die Folien sind Bilder). Füge den Folientext ein.",
+      "DECK_UNREADABLE": "Die Datei konnte nicht gelesen werden. Füge den Folientext ein.",
+      "DECK_LINK": "Der Link konnte nicht gelesen werden. Es muss ein öffentlicher Google-Slides-Link sein.",
+      "DECK_SHORT": "Füge etwas mehr Text ein.",
+      "NO_PROJECT": "Speichere zuerst dein Briefing."
+    }
   }
 }

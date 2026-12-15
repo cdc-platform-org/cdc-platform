@@ -63,7 +63,7 @@ router.get('/usage', ...guard, async (req: Request, res: Response) => {
 
 router.post('/attempts', ...guard, attemptRateLimit, async (req: Request, res: Response) => {
   const parsed = startAttemptSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   if (!isLanguageTeacherAiConfigured()) return res.status(501).json({ message: 'The AI teacher is not configured yet.' });
   const userId = req.user!.id;
   try {
@@ -106,13 +106,13 @@ router.post('/attempts/:id/submit', ...guard, attemptRateLimit, async (req: Requ
 // The fixed self-introduction and closing thanks (no model call, no cost): the browser speaks them through the avatar.
 router.get('/demo/script', ...guard, (req: Request, res: Response) => {
   const query = demoScriptQuerySchema.safeParse(req.query);
-  if (!query.success) return res.status(400).json({ errors: query.error.errors });
+  if (!query.success) return res.status(400).json({ errors: query.error.issues });
   res.json({ data: getDemoScript(query.data.lang) });
 });
 
 router.post('/demo/ask', ...guard, attemptRateLimit, async (req: Request, res: Response) => {
   const parsed = demoAskSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   if (!isLanguageTeacherAiConfigured()) return res.status(501).json({ message: 'The AI teacher is not configured yet.' });
   const userId = req.user!.id;
   try {
@@ -126,7 +126,7 @@ router.post('/demo/ask', ...guard, attemptRateLimit, async (req: Request, res: R
 
 router.get('/progress', ...guard, async (req: Request, res: Response) => {
   const query = progressQuerySchema.safeParse(req.query);
-  if (!query.success) return res.status(400).json({ errors: query.error.errors });
+  if (!query.success) return res.status(400).json({ errors: query.error.issues });
   res.json({ data: await getProgress(req.user!.id, query.data) });
 });
 

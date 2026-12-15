@@ -17,7 +17,7 @@ const router = Router();
 
 router.put('/me', authenticate, async (req, res) => {
   const result = updateProfileSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const { payoutIban, websiteUrl, currentPassword, ...rest } = result.data;
   const normalizedIban = payoutIban || null;
@@ -77,7 +77,7 @@ router.put('/me', authenticate, async (req, res) => {
 
 router.put('/me/password', authenticate, async (req, res) => {
   const result = changePasswordSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const user = await prisma.user.findUnique({ where: { id: req.user!.id } });
   if (!user) return res.status(404).json({ message: 'Account no longer exists.' });

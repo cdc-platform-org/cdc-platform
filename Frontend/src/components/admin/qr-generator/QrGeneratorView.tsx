@@ -1,0 +1,302 @@
+// Admin -> Tools -> QR generator: a QR code in a micro-LEGO style (every module a tiny block with a stud; the three finder squares stay
+// solid and standard so every scanner reads it). Source: a link, or an uploaded photo / document / video whose public URL becomes the code.
+// Controls: error correction M / Q / H, size 512 / 1024 / 2048 px, colours, optional centre logo (the AIA emblem or an uploaded company logo, qrLogo.ts; needs level Q or H), PNG / SVG download,
+// copy link and a live contrast warning. Drawing + export: qrExportUtils.ts, MicroLegoQrRenderer.tsx. Upload: services/qrUploadService.ts.
+// Two variants of the SAME component: 'admin' (admin language) and 'public' (the tool /tools/qr-generator for signed-in users: the page title
+// comes from the tool page; texts follow the site language, Georgian or English). Both offer link / photo / document / video; uploads go through
+// the per-user rate limited, byte-checked endpoint (Backend routes/qrUploads.ts). The AIA emblem is off by default in both and can be switched on.
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, Check, Copy, Download, FileText, Film, ImagePlus, Link2, Loader2, Upload } from 'lucide-react';
+import MicroLegoQrRenderer from './MicroLegoQrRenderer';
+import { LOGO_ACCEPT, prepareLogoFile, validateLogoFile } from './qrLogo';
+import { QR_UPLOAD_LIMITS, uploadQrFile, validateQrFile, type QrUploadKind } from '../../../services/qrUploadService';
+import {
+  analyzeContrast, buildMicroLegoQr, copyText, downloadBlob, effectiveEc, isHex, serializeSvg, svgToPngBlob, validateQrUrl,
+  type EcLevel, type QrStyle,
+} from './qrExportUtils';
+import { useRouter } from 'next/router';
+import { at } from '../../../i18n/admin';
+import { KA } from '../../../i18n/admin/ka';
+import { getQrBillingStatus, QrBillingStatus, QrPlanKey, spendQrCode, startQrCheckout } from '../../../services/qrBillingService';
+import { QrBillingBanner, QrPaywall, qrDailyLimitText } from './QrPlanPanel';
+
+type Source = 'url' | QrUploadKind;
+const SIZES = [512, 1024, 2048] as const;
+const EC_LEVELS: EcLevel[] = ['M', 'Q', 'H'];
+
+const PRESETS: { id: string; label: string; style: Pick<QrStyle, 'blockColor' | 'bgColor' | 'accent'> }[] = [
+  { id: 'cyan', label: 'Slate + cyan', style: { blockColor: '#67e8f9', bgColor: '#0f172a', accent: 'solid' } },
+  { id: 'silver', label: 'Charcoal + silver', style: { blockColor: '#e5e7eb', bgColor: '#18181b', accent: 'solid' } },
+  { id: 'gradient', label: 'Slate + cyan/violet', style: { blockColor: '#67e8f9', bgColor: '#0f172a', accent: 'gradient' } },
+  { id: 'indigo', label: 'Light + indigo', style: { blockColor: '#1e1b4b', bgColor: '#ffffff', accent: 'solid' } },
+  { id: 'violet', label: 'Light + violet', style: { blockColor: '#5b21b6', bgColor: '#f8fafc', accent: 'solid' } },
+];
+
+const panel = 'rounded-2xl border border-slate-700/70 bg-slate-900 p-5 text-slate-100 shadow-lg shadow-black/20';
+const field = 'w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none focus:ring-1 focus:ring-cyan-400';
+const chip = (on: boolean) => `rounded-md px-3 py-1.5 text-xs font-bold ${on ? 'bg-violet-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`;
+
+export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admin' | 'public' }) {
+  const isPublic = variant === 'public';
+  const { locale } = useRouter();
+  // The admin panel has its own language switch (at()); the public tool follows the site language (Georgian dictionary, else the English source text).
+  const tx = (text: string): string => (isPublic ? (locale === 'ka' ? KA[text] ?? text : text) : at(text));
+  const [source, setSource] = useState<Source>('url');
+  const [urlText, setUrlText] = useState('');
+  const [uploaded, setUploaded] = useState<Record<QrUploadKind, string>>({ image: '', document: '', video: '' });
+  const [progress, setProgress] = useState<number | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [ec, setEc] = useState<EcLevel>('H');
+  const [size, setSize] = useState<(typeof SIZES)[number]>(1024);
+  const [style, setStyle] = useState<QrStyle>({ ...PRESETS[0].style, transparentBg: false, logo: false, logoImage: null });
+  const [busy, setBusy] = useState<null | 'png' | 'svg'>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  // Billing applies to the public tool only. The admin page is behind the admin gate and never charges.
+  const [billing, setBilling] = useState<QrBillingStatus | null>(null);
+  const [paywall, setPaywall] = useState(false);
+  const [checkoutBusy, setCheckoutBusy] = useState<QrPlanKey | null>(null);
+  const [unlockedTargets, setUnlockedTargets] = useState<Record<string, true>>({});
+  const refreshBilling = () => getQrBillingStatus().then(setBilling).catch(() => {});
+  useEffect(() => {
+    if (isPublic) void refreshBilling();
+  }, [isPublic]);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const logoRef = useRef<HTMLInputElement>(null);
+  const [logoError, setLogoError] = useState<string | null>(null);
+
+  // The text that goes into the code: the typed link, or the public URL of the upload for the current tab.
+  const check = source === 'url' ? (urlText.trim() ? validateQrUrl(urlText) : null) : uploaded[source] ? ({ ok: true, url: uploaded[source] } as const) : null;
+  const target = check && check.ok ? check.url : '';
+  const urlError = source === 'url' && check && !check.ok ? check.error : null;
+
+  const built = useMemo(() => {
+    if (!target) return { build: null, error: null as string | null };
+    try { return { build: buildMicroLegoQr(target, ec, style), error: null }; } catch { return { build: null, error: 'The link is too long for this error correction level. Use a shorter link or a lower level.' }; }
+  }, [target, ec, style]);
+
+  const contrast = analyzeContrast(style);
+  const usedEc = effectiveEc(ec, style.logo);
+
+  const upload = async (file: File | undefined) => {
+    if (!file || source === 'url') return;
+    const kind: QrUploadKind = source;
+    const problem = validateQrFile(file, kind);
+    if (problem) { setUploadError(tx(problem)); return; }
+    setUploadError(null);
+    setProgress(0);
+    try {
+      const url = await uploadQrFile(file, kind, setProgress);
+      setUploaded((u) => ({ ...u, [kind]: url }));
+    } catch (e) {
+      const message = (e as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      setUploadError(message ? tx(message) : tx('Upload failed. Please try again.'));
+    } finally {
+      setProgress(null);
+      if (fileRef.current) fileRef.current.value = '';
+    }
+  };
+
+  // Centre logo: the AIA emblem (default badge), an uploaded company logo (read in the browser, never sent to the server), or none.
+  const pickLogo = async (file: File | undefined) => {
+    if (!file) return;
+    const problem = validateLogoFile(file);
+    if (problem) { setLogoError(tx(problem)); return; }
+    try {
+      const logoImage = await prepareLogoFile(file);
+      setLogoError(null);
+      setStyle((s) => ({ ...s, logo: true, logoImage }));
+    } catch { setLogoError(tx('The logo could not be read.')); }
+    finally { if (logoRef.current) logoRef.current.value = ''; }
+  };
+
+  const exportAs = async (format: 'png' | 'svg') => {
+    if (!built.build) return;
+    setBusy(format);
+    setExportError(null);
+    try {
+      // Render before paying, so a failed export never spends a credit.
+      const name = `aia-qr-${usedEc}-${size}`;
+      const svg = serializeSvg(built.build.root, size);
+      const blob = format === 'svg' ? new Blob([svg], { type: 'image/svg+xml' }) : await svgToPngBlob(svg, size);
+      // One code (a free one or one of the plan's) unlocks this link in both formats until the page is closed.
+      if (isPublic && !unlockedTargets[target]) {
+        const spent = await spendQrCode();
+        if (spent === 'payment') { setPaywall(true); void refreshBilling(); return; }
+        if (spent === 'daily') { setExportError(qrDailyLimitText(locale === 'ka' ? 'ka' : 'en')); return; }
+        setUnlockedTargets((prev) => ({ ...prev, [target]: true }));
+        void refreshBilling();
+      }
+      downloadBlob(blob, `${name}.${format}`);
+    } catch {
+      setExportError(tx('Export failed. Please try again.'));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const copy = async () => {
+    if (!target) return;
+    setCopied(await copyText(target));
+    setTimeout(() => setCopied(false), 1800);
+  };
+
+  const setColor = (key: 'blockColor' | 'bgColor') => (value: string) => { if (isHex(value)) setStyle((s) => ({ ...s, [key]: value, accent: key === 'blockColor' ? 'solid' : s.accent })); };
+  const tabs: { id: Source; label: string; icon: typeof Link2 }[] = [
+    { id: 'url', label: tx('Link'), icon: Link2 }, { id: 'image', label: tx('Photo'), icon: ImagePlus },
+    { id: 'document', label: tx('Document'), icon: FileText }, { id: 'video', label: tx('Video'), icon: Film },
+  ];
+  const uploading = progress !== null;
+  const bgPreview = style.transparentBg ? 'repeating-conic-gradient(#334155 0% 25%, #1e293b 0% 50%) 50% / 20px 20px' : undefined;
+
+  return (
+    <div className="max-w-6xl space-y-6">
+      {!isPublic && (
+        <header>
+          <h1 className="text-2xl font-black text-gray-900">{tx('QR generator')}</h1>
+          <p className="mt-1 text-sm text-gray-600">{tx('Micro-LEGO QR codes from a link, a photo, a document or a video.')}</p>
+        </header>
+      )}
+
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+        <div className="space-y-5">
+          <section className={panel} aria-label={tx('Source')}>
+            <div role="tablist" aria-label={tx('Source')} className="flex gap-1 rounded-lg bg-slate-950 p-1">
+              {tabs.map(({ id, label, icon: Icon }) => (
+                <button key={id} role="tab" type="button" aria-selected={source === id} onClick={() => { setSource(id); setUploadError(null); }} data-testid={`qr-tab-${id}`}
+                  className={`flex flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-bold ${source === id ? 'bg-gradient-to-r from-cyan-500 to-violet-600 text-white' : 'text-slate-400 hover:text-white'}`}>
+                  <Icon className="h-4 w-4" aria-hidden />{label}
+                </button>
+              ))}
+            </div>
+
+            {source === 'url' ? (
+              <div className="mt-4">
+                <label htmlFor="qr-url" className="mb-1 block text-xs font-semibold text-slate-300">{tx('Link (URL)')}</label>
+                <input id="qr-url" className={field} value={urlText} onChange={(e) => setUrlText(e.target.value)} placeholder="https://aia.cdc.org.ge/en" inputMode="url" autoComplete="off" spellCheck={false} data-testid="qr-url" />
+                {urlError && <p role="alert" className="mt-2 text-sm text-red-300">{tx(urlError)}</p>}
+              </div>
+            ) : (
+              <div className="mt-4">
+                <input ref={fileRef} type="file" id="qr-file" accept={QR_UPLOAD_LIMITS[source].accept} className="sr-only" onChange={(e) => upload(e.target.files?.[0])} disabled={uploading} />
+                <label htmlFor="qr-file" className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-600 bg-slate-950 px-4 py-8 text-center text-sm text-slate-300 hover:border-cyan-400 ${uploading ? 'pointer-events-none opacity-60' : ''}`}>
+                  {uploading ? <Loader2 className="h-6 w-6 animate-spin text-cyan-300" aria-hidden /> : <Upload className="h-6 w-6 text-cyan-300" aria-hidden />}
+                  <span className="font-bold">{source === 'image' ? tx('Choose a photo') : source === 'document' ? tx('Choose a document') : tx('Choose a video')}</span>
+                  <span className="text-xs text-slate-500">{QR_UPLOAD_LIMITS[source].formats} · {tx('max')} {QR_UPLOAD_LIMITS[source].maxMb} MB</span>
+                </label>
+                {uploading && (
+                  <div className="mt-3" role="progressbar" aria-valuenow={progress ?? 0} aria-valuemin={0} aria-valuemax={100}>
+                    <div className="h-1.5 overflow-hidden rounded-full bg-slate-800"><div className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-fuchsia-500 transition-all" style={{ width: `${progress}%` }} /></div>
+                    <p className="mt-1 text-xs text-slate-400">{tx('Uploading…')} {progress}%</p>
+                  </div>
+                )}
+                {uploadError && <p role="alert" className="mt-2 text-sm text-red-300">{uploadError}</p>}
+                {uploaded[source] && !uploading && <p className="mt-2 break-all text-xs text-emerald-300" data-testid="qr-uploaded-url">{tx('Uploaded')}: {uploaded[source]}</p>}
+              </div>
+            )}
+          </section>
+
+          <section className={panel} aria-label={tx('Style')}>
+            <h2 className="text-sm font-bold text-white">{tx('Colours')}</h2>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {PRESETS.map((p) => {
+                const on = style.blockColor === p.style.blockColor && style.bgColor === p.style.bgColor && style.accent === p.style.accent;
+                return <button key={p.id} type="button" className={chip(on)} aria-pressed={on} onClick={() => setStyle((s) => ({ ...s, ...p.style }))}>{tx(p.label)}</button>;
+              })}
+            </div>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              {([['blockColor', tx('Block colour')], ['bgColor', tx('Background colour')]] as const).map(([key, label]) => (
+                <label key={key} className="flex items-center gap-3 text-sm text-slate-200">
+                  <input type="color" value={style[key]} onChange={(e) => setColor(key)(e.target.value)} className="h-9 w-12 cursor-pointer rounded border border-slate-600 bg-transparent" aria-label={label} />
+                  <span>{label}<span className="ml-2 font-mono text-xs text-slate-500">{style[key]}</span></span>
+                </label>
+              ))}
+            </div>
+            <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-200">
+              <label className="flex cursor-pointer items-center gap-2"><input type="checkbox" className="h-4 w-4 accent-cyan-400" checked={style.transparentBg} onChange={(e) => setStyle((s) => ({ ...s, transparentBg: e.target.checked }))} />{tx('Transparent background')}</label>
+            </div>
+
+            <div className="mt-4" role="group" aria-label={tx('Centre logo')}>
+              <p className="mb-1.5 text-xs font-semibold text-slate-300">{tx('Centre logo')}</p>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button type="button" className={chip(style.logo && !style.logoImage)} aria-pressed={style.logo && !style.logoImage} onClick={() => { setLogoError(null); setStyle((s) => ({ ...s, logo: true, logoImage: null })); }} data-testid="qr-logo">{tx('AIA logo')}</button>
+                <input ref={logoRef} type="file" id="qr-logo-file" accept={LOGO_ACCEPT} className="sr-only" onChange={(e) => pickLogo(e.target.files?.[0])} data-testid="qr-logo-file" />
+                <label htmlFor="qr-logo-file" className={`inline-flex cursor-pointer items-center gap-1.5 ${chip(Boolean(style.logoImage))}`}><Upload className="h-3.5 w-3.5" aria-hidden />{tx('Upload logo')}</label>
+                <button type="button" className={chip(false)} disabled={!style.logo} onClick={() => { setLogoError(null); setStyle((s) => ({ ...s, logo: false, logoImage: null })); }} data-testid="qr-logo-remove">{tx('Remove logo')}</button>
+                {style.logoImage && <img src={style.logoImage} alt={tx('Your logo')} className="ml-1 h-8 w-8 rounded bg-white object-contain p-0.5" />}
+              </div>
+              <p className="mt-1.5 text-xs text-slate-500">PNG, JPG, WebP, SVG · {tx('max')} 2 MB · {tx('The logo stays in your browser.')}</p>
+              {logoError && <p role="alert" className="mt-1.5 text-sm text-red-300">{logoError}</p>}
+            </div>
+
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              <div>
+                <p className="mb-1.5 text-xs font-semibold text-slate-300">{tx('Error correction')}</p>
+                <div className="flex gap-1.5" role="group" aria-label={tx('Error correction')}>
+                  {EC_LEVELS.map((l) => <button key={l} type="button" className={chip(usedEc === l)} aria-pressed={usedEc === l} disabled={style.logo && l === 'M'} onClick={() => setEc(l)}>{l}</button>)}
+                </div>
+                {style.logo && <p className="mt-1.5 text-xs text-slate-500">{tx('With a centre logo use level Q or H (H is recommended).')}</p>}
+              </div>
+              <div>
+                <p className="mb-1.5 text-xs font-semibold text-slate-300">{tx('Size')}</p>
+                <div className="flex gap-1.5" role="group" aria-label={tx('Size')}>
+                  {SIZES.map((s) => <button key={s} type="button" className={chip(size === s)} aria-pressed={size === s} onClick={() => setSize(s)}>{s}px</button>)}
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <aside className={`${panel} h-fit lg:sticky lg:top-4`} aria-label={tx('Preview')}>
+          <div className="aspect-square w-full overflow-hidden rounded-xl border border-slate-700" style={{ background: bgPreview ?? '#020617' }} data-testid="qr-preview">
+            {built.build ? (
+              <MicroLegoQrRenderer root={built.build.root} label={tx('QR code')} />
+            ) : (
+              <div className="flex h-full items-center justify-center px-6 text-center text-sm text-slate-500">
+                {built.error ? <span role="alert" className="text-red-300">{tx(built.error)}</span> : source === 'url' ? tx('Enter a link and the QR code appears here.') : tx('Upload a file and the QR code appears here.')}
+              </div>
+            )}
+          </div>
+
+          {built.build && (contrast.level === 'fail' || contrast.level === 'low') && (
+            <p role="alert" className="mt-3 flex gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200" data-testid="qr-contrast-warning">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+              {contrast.level === 'fail' ? tx('Contrast is too low. This code will probably not scan. Pick colours that differ more.') : tx('Contrast is low. Some scanners may struggle. Pick colours that differ more.')} ({contrast.ratio?.toFixed(1)}:1)
+            </p>
+          )}
+          {built.build && contrast.level === 'unknown' && <p className="mt-3 text-xs text-slate-400">{tx('Transparent background: place the code on a surface that contrasts with the blocks.')}</p>}
+          {built.build && contrast.inverted && contrast.level !== 'fail' && <p className="mt-3 text-xs text-slate-400">{tx('Light blocks on a dark background scan on phones, but some older scanners need a dark code on a light background.')}</p>}
+
+          {built.build && <p className="mt-3 text-xs text-slate-500">{built.build.modules}×{built.build.modules} · {tx('level')} {usedEc}</p>}
+          {exportError && <p role="alert" className="mt-3 text-sm text-red-300">{exportError}</p>}
+
+          {isPublic && <QrBillingBanner status={billing} locale={locale === 'ka' ? 'ka' : 'en'} />}
+          {paywall && (
+            <QrPaywall
+              locale={locale === 'ka' ? 'ka' : 'en'}
+              busy={checkoutBusy}
+              onClose={() => setPaywall(false)}
+              onPick={async (plan) => {
+                setCheckoutBusy(plan);
+                try { window.location.href = await startQrCheckout(plan, locale); }
+                catch { setExportError(locale === 'ka' ? 'გადახდის დაწყება ვერ მოხერხდა.' : 'Could not start the payment.'); setPaywall(false); }
+                finally { setCheckoutBusy(null); }
+              }}
+            />
+          )}
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <button type="button" disabled={!built.build || busy !== null} onClick={() => exportAs('png')} data-testid="qr-download-png" className="inline-flex items-center justify-center gap-2 rounded-lg bg-cyan-500 px-3 py-2 text-sm font-bold text-slate-950 hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-40">
+              {busy === 'png' ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Download className="h-4 w-4" aria-hidden />}PNG
+            </button>
+            <button type="button" disabled={!built.build || busy !== null} onClick={() => exportAs('svg')} data-testid="qr-download-svg" className="inline-flex items-center justify-center gap-2 rounded-lg bg-violet-600 px-3 py-2 text-sm font-bold text-white hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-40">
+              {busy === 'svg' ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Download className="h-4 w-4" aria-hidden />}SVG
+            </button>
+            <button type="button" disabled={!target} onClick={copy} data-testid="qr-copy" className="col-span-2 inline-flex items-center justify-center gap-2 rounded-lg border border-slate-600 px-3 py-2 text-sm font-semibold text-slate-100 hover:border-cyan-400 disabled:cursor-not-allowed disabled:opacity-40">
+              {copied ? <Check className="h-4 w-4 text-emerald-300" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}{copied ? tx('Copied') : tx('Copy link')}
+            </button>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}

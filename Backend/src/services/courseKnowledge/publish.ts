@@ -38,13 +38,20 @@ async function lockCourse(tx: Prisma.TransactionClient, courseId: string): Promi
   await tx.$queryRaw`SELECT "id" FROM "course_agent_configs" WHERE "courseId" = ${courseId} FOR UPDATE`;
 }
 
-export async function publishVersion(versionId: string, adminId: string | null): Promise<void> {
+// beforePublish runs INSIDE the same transaction, after both locks and the DRAFT check: work that must happen exactly when the
+// version is published (readyCourseAgent's lesson rewrite) can never land for a version that a parallel reject closed.
+export async function publishVersion(
+  versionId: string,
+  adminId: string | null,
+  beforePublish?: (tx: Prisma.TransactionClient, version: { id: string; courseId: string; generatedBy: string; diff: Prisma.JsonValue }) => Promise<void>
+): Promise<void> {
   await prisma.$transaction(async (tx) => {
     await lockVersion(tx, versionId);
     const v = await tx.courseKnowledgeVersion.findUnique({ where: { id: versionId } });
     if (!v) throw new KnowledgeError('Version not found.', 404);
     if (v.status !== 'DRAFT') throw new KnowledgeError(`Only a DRAFT version can be published (this one is ${v.status}).`);
     await lockCourse(tx, v.courseId);
+    if (beforePublish) await beforePublish(tx, v);
     const at = new Date();
     await tx.courseKnowledgeVersion.updateMany({ where: { courseId: v.courseId, status: 'PUBLISHED' }, data: { status: 'SUPERSEDED' } });
     await tx.courseKnowledgeVersion.update({
@@ -53,7 +60,7 @@ export async function publishVersion(versionId: string, adminId: string | null):
     });
     await tx.courseAgentConfig.update({ where: { courseId: v.courseId }, data: { activeKnowledgeVersionId: v.id } });
     await recordReview(tx, v.courseId, adminId, at);
-  });
+  }, { timeout: 60_000 });
 }
 
 export async function rejectVersion(versionId: string, reason: string, adminId: string | null): Promise<void> {

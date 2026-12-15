@@ -1,4 +1,7 @@
 {
+  "languagesCount": "{{count}} idiomas",
+  "tryFreeLesson": "Prueba {{count}} lección gratis",
+  "tryFreeLessons": "Prueba {{count}} lecciones gratis",
   "loading": "Cargando…",
   "enroll": "Inscribirse Ahora →",
   "soldOut": "Agotado",
@@ -134,6 +137,8 @@
   "signInToEnroll": "Inicia sesión para inscribirte en un curso",
   "tabAll": "Todos",
   "tabVideoCourses": "Cursos en Video",
+  "tabReadyMadeCourses": "Cursos de IA listos",
+  "readyMadeBadge": "Curso de IA listo",
   "tabLiveTrainings": "Formación en Vivo",
   "tabAiTeachers": "🤖 Profesores Digitales de IA",
   "aiTeachersSubtitle": "Aprende con asistentes de IA interactivos — disponibles 24/7, a tu propio ritmo.",
@@ -237,5 +242,21 @@
     "lastDay": "Prueba gratuita · último día",
     "expired": "Tu prueba gratuita ha terminado. Tu progreso está guardado.",
     "cta": "Continuar con acceso completo"
+  },
+  "freeLessons": {
+    "free": "Gratis",
+    "lockedTitle": "Inscríbete para abrir esta lección",
+    "lockedBody": "Las primeras lecciones de este curso son gratis. Inscríbete para abrir esta lección y todas las siguientes.",
+    "cta": "Inscribirme en el curso",
+    "banner": "Estás aprendiendo con las lecciones gratis. Inscríbete para desbloquear el resto, el examen y las funciones de IA.",
+    "locked": "Bloqueada"
+  },
+  "selfCheck": {
+    "title": "Autoevaluación",
+    "right": "Correcto.",
+    "wrong": "No es correcto.",
+    "score": "Resultado: {{right}} / {{total}}",
+    "again": "Otra vez",
+    "task": "Respuesta abierta breve"
   }
 }

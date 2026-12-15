@@ -30,7 +30,7 @@ describe('publicTask never leaks the answer key', () => {
   it('returns only the allow-listed fields', () => {
     const out = publicTask(row);
     expect(Object.keys(out).sort()).toEqual(
-      ['answer', 'attachment', 'content', 'difficulty', 'feedback', 'gradedAt', 'id', 'isHomework', 'review', 'score', 'submittedAt', 'type'].sort()
+      ['answer', 'attachment', 'content', 'difficulty', 'feedback', 'gradedAt', 'id', 'isHomework', 'isRemedial', 'review', 'score', 'submittedAt', 'topic', 'type'].sort()
     );
     // review (the right option) appears only once the quiz is answered and locked: quizReview.test.ts.
     expect(out.review).toBeNull();

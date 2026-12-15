@@ -1,56 +1,7 @@
 import { ReactNode, useLayoutEffect, useRef, useState, useEffect, useCallback } from 'react';
+import { Menu, Search, X } from 'lucide-react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
-import {
-  LayoutDashboard,
-  Sheet,
-  Users,
-  Briefcase,
-  Scale,
-  GraduationCap,
-  ShieldAlert,
-  MessageSquare,
-  PenTool,
-  Image as ImageIcon,
-  Building2,
-  ClipboardList,
-  FileText,
-  BarChart3,
-  CreditCard,
-  Landmark,
-  Wallet,
-  Percent,
-  Lock,
-  ShieldCheck,
-  Tag,
-  Gift,
-  Award,
-  UsersRound,
-  Layers,
-  BrainCircuit,
-  Bell,
-  Mail,
-  ShoppingBag,
-  Bug,
-  UserCheck,
-  PlayCircle,
-  Radar,
-  Megaphone,
-  ShieldBan,
-  Star,
-  Wrench,
-  Sparkles,
-  UserCog,
-  KeyRound,
-  Video,
-  Bot,
-  Gauge,
-  Languages,
-  Search,
-  CalendarDays,
-  Workflow,
-  Nfc,
-} from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import AdminCopilotPanel from './AdminCopilotPanel';
 import { AdminLangProvider, useAdminLang } from '../../context/AdminLangContext';
@@ -58,160 +9,25 @@ import { ADMIN_LANGS } from '../../i18n/admin';
 import type { AdminLang } from '../../i18n/admin';
 import { ADMIN_LANG_NAMES } from '../../i18n/admin/locales';
 import { adminDict } from '../../data/adminDict';
-import { getSidebarBadgeCounts, markSidebarSectionSeen, AdminSidebarBadgeCounts, AdminSeenSection } from '../../services/adminPanelService';
+import { NAV_ITEMS, activeHref } from './adminNav';
+import AdminSidebarNav from './sidebarConfig/AdminSidebarNav';
+import RemovedPageNotice from './sidebarConfig/RemovedPageNotice';
+import { isRemoved } from './sidebarConfig/menuKeys';
+import { useSidebarConfig } from './sidebarConfig/useSidebarConfig';
+import { getSidebarBadgeCounts, markSidebarSectionSeen, AdminSidebarBadgeCounts } from '../../services/adminPanelService';
 
 import { at } from '../../i18n/admin';
-// RED = action required (a queue only a human decision can clear — pending
-// applications/verifications/waitlist signups). BLUE = new
-// registrations/leads (informational, clears itself once the admin visits
-// the section — see AdminSeenSection). YELLOW = moderation/review queue
-// (published content waiting on a moderation decision).
-type BadgeColor = 'red' | 'blue' | 'yellow';
-const BADGE_COLOR_CLASS: Record<BadgeColor, string> = {
-  red: 'bg-red-500 text-white',
-  blue: 'bg-sky-500 text-white',
-  yellow: 'bg-amber-400 text-slate-900',
-};
-
-interface NavItem {
-  href: string;
-  labelKey: keyof typeof adminDict.en.nav;
-  icon: typeof LayoutDashboard;
-  tiers?: ('SUPER_ADMIN' | 'MANAGER' | 'MODERATOR')[]; // omit = visible to any admin-team member
-  section: keyof typeof adminDict.en.navSections;
-  // Pending-count badge sourced from GET /admin-panel/sidebar-badges — omit
-  // for every nav item that has no "needs attention now" queue.
-  badgeKey?: keyof AdminSidebarBadgeCounts;
-  badgeColor?: BadgeColor; // defaults to 'red' when badgeKey is set
-  // Set only for a BLUE (time-based "new since I last looked") badge —
-  // visiting this href calls POST .../sidebar-badges/seen with this section
-  // so the badge clears on the next poll. Omit for RED/YELLOW badges, which
-  // are status-based and clear themselves once the underlying row is acted
-  // on (no seen-state needed).
-  seenSection?: AdminSeenSection;
-}
-
-// Grouped to mirror the public one-site menu (src/data/siteNavigation.ts):
-// ციფრული კოლეჯი · ციფრული მარკეტი (AI tools live inside the store) ·
-// დასაქმება · ფორუმი · ჩვენ შესახებ — plus the admin-only areas (people,
-// finance, system). Every admin page that renders inside AdminLayout has
-// exactly one entry here; nested pages (e.g. /admin/live-trainings/[id]/leads)
-// highlight their parent entry. Money pages are SUPER_ADMIN-only, and the
-// API enforces the same (Backend/src/middleware/moneyVisibility.ts).
-const NAV_ITEMS: NavItem[] = [
-  // Overview
-  { href: '/admin', labelKey: 'dashboard', icon: LayoutDashboard, section: 'overview' },
-  { href: '/admin/analytics', labelKey: 'analytics', icon: BarChart3, tiers: ['SUPER_ADMIN'], section: 'overview' },
-
-  // Digital College (site: ციფრული კოლეჯი)
-  { href: '/admin/courses', labelKey: 'courses', icon: GraduationCap, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning', badgeKey: 'newCourseEnrollments', badgeColor: 'blue', seenSection: 'courses' },
-  { href: '/admin/course-moderation', labelKey: 'courseModeration', icon: ClipboardList, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning', badgeKey: 'pendingCourseReviews', badgeColor: 'yellow' },
-  { href: '/admin/live-trainings', labelKey: 'liveTrainings', icon: Video, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning', badgeKey: 'newLiveTrainingLeads', badgeColor: 'blue', seenSection: 'liveTrainings' },
-  { href: '/admin/assignments', labelKey: 'assignments', icon: FileText, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
-  { href: '/admin/certificates/issue', labelKey: 'certificates', icon: Award, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
-  { href: '/admin/mentorship', labelKey: 'mentorship', icon: GraduationCap, section: 'learning' },
-  { href: '/admin/mentor-applications', labelKey: 'mentorApplications', icon: UserCheck, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning', badgeKey: 'pendingMentorApplications' },
-  { href: '/admin/tutorials', labelKey: 'tutorials', icon: PlayCircle, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
-  { href: '/admin/tutor', labelKey: 'tutor', icon: BrainCircuit, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
-  { href: '/admin/iako/profiles', labelKey: 'iakoProfiles', icon: Bot, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
-  { href: '/admin/iako/usage', labelKey: 'iakoUsage', icon: Gauge, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
-  { href: '/admin/course-agent', labelKey: 'courseAgent', icon: Bot, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
-  { href: '/admin/office-tutor', labelKey: 'officeTutor', icon: Sheet, tiers: ['SUPER_ADMIN'], section: 'learning' },
-  { href: '/admin/course-updates', labelKey: 'courseUpdates', icon: Bot, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'learning' },
-
-  // Digital Market incl. AI tools (site: ციფრული მარკეტი)
-  { href: '/admin/products', labelKey: 'products', icon: ShoppingBag, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'tools', badgeKey: 'pendingProducts' },
-  { href: '/admin/tools', labelKey: 'toolsCms', icon: Wrench, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'tools' },
-  { href: '/admin/product-agent', labelKey: 'productAgent', icon: Bot, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'tools' },
-  { href: '/admin/studio-pipeline', labelKey: 'studioPipeline', icon: Workflow, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'tools' },
-  { href: '/admin/product-reviews', labelKey: 'productReviews', icon: Star, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'tools' },
-  { href: '/admin/etsy-access', labelKey: 'etsyAccess', icon: ShieldCheck, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'tools' },
-  { href: '/admin/access-pdf', labelKey: 'accessPdf', icon: FileText, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'tools' },
-  { href: '/admin/cyber-sentinel', labelKey: 'cyberSentinel', icon: Bug, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'tools', badgeKey: 'waitlistEntries', seenSection: 'waitlist' },
-
-  // Jobs (site: დასაქმება)
-  { href: '/admin/gigs', labelKey: 'gigs', icon: Briefcase, section: 'career' },
-  { href: '/admin/companies', labelKey: 'companies', icon: ShieldCheck, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'career', badgeKey: 'businessVerifications' },
-  { href: '/admin/candidate-verifications', labelKey: 'candidateVerifications', icon: UserCheck, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'career' },
-  { href: '/admin/opportunities', labelKey: 'opportunities', icon: Radar, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'career' },
-  { href: '/admin/studio', labelKey: 'studio', icon: ClipboardList, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'career', badgeKey: 'studioInquiries' },
-
-  // Forum & communication (site: ფორუმი)
-  { href: '/admin/forum', labelKey: 'forum', icon: MessageSquare, section: 'moderation', badgeKey: 'reportedForumPosts', badgeColor: 'yellow' },
-  { href: '/admin/chat-moderation', labelKey: 'chatModeration', icon: ShieldBan, tiers: ['SUPER_ADMIN', 'MANAGER', 'MODERATOR'], section: 'moderation', badgeKey: 'highSeverityChatFlags' },
-  { href: '/admin/messages', labelKey: 'messages', icon: ShieldAlert, section: 'moderation' },
-  { href: '/admin/notifications', labelKey: 'notifications', icon: Bell, section: 'moderation' },
-  { href: '/admin/update-emails', labelKey: 'updateEmails', icon: Mail, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'moderation' },
-
-  // About us & site content (site: მთავარი, ჩვენ შესახებ, ბლოგი)
-  { href: '/admin/cms/homepage', labelKey: 'cms', icon: PenTool, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'content' },
-  { href: '/admin/cms/about', labelKey: 'aboutCms', icon: FileText, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'content' },
-  { href: '/admin/team-trainers', labelKey: 'teamTrainers', icon: UsersRound, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'content' },
-  { href: '/admin/success-stories', labelKey: 'successStories', icon: Award, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'content' },
-  { href: '/admin/projects', labelKey: 'projects', icon: Sparkles, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'content' },
-  { href: '/admin/cms/gallery', labelKey: 'gallery', icon: ImageIcon, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'content' },
-  { href: '/admin/cms/agency', labelKey: 'agencyCms', icon: Building2, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'content' },
-  { href: '/admin/studio-cases', labelKey: 'studioCases', icon: Layers, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'content' },
-  { href: '/admin/blog', labelKey: 'blog', icon: FileText, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'content' },
-  { href: '/admin/bot-knowledge', labelKey: 'botKnowledge', icon: BrainCircuit, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'content' },
-  { href: '/admin/marketing', labelKey: 'marketing', icon: Megaphone, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'content' },
-  { href: '/admin/marketing-planner', labelKey: 'marketingPlanner', icon: CalendarDays, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'content' },
-
-  // Users & access
-  { href: '/admin/users', labelKey: 'users', icon: Users, section: 'people' },
-  { href: '/admin/trainers', labelKey: 'trainers', icon: UserCog, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'people' },
-  { href: '/admin/access-grants', labelKey: 'accessGrants', icon: KeyRound, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'people' },
-  { href: '/admin/nfc-cards', labelKey: 'nfcCards', icon: Nfc, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'people' },
-
-  // Finance — SUPER_ADMIN only
-  { href: '/admin/finance', labelKey: 'finance', icon: CreditCard, tiers: ['SUPER_ADMIN'], section: 'financial' },
-  { href: '/admin/financials', labelKey: 'financials', icon: Wallet, tiers: ['SUPER_ADMIN'], section: 'financial' },
-  { href: '/admin/finance/payouts', labelKey: 'payouts', icon: Landmark, tiers: ['SUPER_ADMIN'], section: 'financial' },
-  { href: '/admin/disputes', labelKey: 'disputes', icon: Scale, tiers: ['SUPER_ADMIN'], section: 'financial' },
-  { href: '/admin/commissions', labelKey: 'commissions', icon: Percent, tiers: ['SUPER_ADMIN'], section: 'financial' },
-  { href: '/admin/promos', labelKey: 'promos', icon: Tag, tiers: ['SUPER_ADMIN'], section: 'financial' },
-  { href: '/admin/gift-cards', labelKey: 'giftCards', icon: Gift, tiers: ['SUPER_ADMIN'], section: 'financial' },
-
-  // System
-  { href: '/admin/team', labelKey: 'team', icon: Lock, tiers: ['SUPER_ADMIN'], section: 'admin' },
-  { href: '/admin/i18n', labelKey: 'i18n', icon: Languages, tiers: ['SUPER_ADMIN'], section: 'admin' },
-];
-
-const SECTION_ORDER: (keyof typeof adminDict.en.navSections)[] = [
-  'overview',
-  'learning',
-  'tools',
-  'career',
-  'moderation',
-  'content',
-  'people',
-  'financial',
-  'admin',
-];
-
-// The nav entry for the current page: exact match, otherwise the longest
-// entry whose href is a path prefix (so /admin/live-trainings/[id]/leads
-// highlights "Live Trainings", while /admin/finance/payouts keeps its own).
-function activeHref(pathname: string): string | undefined {
-  let best: string | undefined;
-  for (const item of NAV_ITEMS) {
-    const h = item.href;
-    if (pathname === h || (h !== '/admin' && pathname.startsWith(`${h}/`))) {
-      if (!best || h.length > best.length) best = h;
-    }
-  }
-  return best;
-}
-
 const TIER_BADGE: Record<string, string> = {
   SUPER_ADMIN: 'bg-gradient-to-r from-amber-400 to-orange-500 text-white',
   MANAGER: 'bg-gradient-to-r from-cyan-500 to-sky-600 text-white',
   MODERATOR: 'bg-gradient-to-r from-purple-500 to-indigo-600 text-white',
 };
 
+// `responsive` is kept so existing pages that pass it still compile; the layout is now responsive everywhere (below lg the menu is a
+// slide-over drawer opened from the top bar, from lg up it is the fixed sidebar it always was).
 interface AdminLayoutProps { children: ReactNode; responsive?: boolean }
 
-function AdminLayoutInner({ children, responsive = false }: AdminLayoutProps) {
+function AdminLayoutInner({ children }: AdminLayoutProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const router = useRouter();
   const { user, logout } = useAuth();
@@ -226,10 +42,10 @@ function AdminLayoutInner({ children, responsive = false }: AdminLayoutProps) {
   const visibleNav = NAV_ITEMS.filter((item) => !item.tiers || (user?.adminRole && item.tiers.includes(user.adminRole))).filter(
     (item) => !q || adminDict.ka.nav[item.labelKey].toLowerCase().includes(q) || adminDict.en.nav[item.labelKey].toLowerCase().includes(q),
   );
-  const groupedNav = SECTION_ORDER.map((section) => ({
-    section,
-    items: visibleNav.filter((item) => item.section === section),
-  })).filter((group) => group.items.length > 0);
+  // A page removed from the menu (Edit menu -> Trash) shows a restore notice instead of its content.
+  const { removed } = useSidebarConfig();
+  const currentItem = NAV_ITEMS.find((i) => i.href === currentHref);
+  const removedItem = currentItem && isRemoved(currentItem, removed) ? currentItem : undefined;
 
   // Polled independently of the rest of the sidebar (60s, same interval as
   // NotificationBell.tsx's identical pattern) rather than passed down as a
@@ -286,16 +102,47 @@ function AdminLayoutInner({ children, responsive = false }: AdminLayoutProps) {
     return () => el.removeEventListener('scroll', onScroll);
   }, []);
 
+  // Mobile drawer: closes on route change (a page switch), on Escape, and while it is open the page behind it does not scroll.
+  const closeMobileNav = useCallback(() => setMobileNavOpen(false), []);
+  useEffect(() => {
+    router.events.on('routeChangeStart', closeMobileNav);
+    return () => router.events.off('routeChangeStart', closeMobileNav);
+  }, [router.events, closeMobileNav]);
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMobileNavOpen(false); };
+    document.addEventListener('keydown', onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [mobileNavOpen]);
+
   return (
-    <div className={`min-h-screen flex ${responsive ? 'flex-col lg:flex-row' : ''} bg-gray-50 dark:bg-[#0b0f19] transition-colors`}>
+    <div className="min-h-screen flex bg-gray-50 dark:bg-[#0b0f19] transition-colors">
       {/* SIDEBAR — sticky + independently scrolling so navigating (or a long
           nav list) never yanks the whole page's scroll position back to top. */}
+      {/* Backdrop of the mobile drawer (below lg only): a tap outside the menu closes it. */}
+      {mobileNavOpen && <div className="fixed inset-0 z-40 bg-black/60 lg:hidden" aria-hidden="true" onClick={closeMobileNav} />}
       <aside
         ref={sidebarRef}
-        id={responsive ? 'admin-navigation' : undefined}
-        className={`${responsive ? `${mobileNavOpen ? 'flex' : 'hidden lg:flex'} w-full lg:w-64 max-h-[60vh] lg:max-h-none lg:h-screen lg:sticky` : 'flex w-64 h-screen sticky'} shrink-0 top-0 overflow-y-auto bg-gradient-to-b from-slate-950 to-slate-900 text-slate-200 flex-col`}
+        id="admin-navigation"
+        // Below lg: a fixed slide-over drawer (hidden off-screen by default). From lg: the same sticky 16rem sidebar as before.
+        className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] transition-transform duration-200 ${
+          mobileNavOpen ? 'translate-x-0' : '-translate-x-full invisible lg:visible'
+        } lg:translate-x-0 lg:sticky lg:top-0 lg:bottom-auto lg:left-auto lg:z-auto lg:w-64 lg:max-w-none lg:h-screen flex shrink-0 overflow-y-auto bg-gradient-to-b from-slate-950 to-slate-900 text-slate-200 flex-col`}
       >
-        <div className="px-6 py-6 border-b border-slate-800">
+        <div className="relative px-6 py-6 border-b border-slate-800">
+          <button
+            type="button"
+            onClick={closeMobileNav}
+            aria-label={lang === 'ka' ? 'მენიუს დახურვა' : at("Close menu")}
+            className="lg:hidden absolute right-3 top-3 inline-flex h-9 w-9 items-center justify-center rounded-lg border-none bg-slate-800/70 text-slate-300 hover:text-white cursor-pointer"
+          >
+            <X className="w-4 h-4" aria-hidden="true" />
+          </button>
           <div className="flex items-center gap-2.5">
             <div className="relative">
               <div className="absolute inset-0 bg-cyan-500/40 blur-lg rounded-lg" aria-hidden="true" />
@@ -328,47 +175,15 @@ function AdminLayoutInner({ children, responsive = false }: AdminLayoutProps) {
           </label>
         </div>
 
-        <nav className="flex-1 px-3 py-4 space-y-5">
-          {groupedNav.length === 0 && <p className="px-3 text-xs text-slate-500">{t.common.noResults}</p>}
-          {groupedNav.map(({ section, items }) => (
-            <div key={section}>
-              <p className="px-3 mb-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-500">
-                {t.navSections[section]}
-              </p>
-              <div className="space-y-1">
-                {items.map((item) => {
-                  const isActive = currentHref === item.href;
-                  const Icon = item.icon;
-                  const badgeCount = item.badgeKey ? badgeCounts?.[item.badgeKey] : undefined;
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      scroll={false}
-                      className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium no-underline transition-colors ${
-                        isActive
-                          ? 'bg-gradient-to-r from-cyan-500/20 to-purple-600/20 text-white border border-cyan-500/30 shadow-[0_0_16px_rgba(34,211,238,0.15)]'
-                          : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
-                      }`}
-                    >
-                      <Icon className="w-4 h-4 shrink-0" />
-                      <span className="flex-1 min-w-0">{t.nav[item.labelKey]}</span>
-                      {!!badgeCount && (
-                        <span
-                          className={`shrink-0 inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1.5 rounded-full text-[10px] font-black ${
-                            BADGE_COLOR_CLASS[item.badgeColor ?? 'red']
-                          }`}
-                        >
-                          {badgeCount > 9 ? '9+' : badgeCount}
-                        </span>
-                      )}
-                    </Link>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-        </nav>
+        <AdminSidebarNav
+          items={visibleNav}
+          searching={!!q}
+          currentHref={currentHref}
+          lang={lang === 'ka' ? 'ka' : 'en'}
+          canEdit={user?.adminRole === 'SUPER_ADMIN'}
+          badgeCounts={badgeCounts}
+          onNavigate={closeMobileNav}
+        />
 
         <div className="px-4 py-5 border-t border-slate-800 space-y-3">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -400,10 +215,19 @@ function AdminLayoutInner({ children, responsive = false }: AdminLayoutProps) {
       </aside>
 
       {/* MAIN CONTENT */}
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div className="flex-1 min-w-0 w-full flex flex-col">
         {/* TOPBAR */}
-        <header className={`h-14 shrink-0 sticky top-0 z-10 border-b border-gray-200 dark:border-slate-800 bg-white/80 dark:bg-[#0e1422]/80 backdrop-blur-md flex items-center ${responsive ? 'justify-between lg:justify-end' : 'justify-end'} px-6 transition-colors`}>
-          {responsive && <button type="button" className="lg:hidden rounded border border-gray-300 dark:border-slate-700 px-3 py-1.5 text-xs" aria-expanded={mobileNavOpen} aria-controls="admin-navigation" onClick={() => setMobileNavOpen(open => !open)}>{lang === 'ka' ? 'მენიუ' : at("Menu")}</button>}
+        <header className={`h-14 shrink-0 sticky top-0 z-10 border-b border-gray-200 dark:border-slate-800 bg-white/80 dark:bg-[#0e1422]/80 backdrop-blur-md flex items-center justify-between lg:justify-end px-3 sm:px-6 transition-colors`}>
+          <button
+            type="button"
+            className="lg:hidden inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-300 dark:border-slate-700 bg-transparent text-gray-700 dark:text-slate-200 cursor-pointer"
+            aria-label={lang === 'ka' ? 'მენიუს გახსნა' : at("Open menu")}
+            aria-expanded={mobileNavOpen}
+            aria-controls="admin-navigation"
+            onClick={() => setMobileNavOpen(true)}
+          >
+            <Menu className="w-5 h-5" aria-hidden="true" />
+          </button>
           <div className="flex items-center rounded-lg border border-gray-200 dark:border-slate-700 overflow-hidden text-xs font-bold">
             <button
               type="button"
@@ -439,7 +263,11 @@ function AdminLayoutInner({ children, responsive = false }: AdminLayoutProps) {
           </div>
         </header>
 
-        <main className={`flex-1 min-w-0 ${responsive ? 'px-3 py-4 sm:px-8 sm:py-8' : 'px-8 py-8'}`}>{children}</main>
+        <main className="flex-1 min-w-0 w-full px-3 py-4 sm:px-8 sm:py-8">
+          {removedItem ? (
+            <RemovedPageNotice item={removedItem} name={t.nav[removedItem.labelKey]} text={t.menuEditor} canRestore={user?.adminRole === 'SUPER_ADMIN'} />
+          ) : children}
+        </main>
         {/* Admin assistant "Iako": SUPER_ADMIN only (it reads money data and prepares price changes). */}
         {user?.adminRole === 'SUPER_ADMIN' && <AdminCopilotPanel />}
       </div>
@@ -447,10 +275,10 @@ function AdminLayoutInner({ children, responsive = false }: AdminLayoutProps) {
   );
 }
 
-export default function AdminLayout({ children, responsive = false }: AdminLayoutProps) {
+export default function AdminLayout({ children }: AdminLayoutProps) {
   return (
     <AdminLangProvider>
-      <AdminLayoutInner responsive={responsive}>{children}</AdminLayoutInner>
+      <AdminLayoutInner>{children}</AdminLayoutInner>
     </AdminLangProvider>
   );
 }

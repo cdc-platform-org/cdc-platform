@@ -194,6 +194,9 @@ async function completeBogPaymentAtomically(bogPaymentId: string, rawCallback: u
         // Adds the top-up's credits to the wallet once (PENDING -> COMPLETED claim on the top-up).
         await completeAiCreditTopup(payment.referenceId, tx);
         break;
+      case 'QR_CODE':
+        // Nothing to grant: the COMPLETED row itself is the plan (services/payments/qrCodeAccess.ts).
+        break;
       case 'GIFT_CARD':
         // Mints the code now; the email goes out after the commit (or on the chosen date).
         result.giftCardMinted = await claimGiftCardPurchase(payment.referenceId, tx);

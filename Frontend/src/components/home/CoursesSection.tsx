@@ -3,10 +3,13 @@ import Link from 'next/link';
 import { Bot, Check, Sparkles } from 'lucide-react';
 import CourseCard, { CourseCardSkeleton } from '../courses/CourseCard';
 import { bestsellerId } from '../../utils/courseBadges';
+import { isReadyMadeAiCourse } from '../../utils/courseCatalog';
 import SectionHeader from './SectionHeader';
 import { Course } from '../../types/lms';
 import type { TFunction } from 'i18next';
+import { useTranslation } from 'next-i18next';
 import { IMIAKO_OFFER_VARS } from '@/src/config/aiToolOffer';
+import { useEnglishMentorName } from '@/src/hooks/useEnglishMentorName';
 
 interface CoursesSectionProps {
   t: TFunction<"home", undefined>;
@@ -20,7 +23,12 @@ interface CoursesSectionProps {
 }
 
 export default function CoursesSection({ t, coursesLoading, courses, contentLang, handleEnroll, enrollingId }: CoursesSectionProps) {
+  const mentorName = useEnglishMentorName();
+  const { t: tc } = useTranslation('courses');
   const topId = bestsellerId(courses);
+  const videoCourses = courses.filter((c) => !isReadyMadeAiCourse(c));
+  const readyMadeCourses = courses.filter(isReadyMadeAiCourse);
+  const card = (course: Course) => <CourseCard key={course.id} course={course} lang={contentLang} enrolling={enrollingId === course.id} onEnroll={handleEnroll} bestseller={course.id === topId} />;
   const categories = Array.from(new Set(courses.map((c) => c.category))).filter(Boolean).sort();
   return (
     <section id="courses" className="max-w-7xl mx-auto py-16 sm:py-24 scroll-mt-24">
@@ -53,7 +61,7 @@ export default function CoursesSection({ t, coursesLoading, courses, contentLang
             </span>
             <h3 className="text-xl font-extrabold mt-5 mb-4 flex items-center gap-2">
               <Sparkles className="w-5 h-5 text-cyan-300 shrink-0" aria-hidden="true" />
-              {t('imiakoCardTitle')}
+              {mentorName}
             </h3>
             <ul className="text-sm leading-relaxed text-white/75 mb-6 space-y-2 list-none pl-0">
               {(['imiakoFeature1', 'imiakoFeature2', 'imiakoFeature3'] as const).map((key) => (
@@ -75,9 +83,16 @@ export default function CoursesSection({ t, coursesLoading, courses, contentLang
         ) : courses.length === 0 ? (
           <p className="col-span-full text-center text-cdc-muted text-sm">{t('coursesEmpty')}</p>
         ) : (
-          courses.map(course => <CourseCard key={course.id} course={course} lang={contentLang} enrolling={enrollingId === course.id} onEnroll={handleEnroll} bestseller={course.id === topId} />)
+          videoCourses.map(card)
         )}
       </div>
+      {/* AI ready-made courses keep their own block, never mixed with instructor courses. */}
+      {!coursesLoading && readyMadeCourses.length > 0 && (
+        <>
+          <h3 className="mt-12 mb-5 text-xl font-extrabold text-cdc-ink">{tc('tabReadyMadeCourses')}</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6">{readyMadeCourses.map(card)}</div>
+        </>
+      )}
     </section>
   );
 }

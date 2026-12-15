@@ -83,7 +83,7 @@ router.get('/payment-methods', authenticate, requireNotBannedOrDeleted, async (r
 
 router.post('/payment-methods', authenticate, requireNotBannedOrDeleted, async (req: Request, res: Response) => {
   const result = addPaymentMethodSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   try {
     const method = await addPaymentMethod(req.user!.id, result.data, { setDefault: result.data.setDefault });
     res.status(201).json(method);
@@ -109,7 +109,7 @@ router.patch('/payment-methods/:id/default', authenticate, requireNotBannedOrDel
 
 router.delete('/payment-methods/:id', authenticate, requireNotBannedOrDeleted, async (req: Request, res: Response) => {
   const result = removePaymentMethodSchema.safeParse(req.body ?? {});
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   try {
     await removePaymentMethod(req.user!.id, req.params.id, result.data);
     res.status(204).send();
@@ -136,7 +136,7 @@ router.get('/subscriptions', authenticate, requireNotBannedOrDeleted, async (req
 
 router.post('/subscriptions/trial', authenticate, requireApproved, async (req: Request, res: Response) => {
   const result = startTrialSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   try {
     const subscription = await startTrialSubscription(req.user!.id, result.data.productType, result.data.referenceId);
     res.status(201).json(subscription);
@@ -148,7 +148,7 @@ router.post('/subscriptions/trial', authenticate, requireApproved, async (req: R
 
 router.patch('/subscriptions/:id/auto-renew', authenticate, requireNotBannedOrDeleted, async (req: Request, res: Response) => {
   const result = autoRenewSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   try {
     const subscription = await setAutoRenew(req.user!.id, req.params.id, result.data.autoRenew);
     res.json(subscription);
@@ -160,7 +160,7 @@ router.patch('/subscriptions/:id/auto-renew', authenticate, requireNotBannedOrDe
 
 router.post('/subscriptions/:id/cancel', authenticate, requireNotBannedOrDeleted, async (req: Request, res: Response) => {
   const result = cancelSubscriptionSchema.safeParse(req.body ?? {});
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   try {
     const subscription = await cancelSubscription(req.user!.id, req.params.id, result.data.reason);
     res.json(subscription);

@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { useTranslation } from 'next-i18next';
 import { CheckCircle2, XCircle } from 'lucide-react';
 import { LessonContent, QuizResult, submitQuiz } from '../../services/personalCourseService';
-import { errorText } from './shared';
+import { errorText, InlineMarkdown } from './shared';
 
 interface Props {
   lessonId: string;
@@ -46,7 +46,7 @@ export default function QuizBlock({ lessonId, questions, disabled, bestScore, on
       </div>
       {questions.map((q, qi) => (
         <fieldset key={qi} className="rounded-xl border border-cdc-border p-3">
-          <legend className="px-1 text-sm font-bold text-cdc-ink">{qi + 1}. {q.question}</legend>
+          <legend className="px-1 text-sm font-bold text-cdc-ink">{qi + 1}. <InlineMarkdown text={q.question} /></legend>
           <div className="mt-1 space-y-1.5">
             {q.options.map((option, oi) => {
               const verdict = result?.results[qi];
@@ -63,7 +63,7 @@ export default function QuizBlock({ lessonId, questions, disabled, bestScore, on
                       setResult(null);
                     }}
                   />
-                  {option}
+                  <span><InlineMarkdown text={option} /></span>
                 </label>
               );
             })}
@@ -92,9 +92,9 @@ function Verdict({ verdict, correctText }: { verdict: QuizResult['results'][numb
         {verdict.correct ? <CheckCircle2 className="h-3.5 w-3.5" aria-hidden /> : <XCircle className="h-3.5 w-3.5" aria-hidden />}
         {verdict.correct ? t('lesson.answerCorrect') : t('lesson.answerWrong')}
       </p>
-      {!verdict.correct && correctText && <p className="mt-1">{t('lesson.correctAnswer')}: <strong>{correctText}</strong></p>}
-      {verdict.chosenNote && <p className="mt-1">{verdict.chosenNote}</p>}
-      {verdict.explanation && <p className="mt-1 text-cdc-ink dark:text-slate-200">{verdict.explanation}</p>}
+      {!verdict.correct && correctText && <p className="mt-1">{t('lesson.correctAnswer')}: <strong><InlineMarkdown text={correctText} /></strong></p>}
+      {verdict.chosenNote && <p className="mt-1"><InlineMarkdown text={verdict.chosenNote} /></p>}
+      {verdict.explanation && <p className="mt-1 text-cdc-ink dark:text-slate-200"><InlineMarkdown text={verdict.explanation} /></p>}
     </div>
   );
 }

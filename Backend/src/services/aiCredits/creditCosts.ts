@@ -47,6 +47,12 @@ export const TOOL_CREDIT_COSTS = {
   // Photo to CNC DXF (step 3 of the 2026-11-29 plan).
   'cnc-dxf.vector': 1, // "generate": server-side vectorisation
   'cnc-dxf.ai-portrait': 5, // "generate-ai": portrait stencil with a vision model
+  'cnc-dxf.ai-sketch': 5, // "sketch-ai": a stencil drawn from a text description (same image model and price)
+  // Audio & Karaoke Studio (the studio itself is free; only these two server-side AI actions cost credits).
+  // PROVISIONAL, owner to confirm: GPU seconds for one song on the stem worker (about 1-2 min on a T4) and one
+  // Whisper / Speech transcription of a song of up to 10 min, both a few tetri to ~20 tetri of provider cost.
+  'audio-studio.stems': 12, // AI stem separation of one song (6 stems)
+  'audio-studio.lyrics': 8, // AI transcription with word times for auto-sync of lyrics
 } as const;
 
 export type CreditActionKey = keyof typeof TOOL_CREDIT_COSTS;

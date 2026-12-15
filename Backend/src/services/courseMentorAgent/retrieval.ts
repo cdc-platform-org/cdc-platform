@@ -46,7 +46,11 @@ const CACHE_TTL_MS = 5 * 60_000;
 const MAX_CACHED_COURSES = 3;
 const cache = new Map<string, CourseIndex>();
 
+// Counts clears: a load that started before one may hold deleted text and is not kept.
+let generation = 0;
+
 export function clearRetrievalCache(courseId?: string): void {
+  generation++;
   if (courseId) cache.delete(courseId);
   else cache.clear();
 }
@@ -95,6 +99,7 @@ async function loadCourseIndex(courseId: string): Promise<CourseIndex> {
   const cached = cache.get(courseId);
   if (cached && Date.now() - cached.loadedAt < CACHE_TTL_MS) return cached;
 
+  const startedIn = generation;
   const rows = await prisma.mentorSourceChunk.findMany({
     where: { courseId, document: { status: 'READY' } },
     select: { id: true, documentId: true, position: true, heading: true, content: true, embedding: true },
@@ -114,6 +119,8 @@ async function loadCourseIndex(courseId: string): Promise<CourseIndex> {
     const oldest = [...cache.entries()].sort((a, b) => a[1].loadedAt - b[1].loadedAt)[0];
     if (oldest) cache.delete(oldest[0]);
   }
+  // Deleted while loading: read again rather than answer from the old rows.
+  if (startedIn !== generation) return loadCourseIndex(courseId);
   cache.set(courseId, index);
   return index;
 }

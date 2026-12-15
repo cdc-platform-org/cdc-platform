@@ -22,6 +22,7 @@ import { withCurrentLiveTrainingPrice, LiveTrainingPricingInput } from '../servi
 import { withTrainingRatings } from '../services/learning/learningRatingService';
 import { lockLearningTarget, countPendingLearningSeats, reserveLearningCheckout } from '../services/payments/learningCheckoutService';
 import { isLiveTrainingEnded, notEndedLiveTrainingWhere, LIVE_TRAINING_ENDED_MESSAGE } from '../services/learning/liveTrainingSchedule';
+import { signEmbedUrl } from '../services/integrations/bunnySignedEmbed';
 
 const router = Router();
 
@@ -190,7 +191,7 @@ router.get('/mine', authenticate, async (req: Request, res: Response) => {
       endDate: e.liveTraining.endDate,
       meetingUrl: isMeetingLinkVisible(e.liveTraining) ? e.liveTraining.meetingUrl : null,
       classroomUrl: isMeetingLinkVisible(e.liveTraining) ? e.liveTraining.classroomUrl : null,
-      recordingUrl: e.liveTraining.recordingUrl,
+      recordingUrl: signEmbedUrl(e.liveTraining.recordingUrl),
       certificateCode: e.liveTraining.certificates[0]?.verificationCode ?? null,
       finalExam: e.status === 'ACTIVE' && e.liveTraining.examSessions[0]
         ? { title: e.liveTraining.examSessions[0].title, token: e.liveTraining.examSessions[0].candidateToken, durationMinutes: e.liveTraining.examSessions[0].durationMinutes }
@@ -234,7 +235,8 @@ router.get('/:id', optionalAuthenticate, async (req: Request, res: Response) => 
 
   // The detail page stays reachable after the end (enrollees still need the
   // recording); isEnded lets the UI replace register/pay with an "ended" notice.
-  res.json({ data: (await withTrainingRatings([{ ...withCapacityAndPrice(training), ...links, isEnrolled, isEnded: isLiveTrainingEnded(training) }]))[0] });
+  const [data] = await withTrainingRatings([{ ...withCapacityAndPrice(training), ...links, isEnrolled, isEnded: isLiveTrainingEnded(training) }]);
+  res.json({ data: { ...data, videoUrl: signEmbedUrl(data.videoUrl), trainerVideoUrl: signEmbedUrl(data.trainerVideoUrl), recordingUrl: signEmbedUrl(data.recordingUrl) } });
 });
 
 // Broadcasts to every admin-team member — same pattern as blogAgentService's
@@ -255,7 +257,7 @@ async function notifyAdminsOfNewLead(trainingTitle: string, leadName: string): P
 
 router.post('/:id/register', registerRateLimit, async (req: Request, res: Response) => {
   const result = liveTrainingRegisterSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ message: result.error.errors[0]?.message, errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ message: result.error.issues[0]?.message, errors: result.error.issues });
 
   // locale isn't a LiveTrainingLead column — it exists purely to pick the
   // notification language below, split out here so it never reaches Prisma.

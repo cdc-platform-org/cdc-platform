@@ -29,7 +29,7 @@ const DICT_BASE = {
     error: 'უკაცრავად, პასუხის მიღება ვერ მოხერხდა. სცადეთ ხელახლა.',
     overloaded: 'AI ასისტენტი დროებით გადატვირთულია. გთხოვთ, სცადოთ ხელახლა 1-2 წუთში.',
     retry: 'თავიდან ცდა',
-    chips: ['ამიხსენი ეს გაკვეთილი მარტივად', 'დამეხმარე დავალების გაგებაში', 'კოდის შემოწმება / Debugging'],
+    chips: ['ამიხსენი ეს გაკვეთილი მარტივად', 'შემამოწმე ტესტით', 'მომეცი პრაქტიკული დავალება', 'დამეხმარე დავალების გაგებაში', 'კოდის შემოწმება / Debugging'],
     poweredBy: 'Powered by CDC Studio',
   },
   en: {
@@ -44,7 +44,7 @@ const DICT_BASE = {
     error: "Sorry, I couldn't get a response. Please try again.",
     overloaded: 'AI Assistant is experiencing high traffic. Please try again in a moment.',
     retry: 'Retry',
-    chips: ['Explain this lesson simply', 'Help me understand the assignment', 'Code review / Debugging'],
+    chips: ['Explain this lesson simply', 'Quiz me', 'Give me a practical task', 'Help me understand the assignment', 'Code review / Debugging'],
     poweredBy: 'Powered by CDC Studio',
   },
 } as const;
@@ -232,7 +232,8 @@ export default function CourseTutorPanel({ courseId, lessonId, courseTitle, less
                 <Bot className="w-4 h-4 text-white" />
               </div>
               <div className="rounded-2xl rounded-tl-sm bg-white/5 border border-white/10 px-3.5 py-2.5 text-sm text-slate-200 max-w-[85%] overflow-x-auto">
-                <ReactMarkdown components={markdownComponents}>{m.content}</ReactMarkdown>
+                {/* No images: injected text in course material could otherwise send the chat to an outside host. */}
+                  <ReactMarkdown components={markdownComponents} disallowedElements={['img']}>{m.content}</ReactMarkdown>
                 <div className="mt-2 flex justify-end">
                   <VIPAudioNarrator
                     text={m.content}

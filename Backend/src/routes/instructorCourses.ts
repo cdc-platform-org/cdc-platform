@@ -27,15 +27,20 @@ import { uploadImage } from '../services/integrations/imageStorage';
 import {
   createBunnyVideo,
   uploadBunnyVideoBinary,
-  deleteBunnyVideo,
   getBunnyEmbedUrl,
   getBunnyThumbnailUrl,
   isBunnyConfigured,
 } from '../services/integrations/bunnyStreamService';
+import { allLessonVideoIds, extractBunnyVideoId, withReplacedDefault } from '../services/learning/lessonVideos';
+import { deleteUnusedBunnyVideos, mentorOwnsVideo } from '../services/learning/lessonVideoStore';
+import { hasForeignVideoLink, hasUnsafeLink } from '../services/learning/mentorVideoLinks';
+import { Prisma } from '@prisma/client';
 import {
   instructorCourseCreateSchema,
   instructorCourseUpdateSchema,
 } from '../schemas/courseReviewSchemas';
+import { findLibraryId } from '../services/materialRights/library';
+import { purgeLibrary } from '../services/materialRights/purge';
 import { sectionCreateSchema, sectionUpdateSchema, lessonCreateSchema, lessonUpdateSchema } from '../schemas/courseSchemas';
 
 // ============================================================
@@ -124,6 +129,11 @@ function handleAccessError(err: unknown, res: Response) {
   return false;
 }
 
+const refuseForeignVideo = (res: Response) =>
+  res.status(403).json({ message: 'This video does not belong to your courses. Upload the video file instead.' });
+
+const refuseUnsafeLink = (res: Response) => res.status(400).json({ message: 'Only web links (https) are allowed.' });
+
 function lessonWithPlayback(lesson: { bunnyVideoId: string | null }) {
   return {
     embedUrl: lesson.bunnyVideoId ? getBunnyEmbedUrl(lesson.bunnyVideoId) : null,
@@ -144,7 +154,7 @@ router.get('/', async (req: Request, res: Response) => {
 
 router.post('/', async (req: Request, res: Response) => {
   const result = instructorCourseCreateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const course = await prisma.course.create({
     data: {
@@ -168,7 +178,7 @@ router.get('/:id', async (req: Request, res: Response) => {
     const sections = await prisma.courseSection.findMany({
       where: { courseId: course.id },
       orderBy: { order: 'asc' },
-      include: { lessons: { orderBy: { order: 'asc' } } },
+      include: { lessons: { orderBy: { order: 'asc' }, omit: { generatedContent: true } } },
     });
     const reviewHistory = await prisma.courseReviewHistory.findMany({
       where: { courseId: course.id },
@@ -192,9 +202,11 @@ router.get('/:id', async (req: Request, res: Response) => {
 
 router.put('/:id', async (req: Request, res: Response) => {
   const result = instructorCourseUpdateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   try {
-    await requireOwnedCourse(req.params.id, req.user!.id);
+    const current = await requireOwnedCourse(req.params.id, req.user!.id);
+    if (hasUnsafeLink([result.data.introVideoUrl], [current.introVideoUrl])) return refuseUnsafeLink(res);
+    if (await hasForeignVideoLink([result.data.introVideoUrl], req.user!.id, [current.introVideoUrl])) return refuseForeignVideo(res);
     const course = await prisma.course.update({ where: { id: req.params.id }, data: result.data });
     res.json({ data: course });
   } catch (err) {
@@ -208,7 +220,9 @@ router.delete('/:id', async (req: Request, res: Response) => {
     if (course.status !== 'DRAFT') {
       return res.status(409).json({ message: 'Only a course still in Draft can be deleted. Archive it instead.' });
     }
+    const libraryId = await findLibraryId(course.id);
     await prisma.course.delete({ where: { id: course.id } });
+    await purgeLibrary(libraryId, req.user!.id);
     res.status(204).send();
   } catch (err) {
     if (!handleAccessError(err, res)) throw err;
@@ -332,7 +346,7 @@ router.post('/:id/cover-image', handleImageUploadMiddleware, async (req: Request
 
 router.post('/:courseId/sections', async (req: Request, res: Response) => {
   const result = sectionCreateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   try {
     const course = await requireOwnedCourse(req.params.courseId, req.user!.id);
     const section = await prisma.courseSection.create({ data: { ...result.data, courseId: course.id } });
@@ -344,7 +358,7 @@ router.post('/:courseId/sections', async (req: Request, res: Response) => {
 
 router.put('/sections/:sectionId', async (req: Request, res: Response) => {
   const result = sectionUpdateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   try {
     await requireOwnedSection(req.params.sectionId, req.user!.id);
     const section = await prisma.courseSection.update({ where: { id: req.params.sectionId }, data: result.data });
@@ -366,10 +380,12 @@ router.delete('/sections/:sectionId', async (req: Request, res: Response) => {
 
 router.post('/sections/:sectionId/lessons', async (req: Request, res: Response) => {
   const result = lessonCreateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   try {
     const section = await requireOwnedSection(req.params.sectionId, req.user!.id);
-    const lesson = await prisma.lesson.create({ data: { ...result.data, sectionId: section.id } });
+    if (hasUnsafeLink(result.data.resources)) return refuseUnsafeLink(res);
+    if (await hasForeignVideoLink(result.data.resources, req.user!.id)) return refuseForeignVideo(res);
+    const lesson = await prisma.lesson.create({ data: { ...result.data, sectionId: section.id }, omit: { generatedContent: true } });
     res.status(201).json({ data: { ...lesson, ...lessonWithPlayback(lesson) } });
   } catch (err) {
     if (!handleAccessError(err, res)) throw err;
@@ -378,16 +394,25 @@ router.post('/sections/:sectionId/lessons', async (req: Request, res: Response) 
 
 router.put('/lessons/:lessonId', async (req: Request, res: Response) => {
   const result = lessonUpdateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   try {
-    await requireOwnedLesson(req.params.lessonId, req.user!.id);
-    // Mirrors admin routes/courses's own PUT /lessons/:lessonId — a
-    // Mentor sets bunnyVideoId only as the manual-fallback text input, same
-    // as the admin editor; the primary path is the upload route below.
+    const current = await requireOwnedLesson(req.params.lessonId, req.user!.id);
+    // A pasted id or embed URL is a manual fallback; the mentor's normal path is the upload route below.
+    // Unlike the admin editor, a mentor may only name a video that is already theirs.
     const { bunnyVideoId, ...rest } = result.data;
+    const next = bunnyVideoId === undefined ? undefined : bunnyVideoId ? extractBunnyVideoId(bunnyVideoId) : null;
+    const changed = next !== undefined && next !== current.bunnyVideoId;
+    if (changed && next && !(await mentorOwnsVideo(next, req.user!.id))) return refuseForeignVideo(res);
+    if (hasUnsafeLink(result.data.resources ?? [], current.resources)) return refuseUnsafeLink(res);
+    if (await hasForeignVideoLink(result.data.resources ?? [], req.user!.id, current.resources)) return refuseForeignVideo(res);
     const lesson = await prisma.lesson.update({
       where: { id: req.params.lessonId },
-      data: { ...rest, ...(bunnyVideoId !== undefined ? { bunnyVideoId } : {}) },
+      data: {
+        ...rest,
+        // A changed default video also updates the per-language record (services/learning/lessonVideos.ts).
+        ...(changed ? { bunnyVideoId: next, generatedContent: withReplacedDefault(current, next).generatedContent as Prisma.InputJsonValue } : {}),
+      },
+      omit: { generatedContent: true },
     });
     res.json({ data: { ...lesson, ...lessonWithPlayback(lesson) } });
   } catch (err) {
@@ -398,9 +423,7 @@ router.put('/lessons/:lessonId', async (req: Request, res: Response) => {
 router.delete('/lessons/:lessonId', async (req: Request, res: Response) => {
   try {
     const lesson = await requireOwnedLesson(req.params.lessonId, req.user!.id);
-    if (lesson.bunnyVideoId) {
-      await deleteBunnyVideo(lesson.bunnyVideoId).catch(() => {});
-    }
+    await deleteUnusedBunnyVideos(allLessonVideoIds(lesson), lesson.id);
     await prisma.lesson.delete({ where: { id: lesson.id } });
     res.status(204).send();
   } catch (err) {
@@ -438,13 +461,14 @@ router.post(
     if (!req.file) return res.status(400).json({ message: 'No video file was provided.' });
     try {
       const lesson = await requireOwnedLesson(req.params.lessonId, req.user!.id);
-      if (lesson.bunnyVideoId) {
-        await deleteBunnyVideo(lesson.bunnyVideoId).catch(() => {});
-      }
       const videoId = await createBunnyVideo(lesson.title);
       await uploadBunnyVideoBinary(videoId, req.file.buffer);
-      const updated = await prisma.lesson.update({ where: { id: lesson.id }, data: { bunnyVideoId: videoId } });
+      // Read again: the upload takes minutes, and generation may have saved text or a video meanwhile.
+      const current = await prisma.lesson.findUniqueOrThrow({ where: { id: lesson.id }, select: { bunnyVideoId: true, generatedContent: true } });
+      const { generatedContent, replaced } = withReplacedDefault(current, videoId);
+      const updated = await prisma.lesson.update({ where: { id: lesson.id }, data: { bunnyVideoId: videoId, generatedContent: generatedContent as Prisma.InputJsonValue }, omit: { generatedContent: true } });
       res.status(201).json({ data: { ...updated, ...lessonWithPlayback(updated) } });
+      await deleteUnusedBunnyVideos(replaced, lesson.id);
     } catch (err) {
       if (handleAccessError(err, res)) return;
       const message = err instanceof Error ? `Video upload to Bunny Stream failed: ${err.message}` : 'Video upload to Bunny Stream failed. Please try again.';

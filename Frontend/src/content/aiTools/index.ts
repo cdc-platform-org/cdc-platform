@@ -47,6 +47,15 @@ export function formatGel(copy: AiToolsLocale, minor: number): string {
 
 // Numeric (dd.mm.yyyy-style) on purpose: some browsers lack Georgian /
 // Armenian month names in ICU and print "M11".
+/** Trial countdown text ("6 d 23 h left"); '' when there is no end or it has passed. */
+export function formatTimeLeft(copy: AiToolsLocale, iso: string | Date | null | undefined, now = Date.now()): string {
+  if (!iso) return '';
+  const ms = new Date(iso).getTime() - now;
+  if (!Number.isFinite(ms) || ms <= 0) return '';
+  const totalHours = Math.ceil(ms / 3_600_000);
+  return copy.ui.timeLeft(Math.floor(totalHours / 24), totalHours % 24);
+}
+
 export function formatDate(copy: AiToolsLocale, iso: string | Date | null | undefined): string {
   if (!iso) return '';
   try {

@@ -7,10 +7,13 @@ import { prisma } from '../../lib/prisma';
 import { authenticate, requireAdminRole } from '../../middleware/auth';
 import { examSettingsSchema, examSubmitSchema } from '../../schemas/courseSchemas';
 import {
-  generateCertificatePdf,
   generateVerificationCode,
   CertificateTemplateMissingError,
 } from '../../services/learning/certificateService';
+import { isPlausibleEnglishName, sanitizeEnglishName } from '../../utils/georgianTransliteration';
+import { generateCertificateA4Pdf, parseCertificateLang } from '../../services/learning/certificateA4Service';
+import { loadCertificatePassport } from '../../services/learning/certificatePassport';
+import { loadCourseCertificateDetails } from '../../services/learning/certificateCourseDetails';
 import {
   generateExamQuestions,
   isAiExamConfigured,
@@ -21,6 +24,7 @@ import { createExamSessionToken, verifyExamSessionToken, ExamSessionError } from
 import { logAdminAction } from '../../services/account/auditLogService';
 import { requireCourseAccess, requireCertificationAccess } from './shared';
 import { getOrSyncCourseReadiness, toStudentReadinessView } from '../../services/readinessScoringService';
+import { getAiaSettings } from '../../services/aia/aiaSettings';
 
 const router = Router();
 
@@ -121,14 +125,15 @@ router.get('/:id/exam', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER')
 // Admin: create or update a course's exam settings.
 router.put('/:id/exam', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), async (req: Request, res: Response) => {
   const result = examSettingsSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const course = await prisma.course.findUnique({ where: { id: req.params.id } });
   if (!course) return res.status(404).json({ message: 'Course not found.' });
 
   const exam = await prisma.exam.upsert({
     where: { courseId: req.params.id },
     update: result.data,
-    create: { ...result.data, courseId: req.params.id },
+    // A NEW exam without a typed pass mark gets the AIA default (Admin -> AIA -> Settings); an existing exam is updated as before.
+    create: { ...result.data, ...(req.body?.passingScore === undefined ? { passingScore: (await getAiaSettings()).exam.defaultPassMark } : {}), courseId: req.params.id },
   });
   res.json({ data: exam });
 });
@@ -248,7 +253,7 @@ router.post('/:id/exam/start', authenticate, requireCourseAccess, requireCertifi
 router.post('/:id/exam/submit', authenticate, requireCourseAccess, requireCertificationAccess, async (req: Request, res: Response) => {
   const courseId = req.params.id;
   const result = examSubmitSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   let session;
   try {
@@ -379,37 +384,36 @@ router.get('/:id/certificate', authenticate, requireCourseAccess, requireCertifi
 
   const certificate = await getOrCreateCertificate(req.user!.id, courseId);
 
-  // One download per student per course via this authenticated button —
-  // further attempts are turned away with a support-contact message instead
-  // of silently regenerating the PDF (fraud-prevention: stops a certificate
-  // being freely re-downloaded/re-issued with edited legal-name fields).
-  // SuperAdmins bypass this entirely — they need to be able to re-generate
-  // certificates on demand for testing/support, and the fraud concern this
-  // limit exists for doesn't apply to platform staff.
-  if (certificate.downloadCount >= 1 && !isSuperAdmin) {
-    return res.status(403).json({
-      error: 'DOWNLOAD_LIMIT_REACHED',
-      message:
-        'სერტიფიკატის განმეორებით ჩამოტვირთვისთვის ან მონაცემების შესაცვლელად, გთხოვთ დაუკავშირდეთ მხარდაჭერის გუნდს ელფოსტაზე: contact@cdc.org.ge',
+  // Downloads are unlimited and in any of the 9 languages (owner decision 2026-12-06): the student may fetch the
+  // certificate once per language they want. The one thing that must stay controlled is the English spelling of the
+  // name, which the student can correct for the passport: it has to be a variant of their own name (see
+  // isPlausibleEnglishName), otherwise anyone could print another person's name on a genuine, verifiable certificate.
+  const lang = parseCertificateLang(req.query.lang);
+  const typedNameEn = sanitizeEnglishName(req.query.nameEn);
+  if (typedNameEn && !isPlausibleEnglishName(typedNameEn, legalNameKa || student.name, legalNameEn)) {
+    return res.status(400).json({
+      error: 'ENGLISH_NAME_MISMATCH',
+      message: 'The English name does not match the name on your profile. To change the name on the certificate, contact contact@cdc.org.ge.',
     });
   }
 
   try {
-    const pdfBuffer = await generateCertificatePdf({
+    const pdfBuffer = await generateCertificateA4Pdf({
       studentName: legalNameKa || student.name,
-      studentNameSecondary: legalNameEn,
+      // The student may correct the English spelling (as in the passport); used for this PDF only.
+      studentNameEn: typedNameEn ?? legalNameEn,
       courseTitle: course.title,
       courseTitleEn: course.titleEn,
-      instructorName: course.mentorName || 'CDC Faculty',
+      ...(await loadCourseCertificateDetails(courseId, req.user!.id)),
       issueDate: certificate.issuedAt,
       verificationCode: certificate.verificationCode,
-    });
+    }, lang);
     await prisma.courseCertificate.update({
       where: { id: certificate.id },
       data: { downloadCount: { increment: 1 }, firstDownloadedAt: certificate.firstDownloadedAt ?? new Date() },
     });
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="certificate-${course.title.replace(/[^a-z0-9]+/gi, '-')}.pdf"`);
+    res.setHeader('Content-Disposition', `attachment; filename="certificate-${course.title.replace(/[^a-z0-9]+/gi, '-')}-${lang}.pdf"`);
     res.send(pdfBuffer);
   } catch (err) {
     if (err instanceof CertificateTemplateMissingError) {
@@ -500,8 +504,17 @@ router.get('/verify/:code', async (req: Request, res: Response) => {
     certificate.user.legalFirstNameEn && certificate.user.legalLastNameEn
       ? `${certificate.user.legalFirstNameEn} ${certificate.user.legalLastNameEn}`
       : null;
+  // The digital passport part of the check (modules, included tools, verified skills, assessment): additive, and a
+  // failure here must never break the basic "this certificate is real" answer.
+  let passport = null;
+  try {
+    passport = await loadCertificatePassport(certificate.courseId, certificate.userId);
+  } catch (err) {
+    console.error('[verify] could not load the passport details:', err instanceof Error ? err.message : err);
+  }
   res.json({
     data: {
+      passport,
       verificationCode: certificate.verificationCode,
       studentName: certificate.user.name,
       studentNameEn,
@@ -526,6 +539,7 @@ router.get('/verify/:code', async (req: Request, res: Response) => {
 
 router.get('/certificates/download/:code', async (req: Request, res: Response) => {
   const code = req.params.code;
+  const lang = parseCertificateLang(req.query.lang); // ?lang=<any of the 9 languages>, Georgian by default (the e-mail link carries none)
 
   const certificate = await prisma.courseCertificate.findUnique({
     where: { verificationCode: code },
@@ -546,39 +560,42 @@ router.get('/certificates/download/:code', async (req: Request, res: Response) =
       certificate.user.legalFirstNameEn && certificate.user.legalLastNameEn
         ? `${certificate.user.legalFirstNameEn} ${certificate.user.legalLastNameEn}`
         : null;
-    pdfPromise = generateCertificatePdf({
+    pdfPromise = loadCourseCertificateDetails(certificate.courseId, certificate.userId).then((details) => generateCertificateA4Pdf({
       studentName: legalNameKa || certificate.user.name,
-      studentNameSecondary: legalNameEn,
+      studentNameEn: legalNameEn,
       courseTitle: certificate.course.title,
       courseTitleEn: certificate.course.titleEn,
-      instructorName: certificate.course.mentorName || 'CDC Faculty',
+      ...details,
       issueDate: certificate.issuedAt,
       verificationCode: certificate.verificationCode,
-    });
+    }, lang));
   } else if (live) {
-    pdfPromise = generateCertificatePdf({
+    pdfPromise = generateCertificateA4Pdf({
       studentName: live.studentName,
-      studentNameSecondary: live.studentNameEn,
+      studentNameEn: live.studentNameEn,
       courseTitle: live.courseTitle,
       courseTitleEn: live.courseTitleEn,
       instructorName: live.instructorName,
+      format: 'LIVE',
+      assessment: { kind: 'LIVE_COMPLETION' },
       issueDate: live.issuedAt,
       verificationCode: live.verificationCode,
-    });
+    }, lang);
   } else {
     const manual = await prisma.manualCertificate.findUnique({ where: { verificationCode: code } });
     if (!manual) {
       return res.status(404).json({ message: 'No certificate found for this verification code.' });
     }
-    pdfPromise = generateCertificatePdf({
+    pdfPromise = generateCertificateA4Pdf({
       studentName: manual.studentNameKa,
-      studentNameSecondary: manual.studentNameEn,
+      studentNameEn: manual.studentNameEn,
       courseTitle: manual.courseTitleKa,
       courseTitleEn: manual.courseTitleEn,
       instructorName: manual.instructorName,
+      skills: manual.skills,
       issueDate: manual.issueDate,
       verificationCode: manual.verificationCode,
-    });
+    }, lang);
   }
 
   try {

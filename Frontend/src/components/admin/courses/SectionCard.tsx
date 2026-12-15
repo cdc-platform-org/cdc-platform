@@ -5,6 +5,7 @@ import { useState, FormEvent } from 'react';
 import { AdminSection } from '../../../types/lms';
 import { updateSection, deleteSection, createLesson, updateLesson, translateCourse } from '../../../services/courseService';
 import { LessonRow } from './LessonRow';
+import { useCourseGeneration } from './courseGeneration';
 
 import { at } from '../../../i18n/admin';
 export function SectionCard({ section, onChanged }: { section: AdminSection; onChanged: () => void }) {
@@ -12,6 +13,7 @@ export function SectionCard({ section, onChanged }: { section: AdminSection; onC
   const [lessonTitle, setLessonTitle] = useState('');
   const [translating, setTranslating] = useState(false);
   const [translateError, setTranslateError] = useState<string | null>(null);
+  const generation = useCourseGeneration();
 
   const handleAddLesson = async (e: FormEvent) => {
     e.preventDefault();
@@ -71,13 +73,21 @@ export function SectionCard({ section, onChanged }: { section: AdminSection; onC
   };
 
   return (
-    <div className="rounded-xl border border-gray-200 dark:border-slate-800 overflow-hidden">
-      <div className="flex items-center justify-between px-4 py-3 bg-gray-50 dark:bg-slate-900/60">
+    <div className="rounded-xl border border-gray-200 dark:border-slate-800">
+      <div className="flex items-center justify-between rounded-t-xl px-4 py-3 bg-gray-50 dark:bg-slate-900/60">
         <div className="min-w-0">
           <span className="text-sm font-semibold text-gray-900">{section.title}</span>
           {section.titleEn && <span className="block text-xs text-gray-400 truncate">{section.titleEn}</span>}
         </div>
         <div className="flex items-center gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={() => generation.generateBatch(section)}
+            disabled={generation.busy || section.lessons.length === 0}
+            className="text-xs font-semibold text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-900/30 hover:bg-sky-100 px-2.5 py-1 rounded-lg disabled:opacity-50"
+          >
+            {at("✨ Generate section")} ({generation.language.toUpperCase()})
+          </button>
           <button
             type="button"
             onClick={handleTranslateSection}

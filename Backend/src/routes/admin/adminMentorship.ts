@@ -197,7 +197,7 @@ router.put('/mentors/:mentorId/profile', async (req: Request, res: Response) => 
   if (!mentor || mentor.role !== 'Mentor') return res.status(404).json({ message: 'Mentor not found.' });
 
   const result = mentorProfileSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const updated = await prisma.user.update({
     where: { id: mentor.id },
@@ -326,7 +326,7 @@ router.post('/mentors/:mentorId/availability', async (req: Request, res: Respons
   if (!mentor || mentor.role !== 'Mentor') return res.status(404).json({ message: 'Mentor not found.' });
 
   const result = mentorAvailabilityRuleSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const rule = await prisma.mentorAvailabilityRule.create({
     data: { mentorId: mentor.id, ...result.data },
@@ -336,7 +336,7 @@ router.post('/mentors/:mentorId/availability', async (req: Request, res: Respons
 
 router.put('/availability/:ruleId', async (req: Request, res: Response) => {
   const result = mentorAvailabilityRuleSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const rule = await prisma.mentorAvailabilityRule
     .update({ where: { id: req.params.ruleId }, data: result.data })
@@ -382,7 +382,7 @@ router.get('/bookings', async (_req: Request, res: Response) => {
 // first time a link is set (see mentorshipRecordingService.ts).
 router.patch('/bookings/:id/recording', async (req: Request, res: Response) => {
   const result = attachRecordingSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   try {
     const updated = await attachMentorshipRecording(req.params.id, result.data.recordingUrl);
@@ -403,7 +403,7 @@ router.patch('/bookings/:id/recording', async (req: Request, res: Response) => {
 // Releases or locks escrowed money — SUPER_ADMIN only (money actions).
 router.post('/bookings/:id/resolve-dispute', requireAdminRole('SUPER_ADMIN'), async (req: Request, res: Response) => {
   const result = resolveMentorshipDisputeSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const booking = await prisma.mentorshipBooking.findUnique({ where: { id: req.params.id } });
   if (!booking) return res.status(404).json({ message: 'Booking not found.' });

@@ -522,6 +522,7 @@ function ModerationProductCard({
 
             <ProductFilesEditor files={editFiles} onChange={setEditFiles} onBusyChange={setEditFilesBusy} />
 
+
             {canSeeMoney && (
             <div>
               <label htmlFor={`product-price-${p.id}`} className="block text-xs font-medium text-gray-700 mb-1">{at("Price (₾ / GEL)")}</label>
@@ -824,6 +825,7 @@ function AdminProductsDashboard() {
   const [imageUrl, setImageUrl] = useState('');
   const [previewImages, setPreviewImages] = useState<string[]>([]);
   const [fileUrl, setFileUrl] = useState('');
+  const [videoUrl, setVideoUrl] = useState('');
   const [fileName, setFileName] = useState('');
   const [licenseType, setLicenseType] = useState<ProductLicenseType>('PERSONAL_USE');
   const [discountedPrice, setDiscountedPrice] = useState('');
@@ -910,6 +912,7 @@ function AdminProductsDashboard() {
         imageUrl,
         previewImages,
         fileUrl,
+        previewVideoUrl: videoUrl.trim() || null,
         fileName: fileName || null,
         licenseType,
         discountedPrice: discountedPrice ? Number(discountedPrice) : null,
@@ -924,6 +927,7 @@ function AdminProductsDashboard() {
       setImageUrl('');
       setPreviewImages([]);
       setFileUrl('');
+      setVideoUrl('');
       setFileName('');
       setLicenseType('PERSONAL_USE');
       setDiscountedPrice('');
@@ -1240,7 +1244,7 @@ function AdminProductsDashboard() {
             <option value="">{at("All categories")}</option>
             {PRODUCT_CATEGORIES.map((c) => (
               <option key={c.key} value={c.key}>
-                {c.emoji} {getAdminLang() === 'ka' ? c.labelKa : c.labelEn}
+                {getAdminLang() === 'ka' ? c.labelKa : c.labelEn}
               </option>
             ))}
           </select>

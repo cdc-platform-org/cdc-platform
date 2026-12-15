@@ -1,0 +1,20 @@
+{
+  "title": "Kurs materyallerim (özel)",
+  "subtitle": "Slaytlar, PDF’ler, vaka çalışmaları ve ödevler. Bu kursun yapay zekâ asistanı bunlara dayanır; diğer kurslar göremez.",
+  "optional": "İsteğe bağlı:",
+  "upload": "Dosya yükle",
+  "linkPlaceholder": "Bağlantı (web sayfası, Google Docs, YouTube)",
+  "addLink": "Bağlantı ekle",
+  "confirmFirst": "Yüklemeden önce materyali kullanma hakkınız olduğunu onaylayın.",
+  "empty": "Henüz materyal eklenmedi.",
+  "sharedLabel": "Paylaşılıyor",
+  "delete": "Sil",
+  "deleteConfirm": "\"{{name}}\" silinsin mi? Dosya ve metni kalıcı olarak kaldırılır.",
+  "loadError": "Materyal listesi yüklenemedi.",
+  "actionError": "İşlem başarısız. Lütfen tekrar deneyin.",
+  "status": {
+    "PROCESSING": "İşleniyor…",
+    "READY": "Hazır",
+    "FAILED": "Okunamadı"
+  }
+}

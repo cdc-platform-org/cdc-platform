@@ -54,7 +54,7 @@ const generateSchema = z.object({
 
 router.post('/generate', async (req: Request, res: Response) => {
   const parsed = generateSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   try {
     const { productId, platform, platformName, thankYouLine, requireOrderUnlock } = parsed.data;
     const page = await ensurePlatformPage({ productId, platform: platform as never, platformName });
@@ -79,7 +79,7 @@ router.get('/pages/:id/pdf', async (req: Request, res: Response) => {
 
 router.put('/pages/:id', async (req: Request, res: Response) => {
   const parsed = z.object({ requireOrderUnlock: z.boolean().optional(), isActive: z.boolean().optional(), thankYouLine: z.string().trim().max(200).nullable().optional() }).safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   try {
     res.json({ data: await updatePlatformPage(req.params.id, parsed.data) });
   } catch (err) {

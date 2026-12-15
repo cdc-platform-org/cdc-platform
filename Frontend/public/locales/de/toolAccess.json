@@ -1,0 +1,13 @@
+{
+  "checking": "Zugang wird geprüft…",
+  "starting": "Dein kostenloser Test startet…",
+  "signInToStart": "Melde dich an oder erstelle ein Konto, um deinen kostenlosen Test zu starten.",
+  "trialStarted": "Dein kostenloser {{days}}-Tage-Test hat begonnen. Viel Spaß mit dem ganzen Studio.",
+  "error": "Dein Zugang konnte nicht geprüft werden. Bitte versuche es erneut.",
+  "retry": "Erneut versuchen",
+  "expiredTitle": "Dein Zugang ist abgelaufen",
+  "expiredBody": "Neue Dateien sind pausiert, bis du wieder Zugang hast. Alles, was du schon erstellt hast, steht unten zum Download.",
+  "revokedTitle": "Zugang wurde beendet",
+  "revokedBody": "Das CDC-Team hat den Zugang zu diesem Werkzeug für dein Konto beendet. Deine früheren Dateien stehen unten. Melde dich, falls das ein Irrtum ist.",
+  "getAccess": "Zugang holen"
+}

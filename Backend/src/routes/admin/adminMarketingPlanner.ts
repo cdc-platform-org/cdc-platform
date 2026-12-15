@@ -69,7 +69,7 @@ const weekQuery = z.object({ week: z.string().datetime().optional() });
 
 router.get('/overview', async (req: Request, res: Response) => {
   const q = weekQuery.safeParse(req.query);
-  if (!q.success) return res.status(400).json({ errors: q.error.errors });
+  if (!q.success) return res.status(400).json({ errors: q.error.issues });
   const week = q.data.week ? weekStartTbilisi(new Date(q.data.week)) : nextWeekStart();
   const posts = await prisma.marketingPost.findMany({
     where: { weekStart: week },
@@ -83,7 +83,7 @@ router.get('/overview', async (req: Request, res: Response) => {
 
 router.put('/settings', async (req: Request, res: Response) => {
   const parsed = settingsUpdateSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   res.json({ data: await updatePlannerSettings(parsed.data) });
 });
 
@@ -91,7 +91,7 @@ const planSchema = z.object({ week: z.string().datetime().optional(), replaceDra
 
 router.post('/plan', async (req: Request, res: Response) => {
   const parsed = planSchema.safeParse(req.body ?? {});
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   const week = parsed.data.week ? weekStartTbilisi(new Date(parsed.data.week)) : nextWeekStart();
   // Planning a week that is already over makes no sense; the running week is planned from tomorrow.
   if (firstOpenDay(week) > 6) return res.status(400).json({ message: 'No days left in this week.' });
@@ -113,7 +113,7 @@ const generateSchema = z.object({
 
 router.post('/posts/generate', async (req: Request, res: Response) => {
   const parsed = generateSchema.safeParse(req.body ?? {});
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   const week = parsed.data.week ? weekStartTbilisi(new Date(parsed.data.week)) : nextWeekStart();
   if (firstOpenDay(week) > 6) return res.status(400).json({ message: 'No days left in this week.' });
   try {
@@ -138,7 +138,7 @@ async function loadPost(id: string) {
 
 router.patch('/posts/:id', async (req: Request, res: Response) => {
   const parsed = editSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   try {
     const post = await loadPost(req.params.id);
     if (post.status === 'PUBLISHED') throw new PlannerError('A published post can no longer be edited.');
@@ -168,7 +168,7 @@ const rewriteSchema = z.object({ feedback: z.string().trim().max(500).optional()
 
 router.post('/posts/:id/rewrite', async (req: Request, res: Response) => {
   const parsed = rewriteSchema.safeParse(req.body ?? {});
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   try {
     res.json({ data: view(await rewritePost(req.params.id, parsed.data.feedback || undefined)) });
   } catch (err) {
@@ -188,7 +188,7 @@ const rejectSchema = z.object({ reason: z.string().trim().max(500).optional() })
 router.post('/posts/:id/:action(approve|reject|published|unapprove)', async (req: Request, res: Response) => {
   const move = MOVES[req.params.action];
   const body = rejectSchema.safeParse(req.body ?? {});
-  if (!body.success) return res.status(400).json({ errors: body.error.errors });
+  if (!body.success) return res.status(400).json({ errors: body.error.issues });
   try {
     const post = await loadPost(req.params.id);
     if (!move.from.includes(post.status)) throw new PlannerError(`Cannot ${req.params.action} a ${post.status} post.`);

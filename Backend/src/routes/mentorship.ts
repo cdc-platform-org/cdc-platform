@@ -53,7 +53,7 @@ router.post('/', authenticate, requireApproved, async (req: Request, res: Respon
   }
 
   const result = createMentorshipRequestSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const { sanitized: message } = sanitizeChatMessage(result.data.message);
 
@@ -206,7 +206,7 @@ async function loadOwnedBooking(bookingId: string, userId: string) {
 // ============================================================
 router.patch('/bookings/:id/reschedule', authenticate, requireApproved, async (req: Request, res: Response) => {
   const result = rescheduleBookingSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const booking = await loadOwnedBooking(req.params.id, req.user!.id);
   if (!booking) return res.status(404).json({ message: 'Booking not found.' });
@@ -251,7 +251,7 @@ router.patch('/bookings/:id/reschedule', authenticate, requireApproved, async (r
 // ============================================================
 router.post('/bookings/:id/cancel', authenticate, requireApproved, async (req: Request, res: Response) => {
   const result = cancelBookingSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const booking = await loadOwnedBooking(req.params.id, req.user!.id);
   if (!booking) return res.status(404).json({ message: 'Booking not found.' });
@@ -320,7 +320,7 @@ router.post('/bookings/:id/confirm-session', authenticate, requireApproved, asyn
 // ============================================================
 router.post('/bookings/:id/dispute', authenticate, requireApproved, async (req: Request, res: Response) => {
   const result = disputeBookingSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const booking = await prisma.mentorshipBooking.findUnique({ where: { id: req.params.id } });
   if (!booking || booking.studentId !== req.user!.id) {
@@ -365,7 +365,7 @@ router.get('/bookings/:id/messages', authenticate, requireApproved, async (req: 
 
 router.post('/bookings/:id/messages', authenticate, requireApproved, async (req: Request, res: Response) => {
   const result = chatMessageSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const booking = await loadOwnedBooking(req.params.id, req.user!.id);
   if (!booking) return res.status(404).json({ message: 'Booking not found.' });
@@ -412,7 +412,7 @@ router.post('/bookings/:id/messages', authenticate, requireApproved, async (req:
 // (routes/adminMentorship.ts's PATCH /bookings/:id/recording).
 router.patch('/bookings/:id/recording', authenticate, requireApproved, async (req: Request, res: Response) => {
   const result = attachRecordingSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const booking = await prisma.mentorshipBooking.findUnique({ where: { id: req.params.id }, select: { mentorId: true } });
   if (!booking || booking.mentorId !== req.user!.id) {
@@ -436,7 +436,7 @@ router.patch('/bookings/:id/recording', authenticate, requireApproved, async (re
 // route above.
 router.patch('/bookings/:id/meeting-link', authenticate, requireApproved, requireRole('Mentor'), async (req: Request, res: Response) => {
   const result = meetingLinkSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const booking = await prisma.mentorshipBooking.findUnique({ where: { id: req.params.id }, select: { mentorId: true } });
   if (!booking || booking.mentorId !== req.user!.id) {
@@ -495,7 +495,7 @@ router.get('/me/availability', authenticate, requireRole('Mentor'), async (req: 
 
 router.post('/me/availability', authenticate, requireRole('Mentor'), async (req: Request, res: Response) => {
   const result = mentorAvailabilityRuleSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const rule = await prisma.mentorAvailabilityRule.create({
     data: { mentorId: req.user!.id, ...result.data },
@@ -505,7 +505,7 @@ router.post('/me/availability', authenticate, requireRole('Mentor'), async (req:
 
 router.put('/me/availability/:ruleId', authenticate, requireRole('Mentor'), async (req: Request, res: Response) => {
   const result = mentorAvailabilityRuleSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   // mentorId isn't part of mentorAvailabilityRuleSchema, so the ownership
   // check has to be an explicit findFirst before the update, not just a
@@ -542,7 +542,7 @@ router.get('/me/availability/exceptions', authenticate, requireRole('Mentor'), a
 
 router.post('/me/availability/exceptions', authenticate, requireRole('Mentor'), async (req: Request, res: Response) => {
   const result = mentorAvailabilityExceptionSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const { date, reason, startMinute, endMinute } = result.data;
   const dayStart = new Date(`${date}T00:00:00Z`);

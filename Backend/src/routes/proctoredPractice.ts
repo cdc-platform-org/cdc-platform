@@ -46,7 +46,7 @@ const generateSchema = z.object({
 router.post('/generate', practiceRateLimit, async (req: Request, res: Response) => {
   if (!isExamProctoringConfigured()) return res.status(501).json({ message: 'AI exam generation is not configured yet.' });
   const parsed = generateSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
 
   const levelLabel: Record<(typeof parsed.data)['level'], string> = {
     JUNIOR: 'Junior (0-2 years experience)',
@@ -88,7 +88,7 @@ const gradePracticalSchema = z.object({
 router.post('/grade-practical', practiceRateLimit, async (req: Request, res: Response) => {
   if (!isExamProctoringConfigured()) return res.status(501).json({ message: 'AI grading is not configured yet.' });
   const parsed = gradePracticalSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
 
   try {
     // This tool has no persistence of its own (see header comment) — there's

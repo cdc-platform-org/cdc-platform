@@ -1,17 +1,24 @@
 /**
  * @fileoverview 2-in-1 Frontend Code Sandbox (HTML/CSS/JS) & SQL Query Lab Studio.
- * Allows students to write and run frontend web code with live preview or execute
- * SQL queries against educational relational tables, and submit their work directly
- * to the active lesson assignment.
+ * The front-end lab (tabs, live preview, console, local autosave, hand-in, Aia guided tour) lives in
+ * codeStudio/FrontendLab.tsx; this file holds the mode switch and the SQL lab (utils/sqlSimulatorEngine.ts).
+ * Used by /dashboard/tools/code-studio (?mode=code|sql, ?tour=1, ?lesson=<personal lesson id>) and the course player.
  */
 
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Code2, Database, Play, RotateCcw, Upload } from 'lucide-react';
 import { SqlSandboxSession, SqlExecutionResult } from '../../utils/sqlSimulatorEngine';
+import FrontendLab from './codeStudio/FrontendLab';
 
 interface CodeSqlStudioProps {
   lang?: string;
   onSubmitWork?: (file: File) => Promise<void>;
+  initialMode?: 'frontend' | 'sql';
+  /** A personal-course lesson the front-end work is handed in to (drafts are kept per lesson on this device). */
+  lessonId?: string | null;
+  /** Start the Aia guided tour of the front-end lab. */
+  tour?: boolean;
+  taskText?: string | null;
 }
 
 const DEFAULT_HTML = `<div class="card">
@@ -66,14 +73,11 @@ FROM students
 WHERE score >= 90
 ORDER BY score DESC;`;
 
-export default function CodeSqlStudio({ lang = 'ka', onSubmitWork }: CodeSqlStudioProps) {
-  const isKa = lang === 'ka';
-  const [mode, setMode] = useState<'frontend' | 'sql'>('frontend');
+const STARTER = { html: DEFAULT_HTML, css: DEFAULT_CSS, js: DEFAULT_JS };
 
-  // Frontend Sandbox state
-  const [htmlCode, setHtmlCode] = useState(DEFAULT_HTML);
-  const [cssCode, setCssCode] = useState(DEFAULT_CSS);
-  const [jsCode, setJsCode] = useState(DEFAULT_JS);
+export default function CodeSqlStudio({ lang = 'ka', onSubmitWork, initialMode = 'frontend', lessonId, tour, taskText }: CodeSqlStudioProps) {
+  const isKa = lang === 'ka';
+  const [mode, setMode] = useState<'frontend' | 'sql'>(initialMode);
 
   // SQL Lab state
   const sqlSessionRef = useRef<SqlSandboxSession>(new SqlSandboxSession());
@@ -84,11 +88,6 @@ export default function CodeSqlStudio({ lang = 'ka', onSubmitWork }: CodeSqlStud
 
   const [submitting, setSubmitting] = useState(false);
   const [submittedOk, setSubmittedOk] = useState(false);
-
-  const compiledSrcDoc = useMemo(
-    () => `<!doctype html><html><head><style>${cssCode}</style></head><body>${htmlCode}<script>${jsCode}<\/script></body></html>`,
-    [htmlCode, cssCode, jsCode]
-  );
 
   const runSql = () => {
     setSqlResult(sqlSessionRef.current.execute(sqlQuery));
@@ -105,13 +104,9 @@ export default function CodeSqlStudio({ lang = 'ka', onSubmitWork }: CodeSqlStud
     setSubmitting(true);
     setSubmittedOk(false);
     try {
-      const content =
-        mode === 'frontend'
-          ? compiledSrcDoc
-          : `-- SQL Assignment Deliverable\n${sqlQuery}\n\n-- Result: ${sqlResult.message}\n${JSON.stringify(sqlResult.rows, null, 2)}`;
-      const fileName = mode === 'frontend' ? `frontend-lab-${Date.now()}.html` : `sql-lab-${Date.now()}.sql`;
-      const mime = mode === 'frontend' ? 'text/html' : 'text/plain';
-      const file = new File([content], fileName, { type: mime });
+      // The front-end lab hands in its own work (FrontendLab.tsx); this button is the SQL lab's.
+      const content = `-- SQL Assignment Deliverable\n${sqlQuery}\n\n-- Result: ${sqlResult.message}\n${JSON.stringify(sqlResult.rows, null, 2)}`;
+      const file = new File([content], `sql-lab-${Date.now()}.sql`, { type: 'text/plain' });
       await onSubmitWork(file);
       setSubmittedOk(true);
       setTimeout(() => setSubmittedOk(false), 4000);
@@ -147,7 +142,7 @@ export default function CodeSqlStudio({ lang = 'ka', onSubmitWork }: CodeSqlStud
           </button>
         </div>
 
-        {onSubmitWork && (
+        {onSubmitWork && mode === 'sql' && (
           <button
             type="button"
             onClick={handleSubmitDeliverable}
@@ -171,49 +166,7 @@ export default function CodeSqlStudio({ lang = 'ka', onSubmitWork }: CodeSqlStud
       </div>
 
       {mode === 'frontend' ? (
-        <div className="grid grid-cols-1 lg:grid-cols-12 min-h-[460px]">
-          <div className="lg:col-span-6 border-r border-slate-800 p-3 space-y-2.5 bg-[#0d1117]">
-            <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-cyan-400 mb-1">HTML</label>
-              <textarea
-                value={htmlCode}
-                onChange={(e) => setHtmlCode(e.target.value)}
-                rows={5}
-                className="w-full rounded-lg bg-slate-950 border border-slate-800 p-2 font-mono text-xs text-slate-200 focus:outline-none focus:border-cyan-500"
-              />
-            </div>
-            <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-purple-400 mb-1">CSS</label>
-              <textarea
-                value={cssCode}
-                onChange={(e) => setCssCode(e.target.value)}
-                rows={5}
-                className="w-full rounded-lg bg-slate-950 border border-slate-800 p-2 font-mono text-xs text-slate-200 focus:outline-none focus:border-purple-500"
-              />
-            </div>
-            <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-amber-400 mb-1">JavaScript</label>
-              <textarea
-                value={jsCode}
-                onChange={(e) => setJsCode(e.target.value)}
-                rows={4}
-                className="w-full rounded-lg bg-slate-950 border border-slate-800 p-2 font-mono text-xs text-slate-200 focus:outline-none focus:border-amber-500"
-              />
-            </div>
-          </div>
-
-          <div className="lg:col-span-6 flex flex-col bg-slate-950">
-            <div className="px-3 py-1.5 border-b border-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              {isKa ? 'ცოცხალი შედეგი (Live Preview)' : 'Live Browser Preview'}
-            </div>
-            <iframe
-              title="Frontend Live Preview"
-              sandbox="allow-scripts"
-              srcDoc={compiledSrcDoc}
-              className="w-full flex-1 min-h-[420px] border-none bg-[#090d16]"
-            />
-          </div>
-        </div>
+        <FrontendLab lang={lang} starter={STARTER} lessonId={lessonId} onSubmitFile={onSubmitWork} tour={tour} taskText={taskText} />
       ) : (
         <div className="p-4 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">

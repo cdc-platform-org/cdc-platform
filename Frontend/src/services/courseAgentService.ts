@@ -57,8 +57,14 @@ export type PitchSection = (typeof PITCH_SECTIONS)[number];
 
 export interface PitchProfile {
   idea?: string; problem?: string; solution?: string; market?: string; traction?: string; businessModel?: string; ask?: string;
+  industry?: string; stage?: (typeof STARTUP_STAGES)[number]; fundraisingGoal?: (typeof FUNDRAISING_GOALS)[number];
 }
-export interface PitchProject { id: string; startupName: string; oneLiner: string | null; profile: PitchProfile }
+export const STARTUP_STAGES = ['IDEA', 'PRE_SEED', 'SEED', 'GROWTH'] as const;
+export const FUNDRAISING_GOALS = ['GRANT', 'ANGEL', 'SEED', 'DEMO_DAY'] as const;
+export interface PitchProject {
+  id: string; startupName: string; oneLiner: string | null; profile: PitchProfile;
+  deckText: string | null; deckFileName: string | null; deckUpdatedAt: string | null;
+}
 
 export interface PitchEvaluation {
   scores: { hook: number; clarity: number; evidence: number; specificity: number; language: number };
@@ -84,6 +90,17 @@ export async function getPitchProject(courseId: string): Promise<PitchProject | 
 }
 export async function savePitchProject(courseId: string, input: { startupName: string; oneLiner?: string; profile: PitchProfile }): Promise<PitchProject> {
   return (await apiClient.put<{ data: PitchProject }>(`/course-agent/${courseId}/project`, input)).data.data;
+}
+export async function uploadDeck(courseId: string, file: File): Promise<PitchProject> {
+  const form = new FormData();
+  form.append('file', file);
+  return (await apiClient.post<{ data: PitchProject }>(`/course-agent/${courseId}/deck`, form, { timeout: 120_000 })).data.data;
+}
+export async function saveDeckText(courseId: string, input: { text?: string; link?: string }): Promise<PitchProject> {
+  return (await apiClient.put<{ data: PitchProject }>(`/course-agent/${courseId}/deck`, input, { timeout: 120_000 })).data.data;
+}
+export async function removeDeck(courseId: string): Promise<PitchProject> {
+  return (await apiClient.delete<{ data: PitchProject }>(`/course-agent/${courseId}/deck`)).data.data;
 }
 export async function evaluatePitchDraft(courseId: string, input: { section: PitchSection; text: string; locale: string }): Promise<PitchDraft> {
   return (await apiClient.post<{ data: PitchDraft }>(`/course-agent/${courseId}/drafts/evaluate`, input, { timeout: 120_000 })).data.data;

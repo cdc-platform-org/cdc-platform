@@ -38,7 +38,7 @@ const assignSchema = z.object({ trainerProfileId: z.string().min(1) });
 
 router.post('/:trainingId/trainers', async (req: Request, res: Response) => {
   const result = assignSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const trainer = await prisma.trainerProfile.findUnique({ where: { id: result.data.trainerProfileId } });
   if (!trainer || !trainer.active) return res.status(404).json({ message: 'Active trainer profile not found.' });

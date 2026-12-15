@@ -1,3 +1,4 @@
+import { partialUpdate } from './partialUpdate';
 import { z } from 'zod';
 import { isDigitalToolKey } from '../config/digitalTools';
 
@@ -14,6 +15,12 @@ export const lessonSchema = z.object({
   durationMinutes: z.number().min(1),
   resources: z.array(z.string().url()).optional()
 });
+
+// Course image link (thumbnail / cover): a managed upload path or an http(s) URL; '' means "remove the image".
+// Anything else (javascript:, data:) is rejected so a pasted link can never become a script URL.
+const courseImageUrlField = z.string().trim().max(2000)
+  .refine((v) => v === '' || /^https?:\/\//i.test(v) || v.startsWith('/'), { message: 'Image link must start with http(s):// or /' })
+  .optional();
 
 const coursePricingFields = {
   originalPrice: z.number().int().min(0),
@@ -57,8 +64,8 @@ export const courseCreateSchema = z
     status: z.enum(['DRAFT', 'PENDING_REVIEW', 'NEEDS_REVISION', 'APPROVED', 'PUBLISHED', 'REJECTED', 'ARCHIVED']).optional().default('DRAFT'),
     mentorName: z.string().trim().max(200).optional(),
     mentorTitle: z.string().trim().max(200).optional(),
-    thumbnailUrl: z.string().trim().max(2000).optional(),
-    coverImageUrl: z.string().trim().max(2000).optional(),
+    thumbnailUrl: courseImageUrlField,
+    coverImageUrl: courseImageUrlField,
     introVideoUrl: z.string().trim().max(2000).optional(),
     mentorAvatarUrl: z.string().trim().max(2000).optional(),
     language: z.enum(['GEORGIAN', 'ENGLISH', 'BOTH']).optional(),
@@ -91,8 +98,8 @@ export const courseUpdateSchema = z
     status: z.enum(['DRAFT', 'PENDING_REVIEW', 'NEEDS_REVISION', 'APPROVED', 'PUBLISHED', 'REJECTED', 'ARCHIVED']).optional(),
     mentorName: z.string().trim().max(200).optional(),
     mentorTitle: z.string().trim().max(200).optional(),
-    thumbnailUrl: z.string().trim().max(2000).optional(),
-    coverImageUrl: z.string().trim().max(2000).optional(),
+    thumbnailUrl: courseImageUrlField,
+    coverImageUrl: courseImageUrlField,
     introVideoUrl: z.string().trim().max(2000).optional(),
     mentorAvatarUrl: z.string().trim().max(2000).optional(),
     language: z.enum(['GEORGIAN', 'ENGLISH', 'BOTH']).optional(),
@@ -104,7 +111,7 @@ export const courseUpdateSchema = z
     ...courseDeliveryFields,
     ...coursePricingFields,
     originalPrice: coursePricingFields.originalPrice.optional(),
-    isOnSale: coursePricingFields.isOnSale.optional(),
+    isOnSale: z.boolean().optional(),
   })
   .refine((data) => !data.isOnSale || !!data.discountPercent, {
     message: 'discountPercent is required when isOnSale is true.',
@@ -119,7 +126,7 @@ export const sectionCreateSchema = z.object({
   order: z.number().int().min(0),
 });
 
-export const sectionUpdateSchema = sectionCreateSchema.partial();
+export const sectionUpdateSchema = partialUpdate(sectionCreateSchema);
 
 export const lessonCreateSchema = z.object({
   title: z.string().trim().min(1).max(200),
@@ -132,7 +139,7 @@ export const lessonCreateSchema = z.object({
   assignmentPromptEn: z.string().trim().max(5000).optional().nullable(),
 });
 
-export const lessonUpdateSchema = lessonCreateSchema.partial().extend({
+export const lessonUpdateSchema = partialUpdate(lessonCreateSchema).extend({
   // Manual fallback for when direct-upload-to-Bunny fails/isn't configured
   // — accepts either a raw Bunny Stream video GUID or a full embed URL
   // (the URL is parsed down to just the ID before saving, see routes/courses/).

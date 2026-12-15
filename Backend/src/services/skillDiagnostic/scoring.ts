@@ -1,6 +1,6 @@
 /**
  * Free skill diagnostic - turning answers into a report (pure, no I/O).
- * Exports: DiagnosticLevel, SkillStatus, SkillReport, DiagnosticReport, levelOf, scoreAnswers.
+ * Exports: DiagnosticLevel, SkillStatus, SkillReport, DiagnosticReport, levelOf, statusOf, scoreAnswers.
  *
  * Overall level from the share of correct answers; per skill a status: "strong" (75% or more), "improve" (60-74%) or "gap" (under 60%), each
  * with one concrete tip. No AI call is involved: the result is deterministic, instant and free, so an ad campaign cannot burn the AI budget.
@@ -40,7 +40,7 @@ export function levelOf(percent: number): DiagnosticLevel {
   return 'BEGINNER';
 }
 
-const statusOf = (percent: number): SkillStatus => (percent >= 75 ? 'strong' : percent >= 60 ? 'improve' : 'gap');
+export const statusOf = (percent: number): SkillStatus => (percent >= 75 ? 'strong' : percent >= 60 ? 'improve' : 'gap');
 
 /** `picked` maps a question id to the ORIGINAL option index the learner chose (null/missing = unanswered = wrong). */
 export function scoreAnswers(track: TrackDef, picked: ReadonlyMap<string, number | null>, lang: DiagnosticLang): DiagnosticReport {

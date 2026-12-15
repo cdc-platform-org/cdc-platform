@@ -39,6 +39,41 @@ export default tseslint.config(
     },
   },
   {
+    // Book Studio isolation (docs/plans/AI_BOOK_AUTHOR_AGENT.md §9B.1 rule 2): the standalone studio and the Digital
+    // Market product agent must not import each other. Shared helpers (azureImageService, callTextModel, RunCost,
+    // privateBlobStorage...) are consumed from their own modules or a neutral services/shared/ — never by reaching
+    // into the other agent. The only bridge is the explicit one-way "send to store" action, which goes through a
+    // public function of the store side, not through productAgent internals.
+    files: ['src/services/bookStudio/**/*.ts', 'src/routes/admin/bookStudio/**/*.ts', 'src/schemas/bookStudio.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/productAgent', '**/productAgent/*', '**/routes/admin/adminProductAgent', '**/adminProductAgent'],
+              message: 'Book Studio must stay isolated from the Digital Market product agent (plan §9B). Use a shared helper instead.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // ...and the reverse direction: the product agent never depends on the studio.
+    files: ['src/services/productAgent/**/*.ts', 'src/routes/admin/adminProductAgent.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            { group: ['**/bookStudio', '**/bookStudio/*', '**/routes/admin/bookStudio', '**/schemas/bookStudio'], message: 'The product agent must not import Book Studio (plan §9B).' },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // A .cjs file is CommonJS by definition (e.g. scripts/verify-cmo-migration.cjs,
     // run directly with `node`), so require() is its only import syntax.
     files: ['**/*.cjs'],

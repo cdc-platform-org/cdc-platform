@@ -21,7 +21,8 @@
     "lessonsHint": "Süni intellekt müəllimi hər dərsi izah edir, tapşırıqlar verir, cavablarınızı qiymətləndirir və irəliləyişinizi saxlayır.",
     "back": "Kursa qayıt",
     "notEnrolled": "Süni intellekt müəllimindən istifadə üçün bu kursa qeydiyyatdan keçin.",
-    "loadError": "Süni intellekt müəllimi yüklənmədi. Zəhmət olmasa yenidən cəhd edin."
+    "loadError": "Süni intellekt müəllimi yüklənmədi. Zəhmət olmasa yenidən cəhd edin.",
+    "tabBrief": "Brifim və təqdimatım"
   },
   "language": {
     "label": "İzah dili",
@@ -100,7 +101,48 @@
     "phrases": "İstifadə ediləcək ifadələr",
     "nextSteps": "Növbəti addımlar",
     "again": "Yeni simulyasiya başlat",
-    "needProfile": "Əvvəlcə Pitch Studio-da startap profilinizi saxlayın.",
+    "needProfile": "Əvvəlcə startap profilinizi saxlayın.",
     "error": "Nəsə səhv getdi. Zəhmət olmasa yenidən cəhd edin."
+  },
+  "brief": {
+    "intro": "Startapınızı təsvir edin və təqdimatınızı əlavə edin. Süni intellekt müəllimi, Pitch Studio, investor simulyasiyası və səsli məşq bundan istifadə edir.",
+    "title": "Startap brifi",
+    "industry": "Sahə",
+    "stage": "Mərhələ",
+    "goal": "Maliyyə cəlbi məqsədi",
+    "choose": "Seçin",
+    "deckTitle": "Təqdimat (pitch deck)",
+    "upload": "PDF və ya PPTX yükləyin (maks. 15 MB)",
+    "reading": "Slaydlar oxunur...",
+    "paste": "Və ya slayd mətnini yapışdırın",
+    "saveText": "Mətni saxla",
+    "link": "Və ya açıq Google Slides keçidi",
+    "readLink": "Keçidi oxu",
+    "deckSaved": "Saxlanılıb: {{name}} ({{n}} simvol)",
+    "pasted": "yapışdırılan mətn",
+    "deckPreview": "Çıxarılan mətni göstər",
+    "remove": "Təqdimatı sil",
+    "privacy": "Yalnız mətn saxlanılır, fayl yox. Onu süni intellekt müəlliminiz istifadə edir; cavab verəndə mətn AI modelinə göndərilir.",
+    "stages": {
+      "IDEA": "İdeya",
+      "PRE_SEED": "Pre-seed",
+      "SEED": "Seed",
+      "GROWTH": "Böyümə"
+    },
+    "goals": {
+      "GRANT": "Qrant",
+      "ANGEL": "Mələk investor",
+      "SEED": "Seed raundu",
+      "DEMO_DAY": "Demo Day"
+    },
+    "errors": {
+      "DECK_TYPE": "PDF və ya PPTX faylı yükləyin.",
+      "DECK_TOO_BIG": "Fayl çox böyükdür (maks. 15 MB və 80 slayd).",
+      "DECK_SCANNED": "Oxunan mətn yoxdur (slaydlar şəkildir). Slayd mətnini yapışdırın.",
+      "DECK_UNREADABLE": "Fayl oxunmadı. Slayd mətnini yapışdırın.",
+      "DECK_LINK": "Keçid oxunmadı. Açıq Google Slides keçidi olmalıdır.",
+      "DECK_SHORT": "Bir az daha mətn yapışdırın.",
+      "NO_PROJECT": "Əvvəlcə brifi saxlayın."
+    }
   }
 }

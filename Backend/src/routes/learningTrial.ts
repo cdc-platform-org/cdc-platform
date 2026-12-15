@@ -27,9 +27,9 @@ router.get('/status', async (req: Request, res: Response) => {
 
 router.post('/activate', activateLimit, async (req: Request, res: Response) => {
   const parsed = activateSchema.safeParse(req.body ?? {});
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   try {
-    const status = await activateLearningTrial(req.user!.id, { courseId: parsed.data.courseId ?? null, source: parsed.data.source ?? null });
+    const status = await activateLearningTrial(req.user!.id, { courseId: parsed.data.courseId ?? null, source: parsed.data.source ?? null, ip: req.ip });
     res.status(201).json({ data: status });
   } catch (err) {
     if (err instanceof LearningTrialError) return res.status(err.status).json({ message: err.message, code: err.code });

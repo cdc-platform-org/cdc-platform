@@ -1,0 +1,13 @@
+{
+  "checking": "Checking your access…",
+  "starting": "Starting your free trial…",
+  "signInToStart": "Sign in or create an account to start your free trial.",
+  "trialStarted": "Your free {{days}}-day trial has started. Enjoy the full studio.",
+  "error": "We could not check your access. Please try again.",
+  "retry": "Try again",
+  "expiredTitle": "Your access has ended",
+  "expiredBody": "New files are paused until you get access again. Everything you already made is still below and can be downloaded.",
+  "revokedTitle": "Access was stopped",
+  "revokedBody": "The CDC team stopped access to this tool for your account. Your earlier files are still below. Contact us if you think this is a mistake.",
+  "getAccess": "Get access"
+}

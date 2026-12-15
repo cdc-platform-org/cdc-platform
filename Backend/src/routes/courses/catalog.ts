@@ -13,10 +13,31 @@ import { uploadImage, deleteManagedImage } from '../../services/integrations/ima
 import { BunnyStorageUploadError } from '../../services/integrations/bunnyStorage';
 import { courseCreateSchema, courseUpdateSchema } from '../../schemas/courseSchemas';
 import { getBunnyEmbedUrl } from '../../services/integrations/bunnyStreamService';
+import { lessonVideoUrls } from '../../services/learning/lessonVideos';
 import { withCurrentPrice, validateCourseDiscount } from '../../services/learning/coursePricing';
 import { withCourseRatings } from '../../services/learning/learningRatingService';
 import { notifyCoursePublished } from '../../services/updateNotifications';
+import { forceDeleteCourse } from '../../services/learning/courseForceDeletion';
+import { withFreeLessons } from '../../services/learning/freeLessons';
 import { checkCourseAccess, toPrismaDiscountEndDate, toPrismaDiscountBadgeText, withCapacityInfo, withDeliveryModeRules } from './shared';
+import { deleteOriginalFile, purgeLibrary } from '../../services/materialRights/purge';
+import { signEmbedUrl } from '../../services/integrations/bunnySignedEmbed';
+
+// '' from the admin form means "remove this image": store null, leave an omitted field untouched.
+function emptyImageToNull(data: { thumbnailUrl?: string; coverImageUrl?: string }) {
+  const out: { thumbnailUrl?: string | null; coverImageUrl?: string | null } = {};
+  if (data.thumbnailUrl === '') out.thumbnailUrl = null;
+  if (data.coverImageUrl === '') out.coverImageUrl = null;
+  return out;
+}
+
+// The same link can sit in two fields or two courses (it can be pasted), so a file is freed only once nothing uses it.
+async function freeUnusedCourseImage(url: string) {
+  // Matched without "?v=2"-style suffixes: those still point at the same stored file. Over-matching only keeps a file.
+  const file = { startsWith: url.split(/[?#]/)[0] };
+  const used = await prisma.course.count({ where: { OR: [{ thumbnailUrl: file }, { coverImageUrl: file }, { mentorAvatarUrl: file }] } });
+  if (!used) await deleteManagedImage(url);
+}
 
 const router = Router();
 
@@ -29,7 +50,7 @@ router.get('/', optionalAuthenticate, async (req, res) => {
     orderBy: { createdAt: 'desc' },
     include: { _count: { select: { enrollments: true } } },
   });
-  res.json({ data: await withCourseRatings(courses.map((c) => withCurrentPrice(withCapacityInfo(c)))) });
+  res.json({ data: await withCourseRatings(await withFreeLessons(courses.map((c) => withCurrentPrice(withCapacityInfo(c))))) });
 });
 
 // Student's own enrolled courses + per-course progress, for the dashboard
@@ -102,7 +123,8 @@ router.get('/:id', optionalAuthenticate, async (req, res) => {
   if (!course) {
     return res.status(404).json({ message: 'Course not found.' });
   }
-  res.json({ data: (await withCourseRatings([withCurrentPrice(withCapacityInfo(course))]))[0] });
+  const [data] = await withCourseRatings([withCurrentPrice(withCapacityInfo(course))]);
+  res.json({ data: { ...data, introVideoUrl: signEmbedUrl(data.introVideoUrl) } });
 });
 
 // Public status of an AI-led course's weekly-refreshed knowledge (shown in
@@ -145,7 +167,7 @@ router.get('/:id/syllabus', async (req, res) => {
     include: {
       lessons: {
         orderBy: { order: 'asc' },
-        select: { id: true, title: true, durationSeconds: true, isFreePreview: true, bunnyVideoId: true },
+        select: { id: true, title: true, durationSeconds: true, isFreePreview: true, bunnyVideoId: true, generatedContent: true },
       },
     },
   });
@@ -156,9 +178,11 @@ router.get('/:id/syllabus', async (req, res) => {
       // embedUrl is only ever populated for isFreePreview lessons — this
       // route is public (no `authenticate`), so a non-preview lesson's
       // video must never be reachable through it regardless of bunnyVideoId.
-      lessons: section.lessons.map(({ bunnyVideoId, ...lesson }) => ({
+      // generatedContent (quiz keys and other admin material) must never be spread into this public response.
+      lessons: section.lessons.map(({ bunnyVideoId, generatedContent, ...lesson }) => ({
         ...lesson,
         embedUrl: lesson.isFreePreview && bunnyVideoId ? getBunnyEmbedUrl(bunnyVideoId) : null,
+        videos: lesson.isFreePreview ? lessonVideoUrls({ bunnyVideoId, generatedContent }) : {},
       })),
     })),
   });
@@ -176,7 +200,7 @@ router.post('/', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), hideM
   }
   const result = courseCreateSchema.safeParse(req.body);
   if (!result.success) {
-    return res.status(400).json({ errors: result.error.errors });
+    return res.status(400).json({ errors: result.error.issues });
   }
 
   const discountError = validateCourseDiscount(result.data.originalPrice, result.data.discountPercent, result.data.isOnSale);
@@ -185,6 +209,7 @@ router.post('/', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), hideM
   const course = await prisma.course.create({
     data: {
       ...withDeliveryModeRules(result.data),
+      ...emptyImageToNull(result.data),
       discountEndDate: toPrismaDiscountEndDate(result.data.discountEndDate),
       discountBadgeText: toPrismaDiscountBadgeText(result.data.discountBadgeText),
     },
@@ -199,7 +224,7 @@ router.put('/:id', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), hid
   if (req.adminRole !== 'SUPER_ADMIN' && req.body && typeof req.body === 'object') delete req.body.aiToolKeys;
   const result = courseUpdateSchema.safeParse(req.body);
   if (!result.success) {
-    return res.status(400).json({ errors: result.error.errors });
+    return res.status(400).json({ errors: result.error.issues });
   }
 
   const existing = await prisma.course.findUnique({ where: { id: req.params.id } });
@@ -231,10 +256,14 @@ router.put('/:id', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), hid
       where: { id: req.params.id },
       data: {
         ...withDeliveryModeRules(result.data, existing.deliveryMode),
+        ...emptyImageToNull(result.data),
         discountEndDate: toPrismaDiscountEndDate(result.data.discountEndDate),
         discountBadgeText: toPrismaDiscountBadgeText(result.data.discountBadgeText),
       },
     });
+    // A removed image: free the stored file too (only files we uploaded are touched by deleteManagedImage).
+    if (result.data.thumbnailUrl === '' && existing.thumbnailUrl) freeUnusedCourseImage(existing.thumbnailUrl).catch(() => {});
+    if (result.data.coverImageUrl === '' && existing.coverImageUrl) freeUnusedCourseImage(existing.coverImageUrl).catch(() => {});
     // Only the moment a course BECOMES published notifies subscribers. Re-saving a published course changes
     // nothing here, and a restore from ARCHIVED is not a new course (the event key also stops any repeat).
     if (course.status === 'PUBLISHED' && existing.status !== 'PUBLISHED' && existing.status !== 'ARCHIVED') {
@@ -253,15 +282,23 @@ const deleteCourse = async (req: Request, res: Response) => {
   const force = req.query.force === 'true';
   if (force && req.adminRole !== 'SUPER_ADMIN') return res.status(403).json({ code: 'FORCE_FORBIDDEN', message: 'იძულებითი წაშლა მხოლოდ სუპერ ადმინისტრატორს შეუძლია.' });
   try {
+    let libraryId: string | null = null;
+    let storedFiles: string[] = [];
     const result = await prisma.$transaction(async (tx) => {
       const id = req.params.id;
       await tx.$queryRaw`SELECT id FROM courses WHERE id = ${id} FOR UPDATE`;
       const course = await tx.course.findUnique({ where: { id }, select: { id: true, status: true } });
       if (!course) return { code: 'NOT_FOUND', message: 'კურსი ვერ მოიძებნა.' };
-      if (force && course.status !== 'DRAFT') return { code: 'DRAFT_REQUIRED', message: 'იძულებითი წაშლა მხოლოდ მონახაზში მყოფი სატესტო კურსისთვის არის შესაძლებელი.' };
+      // Read under the course lock, before the toolkit row cascades away; purged only once the delete has committed.
+      libraryId = (await tx.courseToolkit.findUnique({ where: { courseId: id }, select: { libraryId: true } }))?.libraryId ?? null;
+      // SUPER_ADMIN force: no status/records/payment guard — see services/learning/courseForceDeletion.ts.
+      if (force) {
+        storedFiles = await forceDeleteCourse(tx, id, req.user!.id);
+        return { code: 'DELETED', message: '' };
+      }
       const [bog, stripe, enrollments, students, passes, orders, manualGrants] = await Promise.all([
-        tx.bogPayment.findMany({ where: { purpose: 'COURSE', referenceId: id }, select: { id: true, status: true, amount: true, giftCardAmount: true, _count: { select: { refunds: true } } } }),
-        tx.stripePayment.findMany({ where: { purpose: 'COURSE', referenceId: id }, select: { id: true, status: true, amount: true } }),
+        tx.bogPayment.findMany({ where: { OR: [{ purpose: 'COURSE', referenceId: id }, { referenceId: { endsWith: `:${id}` } }] }, select: { id: true, status: true, amount: true, giftCardAmount: true, _count: { select: { refunds: true } } } }),
+        tx.stripePayment.findMany({ where: { OR: [{ purpose: 'COURSE', referenceId: id }, { referenceId: { endsWith: `:${id}` } }] }, select: { id: true, status: true, amount: true } }),
         tx.courseEnrollment.count({ where: { courseId: id } }),
         tx.courseEnrollment.count({ where: { courseId: id, user: { role: { not: 'SuperAdmin' }, adminRole: null } } }),
         tx.learningPass.findMany({ where: { courseId: id }, select: { id: true, paymentRef: true } }),
@@ -269,24 +306,18 @@ const deleteCourse = async (req: Request, res: Response) => {
         tx.auditLog.count({ where: { action: 'finance.course.manual-grant', targetType: 'CourseEnrollment', targetId: { endsWith: `:${id}` } } }),
       ]);
       const reasons = [students && `სტუდენტის ჩარიცხვა: ${students}`, enrollments > students && `ადმინისტრატორის ჩარიცხვა: ${enrollments - students}`, passes.length && `სასწავლო წვდომა: ${passes.length}`, orders.length && `შეკვეთა: ${orders.length}`, (bog.length + stripe.length) && `გადახდის ჩანაწერი: ${bog.length + stripe.length}`, manualGrants && `ხელით მინიჭებული ფინანსური წვდომა: ${manualGrants}`].filter(Boolean);
-      if (!force && reasons.length) return { code: 'COURSE_HAS_RECORDS', message: `წაშლა დაბლოკილია. დაკავშირებულია: ${reasons.join('; ')}.` };
-      if (force && (bog.some(p => p.status === 'PENDING') || stripe.some(p => p.status === 'PENDING'))) return { code: 'PENDING_GATEWAY_PAYMENT', message: 'მიმდინარე საბანკო გადახდა შეიძლება მოგვიანებით დასრულდეს. ჯერ შეათანხმეთ და დაასრულეთ მისი ანგარიშსწორება.' };
-      if (force && (manualGrants || bog.some(p => p.amount > 0 || p.giftCardAmount > 0 || p._count.refunds > 0) || stripe.some(p => p.amount > 0) || passes.some(p => p.paymentRef))) return { code: 'PAID_RECORDS', message: 'კურსს უკავშირდება გადახდა, თანხის დაბრუნება ან ფასიანი წვდომა. მათი იძულებით წაშლა დაუშვებელია.' };
-      if (force && orders.some(o => o.status !== 'Pending' || o.courses.length !== 1)) return { code: 'PROTECTED_ORDER', message: 'კურსს უკავშირდება არასატესტო ან სხვა კურსებთან საერთო შეკვეთა; მისი წაშლა შეუძლებელია.' };
-      if (force) {
-        await tx.order.deleteMany({ where: { id: { in: orders.map(o => o.id) } } });
-        await tx.learningPass.deleteMany({ where: { courseId: id } });
-        await tx.bogPayment.deleteMany({ where: { id: { in: bog.map(p => p.id) } } });
-        await tx.stripePayment.deleteMany({ where: { id: { in: stripe.map(p => p.id) } } });
-      }
+      if (reasons.length) return { code: 'COURSE_HAS_RECORDS', message: `წაშლა დაბლოკილია. დაკავშირებულია: ${reasons.join('; ')}.` };
       await tx.courseCertificate.deleteMany({ where: { courseId: id } });
       await tx.courseEnrollment.deleteMany({ where: { courseId: id } });
       await tx.learningTrial.updateMany({ where: { courseId: id }, data: { courseId: null } });
       await tx.course.delete({ where: { id } });
-      if (force) await tx.auditLog.create({ data: { action: 'course.force-delete', targetType: 'Course', targetId: id, performedById: req.user!.id, metadata: { enrollments, passes: passes.length, orders: orders.length } } });
       return { code: 'DELETED', message: '' };
-    }, { isolationLevel: 'Serializable' });
+    // Force reads after the course lock must see a checkout that committed while we waited for it, which a
+    // Serializable snapshot (taken before the wait) would miss.
+    }, { isolationLevel: force ? 'ReadCommitted' : 'Serializable', timeout: 30_000 });
     if (result.code !== 'DELETED') return res.status(result.code === 'NOT_FOUND' ? 404 : 409).json(result);
+    await purgeLibrary(libraryId, req.user!.id);
+    for (const file of storedFiles) await deleteOriginalFile(file);
     res.status(204).send();
   } catch (err: any) {
     if (err.code === 'P2025') {
@@ -338,7 +369,7 @@ router.post(
       const updated = await prisma.course.update({ where: { id: req.params.id }, data: { thumbnailUrl: url } });
 
       if (course.thumbnailUrl && course.thumbnailUrl !== url) {
-        deleteManagedImage(course.thumbnailUrl).catch(() => {});
+        freeUnusedCourseImage(course.thumbnailUrl).catch(() => {});
       }
 
       res.status(201).json({ data: withCurrentPrice(updated) });
@@ -378,7 +409,7 @@ router.post(
       const updated = await prisma.course.update({ where: { id: req.params.id }, data: { coverImageUrl: url } });
 
       if (course.coverImageUrl && course.coverImageUrl !== url) {
-        deleteManagedImage(course.coverImageUrl).catch(() => {});
+        freeUnusedCourseImage(course.coverImageUrl).catch(() => {});
       }
 
       res.status(201).json({ data: withCurrentPrice(updated) });
@@ -418,7 +449,7 @@ router.post(
       const updated = await prisma.course.update({ where: { id: req.params.id }, data: { mentorAvatarUrl: url } });
 
       if (course.mentorAvatarUrl && course.mentorAvatarUrl !== url) {
-        deleteManagedImage(course.mentorAvatarUrl).catch(() => {});
+        freeUnusedCourseImage(course.mentorAvatarUrl).catch(() => {});
       }
 
       res.status(201).json({ data: withCurrentPrice(updated) });

@@ -1,6 +1,6 @@
 /**
  * Course Mentor Agent — the curriculum planner (stage 1's core).
- * Exports: startCoursePlanning, runCoursePlanning, normalizeLessonCount, parseModelJson.
+ * Exports: startCoursePlanning, runCoursePlanning, normalizeLessonCount, parseModelJson, callJson, normalizeHeading.
  *
  * Two AI passes plus deterministic glue:
  *  1. "Architect": reads each document's table of contents + opening text and
@@ -45,7 +45,7 @@ const MAX_EXCERPTS = 8;
 
 // Models occasionally wrap JSON in ```json fences or add a sentence; take
 // the outermost object and validate it.
-export function parseModelJson<T>(raw: string, schema: z.ZodType<T, z.ZodTypeDef, unknown>): T {
+export function parseModelJson<T>(raw: string, schema: z.ZodType<T>): T {
   const start = raw.indexOf('{');
   const end = raw.lastIndexOf('}');
   if (start === -1 || end <= start) throw new Error('Model did not return JSON.');
@@ -83,9 +83,10 @@ export function normalizeLessonCount(
   return out;
 }
 
-const normalizeHeading = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+export const normalizeHeading = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 
-async function callJson<T>(prompt: string, schema: z.ZodType<T, z.ZodTypeDef, unknown>, maxOutputTokens: number): Promise<T> {
+// Exported for services/readyCourseAgent (re-plans one module of an agent-built course with the same retry rules).
+export async function callJson<T>(prompt: string, schema: z.ZodType<T>, maxOutputTokens: number): Promise<T> {
   let lastErr: unknown;
   // One extra attempt on malformed/invalid JSON — the transport layer
   // already retries provider errors (region failover, Gemini fallback).

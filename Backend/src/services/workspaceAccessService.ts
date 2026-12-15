@@ -5,7 +5,7 @@
  *   1. An active standalone monthly tool subscription (29 GEL/month), OR
  *   2. A paid, unfinished CourseEnrollment whose course lists the studio in
  *      Course.aiToolKeys (see services/learning/collegeAiAccessService.ts).
- * The unified 3-day trial is layered on top in digitalToolAccessService.ts.
+ * The unified 7-day trial is layered on top in digitalToolAccessService.ts.
  */
 
 import { prisma } from '../lib/prisma';

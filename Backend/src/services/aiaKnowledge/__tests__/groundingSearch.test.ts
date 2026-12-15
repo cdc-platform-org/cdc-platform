@@ -52,4 +52,15 @@ describe('retrieveGrounding', () => {
     jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     expect(await retrieveGrounding('anything')).toBeNull(); // grounding is never required
   });
+
+  it('tells onFailure when the lookup itself broke, but not when it simply found nothing', async () => {
+    const failed = jest.fn();
+    search.mockResolvedValue({ mode: 'keyword', hits: [] });
+    expect(await retrieveGrounding('nothing here', { onFailure: failed })).toBeNull();
+    expect(failed).not.toHaveBeenCalled();
+    search.mockRejectedValue(new Error('db down'));
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    expect(await retrieveGrounding('anything', { onFailure: failed })).toBeNull();
+    expect(failed).toHaveBeenCalledTimes(1);
+  });
 });

@@ -42,7 +42,7 @@ const saveSchema = z.object({
 
 router.post('/', async (req: Request, res: Response) => {
   const parsed = saveSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ code: 'VALIDATION', errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ code: 'VALIDATION', errors: parsed.error.issues });
   const created = await saveTeacherMaterial(req.user!.id, parsed.data);
   res.status(201).json({ data: created });
 });
@@ -54,7 +54,7 @@ const patchSchema = z.object({ title: z.string().trim().min(1).max(200).optional
 
 router.patch('/:id', async (req: Request, res: Response) => {
   const parsed = patchSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ code: 'VALIDATION', errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ code: 'VALIDATION', errors: parsed.error.issues });
   const updated = await updateTeacherMaterial(req.user!.id, req.params.id, parsed.data);
   if (!updated) return res.status(404).json({ message: 'Material not found.' });
   res.json({ data: updated });

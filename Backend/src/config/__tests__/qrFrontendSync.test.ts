@@ -1,0 +1,50 @@
+// Guards the QR billing part of the public QR tool against the PR 218 defects:
+// mangled Georgian (high byte lost: U+10D0 letters turned into U+0300 combining
+// marks), a relative /api URL production cannot serve, a wrong token key, and a
+// price/date that drifts from what the backend enforces. Reads the frontend
+// files as text (same approach as aiToolOfferSync.test.ts).
+import fs from 'fs';
+import path from 'path';
+
+const frontend = path.resolve(__dirname, '../../../../Frontend');
+const read = (file: string) => fs.readFileSync(path.join(frontend, file), 'utf8');
+const view = () => read('src/components/admin/qr-generator/QrGeneratorView.tsx');
+const panel = () => read('src/components/admin/qr-generator/QrPlanPanel.tsx');
+
+describe('public QR tool billing (frontend source)', () => {
+  it('has no mangled Georgian text', () => {
+    for (const source of [view(), panel(), read('pages/tools/qr-generator.tsx')]) {
+      expect(source.match(/[\u0300-\u036F]/g)).toBeNull();
+    }
+  });
+
+  it('shows the plan prices and the free-code counter in Georgian, and no old pay-per-code copy', () => {
+    expect(panel()).toContain('უფასო კოდები:');
+    expect(read('pages/tools/qr-generator.tsx')).toContain('29 ₾ / თვე');
+    expect(read('pages/tools/qr-generator.tsx')).toContain('249 ₾ / წელი');
+    for (const source of [view(), panel(), read('pages/tools/qr-generator.tsx')]) {
+      expect(source).not.toContain('31 მარტის');
+      expect(source).not.toMatch(/1 ₾ ერთ|1 ₾ \/ კოდი|1 GEL per|1 GEL \//);
+    }
+  });
+
+  it('calls the API through the shared client, not a relative URL or its own token', () => {
+    expect(view()).not.toMatch(/\bfetch\(/);
+    expect(view()).not.toContain('localStorage');
+    const service = read('src/services/qrBillingService.ts');
+    expect(service).toContain("from './apiClient'");
+    expect(service).not.toContain("'/api/");
+  });
+
+  it('plan prices and limits match the backend', () => {
+    const backend = fs.readFileSync(path.resolve(__dirname, '../../services/payments/qrCodeAccess.ts'), 'utf8');
+    const service = read('src/services/qrBillingService.ts');
+    for (const [name, value] of [['QR_FREE_CODES', '5'], ['QR_PLAN_DAILY_LIMIT', '50']]) {
+      expect(backend).toContain(`${name} = ${value}`);
+    }
+    expect(backend).toContain('priceTetri: 2900');
+    expect(backend).toContain('priceTetri: 24900');
+    expect(service).toContain('QR_PRICE_MONTHLY_GEL = 29');
+    expect(service).toContain('QR_PRICE_ANNUAL_GEL = 249');
+  });
+});

@@ -16,7 +16,7 @@ const participantSelect = { select: { id: true, name: true, role: true } };
 router.post('/', authenticate, async (req: Request, res: Response) => {
   const result = createReviewSchema.safeParse(req.body);
   if (!result.success) {
-    return res.status(400).json({ errors: result.error.errors });
+    return res.status(400).json({ errors: result.error.issues });
   }
   const { gigId, rating, comment } = result.data;
 

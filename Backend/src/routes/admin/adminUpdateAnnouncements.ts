@@ -48,7 +48,7 @@ router.get('/', async (_req: Request, res: Response) => {
 
 router.post('/', async (req: Request, res: Response) => {
   const result = platformUpdateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const { announcement, created } = await createAnnouncement(result.data, req.user!.id);
   if (!created) return res.status(409).json({ message: 'This exact update was already announced.', data: announcement });
   const recipients = await prisma.user.count({ where: subscriberWhere });

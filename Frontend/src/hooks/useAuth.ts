@@ -12,6 +12,8 @@ import {
   saveAuthSession,
   saveStoredUser,
   clearAuthSession,
+  clearLocalOnly,
+  syncSharedSession,
 } from '../utils/authStorage';
 // Token/user storage (localStorage vs sessionStorage for "remember me", plus
 // the mirrored 'token' cookie) lives in utils/authStorage.ts.
@@ -23,15 +25,25 @@ export function useAuthState() {
   // Reads the cached session and silently revalidates it against the
   // server — factored out of the mount effect so it can also run on a
   // bfcache restore (see the pageshow listener below), not just first load.
-  const hydrateFromStorage = useCallback(() => {
+  // Returns a promise only while a session WITHOUT a cached user (just adopted from another CDC domain, see utils/sharedSession.ts, or opened
+  // in a second tab) is still being checked, so the caller keeps `loading` true until the user is known: a guard that ran earlier would see
+  // "no user" and bounce a signed-in person to the homepage / login.
+  const hydrateFromStorage = useCallback((): Promise<void> | null => {
+    // Single sign-in across the CDC domains (opt-in; a no-op unless NEXT_PUBLIC_AUTH_COOKIE_DOMAIN is set): may adopt
+    // a session another domain published (then there is a token but no cached user yet) or end one signed out elsewhere.
+    const adopted = syncSharedSession();
     const token = getAuthToken();
     const storedUser = getStoredUserJson();
 
-    if (token && storedUser) {
-      try {
-        setUser(JSON.parse(storedUser));
-      } catch {
-        clearAuthSession();
+    // Any token is revalidated, also one with no cached user yet: a second tab opened while the first is still adopting the shared session sees the
+    // same token (no adoption of its own, no cached user) and must not read as "signed out" and bounce the person to the login page.
+    if (token) {
+      if (storedUser) {
+        try {
+          setUser(JSON.parse(storedUser));
+        } catch {
+          clearAuthSession(token);
+        }
       }
       // The cached user can go stale (e.g. role/adminRole/status changed
       // server-side since last login) — silently revalidate against the
@@ -41,23 +53,31 @@ export function useAuthState() {
       // window.location redirect — that behavior is for a genuinely
       // in-session action failing auth, not a background check on every
       // single page load; here we just clear the stale local session instead.
-      getMeRequest({ silent401: true })
+      const check = getMeRequest({ silent401: true })
         .then((freshUser) => {
           saveStoredUser(freshUser);
           setUser(freshUser);
         })
-        .catch(() => {
-          clearAuthSession();
+        .catch((err: unknown) => {
+          // Only a real "not signed in" answer ends the session everywhere. A network blip, a 503 during a deploy or a CORS error says nothing
+          // about the token and must not delete the shared cookie (that would sign the user out on every CDC domain): forget the local copy
+          // only, the next load adopts it again from the cookie and retries (with single sign-in off the shared-cookie part is a no-op).
+          const status = (err as { response?: { status?: number } })?.response?.status;
+          if (status === 401 || status === 403) clearAuthSession(token); // a token already replaced elsewhere must not delete the newer shared session
+          else clearLocalOnly();
           setUser(null);
         });
-    } else {
-      setUser(null);
+      return adopted || !storedUser ? check : null;
     }
+    setUser(null);
+    return null;
   }, []);
 
   useEffect(() => {
-    hydrateFromStorage();
-    setLoading(false);
+    let alive = true;
+    const pending = hydrateFromStorage();
+    if (pending) void pending.finally(() => alive && setLoading(false));
+    else setLoading(false);
 
     // Chrome/Safari (desktop and mobile) restore a page from the
     // back-forward cache on Back/Forward navigation without re-running any
@@ -73,7 +93,10 @@ export function useAuthState() {
       if (event.persisted) hydrateFromStorage();
     };
     window.addEventListener('pageshow', handlePageShow);
-    return () => window.removeEventListener('pageshow', handlePageShow);
+    return () => {
+      alive = false;
+      window.removeEventListener('pageshow', handlePageShow);
+    };
   }, [hydrateFromStorage]);
 
   // `remember` = false keeps the session in sessionStorage (and a

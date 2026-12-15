@@ -12,6 +12,7 @@ import { prisma } from '../lib/prisma';
 import { authenticate, requireAdminRole, optionalAuthenticate } from '../middleware/auth';
 import { tutorialCreateSchema, tutorialUpdateSchema } from '../schemas/tutorialSchemas';
 import { autoTranslateIfBlank } from '../services/ai/aiTranslateService';
+import { signEmbedUrl } from '../services/integrations/bunnySignedEmbed';
 
 // Same shape as routes/blog.ts: one router, public read + admin-gated
 // write, rather than a separate /api/admin/tutorials CRUD router — mirrors
@@ -41,7 +42,7 @@ router.get('/', optionalAuthenticate, async (req: Request, res: Response) => {
     },
     orderBy: [{ order: 'asc' }, { createdAt: 'desc' }],
   });
-  res.json({ data: tutorials });
+  res.json({ data: tutorials.map((tutorial) => ({ ...tutorial, videoUrl: signEmbedUrl(tutorial.videoUrl) })) });
 });
 
 router.get('/:id', optionalAuthenticate, async (req: Request, res: Response) => {
@@ -50,12 +51,12 @@ router.get('/:id', optionalAuthenticate, async (req: Request, res: Response) => 
     where: { id: req.params.id, ...(includeDrafts ? {} : { publishedAt: { not: null } }) },
   });
   if (!tutorial) return res.status(404).json({ message: 'Tutorial not found.' });
-  res.json({ data: tutorial });
+  res.json({ data: { ...tutorial, videoUrl: signEmbedUrl(tutorial.videoUrl) } });
 });
 
 router.post('/', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), async (req: Request, res: Response) => {
   const result = tutorialCreateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const { published, ...data } = result.data;
   const { titleEn, descriptionEn } = await autoTranslateIfBlank(
     data.title,
@@ -79,7 +80,7 @@ router.post('/', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), async
 
 router.put('/:id', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), async (req: Request, res: Response) => {
   const result = tutorialUpdateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const { published, ...data } = result.data;
   try {
     const existing = await prisma.tutorial.findUnique({ where: { id: req.params.id } });

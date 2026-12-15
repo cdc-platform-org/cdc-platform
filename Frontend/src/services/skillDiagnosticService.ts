@@ -1,6 +1,8 @@
 /**
  * API client of the public free skill diagnostic (Backend routes/skillDiagnostic.ts) and of the 7-day learning trial (routes/learningTrial.ts).
  * The diagnostic needs no login; the trial calls send the token like every other authenticated request (apiClient).
+ * /skill-test uses the GOAL calls (startGoalDiagnostic / submitGoalDiagnostic: AI-written questions for the visitor's own goal); the fixed-track
+ * calls (getDiagnosticTracks / startDiagnostic / submitDiagnostic) stay for the API's other consumers.
  */
 import apiClient from './apiClient';
 
@@ -67,6 +69,36 @@ export async function startDiagnostic(track: string, lang: string): Promise<Diag
 
 export async function submitDiagnostic(token: string, answers: Record<string, number>, lang: string): Promise<DiagnosticReport> {
   return (await apiClient.post<{ data: DiagnosticReport }>('/skill-diagnostic/submit', { token, answers, lang })).data.data;
+}
+
+/** Goal flow: what POST /skill-diagnostic/goal/start returns. The token is sealed (opaque to the browser) and carries the answer key. */
+export interface GoalDiagnosticStart {
+  kind: 'goal';
+  goal: string;
+  lang: 'ka' | 'en';
+  token: string;
+  questions: DiagnosticQuestion[];
+}
+
+export interface GoalDiagnosticReport {
+  kind: 'goal';
+  goal: string;
+  level: DiagnosticLevel;
+  percent: number;
+  correct: number;
+  total: number;
+  skills: DiagnosticSkill[];
+  strengths: string[];
+  improve: string[];
+  gaps: string[];
+}
+
+export async function startGoalDiagnostic(goal: string, lang: string): Promise<GoalDiagnosticStart> {
+  return (await apiClient.post<{ data: GoalDiagnosticStart }>('/skill-diagnostic/goal/start', { goal, lang })).data.data;
+}
+
+export async function submitGoalDiagnostic(token: string, answers: Record<string, number>): Promise<GoalDiagnosticReport> {
+  return (await apiClient.post<{ data: GoalDiagnosticReport }>('/skill-diagnostic/goal/submit', { token, answers })).data.data;
 }
 
 export interface LearningTrialStatus {

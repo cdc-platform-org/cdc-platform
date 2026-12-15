@@ -78,12 +78,16 @@ export interface ExamSubmissionRow {
   startedAt: string;
   completedAt: string | null;
   studyGuide: AdaptiveStudyGuide | null;
+  // How many violation pictures are stored for this attempt (GET /sessions/:id); absent on older backend builds.
+  _count?: { evidence: number };
 }
 
 export interface ExamSessionDetail extends Omit<ExamSessionSummary, '_count'> {
   rawContent: string | null;
   questions: ExamQuestionWithAnswer[];
   submissions: ExamSubmissionRow[];
+  // Days a violation picture is kept (server setting); absent on older backend builds.
+  evidenceRetentionDays?: number;
 }
 
 export interface CreateExamSessionPayload {
@@ -195,6 +199,10 @@ export interface CandidateExamInfo {
   durationMinutes: number;
   // Optional: older backend builds don't send it.
   showResultsToCandidate?: boolean;
+  // Exam violation evidence: when on, the page shows the "a camera picture is saved" notice, asks for consent and sends a
+  // picture with each violation. Optional for the same reason as above.
+  evidenceEnabled?: boolean;
+  evidenceRetentionDays?: number;
 }
 
 // The student's own results, in their own shuffled layout (same question
@@ -255,7 +263,7 @@ export async function resumeCandidateExam(submissionToken: string): Promise<Star
 
 export async function startCandidateExam(
   candidateToken: string,
-  payload: { candidateName: string; candidateEmail: string }
+  payload: { candidateName: string; candidateEmail: string; evidenceConsent?: boolean }
 ): Promise<StartCandidateExamResult> {
   const response = await apiClient.post<{ data: StartCandidateExamResult }>(`/exam-proctoring/candidate/${candidateToken}/start`, payload);
   return response.data.data;

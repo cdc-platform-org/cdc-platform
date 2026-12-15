@@ -1,11 +1,16 @@
 /**
  * One editable lesson row in the curriculum editor: title, video upload
- * (Bunny Stream), subtitles and delete.
+ * (Bunny Stream), AI generation, subtitles and delete.
  */
 import { useState, useEffect, useRef, ChangeEvent } from 'react';
 import RichTextEditor from '../../shared/RichTextEditor';
 import { AdminLesson } from '../../../types/lms';
 import { updateLesson, deleteLesson, uploadLessonVideo, regenerateLessonSubtitles } from '../../../services/courseService';
+import { useCourseGeneration, type GenerationLanguage } from './courseGeneration';
+import { autoSelection } from './lessonSelection';
+import { LessonFormatPicker } from './LessonFormatPicker';
+import { LessonGeneratedContent } from './LessonGeneratedContent';
+import { AiVideoLessonButton } from './AiVideoLessonButton';
 
 import { at, atf } from '../../../i18n/admin';
 export function LessonRow({ lesson, onChanged }: { lesson: AdminLesson; onChanged: () => void }) {
@@ -17,6 +22,17 @@ export function LessonRow({ lesson, onChanged }: { lesson: AdminLesson; onChange
   const [showMore, setShowMore] = useState(false);
   const [togglingPreview, setTogglingPreview] = useState(false);
   const [regeneratingSubtitles, setRegeneratingSubtitles] = useState(false);
+  const generation = useCourseGeneration();
+  // Follows the editor's shared KA/EN selector until this row picks its own.
+  const [ownLanguage, setOwnLanguage] = useState<GenerationLanguage | null>(null);
+  const language = ownLanguage ?? generation.language;
+  const override = generation.overrides[lesson.id];
+  const selection = override ?? autoSelection(lesson);
+
+  const handleGenerate = async () => {
+    if (selection.formats.includes('video') && lesson.videos?.[language] && !window.confirm(at("This lesson already has a video in this language. Replace it with an AI video?"))) return;
+    await generation.generateLesson(lesson.id, language, selection);
+  };
   const [newResourceUrl, setNewResourceUrl] = useState('');
   const [savingResources, setSavingResources] = useState(false);
   const [assignmentPrompt, setAssignmentPrompt] = useState(lesson.assignmentPrompt ?? '');
@@ -193,13 +209,39 @@ export function LessonRow({ lesson, onChanged }: { lesson: AdminLesson; onChange
 
   return (
     <div className="border-t border-gray-100">
-      <div className="flex items-center gap-3 px-4 py-2.5 text-sm">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2.5 text-sm">
         <span className={`w-2 h-2 rounded-full shrink-0 ${lesson.bunnyVideoId ? 'bg-emerald-500' : 'bg-gray-300'}`} title={lesson.bunnyVideoId ? at("Video set") : at("No video yet")} />
-        <span className="flex-1 truncate text-gray-800 dark:text-slate-200">{lesson.title}</span>
+        <span className="min-w-[16rem] flex-1 truncate text-gray-800 dark:text-slate-200" title={lesson.title}>{lesson.title}</span>
         <label className="shrink-0 text-xs font-medium text-indigo-600 hover:text-indigo-800 cursor-pointer px-2 py-1 rounded hover:bg-indigo-50">
           {uploading ? atf("Uploading {0}%…", uploadPct) : lesson.bunnyVideoId ? at("Replace video") : at("Upload video")}
           <input ref={fileInputRef} type="file" accept="video/*" onChange={handleFile} disabled={uploading} className="hidden" />
         </label>
+        <select
+          value={language}
+          onChange={(e) => setOwnLanguage(e.target.value as GenerationLanguage)}
+          aria-label={at("Lesson video language")}
+          className="shrink-0 text-[11px] font-medium px-1.5 py-1 rounded border border-sky-200 dark:border-sky-800 bg-white dark:bg-slate-800 text-gray-800 dark:text-slate-200"
+        >
+          <option value="ka">KA</option>
+          <option value="en">EN</option>
+        </select>
+        <button
+          type="button"
+          onClick={handleGenerate}
+          disabled={generation.busy}
+          title={at("Generate the chosen formats from the lesson material")}
+          className="shrink-0 text-xs font-semibold text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-900/30 border border-sky-200 dark:border-sky-800 hover:bg-sky-100 px-2 py-1 rounded disabled:opacity-50"
+        >
+          {generation.busy ? at("Generating...") : at("✨ Generate")}
+        </button>
+        <AiVideoLessonButton lesson={lesson} onChanged={onChanged} />
+        <LessonFormatPicker
+          selection={selection}
+          lesson={lesson}
+          auto={!override}
+          onChange={(next) => generation.setOverride(lesson.id, next)}
+          onReset={() => generation.setOverride(lesson.id, null)}
+        />
         <button
           type="button"
           onClick={() => setShowManualInput((v) => !v)}
@@ -290,6 +332,8 @@ export function LessonRow({ lesson, onChanged }: { lesson: AdminLesson; onChange
             <input type="checkbox" checked={lesson.isFreePreview} disabled={togglingPreview} onChange={handleTogglePreview} className="w-3.5 h-3.5" />
             {at("Free preview (watchable without purchasing, on the course landing page)")}
           </label>
+
+          <LessonGeneratedContent content={lesson.generatedContent} />
 
           <div>
             <p className="text-xs font-medium text-gray-700 mb-1">{at("Title (English) — optional")}</p>
@@ -426,3 +470,5 @@ export function LessonRow({ lesson, onChanged }: { lesson: AdminLesson; onChange
     </div>
   );
 }
+
+

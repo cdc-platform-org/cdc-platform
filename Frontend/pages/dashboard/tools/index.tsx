@@ -2,11 +2,12 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import Head from 'next/head';
 import Link from 'next/link';
-import { Bot, Bug, Sparkles, Calendar, LayoutGrid, Loader2 } from 'lucide-react';
+import { Bot, Bug, Sparkles, Calendar, LayoutGrid, Loader2, Music } from 'lucide-react';
+import { AUDIO_STUDIO_HREF, audioStudioCardCopy } from '../../../src/components/audioStudio/myToolsCard';
 import ProtectedRoute from '../../../src/components/auth/ProtectedRoute';
 import { useAuth } from '../../../src/context/AuthContext';
 import { getAiToolSubscriptionState, AI_TOOL_DESTINATIONS, type AiToolSubscriptionState } from '../../../src/services/aiToolSubscriptionService';
-import { useAiToolsCopy, formatDate, type AiToolKey } from '../../../src/content/aiTools';
+import { useAiToolsCopy, formatDate, formatTimeLeft, type AiToolKey } from '../../../src/content/aiTools';
 import { AI_TOOL_META, TIME_ONLY_TRIAL_TOOLS } from '../../../src/components/tools/paywall/toolMeta';
 import { resolveLocale } from '@/src/utils/locale';
 import ToolShell, { ToolPageHeader, ToolIconTile, ToolChip, ToolLinkButton, toolPrimaryButton, toolSecondaryButton, type ToolAccent, type ToolChipTone } from '@/src/components/tools/ToolShell';
@@ -142,7 +143,7 @@ function ToolSection({ title, cards, manageLabel, learnMoreLabel, empty }: { tit
 // tool page and its backend decide.
 const AI_TOOL_ORDER: AiToolKey[] = [
   'childrens-book', 'english-tutor', 'educator-hub', 'chatbot-builder', 'ai-agents',
-  'media-studio', 'design-studio', 'code-studio', 'proctoring', 'coloring-pages',
+  'media-studio', 'design-studio', 'code-studio', 'proctoring', 'coloring-pages', 'cnc-dxf',
 ];
 
 function MyToolsContent() {
@@ -184,7 +185,10 @@ function MyToolsContent() {
       if (state?.allowed && state.source !== 'FREE') {
         badge = state.source === 'TRIAL' || state.source === 'LEGACY_TRIAL' ? 'TRIAL' : state.source === 'COURSE' ? 'INCLUDED' : 'ACTIVE';
         const ends = state.source === 'COURSE' ? state.collegeAccessEndsAt : state.accessEndsAt;
-        if (ends) dateLine = `${t.expires}: ${formatDate(copy, ends)}`;
+        // A trial shows a live-feeling countdown instead of a bare end date.
+        const trialLeft = badge === 'TRIAL' ? formatTimeLeft(copy, ends) : '';
+        if (trialLeft) dateLine = trialLeft;
+        else if (ends) dateLine = `${t.expires}: ${formatDate(copy, ends)}`;
         if (state.source === 'TRIAL' && state.trial.unit && !TIME_ONLY_TRIAL_TOOLS.has(key)) usageLine = copy.units[state.trial.unit](state.trial.remaining);
       } else if (state && (state.trial.state === 'EXHAUSTED' || state.trial.state === 'EXPIRED')) {
         badge = 'EXPIRED';
@@ -243,6 +247,21 @@ function MyToolsContent() {
     manageHref: '/dashboard/cyber-security',
   });
 
+  // Free tools need no subscription, so they are not part of the access check above: one fixed card per tool.
+  const studio = audioStudioCardCopy(router.locale);
+  const free: ToolCardData[] = [{
+    key: 'audio-studio',
+    icon: Music,
+    accent: 'purple',
+    title: studio.title,
+    description: studio.description,
+    badge: 'INCLUDED',
+    badgeLabel: studio.free,
+    dateLine: null,
+    manageHref: AUDIO_STUDIO_HREF,
+    actionLabel: studio.open,
+  }];
+
   const mine = cards.filter((c) => c.badge !== 'AVAILABLE' && c.badge !== 'COMING_SOON');
   // Loading also waits for the catalog copy (lazy per-locale chunk).
   const ready = !loading && !!copy;
@@ -270,6 +289,7 @@ function MyToolsContent() {
       ) : (
         <>
           <ToolSection title={t.sectionMine} cards={mine} manageLabel={t.manage} learnMoreLabel={t.learnMore} empty={t.empty} />
+          <ToolSection title={studio.section} cards={free} manageLabel={t.manage} learnMoreLabel={t.learnMore} />
           <ToolSection title={t.sectionAvailable} cards={available} manageLabel={t.manage} learnMoreLabel={t.learnMore} />
           <ToolSection title={t.sectionSoon} cards={soon} manageLabel={t.manage} learnMoreLabel={t.learnMore} />
         </>

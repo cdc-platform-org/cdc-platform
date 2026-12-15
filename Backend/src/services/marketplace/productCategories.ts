@@ -22,6 +22,7 @@ export const PRODUCT_CATEGORY_KEYS = [
   'invitations',
   'education',
   'ai-prompts',
+  'sewing-patterns',
   'other',
 ] as const;
 
@@ -36,6 +37,7 @@ export function isProductCategoryKey(value: unknown): value is ProductCategoryKe
 // "Education" / "E-Books".
 const LEGACY_RULES: { key: ProductCategoryKey; pattern: RegExp; useTitle?: boolean }[] = [
   { key: 'coloring', pattern: /coloring|colouring|გასაფერადებ|worksheet/i, useTitle: true },
+  { key: 'sewing-patterns', pattern: /sewing|dress\s*pattern|\u10d7\u10d0\u10e0\u10d2/i },
   { key: 'wall-art', pattern: /wall\s*art|print(s|able wall)|illustration|digital art|პრინტ|ნახატ/i },
   { key: 'planners', pattern: /planner|organi[sz]er|calendar|tracker|პლანერ|კალენდარ/i },
   { key: 'cv-career', pattern: /\bcv\b|resume|résumé|cover letter|career|რეზიუმე|კარიერ/i },

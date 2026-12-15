@@ -71,7 +71,7 @@ router.post(
         status: 'PENDING',
       },
     });
-    const { successRedirectUrl, failRedirectUrl } = resultRedirects(bogPayment.id);
+    const { successRedirectUrl, failRedirectUrl } = resultRedirects(bogPayment.id, req);
     const order = await createBogOrderOrRespond(res, {
       externalOrderId: bogPayment.id,
       amount: application.bidAmount,
@@ -107,7 +107,7 @@ router.post(
   requireApproved,
   async (req: Request, res: Response) => {
     const result = requestHRSupportSchema.safeParse(req.body);
-    if (!result.success) return res.status(400).json({ errors: result.error.errors });
+    if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
     const vacancy = await prisma.vacancy.findUnique({ where: { id: req.params.vacancyId } });
     if (!vacancy) return res.status(404).json({ message: 'Vacancy not found.' });
@@ -147,7 +147,7 @@ router.post(
         status: 'PENDING',
       },
     });
-    const { successRedirectUrl, failRedirectUrl } = resultRedirects(bogPayment.id);
+    const { successRedirectUrl, failRedirectUrl } = resultRedirects(bogPayment.id, req);
     const order = await createBogOrderOrRespond(res, {
       externalOrderId: bogPayment.id,
       amount: grossAmount,
@@ -270,7 +270,7 @@ router.post(
         giftCardAmount: giftCardAmountOf(appliedPromo),
       },
     });
-    const { successRedirectUrl, failRedirectUrl } = resultRedirects(bogPayment.id);
+    const { successRedirectUrl, failRedirectUrl } = resultRedirects(bogPayment.id, req);
     const order = await createBogOrderOrRespond(res, {
       externalOrderId: bogPayment.id,
       amount: chargeAmount,

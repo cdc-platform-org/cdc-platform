@@ -33,6 +33,8 @@ import SmartReader from '@/src/components/tools/SmartReader';
 import HomeOverlays from '../src/components/home/HomeOverlays';
 import SaleCountdownBar from '../src/components/courses/SaleCountdownBar';
 import CareerPathSection from '../src/components/home/CareerPathSection';
+import AiaPractical from '../src/components/aia/AiaPractical';
+import AiaValuePillars from '../src/components/aia/AiaValuePillars';
 import HeroSection from '../src/components/home/HeroSection';
 import CdcIntroSection from '../src/components/cdcIntro/CdcIntroSection';
 import AboutBentoSection from '../src/components/home/AboutBentoSection';
@@ -41,6 +43,8 @@ import CareerQuizPromo from '../src/components/home/CareerQuizPromo';
 import CoursesSection from '../src/components/home/CoursesSection';
 import LiveTrainingsSection from '../src/components/home/LiveTrainingsSection';
 import ToolsShowcaseSection from '../src/components/home/ToolsShowcaseSection';
+import AiTutorSection from '../src/components/home/AiTutorSection';
+import LatestAdditionsSection from '../src/components/home/LatestAdditionsSection';
 import BlogSection from '../src/components/home/BlogSection';
 import FaqSection from '../src/components/home/FaqSection';
 import AiChatPanel from '../src/components/home/AiChatPanel';
@@ -481,10 +485,17 @@ export default function Home() {
 
       <HeroSection courses={courses} coursesLoading={coursesLoading} t={t} cms={cms} translate={translate} promoVideo={promoVideo} setShowPromoVideo={setShowPromoVideo} />
 
+      {/* Why this is not another video course: four pillars + the practical-lessons line (namespace aiaHome, same copy on every locale). */}
+      <LatestAdditionsSection courses={courses} coursesLoading={coursesLoading} contentLang={contentLang} darkMode={darkMode} />
+
       {/* What CDC is + why learn here, with the recorded presentation video (no live AI session). */}
       <CdcIntroSection variant="compact" />
 
       <CareerPathSection />
+
+      {/* Practical teaching (Aia tests, checks results, helps live): the same block and copy (namespace aiaLanding) as the Aia landing page. */}
+      <AiaPractical />
+
 
       <AboutBentoSection t={t} darkMode={darkMode} cms={cms} translate={translate} />
 
@@ -495,6 +506,9 @@ export default function Home() {
       <CoursesSection t={t} darkMode={darkMode} coursesLoading={coursesLoading} courses={courses} contentLang={contentLang} handleEnroll={handleEnroll} enrollingId={enrollingId} />
 
       <LiveTrainingsSection liveTrainingsLoading={liveTrainingsLoading} liveTrainings={liveTrainings} t={t} darkMode={darkMode} contentLang={contentLang} />
+
+      {/* AI რეპეტიტორი: 24/7 personal tutor + adaptive practice for students, progress and weak-spot analytics for teachers. */}
+      <AiTutorSection />
 
       <ToolsShowcaseSection darkMode={darkMode} t={t} canUseAiAssistant={canUseAiAssistant} handleAiCtaClick={handleAiCtaClick} />
 
@@ -525,5 +539,5 @@ export default function Home() {
 }
 
 export const getStaticProps: GetStaticProps = async ({ locale }) => ({
-  props: { ...(await serverSideTranslations(locale ?? 'ka', ['home', 'courses', 'cdcIntro'])) },
+  props: { ...(await serverSideTranslations(locale ?? 'ka', ['home', 'courses', 'cdcIntro', 'aiaLanding', 'aiaHome'])) },
 });

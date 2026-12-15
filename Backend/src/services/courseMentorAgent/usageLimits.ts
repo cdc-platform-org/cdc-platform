@@ -1,6 +1,6 @@
 /**
  * Course Mentor Agent — per-student daily AI limits.
- * Exports: DAILY_LIMITS, UsageKind, UsageOptions, consumeUsage, tryConsumeUsage, utcDay, dailyLimitsFor.
+ * Exports: DAILY_LIMITS, UsageKind, UsageOptions, dailyLimitsFor, consumeUsage, remainingToday, tryConsumeUsage, utcDay.
  * A mentor-course call passes its seat's tier limits (seats/seatAccess.ts, config/courseMentorPricing.ts): those daily caps and that
  * monthly AI ceiling replace the defaults below; every other caller (AI-led courses, personal courses) is unchanged.
  *
@@ -13,7 +13,7 @@ import { prisma } from '../../lib/prisma';
 import { CourseMentorError } from './types';
 import { assertWithinMonthlyBudget } from './aiCostLedger';
 import { resolveLearningPlan } from '../learning/learningAccessService';
-import { TRIAL_DAILY_MENTOR_LIMITS } from '../learning/learningTrialService';
+import { getAiaSettings } from '../aia/aiaSettings';
 import type { TierLimits } from '../../config/courseMentorPricing';
 
 export const DAILY_LIMITS = {
@@ -35,7 +35,11 @@ export type UsageKind = keyof typeof DAILY_LIMITS;
 // The daily caps that apply to this learner today: the small trial caps while only the free trial is active, the normal ones otherwise
 // (a paid pass, a purchased course, a teacher's class).
 export async function dailyLimitsFor(studentId: string): Promise<Record<UsageKind, number>> {
-  return (await resolveLearningPlan(studentId)) === 'TRIAL' ? { ...TRIAL_DAILY_MENTOR_LIMITS } : { ...DAILY_LIMITS };
+  // The numbers are admin-editable (Admin -> AIA -> Settings, services/aia/aiaSettings.ts); untouched they equal DAILY_LIMITS / the trial caps.
+  const [plan, s] = await Promise.all([resolveLearningPlan(studentId), getAiaSettings()]);
+  return plan === 'TRIAL'
+    ? { messages: s.trial.dailyMessages, aiCalls: s.trial.dailyAiCalls, escalations: 0 }
+    : { messages: s.mentor.dailyMessages, aiCalls: s.mentor.dailyAiCalls, escalations: s.mentor.dailyEscalations };
 }
 
 export interface UsageOptions {
@@ -61,6 +65,16 @@ export async function consumeUsage(studentId: string, kind: UsageKind, opts: Usa
     await prisma.mentorUsageDay.update({ where: { studentId_day: { studentId, day } }, data: { [kind]: { decrement: amount } } });
     throw new CourseMentorError(429, 'Daily limit reached for today. Continue tomorrow or ask your teacher.', 'DAILY_LIMIT');
   }
+}
+
+// How many units of `kind` the learner can still use today (the cap that applies to them minus today's counter, never below 0).
+// Read-only: the number behind the "N messages left today" hint next to the lesson mentor (the hard stop itself is consumeUsage).
+export async function remainingToday(studentId: string, kind: UsageKind): Promise<number> {
+  const [limits, row] = await Promise.all([
+    dailyLimitsFor(studentId),
+    prisma.mentorUsageDay.findUnique({ where: { studentId_day: { studentId, day: utcDay() } } }),
+  ]);
+  return Math.max(0, limits[kind] - (row?.[kind] ?? 0));
 }
 
 // Like consumeUsage but returns false instead of throwing — used for the

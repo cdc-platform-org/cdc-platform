@@ -101,6 +101,8 @@ export interface Course {
   isFull: boolean;
   // Absent on responses from an API that predates the field = a live workshop.
   deliveryMode?: CourseDeliveryMode;
+  /** Catalog list only: lessons a signed-in learner can open without paying (ready-made AI courses). */
+  freeLessons?: number;
   // Focus Guard (anti-cheat) for an AI_AGENT_COURSE; ignored for a live workshop.
   proctoringEnabled?: boolean;
   proctoringMaxWarnings?: number;
@@ -125,7 +127,7 @@ export interface CoursePayload {
   // '' clears it (see Backend's toPrismaDiscountBadgeText()).
   discountBadgeText?: string | null;
   published?: boolean;
-  status?: 'DRAFT' | 'PUBLISHED';
+  status?: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
   mentorName?: string;
   mentorTitle?: string;
   thumbnailUrl?: string;
@@ -147,7 +149,16 @@ export interface CoursePayload {
 
 // --- Student-facing curriculum (learn page) ---
 
+export interface InteractiveLessonVideo {
+  mp4Url: string;
+  coverUrl?: string;
+  seconds: number;
+  checkpoints: { timestampSec: number; question: string; options: string[]; correctIndex: number; praiseText: string; explanationText: string }[];
+}
+
 export interface LmsLesson {
+  /** true = a lesson after the free ones for a learner without access: the server sent only its title and length. */
+  locked?: boolean;
   id: string;
   title: string;
   durationSeconds: number;
@@ -157,6 +168,10 @@ export interface LmsLesson {
   completed: boolean;
   embedUrl: string | null;
   thumbnailUrl: string | null;
+  // Embed URL per video language; two entries = the player offers KA | EN.
+  videos?: Partial<Record<'ka' | 'en', string>>;
+  // AI video lessons with AIA quiz checkpoints, by site language (Backend services/videoTutorials/lessonInteractive.ts).
+  interactiveVideos?: Partial<Record<string, InteractiveLessonVideo>>;
   // AI-generated conspectus (services/subtitleService.ts on the Backend) —
   // null until generated, or if that language's translation pass failed
   // (see conspectusStatus/conspectusError, partial success is possible).
@@ -183,6 +198,7 @@ export interface SyllabusLesson {
   // Only populated (non-null) when isFreePreview is true — see Backend's
   // GET /:id/syllabus.
   embedUrl: string | null;
+  videos?: Partial<Record<'ka' | 'en', string>>;
 }
 
 export interface SyllabusSection {
@@ -222,6 +238,20 @@ export interface CertificateVerification {
   instructorName: string | null;
   instructorTitle: string | null;
   issuedAt: string;
+  // Digital skill passport part (modules, included tools, verified skills, assessment). Absent on older answers and on
+  // live-training / manual certificates.
+  passport?: CertificatePassport | null;
+}
+
+export interface CertificatePassport {
+  modules: Array<{ title: string; titleEn: string | null }>;
+  tools: Array<{ key: string; label: string }>;
+  skills: string[];
+  // VERIFIED_RECORD: the holder has a verified-skill record for each; COURSE_PROGRAM: only the course's own list.
+  skillsBasis: 'VERIFIED_RECORD' | 'COURSE_PROGRAM';
+  assessment: { kind: 'EXAM'; passingScore: number | null; date: string | null } | { kind: 'COURSE_COMPLETION' } | null;
+  lessonCount: number | null;
+  totalSeconds: number | null;
 }
 
 // --- Admin-facing curriculum (course editor) ---
@@ -237,6 +267,9 @@ export interface AdminLesson {
   bunnyVideoId: string | null;
   embedUrl: string | null;
   thumbnailUrl: string | null;
+  videos?: Partial<Record<'ka' | 'en', string>>;
+  // AI video lessons with AIA quiz checkpoints, by site language (Backend services/videoTutorials/lessonInteractive.ts).
+  interactiveVideos?: Partial<Record<string, InteractiveLessonVideo>>;
   isFreePreview: boolean;
   assignmentPrompt: string | null;
   assignmentPromptEn: string | null;
@@ -247,9 +280,32 @@ export interface AdminLesson {
   conspectusKa: string | null;
   conspectusEn: string | null;
   conspectusRu: string | null;
+  generatedContent?: GeneratedLessonContent | null;
   createdAt: string;
   updatedAt: string;
 }
+
+export interface GeneratedLessonMaterial {
+  slides?: { title: string; bullets: string[]; speakerNote: string }[];
+  audioDrill?: { intro: string; phrases: { say: string; note: string }[] };
+  // Lessons generated before typed assignments existed.
+  practice?: { task: string; steps: string[]; quiz: { question: string; options: string[]; answerIndex: number }[] };
+  quiz?: (
+    | { kind: 'choice'; question: string; options: string[]; answerIndex: number; explanation: string }
+    | { kind: 'short'; question: string; answer: string; explanation: string }
+  )[];
+  assignments?: {
+    type: 'roleplay' | 'writing' | 'caseStudy' | 'audioTask';
+    title: string;
+    instructions: string;
+    items: string[];
+    successCriteria: string[];
+    sampleAnswer: string;
+  }[];
+}
+
+// AI material per language, shown in full to admins only (Backend services/learning/lessonContentGenerator.ts).
+export type GeneratedLessonContent = Partial<Record<'ka' | 'en', GeneratedLessonMaterial>>;
 
 export type SubtitlesStatus = 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED';
 

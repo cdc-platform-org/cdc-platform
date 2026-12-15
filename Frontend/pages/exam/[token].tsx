@@ -16,6 +16,9 @@ import {
 } from '../../src/services/examProctoringService';
 import { resolveLocale } from '@/src/utils/locale';
 import ExamResultsView from '@/src/components/exam/ExamResultsView';
+import { useEvidenceCapture } from '@/src/components/exam/evidence/useEvidenceCapture';
+import { normalizeConfidence, reasonFor } from '@/src/components/exam/evidence/evidenceCore';
+import { candidateCopy } from '@/src/components/exam/evidence/evidenceCopy';
 
 // Same anti-cheat mechanism as pages/freelancer/exam.tsx's registerStrike —
 // tab-switch / window-blur / fullscreen-exit strikes, auto-submitting (here,
@@ -80,6 +83,9 @@ type Phase = 'landing' | 'starting' | 'in-progress' | 'submitting' | 'done' | 'e
 interface SavedAttempt {
   submissionToken: string;
   answers: Record<string, string>;
+  // The student accepted the "a camera picture is saved with a violation" notice when this attempt started (kept so a
+  // refresh continues with the same setting).
+  evidenceConsent?: boolean;
 }
 const storageKey = (examToken: string) => `cdc-exam-attempt:${examToken}`;
 function readSavedAttempt(examToken: string): SavedAttempt | null {
@@ -87,7 +93,7 @@ function readSavedAttempt(examToken: string): SavedAttempt | null {
     const raw = window.localStorage.getItem(storageKey(examToken));
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    return parsed && typeof parsed.submissionToken === 'string' ? { submissionToken: parsed.submissionToken, answers: parsed.answers ?? {} } : null;
+    return parsed && typeof parsed.submissionToken === 'string' ? { submissionToken: parsed.submissionToken, answers: parsed.answers ?? {}, evidenceConsent: parsed.evidenceConsent === true } : null;
   } catch {
     return null;
   }
@@ -450,6 +456,7 @@ export default function CandidateExamPage() {
   const [error, setError] = useState<string | null>(null);
   const [candidateName, setCandidateName] = useState('');
   const [candidateEmail, setCandidateEmail] = useState('');
+  const [evidenceConsent, setEvidenceConsent] = useState(false);
 
   const [submissionToken, setSubmissionToken] = useState<string | null>(null);
   const [questions, setQuestions] = useState<ExamQuestionRow[]>([]);
@@ -489,6 +496,13 @@ export default function CandidateExamPage() {
     answersRef.current = answers;
   }, [answers]);
 
+  // Exam violation evidence: a camera picture is saved with each violation, only when the server has the feature on AND the
+  // student ticked the notice (components/exam/evidence).
+  const evidenceOn = !!info?.evidenceEnabled && evidenceConsent;
+  const getEvidenceVideo = useCallback(() => inProgressVideoRef.current ?? videoRef.current, []);
+  const captureEvidence = useEvidenceCapture({ enabled: evidenceOn, tokenRef: submissionTokenRef, getVideo: getEvidenceVideo });
+  const evidenceText = candidateCopy[lang];
+
   useEffect(() => {
     if (!token) return;
     getCandidateExamInfo(token)
@@ -500,8 +514,8 @@ export default function CandidateExamPage() {
   // Keep the saved attempt's answers current so a refresh loses nothing.
   useEffect(() => {
     if (!token || !submissionToken || phase !== 'in-progress') return;
-    writeSavedAttempt(token, { submissionToken, answers });
-  }, [token, submissionToken, answers, phase]);
+    writeSavedAttempt(token, { submissionToken, answers, evidenceConsent });
+  }, [token, submissionToken, answers, phase, evidenceConsent]);
 
   const stopMedia = useCallback(() => {
     streamRef.current?.getTracks().forEach((tr) => tr.stop());
@@ -588,7 +602,7 @@ export default function CandidateExamPage() {
   };
 
   const registerStrike = useCallback(
-    (kind: StrikeKind) => {
+    (kind: StrikeKind, detail?: { confidence?: number }) => {
       if (phaseRef.current !== 'in-progress' || strikeGuardRef.current) return;
       strikeGuardRef.current = true;
       setTimeout(() => {
@@ -601,6 +615,9 @@ export default function CandidateExamPage() {
         // candidate's own on-screen warning and the client-side auto-submit
         // at MAX_STRIKES.
         logProctoringEvent(submissionTokenRef.current, STRIKE_EVENT_TYPE[kind]).catch(() => {});
+        // The camera picture for this violation (no-op unless the evidence notice was accepted); its own request, so a
+        // failure never touches the violation count above.
+        captureEvidence(STRIKE_EVENT_TYPE[kind], { reason: reasonFor(kind, document.hidden), confidence: normalizeConfidence(detail?.confidence) });
       }
 
       if (kind === 'tab' || kind === 'fullscreen') {
@@ -650,7 +667,7 @@ export default function CandidateExamPage() {
         return next;
       });
     },
-    [handleSubmit, t]
+    [handleSubmit, t, captureEvidence]
   );
 
   useEffect(() => {
@@ -720,7 +737,7 @@ export default function CandidateExamPage() {
         if (detections.length === 0) {
           registerStrike('faceMissing');
         } else if (detections.length > 1) {
-          registerStrike('multipleFaces');
+          registerStrike('multipleFaces', { confidence: Math.min(...detections.map((d: { score?: number }) => d.score ?? 1)) });
         } else {
           const box = detections[0].box;
           const faceCenterX = box.x + box.width / 2;
@@ -728,7 +745,7 @@ export default function CandidateExamPage() {
           const offsetX = Math.abs(faceCenterX - canvas.width / 2) / canvas.width;
           const offsetY = Math.abs(faceCenterY - canvas.height / 2) / canvas.height;
           if (offsetX > LOOKING_AWAY_OFFSET_RATIO || offsetY > LOOKING_AWAY_OFFSET_RATIO) {
-            registerStrike('lookingAway');
+            registerStrike('lookingAway', { confidence: detections[0].score });
           }
         }
       } catch {
@@ -829,6 +846,7 @@ export default function CandidateExamPage() {
         if ((result.secondsLeft ?? 0) <= 0) throw new Error('expired');
         setSubmissionToken(result.submissionToken);
         submissionTokenRef.current = result.submissionToken;
+        setEvidenceConsent(savedAttempt.evidenceConsent === true);
         setQuestions(result.questions);
         setAnswers(savedAttempt.answers);
         answersRef.current = savedAttempt.answers;
@@ -846,10 +864,10 @@ export default function CandidateExamPage() {
       }
     }
     try {
-      const result = await startCandidateExam(token, { candidateName, candidateEmail });
+      const result = await startCandidateExam(token, { candidateName, candidateEmail, evidenceConsent: info?.evidenceEnabled ? evidenceConsent : undefined });
       setSubmissionToken(result.submissionToken);
       submissionTokenRef.current = result.submissionToken;
-      writeSavedAttempt(token, { submissionToken: result.submissionToken, answers: {} });
+      writeSavedAttempt(token, { submissionToken: result.submissionToken, answers: {}, evidenceConsent: evidenceOn });
       setQuestions(result.questions);
       setSecondsLeft(result.secondsLeft ?? result.durationMinutes * 60);
       setExamStartedAt(new Date());
@@ -892,6 +910,20 @@ export default function CandidateExamPage() {
               <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
               <p className="text-xs text-slate-300">{t.proctoringNotice}</p>
             </div>
+            {info.evidenceEnabled && !savedAttempt && (
+              <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 p-4 mb-6">
+                <p className="text-xs text-slate-300 mb-3">{evidenceText.notice(info.evidenceRetentionDays ?? 30)}</p>
+                <label className="flex items-start gap-2.5 text-xs font-bold text-slate-200 cursor-pointer min-h-[44px]">
+                  <input
+                    type="checkbox"
+                    checked={evidenceConsent}
+                    onChange={(e) => setEvidenceConsent(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-cyan-500"
+                  />
+                  <span>{evidenceText.consent}</span>
+                </label>
+              </div>
+            )}
             {info.showResultsToCandidate && (
               <div className="rounded-xl bg-cyan-500/10 border border-cyan-500/30 p-4 flex items-start gap-3 mb-6">
                 <CheckCircle2 className="w-4 h-4 text-cyan-300 shrink-0 mt-0.5" />
@@ -951,7 +983,8 @@ export default function CandidateExamPage() {
               </>)}
               <button
                 type="submit"
-                disabled={mediaStatus !== 'live'}
+                disabled={mediaStatus !== 'live' || (!!info.evidenceEnabled && !savedAttempt && !evidenceConsent)}
+                title={info.evidenceEnabled && !savedAttempt && !evidenceConsent ? evidenceText.consentRequired : undefined}
                 className="w-full rounded-lg bg-gradient-to-r from-cyan-500 to-purple-600 px-4 py-3 text-sm font-black text-white disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 {savedAttempt ? t.resumeCta : t.start}

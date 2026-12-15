@@ -67,7 +67,7 @@ Rules: "count" is how many products to make (1-${MAX_ITEMS}; default 1 if not sa
 "notes" holds any other wishes from the command (colours, audience, sizes), in English, or "".
 "useTrend": true when the command names no concrete theme or asks for trending / popular / ტრენდული designs; then themeEn/themeKa may be "". "categoryGiven": true only if the command names the product type.
 Phrases like "run the full cycle" / "სრულ ციკლზე" are not part of the theme.
-Product words: "set of 3" / "gallery wall" / "პრინტი" -> PRINTS; "coloring book" / "გასაფერადებელი ალბომი" / "გასაფერადებელი წიგნი" -> COLORING_BOOK (single coloring pages/worksheets -> KIDS_WORKSHEETS); "t-shirt" / "მაისური" -> TSHIRT_PNG; "mug" / "ჭიქა" -> MUG_WRAP; "tote" / "ჩანთა" -> TOTE_PNG; "stickers" / "სტიკერები" -> STICKER_SHEET.
+Product words: "set of 3" / "gallery wall" / "პრინტი" -> PRINTS; "coloring book" / "გასაფერადებელი ალბომი" / "გასაფერადებელი წიგნი" -> COLORING_BOOK (single coloring pages/worksheets -> KIDS_WORKSHEETS); "t-shirt" / "მაისური" -> TSHIRT_PNG; "mug" / "ჭიქა" -> MUG_WRAP; "tote" / "ჩანთა" -> TOTE_PNG; "stickers" / "სტიკერები" -> STICKER_SHEET; "sewing pattern" / "საკერავი თარგი" / "თარგი" -> SEWING_PATTERN.
 "pageCount": pages per coloring book when the command says so (e.g. "40 გვერდით" -> 40), else null. "count" is the number of products (books), not pages.
 Return JSON only: {"count": number, "category": string, "themeEn": string, "themeKa": string, "notes": string, "pageCount": number|null, "useTrend": boolean, "categoryGiven": boolean}`;
 

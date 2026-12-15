@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'next-i18next';
 import type { SupportedLocale } from '../../utils/locale';
 
 interface GoogleSignInButtonProps {
@@ -29,13 +30,23 @@ export default function GoogleSignInButton({ mode, role, lang, onCredential, dis
   const [googleReady, setGoogleReady] = useState(
     () => typeof window !== 'undefined' && !!window.google?.accounts?.id
   );
+  const [failed, setFailed] = useState(false);
+  const { t } = useTranslation('auth');
   const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 
   useEffect(() => {
     if (googleReady) return;
     const handleReady = () => setGoogleReady(true);
+    // _app.tsx fires this when accounts.google.com/gsi/client could not load
+    // (ad-blocker, offline, network policy) — without it the button area
+    // would stay silently empty.
+    const handleFailed = () => setFailed(true);
     window.addEventListener('google-gsi-ready', handleReady);
-    return () => window.removeEventListener('google-gsi-ready', handleReady);
+    window.addEventListener('google-gsi-failed', handleFailed);
+    return () => {
+      window.removeEventListener('google-gsi-ready', handleReady);
+      window.removeEventListener('google-gsi-failed', handleFailed);
+    };
   }, [googleReady]);
 
   useEffect(() => {
@@ -64,8 +75,13 @@ export default function GoogleSignInButton({ mode, role, lang, onCredential, dis
         // client ID.`) before either callback here would ever fire, so
         // there's nothing for this handler to add for that specific error;
         // this is for the failure modes that don't self-report.
+        // The popup that Google shows for an origin_mismatch is simply closed
+        // by the user afterwards, which lands here as `popup_closed` — so this
+        // is also where the user gets told to retry / use e-mail instead of
+        // being left staring at an unchanged login page.
         error_callback: (error) => {
           console.error('[GoogleSignIn] GIS sign-in flow error:', error);
+          setFailed(true);
         },
       });
       window.google.accounts.id.renderButton(buttonRef.current, {
@@ -91,5 +107,14 @@ export default function GoogleSignInButton({ mode, role, lang, onCredential, dis
     );
   }
 
-  return <div ref={buttonRef} className="flex justify-center" />;
+  return (
+    <div>
+      <div ref={buttonRef} className="flex justify-center" />
+      {failed && (
+        <p role="alert" className="mt-2 text-center text-xs text-red-600 dark:text-red-400">
+          {t('googleSignInError')}
+        </p>
+      )}
+    </div>
+  );
 }

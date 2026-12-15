@@ -1,5 +1,6 @@
 import apiClient from './apiClient';
 import { currentSiteLocale } from '../utils/locale';
+import type { CertificateLang } from '../components/certificates/CertificateLanguagePicker';
 import {
   Course,
   CoursePayload,
@@ -91,6 +92,15 @@ export async function getCurriculum(courseId: string): Promise<LmsSection[]> {
   return response.data.data;
 }
 
+/**
+ * The curriculum plus whether the learner has FULL access. Without it (not enrolled, no pass / trial) the server still answers with the
+ * free lessons (the first 2 of the course) and sends the other lessons as locked shells (`locked: true`, no video / notes / tasks).
+ */
+export async function getCurriculumAccess(courseId: string): Promise<{ sections: LmsSection[]; fullAccess: boolean }> {
+  const response = await apiClient.get<{ data: LmsSection[]; meta?: { fullAccess?: boolean } }>(`/courses/${courseId}/curriculum`);
+  return { sections: response.data.data, fullAccess: response.data.meta?.fullAccess !== false };
+}
+
 export async function getProgressSummary(courseId: string): Promise<CourseProgressSummary> {
   const response = await apiClient.get<{ data: CourseProgressSummary }>(`/courses/${courseId}/progress`);
   return response.data.data;
@@ -100,8 +110,10 @@ export async function setLessonProgress(lessonId: string, completed: boolean): P
   await apiClient.post(`/courses/lessons/${lessonId}/progress`, { completed });
 }
 
-export async function downloadCertificate(courseId: string): Promise<Blob> {
-  const response = await apiClient.get(`/courses/${courseId}/certificate`, { responseType: 'blob' });
+// `lang` is what the student chose in the confirm dialog (one of the 9 platform languages); the server prints exactly that.
+// `nameEn` is the Latin spelling of the name confirmed for every version but the Georgian one.
+export async function downloadCertificate(courseId: string, lang: CertificateLang = 'ka', nameEn?: string): Promise<Blob> {
+  const response = await apiClient.get(`/courses/${courseId}/certificate`, { params: { lang, ...(lang !== 'ka' && nameEn ? { nameEn } : {}) }, responseType: 'blob' });
   return response.data;
 }
 
@@ -198,6 +210,19 @@ export async function uploadLessonVideo(
       if (onProgress && evt.total) onProgress(Math.round((evt.loaded / evt.total) * 100));
     },
   });
+  return response.data.data;
+}
+
+export interface AiVideoLessonJob { lessonId: string; language: string; status: 'running' | 'done' | 'failed'; done: number; total: number; error?: string }
+
+/** Starts "AI video lesson": slides + voice-over + AIA quiz checkpoints from the lesson text (Backend generationAdmin.ts). */
+export async function startAiVideoLesson(lessonId: string, language: string): Promise<AiVideoLessonJob> {
+  const response = await apiClient.post<{ data: AiVideoLessonJob }>(`/courses/lessons/${lessonId}/ai-video-lesson`, { language });
+  return response.data.data;
+}
+
+export async function getAiVideoLessonJob(lessonId: string): Promise<AiVideoLessonJob | null> {
+  const response = await apiClient.get<{ data: AiVideoLessonJob | null }>(`/courses/lessons/${lessonId}/ai-video-lesson`);
   return response.data.data;
 }
 
@@ -346,4 +371,61 @@ export async function createCourseDiscussionPost(
 
 export async function deleteCourseDiscussionPost(postId: string): Promise<void> {
   await apiClient.delete(`/courses/discussion/${postId}`);
+}
+
+export interface LessonSelfCheckData {
+  quiz: Array<{ q: string; options: string[]; answer: number; whyKa: string; whyEn: string }>;
+  taskKa: string;
+  taskEn: string;
+}
+/** The quiz and open task of a curated lesson (null for lessons without one). */
+export async function getLessonSelfCheck(lessonId: string): Promise<LessonSelfCheckData | null> {
+  return (await apiClient.get<{ data: LessonSelfCheckData | null }>(`/courses/lessons/${lessonId}/self-check`)).data.data;
+}
+
+export type LessonContentFormat = 'video' | 'slides' | 'audioDrill' | 'practice' | 'quiz';
+// The kinds of practical work behind the `practice` format.
+export type PracticalType = 'roleplay' | 'writing' | 'caseStudy' | 'audioTask';
+
+type GenerationStarted = { message: string; data: { queuedLessons: number; alreadyRunning: boolean; language: 'en' | 'ka' } };
+
+export interface GenerationStatus {
+  running: boolean;
+  total: number;
+  done: number;
+  failed: { lessonId: string; title: string; format: LessonContentFormat; error: string }[];
+}
+
+// Queues a whole course (or one section); the work runs on the server and is read with getGenerationStatus.
+export async function generateCourseVideos(
+  courseId: string,
+  overwriteExisting = false,
+  language: 'en' | 'ka' = 'en',
+  options: {
+    sectionId?: string;
+    lessonFormats?: Record<string, LessonContentFormat[]>;
+    lessonAssignmentTypes?: Record<string, PracticalType[]>;
+  } = {}
+): Promise<GenerationStarted> {
+  const response = await apiClient.post(`/courses/${courseId}/generate-videos`, { overwriteExisting, language, ...options });
+  return response.data;
+}
+
+export async function getGenerationStatus(courseId: string): Promise<GenerationStatus> {
+  const response = await apiClient.get<{ data: GenerationStatus }>(`/courses/${courseId}/generation-status`);
+  return response.data.data;
+}
+
+export async function generateLessonVideo(
+  lessonId: string,
+  language: 'en' | 'ka' = 'en',
+  formats?: LessonContentFormat[],
+  assignmentTypes?: PracticalType[]
+): Promise<GenerationStarted> {
+  const response = await apiClient.post(`/courses/lessons/${lessonId}/generate-video`, {
+    language,
+    ...(formats && formats.length > 0 ? { formats } : {}),
+    ...(assignmentTypes && assignmentTypes.length > 0 ? { assignmentTypes } : {}),
+  });
+  return response.data;
 }

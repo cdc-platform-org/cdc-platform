@@ -3,6 +3,7 @@ import express from 'express';
 import { Server } from 'http';
 import { AddressInfo } from 'net';
 import jwt from 'jsonwebtoken';
+import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { JWT_SECRET } from '../../utils/env';
 import { createUser } from '../../test/factories';
@@ -85,7 +86,14 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-beforeEach(() => {
+// A slow CI runner needs more than the 20 s default for a book generated end to end plus a recovery sweep.
+jest.setTimeout(60_000);
+
+beforeEach(async () => {
+  // recoverStalledBooks() sweeps EVERY failed book in the DB. Books that earlier tests left FAILED on purpose (missing text,
+  // exhausted budget, ...) would be re-processed by each later sweep: slow, and their calls pollute the counters below.
+  // Taking their character bible away makes the sweep skip them; each test creates its own fresh book after this hook.
+  await prisma.bookProject.updateMany({ where: { status: 'FAILED' }, data: { characterBible: Prisma.DbNull } });
   queuedFailures.length = 0;
   imageCalls.length = 0;
   narrationCalls.length = 0;
@@ -186,10 +194,22 @@ describe("Children's Book — final generation recovers on its own", () => {
     expect(accepted.storyText).toBe(approvedText);
   });
 
-  it('stops on an unavailable reviewer without accepting artwork or finishing the PDF', async () => {
+  it('re-asks an unavailable reviewer about the same picture instead of paying for a new one', async () => {
     const user = await createUser();
     const bookId = await createPaidBook(user);
     queuedReviews.push({ status: 'FAIL', mocked: false, reviewUnavailable: true, notes: 'Scene review unavailable.' });
+    await startFinalGeneration(bookId);
+    await waitForFinalGeneration(bookId);
+    const firstPage = await prisma.bookPage.findFirstOrThrow({ where: { bookProjectId: bookId }, orderBy: { pageNumber: 'asc' } });
+    expect(firstPage.attemptCount).toBe(1);
+    expect((await prisma.bookProject.findUnique({ where: { id: bookId } }))!.status).toBe('COMPLETED');
+  });
+
+  it('stops on an unavailable reviewer without accepting artwork or finishing the PDF', async () => {
+    const user = await createUser();
+    const bookId = await createPaidBook(user);
+    // The reviewer is asked about the same picture three times before it counts as unavailable.
+    for (let i = 0; i < 3; i += 1) queuedReviews.push({ status: 'FAIL', mocked: false, reviewUnavailable: true, notes: 'Scene review unavailable.' });
     await startFinalGeneration(bookId);
     await waitForFinalGeneration(bookId);
     expect(imageCalls).toHaveLength(1);

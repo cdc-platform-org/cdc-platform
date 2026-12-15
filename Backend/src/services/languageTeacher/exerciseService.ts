@@ -44,7 +44,7 @@ const MAX_OUTPUT_TOKENS = 2200;
 const MODEL_TIMEOUT_MS = 60_000;
 
 // Input type is `unknown`: some shapes transform their input (e.g. unknown mistake categories become "other").
-async function callAndValidate<T>(prompt: string, temperature: number, schema: z.ZodType<T, z.ZodTypeDef, unknown>, label: string, onUsage: OnUsage): Promise<T> {
+async function callAndValidate<T>(prompt: string, temperature: number, schema: z.ZodType<T>, label: string, onUsage: OnUsage): Promise<T> {
   let raw: string;
   try {
     raw = await callTextModel(prompt, temperature, undefined, { maxOutputTokens: MAX_OUTPUT_TOKENS, timeoutMs: MODEL_TIMEOUT_MS, onUsage });

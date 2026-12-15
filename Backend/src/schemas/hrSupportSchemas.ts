@@ -5,9 +5,7 @@ import { z } from 'zod';
 // ("I confirm I am paying for the screening/interview/report service
 // itself, not a guarantee of hire").
 export const requestHRSupportSchema = z.object({
-  tosAccepted: z.literal(true, {
-    errorMap: () => ({ message: 'You must accept the Terms of Service to request HR Assistance.' }),
-  }),
+  tosAccepted: z.literal(true, { error: 'You must accept the Terms of Service to request HR Assistance.' }),
 });
 
 export const assignHRSpecialistSchema = z.object({

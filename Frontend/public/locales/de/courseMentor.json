@@ -224,7 +224,23 @@
     "correctAnswer": "Richtige Antwort",
     "yourAnswer": "Deine Antwort",
     "explanation": "Erklärung",
-    "explanationFree": "Erklärungen sind im Kurs gespeichert und verbrauchen keine KI-Credits, sie bleiben also auch nach Ablauf deiner Credits offen."
+    "explanationFree": "Erklärungen sind im Kurs gespeichert und verbrauchen keine KI-Credits, sie bleiben also auch nach Ablauf deiner Credits offen.",
+    "theoryTitle": "Theorie zur Lektion",
+    "theoryWords": "{{count}} Wörter",
+    "theoryLoading": "Die Theorieseite wird geschrieben…",
+    "theoryError": "Die Theorie konnte nicht geladen werden.",
+    "theoryRetry": "Erneut versuchen",
+    "getTest": "Lektionstest (10 Fragen)",
+    "weakTitle": "Schwachstellen",
+    "weakGenerating": "Zusätzliche Übung zu „{{topic}}“ wird vorbereitet…",
+    "remedialBadge": "Zusatzübung",
+    "lockedLesson": "Öffnet am {{date}}",
+    "lockedHint": "Diese Lektion öffnet am {{date}}. Deine Lehrkraft kann sie früher freischalten.",
+    "weakStatus": {
+      "WEAK": "braucht Übung",
+      "PRACTICING": "wird besser",
+      "MASTERED": "gemeistert"
+    }
   },
   "reports": {
     "title": "Lernende & Berichte",
@@ -247,6 +263,99 @@
     "notSubmitted": "nicht abgegeben",
     "studentAnswer": "Antwort",
     "openFile": "Angehängte Datei"
+  },
+  "analytics": {
+    "title": "Analyse der Lernenden",
+    "avgCompletion": "Ø Abschluss",
+    "quizAvg": "Ø Quiz-Ergebnis",
+    "quizAttempts": "Quiz-Antworten",
+    "weakStudents": "Lernende mit Schwachstellen",
+    "struggleTitle": "Wo Lernende Schwierigkeiten haben",
+    "noStruggles": "Noch keine falschen Antworten.",
+    "topicRow": "{{wrong}} falsch von {{attempts}} · {{students}} Lernende betroffen · {{weak}} noch schwach",
+    "completion": "Abschluss",
+    "quiz": "Quiz Ø",
+    "weakTopics": "Schwache Themen",
+    "wrongTitle": "Letzte falsche Antworten",
+    "studentAnswered": "Antwort der Person",
+    "correctWas": "Richtige Antwort"
+  },
+  "unlock": {
+    "title": "Lektionen freischalten",
+    "hint": "Lektionen öffnen zum Kalenderdatum. Schalte sie für schnelle Lernende vorzeitig frei.",
+    "groupNext": "Nächste Lektion für alle freischalten",
+    "groupAll": "Alle Lektionen für alle freischalten",
+    "reset": "Zurück zum Kalender",
+    "studentNext": "Nächste",
+    "studentAll": "Alle",
+    "groupOpenThrough": "Für alle offen bis Lektion {{n}}",
+    "openThrough": "Offen bis Lektion {{n}}",
+    "confirmAll": "Jetzt jede Lektion freischalten?"
+  },
+  "command": {
+    "tabs": {
+      "courses": "My courses & groups",
+      "roster": "Groups & students",
+      "weak": "Weak topics & analytics",
+      "learning": "My learning (as student)"
+    },
+    "kpi": {
+      "courses": "Active courses",
+      "groups": "Groups / classes",
+      "students": "Enrolled students",
+      "mastery": "Average mastery",
+      "remediation": "Need remediation (<80%)"
+    },
+    "copyFailed": "Could not copy the link",
+    "courses": {
+      "empty": "You have no mentor courses yet.",
+      "code": "Code",
+      "studentsCount_one": "{{count}} student",
+      "studentsCount_other": "{{count}} students",
+      "unlocked": "{{open}} / {{total}} lessons unlocked",
+      "classMastery": "Class mastery"
+    },
+    "actions": {
+      "manageGroup": "Manage group",
+      "unlockLessons": "Unlock next lesson",
+      "invite": "Invite link",
+      "copied": "Copied"
+    },
+    "roster": {
+      "empty": "No active groups with students yet.",
+      "noStudents": "No students yet — share the code {{code}}.",
+      "lastActive": "Last active",
+      "never": "never",
+      "progress": "Progress",
+      "noData": "No quiz data",
+      "mastered": "mastered",
+      "remediation": "remediation",
+      "weakTopics": "Weak topics",
+      "noWeak": "No weak topics — great."
+    },
+    "topicStatus": {
+      "WEAK": "weak",
+      "PRACTICING": "practicing",
+      "MASTERED": "mastered"
+    },
+    "weak": {
+      "empty": "No analytics yet — they appear once students start lessons.",
+      "unlockGroup": "Unlock next lesson for the group",
+      "unlockStudent": "Unlock next",
+      "loopRate": "Remediation loop completed",
+      "studentsWeak_one": "{{count}} student with weak spots",
+      "studentsWeak_other": "{{count}} students with weak spots",
+      "noTopics": "No weak topics so far.",
+      "stillWeak_one": "{{count}} still weak",
+      "stillWeak_other": "{{count}} still weak"
+    },
+    "learning": {
+      "empty": "You are not enrolled in any course as a student.",
+      "join": "Join with a code",
+      "unlockedDays": "Unlocked days",
+      "mastery": "Mastery",
+      "continue": "Continue lesson"
+    }
   },
   "pass": {
     "title": "Wähle deinen Mentor-Pass",

@@ -6,6 +6,7 @@ import {
   uploadPrivateBlob,
   getSignedBlobUrl,
   privateBlobExists,
+  deletePrivateBlob,
 } from '../integrations/privateBlobStorage';
 import { StorageAdapter, StorageSpace, UploadInput, UploadObject, AuthorizedDownload, StorageNotConfiguredError, StorageUploadError, WrongSpaceVisibilityError } from './types';
 import { getSpaceConfig, isPublicSpace } from './config';
@@ -42,7 +43,8 @@ export class AzureBlobAdapter implements StorageAdapter {
     const prefix = getSpaceConfig(space).defaultFolder ? `${getSpaceConfig(space).defaultFolder!}/` : '';
     const key = `${prefix}${input.folder ? `${input.folder}/` : ''}${input.filename}`;
     try {
-      await uploadPrivateBlob(key, input.buffer, input.contentType);
+      if (input.cacheControl) await uploadPrivateBlob(key, input.buffer, input.contentType, input.cacheControl);
+      else await uploadPrivateBlob(key, input.buffer, input.contentType);
     } catch (err) {
       throw new StorageUploadError('azure-blob', err instanceof Error ? err.message : 'upload failed');
     }
@@ -53,11 +55,10 @@ export class AzureBlobAdapter implements StorageAdapter {
 
   async delete(_space: StorageSpace, key: string): Promise<void> {
     this.assertConfigured();
-    // Intentionally not implemented in Phase A: no current Azure-caller
-    // deletes blobs (product file delivery only mints URLs). Adding a
-    // delete here would introduce a new provider operation — deferred to
-    // the phase that actually needs it.
-    void key;
+    // Exam violation evidence (services/examEvidence) is the first Azure caller that removes blobs (retention and
+    // "delete evidence"). Best effort like every delete in this layer: deletePrivateBlob ignores "not found" and a
+    // failed request leaves a stray blob, never an error for the caller.
+    await deletePrivateBlob(key);
   }
 
   async deleteIfManaged(_space: StorageSpace, url: string | null | undefined): Promise<void> {

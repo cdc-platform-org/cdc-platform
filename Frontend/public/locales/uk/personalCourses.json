@@ -68,7 +68,8 @@
       "NEEDS_MONTHLY": "Чекає на 30-денний пропуск (паралельне навчання).",
       "COMPLETED": "Завершено",
       "ARCHIVED": "Заархівовано"
-    }
+    },
+    "continue": "Continue learning"
   },
   "next": {
     "title": "Крок Айї на сьогодні",
@@ -155,7 +156,12 @@
     "LOCKED": "Цей курс зараз закритий для навчання.",
     "COURSE_CLOSED": "Цей курс більше не відкритий для змін.",
     "AI_UNAVAILABLE": "Сервіс ШІ зараз не зміг відповісти. Спробуй ще раз.",
-    "generic": "Щось пішло не так. Спробуй ще раз."
+    "generic": "Щось пішло не так. Спробуй ще раз.",
+    "TRIAL_EMAIL_UNVERIFIED": "Спершу підтвердь свою електронну адресу: посилання у твоїй поштовій скриньці. Потім пробний період запуститься одним кліком.",
+    "TRIAL_ALREADY_USED": "Безкоштовний пробний період уже використано з цією адресою.",
+    "TRIAL_NETWORK_LIMIT": "З твоєї мережі запущено забагато пробних періодів. Ти можеш придбати пропуск одразу.",
+    "KNOWLEDGE_GAP": "Наша база знань наразі ще наповнюється, тому поки що не вдається створити для вас курс із цієї теми. Тему передано команді, і вона додасть потрібні матеріали. Спробуйте іншу тему або поверніться трохи пізніше.",
+    "COURSE_FULL": "This course already has the most modules or lessons a course can hold. Create a new course for a new topic."
   },
   "overview": {
     "modules": "Модулі та уроки",
@@ -165,7 +171,14 @@
     "goal": "Твоя ціль",
     "sources": "Джерела",
     "priorityTitle": "Пріоритет",
-    "done": "Виконано"
+    "done": "Виконано",
+    "switcher": "Switch to another course",
+    "addModule": "+ Add a new module",
+    "addTopic": "What topic or skill do you want to add to this course?",
+    "addPlaceholder": "e.g. formulas and filters",
+    "addSubmit": "Add module",
+    "addBusy": "Aia is writing the new module, about half a minute...",
+    "addDone": "The new module was added at the end of the course. Your earlier progress is kept."
   },
   "lesson": {
     "of": "Урок {{n}} з {{total}}",
@@ -175,6 +188,11 @@
     "keyPoints": "Ключові думки",
     "practice": "Практика",
     "deliverable": "Результат",
+    "openStudio": "Відкрити в робочому просторі (з гідом Айї)",
+    "openStudioVector": "Відкриває векторний редактор (як Illustrator); Айя крок за кроком показує, куди натиснути.",
+    "openStudioPhoto": "Відкриває фоторедактор (як Photoshop); Айя крок за кроком показує, куди натиснути.",
+    "openCodeStudio": "Відкрити в Код-студії (з гідом Айї)",
+    "openCodeStudioHint": "Відкриває студію HTML/CSS/JS з живим результатом і консоллю - нічого не треба завантажувати. Робота автоматично зберігається на цьому пристрої; здайте її однією кнопкою.",
     "quiz": "Самоперевірка",
     "quizHint": "Дай відповіді й побач, наскільки добре ти зрозумів(ла) урок.",
     "check": "Перевірити відповіді",
@@ -191,7 +209,14 @@
     "answerCorrect": "Правильно",
     "answerWrong": "Не зовсім",
     "correctAnswer": "Правильна відповідь",
-    "explanationFree": "Пояснення зберігаються в курсі й не витрачають AI-кредити, тож лишаються доступними навіть після того, як кредити закінчаться."
+    "explanationFree": "Пояснення зберігаються в курсі й не витрачають AI-кредити, тож лишаються доступними навіть після того, як кредити закінчаться.",
+    "stage": "Stage {{n}}",
+    "openQuestions": "Answer in your own words",
+    "openHint": "Write a short answer (2-5 sentences), then compare it with a sample answer. This is for practice and is not graded.",
+    "openPlaceholder": "Your answer…",
+    "openCheck": "Compare with the sample",
+    "openCovered": "Your answer covers {{n}} of {{total}} points of a good answer",
+    "openSample": "Sample answer"
   },
   "mentor": {
     "title": "Айя, твій особистий ментор",
@@ -200,6 +225,48 @@
     "send": "Надіслати",
     "thinking": "Айя думає…",
     "empty": "Запитай будь-що про цей урок або про те, що робити далі.",
-    "you": "Ти"
+    "you": "Ти",
+    "messagesLeft": "Залишилося повідомлень на сьогодні: {{n}}",
+    "lastMessage": "Це було твоє останнє повідомлення на сьогодні. Продовжуй завтра."
+  },
+  "lessonTour": {
+    "guide": "Aia guide",
+    "close": "Close the guide",
+    "next": "Next step",
+    "back": "Back",
+    "finish": "Finish",
+    "stepOf": "Step {{n}} of {{total}}",
+    "explanation": {
+      "title": "1. Read the lesson",
+      "body": "Start here: Aia wrote this lesson for your goal. Read it calmly, examples included."
+    },
+    "keyPoints": {
+      "title": "2. Key points",
+      "body": "The most important ideas in a few lines. Come back to them before the quiz."
+    },
+    "practice": {
+      "title": "3. Practice task",
+      "body": "Do the task stage by stage. Each stage ends with a concrete result."
+    },
+    "studio": {
+      "title": "Work in the workspace",
+      "body": "This lesson has a ready workspace. Open it and Aia will show you there where to click."
+    },
+    "quiz": {
+      "title": "4. Self-check quiz",
+      "body": "Answer every question and press Check. You see right away why each answer is right or wrong."
+    },
+    "open": {
+      "title": "5. Open questions",
+      "body": "Write the answer in your own words, then compare it with the sample answer."
+    },
+    "mentor": {
+      "title": "Your mentor",
+      "body": "Stuck? Ask Aia here. She will not give the finished answer, but she will guide you to it."
+    },
+    "done": {
+      "title": "Mark as done",
+      "body": "When you have finished the task and the quiz, mark the lesson as done to move on."
+    }
   }
 }

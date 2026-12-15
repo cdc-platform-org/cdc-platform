@@ -25,6 +25,7 @@ export async function uploadKnowledgeSource(file: File, options: { folderId?: st
   return response.data.data;
 }
 
+/** Deletes a document for good - the server accepts it only when the document is in the trash (ARCHIVED). */
 export async function deleteKnowledgeSource(sourceFilename: string): Promise<void> {
   await apiClient.delete(`/admin/knowledge/sources/${encodeURIComponent(sourceFilename)}`);
 }
@@ -72,7 +73,7 @@ export async function updateKnowledgeGap(id: string, status: KnowledgeGapStatus)
 // to visitors, the homepage assistant or Aia; everything else is visible here only.
 // ---------------------------------------------------------------------------------------------------------------
 export type KnowledgeDocStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
-export type KnowledgeVisibility = 'PUBLIC' | 'INTERNAL';
+export type KnowledgeVisibility = 'PUBLIC' | 'INTERNAL' | 'AI_ONLY';
 export type KnowledgeResourceType = 'OFFICIAL_INSTALL' | 'OFFICIAL_DOCS' | 'TUTORIAL' | 'AI_TOOL' | 'MANUAL_UPLOAD';
 export type KnowledgeLinkState = 'none' | 'unverified' | 'verified' | 'broken';
 
@@ -146,7 +147,7 @@ export interface CuratorStatus {
 
 export interface CuratorRunResult {
   topic: string;
-  created: Array<{ sourceFilename: string; title: string; folderSlug: string; resourceType: string }>;
+  created: Array<{ sourceFilename: string; title: string; folderSlug: string; resourceType: string; stage?: 'VERIFIED' | 'PENDING' }>;
   skipped: Array<{ source: string; reason: string }>;
   failed: Array<{ source: string; reason: string }>;
   pagesFetched: number;
@@ -158,6 +159,8 @@ export interface FreshnessResult {
   checked: number;
   ok: number;
   broken: Array<{ sourceFilename: string; url: string; reason: string }>;
+  /** Agent entries the run moved to the trash (their links failed twice in a row). */
+  trashed?: string[];
   notDue: number;
 }
 
@@ -200,7 +203,9 @@ export async function getCuratorStatus(): Promise<CuratorStatus> {
 }
 
 // The curator reads official pages and writes DRAFTS only - nothing is published without an admin.
-export async function runKnowledgeCurator(target: { gapId: string } | { topic: string }): Promise<CuratorRunResult> {
+export type CuratorMaterialType = 'TEXT' | 'DOCS' | 'PHOTO' | 'VIDEO';
+
+export async function runKnowledgeCurator(target: { gapId: string } | { topic: string; materialType?: CuratorMaterialType; folderId?: string }): Promise<CuratorRunResult> {
   return (await apiClient.post<{ data: CuratorRunResult }>(`${KNOWLEDGE}/curator/run`, target, { timeout: 120_000 })).data.data;
 }
 

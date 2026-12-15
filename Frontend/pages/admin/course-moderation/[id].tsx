@@ -150,7 +150,7 @@ function AdminCourseReviewDashboard({ courseId }: { courseId: string }) {
                     </button>
                     {activeLessonId === lesson.id && lesson.embedUrl && (
                       <div className="mt-2 mb-3">
-                        <CourseVideoPlayer embedUrl={lesson.embedUrl} title={lesson.title} />
+                        <CourseVideoPlayer embedUrl={lesson.embedUrl} videos={lesson.videos} title={lesson.title} />
                       </div>
                     )}
                   </li>

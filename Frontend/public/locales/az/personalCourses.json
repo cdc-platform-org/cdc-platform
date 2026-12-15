@@ -68,7 +68,8 @@
       "NEEDS_MONTHLY": "Waits for the 30-day pass (parallel learning).",
       "COMPLETED": "Completed",
       "ARCHIVED": "Archived"
-    }
+    },
+    "continue": "Continue learning"
   },
   "next": {
     "title": "Aia's step for today",
@@ -155,7 +156,12 @@
     "LOCKED": "This course is not open for learning right now.",
     "COURSE_CLOSED": "This course is no longer open for changes.",
     "AI_UNAVAILABLE": "The AI service could not answer right now. Please try again.",
-    "generic": "Something went wrong. Please try again."
+    "generic": "Something went wrong. Please try again.",
+    "TRIAL_EMAIL_UNVERIFIED": "Əvvəlcə e-poçt ünvanını təsdiqlə: keçid poçt qutundadır. Sonra sınaq bir kliklə başlayır.",
+    "TRIAL_ALREADY_USED": "Pulsuz sınaq bu e-poçt ünvanı ilə artıq istifadə olunub.",
+    "TRIAL_NETWORK_LIMIT": "Şəbəkəndən çox sayda pulsuz sınaq başladılıb. Keçidi dərhal ala bilərsən.",
+    "KNOWLEDGE_GAP": "Hazırda bilik bazamız hələ doldurulur, ona görə bu mövzu üzrə sizin üçün hələlik kurs yarada bilmirəm. Mövzu komandaya ötürüldü, çatışmayan materialları əlavə edəcəklər. Başqa mövzu cəhd edin və ya bir az sonra qayıdın.",
+    "COURSE_FULL": "This course already has the most modules or lessons a course can hold. Create a new course for a new topic."
   },
   "overview": {
     "modules": "Modules and lessons",
@@ -165,7 +171,14 @@
     "goal": "Your goal",
     "sources": "Sources",
     "priorityTitle": "Priority",
-    "done": "Done"
+    "done": "Done",
+    "switcher": "Switch to another course",
+    "addModule": "+ Add a new module",
+    "addTopic": "What topic or skill do you want to add to this course?",
+    "addPlaceholder": "e.g. formulas and filters",
+    "addSubmit": "Add module",
+    "addBusy": "Aia is writing the new module, about half a minute...",
+    "addDone": "The new module was added at the end of the course. Your earlier progress is kept."
   },
   "lesson": {
     "of": "Lesson {{n}} of {{total}}",
@@ -175,6 +188,11 @@
     "keyPoints": "Key points",
     "practice": "Practice",
     "deliverable": "Result",
+    "openStudio": "İş sahəsində aç (Aia bələdçisi ilə)",
+    "openStudioVector": "Vektor redaktorunu açır (Illustrator kimi); Aia addım-addım hara klikləməyi göstərir.",
+    "openStudioPhoto": "Foto redaktorunu açır (Photoshop kimi); Aia addım-addım hara klikləməyi göstərir.",
+    "openCodeStudio": "Kod Studiyasında aç (Aia bələdçisi ilə)",
+    "openCodeStudioHint": "Canlı nəticə və konsolu olan HTML/CSS/JS studiyasını açır - heç nə yükləmək lazım deyil. İşiniz bu cihazda avtomatik saxlanılır; bir düymə ilə təhvil verin.",
     "quiz": "Self-check",
     "quizHint": "Answer to see how well you understood the lesson.",
     "check": "Check my answers",
@@ -191,7 +209,14 @@
     "answerCorrect": "Düzdür",
     "answerWrong": "Tam deyil",
     "correctAnswer": "Düzgün cavab",
-    "explanationFree": "İzahlar kursda saxlanılır və süni intellekt krediti xərcləmir, ona görə kreditlər bitəndən sonra da açıq qalır."
+    "explanationFree": "İzahlar kursda saxlanılır və süni intellekt krediti xərcləmir, ona görə kreditlər bitəndən sonra da açıq qalır.",
+    "stage": "Stage {{n}}",
+    "openQuestions": "Answer in your own words",
+    "openHint": "Write a short answer (2-5 sentences), then compare it with a sample answer. This is for practice and is not graded.",
+    "openPlaceholder": "Your answer…",
+    "openCheck": "Compare with the sample",
+    "openCovered": "Your answer covers {{n}} of {{total}} points of a good answer",
+    "openSample": "Sample answer"
   },
   "mentor": {
     "title": "Aia, your personal mentor",
@@ -200,6 +225,48 @@
     "send": "Send",
     "thinking": "Aia is thinking…",
     "empty": "Ask anything about this lesson or what to do next.",
-    "you": "You"
+    "you": "You",
+    "messagesLeft": "Bu gün qalan mesajlar: {{n}}",
+    "lastMessage": "Bu bugünkü son mesajın idi. Sabah davam et."
+  },
+  "lessonTour": {
+    "guide": "Aia guide",
+    "close": "Close the guide",
+    "next": "Next step",
+    "back": "Back",
+    "finish": "Finish",
+    "stepOf": "Step {{n}} of {{total}}",
+    "explanation": {
+      "title": "1. Read the lesson",
+      "body": "Start here: Aia wrote this lesson for your goal. Read it calmly, examples included."
+    },
+    "keyPoints": {
+      "title": "2. Key points",
+      "body": "The most important ideas in a few lines. Come back to them before the quiz."
+    },
+    "practice": {
+      "title": "3. Practice task",
+      "body": "Do the task stage by stage. Each stage ends with a concrete result."
+    },
+    "studio": {
+      "title": "Work in the workspace",
+      "body": "This lesson has a ready workspace. Open it and Aia will show you there where to click."
+    },
+    "quiz": {
+      "title": "4. Self-check quiz",
+      "body": "Answer every question and press Check. You see right away why each answer is right or wrong."
+    },
+    "open": {
+      "title": "5. Open questions",
+      "body": "Write the answer in your own words, then compare it with the sample answer."
+    },
+    "mentor": {
+      "title": "Your mentor",
+      "body": "Stuck? Ask Aia here. She will not give the finished answer, but she will guide you to it."
+    },
+    "done": {
+      "title": "Mark as done",
+      "body": "When you have finished the task and the quiz, mark the lesson as done to move on."
+    }
   }
 }

@@ -49,7 +49,7 @@ router.post(
   discussionPostRateLimit,
   async (req: Request, res: Response) => {
     const result = courseDiscussionPostCreateSchema.safeParse(req.body);
-    if (!result.success) return res.status(400).json({ errors: result.error.errors });
+    if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
     if (result.data.parentId) {
       const parent = await prisma.courseDiscussionPost.findUnique({

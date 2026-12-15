@@ -31,7 +31,7 @@ router.put('/fee-schedule/:serviceType', async (req: Request, res: Response) => 
     return res.status(400).json({ message: 'Unknown service type.' });
   }
   const result = updateCommissionPercentageSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const row = await upsertCommissionPercentage(
     serviceType as PlatformFeeServiceType,
@@ -52,7 +52,7 @@ router.put('/fee-schedule/:serviceType', async (req: Request, res: Response) => 
 
 router.put('/daily-post-limit', async (req: Request, res: Response) => {
   const result = updateDailyPostLimitSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const settings = await updateDailyPostLimit(result.data.dailyPostLimit, req.user!.email);
 

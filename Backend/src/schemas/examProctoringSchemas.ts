@@ -39,6 +39,9 @@ export const updateExamSessionSchema = z.object({
 export const startExamAttemptSchema = z.object({
   candidateName: z.string().trim().min(1).max(200),
   candidateEmail: z.string().trim().email(),
+  // The student ticked the notice that a camera frame is saved with every violation (only meaningful while
+  // EXAM_EVIDENCE_ENABLED; the server stores the time and refuses frames for an attempt without it).
+  evidenceConsent: z.boolean().optional(),
 });
 
 // answers keys are ExamQuestion ids; MCQ values are 'A'-'D', PRACTICAL/CODE

@@ -4,6 +4,7 @@
  * deleteBunnyVideo, uploadBunnyCaption, getBunnyEmbedUrl, getBunnyThumbnailUrl.
  */
 import { BUNNY_STREAM_API_KEY, BUNNY_STREAM_LIBRARY_ID, BUNNY_CDN_HOSTNAME } from '../../utils/env';
+import { signEmbedUrl } from './bunnySignedEmbed';
 
 // ============================================================
 // Bunny Stream video API client.
@@ -78,9 +79,20 @@ export async function uploadBunnyVideoBinary(videoId: string, fileBuffer: Buffer
   }
 }
 
+export async function getBunnyVideoTitle(videoId: string): Promise<string | null> {
+  assertConfigured();
+  const response = await fetch(`${BASE_URL}/${BUNNY_STREAM_LIBRARY_ID}/videos/${encodeURIComponent(videoId)}`, {
+    headers: { AccessKey: BUNNY_STREAM_API_KEY, Accept: 'application/json' },
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) return null;
+  const video = (await response.json()) as { title?: unknown };
+  return typeof video.title === 'string' ? video.title : null;
+}
+
 export async function deleteBunnyVideo(videoId: string): Promise<void> {
   assertConfigured();
-  const response = await fetch(`${BASE_URL}/${BUNNY_STREAM_LIBRARY_ID}/videos/${videoId}`, {
+  const response = await fetch(`${BASE_URL}/${BUNNY_STREAM_LIBRARY_ID}/videos/${encodeURIComponent(videoId)}`, {
     method: 'DELETE',
     headers: { AccessKey: BUNNY_STREAM_API_KEY, Accept: 'application/json' },
   });
@@ -116,7 +128,7 @@ export async function uploadBunnyCaption(videoId: string, srclang: string, label
 }
 
 export function getBunnyEmbedUrl(videoId: string): string {
-  return `${PLAYER_EMBED_HOST}/embed/${BUNNY_STREAM_LIBRARY_ID}/${videoId}`;
+  return signEmbedUrl(`${PLAYER_EMBED_HOST}/embed/${BUNNY_STREAM_LIBRARY_ID}/${videoId}`);
 }
 
 export function getBunnyThumbnailUrl(videoId: string): string | null {

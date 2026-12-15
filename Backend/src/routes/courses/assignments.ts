@@ -60,7 +60,7 @@ router.post(
 
 router.post('/lessons/:lessonId/submissions', authenticate, requireApproved, async (req: Request, res: Response) => {
   const result = submitAssignmentSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const lesson = await prisma.lesson.findUnique({ where: { id: req.params.lessonId }, include: { section: true } });
   if (!lesson) return res.status(404).json({ message: 'Lesson not found.' });
@@ -129,7 +129,7 @@ router.get('/admin/submissions/:id/document', authenticate, requireAdminRole('SU
 
 router.post('/admin/submissions/:id/grade', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), async (req: Request, res: Response) => {
   const result = gradeAssignmentSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   try {
     const updated = await prisma.assignmentSubmission.update({

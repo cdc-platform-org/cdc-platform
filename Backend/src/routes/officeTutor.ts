@@ -46,7 +46,7 @@ const tokenRateLimit = rateLimit({
 
 router.post('/chat', requireEnabled, officeTutorAuth, chatRateLimit, async (req: Request, res: Response) => {
   const parsed = officeTutorChatSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   if (!isAzureOpenAiConfigured()) return res.status(501).json({ message: 'The AI is not configured yet.' });
   try {
     const result = await answerOfficeQuestion(req.user!.id, parsed.data, res.locals.officeTutorSettings as OfficeTutorSettingsView);
@@ -61,7 +61,7 @@ router.post('/chat', requireEnabled, officeTutorAuth, chatRateLimit, async (req:
 
 router.post('/rate', requireEnabled, officeTutorAuth, chatRateLimit, async (req: Request, res: Response) => {
   const parsed = officeTutorRateSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ errors: parsed.error.errors });
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
   const ok = await rateAnswer(req.user!.id, parsed.data.logId, parsed.data.rating);
   if (!ok) return res.status(404).json({ message: 'Answer not found.' });
   res.json({ data: { ok: true } });

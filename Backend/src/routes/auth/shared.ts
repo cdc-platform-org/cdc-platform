@@ -1,22 +1,18 @@
 /**
  * Helpers shared by the auth routers: rate limits, OAuth state signing,
- * JWT issuing, login tracking, super-admin promotion and toUserResponse()
- * (the single shape every endpoint returns a user in).
+ * JWT issuing, login tracking and toUserResponse() (the single shape every
+ * endpoint returns a user in). Admin rights are NEVER granted by anything in
+ * here — see the note above signToken.
  */
-import { Request } from 'express';
+import { Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import { OAuth2Client } from 'google-auth-library';
-import { User } from '@prisma/client';
-import { prisma } from '../../lib/prisma';
 import { rateLimit } from '../../middleware/rateLimit';
 import { issueSessionId } from '../../services/educator/educatorVipService';
 import { currentSessionVersion } from '../../services/account/sessionRevocation';
-import {
-  JWT_SECRET,
-  GOOGLE_CLIENT_ID,
-  SUPER_ADMIN_EMAILS,
-} from '../../utils/env';
+import { JWT_SECRET, GOOGLE_CLIENT_ID } from '../../utils/env';
+import { SESSION_TOKEN_PURPOSE } from '../../services/account/sessionClaims';
 import { recordLoginEvent } from '../../services/account/sessionAnomalyService';
 
 export const googleClient = new OAuth2Client(GOOGLE_CLIENT_ID);
@@ -73,13 +69,95 @@ export const authRateLimit = rateLimit({
 // and it expires in 10 minutes. Also carries the student/business role
 // choice through the round trip, since GitHub/Facebook have no equivalent
 // of the request-body `role` field Google's client-side flow gets to use.
-export function signOauthState(role?: 'Student' | 'Client'): string {
-  return jwt.sign({ role, purpose: 'oauth-state' }, JWT_SECRET, { expiresIn: '10m' });
+// `returnOrigin` (validated by pickReturnOrigin before it is signed in) lets a sign-in that started on a standalone
+// app domain (dxf.cdc.org.ge) come back there instead of the main site; the state is signed, so it cannot be swapped.
+// The state is signed with a key DERIVED from JWT_SECRET (nothing new to configure or rotate) instead of JWT_SECRET
+// itself: anyone can request a state token (GET /auth/github), so it must never verify as a login token even if a
+// claim check regressed (security audit F1). In-flight sign-ins started before this deploy fail once (10-minute TTL).
+const OAUTH_STATE_KEY = crypto.createHmac('sha256', JWT_SECRET).update('cdc-oauth-state-v1').digest();
+export function signOauthState(role?: 'Student' | 'Client', returnOrigin?: string, nonce?: string, challenge?: string): string {
+  // `nb` = SHA-256 of the browser nonce kept in a cookie (see beginOauthFlow): the state alone is not enough to finish a
+  // sign-in, the same browser that started it has to present the cookie too.
+  const nb = nonce ? hashOauthNonce(nonce) : undefined;
+  return jwt.sign({ role, returnOrigin, nb, cc: challenge, purpose: 'oauth-state' }, OAUTH_STATE_KEY, { algorithm: 'HS256', expiresIn: '10m' });
 }
-export function verifyOauthState(state: string): { role?: 'Student' | 'Client' } {
-  const payload = jwt.verify(state, JWT_SECRET) as { role?: 'Student' | 'Client'; purpose?: string };
+export function verifyOauthState(state: string): { role?: 'Student' | 'Client'; returnOrigin?: string; nonceHash?: string; challenge?: string } {
+  const payload = jwt.verify(state, OAUTH_STATE_KEY, { algorithms: ['HS256'] }) as { role?: string; returnOrigin?: string; nb?: string; cc?: string; purpose?: string };
   if (payload.purpose !== 'oauth-state') throw new Error('Invalid state token.');
-  return { role: payload.role };
+  return {
+    role: payload.role === 'Client' || payload.role === 'Student' ? payload.role : undefined,
+    returnOrigin: typeof payload.returnOrigin === 'string' ? payload.returnOrigin : undefined,
+    nonceHash: typeof payload.nb === 'string' ? payload.nb : undefined,
+    challenge: typeof payload.cc === 'string' ? payload.cc : undefined,
+  };
+}
+
+// ---- Browser binding of the redirect flow (security audit F9, 2026-12-05) -------------------------------------------
+// Without it anyone can start /auth/github themselves, get a valid state, and trick a victim's browser into finishing
+// THEIR sign-in ("login CSRF"): the victim ends up signed in as the attacker. The start of the flow therefore drops a
+// short-lived httpOnly cookie holding a random nonce, the state carries only its hash, and the callback accepts the
+// state only when the browser presents the matching cookie. SameSite=Lax is enough: the provider's redirect back is a
+// top-level GET navigation, which carries Lax cookies.
+export const OAUTH_NONCE_COOKIE = 'cdc_oauth_nonce';
+/** A challenge is a SHA-256 hex digest. */
+export const isOauthChallenge = (value: unknown): value is string => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
+const hashOauthNonce = (nonce: string): string => crypto.createHash('sha256').update(nonce).digest('hex');
+
+export function beginOauthFlow(res: Response, role?: 'Student' | 'Client', returnOrigin?: string, challenge?: string): string {
+  const nonce = crypto.randomBytes(24).toString('hex');
+  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+  res.append('Set-Cookie', `${OAUTH_NONCE_COOKIE}=${nonce}; Max-Age=600; Path=/api/auth; HttpOnly; SameSite=Lax${secure}`);
+  return signOauthState(role, returnOrigin, nonce, challenge);
+}
+
+function readCookie(req: Request, name: string): string | null {
+  for (const part of (req.headers.cookie ?? '').split(';')) {
+    const eq = part.indexOf('=');
+    if (eq > 0 && part.slice(0, eq).trim() === name) return part.slice(eq + 1).trim();
+  }
+  return null;
+}
+
+/** True only when this browser holds the nonce the state was issued for. Also clears the cookie (single use). */
+export function consumeOauthBrowserBinding(req: Request, res: Response, nonceHash: string | undefined): boolean {
+  const nonce = readCookie(req, OAUTH_NONCE_COOKIE);
+  res.append('Set-Cookie', `${OAUTH_NONCE_COOKIE}=; Max-Age=0; Path=/api/auth; HttpOnly; SameSite=Lax`);
+  if (!nonce || !nonceHash) return false;
+  const a = Buffer.from(hashOauthNonce(nonce));
+  const b = Buffer.from(nonceHash);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+// ---- One-time sign-in code (security audit F9) -----------------------------------------------------------------------
+// GitHub/Facebook sign-in used to redirect the browser to /auth/oauth-callback?token=<7-day session JWT>, leaving a
+// full session in the address bar, browser history, proxy/CDN logs and any Referer. It now carries a code that is only
+// good for 60 seconds, once, and that the frontend swaps for the real session via POST /auth/oauth/exchange. The code
+// is a signed token (valid on any instance); "once" is enforced by remembering its id in memory, which is exact on the
+// single API instance this app runs on and best-effort (still 60 s) if it is ever scaled out.
+const OAUTH_CODE_TTL_SECONDS = 60;
+const usedLoginCodes = new Map<string, number>();
+
+/** `challenge` = SHA-256 (hex) of a secret the starting page kept in sessionStorage; exchanging needs the secret itself. */
+export function signOauthLoginCode(userId: string, challenge: string): string {
+  return jwt.sign({ userId, cc: challenge, jti: crypto.randomUUID(), purpose: 'oauth-login-code' }, OAUTH_STATE_KEY, { algorithm: 'HS256', expiresIn: OAUTH_CODE_TTL_SECONDS });
+}
+
+/** Returns the user id the code was issued for and burns the code; null when invalid, expired or already used. */
+export function consumeOauthLoginCode(code: string, verifier: string): string | null {
+  const now = Date.now();
+  for (const [id, expires] of usedLoginCodes) if (expires <= now) usedLoginCodes.delete(id);
+  try {
+    const payload = jwt.verify(code, OAUTH_STATE_KEY, { algorithms: ['HS256'] }) as { userId?: unknown; cc?: unknown; jti?: unknown; purpose?: unknown };
+    if (payload.purpose !== 'oauth-login-code' || typeof payload.userId !== 'string' || typeof payload.jti !== 'string' || typeof payload.cc !== 'string') return null;
+    // Browser binding (PKCE style): only the page that started the sign-in holds the verifier, so a code planted in
+    // someone else's browser (login CSRF) cannot be redeemed there. A wrong verifier does not burn the code.
+    if (!isOauthChallenge(payload.cc) || hashOauthNonce(verifier) !== payload.cc) return null;
+    if (usedLoginCodes.has(payload.jti)) return null;
+    usedLoginCodes.set(payload.jti, now + OAUTH_CODE_TTL_SECONDS * 1000 + 5000);
+    return payload.userId;
+  } catch {
+    return null;
+  }
 }
 
 // Only the SHA-256 hash of a password-reset token is ever persisted — the
@@ -93,36 +171,12 @@ export function hashResetToken(token: string): string {
 
 export const EMAIL_VERIFICATION_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 
-// Auto-promotes accounts on the SUPER_ADMIN_EMAILS allow-list (see
-// utils/env.ts) — checked on every register/login/Google sign-in so it takes
-// effect immediately whichever path the account first appears through, and
-// keeps re-asserting it (idempotent) in case admin rights were ever revoked
-// by mistake. Also auto-verifies their email — SUPER_ADMIN_EMAILS is an
-// explicit allow-list the operator controls, so there's no one else's inbox
-// this could leak access to; the point of email verification (proving you
-// own the address) is moot for an address that's already hardcoded as
-// trusted. No-op (returns the user unchanged) if the email isn't listed or
-// the account already has everything applied.
-export async function maybePromoteSuperAdmin(user: User): Promise<User> {
-  if (!SUPER_ADMIN_EMAILS.includes(user.email.toLowerCase())) return user;
-  if (
-    user.adminRole === 'SUPER_ADMIN' &&
-    user.role === 'SuperAdmin' &&
-    user.status === 'APPROVED' &&
-    user.emailVerifiedAt
-  ) {
-    return user;
-  }
-  return prisma.user.update({
-    where: { id: user.id },
-    data: {
-      adminRole: 'SUPER_ADMIN',
-      role: 'SuperAdmin',
-      status: 'APPROVED',
-      emailVerifiedAt: user.emailVerifiedAt ?? new Date(),
-    },
-  });
-}
+// Admin rights are never granted from here (security audit F2, 2026-12-05). This file used to auto-promote any
+// account whose e-mail was on the SUPER_ADMIN_EMAILS list on register, login and social sign-in — but registration
+// accepts any address without proving ownership, so whoever registered a listed, not-yet-registered address first
+// became SUPER_ADMIN. SUPER_ADMIN_EMAILS now only decides who is NOTIFIED (services/integrations/emailService.ts).
+// Admin tiers are granted by an existing SUPER_ADMIN (POST /api/admin/team in routes/admin/adminPanel.ts) or, for
+// the very first account, by the owner running prisma/seed.ts.
 
 // Rotates the caller's currentSessionId (services/educatorVipService.ts's
 // issueSessionId) and embeds it as the `sid` claim — see
@@ -132,10 +186,14 @@ export async function maybePromoteSuperAdmin(user: User): Promise<User> {
 // `sv` is the session version (services/account/sessionRevocation.ts): read
 // AFTER any password update has been written, so the token a password change
 // hands back carries the new version and every older token stops working.
-export async function signToken(user: { id: string; role: string; email: string }) {
+// A password login passes the version of the row whose password it just checked
+// (`sessionVersion`): bcrypt takes ~200 ms, and a revocation committed in that
+// window (the F3 wipe, a reset) must not hand the old password a token that
+// carries the NEW version.
+export async function signToken(user: { id: string; role: string; email: string }, sessionVersion?: number) {
   const sid = await issueSessionId(user.id);
-  const sv = await currentSessionVersion(user.id);
-  return jwt.sign({ userId: user.id, role: user.role, email: user.email, sid, sv }, JWT_SECRET, { expiresIn: '7d' });
+  const sv = sessionVersion ?? (await currentSessionVersion(user.id));
+  return jwt.sign({ userId: user.id, role: user.role, email: user.email, sid, sv, purpose: SESSION_TOKEN_PURPOSE }, JWT_SECRET, { expiresIn: '7d' });
 }
 
 // Called at every one of this file's five successful-authentication points

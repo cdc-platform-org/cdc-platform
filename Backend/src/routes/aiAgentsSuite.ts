@@ -17,7 +17,7 @@ const router = Router();
 router.use(authenticate, requireApproved);
 
 // Same response shape as before (hasAccess/source/trialEndsAt), but the
-// decision is the shared one (paid, course, admin grant, 3-day trial).
+// decision is the shared one (paid, course, admin grant, 7-day trial).
 router.get('/state', async (req: Request, res: Response) => {
   const [state, access] = await Promise.all([getSubscriptionState(req.user!.id), resolveDigitalToolAccess(req.user!.id, req.user!.email, 'ai-agents')]);
   const trial = access.source === 'TRIAL' || access.source === 'LEGACY_TRIAL';
@@ -52,7 +52,7 @@ router.post('/generate', aiAgentGenerateRateLimit, requireDigitalToolAccess('ai-
   }
 
   const result = generateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   try {
     const response = await generateAiAgentSuiteResponse(result.data.tool as AiAgentSuiteTool, result.data.prompt, result.data.lang ?? 'ka');

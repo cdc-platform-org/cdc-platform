@@ -224,7 +224,23 @@
     "correctAnswer": "Doğru cevap",
     "yourAnswer": "Senin cevabın",
     "explanation": "Açıklama",
-    "explanationFree": "Açıklamalar kursla birlikte saklanır ve yapay zekâ kredisi harcamaz; kredilerin bittiğinde de açık kalır."
+    "explanationFree": "Açıklamalar kursla birlikte saklanır ve yapay zekâ kredisi harcamaz; kredilerin bittiğinde de açık kalır.",
+    "theoryTitle": "Ders teorisi",
+    "theoryWords": "{{count}} kelime",
+    "theoryLoading": "Teori sayfası yazılıyor…",
+    "theoryError": "Teori yüklenemedi.",
+    "theoryRetry": "Tekrar dene",
+    "getTest": "Ders testi (10 soru)",
+    "weakTitle": "Zayıf noktalar",
+    "weakGenerating": "“{{topic}}” için ek alıştırma hazırlanıyor…",
+    "remedialBadge": "Ek alıştırma",
+    "lockedLesson": "{{date}} tarihinde açılır",
+    "lockedHint": "Bu ders {{date}} tarihinde açılır. Öğretmenin daha erken açabilir.",
+    "weakStatus": {
+      "WEAK": "alıştırma gerekiyor",
+      "PRACTICING": "gelişiyor",
+      "MASTERED": "öğrenildi"
+    }
   },
   "reports": {
     "title": "Öğrenciler ve raporlar",
@@ -247,6 +263,99 @@
     "notSubmitted": "teslim edilmedi",
     "studentAnswer": "Öğrencinin cevabı",
     "openFile": "Ekli dosya"
+  },
+  "analytics": {
+    "title": "Öğrenci analizi",
+    "avgCompletion": "Ortalama tamamlama",
+    "quizAvg": "Ortalama test puanı",
+    "quizAttempts": "Test cevapları",
+    "weakStudents": "Zayıf noktası olan öğrenciler",
+    "struggleTitle": "Öğrenciler nerede zorlanıyor",
+    "noStruggles": "Henüz yanlış cevap yok.",
+    "topicRow": "{{attempts}} cevabın {{wrong}} tanesi yanlış · {{students}} öğrenci etkilendi · {{weak}} hâlâ zayıf",
+    "completion": "Tamamlama",
+    "quiz": "Test ort.",
+    "weakTopics": "Zayıf konular",
+    "wrongTitle": "Son yanlış cevaplar",
+    "studentAnswered": "Öğrencinin cevabı",
+    "correctWas": "Doğru cevap"
+  },
+  "unlock": {
+    "title": "Ders kilitlerini açma",
+    "hint": "Dersler takvimdeki tarihinde açılır. Erken bitiren öğrenciler için önceden aç.",
+    "groupNext": "Sonraki dersi herkes için aç",
+    "groupAll": "Tüm dersleri herkes için aç",
+    "reset": "Takvime dön",
+    "studentNext": "Sonraki",
+    "studentAll": "Hepsi",
+    "groupOpenThrough": "Herkese {{n}}. derse kadar açık",
+    "openThrough": "{{n}}. derse kadar açık",
+    "confirmAll": "Tüm dersler şimdi açılsın mı?"
+  },
+  "command": {
+    "tabs": {
+      "courses": "My courses & groups",
+      "roster": "Groups & students",
+      "weak": "Weak topics & analytics",
+      "learning": "My learning (as student)"
+    },
+    "kpi": {
+      "courses": "Active courses",
+      "groups": "Groups / classes",
+      "students": "Enrolled students",
+      "mastery": "Average mastery",
+      "remediation": "Need remediation (<80%)"
+    },
+    "copyFailed": "Could not copy the link",
+    "courses": {
+      "empty": "You have no mentor courses yet.",
+      "code": "Code",
+      "studentsCount_one": "{{count}} student",
+      "studentsCount_other": "{{count}} students",
+      "unlocked": "{{open}} / {{total}} lessons unlocked",
+      "classMastery": "Class mastery"
+    },
+    "actions": {
+      "manageGroup": "Manage group",
+      "unlockLessons": "Unlock next lesson",
+      "invite": "Invite link",
+      "copied": "Copied"
+    },
+    "roster": {
+      "empty": "No active groups with students yet.",
+      "noStudents": "No students yet — share the code {{code}}.",
+      "lastActive": "Last active",
+      "never": "never",
+      "progress": "Progress",
+      "noData": "No quiz data",
+      "mastered": "mastered",
+      "remediation": "remediation",
+      "weakTopics": "Weak topics",
+      "noWeak": "No weak topics — great."
+    },
+    "topicStatus": {
+      "WEAK": "weak",
+      "PRACTICING": "practicing",
+      "MASTERED": "mastered"
+    },
+    "weak": {
+      "empty": "No analytics yet — they appear once students start lessons.",
+      "unlockGroup": "Unlock next lesson for the group",
+      "unlockStudent": "Unlock next",
+      "loopRate": "Remediation loop completed",
+      "studentsWeak_one": "{{count}} student with weak spots",
+      "studentsWeak_other": "{{count}} students with weak spots",
+      "noTopics": "No weak topics so far.",
+      "stillWeak_one": "{{count}} still weak",
+      "stillWeak_other": "{{count}} still weak"
+    },
+    "learning": {
+      "empty": "You are not enrolled in any course as a student.",
+      "join": "Join with a code",
+      "unlockedDays": "Unlocked days",
+      "mastery": "Mastery",
+      "continue": "Continue lesson"
+    }
   },
   "pass": {
     "title": "Mentor pasını seç",

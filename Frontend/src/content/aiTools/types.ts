@@ -5,7 +5,7 @@
 
 export type AiToolKey =
   | 'english-tutor' | 'smart-reader' | 'educator-hub' | 'ai-agents' | 'chatbot-builder'
-  | 'media-studio' | 'design-studio' | 'code-studio' | 'proctoring' | 'childrens-book' | 'coloring-pages';
+  | 'media-studio' | 'design-studio' | 'code-studio' | 'proctoring' | 'childrens-book' | 'coloring-pages' | 'cnc-dxf';
 
 export type AiToolUnit = 'book' | 'request' | 'generation' | 'message' | 'exam' | 'page';
 
@@ -23,7 +23,7 @@ export interface AiToolsUi {
   checking: string;
   whatYouGet: string;
   trialTitle: string;
-  /** e.g. "3 days free · up to 3 books" */
+  /** e.g. "7 days free · up to 1 book" */
   trialIncludes: (days: number, amount: string) => string;
   trialNoCard: string;
   startTrial: string;
@@ -40,6 +40,8 @@ export interface AiToolsUi {
   addOnNarration: string;
   addOnAnimation: string;
   createBook: string;
+  /** "Send as a gift": the gift-card button next to the buy button of a monthly tool. */
+  giftSend: string;
   bookNote: string;
   packsTitle: string;
   buyPack: string;
@@ -55,6 +57,10 @@ export interface AiToolsUi {
   trialActive: (remaining: string, date: string) => string;
   trialActiveShort: string;
   buyNow: string;
+  /** Trial countdown, e.g. "6 d 23 h left". */
+  timeLeft: (days: number, hours: number) => string;
+  /** Why a trial could not start (Backend trialAbuseGuard codes). */
+  trialErrors: Record<'TRIAL_EMAIL_UNVERIFIED' | 'TRIAL_ALREADY_USED' | 'TRIAL_NETWORK_LIMIT', string>;
   includedByCourse: (date: string) => string;
   paidUntil: (date: string) => string;
   error: string;

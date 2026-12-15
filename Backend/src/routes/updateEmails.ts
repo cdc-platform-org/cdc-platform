@@ -61,7 +61,7 @@ router.get('/email-preferences', authenticate, requireNotBannedOrDeleted, async 
 // The user id comes from the login token only; a userId in the body or URL is never read.
 router.patch('/email-preferences', authenticate, requireNotBannedOrDeleted, async (req: Request, res: Response) => {
   const result = emailPreferencesSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const userId = req.user!.id;
   if (result.data.emailUpdatesOptIn) {
     // Double opt-in: ON is only requested here. The mail goes to the account's address; updates switch on when its

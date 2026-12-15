@@ -16,7 +16,7 @@ export function ProductCategorySelect({ value, onChange, required, className = '
       </option>
       {PRODUCT_CATEGORIES.map((c) => (
         <option key={c.key} value={c.key}>
-          {c.emoji} {lang === 'ka' ? c.labelKa : c.labelEn}
+          {lang === 'ka' ? c.labelKa : c.labelEn}
         </option>
       ))}
     </select>
@@ -30,7 +30,7 @@ export function ProductHighlightSelect({ value, onChange, className = '' }: { va
       <option value="">{at("No store flag")}</option>
       {PRODUCT_HIGHLIGHTS.map((h) => (
         <option key={h} value={h}>
-          {HIGHLIGHT_LABELS[h].emoji} {lang === 'ka' ? HIGHLIGHT_LABELS[h].ka : HIGHLIGHT_LABELS[h].en}
+          {lang === 'ka' ? HIGHLIGHT_LABELS[h].ka : HIGHLIGHT_LABELS[h].en}
         </option>
       ))}
     </select>

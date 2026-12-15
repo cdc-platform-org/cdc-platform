@@ -11,6 +11,8 @@ import { monthStartUtc } from '../aiCostLedger';
 export interface StoredTask {
   type: string;
   difficulty: string;
+  /** Lesson topic the task checks (weak-spot tracker); absent on sets stored before topics existed. */
+  topic?: string;
   content: Prisma.InputJsonValue;
   answerKey: Prisma.InputJsonValue;
 }

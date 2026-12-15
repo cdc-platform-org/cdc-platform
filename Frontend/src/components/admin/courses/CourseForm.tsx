@@ -7,7 +7,8 @@ import { effectiveTeachingLanguages, deriveLanguageEnum } from '../../../utils/c
 import { useState, useEffect, useRef, FormEvent, ChangeEvent } from 'react';
 import RichTextEditor from '../../shared/RichTextEditor';
 import Toast from '../../shared/Toast';
-import CourseHeroBanner from '../../shared/CourseHeroBanner';
+import ImageField from '../imageField/ImageField';
+import { courseCoverSpec, courseThumbnailSpec } from '../imageField/imageSpecs';
 import { Course, CoursePayload, CourseDeliveryMode } from '../../../types/lms';
 import SkillPicker from '../../shared/SkillPicker';
 import CourseAiToolsPicker from './CourseAiToolsPicker';
@@ -21,10 +22,12 @@ import { useCanSeeMoney } from '../useCanSeeMoney';
 export function CourseForm({
   editingCourse,
   onSaved,
+  onImagesChanged,
   onCancel,
 }: {
   editingCourse: Course | null;
   onSaved: (course: Course) => void;
+  onImagesChanged: (course: Course) => void;
   onCancel: () => void;
 }) {
   const canSeeMoney = useCanSeeMoney();
@@ -35,12 +38,6 @@ export function CourseForm({
   const [translateError, setTranslateError] = useState<string | null>(null);
   const [showTranslateToast, setShowTranslateToast] = useState(false);
   const translateToastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [thumbnailUploading, setThumbnailUploading] = useState(false);
-  const [thumbnailError, setThumbnailError] = useState<string | null>(null);
-  const thumbnailInputRef = useRef<HTMLInputElement>(null);
-  const [coverImageUploading, setCoverImageUploading] = useState(false);
-  const [coverImageError, setCoverImageError] = useState<string | null>(null);
-  const coverImageInputRef = useRef<HTMLInputElement>(null);
   const [mentorAvatarUploading, setMentorAvatarUploading] = useState(false);
   const [mentorAvatarError, setMentorAvatarError] = useState<string | null>(null);
   const mentorAvatarInputRef = useRef<HTMLInputElement>(null);
@@ -165,11 +162,12 @@ export function CourseForm({
         deliveryMode: form.deliveryMode,
         // The guard settings only exist for the AI-agent format; a live workshop leaves them untouched.
         ...(isAiAgentCourse ? { proctoringEnabled: form.proctoringEnabled, proctoringMaxWarnings: form.proctoringMaxWarnings } : {}),
-        status: form.published ? 'PUBLISHED' : 'DRAFT',
+        // An ARCHIVED course stays archived unless the admin ticks "Published" (it must not silently become a draft).
+        status: form.published ? 'PUBLISHED' : editingCourse?.status === 'ARCHIVED' ? 'ARCHIVED' : 'DRAFT',
         mentorName: form.mentorName.trim() || undefined,
         mentorTitle: form.mentorTitle.trim() || undefined,
-        thumbnailUrl: form.thumbnailUrl.trim() || undefined,
-        coverImageUrl: form.coverImageUrl.trim() || undefined,
+        thumbnailUrl: form.thumbnailUrl.trim() || (editingCourse ? '' : undefined),
+        coverImageUrl: form.coverImageUrl.trim() || (editingCourse ? '' : undefined),
         introVideoUrl: form.introVideoUrl.trim() || undefined,
         mentorAvatarUrl: form.mentorAvatarUrl.trim() || undefined,
         language: deriveLanguageEnum(form.teachingLanguages),
@@ -197,38 +195,11 @@ export function CourseForm({
     }
   };
 
-  const handleThumbnailFile = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !editingCourse) return;
-    setThumbnailError(null);
-    setThumbnailUploading(true);
-    try {
-      const updated = await uploadCourseThumbnail(editingCourse.id, file);
-      setForm((prev) => ({ ...prev, thumbnailUrl: updated.thumbnailUrl ?? '' }));
-      onSaved(updated);
-    } catch {
-      setThumbnailError(at("Upload failed. Please try again."));
-    } finally {
-      setThumbnailUploading(false);
-      if (thumbnailInputRef.current) thumbnailInputRef.current.value = '';
-    }
-  };
-
-  const handleCoverImageFile = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !editingCourse) return;
-    setCoverImageError(null);
-    setCoverImageUploading(true);
-    try {
-      const updated = await uploadCourseCoverImage(editingCourse.id, file);
-      setForm((prev) => ({ ...prev, coverImageUrl: updated.coverImageUrl ?? '' }));
-      onSaved(updated);
-    } catch {
-      setCoverImageError(at("Upload failed. Please try again."));
-    } finally {
-      setCoverImageUploading(false);
-      if (coverImageInputRef.current) coverImageInputRef.current.value = '';
-    }
+  // An upload is stored at once. It must not go through onSaved: that closes the form and drops unsaved edits.
+  const uploadImageField = async (file: File, upload: typeof uploadCourseThumbnail, field: 'thumbnailUrl' | 'coverImageUrl') => {
+    const updated = await upload(editingCourse!.id, file);
+    onImagesChanged(updated);
+    return updated[field] ?? '';
   };
 
   const handleMentorAvatarFile = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -239,7 +210,7 @@ export function CourseForm({
     try {
       const updated = await uploadCourseMentorAvatar(editingCourse.id, file);
       setForm((prev) => ({ ...prev, mentorAvatarUrl: updated.mentorAvatarUrl ?? '' }));
-      onSaved(updated);
+      onImagesChanged(updated);
     } catch {
       setMentorAvatarError(at("Upload failed. Please try again."));
     } finally {
@@ -364,54 +335,20 @@ export function CourseForm({
         </div>
       </div>
       <div className="grid md:grid-cols-2 gap-5">
-        <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5">{at("Thumbnail")}</label>
-          {editingCourse ? (
-            <div className="flex items-center gap-3">
-              {form.thumbnailUrl && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={form.thumbnailUrl} alt="" className="w-16 h-16 rounded-lg object-cover border border-gray-200 dark:border-slate-700 shrink-0" />
-              )}
-              <div>
-                <input ref={thumbnailInputRef} type="file" accept="image/*" onChange={handleThumbnailFile} disabled={thumbnailUploading} className="hidden" id="thumbnail-file-input" />
-                <label
-                  htmlFor="thumbnail-file-input"
-                  className="inline-block text-sm font-medium text-indigo-600 bg-indigo-50 border border-indigo-200 px-3 py-2 rounded-lg cursor-pointer hover:bg-indigo-100"
-                >
-                  {thumbnailUploading ? at("Uploading…") : form.thumbnailUrl ? at("Replace image") : at("Upload image")}
-                </label>
-                {thumbnailError && <p className="text-xs text-red-600 mt-1">{thumbnailError}</p>}
-              </div>
-            </div>
-          ) : (
-            <p className="text-xs text-gray-400 dark:text-slate-500 mt-1">{at("Save the course first, then you can upload a thumbnail image directly.")}</p>
-          )}
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5">{at("Cover Image (Hero Banner)")}</label>
-          <p className="text-xs text-gray-400 dark:text-slate-500 mb-2">
-            {at("Full-bleed banners (with baked-in title text/diagrams) work best — this preview shows the whole image uncropped, exactly how it renders on the course page. High-res 16:9 recommended.")}
-          </p>
-          {editingCourse ? (
-            <div className="space-y-3">
-              {form.coverImageUrl && (
-                <CourseHeroBanner src={form.coverImageUrl} alt="" className="max-w-sm" enableLightbox />
-              )}
-              <div>
-                <input ref={coverImageInputRef} type="file" accept="image/*" onChange={handleCoverImageFile} disabled={coverImageUploading} className="hidden" id="cover-image-file-input" />
-                <label
-                  htmlFor="cover-image-file-input"
-                  className="inline-block text-sm font-medium text-indigo-600 bg-indigo-50 border border-indigo-200 px-3 py-2 rounded-lg cursor-pointer hover:bg-indigo-100"
-                >
-                  {coverImageUploading ? at("Uploading…") : form.coverImageUrl ? at("Replace image") : at("Upload image")}
-                </label>
-                {coverImageError && <p className="text-xs text-red-600 mt-1">{coverImageError}</p>}
-              </div>
-            </div>
-          ) : (
-            <p className="text-xs text-gray-400 dark:text-slate-500 mt-1">{at("Save the course first, then you can upload a cover image directly.")}</p>
-          )}
-        </div>
+        <ImageField
+          label={at("Thumbnail")}
+          spec={courseThumbnailSpec()}
+          value={form.thumbnailUrl}
+          onChange={(thumbnailUrl) => setForm((f) => ({ ...f, thumbnailUrl }))}
+          onUpload={editingCourse ? (file) => uploadImageField(file, uploadCourseThumbnail, 'thumbnailUrl') : undefined}
+        />
+        <ImageField
+          label={at("Cover Image (Hero Banner)")}
+          spec={courseCoverSpec()}
+          value={form.coverImageUrl}
+          onChange={(coverImageUrl) => setForm((f) => ({ ...f, coverImageUrl }))}
+          onUpload={editingCourse ? (file) => uploadImageField(file, uploadCourseCoverImage, 'coverImageUrl') : undefined}
+        />
       </div>
       <div>
         <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5">{at("Intro / Preview Video (YouTube, Vimeo, or direct link)")}</label>

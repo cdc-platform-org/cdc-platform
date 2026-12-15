@@ -13,6 +13,7 @@ import { prisma } from '../../lib/prisma';
 import { isoDate, listClassDays, parseIsoDate } from './calendar';
 import { clearRetrievalCache } from './retrieval';
 import { CourseMentorError } from './types';
+import { purgeDocument, purgeDocuments } from '../materialRights/purge';
 
 // A planner that has not reported progress for this long was killed by a
 // restart/deploy — surface it as failed so the teacher can retry.
@@ -80,7 +81,8 @@ export async function createCourse(teacherId: string, input: CourseInput) {
 }
 
 export async function assertTeacherOwnsCourse(teacherId: string, courseId: string) {
-  const course = await prisma.mentorCourse.findFirst({ where: { id: courseId, teacherId } });
+  // A catalog course's material library is managed from the instructor studio only, never from this tool.
+  const course = await prisma.mentorCourse.findFirst({ where: { id: courseId, teacherId, libraryOf: { is: null } } });
   if (!course) throw new CourseMentorError(404, 'Course not found.', 'NOT_FOUND');
   return course;
 }
@@ -92,15 +94,19 @@ async function expireStaleJobs(courseId: string) {
     where: { id: courseId, status: 'PLANNING', updatedAt: { lt: new Date(now - STALE_PLANNING_MS) } },
     data: { status: 'PLAN_FAILED', planError: 'Planning was interrupted (server restart). Please run it again.', planProgress: Prisma.DbNull },
   });
+  await expireStaleDocuments(courseId);
+}
+
+export async function expireStaleDocuments(courseId: string) {
   await prisma.mentorSourceDocument.updateMany({
-    where: { courseId, status: 'PROCESSING', createdAt: { lt: new Date(now - STALE_PROCESSING_MS) } },
+    where: { courseId, status: 'PROCESSING', createdAt: { lt: new Date(Date.now() - STALE_PROCESSING_MS) } },
     data: { status: 'FAILED', error: 'Processing was interrupted (server restart). Please upload the file again.' },
   });
 }
 
 export async function listTeacherCourses(teacherId: string) {
   const courses = await prisma.mentorCourse.findMany({
-    where: { teacherId, status: { not: 'ARCHIVED' } },
+    where: { teacherId, status: { not: 'ARCHIVED' }, libraryOf: { is: null } },
     orderBy: { createdAt: 'desc' },
     select: {
       id: true, title: true, status: true, startDate: true, endDate: true, joinCode: true, createdAt: true,
@@ -156,15 +162,15 @@ export async function updateCourse(teacherId: string, courseId: string, input: C
 export async function deleteCourse(teacherId: string, courseId: string) {
   await assertTeacherOwnsCourse(teacherId, courseId);
   await prisma.mentorCourse.update({ where: { id: courseId }, data: { status: 'ARCHIVED' } });
+  // The archive keeps the students' history; the teacher's material itself is really deleted.
+  await purgeDocuments(courseId, teacherId);
   clearRetrievalCache(courseId);
 }
 
 export async function deleteDocument(teacherId: string, courseId: string, documentId: string) {
   const course = await assertTeacherOwnsCourse(teacherId, courseId);
   if (course.status === 'PLANNING') throw new CourseMentorError(409, 'Wait until the plan is generated.', 'ALREADY_PLANNING');
-  const { count } = await prisma.mentorSourceDocument.deleteMany({ where: { id: documentId, courseId } });
-  if (count === 0) throw new CourseMentorError(404, 'Document not found.', 'NOT_FOUND');
-  clearRetrievalCache(courseId);
+  if (!(await purgeDocument(courseId, documentId, teacherId))) throw new CourseMentorError(404, 'Document not found.', 'NOT_FOUND');
 }
 
 export interface LessonEdit {

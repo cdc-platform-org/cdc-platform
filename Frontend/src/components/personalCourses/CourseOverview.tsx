@@ -9,7 +9,8 @@ import { useRouter } from 'next/router';
 import { useTranslation } from 'next-i18next';
 import { Check } from 'lucide-react';
 import { CourseDetail, Priority } from '../../services/personalCourseService';
-import { getCourse } from '../../services/personalCourseService';
+import { CourseCard, getBoard, getCourse } from '../../services/personalCourseService';
+import AddModuleForm from './AddModuleForm';
 import { CARD_CLASS, ProgressBar } from '../dashboard/home/dashboardShared';
 import PriorityDialog from './PriorityDialog';
 import { PRIORITY_ORDER, PriorityBadge, daysLeftText } from './shared';
@@ -20,6 +21,8 @@ export default function CourseOverview({ courseId }: { courseId: string }) {
   const router = useRouter();
   const [detail, setDetail] = useState<CourseDetail | null>(null);
   const [failed, setFailed] = useState(false);
+  // The learner's other open courses, so they can switch between parallel courses without going back to the board.
+  const [others, setOthers] = useState<CourseCard[]>([]);
 
   const load = useCallback(async () => {
     try {
@@ -32,6 +35,13 @@ export default function CourseOverview({ courseId }: { courseId: string }) {
   useEffect(() => {
     void load();
   }, [load]);
+  useEffect(() => {
+    let alive = true;
+    getBoard()
+      .then((b) => { if (alive) setOthers(b.courses.filter((c) => c.id !== courseId && c.status === 'ACTIVE' && c.canLearn)); })
+      .catch(() => { /* the switcher is a convenience; the course itself still works */ });
+    return () => { alive = false; };
+  }, [courseId]);
   const { busyId, conflict, setConflict, message, move } = usePriorityMove(t, detail?.offers, load);
 
   if (failed && !detail) {
@@ -51,6 +61,15 @@ export default function CourseOverview({ courseId }: { courseId: string }) {
   return (
     <div className="space-y-5">
       {router.query.adjusted === '1' && <p role="status" className="rounded-xl bg-cdc-primary-soft p-3 text-sm text-cdc-primary-ink">{t('screening.adjusted')}</p>}
+
+      {others.length > 0 && (
+        <nav aria-label={t('overview.switcher')} className="flex flex-wrap items-center gap-2" data-testid="course-switcher">
+          <span className="text-xs font-bold text-cdc-muted">{t('overview.switcher')}:</span>
+          {others.map((c) => (
+            <Link key={c.id} href={`/dashboard/my-learning/${c.id}`} className="cdc-chip no-underline hover:underline" title={c.title}>{c.title} · {c.progressPercent}%</Link>
+          ))}
+        </nav>
+      )}
 
       <div>
         <PriorityBadge priority={course.priority} t={t} />
@@ -130,6 +149,7 @@ export default function CourseOverview({ courseId }: { courseId: string }) {
             </div>
           ))}
         </div>
+        {open && course.canLearn && <AddModuleForm courseId={course.id} onAdded={setDetail} />}
       </section>
 
       {conflict && <PriorityDialog conflict={conflict} busy={busyId === conflict.courseId} onSwap={() => void move(conflict.courseId, conflict.target, true)} onClose={() => setConflict(null)} />}

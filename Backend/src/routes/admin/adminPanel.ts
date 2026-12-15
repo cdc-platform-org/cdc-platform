@@ -35,7 +35,8 @@ import {
   manualCertificateSchema,
 } from '../../schemas/adminSchemas';
 import { getAiAutomationSettings } from '../../services/ai/aiAutomationSettingsService';
-import { generateCertificatePdf, generateVerificationCode, CertificateTemplateMissingError } from '../../services/learning/certificateService';
+import { generateVerificationCode, CertificateTemplateMissingError } from '../../services/learning/certificateService';
+import { generateCertificateA4Pdf } from '../../services/learning/certificateA4Service';
 import { sendCertificateEmail } from '../../services/integrations/emailService';
 
 const router = Router();
@@ -168,7 +169,7 @@ router.get('/dashboard-stats', requireAdminRole('SUPER_ADMIN', 'MANAGER', 'MODER
 // BLUE ("new since I last looked") sections — inherently time-based, unlike
 // the RED/YELLOW badges below which just count PENDING-style rows and need
 // no seen-state. See AdminSectionSeen's own schema comment.
-const SEEN_TRACKED_SECTIONS = ['waitlist', 'liveTrainings', 'courses'] as const;
+const SEEN_TRACKED_SECTIONS = ['liveTrainings', 'courses'] as const;
 type SeenTrackedSection = (typeof SEEN_TRACKED_SECTIONS)[number];
 
 router.get('/sidebar-badges', requireAdminRole('SUPER_ADMIN', 'MANAGER', 'MODERATOR'), async (req, res) => {
@@ -186,7 +187,6 @@ router.get('/sidebar-badges', requireAdminRole('SUPER_ADMIN', 'MANAGER', 'MODERA
     pendingMentorApplications,
     pendingCourseReviews,
     reportedForumPosts,
-    waitlistEntries,
     newLiveTrainingLeads,
     newCourseEnrollments,
   ] = await Promise.all([
@@ -201,7 +201,6 @@ router.get('/sidebar-badges', requireAdminRole('SUPER_ADMIN', 'MANAGER', 'MODERA
     prisma.mentorApplication.count({ where: { status: 'PENDING' } }),
     prisma.course.count({ where: { instructorId: { not: null }, status: 'PENDING_REVIEW' } }),
     prisma.forumThread.count({ where: { moderationStatus: 'PENDING' } }),
-    prisma.cyberSentinelWaitlistEntry.count({ where: { createdAt: { gt: lastSeenAt('waitlist') } } }),
     prisma.liveTrainingLead.count({ where: { createdAt: { gt: lastSeenAt('liveTrainings') } } }).then(async (leadCount) => {
       const enrollmentCount = await prisma.liveTrainingEnrollment.count({
         where: { enrolledAt: { gt: lastSeenAt('liveTrainings') } },
@@ -219,7 +218,6 @@ router.get('/sidebar-badges', requireAdminRole('SUPER_ADMIN', 'MANAGER', 'MODERA
     pendingMentorApplications,
     pendingCourseReviews,
     reportedForumPosts,
-    waitlistEntries,
     newLiveTrainingLeads,
     newCourseEnrollments,
   });
@@ -282,7 +280,7 @@ router.post(
   requireAdminRole('SUPER_ADMIN', 'MANAGER', 'MODERATOR'),
   async (req: Request, res: Response) => {
     const result = moderateListingSchema.safeParse(req.body);
-    if (!result.success) return res.status(400).json({ errors: result.error.errors });
+    if (!result.success) return res.status(400).json({ errors: result.error.issues });
     const gig = await prisma.gig.findUnique({ where: { id: req.params.id } });
     if (!gig) return res.status(404).json({ message: 'Gig not found.' });
     const updated = await prisma.gig.update({
@@ -316,7 +314,7 @@ router.post(
   requireAdminRole('SUPER_ADMIN', 'MANAGER', 'MODERATOR'),
   async (req: Request, res: Response) => {
     const result = moderateListingSchema.safeParse(req.body);
-    if (!result.success) return res.status(400).json({ errors: result.error.errors });
+    if (!result.success) return res.status(400).json({ errors: result.error.issues });
     const vacancy = await prisma.vacancy.findUnique({ where: { id: req.params.id } });
     if (!vacancy) return res.status(404).json({ message: 'Vacancy not found.' });
     const updated = await prisma.vacancy.update({
@@ -449,7 +447,7 @@ router.get('/bog-settings', requireAdminRole('SUPER_ADMIN'), async (_req, res) =
 
 router.put('/bog-settings', requireAdminRole('SUPER_ADMIN'), async (req: Request, res: Response) => {
   const result = updateBogSettingsSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const existing = await prisma.bogSettings.findFirst({ orderBy: { updatedAt: 'desc' } });
   const data = {
@@ -497,7 +495,7 @@ const updateAiAutomationSettingsSchema = z.object({
 
 router.put('/ai-automation-settings', requireAdminRole('SUPER_ADMIN'), async (req: Request, res: Response) => {
   const result = updateAiAutomationSettingsSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const existing = await prisma.aiAutomationSettings.findFirst({ orderBy: { updatedAt: 'desc' } });
   const data = { ...result.data, updatedByEmail: req.user!.email };
@@ -540,7 +538,7 @@ router.get('/team', requireAdminRole('SUPER_ADMIN'), async (_req, res) => {
 
 router.post('/team', requireAdminRole('SUPER_ADMIN'), async (req: Request, res: Response) => {
   const result = addTeamMemberSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const user = await prisma.user.findUnique({ where: { email: result.data.email.toLowerCase() } });
   if (!user) {
@@ -562,7 +560,7 @@ router.post('/team', requireAdminRole('SUPER_ADMIN'), async (req: Request, res: 
 
 router.put('/team/:userId', requireAdminRole('SUPER_ADMIN'), async (req: Request, res: Response) => {
   const result = setAdminRoleSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const user = await prisma.user.findUnique({ where: { id: req.params.userId } });
   if (!user || !user.adminRole) {
@@ -608,22 +606,23 @@ router.delete('/team/:userId', requireAdminRole('SUPER_ADMIN'), async (req: Requ
 // ============================================================
 router.post('/certificates/preview', requireAdminRole('SUPER_ADMIN', 'MANAGER'), async (req: Request, res: Response) => {
   const result = manualCertificateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const data = result.data;
 
   try {
     const issueDate = new Date(data.issueDate);
-    const pdfBuffer = await generateCertificatePdf({
+    const pdfBuffer = await generateCertificateA4Pdf({
       studentName: data.studentNameKa,
-      studentNameSecondary: data.studentNameEn || null,
+      studentNameEn: data.studentNameEn || null,
       courseTitle: data.courseTitleKa,
       courseTitleEn: data.courseTitleEn || null,
       instructorName: data.instructorName,
+      skills: data.skills,
       issueDate,
       // Preview only — a real, unique code is minted (and persisted) in
       // /certificates/issue-manual below, never here.
       verificationCode: generateVerificationCode(issueDate),
-    });
+    }, data.lang);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', 'inline; filename="certificate-preview.pdf"');
     res.send(pdfBuffer);
@@ -637,22 +636,23 @@ router.post('/certificates/preview', requireAdminRole('SUPER_ADMIN', 'MANAGER'),
 
 router.post('/certificates/issue-manual', requireAdminRole('SUPER_ADMIN', 'MANAGER'), async (req: Request, res: Response) => {
   const result = manualCertificateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const data = result.data;
   const issueDate = new Date(data.issueDate);
   const verificationCode = generateVerificationCode(issueDate);
 
   let pdfBuffer: Buffer;
   try {
-    pdfBuffer = await generateCertificatePdf({
+    pdfBuffer = await generateCertificateA4Pdf({
       studentName: data.studentNameKa,
-      studentNameSecondary: data.studentNameEn || null,
+      studentNameEn: data.studentNameEn || null,
       courseTitle: data.courseTitleKa,
       courseTitleEn: data.courseTitleEn || null,
       instructorName: data.instructorName,
+      skills: data.skills,
       issueDate,
       verificationCode,
-    });
+    }, data.lang);
   } catch (err) {
     if (err instanceof CertificateTemplateMissingError) {
       return res.status(503).json({ message: 'Certificate template is not configured yet.' });
@@ -669,6 +669,7 @@ router.post('/certificates/issue-manual', requireAdminRole('SUPER_ADMIN', 'MANAG
       courseTitleKa: data.courseTitleKa,
       courseTitleEn: data.courseTitleEn || null,
       instructorName: data.instructorName,
+      skills: data.skills,
       issueDate,
       issuedByAdminId: req.user!.id,
     },
@@ -683,7 +684,8 @@ router.post('/certificates/issue-manual', requireAdminRole('SUPER_ADMIN', 'MANAG
       data.courseTitleKa,
       pdfBuffer,
       `CDC-Certificate-${verificationCode}.pdf`,
-      verificationCode
+      verificationCode,
+      data.lang === 'en' ? 'en' : 'ka' // the e-mail text exists in Georgian and English only
     );
     emailSent = true;
     await prisma.manualCertificate.update({ where: { id: certificate.id }, data: { emailSentAt: new Date() } });

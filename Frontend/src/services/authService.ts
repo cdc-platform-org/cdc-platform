@@ -64,6 +64,12 @@ export async function verifyEmail(token: string): Promise<{ message: string; use
   return response.data;
 }
 
+// GitHub/Facebook sign-in: swaps the one-time code from the redirect URL for the session token (security audit F9).
+export async function exchangeOauthCode(code: string, verifier: string): Promise<{ token: string }> {
+  const response = await apiClient.post('/auth/oauth/exchange', { code, verifier });
+  return response.data;
+}
+
 export async function resendVerificationEmail(): Promise<{ message: string }> {
   const response = await apiClient.post('/auth/resend-verification');
   return response.data;

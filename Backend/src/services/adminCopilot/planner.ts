@@ -42,7 +42,7 @@ const MAX_RESULT_CHARS = 6000;
 const stepSchema = z.object({
   action: z.enum(['reply', 'call']),
   reply: z.string().optional(),
-  calls: z.array(z.object({ tool: z.string(), args: z.record(z.unknown()).default({}) })).max(4).default([]),
+  calls: z.array(z.object({ tool: z.string(), args: z.record(z.string(), z.unknown()).default({}) })).max(4).default([]),
 });
 export type Step = z.infer<typeof stepSchema>;
 

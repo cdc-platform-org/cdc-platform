@@ -9,9 +9,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'next-i18next';
 import ReactMarkdown from 'react-markdown';
-import { Users, Loader2, RefreshCw, ChevronDown, Paperclip, X, AlertTriangle, Home } from 'lucide-react';
+import { Users, Loader2, RefreshCw, ChevronDown, Paperclip, X, AlertTriangle, Home, Unlock } from 'lucide-react';
 import {
-  ClassOverview, StudentReport, getClassOverview, getStudentReport, getTaskAttachmentUrl, apiErrorMessage,
+  ClassOverview, StudentReport, UnlockRequest, getClassOverview, getStudentReport, getTaskAttachmentUrl, unlockLessons, apiErrorMessage,
 } from '../../../services/courseMentorService';
 
 function scoreTone(score: number | null): string {
@@ -128,6 +128,7 @@ export default function StudentsPanel({ courseId }: { courseId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
+  const [unlocking, setUnlocking] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -142,6 +143,21 @@ export default function StudentsPanel({ courseId }: { courseId: string }) {
   }, [courseId, t]);
 
   useEffect(() => { load(); }, [load]);
+
+  // Lift (or restore) the daily calendar lock for the whole group or one student.
+  const unlock = async (key: string, req: UnlockRequest) => {
+    if (req.mode === 'all' && !window.confirm(t('unlock.confirmAll'))) return;
+    setUnlocking(key);
+    try {
+      await unlockLessons(courseId, req);
+      await load();
+    } catch (err) {
+      setError(apiErrorMessage(err, t('errors.generic')));
+    } finally {
+      setUnlocking(null);
+    }
+  };
+  const btn = 'inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold text-cdc-ink bg-cdc-bg border border-cdc-border cursor-pointer disabled:opacity-60';
 
   const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—');
 
@@ -159,10 +175,22 @@ export default function StudentsPanel({ courseId }: { courseId: string }) {
         </button>
       </div>
       {error && <p role="alert" className="text-sm font-semibold text-red-600">{error}</p>}
+      {data && data.students.length > 0 && (
+        <div className="rounded-xl border border-cdc-border bg-cdc-bg p-3 mb-4 space-y-2">
+          <p className="inline-flex items-center gap-2 text-sm font-extrabold text-cdc-ink"><Unlock className="w-4 h-4 text-cdc-primary" aria-hidden />{t('unlock.title')}</p>
+          <p className="text-xs text-cdc-muted">{t('unlock.hint')}</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={btn} disabled={!!unlocking} onClick={() => unlock('g-next', { scope: 'group', mode: 'next' })}>{unlocking === 'g-next' && <Loader2 className="w-3 h-3 animate-spin" aria-hidden />}{t('unlock.groupNext')}</button>
+            <button type="button" className={btn} disabled={!!unlocking} onClick={() => unlock('g-all', { scope: 'group', mode: 'all' })}>{unlocking === 'g-all' && <Loader2 className="w-3 h-3 animate-spin" aria-hidden />}{t('unlock.groupAll')}</button>
+            <button type="button" className={btn} disabled={!!unlocking} onClick={() => unlock('g-reset', { scope: 'group', mode: 'reset' })}>{t('unlock.reset')}</button>
+          </div>
+          {data.groupUnlockedThrough > 0 && <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">{t('unlock.groupOpenThrough', { n: data.groupUnlockedThrough })}</p>}
+        </div>
+      )}
       {data && data.students.length === 0 && <p className="text-sm text-cdc-muted py-4 text-center">{t('reports.noStudents')}</p>}
       {data && data.students.length > 0 && (
         <div className="overflow-x-auto -mx-4 md:mx-0">
-          <table className="w-full min-w-[640px] text-sm">
+          <table className="w-full min-w-[760px] text-sm">
             <thead>
               <tr className="text-left text-xs text-cdc-muted border-b border-cdc-border">
                 <th className="py-2 px-4 md:px-2 font-bold">{t('reports.student')}</th>
@@ -171,6 +199,7 @@ export default function StudentsPanel({ courseId }: { courseId: string }) {
                 <th className="py-2 px-2 font-bold">{t('reports.tasksDone')}</th>
                 <th className="py-2 px-2 font-bold">{t('reports.lastActivity')}</th>
                 {!data.classCovered && <th className="py-2 px-2 font-bold">{t('pass.column')}</th>}
+                <th className="py-2 px-2 font-bold">{t('unlock.title')}</th>
               </tr>
             </thead>
             <tbody>
@@ -197,6 +226,13 @@ export default function StudentsPanel({ courseId }: { courseId: string }) {
                         : <span className="font-bold text-amber-600">{t('pass.none')}</span>}
                     </td>
                   )}
+                  <td className="py-2.5 px-2" onClick={(e) => e.stopPropagation()}>
+                    <div className="flex flex-wrap gap-1">
+                      <button type="button" className={btn} disabled={!!unlocking} onClick={() => unlock(`${s.enrollmentId}-next`, { scope: 'student', enrollmentId: s.enrollmentId, mode: 'next' })}>{t('unlock.studentNext')}</button>
+                      <button type="button" className={btn} disabled={!!unlocking} onClick={() => unlock(`${s.enrollmentId}-all`, { scope: 'student', enrollmentId: s.enrollmentId, mode: 'all' })}>{t('unlock.studentAll')}</button>
+                      {s.unlockedThrough > 0 && <span className="w-full text-[11px] text-emerald-700 dark:text-emerald-300">{t('unlock.openThrough', { n: s.unlockedThrough })}</span>}
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>

@@ -157,7 +157,7 @@ router.get('/status', async (req: Request, res: Response) => {
 
 router.post('/generate', async (req: Request, res: Response) => {
   const result = generateSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const { customProfession, lang } = result.data;
   // Defensive default independent of the frontend's own fix (see
   // pages/freelancer/exam.tsx) — a customProfession-only request with no
@@ -262,7 +262,7 @@ const submitSchema = z.object({
 
 router.post('/:attemptId/submit', async (req: Request, res: Response) => {
   const result = submitSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
   const attempt = await prisma.freelancerSkillExamAttempt.findFirst({
     where: { id: req.params.attemptId, userId: req.user!.id },

@@ -19,13 +19,13 @@ router.get('/:trainingId/guide', async (req, res) => {
 });
 router.put('/:trainingId/guide/days/:dayId/progress', async (req, res) => {
   const result = z.object({ itemId: z.string().min(1).max(100), completed: z.boolean() }).safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   await saveGuideProgress(req.params.trainingId, req.user!.id, req.params.dayId, result.data.itemId, result.data.completed);
   res.json({ data: { saved: true } });
 });
 router.post('/:trainingId/guide/chat', rateLimit({ windowMs: 60 * 1000, max: 15 }), async (req, res) => {
   const result = guideChatSchema.safeParse(req.body);
-  if (!result.success) return res.status(400).json({ errors: result.error.errors });
+  if (!result.success) return res.status(400).json({ errors: result.error.issues });
   res.json({ data: await answerTrainingGuide(req.params.trainingId, req.user!.id, result.data) });
 });
 export default router;

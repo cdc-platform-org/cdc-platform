@@ -1,3 +1,4 @@
+import { partialUpdate } from './partialUpdate';
 import { z } from 'zod';
 
 export const teamMemberCreateSchema = z.object({
@@ -18,4 +19,4 @@ export const teamMemberCreateSchema = z.object({
   active: z.boolean().optional().default(true),
 });
 
-export const teamMemberUpdateSchema = teamMemberCreateSchema.partial();
+export const teamMemberUpdateSchema = partialUpdate(teamMemberCreateSchema);

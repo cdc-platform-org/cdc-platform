@@ -78,6 +78,10 @@ jobs:
       - script: npx jest --ci --forceExit
         displayName: Jest — integration tests against the job's Postgres
         workingDirectory: Backend
+        env:
+          # maxWorkers:1 runs every suite in ONE process, so ts-jest/module caches pile up and
+          # the default ~2 GB heap overflows late in the run (exit 134, runs 20261215.2/.4).
+          NODE_OPTIONS: --max-old-space-size=6144
       - script: pnpm run build
         displayName: Build
         workingDirectory: Backend
@@ -113,3 +117,5 @@ jobs:
       - script: pnpm run build
         displayName: Build
         workingDirectory: Frontend
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144 # Next build OOMs (exit 134) on the default agent heap
