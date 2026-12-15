@@ -1,6 +1,6 @@
 /**
  * /dashboard/tools/course-mentor — AI Course Mentor command centre (KPIs, courses & groups,
- * roster, weak topics, my learning) plus the "new course" form. Course detail (documents, plan) is [id].tsx; UI parts in
+ * roster, weak topics, my groups) plus the "new course" form. Course detail (documents, plan) is [id].tsx; UI parts in
  * src/components/tools/courseMentor/; API in src/services/courseMentorService.ts.
  */
 import { useEffect, useState } from 'react';

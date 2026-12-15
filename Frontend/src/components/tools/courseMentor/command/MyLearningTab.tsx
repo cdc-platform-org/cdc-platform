@@ -1,5 +1,5 @@
 /**
- * "My learning" tab: the courses the user is enrolled in as a student, with
+ * "My groups" tab (key "learning"): the classes the user is enrolled in as a student, with
  * unlocked days, current mastery (average score) and a continue button.
  * Per-course detail is fetched here (the list endpoint only has completion).
  */
