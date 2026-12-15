@@ -68,7 +68,7 @@ export default function DxfLanding({ onStart, trialDays = 7 }: { onStart: () => 
               </button>
               <button type="button" onClick={onStart} className="text-sm font-bold text-slate-200 underline-offset-4 hover:underline">{t('ctaLogin')}</button>
             </div>
-            <HeroTrustStrip tone="dark" google={t('trustGoogle')} free={t('trustTrial')} noCard={t('trustNoCard')} />          </div>
+            <HeroTrustStrip tone="dark" google={t('trustGoogle')} free={t('trustTrial')} noCard={t('trustNoCard')} microsoft={t('trustMicrosoft')} />          </div>
           <DxfBeforeAfter beforeLabel={t('beforeLabel')} afterLabel={t('afterLabel')} />
         </div>
       </section>

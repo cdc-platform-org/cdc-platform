@@ -1,6 +1,6 @@
 /**
  * Compact 3-item trust list shown right under the primary CTA of a hero (home page and the DXF landing):
- * Google for Startups "G", shield-check, lock. Texts are passed in already translated (each page owns its copy:
+ * Google for Startups "G", shield-check, lock, plus an optional Microsoft for Startups / Azure line. Texts are passed in already translated (each page owns its copy:
  * aiaHome.json / cncDxfApp.json). `tone="themed"` follows the site's light/dark theme (home hero);
  * `tone="dark"` is for heroes that are always on a dark background (DXF landing).
  */
@@ -10,7 +10,21 @@ interface HeroTrustStripProps {
   google: string;
   free: string;
   noCard: string;
+  /** Optional "Backed by Microsoft for Startups · Powered by Microsoft Azure" line (already translated). */
+  microsoft?: string;
   tone?: 'themed' | 'dark';
+}
+
+// Microsoft four-square mark in a single tone (currentColor) so it stays subtle next to the other icons.
+function MicrosoftMark({ className }: { className: string }) {
+  return (
+    <svg viewBox="0 0 23 23" className={`h-4 w-4 shrink-0 ${className}`} fill="currentColor" aria-hidden="true">
+      <rect x="1" y="1" width="10" height="10" />
+      <rect x="12" y="1" width="10" height="10" />
+      <rect x="1" y="12" width="10" height="10" />
+      <rect x="12" y="12" width="10" height="10" />
+    </svg>
+  );
 }
 
 // Official 4-colour Google "G" (lucide has no brand icons).
@@ -25,7 +39,7 @@ function GoogleG() {
   );
 }
 
-export default function HeroTrustStrip({ google, free, noCard, tone = 'themed' }: HeroTrustStripProps) {
+export default function HeroTrustStrip({ google, free, noCard, microsoft, tone = 'themed' }: HeroTrustStripProps) {
   const text = tone === 'dark' ? 'text-slate-300' : 'text-[color:var(--h-muted)]';
   const icon = tone === 'dark' ? 'text-cyan-300' : 'text-violet-600 dark:text-cyan-300';
   const items = [
@@ -33,6 +47,7 @@ export default function HeroTrustStrip({ google, free, noCard, tone = 'themed' }
     { key: 'free', node: <ShieldCheck className={`h-4 w-4 shrink-0 ${icon}`} aria-hidden="true" />, label: free },
     { key: 'noCard', node: <Lock className={`h-4 w-4 shrink-0 ${icon}`} aria-hidden="true" />, label: noCard },
   ];
+  if (microsoft) items.push({ key: 'microsoft', node: <MicrosoftMark className={icon} />, label: microsoft });
   // Stacked on phones, wrapping row from sm up; items never break mid-label on desktop.
   return (
     <ul className="m-0 mt-5 flex list-none flex-col gap-2 p-0 sm:flex-row sm:flex-wrap sm:gap-x-5 sm:gap-y-2" data-testid="hero-trust-strip">
