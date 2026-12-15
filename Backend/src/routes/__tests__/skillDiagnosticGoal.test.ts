@@ -138,6 +138,22 @@ describe('POST /goal/start (public)', () => {
   });
 });
 
+describe('guest start from the standalone Aia site (aia.cdc.org.ge)', () => {
+  it('serves a Georgian goal with no login and gives the model a Georgian-sized output budget', async () => {
+    model.mockResolvedValue(modelAnswer());
+    const res = await fetch(`${base}/api/skill-diagnostic/goal/start`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: 'https://aia.cdc.org.ge', 'X-Forwarded-For': '198.18.77.1' },
+      body: JSON.stringify({ goal: 'AI ავტომატიზაციის სპეციალობა მინდა ვისწავლო და მონაცემებთან მუშაობა', lang: 'ka' }),
+    });
+    expect(res.status).toBe(201);
+    const body = await json<{ data: { questions: unknown[] } }>(res);
+    expect(body.data.questions.length).toBeGreaterThanOrEqual(5);
+    // Regression: 3800 tokens cut a full Georgian question set off mid-JSON, so the page showed "could not prepare the questions".
+    expect(model.mock.calls[0][3].maxOutputTokens).toBeGreaterThanOrEqual(6000);
+  });
+});
+
 describe('abuse protection of /goal/start', () => {
   it('limits requests from one address per hour (cache hits included)', async () => {
     model.mockResolvedValue(modelAnswer());
