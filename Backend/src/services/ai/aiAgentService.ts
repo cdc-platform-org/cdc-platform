@@ -100,7 +100,7 @@ export interface TextModelUsage { promptTokens: number; completionTokens: number
 // pass it behave exactly as before.
 // `azureOnly`: never fall back to Gemini - a failing Azure call then fails the request. For features that
 // promise "Azure OpenAI only" (billed to the Azure credit, no second processor for the text), see routes/aiaDemo.ts.
-export interface TextModelOptions { maxOutputTokens?: number; timeoutMs?: number; signal?: AbortSignal; onUsage?: (usage: TextModelUsage) => void; azureOnly?: boolean }
+export interface TextModelOptions { maxOutputTokens?: number; timeoutMs?: number; /** Opt-in per-request Azure SDK timeout (default 60 s). */ requestTimeoutMs?: number; signal?: AbortSignal; onUsage?: (usage: TextModelUsage) => void; azureOnly?: boolean }
 
 function safeProviderError(err: unknown) {
   const status = (err as { status?: unknown })?.status;
@@ -308,7 +308,7 @@ async function runGeminiFallbackSequence(
           messages: [{ role: 'user' as const, content: azureContent }],
           temperature,
           jsonMode: responseMimeType === 'application/json',
-          maxOutputTokens: options.maxOutputTokens, signal: options.signal,
+          maxOutputTokens: options.maxOutputTokens, signal: options.signal, requestTimeoutMs: options.requestTimeoutMs,
         };
         let raw: string;
         if (options.onUsage) {

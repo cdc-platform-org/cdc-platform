@@ -54,7 +54,7 @@ Money is always stored as `Int` minor units (tetri / cents), never `Float`.
 │  │  │  ├─ learning/       Courses, live trainings, certificates, mentorship scheduling
 │  │  │  ├─ marketplace/    Digital store products, gigs, listings
 │  │  │  ├─ productAgent/   AI agent that creates store products daily (generators/, template/ = cdc-template/1 → PDF)
-│  │  │  ├─ bookStudio/     standalone Book Studio (KDP geometry, cost guard, preflight); must not import productAgent (ESLint)
+│  │  │  ├─ bookStudio/     standalone Book Studio (KDP geometry, cost guard, preflight, Bible, outline/chapter pipeline, QA); must not import productAgent (ESLint)
 │  │  │  ├─ payments/       BOG/Stripe, billing, invoices, escrow, coupons, gift cards
 │  │  │  └─ storage/        Storage adapters (Azure Blob / Bunny / local)
 │  │  ├─ schemas/           Zod request schemas used by routes
@@ -135,7 +135,7 @@ Money is always stored as `Int` minor units (tetri / cents), never `Float`.
 | Digital store (products) | `products.ts`, `adminProducts.ts`, `productReviews.ts` | `productSaleService`, `productPricing`, `productFileDelivery`, `productImageProtection` | `pages/store/**`, `pages/marketplace/` |
 | Design editor (edit purchased templates, PDF/PNG export) | `designs.ts`, `admin/adminProductTemplates.ts` | `services/designs/` (designService, designAssets), schema `schemas/designTemplateSchemas.ts` | `pages/dashboard/designs/**`, `src/components/designEditor/`, format doc `docs/design-templates/` |
 | AI product agent | `admin/adminProductAgent.ts` (+ hourly job in `server.ts`) | `productAgent/` (runner `index.ts`, `generators/<category>.ts`, `mockups.ts`, `publish.ts`) | `pages/admin/product-agent.tsx`, `src/components/admin/productAgent/` |
-| Book Studio (standalone publishing studio; isolated from the product agent) | `admin/bookStudio/index.ts` → `/api/admin/book-studio` | `bookStudio/` (`cost/costGuard.ts`, `kdp/kdpSpecs.ts`, `preflight/`, `settings.ts`, `modules.ts`); Typst templates `Backend/assets/book-studio/typst/` | `pages/admin/book-studio/`, `src/components/bookStudio/` |
+| Book Studio (standalone publishing studio; isolated from the product agent) | `admin/bookStudio/index.ts` → `/api/admin/book-studio` | `bookStudio/` (`cost/costGuard.ts`, `kdp/kdpSpecs.ts`, `preflight/`, `bible/`, `pipeline/`, `qa/`, `languages/`, `settings.ts`, `modules.ts`); routes `admin/bookStudio/pipeline.ts`; Typst templates `Backend/assets/book-studio/typst/` | `pages/admin/book-studio/`, `src/components/bookStudio/` |
 | Gigs, vacancies, escrow | `gigs.ts`, `vacancies.ts`, `directOffers.ts`, `orders.ts` | `escrowService`, `gigApprovalService` | `pages/gigs/**`, `pages/vacancies/**` |
 | Mentorship | `mentorship.ts`, `mentorApplications.ts`, `adminMentorship.ts` | `mentorshipEscrowService`, `mentorAvailabilityService` | `pages/mentors.tsx`, `dashboard/mentorship*.tsx` |
 | HR support | `hrSupport.ts`, `adminHRSupport.ts` | `hrSupportEscrowService`, `hrPricingService` | `dashboard/hr-support/**` |

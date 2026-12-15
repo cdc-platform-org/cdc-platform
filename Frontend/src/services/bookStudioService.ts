@@ -100,3 +100,55 @@ export async function calcKdp(params: { trim: TrimPreset; pages: number; paper: 
   });
   return data.data;
 }
+
+// ---- Phase A1: Bible, outline and chapters (routes/admin/bookStudio/pipeline.ts) ----
+export interface BibleState { bible: unknown; version: number; contentHash: string; lockedParts: string[]; staleParts: string[] }
+export interface BibleVersionRow { version: number; contentHash: string; note: string | null; createdAt: string }
+export interface CostEstimate { estimateUsd?: number; worstCaseUsd: number; expectedUsd?: number; language?: StudioLanguage; parts?: Record<string, number> }
+export interface OutlineChapter { number: number; title: string; summary: string; beats: string[]; targetWords: number }
+export interface OutlineRow { status: 'DRAFT' | 'APPROVED'; json: { title: string; subtitle?: string; chapters: OutlineChapter[] }; bibleVersion: number }
+export interface QaIssueRow { code: string; severity: 'ERROR' | 'WARNING'; detail: string; paragraph?: number }
+export interface ChapterRow {
+  id: string; number: number; title: string; status: 'DRAFT' | 'QA_FAILED' | 'READY_FOR_REVIEW' | 'APPROVED'; wordCount: number; bibleVersion: number;
+  qaReport?: { ok: boolean; issues: QaIssueRow[]; editorFindings?: Array<{ span: string; category: string; suggestion: string }>; cycles: number; costUsd: number };
+}
+
+export async function getBible(projectId: string): Promise<BibleState> {
+  return (await apiClient.get<{ data: BibleState }>(`${BASE}/projects/${projectId}/bible`)).data.data;
+}
+export async function saveBible(projectId: string, bible: unknown, expectedVersion: number, note?: string) {
+  return (await apiClient.put<{ data: { version: number; changed: boolean } }>(`${BASE}/projects/${projectId}/bible`, { bible, expectedVersion, note })).data.data;
+}
+export async function listBibleVersions(projectId: string): Promise<BibleVersionRow[]> {
+  return (await apiClient.get<{ data: BibleVersionRow[] }>(`${BASE}/projects/${projectId}/bible/versions`)).data.data;
+}
+export async function lockBiblePart(projectId: string, part: string, lock: boolean) {
+  return (await apiClient.post<{ data: { lockedParts: string[]; staleParts: string[] } }>(`${BASE}/projects/${projectId}/bible/${lock ? 'lock' : 'unlock'}`, { part })).data.data;
+}
+export async function estimateOutline(projectId: string, chapters: number, wordsPerChapter: number): Promise<CostEstimate> {
+  return (await apiClient.post<{ data: CostEstimate }>(`${BASE}/projects/${projectId}/outline/estimate`, { chapters, wordsPerChapter })).data.data;
+}
+export async function generateOutline(projectId: string, chapters: number, wordsPerChapter: number) {
+  return (await apiClient.post<{ data: { costUsd: number } }>(`${BASE}/projects/${projectId}/outline`, { chapters, wordsPerChapter })).data.data;
+}
+export async function getOutline(projectId: string): Promise<OutlineRow | null> {
+  return (await apiClient.get<{ data: OutlineRow | null }>(`${BASE}/projects/${projectId}/outline`)).data.data;
+}
+export async function approveOutline(projectId: string) {
+  await apiClient.post(`${BASE}/projects/${projectId}/outline/approve`);
+}
+export async function listChapters(projectId: string): Promise<ChapterRow[]> {
+  return (await apiClient.get<{ data: ChapterRow[] }>(`${BASE}/projects/${projectId}/chapters`)).data.data;
+}
+export async function getChapter(projectId: string, n: number): Promise<ChapterRow> {
+  return (await apiClient.get<{ data: ChapterRow }>(`${BASE}/projects/${projectId}/chapters/${n}`)).data.data;
+}
+export async function estimateChapter(projectId: string, n: number): Promise<CostEstimate> {
+  return (await apiClient.get<{ data: CostEstimate }>(`${BASE}/projects/${projectId}/chapters/${n}/estimate`)).data.data;
+}
+export async function draftChapter(projectId: string, n: number) {
+  return (await apiClient.post<{ data: { status: string; costUsd: number } }>(`${BASE}/projects/${projectId}/chapters/${n}/draft`)).data.data;
+}
+export async function approveChapter(projectId: string, n: number) {
+  await apiClient.post(`${BASE}/projects/${projectId}/chapters/${n}/approve`);
+}

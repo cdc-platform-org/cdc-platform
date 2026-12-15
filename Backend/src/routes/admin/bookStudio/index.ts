@@ -14,6 +14,7 @@
  * bridge arrives in a later phase. Logic: services/bookStudio/. Schemas: schemas/bookStudio.ts.
  */
 import { Router, Request, Response } from 'express';
+import pipelineRouter from './pipeline';
 import { authenticate, requireAdminRole } from '../../../middleware/auth';
 import { createStudioProjectSchema, kdpCalcQuerySchema, studioProjectStatusSchema, studioSettingsUpdateSchema } from '../../../schemas/bookStudio';
 import { listStudioModules } from '../../../services/bookStudio/modules';
@@ -27,6 +28,8 @@ import {
 
 const router = Router();
 router.use(authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'));
+// Phase A1: Bible, outline, chapters (same auth as everything above).
+router.use(pipelineRouter);
 
 router.get('/', async (_req: Request, res: Response) => {
   const [settings, spend, projects] = await Promise.all([getStudioSettings(), getSpendSummary(), listStudioProjects(50)]);
