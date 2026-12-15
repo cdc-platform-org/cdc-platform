@@ -7,8 +7,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'next-i18next';
 import ReactMarkdown from 'react-markdown';
-import { CheckCircle2, XCircle, Loader2, Send, Paperclip, Home, Info } from 'lucide-react';
-import { MentorTask, submitMentorTask, apiErrorMessage } from '../../../../services/courseMentorService';
+import { CheckCircle2, XCircle, Loader2, Send, Paperclip, Home, Info, Target } from 'lucide-react';
+import { MentorTask, GradedTask, submitMentorTask, apiErrorMessage } from '../../../../services/courseMentorService';
 import { inputClass } from '../CourseForm';
 
 const FILE_TYPES = new Set(['DESIGN', 'PROJECT', 'PRACTICAL']);
@@ -21,7 +21,7 @@ const ACCEPT = ['image/png', 'image/jpeg', 'image/webp', '.png', '.jpg', '.jpeg'
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const FILE_RULES = ['fileRulesFormats', 'fileRulesSize', 'fileRulesOcr', 'fileRulesZip', 'fileRulesLocked'] as const;
 
-export default function TaskCard({ task, disabled, onUpdated }: { task: MentorTask; disabled: boolean; onUpdated: (t: MentorTask) => void }) {
+export default function TaskCard({ task, disabled, onUpdated }: { task: MentorTask; disabled: boolean; onUpdated: (t: GradedTask) => void }) {
   const { t } = useTranslation('courseMentor');
   const [answer, setAnswer] = useState(task.answer ?? task.content.starterCode ?? '');
   const [choice, setChoice] = useState<number | null>(task.answer !== null && task.type === 'QUIZ' ? Number(task.answer) : null);
@@ -68,11 +68,12 @@ export default function TaskCard({ task, disabled, onUpdated }: { task: MentorTa
     <li className="rounded-xl border border-cdc-border bg-cdc-bg p-4 space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         {task.isHomework && <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 dark:bg-amber-500/10 px-2 py-0.5 text-[11px] font-bold text-amber-700 dark:text-amber-300"><Home className="w-3 h-3" aria-hidden />{t('learn.homework')}</span>}
+        {task.isRemedial && <span className="inline-flex items-center gap-1 rounded-md bg-violet-50 dark:bg-violet-500/10 px-2 py-0.5 text-[11px] font-bold text-violet-700 dark:text-violet-300"><Target className="w-3 h-3" aria-hidden />{t('learn.remedialBadge')}</span>}
         <span className="rounded-md bg-cdc-primary-soft px-2 py-0.5 text-[11px] font-bold text-cdc-primary-ink">{t(`practiceType.${task.type}`)}</span>
         <span className="text-[11px] text-cdc-muted">{t(`difficulty.${task.difficulty}`)}</span>
         {graded && task.score !== null && (
-          <span className={`ml-auto inline-flex items-center gap-1 text-sm font-extrabold ${task.score >= 60 ? 'text-emerald-600' : 'text-red-600'}`}>
-            {task.score >= 60 ? <CheckCircle2 className="w-4 h-4" aria-hidden /> : <XCircle className="w-4 h-4" aria-hidden />}
+          <span className={`ml-auto inline-flex items-center gap-1 text-sm font-extrabold ${task.score >= 80 ? 'text-emerald-600' : 'text-red-600'}`}>
+            {task.score >= 80 ? <CheckCircle2 className="w-4 h-4" aria-hidden /> : <XCircle className="w-4 h-4" aria-hidden />}
             {Math.round(task.score)}/100
           </span>
         )}

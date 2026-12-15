@@ -43,6 +43,7 @@ import CareerQuizPromo from '../src/components/home/CareerQuizPromo';
 import CoursesSection from '../src/components/home/CoursesSection';
 import LiveTrainingsSection from '../src/components/home/LiveTrainingsSection';
 import ToolsShowcaseSection from '../src/components/home/ToolsShowcaseSection';
+import AiTutorSection from '../src/components/home/AiTutorSection';
 import LatestAdditionsSection from '../src/components/home/LatestAdditionsSection';
 import BlogSection from '../src/components/home/BlogSection';
 import FaqSection from '../src/components/home/FaqSection';
@@ -505,6 +506,9 @@ export default function Home() {
       <CoursesSection t={t} darkMode={darkMode} coursesLoading={coursesLoading} courses={courses} contentLang={contentLang} handleEnroll={handleEnroll} enrollingId={enrollingId} />
 
       <LiveTrainingsSection liveTrainingsLoading={liveTrainingsLoading} liveTrainings={liveTrainings} t={t} darkMode={darkMode} contentLang={contentLang} />
+
+      {/* AI რეპეტიტორი: 24/7 personal tutor + adaptive practice for students, progress and weak-spot analytics for teachers. */}
+      <AiTutorSection />
 
       <ToolsShowcaseSection darkMode={darkMode} t={t} canUseAiAssistant={canUseAiAssistant} handleAiCtaClick={handleAiCtaClick} />
 

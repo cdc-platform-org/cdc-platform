@@ -18,21 +18,23 @@ import { CourseMentorError } from './types';
 export async function listCourseStudents(teacherId: string, courseId: string) {
   await assertTeacherOwnsCourse(teacherId, courseId);
   const today = isoDate(new Date());
-  const [enrollments, dueLessons, totalLessons] = await Promise.all([
+  const [enrollments, dueLessons, totalLessons, courseRow] = await Promise.all([
     prisma.mentorEnrollment.findMany({
       where: { courseId },
       orderBy: { joinedAt: 'asc' },
       select: {
-        id: true, joinedAt: true, active: true,
+        id: true, joinedAt: true, active: true, unlockedThrough: true,
         student: { select: { id: true, name: true, email: true } },
         sessions: { select: { status: true, score: true, startedAt: true, completedAt: true, _count: { select: { tasks: true } } } },
       },
     }),
     prisma.mentorLesson.count({ where: { courseId, date: { lte: new Date(`${today}T00:00:00.000Z`) } } }),
     prisma.mentorLesson.count({ where: { courseId } }),
+    prisma.mentorCourse.findUniqueOrThrow({ where: { id: courseId }, select: { unlockedThrough: true } }),
   ]);
   return {
     totalLessons,
+    groupUnlockedThrough: courseRow.unlockedThrough,
     dueLessons,
     students: enrollments.map((e) => {
       const done = e.sessions.filter((s) => s.status === 'COMPLETED');
@@ -46,6 +48,7 @@ export async function listCourseStudents(teacherId: string, courseId: string) {
         name: e.student.name,
         email: e.student.email,
         active: e.active,
+        unlockedThrough: e.unlockedThrough,
         joinedAt: e.joinedAt,
         lessonsCompleted: done.length,
         lessonsStarted: e.sessions.length,

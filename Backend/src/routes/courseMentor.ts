@@ -16,6 +16,8 @@
  *   PATCH  /courses/:courseId/lessons/:lessonId
  *   GET    /courses/:courseId/students                  (teacher report: class overview)
  *   GET    /courses/:courseId/students/:enrollmentId    (one student: lessons, answers, scores)
+ *   GET    /courses/:courseId/analytics                 (completion, quiz scores, wrong answers, top struggling topics)
+ *   POST   /courses/:courseId/unlock                    { scope: group|student, enrollmentId?, mode: next|all|reset }
  *   GET    /courses/:courseId/tasks/:taskId/attachment  (signed link to a student's file)
  * Access: its own Digital Tool key 'course-mentor' (admin, AccessGrant, later paid seats).
  */
@@ -48,6 +50,8 @@ import {
   listCourseStudents,
   getStudentReport,
   getTaskAttachmentDownload,
+  getCourseAnalytics,
+  unlockLessons,
 } from '../services/courseMentorAgent';
 
 const router = Router();
@@ -177,6 +181,16 @@ router.get('/courses/:courseId/students', handle(async (req, res) => {
 
 router.get('/courses/:courseId/students/:enrollmentId', handle(async (req, res) => {
   res.json({ report: await getStudentReport(req.user!.id, req.params.courseId, req.params.enrollmentId) });
+}));
+
+router.get('/courses/:courseId/analytics', handle(async (req, res) => {
+  res.json(await getCourseAnalytics(req.user!.id, req.params.courseId));
+}));
+
+// Lift the daily calendar lock for the whole group or one student (next lesson / all lessons), or put it back.
+router.post('/courses/:courseId/unlock', handle(async (req, res) => {
+  const input = z.object({ scope: z.enum(['group', 'student']), enrollmentId: z.string().uuid().optional(), mode: z.enum(['next', 'all', 'reset']) }).parse(req.body);
+  res.json(await unlockLessons(req.user!.id, req.params.courseId, input));
 }));
 
 router.get('/courses/:courseId/tasks/:taskId/attachment', handle(async (req, res) => {

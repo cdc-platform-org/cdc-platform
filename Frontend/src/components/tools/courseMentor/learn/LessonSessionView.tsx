@@ -6,11 +6,12 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'next-i18next';
 import ReactMarkdown from 'react-markdown';
-import { Bot, Send, Loader2, ListChecks, Home, Flag, Award } from 'lucide-react';
+import { Bot, Send, Loader2, ListChecks, Home, Flag, Award, ClipboardCheck, Target } from 'lucide-react';
 import {
-  LessonSession, MentorTask, sendMentorMessage, requestTasks, finishLesson, apiErrorMessage,
+  LessonSession, MentorTask, GradedTask, MasteryStatus, sendMentorMessage, requestTasks, requestRemedial, finishLesson, apiErrorMessage,
 } from '../../../../services/courseMentorService';
 import TaskCard from './TaskCard';
+import TheoryPanel from './TheoryPanel';
 import CreditMeter from '../../../aiCredits/CreditMeter';
 import { useAiCredits } from '../../../aiCredits/useAiCredits';
 import { MONTHLY_CREDITS } from '../../../aiCredits/aiCreditCosts';
@@ -24,7 +25,15 @@ export default function LessonSessionView({ initial }: { initial: LessonSession 
   const credits = useAiCredits();
   const [session, setSession] = useState(initial);
   const [text, setText] = useState('');
-  const [busy, setBusy] = useState<'chat' | 'tasks' | 'homework' | 'finish' | null>(null);
+  const [busy, setBusy] = useState<'chat' | 'tasks' | 'test' | 'homework' | 'finish' | null>(null);
+  // Adaptive weak-spot loop: topic -> where the student stands now; remedialBusy = the topic being prepared.
+  const [weak, setWeak] = useState<Record<string, MasteryStatus>>({});
+  const [remedialBusy, setRemedialBusy] = useState<string | null>(null);
+  // Latest tasks / weak map for async callbacks: two answers or a finished remedial round must never overwrite each other with a stale snapshot.
+  const tasksRef = useRef(session.tasks);
+  const weakRef = useRef(weak);
+  tasksRef.current = session.tasks;
+  weakRef.current = weak;
   const [error, setError] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const done = session.status === 'COMPLETED';
@@ -60,11 +69,11 @@ export default function LessonSessionView({ initial }: { initial: LessonSession 
     }
   };
 
-  const getTasks = async (homework: boolean) => {
-    setBusy(homework ? 'homework' : 'tasks');
+  const getTasks = async (homework: boolean, test = false) => {
+    setBusy(homework ? 'homework' : test ? 'test' : 'tasks');
     setError(null);
     try {
-      const tasks = await requestTasks(session.id, homework);
+      const tasks = await requestTasks(session.id, homework, test);
       setSession((s) => ({ ...s, tasks: [...s.tasks, ...tasks] }));
     } catch (err) {
       setError(apiErrorMessage(err, t('errors.generic')));
@@ -86,12 +95,50 @@ export default function LessonSessionView({ initial }: { initial: LessonSession 
     }
   };
 
-  const onTaskUpdated = (task: MentorTask) => setSession((s) => ({ ...s, tasks: s.tasks.map((x) => (x.id === task.id ? task : x)) }));
+  // A graded answer updates the task, then the weak-spot loop: once no classwork question is left open (so a 10-question test is
+  // not interrupted), every topic still below the bar gets an automatic explanation + extra questions until it is mastered.
+  const onTaskUpdated = (task: GradedTask) => {
+    const nextTasks = tasksRef.current.map((x) => (x.id === task.id ? task : x));
+    tasksRef.current = nextTasks;
+    setSession((s) => ({ ...s, tasks: s.tasks.map((x) => (x.id === task.id ? task : x)) }));
+    const nextWeak = { ...weakRef.current, ...(task.weakSpot ? { [task.weakSpot.topic]: task.weakSpot.status } : {}) };
+    weakRef.current = nextWeak;
+    if (task.weakSpot) setWeak(nextWeak);
+    const classworkOpen = nextTasks.some((x) => !x.isHomework && x.gradedAt === null);
+    if (!classworkOpen && !done) {
+      const topics = Object.entries(nextWeak).filter(([, status]) => status !== 'MASTERED').map(([topic]) => topic).slice(0, 2);
+      void topics.reduce((p, topic) => p.then(() => runRemedial(topic)), Promise.resolve());
+    }
+  };
+
+  const runRemedial = async (topic: string) => {
+    setRemedialBusy(topic);
+    try {
+      const r = await requestRemedial(session.id, topic);
+      const knownIds = new Set(tasksRef.current.map((x) => x.id));
+      tasksRef.current = [...tasksRef.current, ...r.tasks.filter((x) => !knownIds.has(x.id))];
+      setSession((s) => {
+        const known = new Set(s.tasks.map((x) => x.id));
+        const now = new Date().toISOString();
+        return {
+          ...s,
+          tasks: [...s.tasks, ...r.tasks.filter((x) => !known.has(x.id))],
+          messages: r.explanation ? [...s.messages, { id: `r-${Date.now()}`, role: 'mentor', content: r.explanation, createdAt: now }] : s.messages,
+        };
+      });
+    } catch {
+      // Out of practice rounds / limits: the topic stays listed as weak for the teacher; the student can continue the lesson.
+    } finally {
+      setRemedialBusy(null);
+    }
+  };
   const hasHomework = session.tasks.some((x) => x.isHomework);
   const classTasks = session.tasks.filter((x) => !x.isHomework);
   const homework = session.tasks.filter((x) => x.isHomework);
 
   return (
+    <>
+    <TheoryPanel sessionId={session.id} />
     <div className="grid lg:grid-cols-[1fr_420px] gap-6">
       {/* Chat */}
       <section className="rounded-2xl border border-cdc-border bg-cdc-surface flex flex-col min-h-[60vh] max-h-[80vh]">
@@ -144,6 +191,12 @@ export default function LessonSessionView({ initial }: { initial: LessonSession 
               {busy === 'tasks' ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <ListChecks className="w-4 h-4" aria-hidden />}{t('learn.getTasks')}
             </button>
           )}
+          {!done && (
+            <button type="button" onClick={() => getTasks(false, true)} disabled={!!busy}
+              className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold text-cdc-ink bg-cdc-surface border border-cdc-border cursor-pointer disabled:opacity-60">
+              {busy === 'test' ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <ClipboardCheck className="w-4 h-4" aria-hidden />}{t('learn.getTest')}
+            </button>
+          )}
           {!hasHomework && (
             <button type="button" onClick={() => getTasks(true)} disabled={!!busy}
               className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold text-cdc-ink bg-cdc-surface border border-cdc-border cursor-pointer disabled:opacity-60">
@@ -158,6 +211,15 @@ export default function LessonSessionView({ initial }: { initial: LessonSession 
           )}
         </div>
 
+        {(remedialBusy || Object.keys(weak).length > 0) && (
+          <div className="rounded-xl border border-violet-200 dark:border-violet-500/30 bg-violet-50 dark:bg-violet-500/10 p-3 text-sm text-violet-900 dark:text-violet-100 space-y-1" role="status">
+            <p className="inline-flex items-center gap-2 font-extrabold"><Target className="w-4 h-4" aria-hidden />{t('learn.weakTitle')}</p>
+            {remedialBusy && <p className="inline-flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" aria-hidden />{t('learn.weakGenerating', { topic: remedialBusy })}</p>}
+            <ul className="list-disc pl-5">
+              {Object.entries(weak).map(([topic, status]) => <li key={topic}>{topic}: <strong>{t(`learn.weakStatus.${status}`)}</strong></li>)}
+            </ul>
+          </div>
+        )}
         {classTasks.length > 0 && <ul className="space-y-3">{classTasks.map((task) => <TaskCard key={task.id} task={task} disabled={done} onUpdated={onTaskUpdated} />)}</ul>}
         {homework.length > 0 && (
           <>
@@ -167,5 +229,6 @@ export default function LessonSessionView({ initial }: { initial: LessonSession 
         )}
       </section>
     </div>
+    </>
   );
 }

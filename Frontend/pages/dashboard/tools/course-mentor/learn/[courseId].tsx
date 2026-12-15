@@ -9,7 +9,7 @@ import { GetServerSideProps } from 'next';
 import { useRouter } from 'next/router';
 import { useTranslation } from 'next-i18next';
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
-import { GraduationCap, Loader2, CheckCircle2, Circle, PlayCircle, PlayIcon } from 'lucide-react';
+import { GraduationCap, Loader2, CheckCircle2, Circle, PlayCircle, PlayIcon, Lock } from 'lucide-react';
 import ProtectedRoute from '../../../../../src/components/auth/ProtectedRoute';
 import ToolErrorBoundary from '../../../../../src/components/common/ToolErrorBoundary';
 import SEOHead from '../../../../../src/components/seo/SEOHead';
@@ -89,9 +89,11 @@ function StudentCourseView({ courseId }: { courseId: string }) {
                 {course.lessons.filter((l) => l.moduleId === m.id).map((l) => (
                   <li key={l.id}>
                     <button type="button" onClick={() => open(l.id)} aria-current={l.id === selected ? 'true' : undefined}
+                      disabled={l.locked && l.status === 'NOT_STARTED'} title={l.locked ? t('learn.lockedLesson', { date: l.date }) : undefined}
                       className={`w-full flex items-center gap-2 rounded-lg px-2 py-2 text-left text-sm border-none cursor-pointer ${l.id === selected ? 'bg-cdc-primary-soft text-cdc-primary-ink font-bold' : 'bg-transparent text-cdc-ink'}`}>
                       {l.status === 'COMPLETED' ? <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" aria-label={t('learn.statusDone')} />
                         : l.status === 'IN_PROGRESS' ? <PlayCircle className="w-4 h-4 shrink-0 text-cdc-primary" aria-label={t('learn.statusActive')} />
+                        : l.locked ? <Lock className="w-4 h-4 shrink-0 text-cdc-muted" aria-label={t('learn.lockedLesson', { date: l.date })} />
                         : <Circle className="w-4 h-4 shrink-0 text-cdc-muted" aria-hidden />}
                       <span className="flex-1 truncate">{l.position}. {l.title}</span>
                       {l.score !== null && <span className="text-xs text-cdc-muted">{Math.round(l.score)}</span>}
@@ -112,7 +114,10 @@ function StudentCourseView({ courseId }: { courseId: string }) {
               </div>
               <h2 className="text-lg font-extrabold text-cdc-ink">{lesson.position}. {lesson.title}</h2>
               <ul className="list-disc pl-5 text-sm text-cdc-muted mt-2">{lesson.objectives.map((o, i) => <li key={i}>{o}</li>)}</ul>
-              {!session && (
+              {!session && lesson.locked && lesson.status === 'NOT_STARTED' && (
+                <p role="status" className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-amber-700 dark:text-amber-300"><Lock className="w-4 h-4" aria-hidden />{t('learn.lockedHint', { date: lesson.date })}</p>
+              )}
+              {!session && !(lesson.locked && lesson.status === 'NOT_STARTED') && (
                 <button type="button" onClick={() => open(lesson.id)} disabled={opening}
                   className="mt-4 inline-flex items-center gap-2 rounded-xl bg-cdc-primary px-5 py-2.5 text-sm font-bold text-white border-none cursor-pointer disabled:opacity-60">
                   {opening ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <PlayIcon className="w-4 h-4" aria-hidden />}

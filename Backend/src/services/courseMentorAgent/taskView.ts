@@ -7,7 +7,7 @@
 
 export interface TaskAnswerKey { correctOption?: number; optionNotes?: string[]; modelAnswer: string; rubric: string[]; lastMistakes?: string[] }
 
-export type TaskRow = { id: string; type: string; isHomework: boolean; difficulty: string; content: unknown; answerKey?: unknown; answer: string | null; attachment: string | null; score: number | null; feedback: string | null; submittedAt: Date | null; gradedAt: Date | null };
+export type TaskRow = { id: string; type: string; isHomework: boolean; difficulty: string; content: unknown; answerKey?: unknown; answer: string | null; attachment: string | null; score: number | null; feedback: string | null; submittedAt: Date | null; gradedAt: Date | null; topic?: string | null; isRemedial?: boolean };
 
 // An explicit allow-list (never a spread of the DB row): the answer key
 // (correct option, model answer, rubric) must stay on the server while the
@@ -17,6 +17,8 @@ export function publicTask(t: TaskRow) {
     id: t.id,
     type: t.type,
     isHomework: t.isHomework,
+    isRemedial: t.isRemedial ?? false,
+    topic: t.topic ?? null,
     difficulty: t.difficulty,
     content: t.content,
     answer: t.answer,

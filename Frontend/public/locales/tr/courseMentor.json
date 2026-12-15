@@ -224,7 +224,23 @@
     "correctAnswer": "Doğru cevap",
     "yourAnswer": "Senin cevabın",
     "explanation": "Açıklama",
-    "explanationFree": "Açıklamalar kursla birlikte saklanır ve yapay zekâ kredisi harcamaz; kredilerin bittiğinde de açık kalır."
+    "explanationFree": "Açıklamalar kursla birlikte saklanır ve yapay zekâ kredisi harcamaz; kredilerin bittiğinde de açık kalır.",
+    "theoryTitle": "Ders teorisi",
+    "theoryWords": "{{count}} kelime",
+    "theoryLoading": "Teori sayfası yazılıyor…",
+    "theoryError": "Teori yüklenemedi.",
+    "theoryRetry": "Tekrar dene",
+    "getTest": "Ders testi (10 soru)",
+    "weakTitle": "Zayıf noktalar",
+    "weakGenerating": "“{{topic}}” için ek alıştırma hazırlanıyor…",
+    "remedialBadge": "Ek alıştırma",
+    "lockedLesson": "{{date}} tarihinde açılır",
+    "lockedHint": "Bu ders {{date}} tarihinde açılır. Öğretmenin daha erken açabilir.",
+    "weakStatus": {
+      "WEAK": "alıştırma gerekiyor",
+      "PRACTICING": "gelişiyor",
+      "MASTERED": "öğrenildi"
+    }
   },
   "reports": {
     "title": "Öğrenciler ve raporlar",
@@ -247,5 +263,33 @@
     "notSubmitted": "teslim edilmedi",
     "studentAnswer": "Öğrencinin cevabı",
     "openFile": "Ekli dosya"
+  },
+  "analytics": {
+    "title": "Öğrenci analizi",
+    "avgCompletion": "Ortalama tamamlama",
+    "quizAvg": "Ortalama test puanı",
+    "quizAttempts": "Test cevapları",
+    "weakStudents": "Zayıf noktası olan öğrenciler",
+    "struggleTitle": "Öğrenciler nerede zorlanıyor",
+    "noStruggles": "Henüz yanlış cevap yok.",
+    "topicRow": "{{attempts}} cevabın {{wrong}} tanesi yanlış · {{students}} öğrenci etkilendi · {{weak}} hâlâ zayıf",
+    "completion": "Tamamlama",
+    "quiz": "Test ort.",
+    "weakTopics": "Zayıf konular",
+    "wrongTitle": "Son yanlış cevaplar",
+    "studentAnswered": "Öğrencinin cevabı",
+    "correctWas": "Doğru cevap"
+  },
+  "unlock": {
+    "title": "Ders kilitlerini açma",
+    "hint": "Dersler takvimdeki tarihinde açılır. Erken bitiren öğrenciler için önceden aç.",
+    "groupNext": "Sonraki dersi herkes için aç",
+    "groupAll": "Tüm dersleri herkes için aç",
+    "reset": "Takvime dön",
+    "studentNext": "Sonraki",
+    "studentAll": "Hepsi",
+    "groupOpenThrough": "Herkese {{n}}. derse kadar açık",
+    "openThrough": "{{n}}. derse kadar açık",
+    "confirmAll": "Tüm dersler şimdi açılsın mı?"
   }
 }

@@ -224,7 +224,23 @@
     "correctAnswer": "Respuesta correcta",
     "yourAnswer": "Tu respuesta",
     "explanation": "Explicación",
-    "explanationFree": "Las explicaciones se guardan con el curso y no gastan créditos de IA, así que siguen disponibles aunque se acaben tus créditos."
+    "explanationFree": "Las explicaciones se guardan con el curso y no gastan créditos de IA, así que siguen disponibles aunque se acaben tus créditos.",
+    "theoryTitle": "Teoría de la lección",
+    "theoryWords": "{{count}} palabras",
+    "theoryLoading": "Escribiendo la página de teoría…",
+    "theoryError": "No se pudo cargar la teoría.",
+    "theoryRetry": "Reintentar",
+    "getTest": "Prueba de la lección (10 preguntas)",
+    "weakTitle": "Puntos débiles",
+    "weakGenerating": "Preparando práctica extra sobre «{{topic}}»…",
+    "remedialBadge": "Práctica extra",
+    "lockedLesson": "Se abre el {{date}}",
+    "lockedHint": "Esta lección se abre el {{date}}. Tu docente puede desbloquearla antes.",
+    "weakStatus": {
+      "WEAK": "necesita práctica",
+      "PRACTICING": "mejorando",
+      "MASTERED": "dominado"
+    }
   },
   "reports": {
     "title": "Estudiantes e informes",
@@ -247,5 +263,33 @@
     "notSubmitted": "sin entregar",
     "studentAnswer": "Respuesta del estudiante",
     "openFile": "Archivo adjunto"
+  },
+  "analytics": {
+    "title": "Analítica del alumnado",
+    "avgCompletion": "Finalización media",
+    "quizAvg": "Nota media de pruebas",
+    "quizAttempts": "Respuestas de pruebas",
+    "weakStudents": "Alumnado con puntos débiles",
+    "struggleTitle": "Dónde tiene dificultades el alumnado",
+    "noStruggles": "Aún no hay respuestas incorrectas.",
+    "topicRow": "{{wrong}} incorrectas de {{attempts}} · {{students}} alumnos afectados · {{weak}} siguen débiles",
+    "completion": "Finalización",
+    "quiz": "Prueba (media)",
+    "weakTopics": "Temas débiles",
+    "wrongTitle": "Últimas respuestas incorrectas",
+    "studentAnswered": "Respondió",
+    "correctWas": "Respuesta correcta"
+  },
+  "unlock": {
+    "title": "Desbloqueo de lecciones",
+    "hint": "Las lecciones se abren en su fecha del calendario. Desbloquea por adelantado para quien termina antes.",
+    "groupNext": "Desbloquear la siguiente lección para todos",
+    "groupAll": "Desbloquear todas las lecciones para todos",
+    "reset": "Volver al calendario",
+    "studentNext": "Siguiente",
+    "studentAll": "Todas",
+    "groupOpenThrough": "Abierto para todos hasta la lección {{n}}",
+    "openThrough": "Abierto hasta la lección {{n}}",
+    "confirmAll": "¿Desbloquear todas las lecciones ahora?"
   }
 }
