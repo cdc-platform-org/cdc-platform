@@ -1,5 +1,5 @@
-// Book Studio console shell: the tab bar and data loading. Only Projects, Exports (KDP calculator) and Costs are live in
-// Phase A0; every other tab is a labelled placeholder for the phase that builds it (plan §9B.2).
+// Book Studio console shell: the tab bar and data loading. Live: Projects, Bible and Manuscript (Phase A1), Exports (KDP calculator)
+// and Costs; every other tab is a labelled placeholder for the phase that builds it (plan §9B.2).
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import { BookOpen } from 'lucide-react';
@@ -9,14 +9,15 @@ import { copyFor } from './copy';
 import ProjectsTab from './ProjectsTab';
 import CostsTab from './CostsTab';
 import KdpCalculatorCard from './KdpCalculatorCard';
+import BibleTab from './BibleTab';
+import ManuscriptTab from './ManuscriptTab';
+import { engineCopy } from './engineCopy';
 
 type TabKey = 'projects' | 'research' | 'bible' | 'manuscript' | 'illustrations' | 'exports' | 'marketing' | 'audio' | 'film' | 'costs';
 const TABS: TabKey[] = ['projects', 'research', 'bible', 'manuscript', 'illustrations', 'exports', 'marketing', 'audio', 'film', 'costs'];
 // Which phase/module builds each placeholder tab.
 const PLACEHOLDER: Partial<Record<TabKey, { phase: string; module: StudioModuleKey }>> = {
   research: { phase: 'A', module: 'book-engine' },
-  bible: { phase: 'A', module: 'book-engine' },
-  manuscript: { phase: 'A', module: 'book-engine' },
   illustrations: { phase: 'A', module: 'book-engine' },
   marketing: { phase: 'B', module: 'marketing' },
   audio: { phase: 'C', module: 'audio' },
@@ -42,6 +43,9 @@ export default function BookStudioConsole() {
   useEffect(() => { void load(); }, [load]);
 
   const placeholder = PLACEHOLDER[tab];
+  const ec = engineCopy(locale);
+  const [projectId, setProjectId] = useState('');
+  const project = overview?.projects.find((p) => p.id === projectId) ?? overview?.projects[0];
   return (
     <div className="mx-auto max-w-6xl space-y-5 sm:p-6">
       <div>
@@ -59,6 +63,18 @@ export default function BookStudioConsole() {
       {error && <p role="alert" className="text-sm text-red-600">{copy.loadFailed}</p>}
       {!overview && !error && <p className="text-sm text-gray-500">{copy.loading}</p>}
       {overview && tab === 'projects' && <ProjectsTab copy={copy} overview={overview} onChanged={load} />}
+      {overview && (tab === 'bible' || tab === 'manuscript') && (
+        !project ? <p className="text-sm text-gray-500">{ec.noProjects}</p> : (
+          <div className="space-y-4">
+            <label className="block text-sm text-gray-600">{ec.pickProject}
+              <select value={project.id} onChange={(e) => setProjectId(e.target.value)} className="ml-2 rounded border border-gray-300 px-2 py-1">
+                {overview.projects.map((p) => <option key={p.id} value={p.id}>{p.title} ({p.language})</option>)}
+              </select>
+            </label>
+            {tab === 'bible' ? <BibleTab key={project.id} c={ec} project={project} /> : <ManuscriptTab key={project.id} c={ec} project={project} />}
+          </div>
+        )
+      )}
       {overview && tab === 'exports' && <KdpCalculatorCard copy={copy} />}
       {overview && tab === 'costs' && <CostsTab key={JSON.stringify(overview.settings)} copy={copy} overview={overview} locale={locale} canEdit={user?.adminRole === 'SUPER_ADMIN'} onChanged={load} />}
       {overview && placeholder && (

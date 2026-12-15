@@ -40,3 +40,16 @@ export const kdpCalcQuerySchema = z.object({
   paper: z.enum(['white', 'cream', 'premiumColor']).default('white'),
   bleed: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
 });
+
+// ---- Phase A1: Bible / outline / chapter pipeline bodies ----
+export const bibleSaveSchema = z.object({
+  bible: z.unknown(), // validated by bibleSchema in the service (one source of truth)
+  expectedVersion: z.number().int().min(1),
+  note: z.string().trim().max(200).optional(),
+});
+export const biblePartSchema = z.object({ part: z.string().trim().min(1).max(60) });
+export const outlineParamsSchema = z.object({
+  chapters: z.number().int().min(3).max(40).default(10),
+  wordsPerChapter: z.number().int().min(300).max(5000).default(1500),
+});
+export const chapterNumberSchema = z.coerce.number().int().min(1).max(60);
