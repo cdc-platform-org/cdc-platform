@@ -1,5 +1,5 @@
 {
-  "pageTitle": "Kişisel Asistan Mentor",
+  "pageTitle": "Grup Yönetimi ve Yapay Zekâ Asistanı",
   "pageSubtitle": "Her türlü öğrenme materyalini yükleyin, kimin için olduğunu, istediğiniz sonucu ve takvimi belirtin; mentor planlar ve öğretir.",
   "loading": "Yükleniyor...",
   "actions": {
@@ -145,23 +145,24 @@
     "hard": "zor"
   },
   "plan": {
-    "summaryTitle": "Ajanın özeti",
-    "notesTitle": "Öğretmen için notlar",
-    "module": "Modül {{n}}",
-    "lessonsCount_one": "{{count}} ders",
-    "lessonsCount_other": "{{count}} ders",
-    "title": "Kurs planı",
-    "subtitle": "Ajan materyalleri okur, konuları sıralar ve her ders gününe bir ders atar.",
-    "build": "Planı oluştur",
-    "rebuild": "Planı yeniden oluştur",
-    "approve": "Planı onayla",
-    "confirmRebuild": "Mevcut plan ve düzenlemeleriniz değiştirilecek. Devam edilsin mi?",
-    "needDocuments": "Planı oluşturmak için en az bir belge yükleyin.",
-    "waitDocuments": "Belgeler hâlâ işleniyor; birazdan planı oluşturabilirsiniz.",
-    "progressStructure": "Ajan materyalleri okuyor ve modülleri tasarlıyor...",
-    "progressLessons": "Dersler planlanıyor: {{done}} / {{total}}",
-    "progressHint": "Bu birkaç dakika sürebilir. Sayfayı kapatabilirsiniz; planlama devam eder.",
-    "failed": "Planlama başarısız oldu."
+    "title": "Planım ve limitlerim",
+    "free": "Ücretsiz plan: grup oluşturmak ve yönetmek, aşağıdaki limitler içinde size hiçbir şeye mal olmaz.",
+    "school": "Okul / pilot planı: sınıfın öğrenci pasları olmadan öğrenir, sınıf başına en fazla {{max}} öğrenci.",
+    "perLearner": "Her öğrenci ayda {{price}} öder (öğrenci başına ücret); grup veya sınırsız paket değildir.",
+    "usage": "Ücretsiz limitlerin nerede harcandığı",
+    "courses": "Oluşturulan kurslar",
+    "planRuns": "Plan üretimleri (YZ kurs planını hazırlar)",
+    "ocrPages": "OCR ile okunan taranmış sayfalar",
+    "left": "{{n}} kaldı",
+    "usedUp": "tükendi",
+    "saveOcrTitle": "OCR sayfası nasıl tasarruf edilir",
+    "saveOcrTips": [
+      "Taranmış sayfa yüklemek yerine materyalin metnini yapıştırın.",
+      "DOCX veya metin tabanlı PDF tercih edin: ücretsiz okunur, yalnızca taranmış sayfalar OCR kullanır.",
+      "Her kitabı bir kez yükleyin; plan üretiminden önce kopyaları ve okunmayan taramaları silin."
+    ],
+    "more": "Daha fazla kursa, plan üretimine veya OCR sayfasına mı ihtiyacınız var? Bize yazın: ekleriz ya da okul planına geçiririz.",
+    "contact": "Bize ulaşın"
   },
   "detail": {
     "subtitle": "{{start}} – {{end}} · {{days}} ders günü · {{minutes}} dk",
@@ -395,7 +396,8 @@
     "classCovered": "Planınız tüm sınıfı kapsıyor: öğrencilerin ayrı pasa ihtiyacı yok.",
     "studentsPay": "Ücretsiz plan: her öğrenci kendi pasını (Temel veya Mentor) alır.",
     "column": "Pas",
-    "none": "Pas yok"
+    "none": "Pas yok",
+    "perLearner": "/ ay (öğrenci başına ücret)"
   },
   "codes": {
     "PASS_REQUIRED": "Bu kursun derslerini açmak için bir pas seç.",
@@ -404,8 +406,10 @@
     "BASIC_REGRADE": "Bu cevap zaten puanlandı. Yeniden puanlama Mentor pasıyla gelir.",
     "MONTHLY_AI_BUDGET": "Bu ayın yapay zekâ limiti doldu. Gelecek ayın başında yenilenir.",
     "DAILY_LIMIT": "Bugünkü limite ulaşıldı. Yarın devam et.",
-    "FREE_LIMIT_COURSES": "Ücretsiz plan 3 kursa izin verir. Birini sil veya okul planı için bize ulaş.",
-    "FREE_LIMIT_PLANS": "Ücretsiz planın plan oluşturma hakkı bitti. Okul planı için bize ulaş."
+    "FREE_LIMIT_COURSES": "Ücretsiz plan 2 kursa izin verir. Birini sil veya okul planı için bize ulaş.",
+    "FREE_LIMIT_PLANS": "Ücretsiz planın plan oluşturma hakkı bitti. Okul planı için bize ulaş.",
+    "COHORT_FULL": "Bu sınıf dolu (30 öğrenci). Öğretmeninden okul planını sor.",
+    "MENTOR_ONLY": "Ders testi Mentor pasına dahildir."
   },
   "quota": {
     "unlimited": "Planınız aktif: limit yok ve tüm sınıf pas olmadan öğrenir.",

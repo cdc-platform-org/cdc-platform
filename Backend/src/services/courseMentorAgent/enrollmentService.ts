@@ -12,6 +12,7 @@ import { CourseMentorError } from './types';
 import { assertLinkedCourseAccess } from '../courseAgent/progressBridge';
 import { resolveSeat, seatSummary } from './seats/seatAccess';
 import { isLessonOpen } from './lessonAccess';
+import { teacherCohortLimit } from './seats/teacherQuota';
 
 // Who pays is decided per student by the seat (seats/seatAccess.ts); this only checks the course is open for learning.
 export async function assertCourseServing(courseId: string) {
@@ -22,9 +23,17 @@ export async function assertCourseServing(courseId: string) {
 
 export async function joinCourseByCode(studentId: string, rawCode: string) {
   const code = rawCode.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-  const course = await prisma.mentorCourse.findUnique({ where: { joinCode: code }, select: { id: true, title: true } });
+  const course = await prisma.mentorCourse.findUnique({ where: { joinCode: code }, select: { id: true, title: true, teacherId: true } });
   if (!course) throw new CourseMentorError(404, 'No course with this code.', 'BAD_CODE');
   await assertCourseServing(course.id);
+  // A grant-covered class (no student pays) is bounded; a student who is already in keeps their place.
+  const already = await prisma.mentorEnrollment.findUnique({ where: { courseId_studentId: { courseId: course.id, studentId } }, select: { active: true } });
+  if (!already?.active) {
+    const limit = await teacherCohortLimit(course.teacherId);
+    if (limit !== null && (await prisma.mentorEnrollment.count({ where: { courseId: course.id, active: true } })) >= limit) {
+      throw new CourseMentorError(403, `This class is full (${limit} students). Ask your teacher about a school plan.`, 'COHORT_FULL');
+    }
+  }
   const enrollment = await prisma.mentorEnrollment.upsert({
     where: { courseId_studentId: { courseId: course.id, studentId } },
     create: { courseId: course.id, studentId },

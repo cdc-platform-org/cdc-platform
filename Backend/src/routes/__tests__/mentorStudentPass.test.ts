@@ -1,5 +1,5 @@
 /**
- * Student-paid AI Course Mentor passes (BASIC 7 GEL / MENTOR 19 GEL): checkout + BOG completion, promo-code free access, seat
+ * Student-paid AI Course Mentor passes (BASIC 7 GEL / MENTOR 29 GEL): checkout + BOG completion, promo-code free access, seat
  * resolution, tier limits, BASIC shared tasks and grading cap, free-teacher quotas, renewal reminders, refunds.
  * Real test database rows (cdc_platform_test), the BOG gateway and the AI models are mocked.
  */
@@ -19,11 +19,12 @@ import { revokeMentorPassPayment } from '../../services/courseMentorAgent/seats/
 import { resolveSeat } from '../../services/courseMentorAgent/seats/seatAccess';
 import { consumeUsage } from '../../services/courseMentorAgent/usageLimits';
 import { sweepMentorPassReminders } from '../../services/courseMentorAgent/seats/passReminders';
-import { assertCanCreateCourse, claimPlanRun, enforceCourseLimit, reserveOcrPages, teacherHasTool } from '../../services/courseMentorAgent/seats/teacherQuota';
+import { assertCanCreateCourse, claimPlanRun, enforceCourseLimit, reserveOcrPages, teacherCohortLimit, teacherHasTool } from '../../services/courseMentorAgent/seats/teacherQuota';
 import { AI_TOOL_PAYMENT_NOTE } from '../../config/aiToolSubscriptions';
+import { joinCourseByCode } from '../../services/courseMentorAgent/enrollmentService';
 import { startLessonSession, sendStudentMessage, finishLessonSession } from '../../services/courseMentorAgent/lessonRunner';
 import { generateTasks, submitTask } from '../../services/courseMentorAgent/taskService';
-import { MENTOR_TIER_LIMITS, FREE_TEACHER_LIMITS } from '../../config/courseMentorPricing';
+import { MENTOR_TIER_LIMITS, FREE_TEACHER_LIMITS, TEACHER_COHORT_MAX_STUDENTS } from '../../config/courseMentorPricing';
 import { CourseMentorError } from '../../services/courseMentorAgent/types';
 
 jest.mock('../../services/payments/bogPaymentService', () => ({ ...jest.requireActual('../../services/payments/bogPaymentService'), createBogOrder: jest.fn() }));
@@ -126,7 +127,7 @@ test('checkout charges the tier price from the server, and access starts only af
   expect(await resolveSeat(student.id, course.id)).toMatchObject({ tier: 'BASIC', source: 'PASS' });
 
   const mentor = await api(student, '/api/payments/checkout/mentor-pass/MENTOR');
-  expect((await prisma.bogPayment.findUniqueOrThrow({ where: { id: ((await mentor.json()) as { paymentId: string }).paymentId } })).amount).toBe(1900);
+  expect((await prisma.bogPayment.findUniqueOrThrow({ where: { id: ((await mentor.json()) as { paymentId: string }).paymentId } })).amount).toBe(2900);
   expect((await api(student, '/api/payments/checkout/mentor-pass/GOLD')).status).toBe(404);
 });
 
@@ -142,7 +143,8 @@ test('a 100% promo code gives a free pass without a BOG order, and the tier limi
   expect(createBogOrder).not.toHaveBeenCalled();
   const seat = await resolveSeat(student.id, course.id);
   expect(seat).toMatchObject({ tier: 'MENTOR', source: 'PASS' });
-  expect(seat!.limits!.monthlyCapGel).toBe(11);
+  expect(seat!.limits!.monthlyCapGel).toBe(4.9);
+  expect(MENTOR_TIER_LIMITS.BASIC.monthlyCapGel).toBe(1.2); // 80% margin: cap = 0.17 x price
   // The same code does not open the other tier.
   expect((await api(await user(), '/api/payments/checkout/mentor-pass/BASIC', { promoCode: code })).status).toBe(400);
 });
@@ -226,7 +228,7 @@ test('BASIC: an already graded open answer is not graded again (20 grades a mont
 test('tier daily caps and the monthly AI ceiling apply to mentor-course calls only when a tier is passed', async () => {
   const student = await user();
   const tier = MENTOR_TIER_LIMITS.MENTOR;
-  // Past the 11 GEL ceiling (≈ 4.07 USD): refused for the MENTOR tier, still allowed under the 35 GEL default.
+  // Past the 4.9 GEL ceiling (≈ 1.8 USD; this row is 4.2 USD ≈ 11 GEL): refused for the MENTOR tier, still allowed under the 35 GEL default.
   await prisma.mentorAiUsage.create({ data: { userId: student.id, kind: 'CHAT_MINI', model: 'test', promptTokens: 1, completionTokens: 1, costMicroUsd: 4_200_000 } });
   await expect(consumeUsage(student.id, 'messages', { tier })).rejects.toMatchObject({ code: 'MONTHLY_AI_BUDGET' });
   await expect(consumeUsage(student.id, 'messages')).resolves.toBeUndefined();
@@ -236,7 +238,7 @@ test('tier daily caps and the monthly AI ceiling apply to mentor-course calls on
   await expect(consumeUsage(basic.id, 'escalations', { tier: MENTOR_TIER_LIMITS.BASIC })).rejects.toBeInstanceOf(CourseMentorError);
 });
 
-test('a free teacher is limited to 3 courses and 15 planner runs in total; a teacher with the tool is not', async () => {
+test('a free teacher is limited to 2 courses, 6 planner runs and 50 OCR pages in total; a teacher with the tool is not', async () => {
   const free = await user();
   for (let i = 0; i < FREE_TEACHER_LIMITS.courses; i++) await mentorCourse(free.id);
   await expect(assertCanCreateCourse(free.id)).rejects.toMatchObject({ code: 'FREE_LIMIT_COURSES' });
@@ -245,6 +247,27 @@ test('a free teacher is limited to 3 courses and 15 planner runs in total; a tea
   const school = await user({ adminRole: 'SUPER_ADMIN' });
   for (let i = 0; i < FREE_TEACHER_LIMITS.courses; i++) await mentorCourse(school.id);
   await expect(assertCanCreateCourse(school.id)).resolves.toBeUndefined();
+});
+
+test('free plan limits: 2 courses, 6 planner runs, 50 OCR pages; MENTOR 29 GEL with a 4.9 GEL cap, BASIC 7 GEL with a 1.2 GEL cap', () => {
+  expect(FREE_TEACHER_LIMITS).toMatchObject({ courses: 2, planRuns: 6, ocrPages: 50 });
+  expect(MENTOR_TIER_LIMITS.MENTOR.monthlyCapGel).toBe(4.9);
+  expect(MENTOR_TIER_LIMITS.BASIC.monthlyCapGel).toBe(1.2);
+});
+
+test('a grant cohort is capped at 30 students; a student already in keeps the place; admin and free teachers are not capped', async () => {
+  const pilot = await user();
+  await prisma.accessGrant.create({ data: { resourceType: 'DIGITAL_TOOL', resourceId: 'course-mentor', userId: pilot.id, expiresAt: new Date(Date.now() + 30 * DAY), createdById: pilot.id } });
+  expect(await teacherCohortLimit(pilot.id)).toBe(TEACHER_COHORT_MAX_STUDENTS);
+  const { course } = await mentorCourse(pilot.id);
+  const first = await user();
+  await joinCourseByCode(first.id, course.joinCode!);
+  const others = await Promise.all(Array.from({ length: TEACHER_COHORT_MAX_STUDENTS - 1 }, () => user()));
+  await prisma.mentorEnrollment.createMany({ data: others.map((o) => ({ courseId: course.id, studentId: o.id })) });
+  await expect(joinCourseByCode((await user()).id, course.joinCode!)).rejects.toMatchObject({ status: 403, code: 'COHORT_FULL' });
+  await expect(joinCourseByCode(first.id, course.joinCode!)).resolves.toMatchObject({ courseId: course.id }); // already in
+  expect(await teacherCohortLimit((await user({ adminRole: 'SUPER_ADMIN' })).id)).toBeNull();
+  expect(await teacherCohortLimit((await user()).id)).toBeNull();
 });
 
 test('parallel course creates past the free limit are removed again, oldest kept', async () => {

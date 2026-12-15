@@ -1,5 +1,5 @@
 {
-  "pageTitle": "Mentor asistente personal",
+  "pageTitle": "Gestión de grupos y asistente de IA",
   "pageSubtitle": "Sube cualquier material, indica para quién es, el resultado que buscas y el horario: el mentor lo planifica y lo enseña.",
   "loading": "Cargando...",
   "actions": {
@@ -145,23 +145,24 @@
     "hard": "difícil"
   },
   "plan": {
-    "summaryTitle": "Resumen del agente",
-    "notesTitle": "Notas para el docente",
-    "module": "Módulo {{n}}",
-    "lessonsCount_one": "{{count}} clase",
-    "lessonsCount_other": "{{count}} clases",
-    "title": "Plan del curso",
-    "subtitle": "El agente lee los materiales, ordena los temas y asigna una clase a cada día lectivo.",
-    "build": "Crear el plan",
-    "rebuild": "Rehacer el plan",
-    "approve": "Aprobar el plan",
-    "confirmRebuild": "Se reemplazarán el plan actual y tus cambios. ¿Continuar?",
-    "needDocuments": "Sube al menos un documento para crear el plan.",
-    "waitDocuments": "Los documentos aún se procesan; en breve podrás crear el plan.",
-    "progressStructure": "El agente está leyendo los materiales y diseñando módulos...",
-    "progressLessons": "Planificando clases: {{done}} / {{total}}",
-    "progressHint": "Puede tardar unos minutos. Puedes cerrar la página; la planificación continúa.",
-    "failed": "La planificación falló."
+    "title": "Mi plan y mis límites",
+    "free": "Plan gratuito: crear y gestionar grupos no te cuesta nada, dentro de los límites de abajo.",
+    "school": "Plan escolar / piloto: tu clase aprende sin pases de estudiante, hasta {{max}} estudiantes por clase.",
+    "perLearner": "Cada estudiante paga {{price}} / mes (tarifa por estudiante), no es un paquete de grupo ni ilimitado.",
+    "usage": "En qué se gastan tus límites gratuitos",
+    "courses": "Cursos creados",
+    "planRuns": "Generaciones de plan (la IA crea el plan del curso)",
+    "ocrPages": "Páginas escaneadas leídas con OCR",
+    "left": "quedan {{n}}",
+    "usedUp": "agotado",
+    "saveOcrTitle": "Cómo ahorrar páginas de OCR",
+    "saveOcrTips": [
+      "Pega el texto del material en vez de subir páginas escaneadas.",
+      "Prefiere DOCX o PDF con texto: se leen gratis, solo las páginas escaneadas usan OCR.",
+      "Sube cada libro una vez y borra duplicados o escaneos ilegibles antes de generar el plan."
+    ],
+    "more": "¿Necesitas más cursos, generaciones de plan o páginas de OCR? Contáctanos: las añadimos o te pasamos a un plan escolar.",
+    "contact": "Contáctanos"
   },
   "detail": {
     "subtitle": "{{start}} – {{end}} · {{days}} días lectivos · {{minutes}} min",
@@ -395,7 +396,8 @@
     "classCovered": "Su plan cubre toda la clase: los estudiantes no necesitan pase propio.",
     "studentsPay": "Plan gratuito: cada estudiante compra su propio pase (Básico o Mentor).",
     "column": "Pase",
-    "none": "Sin pase"
+    "none": "Sin pase",
+    "perLearner": "/ mes (tarifa por estudiante)"
   },
   "codes": {
     "PASS_REQUIRED": "Elige un pase para abrir las lecciones de este curso.",
@@ -404,8 +406,10 @@
     "BASIC_REGRADE": "Esta respuesta ya está calificada. Volver a calificar viene con el pase Mentor.",
     "MONTHLY_AI_BUDGET": "El límite de IA de este mes se agotó. Se renueva al inicio del próximo mes.",
     "DAILY_LIMIT": "Se alcanzó el límite de hoy. Continúa mañana.",
-    "FREE_LIMIT_COURSES": "El plan gratuito permite 3 cursos. Borra uno o contáctanos para un plan escolar.",
-    "FREE_LIMIT_PLANS": "Las generaciones de plan del plan gratuito se agotaron. Contáctanos para un plan escolar."
+    "FREE_LIMIT_COURSES": "El plan gratuito permite 2 cursos. Borra uno o contáctanos para un plan escolar.",
+    "FREE_LIMIT_PLANS": "Las generaciones de plan del plan gratuito se agotaron. Contáctanos para un plan escolar.",
+    "COHORT_FULL": "Esta clase está llena (30 estudiantes). Pregunta a tu profesor por un plan escolar.",
+    "MENTOR_ONLY": "El examen de la lección viene con el pase Mentor."
   },
   "quota": {
     "unlimited": "Su plan está activo: sin límites, y toda la clase aprende sin pases.",

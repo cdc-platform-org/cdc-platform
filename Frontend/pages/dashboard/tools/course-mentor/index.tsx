@@ -17,6 +17,7 @@ import SEOHead from '../../../../src/components/seo/SEOHead';
 import ToolShell, { ToolPageHeader } from '../../../../src/components/tools/ToolShell';
 import ToolMediaBanner from '../../../../src/components/tools/ToolMediaBanner';
 import CourseForm, { emptyCourseInput } from '../../../../src/components/tools/courseMentor/CourseForm';
+import TeacherPlanCard from '../../../../src/components/tools/courseMentor/TeacherPlanCard';
 import CommandCenter from '../../../../src/components/tools/courseMentor/command/CommandCenter';
 import { createCourse, CourseInput, apiErrorMessage } from '../../../../src/services/courseMentorService';
 import { getTeacherQuota, mentorErrorKey, TeacherQuota } from '../../../../src/services/mentorPassService';
@@ -69,15 +70,7 @@ function CourseMentorHome() {
         }
       />
       <ToolMediaBanner slug="course-mentor" alt={t('pageTitle')} />
-      {quota && (
-        <p className="rounded-xl border border-cdc-border bg-cdc-surface p-3 mb-6 text-sm text-cdc-ink">
-          {quota.unlimited ? t('quota.unlimited') : t('quota.free', {
-            courses: quota.courses.used, coursesMax: quota.courses.limit,
-            plans: quota.planRuns.used, plansMax: quota.planRuns.limit,
-            ocr: quota.ocrPages.used, ocrMax: quota.ocrPages.limit,
-          })}
-        </p>
-      )}
+      {quota && <TeacherPlanCard quota={quota} />}
 
       {canTeach && showForm && (
         <section className="rounded-2xl border border-cdc-border bg-cdc-surface p-4 md:p-6 mb-8">
