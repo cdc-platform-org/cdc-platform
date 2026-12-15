@@ -20,7 +20,7 @@ export function isValidEntityId(id: unknown): id is string {
   return typeof id === 'string' && ID_RE.test(id);
 }
 
-function isPrivateHost(host: string): boolean {
+export function isPrivateHost(host: string): boolean {
   const h = host.replace(/^\[|\]$/g, '').toLowerCase();
   if (h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.internal') || h.endsWith('.local')) return true;
   if (isIP(h) === 4) {
