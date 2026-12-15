@@ -4,6 +4,7 @@
  * generated plan and its approval. UI lives in src/components/tools/courseMentor/.
  */
 import apiClient from './apiClient';
+import type { MentorPassTier, MentorSeat } from './mentorPassService';
 
 export type MentorCourseStatus = 'DRAFT' | 'PLANNING' | 'PLAN_READY' | 'ACTIVE' | 'PLAN_FAILED' | 'ARCHIVED';
 export type MentorDocumentStatus = 'PROCESSING' | 'READY' | 'FAILED';
@@ -205,6 +206,8 @@ export interface StudentCourse {
   minutesPerLesson: number;
   // Set for AI-led courses: the language students practise in (explanations follow the chosen language).
   aiLed?: { targetLanguage: string } | null;
+  // Who covers this student here (school / pilot teacher, own pass); null = a pass is needed before a lesson starts.
+  seat: MentorSeat | null;
   modules: { id: string; position: number; title: string }[];
   lessons: StudentLesson[];
   currentLessonId: string | null;
@@ -320,6 +323,8 @@ export interface ClassStudentRow {
   averageScore: number | null;
   tasksDone: number;
   lastActivity: string | null;
+  // The student's own pass (null when none, or when the class is covered by the teacher's plan).
+  pass: { tier: MentorPassTier; expiresAt: string } | null;
   // Teacher unlock override for this student (lessons with position <= this are open).
   unlockedThrough: number;
 }
@@ -327,6 +332,8 @@ export interface ClassStudentRow {
 export interface ClassOverview {
   totalLessons: number;
   dueLessons: number;
+  // true = the teacher's school / pilot plan covers every student (no passes needed).
+  classCovered: boolean;
   groupUnlockedThrough: number;
   students: ClassStudentRow[];
 }

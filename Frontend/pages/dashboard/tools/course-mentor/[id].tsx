@@ -25,6 +25,7 @@ import {
   getCourse, updateCourse, startPlanning, approvePlan, archiveCourse,
   MentorCourseDetail, MentorLesson, CourseInput, apiErrorMessage,
 } from '../../../../src/services/courseMentorService';
+import { mentorErrorKey } from '../../../../src/services/mentorPassService';
 
 const POLL_MS = 4000;
 
@@ -86,7 +87,8 @@ function CourseMentorDetail({ id }: { id: string }) {
       await startPlanning(course.id);
       await load();
     } catch (err) {
-      setError(apiErrorMessage(err, t('errors.generic')));
+      const key = mentorErrorKey(err); // FREE_LIMIT_PLANS on the free teacher plan
+      setError(key ? t(key) : apiErrorMessage(err, t('errors.generic')));
     } finally {
       setBusy(null);
     }

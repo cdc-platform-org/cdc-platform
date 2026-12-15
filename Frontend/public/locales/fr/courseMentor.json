@@ -356,5 +356,59 @@
       "mastery": "Mastery",
       "continue": "Continue lesson"
     }
+  },
+  "pass": {
+    "title": "Choisis ton pass mentor",
+    "subtitle": "Ton enseignant utilise le mentor gratuitement ; chaque élève choisit un pass de 30 jours. Aucun prélèvement automatique : nous te prévenons par e-mail et notification avant la fin.",
+    "tier": {
+      "BASIC": "Essentiel",
+      "MENTOR": "Mentor"
+    },
+    "days": "{{n}} jours",
+    "features": {
+      "BASIC": [
+        "Toutes les leçons du cours et les exercices et devoirs communs de la classe",
+        "Quiz avec réponse et explication immédiates",
+        "{{grades}} réponses ouvertes notées par l'IA par mois (les autres vont à l'enseignant)",
+        "{{chat}} messages d'essai au mentor par jour"
+      ],
+      "MENTOR": [
+        "Tout le pass Essentiel",
+        "Chat personnel avec le mentor IA à chaque leçon",
+        "Tâches personnelles à ton niveau et notation IA de chaque réponse",
+        "L'évaluation du mentor à la fin de chaque leçon"
+      ]
+    },
+    "choose": "Choisir",
+    "renewThis": "Prolonger de 30 jours",
+    "redirecting": "Ouverture du paiement...",
+    "activeUntil": "actif jusqu'au {{date}} ({{days}} jours restants)",
+    "renew": "Prolonger",
+    "upgradeOrRenew": "Prolonger ou changer",
+    "promoLabel": "Code promo ou cadeau",
+    "promoPlaceholder": "CODE",
+    "noAutoCharge": "Payé une fois pour 30 jours. Une nouvelle période commence après la période en cours ; rien n'est prélevé automatiquement.",
+    "basicChatNote": "Pass Essentiel : quelques messages d'essai au mentor par jour. Le pass Mentor ouvre le chat complet.",
+    "basicNoEvaluation": "Leçon terminée. L'évaluation écrite du mentor est incluse dans le pass Mentor.",
+    "keptForTeacher": "Ta réponse est enregistrée. Les notations IA du pass Essentiel sont épuisées ce mois-ci, ton enseignant la corrigera.",
+    "awaitingTeacher": "En attente de l'enseignant",
+    "classCovered": "Votre offre couvre toute la classe : les élèves n'ont pas besoin de pass.",
+    "studentsPay": "Offre gratuite : chaque élève achète son propre pass (Essentiel ou Mentor).",
+    "column": "Pass",
+    "none": "Aucun pass"
+  },
+  "codes": {
+    "PASS_REQUIRED": "Choisis un pass pour ouvrir les leçons de ce cours.",
+    "BASIC_CHAT_LIMIT": "Les messages d'essai du jour sont épuisés. Reviens demain ou passe au pass Mentor pour le chat complet.",
+    "BASIC_PRACTICE_DONE": "Tu as déjà les exercices de cette leçon. D'autres tâches personnelles sont incluses dans le pass Mentor.",
+    "BASIC_REGRADE": "Cette réponse est déjà notée. Une nouvelle notation est incluse dans le pass Mentor.",
+    "MONTHLY_AI_BUDGET": "La limite IA de ce mois est atteinte. Elle se renouvelle au début du mois prochain.",
+    "DAILY_LIMIT": "La limite du jour est atteinte. Continue demain.",
+    "FREE_LIMIT_COURSES": "L'offre gratuite permet 3 cours. Supprimes-en un ou contacte-nous pour une offre école.",
+    "FREE_LIMIT_PLANS": "Les générations de plan de l'offre gratuite sont épuisées. Contacte-nous pour une offre école."
+  },
+  "quota": {
+    "unlimited": "Votre offre est active : sans limites, et toute la classe apprend sans pass.",
+    "free": "Offre gratuite : cours {{courses}}/{{coursesMax}} · générations de plan {{plans}}/{{plansMax}} · pages numérisées {{ocr}}/{{ocrMax}}. Les élèves achètent leur pass."
   }
 }

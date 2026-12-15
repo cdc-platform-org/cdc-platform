@@ -59,6 +59,7 @@ export async function describePurchase(
   let netAmount: number | null = null;
 
   if (purpose === 'AI_TOOL_SUBSCRIPTION') return { description: `CDC AI tool: ${referenceId} (30 days)`, platformFee: null, netAmount: null };
+  if (purpose === 'MENTOR_STUDENT_PASS') return { description: `CDC AI Course Mentor pass: ${referenceId} (30 days)`, platformFee: null, netAmount: null };
   if (purpose === 'QR_CODE') return { description: `CDC LEGO QR generator: ${referenceId === 'qr-plan-annual' ? 'annual plan (365 days)' : 'monthly plan (30 days)'}`, platformFee: null, netAmount: null };
   if (purpose === 'LEARNING_PASS') return { description: referenceId.startsWith('PAYG_7_DAY') ? 'CDC learning pass: 7 days, one course' : 'CDC learning pass: 30 days, all courses', platformFee: null, netAmount: null };
   if (purpose === 'COURSE') {

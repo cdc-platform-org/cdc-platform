@@ -19,6 +19,7 @@ import { assertLinkedCourseAccess } from '../courseAgent/progressBridge';
 import { assertLessonNotPaused } from '../courseProctoring/eventLog';
 import { masteryStatus } from './topicMastery';
 import { publicTask, type TaskAnswerKey } from './taskView';
+import { requireSeat } from './seats/seatAccess';
 import { CourseMentorError } from './types';
 
 export const REMEDIAL_QUESTIONS = 3;
@@ -34,6 +35,7 @@ export async function generateRemedial(studentId: string, sessionId: string, raw
   if (!session || session.enrollment.studentId !== studentId) throw new CourseMentorError(404, 'Lesson session not found.', 'NOT_FOUND');
   await assertCourseServing(session.enrollment.courseId);
   await assertLinkedCourseAccess(studentId, session.enrollment.courseId);
+  const seat = await requireSeat(studentId, session.enrollment.courseId); // the seat's own daily caps and monthly AI ceiling apply
   await assertLessonNotPaused(studentId, session.enrollment.courseId, session.lessonId);
   if (session.status === 'COMPLETED') throw new CourseMentorError(409, 'This lesson is finished.', 'LESSON_DONE');
 
@@ -47,7 +49,7 @@ export async function generateRemedial(studentId: string, sessionId: string, raw
   const rounds = await prisma.mentorTask.count({ where: { sessionId, topic, isRemedial: true } });
   if (rounds >= MAX_REMEDIAL_ROUNDS * REMEDIAL_QUESTIONS) throw new CourseMentorError(409, 'Enough practice for today. Ask the teacher for help on this topic.', 'REMEDIAL_LIMIT');
 
-  await consumeUsage(studentId, 'aiCalls');
+  await consumeUsage(studentId, 'aiCalls', { tier: seat.limits });
   const wrong = await prisma.mentorTask.findMany({
     where: { session: { enrollmentId: session.enrollmentId }, topic, score: { lt: 80 }, gradedAt: { not: null } },
     orderBy: { gradedAt: 'desc' },

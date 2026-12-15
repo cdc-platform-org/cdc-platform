@@ -284,7 +284,7 @@ async function youtubeTranscript(videoId: string, preferLang: string): Promise<E
   return { text: `# ${title}\n\n${lines.join(' ').replace(/\s+/g, ' ')}`, note: `YouTube captions (${pick.languageCode})` };
 }
 
-export async function extractTextFromUrl(raw: string, preferLang = 'ka'): Promise<ExtractedText & { title: string }> {
+export async function extractTextFromUrl(raw: string, preferLang = 'ka', opts: { ocrPageLimit?: number } = {}): Promise<ExtractedText & { title: string }> {
   const ytId = youtubeVideoId(raw);
   if (ytId) {
     const t = await youtubeTranscript(ytId, preferLang);
@@ -309,6 +309,6 @@ export async function extractTextFromUrl(raw: string, preferLang = 'ka'): Promis
   const type = SUPPORTED_FILE_EXTENSIONS.includes(ext) ? ext : byType[fetched.contentType.split(';')[0].trim()];
   if (!type) throw new Error('This link does not point to a supported page or file.');
   const name = SUPPORTED_FILE_EXTENSIONS.includes(ext) ? fetched.filename : `${fetched.filename}.${type}`;
-  const extracted = await extractTextFromFile(fetched.buffer, name, fetched.contentType);
+  const extracted = await extractTextFromFile(fetched.buffer, name, fetched.contentType, { ocrPageLimit: opts.ocrPageLimit });
   return { ...extracted, title: fetched.filename };
 }

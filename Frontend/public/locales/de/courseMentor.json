@@ -356,5 +356,59 @@
       "mastery": "Mastery",
       "continue": "Continue lesson"
     }
+  },
+  "pass": {
+    "title": "Wähle deinen Mentor-Pass",
+    "subtitle": "Deine Lehrkraft nutzt den Mentor kostenlos; alle Lernenden wählen einen 30-Tage-Pass. Keine automatische Abbuchung: Wir erinnern dich vor Ablauf per E-Mail und Benachrichtigung.",
+    "tier": {
+      "BASIC": "Basis",
+      "MENTOR": "Mentor"
+    },
+    "days": "{{n}} Tage",
+    "features": {
+      "BASIC": [
+        "Alle Lektionen des Kurses sowie die gemeinsamen Übungen und Hausaufgaben der Klasse",
+        "Quizze mit sofortiger Antwort und Erklärung",
+        "{{grades}} offene Antworten pro Monat von der KI bewertet (der Rest geht an die Lehrkraft)",
+        "{{chat}} Probenachrichten an den Mentor pro Tag"
+      ],
+      "MENTOR": [
+        "Alles aus Basis",
+        "Persönlicher KI-Mentor-Chat in jeder Lektion",
+        "Persönliche Aufgaben auf deinem Niveau und KI-Bewertung jeder Antwort",
+        "Die Bewertung des Mentors am Ende jeder Lektion"
+      ]
+    },
+    "choose": "Auswählen",
+    "renewThis": "Um 30 Tage verlängern",
+    "redirecting": "Zahlung wird geöffnet...",
+    "activeUntil": "aktiv bis {{date}} (noch {{days}} Tage)",
+    "renew": "Verlängern",
+    "upgradeOrRenew": "Verlängern oder wechseln",
+    "promoLabel": "Promo- oder Geschenkcode",
+    "promoPlaceholder": "CODE",
+    "noAutoCharge": "Einmal für 30 Tage bezahlt. Ein neuer Zeitraum beginnt nach dem aktuellen; nichts wird automatisch abgebucht.",
+    "basicChatNote": "Basis-Pass: einige Probenachrichten an den Mentor pro Tag. Der Mentor-Pass öffnet den vollen Chat.",
+    "basicNoEvaluation": "Lektion beendet. Die schriftliche Bewertung des Mentors gibt es mit dem Mentor-Pass.",
+    "keptForTeacher": "Deine Antwort ist gespeichert. Die KI-Bewertungen des Basis-Passes für diesen Monat sind aufgebraucht, daher prüft sie deine Lehrkraft.",
+    "awaitingTeacher": "Wartet auf die Lehrkraft",
+    "classCovered": "Ihr Plan deckt die ganze Klasse ab: Lernende brauchen keinen eigenen Pass.",
+    "studentsPay": "Kostenloser Plan: Alle Lernenden kaufen einen eigenen Pass (Basis oder Mentor).",
+    "column": "Pass",
+    "none": "Kein Pass"
+  },
+  "codes": {
+    "PASS_REQUIRED": "Wähle einen Pass, um die Lektionen dieses Kurses zu öffnen.",
+    "BASIC_CHAT_LIMIT": "Die heutigen Probenachrichten sind aufgebraucht. Komm morgen wieder oder wechsle für den vollen Chat zum Mentor-Pass.",
+    "BASIC_PRACTICE_DONE": "Du hast die Übungen dieser Lektion bereits. Weitere persönliche Aufgaben gibt es mit dem Mentor-Pass.",
+    "BASIC_REGRADE": "Diese Antwort ist bereits bewertet. Eine erneute Bewertung gibt es mit dem Mentor-Pass.",
+    "MONTHLY_AI_BUDGET": "Das KI-Limit dieses Monats ist aufgebraucht. Es erneuert sich zu Beginn des nächsten Monats.",
+    "DAILY_LIMIT": "Das heutige Limit ist erreicht. Mach morgen weiter.",
+    "FREE_LIMIT_COURSES": "Der kostenlose Plan erlaubt 3 Kurse. Lösche einen oder kontaktiere uns für einen Schulplan.",
+    "FREE_LIMIT_PLANS": "Die Plan-Erstellungen des kostenlosen Plans sind aufgebraucht. Kontaktiere uns für einen Schulplan."
+  },
+  "quota": {
+    "unlimited": "Ihr Plan ist aktiv: keine Limits, und die ganze Klasse lernt ohne Pässe.",
+    "free": "Kostenloser Plan: Kurse {{courses}}/{{coursesMax}} · Plan-Erstellungen {{plans}}/{{plansMax}} · gescannte Seiten {{ocr}}/{{ocrMax}}. Lernende kaufen eigene Pässe."
   }
 }

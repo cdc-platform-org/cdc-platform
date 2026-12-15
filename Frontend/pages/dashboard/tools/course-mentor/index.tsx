@@ -3,7 +3,7 @@
  * roster, weak topics, my learning) plus the "new course" form. Course detail (documents, plan) is [id].tsx; UI parts in
  * src/components/tools/courseMentor/; API in src/services/courseMentorService.ts.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { GetServerSideProps } from 'next';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -19,6 +19,7 @@ import ToolMediaBanner from '../../../../src/components/tools/ToolMediaBanner';
 import CourseForm, { emptyCourseInput } from '../../../../src/components/tools/courseMentor/CourseForm';
 import CommandCenter from '../../../../src/components/tools/courseMentor/command/CommandCenter';
 import { createCourse, CourseInput, apiErrorMessage } from '../../../../src/services/courseMentorService';
+import { getTeacherQuota, mentorErrorKey, TeacherQuota } from '../../../../src/services/mentorPassService';
 
 function CourseMentorHome() {
   const { t } = useTranslation('courseMentor');
@@ -28,6 +29,9 @@ function CourseMentorHome() {
   const [canTeach, setCanTeach] = useState(true);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [quota, setQuota] = useState<TeacherQuota | null>(null);
+
+  useEffect(() => { getTeacherQuota().then(setQuota).catch(() => setQuota(null)); }, []);
 
   const onCreate = async (input: CourseInput) => {
     setBusy(true);
@@ -36,7 +40,8 @@ function CourseMentorHome() {
       const id = await createCourse(input);
       router.push(`/dashboard/tools/course-mentor/${id}`);
     } catch (err) {
-      setFormError(apiErrorMessage(err, t('errors.generic')));
+      const key = mentorErrorKey(err); // FREE_LIMIT_COURSES on the free teacher plan
+      setFormError(key ? t(key) : apiErrorMessage(err, t('errors.generic')));
       setBusy(false);
     }
   };
@@ -64,6 +69,15 @@ function CourseMentorHome() {
         }
       />
       <ToolMediaBanner slug="course-mentor" alt={t('pageTitle')} />
+      {quota && (
+        <p className="rounded-xl border border-cdc-border bg-cdc-surface p-3 mb-6 text-sm text-cdc-ink">
+          {quota.unlimited ? t('quota.unlimited') : t('quota.free', {
+            courses: quota.courses.used, coursesMax: quota.courses.limit,
+            plans: quota.planRuns.used, plansMax: quota.planRuns.limit,
+            ocr: quota.ocrPages.used, ocrMax: quota.ocrPages.limit,
+          })}
+        </p>
+      )}
 
       {canTeach && showForm && (
         <section className="rounded-2xl border border-cdc-border bg-cdc-surface p-4 md:p-6 mb-8">

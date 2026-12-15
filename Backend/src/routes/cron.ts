@@ -17,6 +17,7 @@
  *   POST /expire-overdue-vacancies
  *   POST /reconcile-pending-payments
  *   POST /sweep-expired-tutor-subscriptions
+ *   POST /sweep-mentor-pass-reminders
  *   POST /refresh-course-knowledge
  *   POST /send-update-notifications
  */
@@ -36,6 +37,7 @@ import { generateAndSaveBlogDraft, BlogAgentError } from '../services/content/bl
 import { AiAgentError } from '../services/ai/aiAgentService';
 import { scanAllActiveSources } from '../services/ai/grantScoutService';
 import { sweepExpiredTutorSubscriptions } from '../services/educator/englishTutorSubscriptionService';
+import { sweepMentorPassReminders } from '../services/courseMentorAgent/seats/passReminders';
 import { runDueRefreshes } from '../services/courseKnowledge';
 import { sweepUpdateNotifications } from '../services/updateNotifications';
 import { IngestBusyError, runIngest, startIngestRun } from '../services/officeTutor/ingest';
@@ -200,6 +202,12 @@ router.post('/reconcile-pending-payments', requireCronSecret, async (_req: Reque
 router.post('/sweep-expired-tutor-subscriptions', requireCronSecret, async (_req: Request, res: Response) => {
   const count = await sweepExpiredTutorSubscriptions();
   res.json({ message: `${count} subscription(s) reverted to FREE.`, count });
+});
+
+// AI Course Mentor student passes: "ends in 3 days" / "ended" email + notification, each sent once (seats/passReminders.ts).
+router.post('/sweep-mentor-pass-reminders', requireCronSecret, async (_req: Request, res: Response) => {
+  const { sent } = await sweepMentorPassReminders();
+  res.json({ message: `${sent} mentor pass reminder(s) sent.`, sent });
 });
 
 // Weekly knowledge refresh for AI-led courses (every course whose

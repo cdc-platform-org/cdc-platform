@@ -356,5 +356,59 @@
       "mastery": "Mastery",
       "continue": "Continue lesson"
     }
+  },
+  "pass": {
+    "title": "Mentor pasını seç",
+    "subtitle": "Öğretmenin mentoru ücretsiz kullanır; her öğrenci 30 günlük bir pas seçer. Otomatik ödeme yok: bitmeden önce e-posta ve bildirimle hatırlatırız.",
+    "tier": {
+      "BASIC": "Temel",
+      "MENTOR": "Mentor"
+    },
+    "days": "{{n}} gün",
+    "features": {
+      "BASIC": [
+        "Kursun tüm dersleri ve sınıfın ortak alıştırma ve ödevleri",
+        "Anında cevap ve açıklamalı testler",
+        "Ayda {{grades}} açık cevabın yapay zekâ ile puanlanması (gerisini öğretmen kontrol eder)",
+        "Mentora günde {{chat}} deneme mesajı"
+      ],
+      "MENTOR": [
+        "Temel pasın tamamı",
+        "Her derste kişisel yapay zekâ mentor sohbeti",
+        "Seviyene göre kişisel görevler ve her cevabın yapay zekâ ile puanlanması",
+        "Her dersin sonunda mentor değerlendirmesi"
+      ]
+    },
+    "choose": "Seç",
+    "renewThis": "30 gün uzat",
+    "redirecting": "Ödeme açılıyor...",
+    "activeUntil": "{{date}} tarihine kadar aktif ({{days}} gün kaldı)",
+    "renew": "Uzat",
+    "upgradeOrRenew": "Uzat veya yükselt",
+    "promoLabel": "Promosyon veya hediye kodu",
+    "promoPlaceholder": "KOD",
+    "noAutoCharge": "30 gün için bir kez ödenir. Yeni dönem mevcut dönem bitince başlar; otomatik ödeme alınmaz.",
+    "basicChatNote": "Temel pas: mentora günde birkaç deneme mesajı. Mentor pası tam sohbeti açar.",
+    "basicNoEvaluation": "Ders bitti. Mentorun yazılı değerlendirmesi Mentor pasıyla gelir.",
+    "keptForTeacher": "Cevabın kaydedildi. Temel pasın bu ayki yapay zekâ puanlamaları bitti, bu yüzden öğretmenin kontrol edecek.",
+    "awaitingTeacher": "Öğretmeni bekliyor",
+    "classCovered": "Planınız tüm sınıfı kapsıyor: öğrencilerin ayrı pasa ihtiyacı yok.",
+    "studentsPay": "Ücretsiz plan: her öğrenci kendi pasını (Temel veya Mentor) alır.",
+    "column": "Pas",
+    "none": "Pas yok"
+  },
+  "codes": {
+    "PASS_REQUIRED": "Bu kursun derslerini açmak için bir pas seç.",
+    "BASIC_CHAT_LIMIT": "Bugünkü deneme mesajları bitti. Yarın tekrar gel veya tam sohbet için Mentor pasına geç.",
+    "BASIC_PRACTICE_DONE": "Bu dersin alıştırmaları zaten sende. Daha fazla kişisel görev Mentor pasıyla gelir.",
+    "BASIC_REGRADE": "Bu cevap zaten puanlandı. Yeniden puanlama Mentor pasıyla gelir.",
+    "MONTHLY_AI_BUDGET": "Bu ayın yapay zekâ limiti doldu. Gelecek ayın başında yenilenir.",
+    "DAILY_LIMIT": "Bugünkü limite ulaşıldı. Yarın devam et.",
+    "FREE_LIMIT_COURSES": "Ücretsiz plan 3 kursa izin verir. Birini sil veya okul planı için bize ulaş.",
+    "FREE_LIMIT_PLANS": "Ücretsiz planın plan oluşturma hakkı bitti. Okul planı için bize ulaş."
+  },
+  "quota": {
+    "unlimited": "Planınız aktif: limit yok ve tüm sınıf pas olmadan öğrenir.",
+    "free": "Ücretsiz plan: kurslar {{courses}}/{{coursesMax}} · plan oluşturma {{plans}}/{{plansMax}} · taranan sayfalar {{ocr}}/{{ocrMax}}. Öğrenciler pasını kendisi alır."
   }
 }

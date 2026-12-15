@@ -356,5 +356,59 @@
       "mastery": "Mastery",
       "continue": "Continue lesson"
     }
+  },
+  "pass": {
+    "title": "Mentor keçidini seç",
+    "subtitle": "Müəllimin mentordan pulsuz istifadə edir; hər şagird 30 günlük keçid seçir. Avtomatik ödəniş yoxdur: bitməzdən əvvəl e-poçt və bildirişlə xatırladırıq.",
+    "tier": {
+      "BASIC": "Əsas",
+      "MENTOR": "Mentor"
+    },
+    "days": "{{n}} gün",
+    "features": {
+      "BASIC": [
+        "Kursun bütün dərsləri, sinfin ümumi tapşırıqları və ev tapşırıqları",
+        "Dərhal cavab və izahlı testlər",
+        "Ayda {{grades}} açıq cavabın süni intellektlə qiymətləndirilməsi (qalanını müəllim yoxlayır)",
+        "Mentora gündə {{chat}} sınaq mesajı"
+      ],
+      "MENTOR": [
+        "Əsas keçidin hamısı",
+        "Hər dərsdə şəxsi süni intellekt mentor söhbəti",
+        "Səviyyənə uyğun şəxsi tapşırıqlar və hər cavabın süni intellektlə qiymətləndirilməsi",
+        "Hər dərsin sonunda mentorun qiymətləndirməsi"
+      ]
+    },
+    "choose": "Seç",
+    "renewThis": "30 gün uzat",
+    "redirecting": "Ödəniş açılır...",
+    "activeUntil": "{{date}} tarixinədək aktivdir ({{days}} gün qalıb)",
+    "renew": "Uzat",
+    "upgradeOrRenew": "Uzat və ya dəyiş",
+    "promoLabel": "Promo və ya hədiyyə kodu",
+    "promoPlaceholder": "KOD",
+    "noAutoCharge": "30 gün üçün bir dəfə ödənilir. Yeni dövr cari dövr bitdikdən sonra başlayır; avtomatik heç nə tutulmur.",
+    "basicChatNote": "Əsas keçid: mentora gündə bir neçə sınaq mesajı. Mentor keçidi tam söhbəti açır.",
+    "basicNoEvaluation": "Dərs bitdi. Mentorun yazılı qiymətləndirməsi Mentor keçidi ilə gəlir.",
+    "keptForTeacher": "Cavabın saxlanıldı. Əsas keçidin bu ayki süni intellekt qiymətləndirmələri bitib, ona görə müəllimin yoxlayacaq.",
+    "awaitingTeacher": "Müəllimi gözləyir",
+    "classCovered": "Planınız bütün sinfi əhatə edir: şagirdlərə ayrıca keçid lazım deyil.",
+    "studentsPay": "Pulsuz plan: hər şagird öz keçidini (Əsas və ya Mentor) alır.",
+    "column": "Keçid",
+    "none": "Keçid yoxdur"
+  },
+  "codes": {
+    "PASS_REQUIRED": "Bu kursun dərslərini açmaq üçün keçid seç.",
+    "BASIC_CHAT_LIMIT": "Bugünkü sınaq mesajları bitdi. Sabah qayıt və ya tam söhbət üçün Mentor keçidinə keç.",
+    "BASIC_PRACTICE_DONE": "Bu dərsin tapşırıqları artıq səndədir. Əlavə şəxsi tapşırıqlar Mentor keçidi ilə gəlir.",
+    "BASIC_REGRADE": "Bu cavab artıq qiymətləndirilib. Yenidən qiymətləndirmə Mentor keçidi ilə gəlir.",
+    "MONTHLY_AI_BUDGET": "Bu ayın süni intellekt limiti bitib. Gələn ayın əvvəlində yenilənir.",
+    "DAILY_LIMIT": "Bugünkü limitə çatıldı. Sabah davam et.",
+    "FREE_LIMIT_COURSES": "Pulsuz plan 3 kursa icazə verir. Birini sil və ya məktəb planı üçün bizimlə əlaqə saxla.",
+    "FREE_LIMIT_PLANS": "Pulsuz planın plan yaratma hüququ bitib. Məktəb planı üçün bizimlə əlaqə saxla."
+  },
+  "quota": {
+    "unlimited": "Planınız aktivdir: limit yoxdur və bütün sinif keçidsiz öyrənir.",
+    "free": "Pulsuz plan: kurslar {{courses}}/{{coursesMax}} · plan yaratma {{plans}}/{{plansMax}} · skan edilmiş səhifələr {{ocr}}/{{ocrMax}}. Şagirdlər keçidi özləri alır."
   }
 }

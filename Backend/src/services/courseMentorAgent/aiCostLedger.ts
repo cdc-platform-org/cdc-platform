@@ -62,8 +62,10 @@ export async function mentorBudgetStatus(userId: string, now = new Date()): Prom
   };
 }
 
-export async function assertWithinMonthlyBudget(userId: string, now = new Date()): Promise<void> {
-  if ((await monthlyCostMicroUsd(userId, now)) >= MENTOR_MONTHLY_AI_CAP_MICRO_USD) {
+/** capGel: a lower ceiling for this call (a mentor pass tier, config/courseMentorPricing.ts); default MENTOR_MONTHLY_AI_CAP_GEL. */
+export async function assertWithinMonthlyBudget(userId: string, now = new Date(), capGel?: number): Promise<void> {
+  const capMicroUsd = capGel !== undefined ? Math.round((capGel / USD_TO_GEL) * 1_000_000) : MENTOR_MONTHLY_AI_CAP_MICRO_USD;
+  if ((await monthlyCostMicroUsd(userId, now)) >= capMicroUsd) {
     throw new CourseMentorError(429, 'The monthly AI budget of your account is used up. It renews at the start of next month.', 'MONTHLY_AI_BUDGET');
   }
 }
