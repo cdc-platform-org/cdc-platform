@@ -1,5 +1,5 @@
-// 1200x630 share card of a public children's book (/book/<token>): the cover framed on the left, title and
-// "Created on CDC" branding on the right. Facebook/Messenger/WhatsApp/LinkedIn crawlers fetch this URL from the
+// 1200x630 share card of a public children's book (/book/<token>): cover, title and "Created on CDC" badge stacked in a
+// centered 580px safe column (mobile Facebook center-crops to a square). Facebook/Messenger/WhatsApp/LinkedIn crawlers fetch this URL from the
 // og:image tag of pages/book/[token].tsx. The cover is read server-side from the public share endpoint and
 // embedded as a data URL, so the crawler never needs a (possibly expiring) storage link.
 // Unknown or switched-off tokens redirect to the generic site banner and leak nothing.
@@ -11,6 +11,7 @@ import { fetchSharedBookCover, fetchSharedBookMeta, isValidShareToken } from '..
 
 const WIDTH = 1200;
 const HEIGHT = 630;
+const SAFE_WIDTH = 580;
 const FALLBACK_IMAGE = '/images/og-default.jpg';
 // satori reads TTF/OTF only (no woff2). noto-serif-georgian-bold covers Georgian titles; bpg-sans the small text.
 const FONTS = [
@@ -63,29 +64,26 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const fonts = await Promise.all(FONTS.map(async (f) => ({ name: f.name, data: await loadFont(f.file), weight: f.weight, style: 'normal' as const })));
   const isEn = meta.language === 'EN';
   const byline = isEn ? 'Created on CDC' : 'შექმნილია CDC-ზე';
-  const cta = isEn ? 'Read & listen free' : 'წაიკითხე და მოისმინე';
-  const titleSize = meta.title.length > 60 ? 48 : meta.title.length > 34 ? 58 : 70;
+  // Titles wrap to at most 3 lines; the size steps down with length so 45-70 Georgian characters still fit.
+  const titleSize = meta.title.length > 50 ? 28 : meta.title.length > 34 ? 31 : 34;
 
+  // Mobile Facebook center-crops 1200x630 to a 630x630 square (x 285..915). Everything lives in a centered
+  // 580px column (x 310..890), so no text and no cover pixel is cut, while the gradient stays edge-to-edge.
   const image = new ImageResponse(
     (
-      <div style={{ width: WIDTH, height: HEIGHT, display: 'flex', background: 'linear-gradient(135deg,#fff4e0 0%,#ffe3c2 55%,#f5d3f0 100%)', fontFamily: 'BpgSans' }}>
-        <div style={{ width: 520, height: HEIGHT, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 40 }}>
-          <div style={{ display: 'flex', borderRadius: 20, overflow: 'hidden', border: '8px solid #ffffff', boxShadow: '0 24px 60px rgba(90,50,20,0.35)', background: '#ffffff' }}>
+      <div style={{ width: WIDTH, height: HEIGHT, display: 'flex', justifyContent: 'center', background: 'linear-gradient(135deg,#fff4e0 0%,#ffe3c2 55%,#f5d3f0 100%)', fontFamily: 'BpgSans' }}>
+        <div style={{ width: SAFE_WIDTH, height: HEIGHT, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '20px 0' }}>
+          <div style={{ width: 400, height: 300, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 18, border: '6px solid #ffffff', background: '#ffffff', boxShadow: '0 18px 44px rgba(90,50,20,0.35)', overflow: 'hidden' }}>
             {coverUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={coverUrl} width={420} height={500} style={{ objectFit: 'cover' }} alt="" />
+              <img src={coverUrl} width={388} height={288} style={{ objectFit: 'contain' }} alt="" />
             ) : (
-              <div style={{ width: 420, height: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#7e3aa8', color: '#ffffff', fontSize: 96, fontFamily: 'NotoSerifGeorgian' }}>CDC</div>
+              <div style={{ width: 388, height: 288, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#7e3aa8', color: '#ffffff', fontSize: 72, fontFamily: 'NotoSerifGeorgian' }}>CDC</div>
             )}
           </div>
-        </div>
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '40px 64px 40px 16px' }}>
-          <div style={{ fontFamily: 'NotoSerifGeorgian', fontWeight: 700, fontSize: titleSize, lineHeight: 1.2, color: '#3b1d0e', display: 'flex' }}>{meta.title}</div>
-          <div style={{ marginTop: 28, fontSize: 32, color: '#7a4a2a', display: 'flex' }}>{byline}</div>
-          <div style={{ marginTop: 40, display: 'flex' }}>
-            <div style={{ display: 'flex', padding: '14px 30px', borderRadius: 999, background: '#7e3aa8', color: '#ffffff', fontSize: 28 }}>{cta}</div>
-          </div>
-          <div style={{ marginTop: 36, fontSize: 24, color: '#9a6b4a', display: 'flex' }}>cdc.org.ge</div>
+          <div style={{ marginTop: 26, width: SAFE_WIDTH, display: 'flex', justifyContent: 'center', textAlign: 'center', fontFamily: 'NotoSerifGeorgian', fontWeight: 700, fontSize: titleSize, lineHeight: 1.25, color: '#3b1d0e', lineClamp: 3, wordBreak: 'break-word', overflowWrap: 'break-word' }}>{meta.title}</div>
+          <div style={{ marginTop: 16, display: 'flex', padding: '8px 24px', borderRadius: 999, background: '#7e3aa8', color: '#ffffff', fontSize: 22 }}>{byline}</div>
+          <div style={{ marginTop: 14, fontSize: 20, color: '#9a6b4a', display: 'flex' }}>cdc.org.ge</div>
         </div>
       </div>
     ),
