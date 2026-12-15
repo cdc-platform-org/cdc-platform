@@ -506,7 +506,8 @@ app.use('/api/educator-hub/tools', requireToolVisible('educator-hub'), educatorH
 app.use('/api/educator-hub/materials', educatorHubMaterialRoutes);
 app.use('/api/educator-hub', requireToolVisible('educator-hub'), educatorHubRoutes);
 app.use('/api/course-mentor/learn', courseMentorLearnRoutes);
-app.use('/api/course-mentor', requireToolVisible('course-mentor'), courseMentorRoutes);
+// No requireToolVisible here: the tool is open to every approved teacher (free plan limits in seats/teacherQuota.ts).
+app.use('/api/course-mentor', courseMentorRoutes);
 app.use('/api/quiz', teacherQuizRoutes);
 // requireToolVisible: blocks writes when an admin set the tool to "Admin only" (middleware/toolVisibility.ts).
 app.use('/api/childrens-books', requireToolVisible('childrens-book'), bookAnimationRoutes);
