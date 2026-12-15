@@ -93,7 +93,7 @@ export default function HeroSection({ courses, coursesLoading, cms, translate, p
                 <button type="button" onClick={() => setShowPromoVideo(true)} className="inline-flex items-center gap-2 px-1 text-sm font-bold text-[color:var(--h-ink)] underline-offset-4 hover:underline"><Play size={15} aria-hidden="true" />{lang === 'ka' ? 'ნახე როგორ მუშაობს' : 'See how it works'}</button>
               )}
             </div>
-            <HeroTrustStrip google={ta('hero.trustGoogle')} free={ta('hero.trustFree')} noCard={ta('hero.trustNoCard')} />
+            <HeroTrustStrip google={ta('hero.trustGoogle')} free={ta('hero.trustFree')} noCard={ta('hero.trustNoCard')} microsoft={ta('hero.trustMicrosoft')} />
             <dl className={styles.stats}>
               {[{ v: graduates, l: c.graduates }, { v: '24/7', l: c.mentor }, { v: '100%', l: c.certs }].map((s) => (
                 <div key={s.l}><dt className="sr-only">{s.l}</dt><dd className="m-0"><b>{s.v}</b><span>{s.l}</span></dd></div>
