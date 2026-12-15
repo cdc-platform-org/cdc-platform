@@ -45,13 +45,13 @@ export default function DxfAppPage() {
         <meta key="og:title" property="og:title" content={title} />
         <meta key="og:description" property="og:description" content={t('metaDescription')} />
         <meta key="og:url" property="og:url" content={url} />
-        <meta key="og:image" property="og:image" content={`${origin}/dxf/og.png`} />
+        <meta key="og:image" property="og:image" content={`${origin}/api/og/page/dxf${locale === 'ka' ? '' : '?lang=en'}`} />
         <meta key="og:image:width" property="og:image:width" content="1200" />
         <meta key="og:image:height" property="og:image:height" content="630" />
         <meta key="twitter:card" name="twitter:card" content="summary_large_image" />
         <meta key="twitter:title" name="twitter:title" content={title} />
         <meta key="twitter:description" name="twitter:description" content={t('metaDescription')} />
-        <meta key="twitter:image" name="twitter:image" content={`${origin}/dxf/og.png`} />
+        <meta key="twitter:image" name="twitter:image" content={`${origin}/api/og/page/dxf${locale === 'ka' ? '' : '?lang=en'}`} />
         <link key="icon" rel="icon" type="image/svg+xml" href="/dxf/favicon.svg" />
         <link key="apple-touch-icon" rel="apple-touch-icon" href="/dxf/icon-192.png" />
         <link key="manifest" rel="manifest" href="/dxf/manifest.webmanifest" />

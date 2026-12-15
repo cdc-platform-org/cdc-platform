@@ -30,6 +30,7 @@ export default function AiaPage() {
   const prefix = locale && locale !== defaultLocale ? `/${locale}` : '';
   const url = aiaOrigin ? `${aiaOrigin}${prefix || '/'}` : `${SITE_URL}${prefix}/aia`;
   const title = t('meta.title');
+  const ogImage = `${aiaOrigin || SITE_URL}/api/og/page/aia${locale === 'ka' || !locale ? '' : '?lang=en'}`;
 
   return (
     <>
@@ -42,7 +43,11 @@ export default function AiaPage() {
         <meta key="og:title" property="og:title" content={title} />
         <meta key="og:description" property="og:description" content={t('meta.description')} />
         <meta key="og:url" property="og:url" content={url} />
-        <meta key="twitter:card" name="twitter:card" content="summary" />
+        <meta key="og:image" property="og:image" content={ogImage} />
+        <meta key="og:image:width" property="og:image:width" content="1200" />
+        <meta key="og:image:height" property="og:image:height" content="630" />
+        <meta key="twitter:card" name="twitter:card" content="summary_large_image" />
+        <meta key="twitter:image" name="twitter:image" content={ogImage} />
         <meta key="twitter:title" name="twitter:title" content={title} />
         <meta key="twitter:description" name="twitter:description" content={t('meta.description')} />
         <link key="icon" rel="icon" type="image/png" sizes="64x64" href="/aia/favicon-64.png" />

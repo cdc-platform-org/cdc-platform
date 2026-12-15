@@ -46,7 +46,7 @@ export default function QrGeneratorToolPage() {
 
   return (
     <>
-      <SEOHead title={c.title} description={c.subtitle} />
+      <SEOHead title={c.title} description={c.subtitle} ogImage={`/api/og/page/qr-generator${router.locale === 'ka' ? '' : '?lang=en'}`} ogImageWidth={1200} ogImageHeight={630} />
       <ToolErrorBoundary>
         <AdminOnlyToolGate slug="qr-generator">
           <ToolShell>
