@@ -5,6 +5,7 @@
  * when an entry changes section. Removed/merged pages keep a permanent redirect in next.config.mjs so old bookmarks work.
  */
 import {
+  BookOpen,
   LayoutDashboard,
   Sheet,
   Users,
@@ -119,6 +120,7 @@ export const NAV_ITEMS: NavItem[] = [
   // 3. Product Studio & store: ONE studio that makes products for the CDC Digital Market and Etsy (the old product agent and
   // studio pipeline pages redirect to it), and the catalogue of what is published (prices, files, reviews, Etsy buyer pages).
   { href: '/admin/product-studio', labelKey: 'productStudio', icon: Sparkles, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools' },
+  { href: '/admin/book-studio', labelKey: 'bookStudio', icon: BookOpen, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools' },
   { href: '/admin/products', labelKey: 'products', icon: ShoppingBag, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools', badgeKey: 'pendingProducts' },
   { href: '/admin/product-reviews', parent: '/admin/products', labelKey: 'productReviews', icon: Star, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools' },
   { href: '/admin/etsy-access', parent: '/admin/products', labelKey: 'etsyAccess', icon: ShieldCheck, tiers: ['SUPER_ADMIN', 'MANAGER'], section: 'aiTools' },
