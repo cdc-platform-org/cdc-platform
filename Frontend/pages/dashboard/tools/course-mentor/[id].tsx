@@ -11,7 +11,6 @@ import { useTranslation } from 'next-i18next';
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import { GraduationCap, Sparkles, Loader2, CheckCircle2, Settings, KeyRound, Copy, AlertTriangle, Archive } from 'lucide-react';
 import ProtectedRoute from '../../../../src/components/auth/ProtectedRoute';
-import AdminOnlyToolGate from '../../../../src/components/tools/AdminOnlyToolGate';
 import ToolErrorBoundary from '../../../../src/components/common/ToolErrorBoundary';
 import SEOHead from '../../../../src/components/seo/SEOHead';
 import ToolShell, { ToolPageHeader } from '../../../../src/components/tools/ToolShell';
@@ -248,7 +247,7 @@ export default function CourseMentorDetailPage() {
       <SEOHead title={t('pageTitle')} description={t('pageSubtitle')} noIndex />
       <ProtectedRoute>
         <ToolErrorBoundary>
-          <AdminOnlyToolGate slug="course-mentor">{id && <CourseMentorDetail id={id} />}</AdminOnlyToolGate>
+          {id && <CourseMentorDetail id={id} />}
         </ToolErrorBoundary>
       </ProtectedRoute>
     </>
