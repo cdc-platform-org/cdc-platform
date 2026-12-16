@@ -282,8 +282,22 @@ export async function submitTask(
     mistakes = graded.mistakes;
   }
 
-  // Weak-spot tracking: one row per (student, topic); the browser uses the status to open the follow-up practice.
   const topic = cleanTopic(task.topic, task.session.lesson.title);
+
+  // A quiz question is answered once. The "already answered" check at the top is a plain read, so parallel submits of
+  // different options all passed it and each got graded (a free guess per option, and one weak-spot attempt each). The
+  // claim is therefore atomic: only the request that flips gradedAt from null wins; the others get the same 409 (QA block 3).
+  if (isQuizCheck) {
+    const claim = await prisma.mentorTask.updateMany({
+      where: { id: taskId, gradedAt: null },
+      data: { answer: answer || null, attachment, score, feedback, submittedAt: new Date(), gradedAt: new Date(), answerKey: { ...key, lastMistakes: mistakes } as unknown as Prisma.InputJsonValue },
+    });
+    if (claim.count === 0) throw new CourseMentorError(409, 'This question is already answered.', 'ALREADY_ANSWERED');
+    const weakSpot = await recordTopicAttempt(task.session.enrollmentId, topic, score);
+    return { ...publicTask(await prisma.mentorTask.findUniqueOrThrow({ where: { id: taskId } })), weakSpot };
+  }
+
+  // Weak-spot tracking: one row per (student, topic); the browser uses the status to open the follow-up practice.
   const weakSpot = await recordTopicAttempt(task.session.enrollmentId, topic, score);
 
   const updated = await prisma.mentorTask.update({

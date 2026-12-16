@@ -37,6 +37,7 @@ function decryptAnswerKey(payload: string): GeneratedQuestion[] {
 }
 
 interface ExamSessionJwtPayload {
+  iat?: number;
   userId: string;
   courseId: string;
   examId: string;
@@ -71,6 +72,8 @@ export function verifyExamSessionToken(token: string): {
   courseId: string;
   examId: string;
   questions: GeneratedQuestion[];
+  /** When the session was issued (ms). An attempt completed at or after this moment means the session was already spent. */
+  issuedAtMs: number;
 } {
   let decoded: ExamSessionJwtPayload;
   try {
@@ -80,7 +83,7 @@ export function verifyExamSessionToken(token: string): {
   }
   try {
     const questions = decryptAnswerKey(decoded.answerKeyEnc);
-    return { userId: decoded.userId, courseId: decoded.courseId, examId: decoded.examId, questions };
+    return { userId: decoded.userId, courseId: decoded.courseId, examId: decoded.examId, questions, issuedAtMs: (decoded.iat ?? 0) * 1000 };
   } catch {
     throw new ExamSessionError('Your exam session is corrupted. Please start a new attempt.');
   }

@@ -7,6 +7,7 @@
 import { Router, Request, Response } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../lib/prisma';
+import { rateLimit } from '../../middleware/rateLimit';
 import { authenticate, requireNotBannedOrDeleted } from '../../middleware/auth';
 import { narrationVoiceSchema } from '../../services/ai/geminiTtsVoices';
 import { isGeminiTtsConfigured } from '../../services/ai/geminiTtsService';
@@ -15,6 +16,10 @@ import { getLessonVoiceJob, lessonVoiceVideo, startLessonVoice } from '../../ser
 import { checkCourseAccess } from './shared';
 
 const router = Router();
+
+// Every POST can start a paid TTS render (lesson x language x voice, each stored once). Without a cap one enrolled learner
+// could walk the whole language x voice grid of every lesson. Per user, so a classroom behind one IP is not throttled together.
+const startVoiceLimit = rateLimit({ windowMs: 30 * 60 * 1000, max: 12, message: 'Too many voice requests. Please try again later.', keyGenerator: (req) => req.user?.id ?? req.ip ?? 'unknown' });
 
 const voiceRequestSchema = z.object({ language: z.enum(TUTORIAL_LANGUAGES), voice: narrationVoiceSchema.default('Aoede') });
 
@@ -37,7 +42,7 @@ router.get('/lessons/:lessonId/narration-voice', authenticate, requireNotBannedO
   res.json({ data: { status: job?.status ?? 'none', done: job?.done ?? 0, total: job?.total ?? 0, error: job?.status === 'failed' ? job.error : undefined } });
 });
 
-router.post('/lessons/:lessonId/narration-voice', authenticate, requireNotBannedOrDeleted, async (req: Request, res: Response) => {
+router.post('/lessons/:lessonId/narration-voice', authenticate, requireNotBannedOrDeleted, startVoiceLimit, async (req: Request, res: Response) => {
   const body = voiceRequestSchema.safeParse(req.body ?? {});
   if (!body.success) return res.status(400).json({ message: 'Unsupported language or voice.' });
   if (!isGeminiTtsConfigured()) return res.status(501).json({ message: 'Voice selection is not available on this server.' });
