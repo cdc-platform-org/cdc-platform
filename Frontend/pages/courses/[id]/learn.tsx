@@ -248,12 +248,17 @@ function LearnContent() {
   // An AI video lesson (slides + voice + AIA quiz checkpoints) wins over the plain video: the site language first, then any other.
   const interactiveLangs = Object.keys(activeLesson?.interactiveVideos ?? {});
   const interactiveLang = [pickedLang, router.locale, 'en', 'ka'].find((l): l is string => !!l && interactiveLangs.includes(l)) ?? interactiveLangs[0] ?? null;
-  const interactive = interactiveLang ? activeLesson?.interactiveVideos?.[interactiveLang] ?? null : null;
   // Say so when the chosen language has no video / notes for this lesson, instead of silently playing another one.
   const langName = contentIsKa ? 'ქართული' : 'English';
   const wantedCode = contentIsKa ? 'ka' : 'en';
+  // The plain (Bunny) videos by language sit beside the AI video lessons. A lesson with an AI video in one language and a plain video
+  // in the learner's language (e.g. Georgian AI lesson + English Bunny video) must play the learner's language, not the AI one.
+  const plainLangs = Object.keys(activeLesson?.videos ?? {});
+  const plainInWanted = plainLangs.includes(wantedCode);
+  const interactiveIsLearnersLang = !!interactiveLang && [pickedLang, router.locale, wantedCode].includes(interactiveLang);
+  const interactive = interactiveLang && (interactiveIsLearnersLang || !plainInWanted) ? activeLesson?.interactiveVideos?.[interactiveLang] ?? null : null;
   const hasVideo = !!(activeLesson?.embedUrl || interactiveLangs.length);
-  const videoInWanted = interactiveLangs.length ? interactiveLangs.includes(wantedCode) : !activeLesson?.videos || Object.keys(activeLesson.videos).length === 0 || !!activeLesson.videos[wantedCode];
+  const videoInWanted = interactiveLangs.includes(wantedCode) || plainInWanted || (!interactiveLangs.length && plainLangs.length === 0);
   const missingNote = !activeLesson || activeLesson.locked ? null
     : hasVideo && !videoInWanted ? t('lessonLang.missingVideo', { language: langName })
     : !hasVideo && conspectusText && !wantedNotes ? t('lessonLang.missingNotes', { language: langName }) : null;
