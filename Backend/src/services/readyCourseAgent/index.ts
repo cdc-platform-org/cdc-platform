@@ -16,3 +16,4 @@ export {
 export type { CourseKind } from './publish';
 export { loadVerifiedDocuments, isVerifiedStatus, folderSubtreeIds } from './ragSources';
 export { ReadyCourseError } from './types';
+export { localizeCourseImages } from './localizeImages';

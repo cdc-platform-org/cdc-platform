@@ -9,6 +9,7 @@ import SectionHeader from './SectionHeader';
 import { formatPrice } from '../../utils/coursePricing';
 import { LiveTraining } from '../../types/liveTraining';
 import type { TFunction } from 'i18next';
+import { localeImage } from '../../utils/courseImages';
 
 interface LiveTrainingsSectionProps {
   liveTrainingsLoading: boolean;
@@ -41,9 +42,9 @@ export default function LiveTrainingsSection({ liveTrainingsLoading, liveTrainin
                   {tr.discountBadgeText || `-${tr.discountPercent}%`}
                 </span>
               )}
-              {tr.thumbnailUrl ? (
+              {localeImage(tr.thumbnailUrl, tr.thumbnailUrlEn, contentLang) ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={tr.thumbnailUrl} alt="" loading="lazy" className="w-full h-full object-cover object-center" />
+                <img src={localeImage(tr.thumbnailUrl, tr.thumbnailUrlEn, contentLang)} alt="" loading="lazy" className="w-full h-full object-cover object-center" />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-cdc-primary-ink">
                   <Calendar className="w-9 h-9" aria-hidden="true" />

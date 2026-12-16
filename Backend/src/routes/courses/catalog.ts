@@ -24,10 +24,10 @@ import { deleteOriginalFile, purgeLibrary } from '../../services/materialRights/
 import { signEmbedUrl } from '../../services/integrations/bunnySignedEmbed';
 
 // '' from the admin form means "remove this image": store null, leave an omitted field untouched.
-function emptyImageToNull(data: { thumbnailUrl?: string; coverImageUrl?: string }) {
-  const out: { thumbnailUrl?: string | null; coverImageUrl?: string | null } = {};
-  if (data.thumbnailUrl === '') out.thumbnailUrl = null;
-  if (data.coverImageUrl === '') out.coverImageUrl = null;
+const COURSE_IMAGE_FIELDS = ['thumbnailUrl', 'coverImageUrl', 'thumbnailUrlEn', 'coverImageUrlEn'] as const;
+function emptyImageToNull(data: Partial<Record<(typeof COURSE_IMAGE_FIELDS)[number], string>>) {
+  const out: Partial<Record<(typeof COURSE_IMAGE_FIELDS)[number], null>> = {};
+  for (const key of COURSE_IMAGE_FIELDS) if (data[key] === '') out[key] = null;
   return out;
 }
 
@@ -35,7 +35,7 @@ function emptyImageToNull(data: { thumbnailUrl?: string; coverImageUrl?: string 
 async function freeUnusedCourseImage(url: string) {
   // Matched without "?v=2"-style suffixes: those still point at the same stored file. Over-matching only keeps a file.
   const file = { startsWith: url.split(/[?#]/)[0] };
-  const used = await prisma.course.count({ where: { OR: [{ thumbnailUrl: file }, { coverImageUrl: file }, { mentorAvatarUrl: file }] } });
+  const used = await prisma.course.count({ where: { OR: [{ thumbnailUrl: file }, { coverImageUrl: file }, { thumbnailUrlEn: file }, { coverImageUrlEn: file }, { mentorAvatarUrl: file }] } });
   if (!used) await deleteManagedImage(url);
 }
 
@@ -262,8 +262,9 @@ router.put('/:id', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), hid
       },
     });
     // A removed image: free the stored file too (only files we uploaded are touched by deleteManagedImage).
-    if (result.data.thumbnailUrl === '' && existing.thumbnailUrl) freeUnusedCourseImage(existing.thumbnailUrl).catch(() => {});
-    if (result.data.coverImageUrl === '' && existing.coverImageUrl) freeUnusedCourseImage(existing.coverImageUrl).catch(() => {});
+    for (const key of COURSE_IMAGE_FIELDS) {
+      if (result.data[key] === '' && existing[key]) freeUnusedCourseImage(existing[key] as string).catch(() => {});
+    }
     // Only the moment a course BECOMES published notifies subscribers. Re-saving a published course changes
     // nothing here, and a restore from ARCHIVED is not a new course (the event key also stops any repeat).
     if (course.status === 'PUBLISHED' && existing.status !== 'PUBLISHED' && existing.status !== 'ARCHIVED') {

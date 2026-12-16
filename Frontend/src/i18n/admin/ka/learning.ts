@@ -130,6 +130,8 @@ export const KA_LEARNING: Record<string, string> = {
   "Upload image": "სურათის ატვირთვა",
   "Save the course first, then you can upload a thumbnail image directly.": "ჯერ შეინახე კურსი, შემდეგ შეძლებ მინიატურის ატვირთვას.",
   "Cover Image (Hero Banner)": "ქავერი (ბანერი)",
+  "Thumbnail — English (all other languages)": "ბარათის სურათი — EN (ყველა სხვა ენისთვის)",
+  "Cover Image — English (all other languages)": "ქავერი — EN (ყველა სხვა ენისთვის)",
   "Full-bleed banners (with baked-in title text/diagrams) work best — this preview shows the whole image uncropped, exactly how it renders on the course page. High-res 16:9 recommended.":
     "საუკეთესოა სრული ბანერები (ჩაშენებული სათაურით/დიაგრამით) — გადახედვა აჩვენებს სურათს მთლიანად, ზუსტად ისე, როგორც კურსის გვერდზე. რეკომენდებულია მაღალი ხარისხის 16:9.",
   "Save the course first, then you can upload a cover image directly.": "ჯერ შეინახე კურსი, შემდეგ შეძლებ ქავერის ატვირთვას.",

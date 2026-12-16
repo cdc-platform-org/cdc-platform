@@ -97,6 +97,7 @@ const publicTrainingSelect = {
   priceType: true,
   durationMonths: true,
   thumbnailUrl: true,
+  thumbnailUrlEn: true,
   videoUrl: true,
   scheduleDays: true,
   trainerVideoUrl: true,

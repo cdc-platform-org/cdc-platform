@@ -13,6 +13,7 @@ interface AITranslateButtonProps {
   label?: string;
   loadingLabel?: string;
   className?: string;
+  disabled?: boolean;
 }
 
 export default function AITranslateButton({
@@ -21,12 +22,13 @@ export default function AITranslateButton({
   label = '✨ AI ავტო-თარგმნა',
   loadingLabel = 'ითარგმნება…',
   className = '',
+  disabled = false,
 }: AITranslateButtonProps) {
   return (
     <button
       type="button"
       onClick={onClick}
-      disabled={loading}
+      disabled={loading || disabled}
       className={`mb-1.5 text-xs font-semibold text-purple-700 hover:text-purple-900 bg-purple-50 hover:bg-purple-100 px-3 py-1.5 rounded-lg disabled:opacity-60 ${className}`}
     >
       {loading ? loadingLabel : label}

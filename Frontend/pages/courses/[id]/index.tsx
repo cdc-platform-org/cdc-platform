@@ -34,6 +34,7 @@ import CoursePreviewPlayer from '../../../src/components/courses/CoursePreviewPl
 import CourseDetailTabs, { type DetailTab } from '../../../src/components/courses/detail/CourseDetailTabs';
 import SEOHead from '../../../src/components/seo/SEOHead';
 import LearningRatingsSection from '../../../src/components/shared/LearningRatingsSection';
+import { courseHeroImage } from '../../../src/utils/courseImages';
 import LearningRatingSummary from '../../../src/components/shared/LearningRatingSummary';
 import { localizePromoError } from '../../../src/components/shared/PromoCodeField';
 
@@ -202,7 +203,7 @@ export default function CourseDetailPage({ initialCourse }: { initialCourse: Cou
   const effectivePrice = appliedPromo ? Math.min(appliedPromo.discountedAmount, pricedCourse.currentPrice) : pricedCourse.currentPrice;
   const ctaProps = { course: pricedCourse, t, enrolled, processing, effectivePrice, now, onEnroll: handleEnroll };
   const isNew = now !== null && now >= new Date(course.createdAt).getTime() && now - new Date(course.createdAt).getTime() < 30 * 86400000;
-  const heroImage = course.coverImageUrl || course.thumbnailUrl;
+  const heroImage = courseHeroImage(course, lang);
   const title = (lang === 'en' && course.titleEn) || course.title;
   // AI-led courses carry a hand-written description per site language (states the AI teacher, weekly updates, any-language learning).
   const description = agentStatus?.descriptionByLocale?.[(router.locale ?? 'ka') as AgentLocale] || (lang === 'en' && course.descriptionEn) || course.description;

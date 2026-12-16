@@ -36,6 +36,7 @@ export interface LiveTraining {
   saleActive: boolean;
   discountedPrice: number | null;
   thumbnailUrl: string | null;
+  thumbnailUrlEn?: string | null;
   videoUrl: string | null;
   minCapacity: number;
   maxCapacity: number;

@@ -76,6 +76,9 @@ export const getKnowledgeSources = async () => (await apiClient.get<{ data: Know
 export const createReadyCourse = async (body: CreateReadyCourseBody) => (await apiClient.post<{ data: { courseId: string } }>(base, body)).data.data;
 export const rebuildReadyCourse = async (courseId: string) => { await apiClient.post(`${base}/${courseId}/build`); };
 export const publishReadyCourse = async (courseId: string) => { await apiClient.post(`${base}/${courseId}/publish`); };
+/** Makes the missing English card/hero images from the Georgian ones (paid image calls). */
+export const localizeReadyCourseImages = async (courseId: string) =>
+  (await apiClient.post<{ data: { thumbnailUrlEn: string | null; coverImageUrlEn: string | null; made: number } }>(`${base}/${courseId}/localize-images`)).data.data;
 export const unpublishReadyCourse = async (courseId: string) => { await apiClient.post(`${base}/${courseId}/unpublish`); };
 export const updateReadyCourseSettings = async (courseId: string, patch: { priceGel?: number; billingType?: BillingType }) => { await apiClient.patch(`${base}/${courseId}/settings`, patch); };
 export const setCourseDeliveryMode = async (courseId: string, deliveryMode: 'LIVE_WORKSHOP' | 'AI_AGENT_COURSE') => { await apiClient.patch(`${base}/${courseId}/delivery-mode`, { deliveryMode }); };

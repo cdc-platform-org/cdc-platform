@@ -11,6 +11,7 @@ import { resolveLocale } from '@/src/utils/locale';
 import { formatLiveTrainingPriceLabel } from '@/src/utils/liveTrainingPricing';
 import { formatPlatformDateTime } from '@/src/utils/dateTime';
 import LearningRatingSummary from '../../src/components/shared/LearningRatingSummary';
+import { localeImage } from '@/src/utils/courseImages';
 
 const EN_STRINGS = {
   title: 'Live Trainings',
@@ -95,9 +96,9 @@ export default function LiveTrainingsIndexPage() {
                       {tr.discountBadgeText || `-${tr.discountPercent}%`}
                     </span>
                   )}
-                  {tr.thumbnailUrl ? (
+                  {localeImage(tr.thumbnailUrl, tr.thumbnailUrlEn, contentLang) ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={tr.thumbnailUrl} alt="" className="w-full h-full object-cover object-center" />
+                    <img src={localeImage(tr.thumbnailUrl, tr.thumbnailUrlEn, contentLang)} alt="" className="w-full h-full object-cover object-center" />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-slate-900 to-slate-800">
                       <Calendar className="w-8 h-8 text-cyan-500/40" />
