@@ -1,6 +1,6 @@
 /** Cover image of a tool card. Saved with the rest of the catalog (the "Save changes" button of /admin/tools). */
 import { useState } from 'react';
-import apiClient from '../../../services/apiClient';
+import { bannerErrorMessage, localizeBanner } from '../../../services/bannerLocalizeService';
 import { uploadCmsImage } from '../../../services/siteContentService';
 import { resolveBlogImageUrl } from '../../../services/blogService';
 import ImageField from '../imageField/ImageField';
@@ -37,10 +37,11 @@ export default function CoverImageField({
     setGenerating(true);
     setGenError('');
     try {
-      const res = await apiClient.post<{ data: { url: string } }>('/admin/translate-fields/banner', bannerContext ?? {});
-      if (res.data?.data?.url) onChangeEn(res.data.data.url);
-    } catch (err: any) {
-      setGenError(err?.response?.data?.message ?? L('EN ბანერის გენერაცია ვერ მოხერხდა.', 'Failed to generate EN banner.'));
+      // With a Georgian banner the English one is drawn from it (same look); without one the server makes a fresh banner.
+      const res = await localizeBanner({ ...(bannerContext ?? {}), ...(value ? { sourceUrl: value } : {}) });
+      if (res.url) onChangeEn(res.url);
+    } catch (err) {
+      setGenError(bannerErrorMessage(err, L('EN ბანერის გენერაცია ვერ მოხერხდა.', 'Failed to generate EN banner.')));
     } finally {
       setGenerating(false);
     }
