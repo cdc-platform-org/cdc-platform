@@ -1,11 +1,12 @@
 // Voiceover, one clip per step, in any of the nine site languages. Azure AI Speech Neural voices (the platform's TTS, 48 kHz, lib/languages.mjs)
-// are the only default: without AZURE_SPEECH_KEY/REGION the agent stops instead of silently using a worse voice. The free edge-tts CLI, the offline
+// are the default for every language except Georgian, which uses Gemini TTS (lib/geminiTts.mjs); without AZURE_SPEECH_KEY/REGION the agent stops instead of silently using a worse voice. The free edge-tts CLI, the offline
 // Windows voice (English only) and silence are still available, but only when asked for explicitly with --tts.
 import { spawnSync } from 'node:child_process';
 import { existsSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runFfmpeg } from './ffmpeg.mjs';
+import { geminiClip } from './geminiTts.mjs';
 import { LANGUAGES } from './languages.mjs';
 import { estimateSeconds } from './storyboard.mjs';
 
@@ -17,10 +18,18 @@ const LOCAL_EDGE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..',
 const edgeCommand = () => (existsSync(LOCAL_EDGE) ? LOCAL_EDGE : 'edge-tts');
 const hasEdge = () => spawnSync(edgeCommand(), ['--help'], { windowsHide: true }).status === 0;
 
-export function pickProvider(env, requested = 'auto') {
+/** Languages whose automatic voice is Gemini TTS (the natural Georgian voice); every other language stays on Azure Neural to spare Gemini credits. */
+export const GEMINI_LANGUAGES = ['ka'];
+
+export function pickProvider(env, requested = 'auto', langCode) {
   if (requested !== 'auto') {
+    if (requested === 'gemini' && !env.GEMINI_API_KEY) throw new Error('--tts gemini needs GEMINI_API_KEY (environment or the backend env file).');
     if (requested === 'edge' && !hasEdge()) throw new Error('--tts edge needs edge-tts installed (see README).');
     return requested;
+  }
+  if (GEMINI_LANGUAGES.includes(langCode)) {
+    if (env.GEMINI_API_KEY) return 'gemini';
+    throw new Error('No GEMINI_API_KEY: Georgian narration uses Gemini TTS. Set the key, or choose another engine on purpose with --tts azure|edge|windows|silent.');
   }
   if (env.AZURE_SPEECH_KEY && env.AZURE_SPEECH_REGION) return 'azure';
   throw new Error('No Azure Speech credentials (AZURE_SPEECH_KEY and AZURE_SPEECH_REGION). Set them for the native Azure Neural voices, or choose a lower-quality engine on purpose with --tts edge|windows|silent.');
@@ -71,9 +80,10 @@ function windowsClip(text, file) {
   if (res.status !== 0) throw new Error(`Windows speech failed: ${String(res.stderr).slice(0, 300)}`);
 }
 
-export async function synthesize({ provider, voice, lang = LANGUAGES.en, env, bin, text, dir, index }) {
+export async function synthesize({ provider, voice, langCode = 'en', lang = LANGUAGES.en, env, bin, text, dir, index }) {
   const base = path.join(dir, `step-${index}`);
   if (provider === 'azure') { await azureClip(env, lang, voice || lang.voice, text, `${base}.mp3`); return `${base}.mp3`; }
+  if (provider === 'gemini') { await geminiClip(env, { langCode, voice, text, file: `${base}.wav` }); return `${base}.wav`; }
   if (provider === 'windows') { windowsClip(text, `${base}.wav`); return `${base}.wav`; }
   if (provider === 'edge') {
     const res = spawnSync(edgeCommand(), ['--voice', voice || DEFAULT_VOICE, `--text=${text}`, '--write-media', `${base}.mp3`], { windowsHide: true });
@@ -84,5 +94,5 @@ export async function synthesize({ provider, voice, lang = LANGUAGES.en, env, bi
     await runFfmpeg(bin, ['-y', '-f', 'lavfi', '-i', 'anullsrc=r=24000:cl=mono', '-t', estimateSeconds(text).toFixed(2), `${base}.wav`]);
     return `${base}.wav`;
   }
-  throw new Error(`Unknown TTS provider "${provider}" (auto, azure, windows, edge, silent).`);
+  throw new Error(`Unknown TTS provider "${provider}" (auto, azure, gemini, windows, edge, silent).`);
 }
