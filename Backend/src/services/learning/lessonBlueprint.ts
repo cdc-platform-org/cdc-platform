@@ -1,12 +1,19 @@
 /**
- * The shape and length rules of a full lesson: at least 35 minutes counting the voiced video, the questions and the practice,
- * built from blocks of explain -> examples -> "remember" -> one question. Decided here, in code: the model drafts the text,
+ * The shape and length rules of a full lesson: about 35 minutes counting the voiced video, the questions and the practice, where the
+ * VIDEO itself stays between 15 and 20 minutes (the learner keeps time and energy for the practice), built from blocks of explain -> examples -> "remember" -> one question. Decided here, in code: the model drafts the text,
  * this file says whether the lesson is long enough and shaped right. The slide/plan types live in videoTutorials/plan.ts, the
  * drafting in videoTutorials/lessonInteractive.ts.
  */
 import type { TutorialLanguage, TutorialPlan } from '../videoTutorials/plan';
+import { splitCaptions } from '../videoTutorials/script';
 
 export const MIN_LESSON_MINUTES = 35;
+/** The video alone (speech + the breath after each caption): never longer than MAX, drafted to TARGET, never shorter than MIN while the lesson is under 35 min. */
+export const MAX_VIDEO_MINUTES = 20;
+export const TARGET_VIDEO_MINUTES = 17;
+export const MIN_VIDEO_MINUTES = 15;
+/** Silence after each caption line in the render (render.ts uses the same number). */
+export const CAPTION_GAP_SECONDS = 0.3;
 export const MAX_QUESTIONS = 6;
 export const MIN_EXAMPLES = 3;
 /** One question with its feedback and the learner's thinking time. */
@@ -22,20 +29,31 @@ export const charsPerMinute = (language: TutorialLanguage): number => CHARS_PER_
 
 export const spokenMinutes = (chars: number, language: TutorialLanguage): number => Math.max(0, chars) / CHARS_PER_MINUTE[language];
 
-export type ShapeIssueCode = 'TOO_SHORT' | 'TOO_MANY_QUESTIONS' | 'QUESTION_NOT_AFTER_RECAP' | 'TOO_FEW_EXAMPLES' | 'NO_RECAP';
+export type ShapeIssueCode = 'TOO_SHORT' | 'TOO_LONG_VIDEO' | 'TOO_MANY_QUESTIONS' | 'QUESTION_NOT_AFTER_RECAP' | 'TOO_FEW_EXAMPLES' | 'NO_RECAP';
 export interface ShapeIssue { code: ShapeIssueCode; message: string }
 
-/** Whole-lesson minutes: voice-over + questions + the practice the learner does in the editor. */
-export function lessonMinutes(plan: TutorialPlan, practiceMinutes: number, language: TutorialLanguage): number {
+/** Length of the rendered video: the voice-over plus the breath after each caption line. */
+export function videoMinutes(plan: TutorialPlan, language: TutorialLanguage): number {
   const chars = plan.slides.reduce((sum, s) => sum + s.narration.length, 0);
-  return spokenMinutes(chars, language) + plan.checkpoints.length * MINUTES_PER_QUESTION + Math.max(0, practiceMinutes);
+  const captions = plan.slides.reduce((sum, s) => sum + splitCaptions(s.narration).length, 0);
+  return spokenMinutes(chars, language) + (captions * CAPTION_GAP_SECONDS) / 60;
+}
+
+/** Whole-lesson minutes: the video + questions + the practice the learner does in the editor. */
+export function lessonMinutes(plan: TutorialPlan, practiceMinutes: number, language: TutorialLanguage): number {
+  return videoMinutes(plan, language) + plan.checkpoints.length * MINUTES_PER_QUESTION + Math.max(0, practiceMinutes);
 }
 
 export function checkLessonShape(plan: TutorialPlan, practiceMinutes: number, language: TutorialLanguage): ShapeIssue[] {
   const issues: ShapeIssue[] = [];
   const minutes = lessonMinutes(plan, practiceMinutes, language);
-  if (minutes < MIN_LESSON_MINUTES) {
-    issues.push({ code: 'TOO_SHORT', message: `The lesson is about ${minutes.toFixed(1)} minutes; ${(MIN_LESSON_MINUTES - minutes).toFixed(1)} more are needed.` });
+  const video = videoMinutes(plan, language);
+  // A lesson without a task has no practice to fill the 35 minutes, and the video is NOT stretched to make up for it: it only has to reach MIN.
+  if (minutes < MIN_LESSON_MINUTES && video < MIN_VIDEO_MINUTES) {
+    issues.push({ code: 'TOO_SHORT', message: `The video is about ${video.toFixed(1)} minutes; it needs at least ${MIN_VIDEO_MINUTES}.` });
+  }
+  if (video > MAX_VIDEO_MINUTES) {
+    issues.push({ code: 'TOO_LONG_VIDEO', message: `The video is about ${video.toFixed(1)} minutes; it must stay under ${MAX_VIDEO_MINUTES}. Shorten the narration or split the topic into two lessons.` });
   }
   if (plan.checkpoints.length > MAX_QUESTIONS) issues.push({ code: 'TOO_MANY_QUESTIONS', message: `At most ${MAX_QUESTIONS} questions per lesson.` });
   if (plan.checkpoints.some((c) => plan.slides[c.afterSlide]?.role !== 'remember')) {

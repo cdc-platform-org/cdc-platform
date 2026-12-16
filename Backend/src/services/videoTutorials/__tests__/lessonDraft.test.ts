@@ -28,8 +28,8 @@ describe('targetNarrationChars', () => {
 describe('spoken-form retry', () => {
   it('asks a Georgian block again when its narration has digits, then accepts the fixed one', async () => {
     ask.mockResolvedValueOnce(outline);
-    ask.mockResolvedValueOnce(block(880).replace(/ა{880}/, '25 ' + 'ა'.repeat(877)));
-    for (let i = 0; i < 4; i++) ask.mockResolvedValueOnce(block(880));
+    ask.mockResolvedValueOnce(block(700).replace(/ა{700}/, '25 ' + 'ა'.repeat(697)));
+    for (let i = 0; i < 4; i++) ask.mockResolvedValueOnce(block(700));
     await draftFullLessonPlan(facts, 'ka', 10);
     expect(ask.mock.calls[2][0]).toMatch(/contains digits/);
   });
@@ -46,14 +46,14 @@ describe('draftFullLessonPlan', () => {
   it('asks a block again with the measured length when its narrations are too short', async () => {
     ask.mockResolvedValueOnce(outline);
     ask.mockResolvedValueOnce(block(300));
-    for (let i = 0; i < 4; i++) ask.mockResolvedValueOnce(block(880));
+    for (let i = 0; i < 4; i++) ask.mockResolvedValueOnce(block(700));
     await draftFullLessonPlan(facts, 'ka', 10);
     expect(ask.mock.calls[2][0]).toMatch(/averaged 300 characters/);
   });
 
   it('builds title + 4 blocks, puts every question right after a "remember" slide and fences the lesson as data', async () => {
     ask.mockResolvedValueOnce(outline);
-    for (let i = 0; i < 4; i++) ask.mockResolvedValueOnce(block(880));
+    for (let i = 0; i < 4; i++) ask.mockResolvedValueOnce(block(700));
     const plan = await draftFullLessonPlan(facts, 'ka', 10);
     expect(plan.slides).toHaveLength(17);
     expect(plan.checkpoints.map((c) => c.afterSlide)).toEqual([4, 8, 12, 16]);
@@ -65,8 +65,8 @@ describe('draftFullLessonPlan', () => {
 
   it('asks a block again once when its roles are wrong, then accepts the fixed answer', async () => {
     ask.mockResolvedValueOnce(outline);
-    ask.mockResolvedValueOnce(block(880, ['explain', 'explain', 'example', 'remember']));
-    for (let i = 0; i < 4; i++) ask.mockResolvedValueOnce(block(880));
+    ask.mockResolvedValueOnce(block(700, ['explain', 'explain', 'example', 'remember']));
+    for (let i = 0; i < 4; i++) ask.mockResolvedValueOnce(block(700));
     const plan = await draftFullLessonPlan(facts, 'ka', 10);
     expect(plan.slides).toHaveLength(17);
     expect(ask).toHaveBeenCalledTimes(6);

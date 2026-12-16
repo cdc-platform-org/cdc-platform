@@ -17,7 +17,7 @@ import { TutorialCheckpoint, TutorialLanguage, TutorialPlan, withTimestamps } fr
 import { DEFAULT_NARRATION_VOICE, NarrationVoiceId } from '../ai/geminiTtsVoices';
 import { isGeminiTtsConfigured } from '../ai/geminiTtsService';
 import { DEFAULT_PRACTICE_MINUTES, draftFullLessonPlan } from './lessonDraft';
-import { renderTutorialVideo } from './render';
+import { MAX_LESSON_CAPTIONS, renderTutorialVideo } from './render';
 
 /** The same lesson re-voiced: every voice has its own timing, so its own checkpoints. */
 export interface VoiceVideo { mp4Url: string; coverUrl?: string; seconds: number; checkpoints: TutorialCheckpoint[]; renderedAt: string }
@@ -86,6 +86,7 @@ async function run(job: LessonVideoJob): Promise<void> {
       plan, language: job.language, music: null, outMp4: out, outCover: cover,
       // Gemini TTS is the lesson narrator; without its key the render keeps the Azure voice of the language (as before).
       voice: isGeminiTtsConfigured() ? job.voice : undefined,
+      maxCaptions: MAX_LESSON_CAPTIONS,
       onProgress: (done, total) => { job.done = done; job.total = total; },
     });
     const stamp = `${job.voice}-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
