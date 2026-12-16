@@ -30,7 +30,7 @@ import { completeAgentPurchase } from '../../services/ai/agentSubscriptionServic
 import { completeChildrensBookPurchase } from '../../services/childrensBook/bookPurchaseFulfillment';
 import { startFinalGeneration } from '../../services/childrensBook/bookFinalGenerationService';
 import { claimBookAnimationPurchase, startPaidBookAnimation } from '../../services/childrensBook/bookAnimationService';
-import { claimGiftCardPurchase, deliverDueGiftCard, cancelGiftCardPurchase, releaseGiftCardHold } from '../../services/payments/giftCardService';
+import { claimGiftCardPurchase, deliverDueGiftCard, cancelGiftCardPurchase, releasePromoUse } from '../../services/payments/giftCardService';
 import { completeColoringCreditPurchase, failColoringCreditPurchase } from '../../services/coloringPages/coloringCreditService';
 import { completeAiCreditTopup, failAiCreditTopup } from '../../services/aiCredits/topupService';
 
@@ -359,7 +359,7 @@ async function failBogPayment(bogPaymentId: string, rawCallback: unknown) {
     });
     if (!changed.count) return;
     const failedPayment = await tx.bogPayment.findUniqueOrThrow({ where: { id: bogPaymentId } });
-    await releaseGiftCardHold(failedPayment, tx);
+    await releasePromoUse(failedPayment, tx);
     // A mentorship booking is created up-front at checkout (before payment
     // completes) so the chosen slot survives the BOG redirect round-trip —
     // a declined card must free the slot again, not block it forever.

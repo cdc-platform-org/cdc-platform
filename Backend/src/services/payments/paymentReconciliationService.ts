@@ -63,7 +63,8 @@ export async function reconcilePendingPayments(): Promise<ReconcilePendingPaymen
       // The BOG order was never created, so nothing can ever be paid. If it
       // had reserved part of a gift card balance, fail it so the balance
       // goes back on the card (applyBogPaymentResult -> releaseGiftCardHold).
-      if (payment.giftCardAmount > 0) {
+      // The same goes for a capped promo code: its use was claimed at checkout and would stay burned (QA block 2).
+      if (payment.giftCardAmount > 0 || payment.promoCodeId) {
         try {
           await applyBogPaymentResult(payment.id, 'rejected', { reconciledFrom: 'cron-sweep', reason: 'gateway order never created' });
           result.bogFailedIds.push(payment.id);
@@ -93,7 +94,19 @@ export async function reconcilePendingPayments(): Promise<ReconcilePendingPaymen
     where: { status: 'PENDING', createdAt: { lte: cutoff } },
   });
   for (const payment of staleStripePayments) {
-    if (!hasRealGatewayId(payment.stripeSessionId, 'pending-')) continue;
+    if (!hasRealGatewayId(payment.stripeSessionId, 'pending-')) {
+      // The Checkout session was never created, so nothing can be paid: free the promo use it claimed (QA block 2).
+      if (payment.promoCodeId) {
+        try {
+          await markStripeCheckoutExpired(payment.id, { reconciledFrom: 'cron-sweep', reason: 'session never created' });
+          result.stripeFailedIds.push(payment.id);
+        } catch (err) {
+          console.error(`[payment-reconciliation] Stripe placeholder ${payment.id} release failed:`, err);
+          result.errorIds.push(payment.id);
+        }
+      }
+      continue;
+    }
     try {
       const session = await getStripeCheckoutSession(payment.stripeSessionId);
       if (session.status === 'complete' && session.payment_status === 'paid') {

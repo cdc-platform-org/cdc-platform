@@ -74,7 +74,7 @@ const sendMentorshipBookingEmails = jest.fn(async () => undefined);
 const createMentorshipCalendarEvent = jest.fn(async () => ({ eventId: 'e1', meetLink: 'https://meet/x' }));
 const completeChildrensBookPurchase = jest.fn();
 const startFinalGeneration = jest.fn(async () => undefined);
-const releaseGiftCardHold = jest.fn(async () => undefined);
+const releasePromoUse = jest.fn(async () => undefined);
 
 jest.mock('../../services/marketplace/productSaleService', () => ({ completeProductPurchase: (...a: unknown[]) => completeProductPurchase(...a) }));
 jest.mock('../../services/educator/englishTutorSubscriptionService', () => ({ completeTutorSubscriptionPurchase: (...a: unknown[]) => completeTutorSubscriptionPurchase(...a) }));
@@ -87,7 +87,7 @@ jest.mock('../../services/payments/giftCardService', () => ({
   claimGiftCardPurchase: (...a: unknown[]) => claimGiftCardPurchase(...a),
   deliverDueGiftCard: (...a: unknown[]) => deliverDueGiftCard(...(a as [])),
   cancelGiftCardPurchase: jest.fn(),
-  releaseGiftCardHold: (...a: unknown[]) => releaseGiftCardHold(...(a as [])),
+  releasePromoUse: (...a: unknown[]) => releasePromoUse(...(a as [])),
 }));
 jest.mock('../../services/payments/mentorshipEscrowService', () => ({ captureMentorshipEscrow: (...a: unknown[]) => captureMentorshipEscrow(...a) }));
 jest.mock('../../services/integrations/emailService', () => ({
@@ -217,8 +217,8 @@ describe('BOG completion is atomic with fulfillment', () => {
     await applyBogPaymentResult('p1', 'rejected', {}); // duplicate delivery
     expect(db.payment.status).toBe('FAILED');
     expect(db.bookingStatus).toBe('CANCELLED');
-    expect(releaseGiftCardHold).toHaveBeenCalledTimes(1);
-    expect(releaseGiftCardHold).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1' }), fakePrisma);
+    expect(releasePromoUse).toHaveBeenCalledTimes(1);
+    expect(releasePromoUse).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1' }), fakePrisma);
   });
 
   it('a non-terminal status changes nothing', async () => {

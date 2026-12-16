@@ -21,7 +21,7 @@ import { authenticate, requireApproved } from '../middleware/auth';
 import { rateLimit } from '../middleware/rateLimit';
 import { checkoutMentorshipSchema } from '../schemas/paymentSchemas';
 import { checkoutGiftCardSchema } from '../schemas/giftCardSchemas';
-import { cancelGiftCardPurchase, claimGiftCardPurchase, createPendingGiftCard, deliverDueGiftCard, giftCardAmountTetri } from '../services/payments/giftCardService';
+import { cancelGiftCardPurchase, claimGiftCardPurchase, createPendingGiftCard, deliverDueGiftCard, giftCardAmountTetri, releasePromoUse } from '../services/payments/giftCardService';
 import {
   createStripeCheckoutSession,
   getStripeCheckoutSession,
@@ -880,6 +880,7 @@ export async function markStripeCheckoutExpired(stripePaymentId: string, rawEven
       });
     }
     if (stripePayment.purpose === 'GIFT_CARD') await cancelGiftCardPurchase(stripePayment.referenceId, tx);
+    await releasePromoUse(stripePayment, tx);
   });
 }
 

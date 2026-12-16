@@ -249,6 +249,22 @@ export async function releaseGiftCardHold(payment: Pick<BogPayment, 'id' | 'prom
   });
 }
 
+// A checkout claims one promo use up front (couponService.claimPromoRedemption). When that payment FAILS the use must
+// go back too, or a capped / single-use code is burned by a payment that never happened (QA block 2). Gift cards get
+// their balance back through releaseGiftCardHold; every other code only has its counter to restore. Call once per
+// payment, right after its own PENDING -> FAILED transition, in the same transaction.
+export async function releasePromoUse(
+  payment: Pick<BogPayment, 'id' | 'promoCodeId'> & { giftCardAmount?: number },
+  client: Prisma.TransactionClient = prisma,
+): Promise<void> {
+  if (!payment.promoCodeId) return;
+  if ((payment.giftCardAmount ?? 0) > 0) return releaseGiftCardHold({ id: payment.id, promoCodeId: payment.promoCodeId, giftCardAmount: payment.giftCardAmount ?? 0 }, client);
+  await client.promoCode.updateMany({
+    where: { id: payment.promoCodeId, isGiftCard: false, currentUses: { gt: 0 } },
+    data: { currentUses: { decrement: 1 } },
+  });
+}
+
 // Public balance check (by code). Never reveals who bought it.
 export async function getGiftCardBalance(rawCode: string) {
   const promo = await prisma.promoCode.findUnique({
