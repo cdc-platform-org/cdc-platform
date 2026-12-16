@@ -3,6 +3,7 @@
  * Exports: StoryPlanPage, StoryPlan, CharacterConfig, planPagesFromFreshStory, generateStoryPlan,
  * syncScenesWithText.
  */
+import { isMentionedOnPage } from './bookPageCharacters';
 import { BookLanguage } from '@prisma/client';
 import { isAllowedPageCount } from './bookStateService';
 import { isBookAiMocked } from './bookMockConfig';
@@ -106,13 +107,13 @@ function buildMockStoryPlan(title: string, character: CharacterConfig, language:
     return {
       pageNumber,
       storyText,
-      sceneDescription: `${name} ${step.beat}${extras ? ` (supporting characters nearby: ${extras})` : ''}`,
+      sceneDescription: `${name} ${step.beat}${withExtras ? ` (supporting characters nearby: ${extras})` : ''}`,
       emotion: step.emotion,
       characterAction: step.beat,
       objectInteraction: pageNumber % 3 === 0 ? 'interacts with a glowing magical object' : 'none',
       composition: pageNumber === 1 ? 'wide establishing shot, character centered' : 'medium shot, character slightly off-center, room for text',
       textSafeZone: 'upper-left 30% reserved, no illustration detail or generated text inside it',
-      negativeRules: ['no readable text or letters anywhere in the image', extras ? 'no characters other than the main character and the listed supporting characters' : 'no extra characters not described in the scene', 'no logos or watermarks'],
+      negativeRules: ['no readable text or letters anywhere in the image', withExtras ? 'no characters other than the main character and the listed supporting characters' : 'no extra characters not described in the scene', 'no logos or watermarks'],
     };
   });
   return { title, dedication: character.dedication ?? null, pages };
@@ -123,18 +124,22 @@ function buildMockStoryPlan(title: string, character: CharacterConfig, language:
 export function planPagesFromFreshStory(character: CharacterConfig, pages: FreshStoryPage[]): StoryPlanPage[] {
   const siblingNames = (character.siblings ?? []).map((sib) => sib.name).filter(Boolean);
   const extras = [siblingNames.join(', '), character.extraCharacters?.replace(/\s+/g, ' ').trim()].filter(Boolean).join(', ') || undefined;
-  return pages.map((page) => ({
+  return pages.map((page) => {
+  // Supporting characters join the scene only on pages whose text names them (not on every page).
+  const pageExtras = extras && isMentionedOnPage(extras, `${page.storyText} ${page.sceneDescription}`) ? extras : undefined;
+  return {
     pageNumber: page.pageNumber,
     storyText: page.storyText,
-    sceneDescription: `${page.sceneDescription}${extras ? ` (supporting characters nearby: ${extras})` : ''}`,
+    sceneDescription: `${page.sceneDescription}${pageExtras ? ` (supporting characters nearby: ${pageExtras})` : ''}`,
     emotion: page.emotion,
     characterAction: page.sceneDescription,
     objectInteraction: 'as described in the scene',
     composition: page.pageNumber === 1 ? 'wide establishing shot, character centered' : 'medium shot, character slightly off-center, room for text',
     textSafeZone: 'upper-left 30% reserved, no illustration detail or generated text inside it',
-    negativeRules: ['no readable text or letters anywhere in the image', extras ? 'no characters other than the main character and the listed supporting characters' : 'no extra characters not described in the scene', 'no logos or watermarks'],
+    negativeRules: ['no readable text or letters anywhere in the image', pageExtras ? 'no characters other than the main character and the listed supporting characters' : 'no extra characters not described in the scene', 'no logos or watermarks'],
     sceneSourceText: page.storyText,
-  }));
+  };
+  });
 }
 
 export async function generateStoryPlan(params: { title: string; character: CharacterConfig; language: BookLanguage; pageCount: number; previousPlan?: StoryPlan | null }): Promise<StoryPlan> {

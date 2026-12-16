@@ -108,7 +108,9 @@ export function castSheetPrompt(cast: CastMember[], illustrationStyle: string | 
 export function castPromptLine(cast: BookCast | null, pageNumber: number, hasSheet: boolean): string {
   if (!cast?.characters?.length) return '';
   const onPage = cast.characters.filter((c) => !c.pages?.length || c.pages.includes(pageNumber));
-  const list = (onPage.length ? onPage : cast.characters).map((c) => `${c.name}: ${c.look}`).join('; ');
+  // A page none of the recurring characters belongs to shows none of them (they used to be drawn everywhere).
+  if (!onPage.length) return 'No recurring companion or animal from the character sheet is on this page: do not draw one.';
+  const list = onPage.map((c) => `${c.name}: ${c.look}`).join('; ');
   return [
     `Recurring characters of this book. Whenever one of them appears, draw it EXACTLY with this fixed design, identical on every page (same species, size, colours, eyes, markings); never redesign it: ${list}.`,
     hasSheet ? 'The LAST reference image is the official character sheet of these recurring characters: copy their look from it exactly. Use it only for their appearance, not for the composition.' : '',

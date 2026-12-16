@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Check, Copy, Link2, Loader2 } from 'lucide-react';
+import { Link2, Loader2 } from 'lucide-react';
 import { useTranslation } from 'next-i18next';
+import BookShareLinks from './BookShareLinks';
 import { BookLanguage, bookShareUrl, setBookSharing } from '../../../services/childrensBookService';
 
 // The parent's switch for the public "read & listen" link of a finished
@@ -8,8 +9,9 @@ import { BookLanguage, bookShareUrl, setBookSharing } from '../../../services/ch
 // it rebuilds the PDF (a few seconds) and turning it back on makes a new
 // link: anything printed or forwarded before stays closed.
 
-export default function BookSharePanel({ bookId, language, token, disabled, onChanged }: {
+export default function BookSharePanel({ bookId, title, language, token, disabled, onChanged }: {
   bookId: string;
+  title: string;
   language: BookLanguage;
   token: string | null;
   disabled: boolean;
@@ -17,7 +19,6 @@ export default function BookSharePanel({ bookId, language, token, disabled, onCh
 }) {
   const { t } = useTranslation('childrensBook');
   const [busy, setBusy] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const enabled = !!token && !disabled;
   const url = token ? bookShareUrl(token, language) : '';
@@ -32,16 +33,6 @@ export default function BookSharePanel({ bookId, language, token, disabled, onCh
       setError(t('shareFailed'));
     } finally {
       setBusy(false);
-    }
-  }
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      /* clipboard blocked: the link is visible and selectable */
     }
   }
 
@@ -62,14 +53,7 @@ export default function BookSharePanel({ bookId, language, token, disabled, onCh
       </div>
       <p className="mt-2 text-sm text-gray-600">{enabled ? t('shareHintOn') : t('shareHintOff')}</p>
       {busy && <p className="mt-2 flex items-center gap-1.5 text-sm text-purple-700"><Loader2 className="h-4 w-4 animate-spin" />{t('shareUpdating')}</p>}
-      {enabled && !busy && (
-        <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-          <input readOnly value={url} onFocus={(event) => event.currentTarget.select()} className="min-w-0 flex-1 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700" aria-label={t('shareTitle')} />
-          <button onClick={copy} className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-purple-700 px-4 py-2 text-sm font-medium text-white">
-            {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}{copied ? t('shareCopied') : t('shareCopy')}
-          </button>
-        </div>
-      )}
+      {enabled && !busy && <BookShareLinks url={url} title={title} />}
       {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
     </div>
   );

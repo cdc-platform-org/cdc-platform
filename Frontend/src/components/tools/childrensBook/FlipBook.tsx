@@ -2,6 +2,7 @@ import { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Download, Loader2, Maximize2, Minimize2, Pause, Play, Repeat, Sparkles } from 'lucide-react';
 import { useTranslation } from 'next-i18next';
 import { bookFontFamily } from './bookFonts';
+import { georgianDative } from './georgianDative';
 
 // ============================================================
 // Children's Book — on-site flip book. Opens on the front cover like a real
@@ -95,7 +96,7 @@ function useMediaQuery(query: string): boolean {
 }
 
 export default function FlipBook({ book, hasNarration, audioPreparing, onDownloadMp3, downloadingMp3, createUrl, footer }: FlipBookProps) {
-  const { t } = useTranslation('childrensBook');
+  const { t, i18n } = useTranslation('childrensBook');
   const total = book.pages.length;
   const lastView = total + 2;
   const wide = useMediaQuery('(min-width: 900px)');
@@ -113,6 +114,8 @@ export default function FlipBook({ book, hasNarration, audioPreparing, onDownloa
   const autoTurnRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const touchX = useRef<number | null>(null);
   const font = bookFontFamily(book.fontId);
+  // "ეს წიგნი ეკუთვნის …" needs the child's name in the dative (ანდრიას), only in the Georgian wording.
+  const ownerName = book.heroName && i18n.language?.startsWith('ka') ? georgianDative(book.heroName) : book.heroName;
 
   const storyIndex = (v: number) => (v >= 2 && v <= total + 1 ? v - 2 : -1);
   const currentStory = storyIndex(view);
@@ -264,7 +267,7 @@ export default function FlipBook({ book, hasNarration, audioPreparing, onDownloa
       {book.heroName && (
         <div>
           <p className="text-sm text-gray-500">{t('flipBelongsTo')}</p>
-          <p className="mt-1 text-2xl font-bold text-purple-800" style={{ fontFamily: font }}>{book.heroName}</p>
+          <p className="mt-1 text-2xl font-bold text-purple-800" style={{ fontFamily: font }}>{ownerName}</p>
         </div>
       )}
     </div>
@@ -286,7 +289,7 @@ export default function FlipBook({ book, hasNarration, audioPreparing, onDownloa
   const renderTitleSingle = () => (
     <div className={`flex h-full flex-col items-center gap-3 overflow-y-auto px-6 py-6 text-center ${paper} [&>*:first-child]:mt-auto [&>*:last-child]:mb-auto`}>
       {portrait('w-28 h-28')}
-      {book.heroName && <p className="text-xs text-gray-500">{t('flipBelongsTo')} <span className="font-bold text-purple-800" style={{ fontFamily: font }}>{book.heroName}</span></p>}
+      {book.heroName && <p className="text-xs text-gray-500">{t('flipBelongsTo')} <span className="font-bold text-purple-800" style={{ fontFamily: font }}>{ownerName}</span></p>}
       <h2 className="text-2xl font-bold leading-tight text-gray-900"><span style={{ fontFamily: font }}>{book.title}</span></h2>
       {book.dedication && <p className="text-sm italic text-gray-500" style={{ fontFamily: font }}>„{book.dedication}“</p>}
       {book.blurb && <p className="text-[15px] leading-relaxed text-gray-700" style={{ fontFamily: font }}>{book.blurb}</p>}

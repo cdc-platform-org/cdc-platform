@@ -122,7 +122,9 @@ describe("Children's Book — appearance and extra characters", () => {
     const res = await request(`/api/childrens-books/${body.data.id}/story-plan`, user, 'POST');
     const plan = (await res.json()) as { data: { storyPlan: { pages: Array<{ storyText: string; sceneDescription: string }> } } };
     expect(plan.data.storyPlan.pages[0].storyText).toContain('Grandma Eteri');
-    expect(plan.data.storyPlan.pages[3].sceneDescription).toContain('Grandma Eteri');
+    // Only the page whose text names her carries her in the scene; the others show just the main character.
+    expect(plan.data.storyPlan.pages[0].sceneDescription).toContain('Grandma Eteri');
+    expect(plan.data.storyPlan.pages[3].sceneDescription).not.toContain('Grandma Eteri');
   });
 
   it('copies appearance and extra characters into the locked Character Bible', async () => {
@@ -345,7 +347,8 @@ describe("Children's Book — siblings", () => {
 
     const planRes = await request(`/api/childrens-books/${id}/story-plan`, user, 'POST');
     const plan = (await planRes.json()) as any;
-    expect(plan.data.storyPlan.pages[1].sceneDescription).toContain('Luka');
+    expect(plan.data.storyPlan.pages[0].sceneDescription).toContain('Luka');
+    expect(plan.data.storyPlan.pages[1].sceneDescription).not.toContain('Luka');
     await request(`/api/childrens-books/${id}/story-text/approve`, user, 'POST');
 
     await request(`/api/childrens-books/${id}/character-preview`, user, 'POST');
