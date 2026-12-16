@@ -134,3 +134,35 @@ test('the recording UI locale and navigate paths follow the tool config', () => 
   const steps = [{ id: 1, narration: 'x', actions: [{ type: 'navigate', url: '/en/tools/qr-generator' }, { type: 'highlight', selector: 'h1' }] }];
   assert.equal(localizeSteps(steps, 'ka')[0].actions[0].url, '/ka/tools/qr-generator');
 });
+
+test('Gemini TTS: a 429 is retried with backoff (Retry-After wins) and then succeeds', async () => {
+  const { geminiClip, backoffMs } = await import('../lib/geminiTts.mjs');
+  const { mkdtempSync, existsSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  assert.equal(backoffMs(1), 5000);
+  assert.equal(backoffMs(3), 20_000);
+  assert.equal(backoffMs(9), 60_000);
+  assert.equal(backoffMs(1, '7'), 7000);
+  const file = path.join(mkdtempSync(path.join(tmpdir(), 'tts-')), 'a.wav');
+  const audio = Buffer.from([1, 0, 2, 0]).toString('base64');
+  const replies = [
+    { ok: false, status: 429, headers: { get: () => '3' } },
+    { ok: false, status: 429, headers: { get: () => null } },
+    { ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ inlineData: { data: audio } }] } }] }) },
+  ];
+  const waits = [];
+  await geminiClip({ GEMINI_API_KEY: 'test' }, { langCode: 'ka', voice: 'Aoede', text: 'x', file }, { fetchImpl: async () => replies.shift(), sleep: async (ms) => { waits.push(ms); } });
+  assert.ok(existsSync(file));
+  assert.ok(waits.includes(3000) && waits.includes(10_000), waits.join(','));
+});
+
+test('Gemini TTS: a bad key is not retried, a permanent 429 gives up', async () => {
+  const { geminiClip } = await import('../lib/geminiTts.mjs');
+  let calls = 0;
+  const sleep = async () => {};
+  await assert.rejects(geminiClip({ GEMINI_API_KEY: 'k' }, { langCode: 'ka', voice: 'Aoede', text: 'x', file: 'x.wav' }, { fetchImpl: async () => { calls++; return { ok: false, status: 403, headers: { get: () => null } }; }, sleep }), /request failed/);
+  assert.equal(calls, 1);
+  calls = 0;
+  await assert.rejects(geminiClip({ GEMINI_API_KEY: 'k' }, { langCode: 'ka', voice: 'Aoede', text: 'x', file: 'x.wav' }, { fetchImpl: async () => { calls++; return { ok: false, status: 429, headers: { get: () => null } }; }, sleep }), /failed after retries \(HTTP 429\)/);
+  assert.equal(calls, 6);
+});

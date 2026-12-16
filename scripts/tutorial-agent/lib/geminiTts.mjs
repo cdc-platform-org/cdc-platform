@@ -8,6 +8,19 @@ export const GEMINI_VOICES = ['Aoede', 'Kore', 'Sulafat', 'Charon'];
 export const DEFAULT_GEMINI_VOICE = 'Aoede';
 const PCM_RATE = 24_000;
 const ATTEMPTS = 3;
+// Rate limits: calls are spaced apart so a long video does not hit the per-minute quota, and a 429 is retried with a growing wait
+// (the server's Retry-After wins) instead of failing the render. Other errors keep the short ATTEMPTS retry.
+export const MIN_GAP_MS = 1500;
+export const RATE_LIMIT_ATTEMPTS = 6;
+export const BACKOFF_BASE_MS = 5000;
+export const BACKOFF_MAX_MS = 60_000;
+const realSleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let lastCallAt = 0;
+export function backoffMs(attempt, retryAfter) {
+  const secs = Number(retryAfter);
+  if (Number.isFinite(secs) && secs > 0) return Math.min(secs * 1000, BACKOFF_MAX_MS);
+  return Math.min(BACKOFF_BASE_MS * 2 ** (attempt - 1), BACKOFF_MAX_MS);
+}
 
 const STYLE_KA =
   'წაიკითხე სუფთა, ბუნებრივი, თბილი და მეგობრული ქართულით, როგორც გამოცდილმა და ყურადღებიანმა მენტორმა. ' +
@@ -32,13 +45,18 @@ export function checkVoice(voice) {
   return voice;
 }
 
-export async function geminiClip(env, { langCode, voice, text, file }) {
+export async function geminiClip(env, { langCode, voice, text, file }, { fetchImpl = fetch, sleep = realSleep, now = Date.now } = {}) {
   if (!env.GEMINI_API_KEY) throw new Error('Gemini TTS needs GEMINI_API_KEY (environment or the backend env file).');
   checkVoice(voice);
   let last = 'no audio returned';
-  for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
+  let other = 0; // non-429 failures; 429s have their own, longer budget
+  for (let attempt = 1; attempt <= RATE_LIMIT_ATTEMPTS; attempt++) {
+    let wait = 1500 * Math.max(other, 1);
+    const gap = MIN_GAP_MS - (now() - lastCallAt);
+    if (gap > 0) await sleep(gap);
+    lastCallAt = now();
     try {
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_TTS_MODEL}:generateContent`, {
+      const res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_TTS_MODEL}:generateContent`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
         body: JSON.stringify({
@@ -54,14 +72,18 @@ export async function geminiClip(env, { langCode, voice, text, file }) {
         last = 'the model returned no audio';
       } else {
         last = `HTTP ${res.status}`;
+        if (res.status === 429) wait = backoffMs(attempt, res.headers?.get?.('retry-after'));
+        else other++;
         // A bad request or a bad key will not get better by trying again.
         if (res.status >= 400 && res.status < 500 && res.status !== 429) throw new Error(`Gemini TTS request failed (${last}). Check GEMINI_API_KEY.`);
       }
     } catch (err) {
       if (/^Gemini TTS request failed/.test(err.message)) throw err;
       last = err.name === 'TimeoutError' || err.name === 'AbortError' ? 'timed out' : 'network error';
+      other++;
     }
-    if (attempt < ATTEMPTS) await new Promise((r) => setTimeout(r, 1500 * attempt));
+    if (other >= ATTEMPTS) break;
+    if (attempt < RATE_LIMIT_ATTEMPTS) await sleep(wait);
   }
-  throw new Error(`Gemini TTS failed after ${ATTEMPTS} attempts (${last}).`);
+  throw new Error(`Gemini TTS failed after retries (${last}).`);
 }
