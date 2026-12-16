@@ -87,18 +87,27 @@ router.get('/:courseId/ai-video-status', ...admin, async (req: Request, res: Res
   res.json({ data: { videos: candidates, running: listLessonVideoJobs(ids).map((j) => ({ lessonId: j.lessonId, language: j.language, voice: j.voice, addVoice: j.addVoice, done: j.done, total: j.total })), maxPerRequest: REVOICE_MAX_PER_REQUEST } });
 });
 
-router.post('/:courseId/ai-video-revoice', ...admin, async (req: Request, res: Response) => {
-  const body = revoiceSchema.safeParse(req.body ?? {});
+async function revoiceHandler(courseId: string, lessonIds: string[] | undefined, req: Request, res: Response) {
+  const body = revoiceSchema.safeParse({ ...(req.body ?? {}), ...(lessonIds ? { lessonIds } : {}) });
   if (!body.success) return res.status(400).json({ message: 'Unsupported voice, language or limit.' });
   if (!isGeminiTtsConfigured()) return res.status(501).json({ message: 'Gemini TTS is not configured on the server (GEMINI_API_KEY).' });
-  const candidates = await courseVideoCandidates(req.params.courseId, body.data);
+  const candidates = await courseVideoCandidates(courseId, body.data);
   const plan = planRevoice(candidates, body.data.voice, {
     limit: body.data.limit,
     activeJobs: listLessonVideoJobs().length,
     busy: (c, kind) => (kind === 'addVoice' ? getLessonVoiceJob(c.lessonId, c.language, body.data.voice) : getLessonVideoJob(c.lessonId))?.status === 'running',
   });
   const started = plan.actions.filter((a) => (a.kind === 'addVoice' ? startLessonVoice(a.lessonId, a.language, body.data.voice) : startLessonVideoLesson(a.lessonId, a.language, body.data.voice)).alreadyRunning === false);
-  res.status(started.length ? 202 : 200).json({ data: { started, skipped: plan.skipped, remaining: plan.remaining + (plan.actions.length - started.length), limit: plan.limit, voice: body.data.voice } });
+  return res.status(started.length ? 202 : 200).json({ data: { started, skipped: plan.skipped, remaining: plan.remaining + (plan.actions.length - started.length), limit: plan.limit, voice: body.data.voice } });
+}
+
+router.post('/:courseId/ai-video-revoice', ...admin, (req: Request, res: Response) => revoiceHandler(req.params.courseId, undefined, req, res));
+
+// The same for one lesson (the "re-voice" button on a lesson row): the course is found from the lesson, never taken from the client.
+router.post('/lessons/:lessonId/ai-video-revoice', ...admin, async (req: Request, res: Response) => {
+  const lesson = await prisma.lesson.findUnique({ where: { id: req.params.lessonId }, select: { id: true, section: { select: { courseId: true } } } });
+  if (!lesson) return res.status(404).json({ message: 'Lesson not found.' });
+  return revoiceHandler(lesson.section.courseId, [lesson.id], req, res);
 });
 
 router.post('/:courseId/generate-videos', ...admin, async (req: Request, res: Response) => {

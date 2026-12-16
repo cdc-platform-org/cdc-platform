@@ -445,3 +445,9 @@ export async function startRevoice(courseId: string, voice: string, languages?: 
   const response = await apiClient.post<{ data: RevoiceResult }>(`/courses/${courseId}/ai-video-revoice`, { voice, ...(languages ? { languages } : {}) });
   return response.data.data;
 }
+
+/** Re-voices one lesson's AI video(s) in `voice` (same caps as the course action; Backend generationAdmin.ts). */
+export async function startLessonRevoice(lessonId: string, voice: string, language?: string): Promise<RevoiceResult> {
+  const response = await apiClient.post<{ data: RevoiceResult }>(`/courses/lessons/${lessonId}/ai-video-revoice`, { voice, ...(language ? { languages: [language] } : {}) });
+  return response.data.data;
+}
