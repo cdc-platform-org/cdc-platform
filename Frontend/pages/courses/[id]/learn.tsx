@@ -13,6 +13,7 @@ import { computeLessonFlow } from '../../../src/components/courses/lessonFlow/le
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import { ShieldAlert, Loader2 } from 'lucide-react';
 import type { TFunction } from 'next-i18next';
+import { isCodeLesson } from '../../../src/components/courses/codeStudio/codeLesson';
 import ProtectedRoute from '../../../src/components/auth/ProtectedRoute';
 import ToolErrorBoundary from '../../../src/components/common/ToolErrorBoundary';
 import SiteHeader from '../../../src/components/layout/SiteHeader';
@@ -60,6 +61,7 @@ import CertificateLanguagePicker, { useCertificateNameEn, type CertificateLang }
 const CourseTutorPanel = dynamic(() => import('../../../src/components/courses/CourseTutorPanel'), { ssr: false });
 const DesignStudio2in1 = dynamic(() => import('../../../src/components/courses/DesignStudio2in1'), { ssr: false });
 const CodeSqlStudio = dynamic(() => import('../../../src/components/courses/CodeSqlStudio'), { ssr: false });
+const CodeWorkspaceDock = dynamic(() => import('../../../src/components/courses/codeStudio/CodeWorkspaceDock'), { ssr: false });
 
 function formatDuration(seconds: number): string {
   const m = Math.floor(seconds / 60);
@@ -227,6 +229,8 @@ function LearnContent() {
 
   const allLessons = useMemo(() => sections.flatMap((s) => s.lessons), [sections]);
   const activeLesson: LmsLesson | undefined = allLessons.find((l) => l.id === activeLessonId);
+  // Counts up when the lesson video ends: the Code Workspace dock then asks the learner to start practising (CodeWorkspaceDock.tsx).
+  const [practiceNudge, setPracticeNudge] = useState({ lessonId: '', n: 0 });
   const lessonFlow = useMemo(() => computeLessonFlow(allLessons, activeLessonId), [allLessons, activeLessonId]);
   const [completing, setCompleting] = useState(false);
   // The lesson language the learner picked (language bar or the player's own pills). It stays for the following lessons;
@@ -485,7 +489,7 @@ function LearnContent() {
           {/* A text lesson (notes, no video) shows no empty player. */}
           {activeLesson?.locked ? <FreeLessonGate courseId={courseId} /> : interactive && activeLesson ? (
             // Finishing the watch-through (every question answered right) marks the lesson complete, once.
-            <InteractiveVideoPlayer key={`${activeLesson.id}-${interactive.mp4Url}`} src={lessonVoice.active?.mp4Url ?? interactive.mp4Url} title={pick(activeLesson.title, activeLesson.titleEn)} checkpoints={lessonVoice.active?.checkpoints ?? interactive.checkpoints} voice={lessonVoice.offered ? { current: lessonVoice.voice, preparing: lessonVoice.preparing, failed: lessonVoice.failed, onChange: lessonVoice.choose } : undefined} languages={interactiveLangs} language={interactiveLang ?? undefined} onLanguageChange={(code) => setPickedLang(code)} onComplete={() => { if (!activeLesson.completed) void toggleLessonComplete(activeLesson); }} />
+            <InteractiveVideoPlayer key={`${activeLesson.id}-${interactive.mp4Url}`} src={lessonVoice.active?.mp4Url ?? interactive.mp4Url} title={pick(activeLesson.title, activeLesson.titleEn)} checkpoints={lessonVoice.active?.checkpoints ?? interactive.checkpoints} voice={lessonVoice.offered ? { current: lessonVoice.voice, preparing: lessonVoice.preparing, failed: lessonVoice.failed, onChange: lessonVoice.choose } : undefined} languages={interactiveLangs} language={interactiveLang ?? undefined} onLanguageChange={(code) => setPickedLang(code)} onComplete={() => { setPracticeNudge((p) => ({ lessonId: activeLesson.id, n: p.lessonId === activeLesson.id ? p.n + 1 : 1 })); if (!activeLesson.completed) void toggleLessonComplete(activeLesson); }} />
           ) : !activeLesson?.embedUrl && conspectusText ? null : <CourseVideoPlayer key={activeLesson?.id} embedUrl={activeLesson?.embedUrl ?? null} videos={activeLesson?.videos} language={contentIsKa ? 'ka' : 'en'} onLanguageChange={setPickedLang} title={activeLesson ? pick(activeLesson.title, activeLesson.titleEn) : pick(course.title, course.titleEn)} />}
           {activeLesson && !activeLesson.locked && (
             <div role="group" aria-label={t('lessonLang.label')} className="mt-3 flex flex-wrap items-center gap-2 text-xs" data-testid="lesson-language-bar">
@@ -515,9 +519,16 @@ function LearnContent() {
             />
           )}
 
+          {activeLesson && !activeLesson.locked && fullAccess && (learnTools.includes('code') || isCodeLesson([course.title, course.category, activeLesson.title])) && (
+            <CodeWorkspaceDock lang={lang} lessonKey={activeLesson.id} defaultOpen={isCodeLesson([course.title, course.category, activeLesson.title])}
+              taskText={activeLesson.assignmentPrompt} nudge={practiceNudge.lessonId === activeLesson.id ? practiceNudge.n : 0}
+              onSubmitWork={async (file: File) => { const fileUrl = await uploadSubmissionFile(activeLesson.id, file); await submitAssignment(activeLesson.id, { fileUrl }); setSubmittedLessonIds((prev) => new Set(prev).add(activeLesson.id)); }} />
+          )}
+
           {!activeLesson?.locked && (<>
           <div className="flex gap-2 overflow-x-auto mt-6 border-b border-cdc-border">
-            {(['overview', 'studio', 'code', 'conspectus', 'resources', 'assignment', 'discussion'] as const).filter((tab) => tab === 'studio' ? fullAccess && learnTools.includes('design') : tab === 'code' ? fullAccess && learnTools.includes('code') : fullAccess || (tab !== 'assignment' && tab !== 'discussion')).map((tab) => (
+            {(['overview', 'studio', 'code', 'conspectus', 'resources', 'assignment', 'discussion'] as const).filter((tab) => tab === 'studio' ? fullAccess && learnTools.includes('design') : tab === 'code' ? false : // the workspace dock above replaces the old code tab
+           fullAccess || (tab !== 'assignment' && tab !== 'discussion')).map((tab) => (
               <button
                 key={tab}
                 type="button"
@@ -884,5 +895,5 @@ export default function LearnPage() {
 }
 
 export const getServerSideProps: GetServerSideProps = async ({ locale }) => ({
-  props: { ...(await serverSideTranslations(locale ?? 'ka', ['courses', 'courseAgent', 'learningPass', 'englishVoice', 'videoTutorial'])) },
+  props: { ...(await serverSideTranslations(locale ?? 'ka', ['courses', 'courseAgent', 'learningPass', 'englishVoice', 'videoTutorial', 'courseMentor'])) },
 });

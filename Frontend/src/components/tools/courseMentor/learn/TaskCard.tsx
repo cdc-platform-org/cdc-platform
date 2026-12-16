@@ -11,6 +11,8 @@ import ReactMarkdown from 'react-markdown';
 import { CheckCircle2, XCircle, Loader2, Send, Paperclip, Home, Info, Target } from 'lucide-react';
 import { MentorTask, GradedTask, submitMentorTask, apiErrorMessage } from '../../../../services/courseMentorService';
 import { inputClass } from '../CourseForm';
+import CodeWorkspace from './CodeWorkspace';
+import { isCodingTask, stripRunOutput } from './codeWorkspaceLib';
 import { mentorErrorKey } from '../../../../services/mentorPassService';
 
 const FILE_TYPES = new Set(['DESIGN', 'PROJECT', 'PRACTICAL']);
@@ -25,7 +27,7 @@ const FILE_RULES = ['fileRulesFormats', 'fileRulesSize', 'fileRulesOcr', 'fileRu
 
 export default function TaskCard({ task, disabled, onUpdated }: { task: MentorTask; disabled: boolean; onUpdated: (t: GradedTask) => void }) {
   const { t } = useTranslation('courseMentor');
-  const [answer, setAnswer] = useState(task.answer ?? task.content.starterCode ?? '');
+  const [answer, setAnswer] = useState(task.answer !== null && isCodingTask(task.type) ? stripRunOutput(task.answer) : task.answer ?? task.content.starterCode ?? '');
   const [choice, setChoice] = useState<number | null>(task.answer !== null && task.type === 'QUIZ' ? Number(task.answer) : null);
   const [file, setFile] = useState<File | undefined>();
   const [busy, setBusy] = useState(false);
@@ -33,11 +35,12 @@ export default function TaskCard({ task, disabled, onUpdated }: { task: MentorTa
   const graded = task.gradedAt !== null;
   const locked = disabled || (graded && task.type === 'QUIZ');
 
-  const submit = async () => {
+  // A coding task is answered inside the embedded workspace: it hands over the code plus the output of the last run.
+  const submit = async (override?: string) => {
     setBusy(true);
     setError(null);
     try {
-      onUpdated(await submitMentorTask(task.id, task.type === 'QUIZ' ? String(choice) : answer, file));
+      onUpdated(await submitMentorTask(task.id, task.type === 'QUIZ' ? String(choice) : override ?? answer, file));
     } catch (err) {
       const key = mentorErrorKey(err);
       setError(key ? t(key) : apiErrorMessage(err, t('errors.generic')));
@@ -67,6 +70,14 @@ export default function TaskCard({ task, disabled, onUpdated }: { task: MentorTa
     return choice === i ? 'border-cdc-primary bg-cdc-primary-soft' : 'border-cdc-border bg-cdc-surface';
   };
 
+  const taskText = (
+    <>
+      <h4 className="font-bold text-cdc-ink">{task.content.title}</h4>
+      <div className="prose prose-sm max-w-none text-cdc-ink dark:prose-invert"><ReactMarkdown>{task.content.instructions}</ReactMarkdown></div>
+    </>
+  );
+  const workspace = isCodingTask(task.type);
+
   return (
     <li className="rounded-xl border border-cdc-border bg-cdc-bg p-4 space-y-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -81,8 +92,7 @@ export default function TaskCard({ task, disabled, onUpdated }: { task: MentorTa
           </span>
         )}
       </div>
-      <h4 className="font-bold text-cdc-ink">{task.content.title}</h4>
-      <div className="prose prose-sm max-w-none text-cdc-ink dark:prose-invert"><ReactMarkdown>{task.content.instructions}</ReactMarkdown></div>
+      {taskText}
 
       {task.type === 'QUIZ' && task.content.options ? (
         <div className="grid gap-2" role="radiogroup">
@@ -95,6 +105,10 @@ export default function TaskCard({ task, disabled, onUpdated }: { task: MentorTa
             </label>
           ))}
         </div>
+      ) : workspace ? (
+        <CodeWorkspace code={answer} onChange={setAnswer} starter={task.content.starterCode ?? ''} language={task.content.language}
+          readOnly={disabled} busy={busy} submitLabel={graded ? t('learn.code.recheck') : t('learn.code.check')} onSubmit={(a) => void submit(a)}
+          taskPanel={<div className="space-y-2">{taskText}</div>} />
       ) : (
         <textarea className={`${inputClass} ${CODE_TYPES.has(task.type) ? 'font-mono text-xs' : ''}`} rows={CODE_TYPES.has(task.type) ? 10 : 5}
           value={answer} disabled={disabled} onChange={(e) => setAnswer(e.target.value)} placeholder={t('learn.answerPlaceholder')} aria-label={t('learn.answerPlaceholder')} spellCheck={!CODE_TYPES.has(task.type)} />
@@ -135,8 +149,8 @@ export default function TaskCard({ task, disabled, onUpdated }: { task: MentorTa
         <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 dark:border-amber-500/40 dark:bg-amber-500/10 p-3 text-sm text-amber-900 dark:text-amber-100">{t('pass.keptForTeacher')}</p>
       )}
       {error && <p role="alert" className="text-sm font-semibold text-red-600">{error}</p>}
-      {!locked && (
-        <button type="button" onClick={submit} disabled={busy || !canSubmit}
+      {!locked && !workspace && (
+        <button type="button" onClick={() => void submit()} disabled={busy || !canSubmit}
           className="inline-flex items-center gap-2 rounded-xl bg-cdc-primary px-4 py-2 text-sm font-bold text-white border-none cursor-pointer disabled:opacity-60">
           {busy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <Send className="w-4 h-4" aria-hidden />}
           {graded ? t('learn.resubmit') : t('learn.submit')}

@@ -241,6 +241,28 @@
       "WEAK": "alıştırma gerekiyor",
       "PRACTICING": "gelişiyor",
       "MASTERED": "öğrenildi"
+    },
+    "code": {
+      "title": "Kod çalışma alanı",
+      "open": "Kod çalışma alanını aç",
+      "close": "Kapat",
+      "maximize": "Büyüt",
+      "restore": "Tam ekrandan çık",
+      "run": "Çalıştır",
+      "reset": "Sıfırla",
+      "resetConfirm": "Kod başlangıç sürümüne döndürülsün mü?",
+      "clear": "Temizle",
+      "output": "Çıktı",
+      "outputEmpty": "Sonucu ve çıktıyı burada görmek için Çalıştır’a bas.",
+      "noRun": "Bu dil tarayıcıda çalıştırılamaz. Kodunu buraya yaz ve Kontrol et’e bas; mentor okuyup değerlendirir.",
+      "editorLabel": "Kod düzenleyici",
+      "check": "Kodumu kontrol et",
+      "recheck": "Tekrar kontrol et",
+      "tab": {
+        "task": "Teori / Görev",
+        "editor": "Kod düzenleyici",
+        "output": "Çıktı"
+      }
     }
   },
   "reports": {

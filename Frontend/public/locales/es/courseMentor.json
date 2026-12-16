@@ -241,6 +241,28 @@
       "WEAK": "necesita práctica",
       "PRACTICING": "mejorando",
       "MASTERED": "dominado"
+    },
+    "code": {
+      "title": "Espacio de código",
+      "open": "Abrir el espacio de código",
+      "close": "Cerrar",
+      "maximize": "Maximizar",
+      "restore": "Salir de pantalla completa",
+      "run": "Ejecutar",
+      "reset": "Restablecer",
+      "resetConfirm": "¿Volver al código inicial?",
+      "clear": "Limpiar",
+      "output": "Salida",
+      "outputEmpty": "Pulsa Ejecutar para ver aquí el resultado y la salida.",
+      "noRun": "Este lenguaje no se ejecuta en el navegador. Escribe tu código aquí y pulsa Comprobar: el mentor lo lee y lo califica.",
+      "editorLabel": "Editor de código",
+      "check": "Comprobar mi código",
+      "recheck": "Comprobar de nuevo",
+      "tab": {
+        "task": "Teoría / Tarea",
+        "editor": "Editor de código",
+        "output": "Salida"
+      }
     }
   },
   "reports": {

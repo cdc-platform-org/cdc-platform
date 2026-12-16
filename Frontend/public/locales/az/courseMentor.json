@@ -241,6 +241,28 @@
       "WEAK": "məşq lazımdır",
       "PRACTICING": "yaxşılaşır",
       "MASTERED": "mənimsənilib"
+    },
+    "code": {
+      "title": "Kod iş sahəsi",
+      "open": "Kod iş sahəsini aç",
+      "close": "Bağla",
+      "maximize": "Böyüt",
+      "restore": "Tam ekrandan çıx",
+      "run": "İşə sal",
+      "reset": "Sıfırla",
+      "resetConfirm": "Kod ilkin versiyaya qaytarılsın?",
+      "clear": "Təmizlə",
+      "output": "Nəticə",
+      "outputEmpty": "Nəticəni və çıxışı burada görmək üçün İşə sal düyməsini bas.",
+      "noRun": "Bu dil brauzerdə işləmir. Kodu bura yaz və Yoxla düyməsini bas; mentor oxuyub qiymətləndirəcək.",
+      "editorLabel": "Kod redaktoru",
+      "check": "Kodumu yoxla",
+      "recheck": "Yenidən yoxla",
+      "tab": {
+        "task": "Nəzəriyyə / Tapşırıq",
+        "editor": "Kod redaktoru",
+        "output": "Nəticə"
+      }
     }
   },
   "reports": {
