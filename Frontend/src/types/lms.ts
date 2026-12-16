@@ -158,8 +158,15 @@ export interface InteractiveLessonVideo {
   mp4Url: string;
   coverUrl?: string;
   seconds: number;
-  checkpoints: { timestampSec: number; question: string; options: string[]; correctIndex: number; praiseText: string; explanationText: string }[];
+  checkpoints: InteractiveCheckpoint[];
+  /** Gemini TTS voice id of this video (absent: an older video in the Azure voice). */
+  voice?: string;
+  /** The same lesson in other voices, each with its own timing (and so its own checkpoint times). */
+  voices?: Partial<Record<string, { mp4Url: string; coverUrl?: string; seconds: number; checkpoints: InteractiveCheckpoint[] }>>;
+  /** True when another voice can be made for this video. */
+  canRevoice?: boolean;
 }
+export type InteractiveCheckpoint = { timestampSec: number; question: string; options: string[]; correctIndex: number; praiseText: string; explanationText: string };
 
 export interface LmsLesson {
   /** true = a lesson after the free ones for a learner without access: the server sent only its title and length. */

@@ -29,5 +29,12 @@
   "musicMute": "Fon musiqisini söndür",
   "musicUnmute": "Fon musiqisini aç",
   "musicOn": "Musiqi: açıq",
-  "musicOff": "Musiqi: bağlı"
+  "musicOff": "Musiqi: bağlı",
+  "voiceLabel": "Səs",
+  "voicePreparing": "Səs hazırlanır...",
+  "voiceFailed": "Səs hazırlana bilmədi. Yenidən cəhd et.",
+  "voiceAoede": "Aoede — isti mentor",
+  "voiceKore": "Kore — enerjili",
+  "voiceSulafat": "Sulafat — yumşaq",
+  "voiceCharon": "Charon — sakit, kişi"
 }

@@ -29,5 +29,12 @@
   "musicMute": "Hintergrundmusik stummschalten",
   "musicUnmute": "Hintergrundmusik einschalten",
   "musicOn": "Musik: an",
-  "musicOff": "Musik: aus"
+  "musicOff": "Musik: aus",
+  "voiceLabel": "Stimme",
+  "voicePreparing": "Stimme wird vorbereitet...",
+  "voiceFailed": "Die Stimme konnte nicht vorbereitet werden. Versuche es erneut.",
+  "voiceAoede": "Aoede — warmer Mentor",
+  "voiceKore": "Kore — energisch",
+  "voiceSulafat": "Sulafat — sanft",
+  "voiceCharon": "Charon — ruhig, männlich"
 }

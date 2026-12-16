@@ -29,5 +29,12 @@
   "musicMute": "Вимкнути фонову музику",
   "musicUnmute": "Увімкнути фонову музику",
   "musicOn": "Музика: увімк.",
-  "musicOff": "Музика: вимк."
+  "musicOff": "Музика: вимк.",
+  "voiceLabel": "Голос",
+  "voicePreparing": "Голос готується...",
+  "voiceFailed": "Не вдалося підготувати голос. Спробуй ще раз.",
+  "voiceAoede": "Aoede — тепла наставниця",
+  "voiceKore": "Kore — енергійний",
+  "voiceSulafat": "Sulafat — м'який",
+  "voiceCharon": "Charon — спокійний, чоловічий"
 }
