@@ -19,6 +19,9 @@
  *   GET    /courses/:courseId/analytics                 (completion, quiz scores, wrong answers, top struggling topics)
  *   POST   /courses/:courseId/analytics/summary           (AI written summary of the whole class; rate limited)
  *   POST   /courses/:courseId/students/:enrollmentId/summary (AI written summary of one student; rate limited)
+ *   POST   /courses/:courseId/improvements/run             (the agent drafts lesson improvements from the analytics; rate limited)
+ *   GET    /courses/:courseId/improvements?status=PROPOSED  (proposals with a Before / After)
+ *   POST   /courses/:courseId/improvements/:proposalId/apply | /reject   (only the teacher's click changes a lesson)
  *   POST   /courses/:courseId/unlock                    { scope: group|student, enrollmentId?, mode: next|all|reset }
  *   PUT    /courses/:courseId/open-ahead                { days: 0-7 } (lessons open this many days before their date)
  *   GET    /courses/:courseId/tasks/:taskId/attachment  (signed link to a student's file)
@@ -58,6 +61,10 @@ import {
   getCourseAnalytics,
   getClassSummary,
   getStudentSummary,
+  runImprovementAnalysis,
+  listImprovements,
+  applyImprovement,
+  rejectImprovement,
   unlockLessons,
   setOpenAheadDays,
 } from '../services/courseMentorAgent';
@@ -68,6 +75,7 @@ router.use(authenticate, requireApproved);
 const MAX_DOCUMENTS_PER_COURSE = 20;
 const planRateLimit = rateLimit({ windowMs: 60 * 60 * 1000, max: 6, message: 'Too many planning runs. Please wait a while.' });
 const summaryRateLimit = rateLimit({ windowMs: 60 * 60 * 1000, max: 30, message: 'Too many summaries. Please wait a while.' });
+const improvementRateLimit = rateLimit({ windowMs: 60 * 60 * 1000, max: 6, message: 'Too many analyses. Please wait a while.' });
 const uploadRateLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 30, message: 'Too many uploads. Please wait a few minutes.' });
 
 const documentUpload = multer({
@@ -214,6 +222,23 @@ router.post('/courses/:courseId/analytics/summary', summaryRateLimit, handle(asy
 
 router.post('/courses/:courseId/students/:enrollmentId/summary', summaryRateLimit, handle(async (req, res) => {
   res.json({ summary: await getStudentSummary(req.user!.id, req.params.courseId, req.params.enrollmentId) });
+}));
+
+router.post('/courses/:courseId/improvements/run', improvementRateLimit, handle(async (req, res) => {
+  res.json(await runImprovementAnalysis(req.user!.id, req.params.courseId));
+}));
+
+router.get('/courses/:courseId/improvements', handle(async (req, res) => {
+  const { status } = z.object({ status: z.enum(['PROPOSED', 'APPLIED', 'REJECTED', 'STALE']).default('PROPOSED') }).parse(req.query);
+  res.json({ proposals: await listImprovements(req.user!.id, req.params.courseId, status) });
+}));
+
+router.post('/courses/:courseId/improvements/:proposalId/apply', handle(async (req, res) => {
+  res.json(await applyImprovement(req.user!.id, req.params.courseId, req.params.proposalId));
+}));
+
+router.post('/courses/:courseId/improvements/:proposalId/reject', handle(async (req, res) => {
+  res.json(await rejectImprovement(req.user!.id, req.params.courseId, req.params.proposalId));
 }));
 
 // Lift the daily calendar lock for the whole group or one student (next lesson / all lessons), or put it back.

@@ -6885,6 +6885,7 @@ model MentorCourse {
   modules     MentorModule[]
   lessons     MentorLesson[]
   enrollments MentorEnrollment[]
+  improvements MentorImprovementProposal[]
   // Set when this row is the private material library of a catalog course (services/materialRights): it is then
   // hidden from the course-mentor tool and can never be linked to another course.
   libraryOf   CourseToolkit?
@@ -6991,6 +6992,7 @@ model MentorLesson {
   createdAt      DateTime              @default(now())
   updatedAt      DateTime              @updatedAt
   sessions       MentorLessonSession[]
+  improvements   MentorImprovementProposal[]
 
   @@unique([courseId, position])
   @@index([courseId, date])
@@ -7102,6 +7104,52 @@ model MentorTask {
 
 // Per student and topic: how the graded answers went. Drives the adaptive weak-spot loop (remedial practice until mastered)
 // and the teacher's "where do students struggle" view. Updated in submitTask, never by the model.
+// One suggested change to one lesson, written by the improvement agent from the class analytics (services/courseMentorAgent/improvementAgent.ts).
+// Nothing changes until the teacher accepts it: applying re-checks planHash, so a lesson edited meanwhile makes the proposal STALE.
+enum MentorImprovementKind {
+  MORE_EXAMPLES
+  MORE_PRACTICE
+  REMEMBER_POINT
+  CLARIFY_TOPIC
+}
+
+enum MentorImprovementStatus {
+  PROPOSED
+  APPLIED
+  REJECTED
+  STALE
+}
+
+model MentorImprovementProposal {
+  id                String                  @id @default(uuid())
+  courseId          String
+  course            MentorCourse            @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessonId          String
+  lesson            MentorLesson            @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  // One analysis run (groups its proposals, and counts the runs of a day).
+  runId             String
+  topic             String
+  kind              MentorImprovementKind
+  // Counts only, computed by code: { answers, wrong, wrongRate, studentsAffected, stillWeak, confusedChats }. No names, no answer text.
+  evidence          Json
+  // Typed per kind and validated with Zod before it is stored (improvementPolicy.ts).
+  change            Json
+  rationale         String                  @db.Text
+  // Fingerprint of the lesson parts a change can touch, taken when proposed.
+  planHash          String
+  // Wrong-answer rate of the topic when proposed, to measure the effect of an applied change later.
+  baselineWrongRate Int
+  status            MentorImprovementStatus @default(PROPOSED)
+  decidedById       String?
+  decidedAt         DateTime?
+  createdAt         DateTime                @default(now())
+
+  @@index([courseId, status])
+  @@index([lessonId])
+  @@index([courseId, runId])
+  @@map("mentor_improvement_proposals")
+}
+
 model MentorTopicMastery {
   id           String           @id @default(uuid())
   enrollmentId String

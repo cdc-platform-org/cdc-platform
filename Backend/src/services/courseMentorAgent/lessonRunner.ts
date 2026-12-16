@@ -36,7 +36,8 @@ const ESCALATED_HISTORY_TURNS = 8; // gpt-4o turns get a trimmed context (cost)
 const SOURCE_CHARS = 1500;
 const MAX_MESSAGE_CHARS = 6000;
 
-type PlanBody = Omit<LessonBlueprint, 'kind' | 'title' | 'objectives' | 'topics'>;
+// extraExamples / keyPoints are added by an accepted improvement proposal (improvementAgent.ts); a plan without them is the original.
+type PlanBody = Omit<LessonBlueprint, 'kind' | 'title' | 'objectives' | 'topics'> & { extraExamples?: string[]; keyPoints?: string[] };
 
 export async function loadLessonContext(enrollmentId: string, lessonId: string, locale: string, sourceLimit = 4): Promise<LessonContext> {
   const lesson = await prisma.mentorLesson.findUniqueOrThrow({
@@ -102,6 +103,8 @@ export async function loadLessonContext(enrollmentId: string, lessonId: string, 
     topics: lesson.topics,
     flow: plan.flow ?? [],
     realWorldExample: plan.realWorldExample ?? '',
+    extraExamples: Array.isArray(plan.extraExamples) ? plan.extraExamples : [],
+    keyPoints: Array.isArray(plan.keyPoints) ? plan.keyPoints : [],
     practiceIdeas: plan.practiceIdeas ?? [],
     homework: plan.homework ?? { description: '', deliverable: '' },
     sources: chunks.map((c) => ({ heading: c.heading, text: c.content.slice(0, SOURCE_CHARS) })),
@@ -130,6 +133,7 @@ export function basicOpening(ctx: LessonContext): string {
   const lines = [`**${ctx.lessonNumber}. ${ctx.title}**`, '', ctx.summary];
   if (ctx.objectives.length) lines.push('', ...ctx.objectives.map((o) => `- ${o}`));
   if (ctx.realWorldExample) lines.push('', `> ${ctx.realWorldExample}`);
+  if (ctx.keyPoints?.length) lines.push('', ...ctx.keyPoints.map((k) => `**${k}**`));
   return lines.join('\n').trim();
 }
 

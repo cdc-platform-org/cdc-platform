@@ -115,7 +115,7 @@ export async function chatWithMain(messages: AzureChatMessage[], maxTokens = 900
   return answer.content;
 }
 
-const CONFUSION = /(ვერ\s*გავიგე|არ\s*მესმის|ვერ\s*ვხვდები|გაუგებარ|don'?t\s+(get|understand)|confus|lost|stuck|не\s+понима|не\s+розумі|anlamad|verstehe\s+nicht|no\s+entiendo|je\s+ne\s+comprends)/i;
+export const CONFUSION = /(ვერ\s*გავიგე|არ\s*მესმის|ვერ\s*ვხვდები|გაუგებარ|don'?t\s+(get|understand)|confus|lost|stuck|не\s+понима|не\s+розумі|anlamad|verstehe\s+nicht|no\s+entiendo|je\s+ne\s+comprends)/i;
 // Code-specific signals only matter for programming material; the general
 // signal for any subject is a long, multi-part question.
 const HARD_CODE = /(error|exception|bug|debug|stack\s*trace|undefined|null\s*pointer|segmentation)/i;
