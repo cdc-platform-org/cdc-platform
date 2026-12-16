@@ -1226,6 +1226,7 @@ function ChildrensBookContent() {
                   {(book.status === 'FINAL_READY' || book.status === 'COMPLETED') && acceptedCount === book.pageCount && (
                     <BookSharePanel
                       bookId={book.id}
+                      title={book.title}
                       language={book.language}
                       token={book.storyPlan?.extras?.shareToken ?? null}
                       disabled={!!book.storyPlan?.extras?.shareDisabled}

@@ -11,6 +11,7 @@ import QRCode from 'qrcode';
 import fontkit from '@pdf-lib/fontkit';
 import fs from 'fs';
 import { isAllowedPageCount } from './bookStateService';
+import { georgianDative } from './georgianDative';
 import { BOOK_FONTS, BookFontChoice, BookFontFace, BookFontId, FALLBACK_BOOK_FONTS, resolveBookFont } from './bookFonts';
 
 // ============================================================
@@ -429,7 +430,7 @@ export async function buildBookPdf(input: BookPdfInput): Promise<Buffer> {
     const portrait = await preparePicture(doc, input.portrait, side, side);
     // Measure first so the whole page is centred vertically.
     const belongs = input.heroName ? fitLines(labels.belongsTo, 11 * typeScale, false, contentW, 40 * typeScale) : null;
-    const hero = input.heroName ? fitLines(input.heroName, 22 * typeScale, true, contentW, 60 * typeScale) : null;
+    const hero = input.heroName ? fitLines(labels === LABELS.KA ? georgianDative(input.heroName) : input.heroName, 22 * typeScale, true, contentW, 60 * typeScale) : null;
     const title = fitLines(input.title, 26 * typeScale, true, contentW, 90 * typeScale, 1.25);
     const dedication = input.dedication?.trim() ? fitLines(`„${input.dedication.trim()}“`, 13 * typeScale, false, contentW, 80 * typeScale) : null;
     const gap = 16 * typeScale;

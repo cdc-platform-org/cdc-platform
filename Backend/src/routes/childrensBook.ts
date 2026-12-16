@@ -66,7 +66,6 @@ import { optimizeBookIllustration } from '../services/childrensBook/bookImageOpt
 import {
   validateCharacterExtras,
   appearancePromptLine,
-  extraCharactersPromptLine,
   photoReferencePromptLine,
   normalizeCharacterPhoto,
   loadReferenceImage,
@@ -87,6 +86,7 @@ import { buildAndStoreBookPdf, collectPdfPages } from '../services/childrensBook
 import { createBookUrl, findBookByShareToken, newShareToken, pdfExtrasForBook, readExtras, saveExtras } from '../services/childrensBook/bookExtrasService';
 import { attachmentHeader, buildFullStoryMp3, latestNarrations } from '../services/childrensBook/bookAudioBundle';
 import { readCast, castPromptLine } from '../services/childrensBook/bookCastService';
+import { pageCharactersPromptLines } from '../services/childrensBook/bookPageCharacters';
 import { getStyleSample } from '../services/childrensBook/bookStyleSamples';
 import { calculateAudioPrice, calculateTotalBookPrice, canGenerateNarration, narrationLanguageForBook } from '../services/childrensBook/bookNarrationService';
 import { getBookNarrationProvider } from '../services/childrensBook/bookNarrationProviders';
@@ -1097,8 +1097,7 @@ router.post('/:id/revision', authenticate, async (req: Request, res: Response) =
     consistencyPromptLine(portraitReference.length > 0),
     pageStoryPromptLines(characterBible, page.storyText),
     appearancePromptLine(characterBible),
-    siblingsPromptLine(characterBible),
-    extraCharactersPromptLine(characterBible),
+    pageCharactersPromptLines(characterBible, `${page.storyText ?? ''} ${note ?? ''} ${planPage && planPage.sceneSourceText === page.storyText?.trim() ? planPage.sceneDescription : ''}`),
     castPromptLine(cast, pageNumber, castSheet.length > 0),
     planPage && planPage.sceneSourceText === page.storyText?.trim() ? `Original scene: ${planPage.sceneDescription}.` : '',
     typeof note === 'string' && note.trim() ? `Requested change: ${note.trim()}.` : '',

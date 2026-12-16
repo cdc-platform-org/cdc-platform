@@ -9,8 +9,9 @@ import SiteFooter from '../../src/components/layout/SiteFooter';
 import { fetchSharedBookMeta, isValidShareToken, type SharedBookMeta } from '../../lib/sharedBookMeta';
 import SEOHead from '../../src/components/seo/SEOHead';
 import FlipBook from '../../src/components/tools/childrensBook/FlipBook';
+import BookShareLinks from '../../src/components/tools/childrensBook/BookShareLinks';
 import { SharedAnimation } from '../../src/components/tools/childrensBook/AnimationCard';
-import { SharedBook, getSharedBook, sharedBookAssetUrl } from '../../src/services/childrensBookService';
+import { SharedBook, getSharedBook, sharedBookAssetUrl, bookShareUrl } from '../../src/services/childrensBookService';
 
 // Public "read & listen" page of a finished children's book, opened from
 // the QR code on the PDF's back cover or a link the parent shared. No
@@ -91,7 +92,7 @@ export default function SharedBookPage({ shareMeta }: { shareMeta: SharedBookMet
             onDownloadMp3={book.fullStoryAudio ? downloadMp3 : null}
             downloadingMp3={downloading}
             createUrl={createPath}
-            footer={<><SharedAnimation token={token} /><p className="mt-8 text-center text-xs text-gray-400">{t('sharedPoweredBy')}</p></>}
+            footer={<><div className="mx-auto mt-6 max-w-xl rounded-xl border border-purple-100 bg-white p-4"><p className="text-sm font-medium text-gray-800">{t('shareTitle')}</p><BookShareLinks url={bookShareUrl(token, book.language)} title={book.title} /></div><SharedAnimation token={token} /><p className="mt-8 text-center text-xs text-gray-400">{t('sharedPoweredBy')}</p></>}
           />
         )}
       </main>

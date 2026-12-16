@@ -16,7 +16,8 @@ import { reviewBookScene } from './bookSceneQaService';
 import { storeBookAsset } from './bookStorageService';
 import { optimizeBookIllustration, withTimeout } from './bookImageOptimizer';
 import { illustrationStylePromptLine } from './bookIllustrationStyles';
-import { appearancePromptLine, extraCharactersPromptLine, siblingsPromptLine, loadCharacterReference, consistencyPromptLine, pageStoryPromptLines } from './bookCharacterDetailsService';
+import { appearancePromptLine, loadCharacterReference, consistencyPromptLine, pageStoryPromptLines } from './bookCharacterDetailsService';
+import { pageCharactersPromptLines } from './bookPageCharacters';
 
 // ============================================================
 // Children's Book — final generation runner. Runs in the background, never
@@ -121,6 +122,12 @@ export async function resumePendingFinalGenerations(): Promise<number> {
   return started;
 }
 
+// What names the characters of this page: its own text, plus the scene description while that still matches the text.
+function pageTextForCast(storyText: string | null, planPage: StoryPlan['pages'][number] | undefined): string {
+  const scene = planPage && planPage.sceneSourceText === (storyText ?? '').trim() ? planPage.sceneDescription : '';
+  return `${storyText ?? ''} ${scene}`;
+}
+
 function buildPagePrompt(params: {
   characterBible: any;
   styleBible: any;
@@ -143,8 +150,7 @@ function buildPagePrompt(params: {
     params.hasPortrait && params.hasCastSheet ? 'The FIRST reference image is the main character portrait.' : '',
     pageStoryPromptLines(characterBible, params.storyText),
     appearancePromptLine(characterBible),
-    siblingsPromptLine(characterBible),
-    extraCharactersPromptLine(characterBible),
+    pageCharactersPromptLines(characterBible, pageTextForCast(params.storyText, planPage)),
     castPromptLine(params.cast, params.pageNumber, params.hasCastSheet),
     // The scene line is only used while it still describes this page's text;
     // after an edit that could not be re-described, the text alone leads.
