@@ -127,11 +127,12 @@ router.post('/', async (req: Request, res: Response) => {
   if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const discountError = validateLiveTrainingDiscount(result.data.price ?? null, result.data.discountPercent, result.data.isOnSale ?? false);
   if (discountError) return res.status(400).json({ message: discountError });
-  const { thumbnailUrl, videoUrl, meetingUrl, classroomUrl, recordingUrl, trainerVideoUrl, mediaConsentFormUrl, startDate, endDate, discountEndDate, ...rest } = result.data;
+  const { thumbnailUrl, thumbnailUrlEn, videoUrl, meetingUrl, classroomUrl, recordingUrl, trainerVideoUrl, mediaConsentFormUrl, startDate, endDate, discountEndDate, ...rest } = result.data;
   const training = await prisma.liveTraining.create({
     data: {
       ...rest,
       thumbnailUrl: thumbnailUrl || null,
+      thumbnailUrlEn: thumbnailUrlEn || null,
       videoUrl: videoUrl || null,
       meetingUrl: meetingUrl || null,
       classroomUrl: classroomUrl || null,
@@ -199,7 +200,7 @@ router.post('/generate-workspace', async (req: Request, res: Response) => {
 router.put('/:id', async (req: Request, res: Response) => {
   const result = liveTrainingUpdateSchema.safeParse(req.body);
   if (!result.success) return res.status(400).json({ errors: result.error.issues });
-  const { thumbnailUrl, videoUrl, meetingUrl, classroomUrl, recordingUrl, trainerVideoUrl, mediaConsentFormUrl, startDate, endDate, discountEndDate, scheduledAt, ...rest } = result.data;
+  const { thumbnailUrl, thumbnailUrlEn, videoUrl, meetingUrl, classroomUrl, recordingUrl, trainerVideoUrl, mediaConsentFormUrl, startDate, endDate, discountEndDate, scheduledAt, ...rest } = result.data;
   try {
     const needsExisting = recordingUrl !== undefined || result.data.price !== undefined || result.data.discountPercent !== undefined || result.data.isOnSale !== undefined;
     const existing = needsExisting
@@ -229,6 +230,7 @@ router.put('/:id', async (req: Request, res: Response) => {
       data: {
         ...rest,
         ...(thumbnailUrl !== undefined ? { thumbnailUrl: thumbnailUrl || null } : {}),
+        ...(thumbnailUrlEn !== undefined ? { thumbnailUrlEn: thumbnailUrlEn || null } : {}),
         ...(videoUrl !== undefined ? { videoUrl: videoUrl || null } : {}),
         ...(meetingUrl !== undefined ? { meetingUrl: meetingUrl || null } : {}),
         ...(classroomUrl !== undefined ? { classroomUrl: classroomUrl || null } : {}),

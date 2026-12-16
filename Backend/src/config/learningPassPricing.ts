@@ -1,5 +1,5 @@
 /**
- * Display prices of the learning passes (funnel: free trial -> 7-day pass -> 30-day pass).
+ * Display prices of the learning passes (funnel: free trial -> 30-day pass; the 7-day pass is no longer shown, 2026-12-16).
  * Exports: LEARNING_PASS_PRICES_GEL.
  *
  * Whole lari, DISPLAY ONLY: this repo has no pass checkout yet, so nothing here charges anybody or grants access
@@ -7,8 +7,6 @@
  * sends to the learner; change the price in this one place when the owner changes it.
  */
 export const LEARNING_PASS_PRICES_GEL = {
-  /** 7-day pass: one course + the AI mentor. */
-  payg7: 79,
   /** 30-day pass: several courses in parallel + the AI mentor + certification. */
   monthly30: 199,
 } as const;

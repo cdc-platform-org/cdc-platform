@@ -234,6 +234,9 @@ enum SubtitlesStatus {
 enum BogPaymentPurpose {
   // One 30-day entitlement to the AI tool identified by referenceId.
   AI_TOOL_SUBSCRIPTION
+  // A student's own 30-day AI Course Mentor pass (referenceId = tier: BASIC | MENTOR), stored as an AccessGrant.
+  // Fulfilment: services/courseMentorAgent/seats/passService.ts.
+  MENTOR_STUDENT_PASS
   COURSE
   MENTORSHIP
   GIG_ESCROW_FUNDING
@@ -1517,6 +1520,10 @@ model Course {
   // thumbnailUrl (card/list thumbnail). Optional; falls back to no hero
   // image when unset.
   coverImageUrl     String?
+  // English twins of thumbnailUrl/coverImageUrl, shown on every non-Georgian site language; null = the Georgian image is used
+  // (same ka/en rule as the Aia banner and the AI-tool cards).
+  thumbnailUrlEn    String?
+  coverImageUrlEn   String?
   // Promo/trailer clip for the course detail page — same pasted-link
   // convention (YouTube/Vimeo/direct file) and rendering (VideoEmbed.tsx)
   // as LiveTraining.videoUrl. No upload path — always a plain URL, never
@@ -1645,6 +1652,8 @@ model LiveTraining {
   // session/short workshop where "duration in months" doesn't apply.
   durationMonths      Int?
   thumbnailUrl        String?
+  // English twin of thumbnailUrl for non-Georgian site languages; null = the Georgian image is used.
+  thumbnailUrlEn      String?
   // Promo/demo clip — either a pasted YouTube/Vimeo link or a direct
   // .mp4/.webm/.ogg URL, same convention and rendering (VideoEmbed.tsx) as
   // StudioCaseStudy.videoUrl. No upload path — always a plain URL.
@@ -3322,6 +3331,8 @@ model BlogPost {
   descriptionEn      String?
   contentEn          String?
   imageUrl           String?
+  // English twin of imageUrl for non-Georgian site languages; null = the Georgian image is used.
+  imageUrlEn         String?
   authorId           String
   author             User     @relation(fields: [authorId], references: [id], onDelete: Restrict)
   published          Boolean  @default(true)
@@ -5657,6 +5668,8 @@ model StudioCaseStudy {
   descriptionEn String?
   fullStoryEn   String?
   coverImageUrl String?
+  // English twin of coverImageUrl for non-Georgian site languages; null = the Georgian image is used.
+  coverImageUrlEn String?
   galleryImages String[] @default([])
   // Optional YouTube/Vimeo URL or direct .mp4 link — rendered as a
   // responsive embed on /cases/[slug] above the photo gallery when set.
@@ -6862,6 +6875,8 @@ model MentorCourse {
   // Teacher override of the daily calendar lock: lessons with position <= this are open to the whole group even before
   // their date (0 = none). A per-student override lives on MentorEnrollment.unlockedThrough.
   unlockedThrough  Int                @default(0)
+  // Automatic early opening: a lesson opens this many days before its date (0 = on the day; teacher sets 0-7).
+  openAheadDays    Int                @default(0)
   createdAt        DateTime           @default(now())
   updatedAt        DateTime           @updatedAt
 
@@ -6896,6 +6911,8 @@ model MentorSourceDocument {
   error      String?              @db.Text
   charCount  Int                  @default(0)
   chunkCount Int                  @default(0)
+  // Pages transcribed by the OCR model for this document (counts against a free teacher's page budget).
+  ocrPages   Int                  @default(0)
   // Headings detected in the document ([{ title, level, chunkPosition }]),
   // the compact "table of contents" the planner reads instead of the book.
   outline    Json?
@@ -6966,6 +6983,9 @@ model MentorLesson {
   // which is what the course completion / certificate gate counts (services/courseAgent/progressBridge.ts). A plain id, no relation:
   // a deleted catalog lesson just stops the bridge, it never blocks the mentor lesson.
   catalogLessonId String?
+  // BASIC student pass: one practice set + one homework set generated once per lesson and shared by the whole class
+  // ({ practice: GeneratedTask[], homework: GeneratedTask[] }, answer keys included: never sent to the browser).
+  sharedTasks    Json?
   // Long-form theory pages (800-1200 words, Markdown) as { <locale>: text }, written once per locale by the main model on first use and shared by all students.
   theory         Json?
   createdAt      DateTime              @default(now())
@@ -7109,6 +7129,28 @@ model MentorUsageDay {
 
   @@id([studentId, day])
   @@map("mentor_usage_days")
+}
+
+// What a free teacher has used of FREE_TEACHER_LIMITS (config/courseMentorPricing.ts). Kept per teacher, not per course, so deleting
+// a course does not give the OCR pages / planner runs back (seats/teacherQuota.ts).
+model MentorTeacherUsage {
+  teacherId String   @id
+  ocrPages  Int      @default(0)
+  planRuns  Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@map("mentor_teacher_usage")
+}
+
+// One row per reminder sent for a student's mentor pass (kind SOON = 3 days before the end, ENDED = on the day it ended).
+// The primary key makes every reminder go out once, however often the sweep runs (seats/passReminders.ts).
+model MentorPassReminder {
+  grantId String
+  kind    String
+  sentAt  DateTime @default(now())
+
+  @@id([grantId, kind])
+  @@map("mentor_pass_reminders")
 }
 
 // ============================================================

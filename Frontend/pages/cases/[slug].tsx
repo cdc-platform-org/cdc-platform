@@ -12,6 +12,7 @@ import { StudioCaseStudy } from '../../src/types/studioCaseStudy';
 import { getStudioCaseBySlug, studioCaseTitle, studioCaseDescription, studioCaseFullStory } from '../../src/services/studioCaseService';
 import { onImageErrorFallback } from '../../src/utils/imageFallback';
 import { resolveLocale } from '@/src/utils/locale';
+import { localeImage } from '@/src/utils/courseImages';
 
 const dict = {
   ka: {
@@ -107,7 +108,7 @@ export default function StudioCaseDetailPage() {
       <SEOHead
         title={displayTitle ?? t.loading}
         description={caseStudy ? studioCaseDescription(caseStudy, contentLang).slice(0, 200) : t.loading}
-        ogImage={caseStudy?.coverImageUrl ?? undefined}
+        ogImage={caseStudy ? localeImage(caseStudy.coverImageUrl, caseStudy.coverImageUrlEn, contentLang) : undefined}
         ogType="article"
         noIndex={!caseStudy}
       />
@@ -123,10 +124,10 @@ export default function StudioCaseDetailPage() {
           <p className="text-slate-500 dark:text-slate-400 text-sm">{t.notFound}</p>
         ) : (
           <article>
-            {caseStudy.coverImageUrl && (
+            {localeImage(caseStudy.coverImageUrl, caseStudy.coverImageUrlEn, contentLang) && (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={caseStudy.coverImageUrl}
+                src={localeImage(caseStudy.coverImageUrl, caseStudy.coverImageUrlEn, contentLang)}
                 alt={displayTitle}
                 onError={onImageErrorFallback}
                 className="w-full aspect-video object-cover rounded-2xl mb-8 border border-slate-200 dark:border-slate-800"

@@ -29,5 +29,12 @@
   "musicMute": "Arka plan müziğini kapat",
   "musicUnmute": "Arka plan müziğini aç",
   "musicOn": "Müzik: açık",
-  "musicOff": "Müzik: kapalı"
+  "musicOff": "Müzik: kapalı",
+  "voiceLabel": "Ses",
+  "voicePreparing": "Ses hazırlanıyor...",
+  "voiceFailed": "Ses hazırlanamadı. Tekrar dene.",
+  "voiceAoede": "Aoede — sıcak mentor",
+  "voiceKore": "Kore — enerjik",
+  "voiceSulafat": "Sulafat — yumuşak",
+  "voiceCharon": "Charon — sakin, erkek"
 }

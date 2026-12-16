@@ -188,6 +188,7 @@ import { cleanupExpiredDeletedAccounts } from './services/account/accountCleanup
 import { pauseExpiredTrialAgents } from './services/ai/agentBillingService';
 import { rolloverActiveBillingPeriods, sweepTrialEndingWarnings, sweepRenewalReminders } from './services/payments/billingService';
 import { sweepExpiredTutorSubscriptions } from './services/educator/englishTutorSubscriptionService';
+import { sweepMentorPassReminders } from './services/courseMentorAgent/seats/passReminders';
 import { cancelAbandonedMentorshipBookings } from './services/learning/mentorAvailabilityService';
 import { autoReleaseMentorshipEscrows } from './services/payments/mentorshipEscrowService';
 import { autoReleaseHRSupportEscrows } from './services/payments/hrSupportEscrowService';
@@ -505,7 +506,8 @@ app.use('/api/educator-hub/tools', requireToolVisible('educator-hub'), educatorH
 app.use('/api/educator-hub/materials', educatorHubMaterialRoutes);
 app.use('/api/educator-hub', requireToolVisible('educator-hub'), educatorHubRoutes);
 app.use('/api/course-mentor/learn', courseMentorLearnRoutes);
-app.use('/api/course-mentor', requireToolVisible('course-mentor'), courseMentorRoutes);
+// No requireToolVisible here: the tool is open to every approved teacher (free plan limits in seats/teacherQuota.ts).
+app.use('/api/course-mentor', courseMentorRoutes);
 app.use('/api/quiz', teacherQuizRoutes);
 // requireToolVisible: blocks writes when an admin set the tool to "Admin only" (middleware/toolVisibility.ts).
 app.use('/api/childrens-books', requireToolVisible('childrens-book'), bookAnimationRoutes);
@@ -853,6 +855,17 @@ setInterval(() => {
     })
     .catch((err) => console.error('[tutor-subscription-sweep] run failed:', err));
 }, TUTOR_SUBSCRIPTION_SWEEP_INTERVAL_MS);
+
+// AI Course Mentor student passes: renewal reminders (email + notification). Hourly is precise enough for a 3-day / 1-day window;
+// each reminder row is claimed before sending, so a redundant run (or a second instance) never repeats one.
+const MENTOR_PASS_REMINDER_INTERVAL_MS = 60 * 60 * 1000;
+setInterval(() => {
+  sweepMentorPassReminders()
+    .then(({ sent }) => {
+      if (sent > 0) console.log(`[mentor-pass-reminder] sent=${sent}`);
+    })
+    .catch((err) => console.error('[mentor-pass-reminder] run failed:', err));
+}, MENTOR_PASS_REMINDER_INTERVAL_MS);
 
 // Children's books: restart paid books that ended FAILED (within their
 // attempt budget) and finish books still missing their PDF or narration,

@@ -29,5 +29,12 @@
   "musicMute": "Silenciar la música de fondo",
   "musicUnmute": "Activar la música de fondo",
   "musicOn": "Música: sí",
-  "musicOff": "Música: no"
+  "musicOff": "Música: no",
+  "voiceLabel": "Voz",
+  "voicePreparing": "Preparando la voz...",
+  "voiceFailed": "No se pudo preparar la voz. Inténtalo de nuevo.",
+  "voiceAoede": "Aoede — mentora cálida",
+  "voiceKore": "Kore — enérgica",
+  "voiceSulafat": "Sulafat — suave",
+  "voiceCharon": "Charon — tranquila, masculina"
 }

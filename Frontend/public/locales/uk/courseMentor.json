@@ -1,5 +1,5 @@
 {
-  "pageTitle": "Особистий ментор-помічник",
+  "pageTitle": "Керування групами та AI-асистент",
   "pageSubtitle": "Завантажте будь-які навчальні матеріали, вкажіть для кого, бажаний результат і розклад — ментор сплануює й навчить.",
   "loading": "Завантаження...",
   "actions": {
@@ -145,23 +145,24 @@
     "hard": "складно"
   },
   "plan": {
-    "summaryTitle": "Огляд агента",
-    "notesTitle": "Примітки для вчителя",
-    "module": "Модуль {{n}}",
-    "lessonsCount_one": "{{count}} урок",
-    "lessonsCount_other": "{{count}} уроків",
-    "title": "План курсу",
-    "subtitle": "Агент читає матеріали, впорядковує теми й призначає урок кожному навчальному дню.",
-    "build": "Скласти план",
-    "rebuild": "Скласти план заново",
-    "approve": "Затвердити план",
-    "confirmRebuild": "Поточний план і ваші правки буде замінено. Продовжити?",
-    "needDocuments": "Щоб скласти план, завантажте хоча б один документ.",
-    "waitDocuments": "Документи ще обробляються; за хвилину можна буде скласти план.",
-    "progressStructure": "Агент читає матеріали й проєктує модулі...",
-    "progressLessons": "Плануються уроки: {{done}} / {{total}}",
-    "progressHint": "Це може тривати кілька хвилин. Сторінку можна закрити — планування триватиме.",
-    "failed": "Не вдалося скласти план."
+    "title": "Мій план і ліміти",
+    "free": "Безкоштовний план: створення й керування групами нічого не коштує в межах лімітів нижче.",
+    "school": "Шкільний / пілотний план: ваш клас вчиться без пропусків учнів, до {{max}} учнів у класі.",
+    "perLearner": "Кожен учень платить {{price}} / міс. (плата за 1 учня), це не груповий і не безлімітний пакет.",
+    "usage": "На що витрачаються безкоштовні ліміти",
+    "courses": "Створені курси",
+    "planRuns": "Генерації плану (AI будує план курсу)",
+    "ocrPages": "Скановані сторінки, прочитані OCR",
+    "left": "залишилось {{n}}",
+    "usedUp": "вичерпано",
+    "saveOcrTitle": "Як заощадити сторінки OCR",
+    "saveOcrTips": [
+      "Вставте текст матеріалу замість завантаження сканів.",
+      "Надавайте перевагу DOCX або текстовим PDF: вони читаються безкоштовно, OCR потрібен лише для сканів.",
+      "Завантажуйте кожну книгу один раз і видаліть дублікати чи нечитабельні скани перед генерацією плану."
+    ],
+    "more": "Потрібно більше курсів, генерацій плану чи сторінок OCR? Напишіть нам: додамо або переведемо на шкільний план.",
+    "contact": "Зв'язатися з нами"
   },
   "detail": {
     "subtitle": "{{start}} – {{end}} · {{days}} навчальних днів · {{minutes}} хв",
@@ -286,6 +287,17 @@
     "studentAnswer": "Відповідь учня",
     "openFile": "Прикріплений файл"
   },
+  "aiSummary": {
+    "button": "AI summary",
+    "titleClass": "AI summary of the class",
+    "titleStudent": "AI summary of the student",
+    "strengths": "What goes well",
+    "struggles": "Where they struggle",
+    "actions": "Next steps",
+    "notEnough": "There is not enough data for a summary yet.",
+    "failed": "The summary could not be created. Please try again later.",
+    "hint": "Written by AI from the numbers on this page. Check it before you change the program."
+  },
   "analytics": {
     "title": "Аналітика учнів",
     "avgCompletion": "Середнє завершення",
@@ -312,6 +324,132 @@
     "studentAll": "Усі",
     "groupOpenThrough": "Відкрито для всіх до уроку {{n}}",
     "openThrough": "Відкрито до уроку {{n}}",
-    "confirmAll": "Відкрити всі уроки зараз?"
+    "confirmAll": "Відкрити всі уроки зараз?",
+    "openAheadLabel": "Відкривати уроки автоматично",
+    "openAheadOff": "У день уроку",
+    "openAheadOption": "За {{n}} дн. до уроку",
+    "openAheadHint": "Учні можуть відкрити наступний урок до його дати й підготуватися."
+  },
+  "command": {
+    "tabs": {
+      "courses": "My courses & groups",
+      "roster": "Groups & students",
+      "weak": "Weak topics & analytics",
+      "learning": "Мої групи"
+    },
+    "kpi": {
+      "courses": "Active courses",
+      "groups": "Groups / classes",
+      "students": "Enrolled students",
+      "mastery": "Average mastery",
+      "remediation": "Need remediation (<80%)"
+    },
+    "copyFailed": "Could not copy the link",
+    "courses": {
+      "empty": "You have no mentor courses yet.",
+      "code": "Code",
+      "studentsCount_one": "{{count}} student",
+      "studentsCount_other": "{{count}} students",
+      "unlocked": "{{open}} / {{total}} lessons unlocked",
+      "classMastery": "Class mastery"
+    },
+    "actions": {
+      "manageGroup": "Manage group",
+      "unlockLessons": "Unlock next lesson",
+      "invite": "Invite link",
+      "copied": "Copied"
+    },
+    "roster": {
+      "empty": "No active groups with students yet.",
+      "noStudents": "No students yet — share the code {{code}}.",
+      "lastActive": "Last active",
+      "never": "never",
+      "progress": "Progress",
+      "noData": "No quiz data",
+      "mastered": "mastered",
+      "remediation": "remediation",
+      "weakTopics": "Weak topics",
+      "noWeak": "No weak topics — great."
+    },
+    "topicStatus": {
+      "WEAK": "weak",
+      "PRACTICING": "practicing",
+      "MASTERED": "mastered"
+    },
+    "weak": {
+      "empty": "No analytics yet — they appear once students start lessons.",
+      "unlockGroup": "Unlock next lesson for the group",
+      "unlockStudent": "Unlock next",
+      "loopRate": "Remediation loop completed",
+      "studentsWeak_one": "{{count}} student with weak spots",
+      "studentsWeak_other": "{{count}} students with weak spots",
+      "noTopics": "No weak topics so far.",
+      "stillWeak_one": "{{count}} still weak",
+      "stillWeak_other": "{{count}} still weak"
+    },
+    "learning": {
+      "empty": "You are not enrolled in any course as a student.",
+      "join": "Join with a code",
+      "unlockedDays": "Unlocked days",
+      "mastery": "Mastery",
+      "continue": "Continue lesson"
+    }
+  },
+  "pass": {
+    "title": "Обери пропуск ментора",
+    "subtitle": "Вчитель користується ментором безкоштовно; кожен учень обирає пропуск на 30 днів. Без автоматичного списання: ми нагадаємо листом і сповіщенням перед завершенням.",
+    "tier": {
+      "BASIC": "Базовий",
+      "MENTOR": "Ментор"
+    },
+    "days": "днів: {{n}}",
+    "features": {
+      "BASIC": [
+        "Усі уроки курсу та спільні вправи й домашні завдання класу",
+        "Тести з миттєвою відповіддю та поясненням",
+        "Відкриті відповіді, які ШІ оцінює щомісяця: {{grades}} (решту перевіряє вчитель)",
+        "Пробні повідомлення ментору на день: {{chat}}"
+      ],
+      "MENTOR": [
+        "Усе з Базового",
+        "Особистий чат з ШІ-ментором на кожному уроці",
+        "Особисті завдання за твоїм рівнем і оцінка ШІ кожної відповіді",
+        "Оцінка ментора наприкінці кожного уроку"
+      ]
+    },
+    "choose": "Обрати",
+    "renewThis": "Продовжити на 30 днів",
+    "redirecting": "Відкриваємо оплату...",
+    "activeUntil": "активний до {{date}} (залишилось днів: {{days}})",
+    "renew": "Продовжити",
+    "upgradeOrRenew": "Продовжити або змінити",
+    "promoLabel": "Промокод або подарунковий код",
+    "promoPlaceholder": "КОД",
+    "noAutoCharge": "Оплата один раз за 30 днів. Новий період починається після поточного; нічого не списується автоматично.",
+    "basicChatNote": "Базовий пропуск: кілька пробних повідомлень ментору на день. Пропуск «Ментор» відкриває повний чат.",
+    "basicNoEvaluation": "Урок завершено. Письмова оцінка ментора входить у пропуск «Ментор».",
+    "keptForTeacher": "Відповідь збережено. Оцінки ШІ Базового пропуску на цей місяць вичерпано, тож її перевірить учитель.",
+    "awaitingTeacher": "Очікує вчителя",
+    "classCovered": "Ваш план охоплює весь клас: учням не потрібен власний пропуск.",
+    "studentsPay": "Безкоштовний план: кожен учень купує власний пропуск (Базовий або Ментор).",
+    "column": "Пропуск",
+    "none": "Немає пропуску",
+    "perLearner": "/ міс. (плата за 1 учня)"
+  },
+  "codes": {
+    "PASS_REQUIRED": "Обери пропуск, щоб відкрити уроки цього курсу.",
+    "BASIC_CHAT_LIMIT": "Сьогоднішні пробні повідомлення вичерпано. Повертайся завтра або перейди на пропуск «Ментор» для повного чату.",
+    "BASIC_PRACTICE_DONE": "Вправи цього уроку вже в тебе є. Більше особистих завдань — з пропуском «Ментор».",
+    "BASIC_REGRADE": "Цю відповідь уже оцінено. Повторна оцінка — з пропуском «Ментор».",
+    "MONTHLY_AI_BUDGET": "Ліміт ШІ на цей місяць вичерпано. Він оновиться на початку наступного місяця.",
+    "DAILY_LIMIT": "Сьогоднішній ліміт досягнуто. Продовжуй завтра.",
+    "FREE_LIMIT_COURSES": "Безкоштовний план дозволяє 2 курси. Видали один або звернися до нас щодо шкільного плану.",
+    "FREE_LIMIT_PLANS": "Генерації плану в безкоштовному плані вичерпано. Звернися до нас щодо шкільного плану.",
+    "COHORT_FULL": "Цей клас заповнений (30 учнів). Запитай вчителя про шкільний план.",
+    "MENTOR_ONLY": "Тест уроку входить у пропуск Mentor."
+  },
+  "quota": {
+    "unlimited": "Ваш план активний: без лімітів, і весь клас навчається без пропусків.",
+    "free": "Безкоштовний план: курси {{courses}}/{{coursesMax}} · генерації плану {{plans}}/{{plansMax}} · скановані сторінки {{ocr}}/{{ocrMax}}. Учні купують пропуски самі."
   }
 }

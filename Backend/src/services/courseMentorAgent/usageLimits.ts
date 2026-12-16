@@ -1,9 +1,10 @@
 /**
  * Course Mentor Agent — per-student daily AI limits.
- * Exports: DAILY_LIMITS, UsageKind, dailyLimitsFor, consumeUsage, remainingToday, tryConsumeUsage, utcDay.
+ * Exports: DAILY_LIMITS, UsageKind, UsageOptions, dailyLimitsFor, consumeUsage, remainingToday, tryConsumeUsage, utcDay.
+ * A mentor-course call passes its seat's tier limits (seats/seatAccess.ts, config/courseMentorPricing.ts): those daily caps and that
+ * monthly AI ceiling replace the defaults below; every other caller (AI-led courses, personal courses) is unchanged.
  *
- * The seat price assumes a bounded worst case (~14 GEL/student/month incl.
- * gpt-4o escalations; see README.md "ხარჯი").
+ * The seat price assumes a bounded worst case: a tier's monthly AI cap is 0.17 x its price (config/courseMentorPricing.ts).
  * These caps make that bound real: a student can chat a lot during a
  * 3-hour lesson, but scripts or abuse can't run up an unbounded bill.
  */
@@ -12,13 +13,13 @@ import { CourseMentorError } from './types';
 import { assertWithinMonthlyBudget } from './aiCostLedger';
 import { resolveLearningPlan } from '../learning/learningAccessService';
 import { getAiaSettings } from '../aia/aiaSettings';
+import type { TierLimits } from '../../config/courseMentorPricing';
 
 export const DAILY_LIMITS = {
   messages: 80, // tutor chat turns
   aiCalls: 60, // task generation + grading + evaluations
   // Turns answered by gpt-4o instead of mini when the student is stuck or the
-  // code is hard. Each costs ~0.04 GEL more than a mini turn; 6/day keeps the
-  // worst case well inside the 19 GEL seat price.
+  // code is hard. Each costs ~0.04 GEL more than a mini turn; the tier's monthly cap bounds the total.
   escalations: 6,
 } as const;
 
@@ -39,10 +40,17 @@ export async function dailyLimitsFor(studentId: string): Promise<Record<UsageKin
     : { messages: s.mentor.dailyMessages, aiCalls: s.mentor.dailyAiCalls, escalations: s.mentor.dailyEscalations };
 }
 
-export async function consumeUsage(studentId: string, kind: UsageKind, amount = 1): Promise<void> {
-  // The month's AI budget (35 GEL per learner) is checked on every metered action, whatever the daily caps say.
-  await assertWithinMonthlyBudget(studentId);
-  const limits = await dailyLimitsFor(studentId);
+export interface UsageOptions {
+  amount?: number;
+  /** The seat's tier limits (mentor courses). null / absent = the defaults of this file. */
+  tier?: TierLimits | null;
+}
+
+export async function consumeUsage(studentId: string, kind: UsageKind, opts: UsageOptions = {}): Promise<void> {
+  const amount = opts.amount ?? 1;
+  // The month's AI budget is checked on every metered action, whatever the daily caps say (35 GEL default, the tier's own ceiling otherwise).
+  await assertWithinMonthlyBudget(studentId, new Date(), opts.tier?.monthlyCapGel);
+  const limits = opts.tier ? opts.tier.daily : await dailyLimitsFor(studentId);
   if (limits[kind] < amount) throw new CourseMentorError(429, 'This feature is not part of your current plan.', 'NOT_IN_PLAN');
   const day = utcDay();
   const row = await prisma.mentorUsageDay.upsert({
@@ -69,9 +77,9 @@ export async function remainingToday(studentId: string, kind: UsageKind): Promis
 
 // Like consumeUsage but returns false instead of throwing — used for the
 // optional gpt-4o escalation, which silently falls back to mini when spent.
-export async function tryConsumeUsage(studentId: string, kind: UsageKind): Promise<boolean> {
+export async function tryConsumeUsage(studentId: string, kind: UsageKind, opts: UsageOptions = {}): Promise<boolean> {
   try {
-    await consumeUsage(studentId, kind);
+    await consumeUsage(studentId, kind, opts);
     return true;
   } catch (err) {
     if (err instanceof CourseMentorError && err.status === 429) return false;

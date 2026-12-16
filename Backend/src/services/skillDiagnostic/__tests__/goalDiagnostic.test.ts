@@ -12,7 +12,7 @@ jest.mock('../../ai/aiAgentService', () => ({
   isAiAgentConfigured: jest.fn(() => true),
 }));
 import { callTextModel, isAiAgentConfigured, AiAgentError } from '../../ai/aiAgentService';
-import { GOAL_LIMITS, GoalDiagnosticError, generateGoalDraft, goalPrompt, parseGoalDraft } from '../goalQuestions';
+import { GOAL_LIMITS, GoalDiagnosticError, generateGoalDraft, goalOutputTokens, goalPrompt, parseGoalDraft } from '../goalQuestions';
 import { GOAL_SESSION_TTL_MS, readGoalSession, startGoalSession } from '../goalSession';
 import { scoreGoalAnswers } from '../goalScoring';
 import { GOAL_CACHE_TTL_MS, budgetAddress, goalCacheKey, normaliseGoal, readGoalCache, resetGoalLimits, takeGoalGeneration, writeGoalCache } from '../goalLimits';
@@ -167,6 +167,20 @@ describe('goalPrompt: the goal is untrusted data', () => {
     const prompt = goalPrompt('learn photoshop', 'en');
     expect(prompt).toMatch(/web addresses/i);
     expect(prompt).toContain(String(GOAL_LIMITS.optionsPerQuestion));
+  });
+});
+
+describe('goalOutputTokens: Georgian needs far more tokens than English', () => {
+  it('fits a maximal Georgian question set (about one token per character) yet stays capped', () => {
+    const maxChars = GOAL_LIMITS.questionsMax * (200 + GOAL_LIMITS.optionsPerQuestion * 70) + GOAL_LIMITS.skillsMax * (40 + 150) + 600; // prompt-sized limits + JSON overhead
+    expect(goalOutputTokens('ka')).toBeGreaterThan(maxChars);
+    expect(goalOutputTokens('ka')).toBeLessThanOrEqual(8000);
+    expect(goalOutputTokens('en')).toBeLessThan(goalOutputTokens('ka'));
+  });
+  it('is what generateGoalDraft asks the model for', async () => {
+    model.mockResolvedValueOnce(rawDraft());
+    await generateGoalDraft('ფოტოშოპის სწავლა', 'ka');
+    expect(model.mock.calls[0][3].maxOutputTokens).toBe(goalOutputTokens('ka'));
   });
 });
 

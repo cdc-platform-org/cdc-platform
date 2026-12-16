@@ -17,6 +17,7 @@ import { useEscapeToClose } from '../../../src/hooks/useEscapeToClose';
 import { Course, SyllabusSection, SyllabusLesson } from '../../../src/types/lms';
 import { getCourse, getProgressSummary, getSyllabus } from '../../../src/services/courseService';
 import { checkoutCourse, validatePromoCode, PromoValidationResult } from '../../../src/services/paymentService';
+import LearnLanguagePicker from '../../../src/components/courses/LearnLanguagePicker';
 import LearningPassOffer from '../../../src/components/learning/LearningPassOffer';
 import CoursePurchaseCard, { CourseCtaButton } from '../../../src/components/courses/detail/CoursePurchaseCard';
 import CourseSyllabus from '../../../src/components/courses/detail/CourseSyllabus';
@@ -33,6 +34,7 @@ import CoursePreviewPlayer from '../../../src/components/courses/CoursePreviewPl
 import CourseDetailTabs, { type DetailTab } from '../../../src/components/courses/detail/CourseDetailTabs';
 import SEOHead from '../../../src/components/seo/SEOHead';
 import LearningRatingsSection from '../../../src/components/shared/LearningRatingsSection';
+import { courseHeroImage } from '../../../src/utils/courseImages';
 import LearningRatingSummary from '../../../src/components/shared/LearningRatingSummary';
 import { localizePromoError } from '../../../src/components/shared/PromoCodeField';
 
@@ -201,7 +203,7 @@ export default function CourseDetailPage({ initialCourse }: { initialCourse: Cou
   const effectivePrice = appliedPromo ? Math.min(appliedPromo.discountedAmount, pricedCourse.currentPrice) : pricedCourse.currentPrice;
   const ctaProps = { course: pricedCourse, t, enrolled, processing, effectivePrice, now, onEnroll: handleEnroll };
   const isNew = now !== null && now >= new Date(course.createdAt).getTime() && now - new Date(course.createdAt).getTime() < 30 * 86400000;
-  const heroImage = course.coverImageUrl || course.thumbnailUrl;
+  const heroImage = courseHeroImage(course, lang);
   const title = (lang === 'en' && course.titleEn) || course.title;
   // AI-led courses carry a hand-written description per site language (states the AI teacher, weekly updates, any-language learning).
   const description = agentStatus?.descriptionByLocale?.[(router.locale ?? 'ka') as AgentLocale] || (lang === 'en' && course.descriptionEn) || course.description;
@@ -243,7 +245,7 @@ export default function CourseDetailPage({ initialCourse }: { initialCourse: Cou
           <aside className="order-first lg:order-none lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-24 min-w-0">
             <CoursePurchaseCard {...ctaProps} lang={lang} appliedPromo={appliedPromo} promoInput={promoInput} setPromoInput={setPromoInput} applyingPromo={applyingPromo} promoError={promoError} onApplyPromo={handleApplyPromo} onRemovePromo={() => { setAppliedPromo(null); setPromoInput(''); }}
               topSlot={<div className="mb-6"><span className="inline-flex rounded bg-cdc-primary-soft text-cdc-primary-ink px-2 py-1 text-[10px] font-bold">{t(isNew ? 'detailPage.new' : 'detailPage.courseAccess')}</span><h1 className="blog-heading-safe mt-3 text-2xl xl:text-3xl font-extrabold leading-tight">{title}</h1><LearningRatingSummary {...course} lang={lang} /><p className="hidden lg:block mt-3 text-sm text-cdc-muted">{course.mentorName}<span className="block mt-1 text-xs">{course.mentorTitle}</span></p><p className="mt-3 inline-flex gap-2 text-xs text-cdc-muted"><Users className="h-3.5 w-3.5" />{t('detailPage.students', { count: course.enrolledCount })}</p></div>}
-              ctaSlot={!enrolled && !course.isFull && effectivePrice > 0 ? <CheckoutGatewayPicker lang={lang} gateway={gateway} onChange={setGateway} stripeEnabled={stripeEnabled} disabled={processing} /> : null}
+              ctaSlot={<><LearnLanguagePicker siteLocale={router.locale} />{!enrolled && !course.isFull && effectivePrice > 0 ? <CheckoutGatewayPicker lang={lang} gateway={gateway} onChange={setGateway} stripeEnabled={stripeEnabled} disabled={processing} /> : null}</>}
               offerSlot={!enrolled && !course.isFull && effectivePrice > 0 ? <LearningPassOffer courseId={courseId} stacked /> : null}
               bottomSlot={<><p className="lg:hidden mt-4 text-sm text-cdc-muted">{course.mentorName}<span className="block mt-1 text-xs">{course.mentorTitle}</span></p><dl className="mt-6 grid grid-cols-2 gap-x-5 gap-y-4 border-t border-cdc-border pt-5 text-xs">{[[t('academy.duration'), formatTotalDuration(totalDurationSeconds, lang)], [t('academy.lessons'), String(totalLessonCount)], [t('academy.language'), courseLanguagesBadge(course, lang)], [t('academy.level'), t('academy.levelUnknown')]].map(([label, value]) => <div key={label}><dt className="text-cdc-muted">{label}</dt><dd className="mt-1 font-bold">{value}</dd></div>)}</dl><div className="mt-6 rounded-lg border border-cdc-primary/30 p-5"><p className="text-base font-extrabold text-cdc-primary-ink">{t('detailPage.subscription')}</p><p className="mt-2 text-xs text-cdc-muted">{t('academy.subscriptionNote')}</p><Link href={`/marketplace?category=${AI_TOOLS_FILTER}`} className="mt-4 flex justify-center rounded-md border border-cdc-primary px-5 py-3 text-sm font-bold text-cdc-primary-ink no-underline">{t('detailPage.subscribe')}</Link></div></>}
 

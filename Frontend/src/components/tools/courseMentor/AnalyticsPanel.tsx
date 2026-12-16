@@ -1,12 +1,13 @@
 /**
  * Personal Mentor — teacher's analytics dashboard: class totals, "where do the students struggle" (top weak topics),
  * per-student completion / quiz average / weak topics, and the latest wrong answers with the correct one next to them.
- * Data: teacherAnalytics.ts (Backend), read-only, no AI cost.
+ * Data: teacherAnalytics.ts (Backend), read-only, no AI cost. The AI summary card (AiSummaryCard.tsx) is the only part that calls a model, on a button press.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'next-i18next';
 import { BarChart3, Loader2, RefreshCw, XCircle, CheckCircle2 } from 'lucide-react';
-import { CourseAnalytics, getCourseAnalytics, apiErrorMessage } from '../../../services/courseMentorService';
+import AiSummaryCard from './AiSummaryCard';
+import { CourseAnalytics, getCourseAnalytics, getClassSummary, apiErrorMessage } from '../../../services/courseMentorService';
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
@@ -58,6 +59,8 @@ export default function AnalyticsPanel({ courseId }: { courseId: string }) {
             <Stat label={t('analytics.quizAttempts')} value={String(data.summary.quizAttempts)} />
             <Stat label={t('analytics.weakStudents')} value={`${data.summary.studentsWithWeakSpots} / ${data.summary.students}`} />
           </div>
+
+          <AiSummaryCard title={t('aiSummary.titleClass')} load={() => getClassSummary(courseId)} />
 
           <div>
             <h3 className="font-extrabold text-cdc-ink mb-2">{t('analytics.struggleTitle')}</h3>

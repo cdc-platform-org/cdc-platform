@@ -13,6 +13,7 @@ export const blogPostCreateSchema = z.object({
   descriptionEn: z.string().min(10).max(500).optional().nullable(),
   contentEn: z.string().min(20).optional().nullable(),
   imageUrl: z.string().url().optional().or(z.literal('')),
+  imageUrlEn: z.string().url().optional().or(z.literal('')),
   published: z.boolean().optional().default(true),
 });
 

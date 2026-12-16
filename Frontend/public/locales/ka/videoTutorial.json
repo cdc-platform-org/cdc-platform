@@ -29,5 +29,12 @@
   "musicMute": "ფონური მუსიკის გამორთვა",
   "musicUnmute": "ფონური მუსიკის ჩართვა",
   "musicOn": "მუსიკა: ჩართულია",
-  "musicOff": "მუსიკა: გამორთულია"
+  "musicOff": "მუსიკა: გამორთულია",
+  "voiceLabel": "ხმა",
+  "voicePreparing": "ხმა მზადდება...",
+  "voiceFailed": "ხმა ვერ მომზადდა. სცადე თავიდან.",
+  "voiceAoede": "Aoede — თბილი მენტორი",
+  "voiceKore": "Kore — ენერგიული",
+  "voiceSulafat": "Sulafat — ნაზი",
+  "voiceCharon": "Charon — მშვიდი, მამაკაცის"
 }

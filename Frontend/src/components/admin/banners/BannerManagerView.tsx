@@ -3,18 +3,24 @@
 // and one Save. Stored as SiteContent page "aia-banner" (GET /api/site-content, PUT /api/admin/cms). States: loading, error + retry,
 // empty slot, uploading with progress, saved.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ImagePlus, Loader2, Save, Trash2 } from 'lucide-react';
+import { ImagePlus, Loader2, Save, Sparkles, Trash2 } from 'lucide-react';
 import AiaBannerView from '../../aia/AiaBannerView';
 import { getAdminSiteContent, updateSiteContent } from '../../../services/siteContentService';
+import { bannerErrorMessage, localizeBanner } from '../../../services/bannerLocalizeService';
 import { MEDIA_LIMITS, uploadAdminMedia, validateMediaFile } from '../../../services/adminMediaService';
 import { EMPTY_BANNER, bannerCandidates, isBannerActive, normalizeBanner, type AiaBannerContent, type AiaBannerLang, type AiaBannerSlot } from '../../../utils/aiaBanner';
 import { at } from '../../../i18n/admin';
+import PrintedTextInput, { canGenerate, printedTextToInput, type PrintedText } from '../imageField/PrintedTextInput';
 
 const PAGE = 'aia-banner';
 const card = 'rounded-2xl border border-slate-700/70 bg-slate-900 p-5 text-slate-100 shadow-lg shadow-black/20';
 const input = 'w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none focus:ring-1 focus:ring-cyan-400 disabled:opacity-50';
 
-function SlotEditor({ lang, slot, onChange }: { lang: AiaBannerLang; slot: AiaBannerSlot; onChange: (next: AiaBannerSlot) => void }) {
+function SlotEditor({ lang, slot, onChange, kaSlot }: { lang: AiaBannerLang; slot: AiaBannerSlot; onChange: (next: AiaBannerSlot) => void; kaSlot?: AiaBannerSlot }) {
+  const [generating, setGenerating] = useState(false);
+  // Until edited, the box offers the Georgian banner's own overlay text (when it has any).
+  const [typed, setTyped] = useState<PrintedText | null>(null);
+  const printed: PrintedText = typed ?? { text: kaSlot?.showText ? [kaSlot.title, kaSlot.slogan].filter(Boolean).join('\n') : '', noText: false };
   const fileRef = useRef<HTMLInputElement>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -38,6 +44,21 @@ function SlotEditor({ lang, slot, onChange }: { lang: AiaBannerLang; slot: AiaBa
     }
   };
 
+  // EN slot only: draw the English banner from the Georgian one (same look, English text). The admin reviews it before saving.
+  const generateEn = async () => {
+    if (!kaSlot?.imageUrl || generating || !canGenerate(printed)) return;
+    setError(null);
+    setGenerating(true);
+    try {
+      const out = await localizeBanner({ sourceUrl: kaSlot.imageUrl, ...printedTextToInput(printed) });
+      onChange({ ...slot, imageUrl: out.url, ...(kaSlot.showText && !slot.title && !slot.slogan ? { showText: true, title: out.titleEn, slogan: out.descriptionEn } : {}) });
+    } catch (e) {
+      setError(at(bannerErrorMessage(e, 'English banner generation failed. Please try again.')));
+    } finally {
+      setGenerating(false);
+    }
+  };
+
   const title = lang === 'ka' ? at('Georgian banner (ka)') : at('International / English banner (en, fallback)');
   const hint = lang === 'ka' ? at('Shown when the site language is Georgian.') : at('Shown in every other language, and when the Georgian banner is empty.');
   return (
@@ -54,6 +75,9 @@ function SlotEditor({ lang, slot, onChange }: { lang: AiaBannerLang; slot: AiaBa
         )}
       </div>
 
+      {lang === 'en' && kaSlot?.imageUrl && (
+        <div className="mt-3"><PrintedTextInput dark value={printed} onChange={setTyped} /></div>
+      )}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <input ref={fileRef} type="file" accept={MEDIA_LIMITS.image.accept} className="sr-only" id={`banner-file-${lang}`} onChange={(e) => pick(e.target.files?.[0])} disabled={uploading} />
         <label htmlFor={`banner-file-${lang}`} className={`inline-flex cursor-pointer items-center gap-2 rounded-lg bg-cyan-500 px-3.5 py-2 text-sm font-bold text-slate-950 hover:bg-cyan-400 ${uploading ? 'pointer-events-none opacity-60' : ''}`}>
@@ -63,6 +87,12 @@ function SlotEditor({ lang, slot, onChange }: { lang: AiaBannerLang; slot: AiaBa
         {slot.imageUrl && !uploading && (
           <button type="button" onClick={() => onChange({ ...slot, imageUrl: '' })} className="inline-flex items-center gap-2 rounded-lg border border-slate-600 px-3 py-2 text-sm font-semibold text-slate-200 hover:border-red-400 hover:text-red-300">
             <Trash2 className="h-4 w-4" aria-hidden />{at('Remove')}
+          </button>
+        )}
+        {lang === 'en' && kaSlot?.imageUrl && !uploading && (
+          <button type="button" onClick={generateEn} disabled={generating || !canGenerate(printed)} className="inline-flex items-center gap-2 rounded-lg border border-cyan-500/60 px-3 py-2 text-sm font-semibold text-cyan-200 hover:bg-cyan-500/10 disabled:opacity-60">
+            {generating ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Sparkles className="h-4 w-4" aria-hidden />}
+            {generating ? at('Generating…') : at('Generate English banner from the Georgian one')}
           </button>
         )}
         <span className="text-xs text-slate-500">PNG, JPG, WebP · {at('max')} {MEDIA_LIMITS.image.maxMb} MB</span>
@@ -179,7 +209,7 @@ export default function BannerManagerView() {
 
       <div className="grid gap-5 lg:grid-cols-2">
         <SlotEditor lang="ka" slot={draft.ka} onChange={patch('ka')} />
-        <SlotEditor lang="en" slot={draft.en} onChange={patch('en')} />
+        <SlotEditor lang="en" slot={draft.en} onChange={patch('en')} kaSlot={draft.ka} />
       </div>
 
       <section className={card} aria-label={at('Active period')}>

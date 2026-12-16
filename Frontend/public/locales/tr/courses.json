@@ -243,6 +243,14 @@
     "expired": "Ücretsiz denemen sona erdi. İlerlemen kaydedildi.",
     "cta": "Tam erişimle devam et"
   },
+  "currentLesson": "Şimdi",
+  "lessonLang": {
+    "label": "Lesson language",
+    "pickBefore": "Which language do you want to learn in?",
+    "changeAnytime": "You can switch the language at any time, even inside a lesson.",
+    "missingVideo": "There is no {{language}} version of this lesson's video yet, so a video in another language is playing.",
+    "missingNotes": "There are no {{language}} notes for this lesson yet, so notes in another language are shown."
+  },
   "freeLessons": {
     "free": "Ücretsiz",
     "lockedTitle": "Bu dersi açmak için kaydol",

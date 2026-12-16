@@ -10,6 +10,7 @@ import os from 'os';
 import path from 'path';
 import sharp from 'sharp';
 import { VoiceReport, synthesizeNarration } from '../learning/lessonNarration';
+import type { NarrationVoiceId } from '../ai/geminiTtsVoices';
 import { MASTERING, ffmpeg, probeDurationSeconds } from '../learning/lessonVideoRender';
 import { TutorialLanguage, TutorialPlan, SlideTiming } from './plan';
 import { formatSrt, splitCaptions } from './script';
@@ -55,6 +56,8 @@ export async function renderTutorialVideo(params: {
   /** Where to copy the first frame (the title slide) as a PNG cover/thumbnail; skipped when omitted. */
   outCover?: string;
   onProgress?: Progress;
+  /** Speak with this Gemini TTS voice (lesson videos) instead of the Azure Neural voice of the language (tool walkthroughs). */
+  voice?: NarrationVoiceId;
 }): Promise<RenderResult> {
   const perSlide = slideCaptions(params.plan);
   const count = perSlide.reduce((n, c) => n + c.length, 0);
@@ -81,7 +84,7 @@ export async function renderTutorialVideo(params: {
         params.onProgress?.(n, count);
         const caption = perSlide[s][c];
         const mp3 = at(`v${n}.mp3`);
-        await synthesizeNarration(caption, params.language, mp3, voiceReport);
+        await synthesizeNarration(caption, params.language, mp3, voiceReport, params.voice ? { voice: params.voice, blockKey: `slide${s}` } : undefined);
         const spoken = await probeDurationSeconds(mp3);
         // Whole frames, so picture and voice stay in step over many captions.
         const seconds = Math.ceil((spoken + GAP_SECONDS) * FPS) / FPS;

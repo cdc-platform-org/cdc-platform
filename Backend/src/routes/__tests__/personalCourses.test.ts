@@ -148,7 +148,7 @@ describe('access and validation', () => {
     const { res, body } = await build(me);
     expect(res.status).toBe(402);
     expect(body.code).toBe('PLAN_REQUIRED');
-    expect(body.offers).toMatchObject({ monthlyGel: 199, weeklyGel: 79 });
+    expect(body.offers).toMatchObject({ monthlyGel: 199 });
     expect(textModel).not.toHaveBeenCalled();
     expect((await board(me)).canCreate).toBe(false);
     expect((await json(await call(me, 'POST', '/advice', screening()))).data.advice).toMatchObject({ reason: 'NO_PLAN', allowed: [] });

@@ -10,6 +10,7 @@ import { StudioCaseStudy } from '../../src/types/studioCaseStudy';
 import { getStudioCases, studioCaseTitle, studioCaseDescription } from '../../src/services/studioCaseService';
 import { onImageErrorFallback } from '../../src/utils/imageFallback';
 import { resolveLocale } from '@/src/utils/locale';
+import { localeImage } from '@/src/utils/courseImages';
 
 const dict = {
   ka: {
@@ -142,10 +143,10 @@ export default function StudioCasesPage() {
                 className="group block rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/60 backdrop-blur-md shadow-md shadow-slate-200/40 dark:shadow-none transition-all duration-300 hover:border-cyan-400/50 dark:hover:border-cyan-400/40 hover:shadow-lg hover:shadow-cyan-500/10 overflow-hidden transition-all duration-300 hover:border-cyan-400/50 hover:shadow-[0_0_25px_rgba(34,211,238,0.15)] no-underline text-current"
               >
                 <div className="aspect-video overflow-hidden bg-slate-100 dark:bg-slate-800">
-                  {item.coverImageUrl && (
+                  {localeImage(item.coverImageUrl, item.coverImageUrlEn, contentLang) && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
-                      src={item.coverImageUrl}
+                      src={localeImage(item.coverImageUrl, item.coverImageUrlEn, contentLang)}
                       alt={studioCaseTitle(item, contentLang)}
                       onError={onImageErrorFallback}
                       className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"

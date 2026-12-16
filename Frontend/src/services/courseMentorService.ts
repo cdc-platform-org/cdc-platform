@@ -4,6 +4,7 @@
  * generated plan and its approval. UI lives in src/components/tools/courseMentor/.
  */
 import apiClient from './apiClient';
+import type { MentorPassTier, MentorSeat } from './mentorPassService';
 
 export type MentorCourseStatus = 'DRAFT' | 'PLANNING' | 'PLAN_READY' | 'ACTIVE' | 'PLAN_FAILED' | 'ARCHIVED';
 export type MentorDocumentStatus = 'PROCESSING' | 'READY' | 'FAILED';
@@ -205,6 +206,8 @@ export interface StudentCourse {
   minutesPerLesson: number;
   // Set for AI-led courses: the language students practise in (explanations follow the chosen language).
   aiLed?: { targetLanguage: string } | null;
+  // Who covers this student here (school / pilot teacher, own pass); null = a pass is needed before a lesson starts.
+  seat: MentorSeat | null;
   modules: { id: string; position: number; title: string }[];
   lessons: StudentLesson[];
   currentLessonId: string | null;
@@ -320,6 +323,8 @@ export interface ClassStudentRow {
   averageScore: number | null;
   tasksDone: number;
   lastActivity: string | null;
+  // The student's own pass (null when none, or when the class is covered by the teacher's plan).
+  pass: { tier: MentorPassTier; expiresAt: string } | null;
   // Teacher unlock override for this student (lessons with position <= this are open).
   unlockedThrough: number;
 }
@@ -327,7 +332,11 @@ export interface ClassStudentRow {
 export interface ClassOverview {
   totalLessons: number;
   dueLessons: number;
+  // true = the teacher's school / pilot plan covers every student (no passes needed).
+  classCovered: boolean;
   groupUnlockedThrough: number;
+  // Lessons open this many days before their date (0 = on the day).
+  openAheadDays: number;
   students: ClassStudentRow[];
 }
 
@@ -368,6 +377,10 @@ export async function getTaskAttachmentUrl(courseId: string, taskId: string): Pr
 
 export interface UnlockRequest { scope: 'group' | 'student'; enrollmentId?: string; mode: 'next' | 'all' | 'reset' }
 
+export async function setOpenAheadDays(courseId: string, days: number): Promise<{ openAheadDays: number }> {
+  return (await apiClient.put<{ openAheadDays: number }>(`${BASE}/${courseId}/open-ahead`, { days })).data;
+}
+
 export async function unlockLessons(courseId: string, input: UnlockRequest): Promise<{ unlockedThrough: number; totalLessons: number }> {
   return (await apiClient.post<{ unlockedThrough: number; totalLessons: number }>(`${BASE}/${courseId}/unlock`, input)).data;
 }
@@ -390,6 +403,17 @@ export interface CourseAnalytics {
   students: AnalyticsStudent[];
   topStruggling: { topic: string; attempts: number; wrong: number; wrongRate: number; studentsAffected: number; stillWeak: number }[];
   wrongAnswers: { enrollmentId: string; student: string; lesson: string; topic: string; type: string; question: string; studentAnswer: string; correctAnswer: string; score: number; gradedAt: string; remedial: boolean }[];
+}
+
+export interface AnalyticsSummary { headline: string; strengths: string[]; struggles: string[]; actions: string[] }
+
+/** AI written summary of the whole class (Backend analyticsSummary.ts); costs one model call, cached on the server for a while. */
+export async function getClassSummary(courseId: string): Promise<AnalyticsSummary> {
+  return (await apiClient.post<{ summary: AnalyticsSummary }>(`${BASE}/${courseId}/analytics/summary`)).data.summary;
+}
+
+export async function getStudentSummary(courseId: string, enrollmentId: string): Promise<AnalyticsSummary> {
+  return (await apiClient.post<{ summary: AnalyticsSummary }>(`${BASE}/${courseId}/students/${enrollmentId}/summary`)).data.summary;
 }
 
 export async function getCourseAnalytics(courseId: string): Promise<CourseAnalytics> {

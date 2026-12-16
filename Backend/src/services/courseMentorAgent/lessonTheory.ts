@@ -14,6 +14,7 @@ import { buildTheoryPrompt } from './prompts/tutorPrompts';
 import { assertCourseServing } from './enrollmentService';
 import { assertLinkedCourseAccess } from '../courseAgent/progressBridge';
 import { assertLessonNotPaused } from '../courseProctoring/eventLog';
+import { requireSeat } from './seats/seatAccess';
 import { CourseMentorError } from './types';
 
 export const MIN_THEORY_WORDS = 600; // asked for 800-1200; under this the model gave a summary, so it is retried once
@@ -28,6 +29,7 @@ export async function getLessonTheory(studentId: string, sessionId: string): Pro
   if (!session || session.enrollment.studentId !== studentId) throw new CourseMentorError(404, 'Lesson session not found.', 'NOT_FOUND');
   await assertCourseServing(session.enrollment.courseId);
   await assertLinkedCourseAccess(studentId, session.enrollment.courseId);
+  const seat = await requireSeat(studentId, session.enrollment.courseId); // no pass / school seat: no theory page, and its AI cost counts against the seat's own ceiling
   const locale = session.locale;
 
   const cached = async (): Promise<string | null> => {
@@ -39,7 +41,7 @@ export async function getLessonTheory(studentId: string, sessionId: string): Pro
   if (hit) return { theory: hit, words: countWords(hit) };
 
   await assertLessonNotPaused(studentId, session.enrollment.courseId, session.lessonId); // generating costs an AI call
-  await consumeUsage(studentId, 'aiCalls');
+  await consumeUsage(studentId, 'aiCalls', { tier: seat.limits });
   const ctx = await loadLessonContext(session.enrollmentId, session.lessonId, locale, 6);
   const meter = { userId: studentId, kind: 'CHAT' as const };
   const ask = () => chatWithMain([{ role: 'system', content: buildTheoryPrompt(ctx) }, { role: 'user', content: 'Write the theory page now.' }], 3600, meter);

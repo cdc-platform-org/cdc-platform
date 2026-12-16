@@ -79,6 +79,9 @@ export interface Course {
   mentorTitle: string | null;
   thumbnailUrl: string | null;
   coverImageUrl: string | null;
+  // English twins, shown on every non-Georgian site language (see utils/courseImages.ts).
+  thumbnailUrlEn?: string | null;
+  coverImageUrlEn?: string | null;
   // Promo/trailer clip (YouTube/Vimeo/direct file link) rendered via
   // VideoEmbed.tsx on the course detail page — see Backend's schema
   // comment on Course.introVideoUrl.
@@ -132,6 +135,8 @@ export interface CoursePayload {
   mentorTitle?: string;
   thumbnailUrl?: string;
   coverImageUrl?: string;
+  thumbnailUrlEn?: string;
+  coverImageUrlEn?: string;
   introVideoUrl?: string;
   mentorAvatarUrl?: string;
   language?: CourseLanguage;
@@ -153,18 +158,28 @@ export interface InteractiveLessonVideo {
   mp4Url: string;
   coverUrl?: string;
   seconds: number;
-  checkpoints: { timestampSec: number; question: string; options: string[]; correctIndex: number; praiseText: string; explanationText: string }[];
+  checkpoints: InteractiveCheckpoint[];
+  /** Gemini TTS voice id of this video (absent: an older video in the Azure voice). */
+  voice?: string;
+  /** The same lesson in other voices, each with its own timing (and so its own checkpoint times). */
+  voices?: Partial<Record<string, { mp4Url: string; coverUrl?: string; seconds: number; checkpoints: InteractiveCheckpoint[] }>>;
+  /** True when another voice can be made for this video. */
+  canRevoice?: boolean;
 }
+export type InteractiveCheckpoint = { timestampSec: number; question: string; options: string[]; correctIndex: number; praiseText: string; explanationText: string };
 
 export interface LmsLesson {
   /** true = a lesson after the free ones for a learner without access: the server sent only its title and length. */
   locked?: boolean;
   id: string;
   title: string;
+  /** English title; null/absent = no translation (the Georgian title is shown). */
+  titleEn?: string | null;
   durationSeconds: number;
   order: number;
   resources: string[];
   assignmentPrompt: string | null;
+  assignmentPromptEn?: string | null;
   completed: boolean;
   embedUrl: string | null;
   thumbnailUrl: string | null;
@@ -184,6 +199,7 @@ export interface LmsLesson {
 export interface LmsSection {
   id: string;
   title: string;
+  titleEn?: string | null;
   order: number;
   lessons: LmsLesson[];
 }

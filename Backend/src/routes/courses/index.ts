@@ -13,6 +13,7 @@ import curriculumAdminRoutes from './curriculumAdmin';
 import assignmentRoutes from './assignments';
 import leaderboardRoutes from './leaderboard';
 import discussionRoutes from './discussion';
+import lessonVoiceRoutes from './lessonVoice';
 
 const router = Router();
 
@@ -23,6 +24,7 @@ router.use(curriculumAdminRoutes);
 router.use(assignmentRoutes);
 router.use(leaderboardRoutes);
 router.use(discussionRoutes);
+router.use(lessonVoiceRoutes);
 
 export { checkCourseAccess } from './shared';
 

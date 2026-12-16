@@ -7,6 +7,7 @@ import { prisma } from '../../lib/prisma';
 import { authenticate, requireAdminRole } from '../../middleware/auth';
 import { LessonFormat, courseGenerateSchema, lessonGenerateSchema } from '../../schemas/lessonGenerationSchemas';
 import { isBunnyConfigured } from '../../services/integrations/bunnyStreamService';
+import { narrationVoiceSchema } from '../../services/ai/geminiTtsVoices';
 import { isTutorialLanguage } from '../../services/videoTutorials/plan';
 import { getLessonVideoJob, startLessonVideoLesson } from '../../services/videoTutorials/lessonInteractive';
 import { getGenerationStatus, planCourseGeneration, resolveRequest, startGeneration } from '../../services/learning/lessonGenerationJobs';
@@ -41,9 +42,12 @@ router.post('/lessons/:lessonId/generate-video', ...admin, async (req: Request, 
 router.post('/lessons/:lessonId/ai-video-lesson', ...admin, async (req: Request, res: Response) => {
   const language = req.body?.language;
   if (!isTutorialLanguage(language)) return res.status(400).json({ message: 'Unsupported language.' });
+  // Narrator voice: optional, an allowlisted Gemini TTS voice id (default Aoede).
+  const voice = narrationVoiceSchema.default('Aoede').safeParse(req.body?.voice);
+  if (!voice.success) return res.status(400).json({ message: 'Unsupported voice.' });
   const lesson = await prisma.lesson.findUnique({ where: { id: req.params.lessonId }, select: { id: true } });
   if (!lesson) return res.status(404).json({ message: 'Lesson not found.' });
-  const { job, alreadyRunning } = startLessonVideoLesson(lesson.id, language);
+  const { job, alreadyRunning } = startLessonVideoLesson(lesson.id, language, voice.data);
   if (alreadyRunning) return res.status(409).json({ message: 'A video lesson is already being created for this lesson.', data: job });
   return res.status(202).json({ message: 'Video lesson started.', data: job });
 });

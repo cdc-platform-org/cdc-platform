@@ -1,13 +1,62 @@
 /**
- * AI Course Mentor pricing (approved by the owner 2026-11-19).
- * Seat-based: the teacher pays per student added to the class, per month.
- * Personal learning (one person learning alone) costs the same as one seat.
- * Checkout uses these constants when the seat purchase flow ships (stage 3).
+ * AI Course Mentor pricing and limits.
+ * Exports: MENTOR_PASS_TIERS, MentorPassTier, MENTOR_PASS_PRICE_MINOR, MENTOR_PASS_DAYS, MENTOR_PASS_NOTE, mentorPassGrantKey,
+ * isMentorPassTier, MENTOR_TIER_LIMITS, TierLimits, FREE_TEACHER_LIMITS, TEACHER_COHORT_MAX_STUDENTS, MENTOR_PASS_PROMO_TARGET, COURSE_MENTOR_* (legacy names).
  *
- * Cost basis (estimate, Azure list prices): typical ~9 GEL, worst case ~14
- * GEL per student per month incl. gpt-4o escalations and the daily caps in
- * services/courseMentorAgent/usageLimits.ts -> ~100% margin on a typical student.
+ * Model (owner decision 2026-12-04, prices revised 2026-12-15 for an 80% gross margin): a teacher uses the tool for free within
+ * FREE_TEACHER_LIMITS; every STUDENT buys their own 30-day pass, no auto-charge (renewal reminders by email + in-site notification,
+ * seats/passReminders.ts). The rule behind every number: AI cost cap <= 0.17 x price (the other 0.03 is the ~3% card fee), so the
+ * margin holds even for a learner who hits the cap every month:
+ *   BASIC  7 GEL  — lessons, quizzes, the class's shared practice/homework sets, 20 AI-graded open answers a month, 3 trial chat
+ *                   messages a day (gpt-4o-mini). AI cost capped at 1.2 GEL a month (0.17 x 7).
+ *   MENTOR 29 GEL — the AI mentor chat (gpt-4o-mini, gpt-4o when stuck), personal tasks, AI grading, end-of-lesson evaluation.
+ *                   AI cost capped at 4.9 GEL a month (0.17 x 29); a typical learner (~16 lessons) costs ~4.2 GEL.
+ * A teacher who has the 'course-mentor' tool (admin, AccessGrant, e.g. a school or a time-limited pilot) serves the whole class at the
+ * MENTOR limits without student passes, up to TEACHER_COHORT_MAX_STUDENTS students (an admin grant has no payer behind the class).
+ * Free teachers get FREE_TEACHER_LIMITS (planning and OCR cost us money).
+ * Cost estimate per action (Azure list prices, config/aiCostBudget.ts): chat turn ~0.003 GEL, gpt-4o turn ~0.04, grading ~0.02,
+ * evaluation ~0.03, lesson test ~0.15 -> typical MENTOR learner ~4 GEL/month, very active ~10 GEL (stopped by the cap).
  */
-export const COURSE_MENTOR_SEAT_PRICE_MINOR = 1900; // 19 GEL per student / month
-export const COURSE_MENTOR_PERSONAL_PRICE_MINOR = 1900; // 19 GEL / month, one learner
-export const COURSE_MENTOR_PERIOD_DAYS = 30;
+export const MENTOR_PASS_TIERS = ['BASIC', 'MENTOR'] as const;
+export type MentorPassTier = typeof MENTOR_PASS_TIERS[number];
+export const isMentorPassTier = (value: string): value is MentorPassTier => (MENTOR_PASS_TIERS as readonly string[]).includes(value);
+
+export const MENTOR_PASS_PRICE_MINOR: Record<MentorPassTier, number> = { BASIC: 700, MENTOR: 2900 };
+export const MENTOR_PASS_DAYS = 30;
+/** AccessGrant.note prefix of a paid (or promo) pass period; the payment id follows. Different from AI_TOOL_PAYMENT_NOTE on purpose:
+ * a mentor pass must never count as the 29 GEL AI tools pass (that one carries AI credits, services/aiCredits/creditService.ts). */
+export const MENTOR_PASS_NOTE = 'MENTOR_STUDENT_PASS:';
+/** AccessGrant.resourceId (resourceType DIGITAL_TOOL) of each tier's pass. */
+export const mentorPassGrantKey = (tier: MentorPassTier): string => `mentor-pass-${tier.toLowerCase()}`;
+/** Promo-code target id (couponService AI_TOOL target) of each tier, e.g. a 100% "free test" code. */
+export const MENTOR_PASS_PROMO_TARGET = (tier: MentorPassTier): string => `mentor-pass:${tier}`;
+
+export interface TierLimits {
+  daily: { messages: number; aiCalls: number; escalations: number };
+  /** AI cost ceiling per learner per calendar month (aiCostLedger.ts). */
+  monthlyCapGel: number;
+  /** BASIC only: open answers graded by AI per calendar month; the rest wait for the teacher. null = no separate cap. */
+  aiGradesPerMonth: number | null;
+}
+
+export const MENTOR_TIER_LIMITS: Record<MentorPassTier, TierLimits> = {
+  // messages = trial chat turns; aiCalls = shared-set generation + AI grading (the monthly grade cap is the real bound).
+  BASIC: { daily: { messages: 3, aiCalls: 10, escalations: 0 }, monthlyCapGel: 1.2, aiGradesPerMonth: 20 },
+  MENTOR: { daily: { messages: 40, aiCalls: 20, escalations: 3 }, monthlyCapGel: 4.9, aiGradesPerMonth: null },
+};
+
+/** A teacher without the 'course-mentor' tool: free, within these limits. */
+export const FREE_TEACHER_LIMITS = {
+  courses: 2,
+  /** Pages transcribed by the OCR model across all of this teacher's documents (~0.03 GEL a page). */
+  ocrPages: 50,
+  /** Planner runs in total (each ~1-3 GEL on gpt-4o): about 5 per course. */
+  planRuns: 6,
+} as const;
+
+/** Students one teacher's grant ('course-mentor' AccessGrant, not an admin) may seat without passes: nobody pays for them, so the cohort is bounded. */
+export const TEACHER_COHORT_MAX_STUDENTS = 30;
+
+// Names kept for older imports (README, cost notes).
+export const COURSE_MENTOR_SEAT_PRICE_MINOR = MENTOR_PASS_PRICE_MINOR.MENTOR;
+export const COURSE_MENTOR_PERIOD_DAYS = MENTOR_PASS_DAYS;

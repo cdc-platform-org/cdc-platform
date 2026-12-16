@@ -1,5 +1,5 @@
 {
-  "pageTitle": "Անձնական օգնական մենթոր",
+  "pageTitle": "Խմբերի կառավարում և AI օգնական",
   "pageSubtitle": "Վերբեռնեք ցանկացած ուսումնական նյութ, նշեք ում համար է, ինչ արդյունք եք ուզում և ժամանակացույցը՝ մենթորը կպլանավորի և կսովորեցնի։",
   "loading": "Բեռնվում է...",
   "actions": {
@@ -145,23 +145,24 @@
     "hard": "բարդ"
   },
   "plan": {
-    "summaryTitle": "Գործակալի ամփոփում",
-    "notesTitle": "Նշումներ ուսուցչի համար",
-    "module": "Մոդուլ {{n}}",
-    "lessonsCount_one": "{{count}} դաս",
-    "lessonsCount_other": "{{count}} դաս",
-    "title": "Դասընթացի պլան",
-    "subtitle": "Գործակալը կարդում է նյութերը, դասավորում թեմաները և յուրաքանչյուր դասօրվա համար նշանակում դաս։",
-    "build": "Կազմել պլանը",
-    "rebuild": "Վերակազմել պլանը",
-    "approve": "Հաստատել պլանը",
-    "confirmRebuild": "Ընթացիկ պլանը և ձեր փոփոխությունները կփոխարինվեն։ Շարունակե՞լ",
-    "needDocuments": "Պլան կազմելու համար վերբեռնեք առնվազն մեկ փաստաթուղթ։",
-    "waitDocuments": "Փաստաթղթերը դեռ մշակվում են. մի քիչ հետո կկարողանաք կազմել պլանը։",
-    "progressStructure": "Գործակալը կարդում է նյութերը և նախագծում մոդուլները...",
-    "progressLessons": "Դասերը պլանավորվում են՝ {{done}} / {{total}}",
-    "progressHint": "Սա կարող է տևել մի քանի րոպե։ Կարող եք փակել էջը, պլանավորումը կշարունակվի։",
-    "failed": "Պլանավորումը ձախողվեց։"
+    "title": "Իմ փաթեթը և սահմանաչափերը",
+    "free": "Անվճար փաթեթ. խմբեր ստեղծելը և կառավարելը քեզ ոչինչ չարժե ներքևի սահմանաչափերի շրջանակում:",
+    "school": "Դպրոցական / փորձնական փաթեթ. քո դասարանը սովորում է առանց սովորողների անցագրերի, մինչև {{max}} սովորող դասարանում:",
+    "perLearner": "Յուրաքանչյուր սովորող վճարում է {{price}} ամսական (1 սովորողի վճար). սա խմբային կամ անսահմանափակ փաթեթ չէ:",
+    "usage": "Որտեղ են ծախսվում անվճար սահմանաչափերը",
+    "courses": "Ստեղծված դասընթացներ",
+    "planRuns": "Պլանի գեներացիաներ (AI-ն կազմում է դասընթացի պլանը)",
+    "ocrPages": "OCR-ով կարդացված սկանավորված էջեր",
+    "left": "մնաց {{n}}",
+    "usedUp": "սպառված է",
+    "saveOcrTitle": "Ինչպես խնայել OCR էջերը",
+    "saveOcrTips": [
+      "Սկանավորված էջեր վերբեռնելու փոխարեն տեղադրիր նյութի տեքստը:",
+      "Գերադասիր DOCX կամ տեքստային PDF. դրանք կարդացվում են անվճար, OCR պետք է միայն սկանավորված էջերին:",
+      "Յուրաքանչյուր գիրք վերբեռնիր մեկ անգամ և պլանի գեներացիայից առաջ ջնջիր կրկնօրինակները կամ անընթեռնելի սկաները:"
+    ],
+    "more": "Ավելի շատ դասընթաց, պլանի գեներացիա կամ OCR էջ է պետք։ Գրիր մեզ՝ կավելացնենք կամ կտեղափոխենք դպրոցական փաթեթի։",
+    "contact": "Կապվել մեզ հետ"
   },
   "detail": {
     "subtitle": "{{start}} – {{end}} · {{days}} դասօր · {{minutes}} ր",
@@ -286,6 +287,17 @@
     "studentAnswer": "Ուսանողի պատասխանը",
     "openFile": "Կցված ֆայլ"
   },
+  "aiSummary": {
+    "button": "AI summary",
+    "titleClass": "AI summary of the class",
+    "titleStudent": "AI summary of the student",
+    "strengths": "What goes well",
+    "struggles": "Where they struggle",
+    "actions": "Next steps",
+    "notEnough": "There is not enough data for a summary yet.",
+    "failed": "The summary could not be created. Please try again later.",
+    "hint": "Written by AI from the numbers on this page. Check it before you change the program."
+  },
   "analytics": {
     "title": "Սովորողների վերլուծություն",
     "avgCompletion": "Միջին ավարտ",
@@ -312,6 +324,132 @@
     "studentAll": "Բոլորը",
     "groupOpenThrough": "Բոլորի համար բաց է մինչև {{n}}-րդ դասը",
     "openThrough": "Բաց է մինչև {{n}}-րդ դասը",
-    "confirmAll": "Բացե՞լ բոլոր դասերը հիմա։"
+    "confirmAll": "Բացե՞լ բոլոր դասերը հիմա։",
+    "openAheadLabel": "Դասերը բացել ավտոմատ",
+    "openAheadOff": "Դասի օրը",
+    "openAheadOption": "Դասից {{n}} օր առաջ",
+    "openAheadHint": "Սովորողները կարող են հաջորդ դասը բացել ժամկետից առաջ և պատրաստվել։"
+  },
+  "command": {
+    "tabs": {
+      "courses": "My courses & groups",
+      "roster": "Groups & students",
+      "weak": "Weak topics & analytics",
+      "learning": "Իմ խմբերը"
+    },
+    "kpi": {
+      "courses": "Active courses",
+      "groups": "Groups / classes",
+      "students": "Enrolled students",
+      "mastery": "Average mastery",
+      "remediation": "Need remediation (<80%)"
+    },
+    "copyFailed": "Could not copy the link",
+    "courses": {
+      "empty": "You have no mentor courses yet.",
+      "code": "Code",
+      "studentsCount_one": "{{count}} student",
+      "studentsCount_other": "{{count}} students",
+      "unlocked": "{{open}} / {{total}} lessons unlocked",
+      "classMastery": "Class mastery"
+    },
+    "actions": {
+      "manageGroup": "Manage group",
+      "unlockLessons": "Unlock next lesson",
+      "invite": "Invite link",
+      "copied": "Copied"
+    },
+    "roster": {
+      "empty": "No active groups with students yet.",
+      "noStudents": "No students yet — share the code {{code}}.",
+      "lastActive": "Last active",
+      "never": "never",
+      "progress": "Progress",
+      "noData": "No quiz data",
+      "mastered": "mastered",
+      "remediation": "remediation",
+      "weakTopics": "Weak topics",
+      "noWeak": "No weak topics — great."
+    },
+    "topicStatus": {
+      "WEAK": "weak",
+      "PRACTICING": "practicing",
+      "MASTERED": "mastered"
+    },
+    "weak": {
+      "empty": "No analytics yet — they appear once students start lessons.",
+      "unlockGroup": "Unlock next lesson for the group",
+      "unlockStudent": "Unlock next",
+      "loopRate": "Remediation loop completed",
+      "studentsWeak_one": "{{count}} student with weak spots",
+      "studentsWeak_other": "{{count}} students with weak spots",
+      "noTopics": "No weak topics so far.",
+      "stillWeak_one": "{{count}} still weak",
+      "stillWeak_other": "{{count}} still weak"
+    },
+    "learning": {
+      "empty": "You are not enrolled in any course as a student.",
+      "join": "Join with a code",
+      "unlockedDays": "Unlocked days",
+      "mastery": "Mastery",
+      "continue": "Continue lesson"
+    }
+  },
+  "pass": {
+    "title": "Ընտրիր մենտորի անցագիրը",
+    "subtitle": "Ուսուցիչը մենտորից օգտվում է անվճար, իսկ յուրաքանչյուր աշակերտ ընտրում է 30-օրյա անցագիր։ Ավտոմատ գանձում չկա․ ավարտից առաջ կհիշեցնենք էլ. փոստով և ծանուցմամբ։",
+    "tier": {
+      "BASIC": "Հիմնական",
+      "MENTOR": "Մենտոր"
+    },
+    "days": "{{n}} օր",
+    "features": {
+      "BASIC": [
+        "Դասընթացի բոլոր դասերը և դասարանի ընդհանուր վարժություններն ու տնային աշխատանքները",
+        "Թեստեր՝ ակնթարթային պատասխանով և բացատրությամբ",
+        "Ամսական {{grades}} բաց պատասխանի գնահատում AI-ով (մնացածը ստուգում է ուսուցիչը)",
+        "Օրական {{chat}} փորձնական հաղորդագրություն մենտորին"
+      ],
+      "MENTOR": [
+        "Ամբողջը Հիմնականից",
+        "Անձնական AI մենտորի զրույց յուրաքանչյուր դասին",
+        "Քո մակարդակին համապատասխան անձնական առաջադրանքներ և յուրաքանչյուր պատասխանի AI գնահատում",
+        "Մենտորի գնահատականը յուրաքանչյուր դասի վերջում"
+      ]
+    },
+    "choose": "Ընտրել",
+    "renewThis": "Երկարացնել 30 օրով",
+    "redirecting": "Վճարումը բացվում է...",
+    "activeUntil": "ակտիվ է մինչև {{date}} (մնաց {{days}} օր)",
+    "renew": "Երկարացնել",
+    "upgradeOrRenew": "Երկարացնել կամ փոխել",
+    "promoLabel": "Պրոմո կամ նվեր կոդ",
+    "promoPlaceholder": "ԿՈԴ",
+    "noAutoCharge": "Վճարվում է մեկ անգամ 30 օրով։ Նոր շրջանը սկսվում է ընթացիկի ավարտից հետո․ ոչինչ ավտոմատ չի գանձվում։",
+    "basicChatNote": "Հիմնական անցագիր՝ օրական մի քանի փորձնական հաղորդագրություն մենտորին։ Մենտոր անցագիրը բացում է ամբողջական զրույցը։",
+    "basicNoEvaluation": "Դասն ավարտվեց։ Մենտորի գրավոր գնահատականը տրվում է Մենտոր անցագրով։",
+    "keptForTeacher": "Պատասխանը պահպանված է։ Հիմնական անցագրի այս ամսվա AI գնահատումները սպառվել են, ուստի այն կստուգի ուսուցիչը։",
+    "awaitingTeacher": "Սպասում է ուսուցչին",
+    "classCovered": "Ձեր պլանը ներառում է ամբողջ դասարանը․ աշակերտներին սեփական անցագիր պետք չէ։",
+    "studentsPay": "Անվճար պլան․ յուրաքանչյուր աշակերտ գնում է իր անցագիրը (Հիմնական կամ Մենտոր)։",
+    "column": "Անցագիր",
+    "none": "Անցագիր չկա",
+    "perLearner": "/ ամիս (1 սովորողի վճար)"
+  },
+  "codes": {
+    "PASS_REQUIRED": "Ընտրիր անցագիր՝ այս դասընթացի դասերը բացելու համար։",
+    "BASIC_CHAT_LIMIT": "Այսօրվա փորձնական հաղորդագրությունները սպառվել են։ Վերադարձիր վաղը կամ անցիր Մենտոր անցագրին՝ ամբողջական զրույցի համար։",
+    "BASIC_PRACTICE_DONE": "Այս դասի վարժություններն արդեն ունես։ Լրացուցիչ անձնական առաջադրանքները տրվում են Մենտոր անցագրով։",
+    "BASIC_REGRADE": "Այս պատասխանն արդեն գնահատված է։ Կրկնակի գնահատումը տրվում է Մենտոր անցագրով։",
+    "MONTHLY_AI_BUDGET": "Այս ամսվա AI սահմանաչափը սպառվել է։ Այն կթարմացվի հաջորդ ամսվա սկզբին։",
+    "DAILY_LIMIT": "Այսօրվա սահմանաչափը լրացել է։ Շարունակիր վաղը։",
+    "FREE_LIMIT_COURSES": "Անվճար պլանը թույլ է տալիս 2 դասընթաց։ Ջնջիր մեկը կամ կապվիր մեզ հետ դպրոցական պլանի համար։",
+    "FREE_LIMIT_PLANS": "Անվճար պլանի պլանի ստեղծումները սպառվել են։ Կապվիր մեզ հետ դպրոցական պլանի համար։",
+    "COHORT_FULL": "Այս խումբը լիքն է (30 սովորող): Հարցրու ուսուցչին դպրոցական փաթեթի մասին:",
+    "MENTOR_ONLY": "Դասի թեստը ներառված է Mentor փաթեթում:"
+  },
+  "quota": {
+    "unlimited": "Ձեր պլանն ակտիվ է․ առանց սահմանաչափերի, և ամբողջ դասարանը սովորում է առանց անցագրերի։",
+    "free": "Անվճար պլան․ դասընթացներ {{courses}}/{{coursesMax}} · պլանի ստեղծումներ {{plans}}/{{plansMax}} · սկանավորված էջեր {{ocr}}/{{ocrMax}}։ Աշակերտներն անցագիրը գնում են ինքնուրույն։"
   }
 }

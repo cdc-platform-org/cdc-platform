@@ -2,7 +2,8 @@
  * /dashboard/tools/course-mentor/learn/:courseId — Personal Mentor, a student's
  * course: progress, the lesson list by module, and the open lesson (mentor
  * chat + tasks, src/components/tools/courseMentor/learn/LessonSessionView.tsx).
- * Opens "today's" lesson (first due, unfinished) by default.
+ * Opens "today's" lesson (first due, unfinished) by default. Without a seat (no pass, no school / pilot cover) the pass card
+ * (MentorPassCard) comes first and lessons stay closed.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { GetServerSideProps } from 'next';
@@ -21,6 +22,8 @@ import ExplanationLanguageSwitch from '../../../../../src/components/courseAgent
 import FocusGuardShell from '../../../../../src/components/courseProctoring/FocusGuardShell';
 import { AgentLocale, LOCALE_NATIVE_NAMES, getPreferredExplanationLocale, setPreferredExplanationLocale, setSessionLocale } from '../../../../../src/services/courseAgentService';
 import { getStudentCourse, startLesson, StudentCourse, LessonSession, apiErrorMessage } from '../../../../../src/services/courseMentorService';
+import { mentorErrorKey } from '../../../../../src/services/mentorPassService';
+import MentorPassCard from '../../../../../src/components/tools/courseMentor/learn/MentorPassCard';
 
 function StudentCourseView({ courseId }: { courseId: string }) {
   const { t } = useTranslation('courseMentor');
@@ -48,7 +51,9 @@ function StudentCourseView({ courseId }: { courseId: string }) {
       setSession(await startLesson(courseId, lessonId, getPreferredExplanationLocale(locale ?? 'ka')));
       load();
     } catch (err) {
-      setError(apiErrorMessage(err, t('errors.generic')));
+      const key = mentorErrorKey(err);
+      setError(key ? t(key) : apiErrorMessage(err, t('errors.generic')));
+      if (key === 'codes.PASS_REQUIRED') load(); // the pass ended meanwhile: show the pass card again
     } finally {
       setOpening(false);
     }
@@ -77,6 +82,7 @@ function StudentCourseView({ courseId }: { courseId: string }) {
       <div className="h-2 rounded-full bg-cdc-surface border border-cdc-border overflow-hidden mb-6"><div className="h-full bg-cdc-primary" style={{ width: `${pct}%` }} /></div>
       <ToolUsageRules toolKey="course-mentor" variant="compact" className="mb-4" />
       {error && <p role="alert" className="text-sm font-semibold text-red-600 mb-4">{error}</p>}
+      <MentorPassCard key={course.seat?.expiresAt ?? 'none'} seat={course.seat} onGranted={load} />
 
       {/* Focus Guard: only an individual AI-agent course with the guard on is affected (rules first, then the watched lesson). */}
       <FocusGuardShell courseId={courseId} lessonId={session ? selected : null} context="LESSON">
@@ -117,7 +123,7 @@ function StudentCourseView({ courseId }: { courseId: string }) {
               {!session && lesson.locked && lesson.status === 'NOT_STARTED' && (
                 <p role="status" className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-amber-700 dark:text-amber-300"><Lock className="w-4 h-4" aria-hidden />{t('learn.lockedHint', { date: lesson.date })}</p>
               )}
-              {!session && !(lesson.locked && lesson.status === 'NOT_STARTED') && (
+              {!session && course.seat && !(lesson.locked && lesson.status === 'NOT_STARTED') && (
                 <button type="button" onClick={() => open(lesson.id)} disabled={opening}
                   className="mt-4 inline-flex items-center gap-2 rounded-xl bg-cdc-primary px-5 py-2.5 text-sm font-bold text-white border-none cursor-pointer disabled:opacity-60">
                   {opening ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <PlayIcon className="w-4 h-4" aria-hidden />}
@@ -143,7 +149,7 @@ function StudentCourseView({ courseId }: { courseId: string }) {
               />
             </div>
           )}
-          {session && <LessonSessionView initial={session} />}
+          {session && <LessonSessionView initial={session} basic={course.seat?.tier === 'BASIC'} />}
           {!lesson && <p className="text-sm text-cdc-muted">{t('learn.allDone')}</p>}
         </div>
       </div>

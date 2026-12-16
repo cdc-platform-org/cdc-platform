@@ -2,35 +2,38 @@
  * Course Mentor Agent — students joining a course and seeing their progress.
  * Exports: joinCourseByCode, listMyCourses, getMyCourse, assertEnrolled, assertCourseServing.
  *
- * A student joins with the teacher's class code. Access is re-checked on
- * every call: the course must be ACTIVE (plan approved) and the teacher must
- * still have access to the tool (admin / grant / paid seats), so a lapsed
- * subscription stops the AI spend immediately.
+ * A student joins with the teacher's class code (free: joining only shows the course). Learning needs a seat, re-checked on every
+ * AI call (seats/seatAccess.ts): the teacher's 'course-mentor' tool (a school / pilot) or the student's own BASIC / MENTOR pass,
+ * so a lapsed pass or subscription stops the AI spend immediately. The course itself must be ACTIVE (plan approved).
  */
 import { prisma } from '../../lib/prisma';
-import { hasDigitalToolAccess } from '../marketplace/digitalToolAccessService';
 import { isoDate } from './calendar';
 import { CourseMentorError } from './types';
 import { assertLinkedCourseAccess } from '../courseAgent/progressBridge';
+import { resolveSeat, seatSummary } from './seats/seatAccess';
 import { isLessonOpen } from './lessonAccess';
+import { teacherCohortLimit } from './seats/teacherQuota';
 
+// Who pays is decided per student by the seat (seats/seatAccess.ts); this only checks the course is open for learning.
 export async function assertCourseServing(courseId: string) {
-  const course = await prisma.mentorCourse.findUnique({
-    where: { id: courseId },
-    select: { id: true, status: true, teacherId: true, teacher: { select: { email: true } } },
-  });
+  const course = await prisma.mentorCourse.findUnique({ where: { id: courseId }, select: { id: true, status: true, teacherId: true } });
   if (!course || course.status !== 'ACTIVE') throw new CourseMentorError(404, 'This course is not available.', 'COURSE_NOT_ACTIVE');
-  if (!(await hasDigitalToolAccess(course.teacherId, course.teacher.email, 'course-mentor'))) {
-    throw new CourseMentorError(403, 'The course subscription is not active. Please tell your teacher.', 'TEACHER_NO_ACCESS');
-  }
   return course;
 }
 
 export async function joinCourseByCode(studentId: string, rawCode: string) {
   const code = rawCode.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-  const course = await prisma.mentorCourse.findUnique({ where: { joinCode: code }, select: { id: true, title: true } });
+  const course = await prisma.mentorCourse.findUnique({ where: { joinCode: code }, select: { id: true, title: true, teacherId: true } });
   if (!course) throw new CourseMentorError(404, 'No course with this code.', 'BAD_CODE');
   await assertCourseServing(course.id);
+  // A grant-covered class (no student pays) is bounded; a student who is already in keeps their place.
+  const already = await prisma.mentorEnrollment.findUnique({ where: { courseId_studentId: { courseId: course.id, studentId } }, select: { active: true } });
+  if (!already?.active) {
+    const limit = await teacherCohortLimit(course.teacherId);
+    if (limit !== null && (await prisma.mentorEnrollment.count({ where: { courseId: course.id, active: true } })) >= limit) {
+      throw new CourseMentorError(403, `This class is full (${limit} students). Ask your teacher about a school plan.`, 'COHORT_FULL');
+    }
+  }
   const enrollment = await prisma.mentorEnrollment.upsert({
     where: { courseId_studentId: { courseId: course.id, studentId } },
     create: { courseId: course.id, studentId },
@@ -77,7 +80,7 @@ export async function getMyCourse(studentId: string, courseId: string) {
   const course = await prisma.mentorCourse.findUniqueOrThrow({
     where: { id: courseId },
     select: {
-      id: true, title: true, minutesPerLesson: true, unlockedThrough: true,
+      id: true, title: true, minutesPerLesson: true, unlockedThrough: true, openAheadDays: true,
       modules: { orderBy: { position: 'asc' }, select: { id: true, position: true, title: true } },
       lessons: { orderBy: { position: 'asc' }, select: { id: true, moduleId: true, position: true, date: true, kind: true, title: true, objectives: true } },
     },
@@ -88,13 +91,15 @@ export async function getMyCourse(studentId: string, courseId: string) {
   });
   // Set only for AI-led courses (services/courseAgent): the language students practise in.
   const agentConfig = await prisma.courseAgentConfig.findFirst({ where: { mentorCourseId: courseId }, select: { targetLanguage: true } });
+  // The student's seat: null = no pass yet (the page offers BASIC / MENTOR before a lesson can start).
+  const seat = await resolveSeat(studentId, courseId);
   const byLesson = new Map(sessions.map((s) => [s.lessonId, s]));
   const today = isoDate(new Date());
   // Teacher-led courses release lessons by date; the teacher can unlock ahead (lessonAccess.ts). AI-led courses are self-paced: never locked.
   const lessons = course.lessons.map((l) => {
     const s = byLesson.get(l.id);
     const date = isoDate(l.date);
-    const locked = !agentConfig && !isLessonOpen({ position: l.position, date }, today, { course: course.unlockedThrough, student: enrollment.unlockedThrough });
+    const locked = !agentConfig && !isLessonOpen({ position: l.position, date }, today, { course: course.unlockedThrough, student: enrollment.unlockedThrough, openAheadDays: course.openAheadDays });
     return { ...l, date, status: s?.status ?? 'NOT_STARTED', score: s?.score ?? null, locked };
   });
   const current =
@@ -107,6 +112,7 @@ export async function getMyCourse(studentId: string, courseId: string) {
     title: course.title,
     minutesPerLesson: course.minutesPerLesson,
     aiLed: agentConfig ? { targetLanguage: agentConfig.targetLanguage } : null,
+    seat: seatSummary(seat),
     modules: course.modules,
     lessons,
     currentLessonId: current?.id ?? null,

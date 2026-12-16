@@ -1,5 +1,5 @@
 {
-  "pageTitle": "Mentor assistant personnel",
+  "pageTitle": "Gestion de groupes et assistant IA",
   "pageSubtitle": "Ajoutez n'importe quel support, indiquez le public, le résultat voulu et le planning : le mentor planifie et enseigne.",
   "loading": "Chargement...",
   "actions": {
@@ -145,23 +145,24 @@
     "hard": "difficile"
   },
   "plan": {
-    "summaryTitle": "Vue d'ensemble de l'agent",
-    "notesTitle": "Notes pour l'enseignant",
-    "module": "Module {{n}}",
-    "lessonsCount_one": "{{count}} séance",
-    "lessonsCount_other": "{{count}} séances",
-    "title": "Plan du cours",
-    "subtitle": "L'agent lit les supports, ordonne les thèmes et attribue une séance à chaque jour de cours.",
-    "build": "Créer le plan",
-    "rebuild": "Refaire le plan",
-    "approve": "Approuver le plan",
-    "confirmRebuild": "Le plan actuel et vos modifications seront remplacés. Continuer ?",
-    "needDocuments": "Téléversez au moins un document pour créer le plan.",
-    "waitDocuments": "Les documents sont en cours de traitement ; vous pourrez créer le plan dans un instant.",
-    "progressStructure": "L'agent lit les supports et conçoit les modules...",
-    "progressLessons": "Planification des séances : {{done}} / {{total}}",
-    "progressHint": "Cela peut prendre quelques minutes. Vous pouvez fermer la page ; la planification continue.",
-    "failed": "La planification a échoué."
+    "title": "Mon forfait et mes limites",
+    "free": "Forfait gratuit : créer et gérer des groupes ne vous coûte rien, dans les limites ci-dessous.",
+    "school": "Forfait école / pilote : votre classe apprend sans pass élève, jusqu'à {{max}} élèves par classe.",
+    "perLearner": "Chaque élève paie {{price}} / mois (tarif par élève), ce n'est pas un forfait de groupe ni illimité.",
+    "usage": "Où sont dépensées vos limites gratuites",
+    "courses": "Cours créés",
+    "planRuns": "Générations de plan (l'IA construit le plan du cours)",
+    "ocrPages": "Pages scannées lues par OCR",
+    "left": "{{n}} restant(s)",
+    "usedUp": "épuisé",
+    "saveOcrTitle": "Économiser des pages OCR",
+    "saveOcrTips": [
+      "Collez le texte du support au lieu d'importer des pages scannées.",
+      "Préférez les DOCX ou PDF textuels : ils sont lus gratuitement, seules les pages scannées utilisent l'OCR.",
+      "Importez chaque livre une fois et supprimez les doublons ou scans illisibles avant la génération du plan."
+    ],
+    "more": "Besoin de plus de cours, de générations de plan ou de pages OCR ? Contactez-nous : nous en ajoutons ou vous passons à un forfait école.",
+    "contact": "Nous contacter"
   },
   "detail": {
     "subtitle": "{{start}} – {{end}} · {{days}} jours de cours · {{minutes}} min",
@@ -286,6 +287,17 @@
     "studentAnswer": "Réponse de l'élève",
     "openFile": "Fichier joint"
   },
+  "aiSummary": {
+    "button": "AI summary",
+    "titleClass": "AI summary of the class",
+    "titleStudent": "AI summary of the student",
+    "strengths": "What goes well",
+    "struggles": "Where they struggle",
+    "actions": "Next steps",
+    "notEnough": "There is not enough data for a summary yet.",
+    "failed": "The summary could not be created. Please try again later.",
+    "hint": "Written by AI from the numbers on this page. Check it before you change the program."
+  },
   "analytics": {
     "title": "Analyse des élèves",
     "avgCompletion": "Achèvement moyen",
@@ -312,6 +324,132 @@
     "studentAll": "Toutes",
     "groupOpenThrough": "Ouvert à tous jusqu’à la leçon {{n}}",
     "openThrough": "Ouvert jusqu’à la leçon {{n}}",
-    "confirmAll": "Débloquer toutes les leçons maintenant ?"
+    "confirmAll": "Débloquer toutes les leçons maintenant ?",
+    "openAheadLabel": "Ouvrir les leçons automatiquement",
+    "openAheadOff": "Le jour de la leçon",
+    "openAheadOption": "{{n}} jour(s) avant la leçon",
+    "openAheadHint": "Les élèves peuvent ouvrir et préparer la leçon suivante avant sa date."
+  },
+  "command": {
+    "tabs": {
+      "courses": "My courses & groups",
+      "roster": "Groups & students",
+      "weak": "Weak topics & analytics",
+      "learning": "Mes groupes"
+    },
+    "kpi": {
+      "courses": "Active courses",
+      "groups": "Groups / classes",
+      "students": "Enrolled students",
+      "mastery": "Average mastery",
+      "remediation": "Need remediation (<80%)"
+    },
+    "copyFailed": "Could not copy the link",
+    "courses": {
+      "empty": "You have no mentor courses yet.",
+      "code": "Code",
+      "studentsCount_one": "{{count}} student",
+      "studentsCount_other": "{{count}} students",
+      "unlocked": "{{open}} / {{total}} lessons unlocked",
+      "classMastery": "Class mastery"
+    },
+    "actions": {
+      "manageGroup": "Manage group",
+      "unlockLessons": "Unlock next lesson",
+      "invite": "Invite link",
+      "copied": "Copied"
+    },
+    "roster": {
+      "empty": "No active groups with students yet.",
+      "noStudents": "No students yet — share the code {{code}}.",
+      "lastActive": "Last active",
+      "never": "never",
+      "progress": "Progress",
+      "noData": "No quiz data",
+      "mastered": "mastered",
+      "remediation": "remediation",
+      "weakTopics": "Weak topics",
+      "noWeak": "No weak topics — great."
+    },
+    "topicStatus": {
+      "WEAK": "weak",
+      "PRACTICING": "practicing",
+      "MASTERED": "mastered"
+    },
+    "weak": {
+      "empty": "No analytics yet — they appear once students start lessons.",
+      "unlockGroup": "Unlock next lesson for the group",
+      "unlockStudent": "Unlock next",
+      "loopRate": "Remediation loop completed",
+      "studentsWeak_one": "{{count}} student with weak spots",
+      "studentsWeak_other": "{{count}} students with weak spots",
+      "noTopics": "No weak topics so far.",
+      "stillWeak_one": "{{count}} still weak",
+      "stillWeak_other": "{{count}} still weak"
+    },
+    "learning": {
+      "empty": "You are not enrolled in any course as a student.",
+      "join": "Join with a code",
+      "unlockedDays": "Unlocked days",
+      "mastery": "Mastery",
+      "continue": "Continue lesson"
+    }
+  },
+  "pass": {
+    "title": "Choisis ton pass mentor",
+    "subtitle": "Ton enseignant utilise le mentor gratuitement ; chaque élève choisit un pass de 30 jours. Aucun prélèvement automatique : nous te prévenons par e-mail et notification avant la fin.",
+    "tier": {
+      "BASIC": "Essentiel",
+      "MENTOR": "Mentor"
+    },
+    "days": "{{n}} jours",
+    "features": {
+      "BASIC": [
+        "Toutes les leçons du cours et les exercices et devoirs communs de la classe",
+        "Quiz avec réponse et explication immédiates",
+        "{{grades}} réponses ouvertes notées par l'IA par mois (les autres vont à l'enseignant)",
+        "{{chat}} messages d'essai au mentor par jour"
+      ],
+      "MENTOR": [
+        "Tout le pass Essentiel",
+        "Chat personnel avec le mentor IA à chaque leçon",
+        "Tâches personnelles à ton niveau et notation IA de chaque réponse",
+        "L'évaluation du mentor à la fin de chaque leçon"
+      ]
+    },
+    "choose": "Choisir",
+    "renewThis": "Prolonger de 30 jours",
+    "redirecting": "Ouverture du paiement...",
+    "activeUntil": "actif jusqu'au {{date}} ({{days}} jours restants)",
+    "renew": "Prolonger",
+    "upgradeOrRenew": "Prolonger ou changer",
+    "promoLabel": "Code promo ou cadeau",
+    "promoPlaceholder": "CODE",
+    "noAutoCharge": "Payé une fois pour 30 jours. Une nouvelle période commence après la période en cours ; rien n'est prélevé automatiquement.",
+    "basicChatNote": "Pass Essentiel : quelques messages d'essai au mentor par jour. Le pass Mentor ouvre le chat complet.",
+    "basicNoEvaluation": "Leçon terminée. L'évaluation écrite du mentor est incluse dans le pass Mentor.",
+    "keptForTeacher": "Ta réponse est enregistrée. Les notations IA du pass Essentiel sont épuisées ce mois-ci, ton enseignant la corrigera.",
+    "awaitingTeacher": "En attente de l'enseignant",
+    "classCovered": "Votre offre couvre toute la classe : les élèves n'ont pas besoin de pass.",
+    "studentsPay": "Offre gratuite : chaque élève achète son propre pass (Essentiel ou Mentor).",
+    "column": "Pass",
+    "none": "Aucun pass",
+    "perLearner": "/ mois (tarif par élève)"
+  },
+  "codes": {
+    "PASS_REQUIRED": "Choisis un pass pour ouvrir les leçons de ce cours.",
+    "BASIC_CHAT_LIMIT": "Les messages d'essai du jour sont épuisés. Reviens demain ou passe au pass Mentor pour le chat complet.",
+    "BASIC_PRACTICE_DONE": "Tu as déjà les exercices de cette leçon. D'autres tâches personnelles sont incluses dans le pass Mentor.",
+    "BASIC_REGRADE": "Cette réponse est déjà notée. Une nouvelle notation est incluse dans le pass Mentor.",
+    "MONTHLY_AI_BUDGET": "La limite IA de ce mois est atteinte. Elle se renouvelle au début du mois prochain.",
+    "DAILY_LIMIT": "La limite du jour est atteinte. Continue demain.",
+    "FREE_LIMIT_COURSES": "L'offre gratuite permet 2 cours. Supprimes-en un ou contacte-nous pour une offre école.",
+    "FREE_LIMIT_PLANS": "Les générations de plan de l'offre gratuite sont épuisées. Contacte-nous pour une offre école.",
+    "COHORT_FULL": "Cette classe est complète (30 élèves). Demande à ton enseignant un forfait école.",
+    "MENTOR_ONLY": "Le test de la leçon est inclus dans le pass Mentor."
+  },
+  "quota": {
+    "unlimited": "Votre offre est active : sans limites, et toute la classe apprend sans pass.",
+    "free": "Offre gratuite : cours {{courses}}/{{coursesMax}} · générations de plan {{plans}}/{{plansMax}} · pages numérisées {{ocr}}/{{ocrMax}}. Les élèves achètent leur pass."
   }
 }

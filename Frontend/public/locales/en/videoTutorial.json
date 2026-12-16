@@ -29,5 +29,12 @@
   "musicMute": "Mute background music",
   "musicUnmute": "Unmute background music",
   "musicOn": "Music: on",
-  "musicOff": "Music: off"
+  "musicOff": "Music: off",
+  "voiceLabel": "Voice",
+  "voicePreparing": "Preparing the voice...",
+  "voiceFailed": "The voice could not be prepared. Try again.",
+  "voiceAoede": "Aoede — warm mentor",
+  "voiceKore": "Kore — energetic",
+  "voiceSulafat": "Sulafat — soft",
+  "voiceCharon": "Charon — calm, male"
 }
