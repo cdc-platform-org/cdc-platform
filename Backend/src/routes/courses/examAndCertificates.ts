@@ -299,9 +299,25 @@ router.post('/:id/exam/submit', authenticate, requireCourseAccess, requireCertif
   const passed = score >= exam.passingScore;
   const weakTopics = Array.from(new Set(wrongTopics));
 
-  await prisma.examAttempt.create({
-    data: { userId: req.user!.id, examId: exam.id, score, passed, questions: review, weakTopics },
+  // A session is spendable once. The token is stateless, and a FAILED attempt reveals every correct answer in `review`,
+  // so without this the same token could be submitted again with those answers (bypassing the retake cooldown and the
+  // fresh-questions rule of /exam/start). Any attempt completed since the session was issued means it was already
+  // scored. The advisory lock serialises two simultaneous submits of one session so only the first creates an attempt.
+  const alreadyScored = await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${req.user!.id + ':' + exam.id}))`;
+    const spent = await tx.examAttempt.findFirst({
+      where: { userId: req.user!.id, examId: exam.id, completedAt: { gte: new Date(session.issuedAtMs) } },
+      select: { id: true },
+    });
+    if (spent) return true;
+    await tx.examAttempt.create({
+      data: { userId: req.user!.id, examId: exam.id, score, passed, questions: review, weakTopics },
+    });
+    return false;
   });
+  if (alreadyScored) {
+    return res.status(409).json({ message: 'This exam session was already submitted. Start a new attempt.', code: 'EXAM_SESSION_SPENT' });
+  }
 
   const cooldownEndsAt = passed ? null : new Date(Date.now() + exam.cooldownHours * 60 * 60 * 1000);
 

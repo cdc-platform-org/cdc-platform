@@ -225,6 +225,23 @@ test('BASIC: an already graded open answer is not graded again (20 grades a mont
   expect(mockJson).not.toHaveBeenCalled();
 });
 
+test('QA block 3: a quiz question is answered once — parallel submits of different options cannot all be graded', async () => {
+  const teacher = await user();
+  const student = await user();
+  const { course, lesson } = await mentorCourse(teacher.id);
+  await enroll(course.id, student.id);
+  await buyPass(student, 'MENTOR');
+  mockJson.mockResolvedValueOnce({ tasks: [{ type: 'QUIZ', difficulty: 'easy', title: 'Pick', instructions: '2x+1=5, x=?', options: ['1', '2', '3', '4'], correctOption: 1, modelAnswer: 'x=2', rubric: ['x=2'] }] });
+  const session = await startLessonSession(student.id, course.id, lesson.id, 'ka');
+  const [task] = await generateTasks(student.id, session.id, { homework: false });
+  const results = await Promise.allSettled([0, 1, 2, 3].map((option) => submitTask(student.id, task.id, { answer: String(option) })));
+  expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+  const rejected = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
+  expect(rejected).toHaveLength(3);
+  for (const r of rejected) expect(r.reason).toMatchObject({ status: 409, code: 'ALREADY_ANSWERED' });
+  expect(await prisma.mentorTask.count({ where: { id: task.id, gradedAt: { not: null } } })).toBe(1);
+});
+
 test('tier daily caps and the monthly AI ceiling apply to mentor-course calls only when a tier is passed', async () => {
   const student = await user();
   const tier = MENTOR_TIER_LIMITS.MENTOR;
