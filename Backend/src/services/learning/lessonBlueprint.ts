@@ -16,6 +16,8 @@ export const MIN_VIDEO_MINUTES = 15;
 export const CAPTION_GAP_SECONDS = 0.3;
 export const MAX_QUESTIONS = 6;
 export const MIN_EXAMPLES = 3;
+/** Names the drafting rules a stored plan was written under: a plan from other rules is never reused (videoTutorials/lessonDraftStore.ts). */
+export const LESSON_RULES_VERSION = `video${MIN_VIDEO_MINUTES}-${MAX_VIDEO_MINUTES}/lesson${MIN_LESSON_MINUTES}/q${MAX_QUESTIONS}/ex${MIN_EXAMPLES}`;
 /** One question with its feedback and the learner's thinking time. */
 export const MINUTES_PER_QUESTION = 1.5;
 
