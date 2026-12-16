@@ -17,6 +17,8 @@
  *   GET    /courses/:courseId/students                  (teacher report: class overview)
  *   GET    /courses/:courseId/students/:enrollmentId    (one student: lessons, answers, scores)
  *   GET    /courses/:courseId/analytics                 (completion, quiz scores, wrong answers, top struggling topics)
+ *   POST   /courses/:courseId/analytics/summary           (AI written summary of the whole class; rate limited)
+ *   POST   /courses/:courseId/students/:enrollmentId/summary (AI written summary of one student; rate limited)
  *   POST   /courses/:courseId/unlock                    { scope: group|student, enrollmentId?, mode: next|all|reset }
  *   PUT    /courses/:courseId/open-ahead                { days: 0-7 } (lessons open this many days before their date)
  *   GET    /courses/:courseId/tasks/:taskId/attachment  (signed link to a student's file)
@@ -54,6 +56,8 @@ import {
   getStudentReport,
   getTaskAttachmentDownload,
   getCourseAnalytics,
+  getClassSummary,
+  getStudentSummary,
   unlockLessons,
   setOpenAheadDays,
 } from '../services/courseMentorAgent';
@@ -63,6 +67,7 @@ router.use(authenticate, requireApproved);
 
 const MAX_DOCUMENTS_PER_COURSE = 20;
 const planRateLimit = rateLimit({ windowMs: 60 * 60 * 1000, max: 6, message: 'Too many planning runs. Please wait a while.' });
+const summaryRateLimit = rateLimit({ windowMs: 60 * 60 * 1000, max: 30, message: 'Too many summaries. Please wait a while.' });
 const uploadRateLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 30, message: 'Too many uploads. Please wait a few minutes.' });
 
 const documentUpload = multer({
@@ -201,6 +206,14 @@ router.get('/courses/:courseId/students/:enrollmentId', handle(async (req, res) 
 
 router.get('/courses/:courseId/analytics', handle(async (req, res) => {
   res.json(await getCourseAnalytics(req.user!.id, req.params.courseId));
+}));
+
+router.post('/courses/:courseId/analytics/summary', summaryRateLimit, handle(async (req, res) => {
+  res.json({ summary: await getClassSummary(req.user!.id, req.params.courseId) });
+}));
+
+router.post('/courses/:courseId/students/:enrollmentId/summary', summaryRateLimit, handle(async (req, res) => {
+  res.json({ summary: await getStudentSummary(req.user!.id, req.params.courseId, req.params.enrollmentId) });
 }));
 
 // Lift the daily calendar lock for the whole group or one student (next lesson / all lessons), or put it back.

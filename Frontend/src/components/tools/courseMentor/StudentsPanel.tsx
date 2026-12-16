@@ -9,9 +9,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'next-i18next';
 import ReactMarkdown from 'react-markdown';
+import AiSummaryCard from './AiSummaryCard';
 import { Users, Loader2, RefreshCw, ChevronDown, Paperclip, X, AlertTriangle, Home, Unlock } from 'lucide-react';
 import {
-  ClassOverview, StudentReport, UnlockRequest, getClassOverview, getStudentReport, getTaskAttachmentUrl, unlockLessons, setOpenAheadDays, apiErrorMessage,
+  ClassOverview, StudentReport, UnlockRequest, getClassOverview, getStudentReport, getStudentSummary, getTaskAttachmentUrl, unlockLessons, setOpenAheadDays, apiErrorMessage,
 } from '../../../services/courseMentorService';
 
 function scoreTone(score: number | null): string {
@@ -48,6 +49,7 @@ function StudentReportView({ courseId, enrollmentId, onClose }: { courseId: stri
           <X className="w-5 h-5" aria-hidden />
         </button>
       </div>
+      <div className="mb-3"><AiSummaryCard title={t('aiSummary.titleStudent')} load={() => getStudentSummary(courseId, enrollmentId)} /></div>
       {error && <p role="alert" className="text-sm font-semibold text-red-600">{error}</p>}
       {!report && !error && <Loader2 className="w-5 h-5 animate-spin text-cdc-muted" aria-label={t('loading')} />}
       {report && report.sessions.length === 0 && <p className="text-sm text-cdc-muted">{t('reports.noLessonsYet')}</p>}

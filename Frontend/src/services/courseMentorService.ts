@@ -405,6 +405,17 @@ export interface CourseAnalytics {
   wrongAnswers: { enrollmentId: string; student: string; lesson: string; topic: string; type: string; question: string; studentAnswer: string; correctAnswer: string; score: number; gradedAt: string; remedial: boolean }[];
 }
 
+export interface AnalyticsSummary { headline: string; strengths: string[]; struggles: string[]; actions: string[] }
+
+/** AI written summary of the whole class (Backend analyticsSummary.ts); costs one model call, cached on the server for a while. */
+export async function getClassSummary(courseId: string): Promise<AnalyticsSummary> {
+  return (await apiClient.post<{ summary: AnalyticsSummary }>(`${BASE}/${courseId}/analytics/summary`)).data.summary;
+}
+
+export async function getStudentSummary(courseId: string, enrollmentId: string): Promise<AnalyticsSummary> {
+  return (await apiClient.post<{ summary: AnalyticsSummary }>(`${BASE}/${courseId}/students/${enrollmentId}/summary`)).data.summary;
+}
+
 export async function getCourseAnalytics(courseId: string): Promise<CourseAnalytics> {
   return (await apiClient.get<CourseAnalytics>(`${BASE}/${courseId}/analytics`)).data;
 }
