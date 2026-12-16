@@ -1,5 +1,5 @@
 // The 35-minute lesson rule is decided by code, not by the model: these pin the arithmetic and the shape checks.
-import { MIN_LESSON_MINUTES, checkLessonShape, lessonMinutes, spokenMinutes } from '../lessonBlueprint';
+import { MAX_VIDEO_MINUTES, MIN_LESSON_MINUTES, checkLessonShape, lessonMinutes, spokenMinutes, videoMinutes } from '../lessonBlueprint';
 import type { TutorialPlan } from '../../videoTutorials/plan';
 
 const slide = (role: 'explain' | 'example' | 'remember', chars: number) => ({ kind: 'bullets' as const, role, title: 't', bullets: [], narration: 'ა'.repeat(chars) });
@@ -21,8 +21,8 @@ describe('spokenMinutes', () => {
 describe('lessonMinutes', () => {
   it('adds speech, 1.5 min per question and the practice minutes', () => {
     const plan = goodPlan();
-    const speech = spokenMinutes(10_800, 'ka');
-    expect(lessonMinutes(plan, 10, 'ka')).toBeCloseTo(speech + 3 * 1.5 + 10, 5);
+    expect(lessonMinutes(plan, 10, 'ka')).toBeCloseTo(videoMinutes(plan, 'ka') + 3 * 1.5 + 10, 5);
+    expect(videoMinutes(plan, 'ka')).toBeGreaterThan(spokenMinutes(10_800, 'ka'));
   });
 });
 
@@ -32,10 +32,20 @@ describe('checkLessonShape', () => {
     const issues = checkLessonShape(plan, 20, 'ka');
     expect(issues).toEqual([]);
   });
-  it('reports a lesson under the minimum, with the missing minutes', () => {
-    const issues = checkLessonShape(goodPlan(), 0, 'ka');
-    expect(issues.some((i) => i.code === 'TOO_SHORT')).toBe(true);
-    expect(lessonMinutes(goodPlan(), 0, 'ka')).toBeLessThan(MIN_LESSON_MINUTES);
+  it('reports a video under 15 minutes in a lesson that is under 35', () => {
+    const short = goodPlan();
+    short.slides = short.slides.map((s) => ({ ...s, narration: 'ა'.repeat(600) }));
+    expect(checkLessonShape(short, 0, 'ka').some((i) => i.code === 'TOO_SHORT')).toBe(true);
+    expect(lessonMinutes(short, 0, 'ka')).toBeLessThan(MIN_LESSON_MINUTES);
+  });
+  it('does not stretch the video to fill 35 minutes when there is no practice', () => {
+    expect(videoMinutes(goodPlan(), 'ka')).toBeLessThan(MAX_VIDEO_MINUTES);
+    expect(checkLessonShape(goodPlan(), 0, 'ka')).toEqual([]);
+  });
+  it('rejects a video over 20 minutes', () => {
+    const long = goodPlan();
+    long.slides = long.slides.map((s) => ({ ...s, narration: 'ა'.repeat(1300) }));
+    expect(checkLessonShape(long, 12, 'ka').some((i) => i.code === 'TOO_LONG_VIDEO')).toBe(true);
   });
   it('rejects a question that does not follow a "remember" slide', () => {
     const plan = goodPlan();

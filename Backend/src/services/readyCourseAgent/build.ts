@@ -37,7 +37,7 @@ const TASK_TYPES = ['QUIZ', 'SHORT_ANSWER', 'PRACTICAL', 'CASE_STUDY', 'MATCHING
 export const BUILD_INSTRUCTIONS = [
   'This is a READY-MADE, self-paced paid course that a learner studies alone with the AI teacher.',
   'Build it ONLY from the supplied source documents: they are verified by the platform. Never add facts, numbers, names, prices or links that are not in the sources; leave out what the sources do not cover.',
-  `Every lesson is a full ${MIN_LESSON_MINUTES}-minute lesson, not a short one: about 20 minutes of explained video, about 5 minutes of questions and about 10 minutes of hands-on practice (budget the "flow" that way).`,
+  `Every lesson is a full ${MIN_LESSON_MINUTES}-minute lesson, not a short one: about 15-20 minutes of explained video (never longer; a bigger topic is split into two lessons), about 5 minutes of questions and about 12 minutes of hands-on practice (budget the "flow" that way).`,
   `Teach in blocks: explain the idea, give at least ${MIN_EXAMPLES} different examples from the sources (simple, typical, harder), restate the one key point in a sentence, and only then ask one question. At most ${MAX_QUESTIONS} questions per lesson, never two in a row without teaching in between.`,
   'Practice is step-by-step work in the platform workspace where each step builds on the previous one; a learner who is stuck gets a hint, not the answer. Wrong answers are marked for review and come back at the end of the lesson.',
   'Every module has a clear goal and a measurable skill; the key point of a lesson is the same in its theory, its video and its practice.',

@@ -429,3 +429,25 @@ export async function generateLessonVideo(
   });
   return response.data;
 }
+
+export interface RevoiceVideo { lessonId: string; title: string; language: string; video: { voice?: string; hasPlan: boolean; voices: string[] } }
+export interface RevoiceStatus { videos: RevoiceVideo[]; running: { lessonId: string; language: string; voice: string; addVoice: boolean; done: number; total: number }[]; maxPerRequest: number }
+export interface RevoiceResult { started: { lessonId: string; title: string; language: string; kind: 'addVoice' | 'rebuild' }[]; skipped: { lessonId: string; language: string; reason: string }[]; remaining: number; limit: number; voice: string }
+
+/** Which AI video lessons of a course are in which voice, which have a stored plan, and what runs now (Backend generationAdmin.ts). */
+export async function getRevoiceStatus(courseId: string): Promise<RevoiceStatus> {
+  const response = await apiClient.get<{ data: RevoiceStatus }>(`/courses/${courseId}/ai-video-status`);
+  return response.data.data;
+}
+
+/** Starts one small batch of re-voicing jobs (the server caps the batch and the queue); repeat while `remaining` > 0. */
+export async function startRevoice(courseId: string, voice: string, languages?: string[]): Promise<RevoiceResult> {
+  const response = await apiClient.post<{ data: RevoiceResult }>(`/courses/${courseId}/ai-video-revoice`, { voice, ...(languages ? { languages } : {}) });
+  return response.data.data;
+}
+
+/** Re-voices one lesson's AI video(s) in `voice` (same caps as the course action; Backend generationAdmin.ts). */
+export async function startLessonRevoice(lessonId: string, voice: string, language?: string): Promise<RevoiceResult> {
+  const response = await apiClient.post<{ data: RevoiceResult }>(`/courses/lessons/${lessonId}/ai-video-revoice`, { voice, ...(language ? { languages: [language] } : {}) });
+  return response.data.data;
+}

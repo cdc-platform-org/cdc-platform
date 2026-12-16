@@ -17,7 +17,7 @@ import { TutorialCheckpoint, TutorialLanguage, TutorialPlan, withTimestamps } fr
 import { DEFAULT_NARRATION_VOICE, NarrationVoiceId } from '../ai/geminiTtsVoices';
 import { isGeminiTtsConfigured } from '../ai/geminiTtsService';
 import { DEFAULT_PRACTICE_MINUTES, draftFullLessonPlan } from './lessonDraft';
-import { renderTutorialVideo } from './render';
+import { MAX_LESSON_CAPTIONS, renderTutorialVideo } from './render';
 
 /** The same lesson re-voiced: every voice has its own timing, so its own checkpoints. */
 export interface VoiceVideo { mp4Url: string; coverUrl?: string; seconds: number; checkpoints: TutorialCheckpoint[]; renderedAt: string }
@@ -50,6 +50,19 @@ export function lessonInteractiveVideos(lesson: { generatedContent?: unknown }):
   }
   return out;
 }
+
+/** What an admin sees about each stored video: its voice (none = an old Azure video), whether its plan is stored, and the other voices made so far. */
+export function lessonVideoStatus(lesson: { generatedContent?: unknown }): Partial<Record<TutorialLanguage, { voice?: NarrationVoiceId; hasPlan: boolean; voices: NarrationVoiceId[] }>> {
+  const out: Partial<Record<TutorialLanguage, { voice?: NarrationVoiceId; hasPlan: boolean; voices: NarrationVoiceId[] }>> = {};
+  for (const [language, video] of Object.entries(storedVideos(lesson))) {
+    out[language as TutorialLanguage] = { voice: video.voice, hasPlan: !!video.plan, voices: Object.keys(video.voices ?? {}) as NarrationVoiceId[] };
+  }
+  return out;
+}
+
+/** Jobs running or waiting on the server right now (the queue is in memory), optionally only those of the given lessons. */
+export const listLessonVideoJobs = (lessonIds?: Set<string>): LessonVideoJob[] =>
+  [...jobs.values()].filter((j) => j.status === 'running' && (!lessonIds || lessonIds.has(j.lessonId)));
 
 const voiceJobKey = (lessonId: string, language: TutorialLanguage, voice: NarrationVoiceId) => `${lessonId}:${language}:${voice}`;
 export const getLessonVoiceJob = (lessonId: string, language: TutorialLanguage, voice: NarrationVoiceId) => jobs.get(voiceJobKey(lessonId, language, voice)) ?? null;
@@ -86,6 +99,7 @@ async function run(job: LessonVideoJob): Promise<void> {
       plan, language: job.language, music: null, outMp4: out, outCover: cover,
       // Gemini TTS is the lesson narrator; without its key the render keeps the Azure voice of the language (as before).
       voice: isGeminiTtsConfigured() ? job.voice : undefined,
+      maxCaptions: MAX_LESSON_CAPTIONS,
       onProgress: (done, total) => { job.done = done; job.total = total; },
     });
     const stamp = `${job.voice}-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;

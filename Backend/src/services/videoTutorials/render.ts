@@ -14,12 +14,15 @@ import type { NarrationVoiceId } from '../ai/geminiTtsVoices';
 import { MASTERING, ffmpeg, probeDurationSeconds } from '../learning/lessonVideoRender';
 import { TutorialLanguage, TutorialPlan, SlideTiming } from './plan';
 import { formatSrt, splitCaptions } from './script';
+import { CAPTION_GAP_SECONDS } from '../learning/lessonBlueprint';
 import { frameSvg } from './slideSvg';
 
 const FPS = 25;
-const GAP_SECONDS = 0.3; // breath after each caption
+const GAP_SECONDS = CAPTION_GAP_SECONDS; // breath after each caption
 const END_SECONDS = 2.5; // the music rings out under a still last slide
 export const MAX_CAPTIONS = 60;
+/** A full lesson video (15-20 min, about 110-character caption lines) has well over 60 lines; only lesson renders may use this. */
+export const MAX_LESSON_CAPTIONS = 320;
 
 export interface MusicInput { file: string; volume: number }
 export interface RenderResult { seconds: number; srt: string; timings: SlideTiming[]; voice?: VoiceReport }
@@ -58,12 +61,15 @@ export async function renderTutorialVideo(params: {
   onProgress?: Progress;
   /** Speak with this Gemini TTS voice (lesson videos) instead of the Azure Neural voice of the language (tool walkthroughs). */
   voice?: NarrationVoiceId;
+  /** Caption-line limit; tool walkthroughs keep MAX_CAPTIONS, lesson videos pass MAX_LESSON_CAPTIONS. */
+  maxCaptions?: number;
 }): Promise<RenderResult> {
   const perSlide = slideCaptions(params.plan);
   const count = perSlide.reduce((n, c) => n + c.length, 0);
   const empty = perSlide.findIndex((c) => !c.length);
   if (empty >= 0) throw new Error(`Slide ${empty + 1} has no narration.`);
-  if (count > MAX_CAPTIONS) throw new Error(`The script is too long: ${count} caption lines (max ${MAX_CAPTIONS}). Shorten it.`);
+  const maxCaptions = params.maxCaptions ?? MAX_CAPTIONS;
+  if (count > maxCaptions) throw new Error(`The script is too long: ${count} caption lines (max ${maxCaptions}). Shorten it.`);
 
   const dir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'cdc-tutorial-'));
   const at = (name: string) => path.join(dir, name);

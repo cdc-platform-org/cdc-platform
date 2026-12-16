@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import { Loader2, Sparkles } from 'lucide-react';
 import { AdminLesson } from '../../../types/lms';
-import { getAiVideoLessonJob, startAiVideoLesson, type AiVideoLessonJob } from '../../../services/courseService';
+import { getAiVideoLessonJob, startAiVideoLesson, startLessonRevoice, type AiVideoLessonJob } from '../../../services/courseService';
 
 const LANGUAGES: [string, string][] = [['ka', 'ქართული'], ['en', 'English'], ['de', 'Deutsch'], ['es', 'Español'], ['fr', 'Français'], ['uk', 'Українська'], ['tr', 'Türkçe'], ['hy', 'Հայերեն'], ['az', 'Azərbaycanca']];
 
@@ -47,6 +47,17 @@ export function AiVideoLessonButton({ lesson, onChanged }: { lesson: AdminLesson
     }
   };
 
+  // Voices the lesson's video again in Aoede (a stored plan is reused; an old video without one is written again). The server decides which.
+  const revoice = async () => {
+    setMessage(null);
+    try {
+      const r = await startLessonRevoice(lesson.id, 'Aoede', language);
+      setMessage(r.started.length ? (ka ? 'ხმის განახლება დაიწყო.' : 'Re-voicing started.') : (ka ? 'უკვე Aoede-ს ხმაზეა ან რიგი სავსეა.' : 'Already in Aoede or the queue is full.'));
+    } catch (err) {
+      setMessage((err as { response?: { data?: { message?: string } } }).response?.data?.message ?? (ka ? 'დაწყება ვერ მოხერხდა.' : 'Could not start.'));
+    }
+  };
+
   return (
     <span className="inline-flex shrink-0 items-center gap-1.5" data-testid="ai-video-lesson">
       <select value={language} onChange={(e) => setLanguage(e.target.value)} disabled={running} aria-label={ka ? 'ვიდეო-გაკვეთილის ენა' : 'Video lesson language'} className="text-[11px] font-medium px-1.5 py-1 rounded border border-violet-200 bg-white dark:bg-slate-800 dark:border-violet-800 text-gray-800 dark:text-slate-200">
@@ -56,6 +67,11 @@ export function AiVideoLessonButton({ lesson, onChanged }: { lesson: AdminLesson
         {running ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : <Sparkles className="h-3 w-3" aria-hidden />}
         {running ? `${ka ? 'იქმნება' : 'Creating'}${job && job.total ? ` ${job.done}/${job.total}` : '…'}` : ka ? 'ვიდეო-გაკვეთილის შექმნა AI-ით' : 'Generate AI Video Lesson'}
       </button>
+      {existing.includes(language) && (
+        <button type="button" onClick={revoice} disabled={running} data-testid="ai-video-revoice" className="rounded border border-violet-300 px-2 py-0.5 text-[11px] font-semibold text-violet-700 hover:bg-violet-50 disabled:opacity-50">
+          {ka ? 'ხელახლა გახმოვანება (Aoede)' : 'Re-voice (Aoede)'}
+        </button>
+      )}
       {job?.status === 'failed' && <span role="alert" className="text-xs text-red-600">{job.error}</span>}
       {message && <span role="alert" className="text-xs text-red-600">{message}</span>}
     </span>

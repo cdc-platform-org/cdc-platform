@@ -8,6 +8,7 @@ import { inputClass } from './courseAdminShared';
 import { SectionCard } from './SectionCard';
 import { CourseGenerationProvider } from './courseGeneration';
 import { GenerationToolbar } from './GenerationToolbar';
+import { RevoicePanel } from './RevoicePanel';
 
 import { at } from '../../../i18n/admin';
 export function CurriculumEditor({ course }: { course: Course }) {
@@ -47,6 +48,7 @@ export function CurriculumEditor({ course }: { course: Course }) {
         <CourseGenerationProvider courseId={course.id} sections={sections} onFinished={load}>
         <div className="space-y-4">
           <GenerationToolbar />
+          <RevoicePanel courseId={course.id} onFinished={load} />
           {sections.map((section) => (
             <SectionCard key={section.id} section={section} onChanged={load} />
           ))}
