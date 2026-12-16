@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'next-i18next';
 import { BarChart3, Loader2, RefreshCw, XCircle, CheckCircle2 } from 'lucide-react';
 import AiSummaryCard from './AiSummaryCard';
+import ImprovementsPanel from './ImprovementsPanel';
 import { CourseAnalytics, getCourseAnalytics, getClassSummary, apiErrorMessage } from '../../../services/courseMentorService';
 
 function Stat({ label, value }: { label: string; value: string }) {
@@ -61,6 +62,8 @@ export default function AnalyticsPanel({ courseId }: { courseId: string }) {
           </div>
 
           <AiSummaryCard title={t('aiSummary.titleClass')} load={() => getClassSummary(courseId)} />
+
+          <ImprovementsPanel courseId={courseId} onApplied={load} />
 
           <div>
             <h3 className="font-extrabold text-cdc-ink mb-2">{t('analytics.struggleTitle')}</h3>

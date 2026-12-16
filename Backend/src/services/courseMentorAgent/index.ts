@@ -52,5 +52,6 @@ export { getLessonTheory } from './lessonTheory';
 export { generateRemedial } from './remedialService';
 export { getCourseAnalytics } from './teacherAnalytics';
 export { getClassSummary, getStudentSummary } from './analyticsSummary';
+export { runImprovementAnalysis, listImprovements, applyImprovement, rejectImprovement } from './improvementAgent';
 export { unlockLessons, setOpenAheadDays } from './lessonAccess';
 export type { UnlockInput } from './lessonAccess';

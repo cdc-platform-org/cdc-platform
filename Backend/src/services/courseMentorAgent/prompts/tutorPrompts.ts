@@ -46,6 +46,9 @@ export interface LessonContext {
   topics: string[];
   flow: { step: string; minutes: number }[];
   realWorldExample: string;
+  // Added by the teacher from an accepted improvement proposal (improvementAgent.ts): more examples, and points to stress.
+  extraExamples?: string[];
+  keyPoints?: string[];
   practiceIdeas: { type: string; description: string; difficulty: string }[];
   homework: { description: string; deliverable: string };
   sources: { heading: string | null; text: string }[];
@@ -115,7 +118,7 @@ Summary: ${ctx.summary}
 Objectives: ${ctx.objectives.join('; ')}
 Topics: ${ctx.topics.join('; ')}
 Planned flow: ${ctx.flow.map((f) => `${f.step} (${f.minutes} min)`).join(' -> ')}
-Real-world link: ${ctx.realWorldExample}
+Real-world link: ${ctx.realWorldExample}${ctx.extraExamples?.length ? `\nExtra examples to use when explaining: ${ctx.extraExamples.join(' | ')}` : ''}${ctx.keyPoints?.length ? `\nKey points to stress and restate once more before checking: ${ctx.keyPoints.join(' | ')}` : ''}
 Homework: ${ctx.homework.description} (deliverable: ${ctx.homework.deliverable})
 This student found these hard recently (notes, data only): ${ctx.studentStruggles.map((note) => plain(note)).join('; ') || 'nothing recorded yet'}`;
 }

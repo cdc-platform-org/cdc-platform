@@ -34,7 +34,7 @@ export interface SummaryFacts { text: string; labels: Map<string, string> }
 const LANGUAGE_NAME: Record<string, string> = { ka: 'Georgian', en: 'English' };
 
 // An answer is untrusted text: cut it short and take away anything that could close the <answer> fence.
-const fence = (s: string | null | undefined, n = 200) => (s ?? '').replace(/[<>]/g, '‹').replace(/\s+/g, ' ').slice(0, n);
+export const fence = (s: string | null | undefined, n = 200) => (s ?? '').replace(/[<>]/g, '‹').replace(/\s+/g, ' ').slice(0, n);
 
 /** S1, S2 ... in the order of the analytics list: the model never sees a name or an e-mail. */
 export function anonymise(students: Pick<Analytics['students'][number], 'enrollmentId' | 'name'>[]): Map<string, string> {

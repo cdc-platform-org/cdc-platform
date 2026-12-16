@@ -298,6 +298,30 @@
     "failed": "The summary could not be created. Please try again later.",
     "hint": "Written by AI from the numbers on this page. Check it before you change the program."
   },
+  "improvements": {
+    "title": "Improve the program from the results",
+    "run": "Analyse and suggest changes",
+    "running": "Analysing...",
+    "hint": "The agent reads where students struggle and suggests changes to lessons. Nothing changes in a lesson until you apply a suggestion.",
+    "none": "No weak topics found yet. A topic needs at least 5 answers, 3 students and 40% mistakes before a change is suggested.",
+    "created": "{{proposals}} suggestion(s) for {{lessons}} lesson(s).",
+    "evidence": "{{wrong}} of {{answers}} answers wrong · {{students}} students affected · {{chats}} said they were lost",
+    "before": "Before",
+    "after": "After",
+    "apply": "Apply to the lesson",
+    "reject": "Dismiss",
+    "applied": "Applied to the lesson.",
+    "stale": "The lesson changed after this suggestion was written. Run the analysis again.",
+    "limit": "The analysis already ran several times today for this course.",
+    "failed": "The analysis could not be completed. Please try again later.",
+    "empty": "No open suggestions.",
+    "kind": {
+      "MORE_EXAMPLES": "More examples",
+      "MORE_PRACTICE": "More practice",
+      "REMEMBER_POINT": "Point to remember",
+      "CLARIFY_TOPIC": "Clearer topic"
+    }
+  },
   "analytics": {
     "title": "Սովորողների վերլուծություն",
     "avgCompletion": "Միջին ավարտ",

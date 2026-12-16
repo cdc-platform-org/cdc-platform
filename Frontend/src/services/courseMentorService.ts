@@ -416,6 +416,27 @@ export async function getStudentSummary(courseId: string, enrollmentId: string):
   return (await apiClient.post<{ summary: AnalyticsSummary }>(`${BASE}/${courseId}/students/${enrollmentId}/summary`)).data.summary;
 }
 
+export type ImprovementKind = 'MORE_EXAMPLES' | 'MORE_PRACTICE' | 'REMEMBER_POINT' | 'CLARIFY_TOPIC';
+export interface ImprovementProposal {
+  id: string; lessonId: string; lessonTitle: string; lessonPosition: number; topic: string; kind: ImprovementKind; status: string;
+  evidence: { answers: number; wrong: number; wrongRate: number; studentsAffected: number; stillWeak: number; confusedChats: number };
+  rationale: string; stale: boolean;
+  preview: { before: Record<string, string[]>; after: Record<string, string[]> } | null;
+}
+
+/** The agent drafts lesson improvements from the analytics (Backend improvementAgent.ts); nothing changes until applyImprovement. */
+export async function runImprovementAnalysis(courseId: string): Promise<{ weakLessons: number; proposals: number; failed: number }> {
+  return (await apiClient.post<{ weakLessons: number; proposals: number; failed: number }>(`${BASE}/${courseId}/improvements/run`)).data;
+}
+
+export async function listImprovements(courseId: string): Promise<ImprovementProposal[]> {
+  return (await apiClient.get<{ proposals: ImprovementProposal[] }>(`${BASE}/${courseId}/improvements`)).data.proposals;
+}
+
+export async function decideImprovement(courseId: string, proposalId: string, decision: 'apply' | 'reject'): Promise<void> {
+  await apiClient.post(`${BASE}/${courseId}/improvements/${proposalId}/${decision}`);
+}
+
 export async function getCourseAnalytics(courseId: string): Promise<CourseAnalytics> {
   return (await apiClient.get<CourseAnalytics>(`${BASE}/${courseId}/analytics`)).data;
 }
