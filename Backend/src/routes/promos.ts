@@ -6,9 +6,14 @@
 import { Router, Request, Response } from 'express';
 import { z } from 'zod';
 import { authenticate } from '../middleware/auth';
+import { rateLimit } from '../middleware/rateLimit';
 import { findValidPromoCode, computePromoPrice, resolveTargetPrice, PromoCodeError, CouponTargetNotFoundError } from '../services/payments/couponService';
 
 const router = Router();
+
+// Every call answers "does this code exist / is it valid for X" — without a cap a signed-in account can enumerate codes
+// (and gift-card codes) at full speed. Keyed by user, so a classroom behind one IP is not throttled together.
+const validateLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 30, keyGenerator: (req) => req.user?.id ?? req.ip ?? 'unknown' });
 
 const validateSchema = z.object({
   code: z.string().trim().min(1).max(40),
@@ -16,7 +21,7 @@ const validateSchema = z.object({
   targetId: z.string().trim().min(1),
 });
 
-router.post('/validate', authenticate, async (req: Request, res: Response) => {
+router.post('/validate', authenticate, validateLimit, async (req: Request, res: Response) => {
   const result = validateSchema.safeParse(req.body);
   if (!result.success) return res.status(400).json({ errors: result.error.issues });
   const { code, targetType, targetId } = result.data;

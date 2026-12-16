@@ -5,7 +5,7 @@
  * transaction commits (services/materialRights/purge.ts: it also deletes files, which cannot be rolled back).
  */
 import { Prisma } from '@prisma/client';
-import { releaseGiftCardHold } from '../payments/giftCardService';
+import { releasePromoUse } from '../payments/giftCardService';
 
 /**
  * Runs inside the caller's transaction, after the caller has locked the course row.
@@ -26,7 +26,7 @@ export async function forceDeleteCourse(tx: Prisma.TransactionClient, courseId: 
     }),
     tx.stripePayment.findMany({
       where: { OR: [{ purpose: 'COURSE', referenceId: courseId }, { referenceId: { endsWith: `:${courseId}` } }] },
-      select: { id: true, stripeSessionId: true, stripePaymentIntentId: true, userId: true, amount: true, amountGel: true, currency: true, status: true, createdAt: true },
+      select: { id: true, stripeSessionId: true, stripePaymentIntentId: true, userId: true, promoCodeId: true, amount: true, amountGel: true, currency: true, status: true, createdAt: true },
     }),
     tx.learningPass.count({ where: { courseId } }),
     tx.order.findMany({ where: { courses: { some: { id: courseId } } }, select: { id: true, status: true, totalPrice: true, courses: { select: { id: true } } } }),
@@ -54,7 +54,12 @@ export async function forceDeleteCourse(tx: Prisma.TransactionClient, courseId: 
   // Claimed PENDING -> FAILED first, as the bank callback does, so only one of the two ever returns the balance.
   for (const payment of bog) {
     const claimed = await tx.bogPayment.updateMany({ where: { id: payment.id, status: 'PENDING' }, data: { status: 'FAILED' } });
-    if (claimed.count) await releaseGiftCardHold(payment, tx);
+    if (claimed.count) await releasePromoUse(payment, tx);
+  }
+  // Same for a pending Stripe checkout: its claimed promo use goes back before the row is deleted.
+  for (const payment of stripe) {
+    const claimed = await tx.stripePayment.updateMany({ where: { id: payment.id, status: 'PENDING' }, data: { status: 'FAILED' } });
+    if (claimed.count) await releasePromoUse(payment, tx);
   }
   // BogRefund restricts its payment; MentorshipBooking cascades but never points at a course payment.
   await tx.bogRefund.deleteMany({ where: { bogPaymentId: { in: bog.map((p) => p.id) } } });
