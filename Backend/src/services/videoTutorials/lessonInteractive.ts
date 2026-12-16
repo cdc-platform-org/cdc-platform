@@ -16,7 +16,8 @@ import { uploadImage } from '../integrations/imageStorage';
 import { TutorialCheckpoint, TutorialLanguage, TutorialPlan, withTimestamps } from './plan';
 import { DEFAULT_NARRATION_VOICE, NarrationVoiceId } from '../ai/geminiTtsVoices';
 import { isGeminiTtsConfigured } from '../ai/geminiTtsService';
-import { DEFAULT_PRACTICE_MINUTES, draftFullLessonPlan } from './lessonDraft';
+import { DEFAULT_PRACTICE_MINUTES, LessonFacts, draftFullLessonPlan } from './lessonDraft';
+import { draftSourceHash, reusableDraft, withDraft, withoutDraft } from './lessonDraftStore';
 import { MAX_LESSON_CAPTIONS, renderTutorialVideo } from './render';
 
 /** The same lesson re-voiced: every voice has its own timing, so its own checkpoints. */
@@ -76,6 +77,23 @@ export function lessonVoiceVideo(lesson: { generatedContent?: unknown }, languag
 
 const clip = (s: string | null | undefined, max: number) => (s ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 
+/**
+ * The lesson plan for a full (re)build: a saved draft that still fits (same language, rules, lesson text) is reused, so a re-run after a restart or a
+ * failed render pays the text model nothing; otherwise the model drafts it and the plan is saved at once, before the render starts. The finished
+ * video the learners watch is not touched until the render completes.
+ */
+async function draftOrReuse(job: LessonVideoJob, facts: LessonFacts, practiceMinutes: number): Promise<TutorialPlan> {
+  const hash = draftSourceHash(facts, job.language, practiceMinutes);
+  const row = await prisma.lesson.findUniqueOrThrow({ where: { id: job.lessonId }, select: { generatedContent: true } });
+  const saved = reusableDraft(row.generatedContent, job.language, hash, practiceMinutes);
+  if (saved) return saved;
+  const plan = await draftFullLessonPlan(facts, job.language, practiceMinutes);
+  // Read again: drafting took a while and other generation may have saved to generatedContent meanwhile.
+  const fresh = await prisma.lesson.findUniqueOrThrow({ where: { id: job.lessonId }, select: { generatedContent: true } });
+  await prisma.lesson.update({ where: { id: job.lessonId }, data: { generatedContent: withDraft(fresh.generatedContent, { plan, language: job.language, sourceHash: hash }) as unknown as Prisma.InputJsonValue } });
+  return plan;
+}
+
 async function run(job: LessonVideoJob): Promise<void> {
   const out = path.join(os.tmpdir(), `cdc-lesson-iv-${job.lessonId}-${job.language}.mp4`);
   const cover = out.replace(/\.mp4$/, '-cover.png');
@@ -88,13 +106,17 @@ async function run(job: LessonVideoJob): Promise<void> {
     });
     if (!lesson) throw new Error('Lesson not found.');
     const ka = job.language === 'ka';
-    const plan = job.addVoice && stored?.plan ? stored.plan : await draftFullLessonPlan({
+    const facts: LessonFacts = {
       course: clip(ka ? lesson.section.course.title : lesson.section.course.titleEn || lesson.section.course.title, 160),
       section: clip(ka ? lesson.section.title : lesson.section.titleEn || lesson.section.title, 160),
       title: clip(ka ? lesson.title : lesson.titleEn || lesson.title, 160),
       notes: clip(lesson.conspectusKa || lesson.conspectusEn, 3500),
       assignment: clip(lesson.assignmentPrompt || lesson.assignmentPromptEn, 600),
-    }, job.language, lesson.assignmentPrompt || lesson.assignmentPromptEn ? DEFAULT_PRACTICE_MINUTES : 0);
+    };
+    const practiceMinutes = lesson.assignmentPrompt || lesson.assignmentPromptEn ? DEFAULT_PRACTICE_MINUTES : 0;
+    let plan: TutorialPlan;
+    if (job.addVoice && stored?.plan) plan = stored.plan;
+    else plan = await draftOrReuse(job, facts, practiceMinutes);
     const { seconds, timings } = await renderTutorialVideo({
       plan, language: job.language, music: null, outMp4: out, outCover: cover,
       // Gemini TTS is the lesson narrator; without its key the render keeps the Azure voice of the language (as before).
@@ -116,7 +138,9 @@ async function run(job: LessonVideoJob): Promise<void> {
       ? { ...base, voices: { ...base.voices, [job.voice]: video } }
       : { ...video, ...(isGeminiTtsConfigured() ? { voice: job.voice } : {}), plan };
     const interactive = { ...all, [job.language]: next };
-    await prisma.lesson.update({ where: { id: job.lessonId }, data: { generatedContent: { ...content, interactive } as unknown as Prisma.InputJsonValue } });
+    // A finished video replaces the old one; only now is the saved draft of its plan no longer needed.
+    const finished = job.addVoice ? content : withoutDraft(content, job.language);
+    await prisma.lesson.update({ where: { id: job.lessonId }, data: { generatedContent: { ...finished, interactive } as unknown as Prisma.InputJsonValue } });
     job.status = 'done';
   } catch (err) {
     job.status = 'failed';
