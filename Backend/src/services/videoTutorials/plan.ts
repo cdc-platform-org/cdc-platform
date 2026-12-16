@@ -25,14 +25,17 @@ export const LANGUAGE_NAMES: Record<TutorialLanguage, { english: string; native:
 
 export const isTutorialLanguage = (v: unknown): v is TutorialLanguage => typeof v === 'string' && (TUTORIAL_LANGUAGES as readonly string[]).includes(v);
 
+/** What a slide does in a full lesson (see learning/lessonBlueprint.ts); absent on tool walkthroughs. */
+export const SLIDE_ROLES = ['explain', 'example', 'remember'] as const;
 export const SLIDE_KINDS = ['title', 'bullets', 'steps', 'callout'] as const;
-export const MAX_SLIDES = 12;
+export const MAX_SLIDES = 24; // a full lesson is ~16 slides; the short tool walkthroughs stay well under this
 export const MAX_CHECKPOINTS = 8;
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 
 export const slideSchema = z.object({
   kind: z.enum(SLIDE_KINDS),
+  role: z.enum(SLIDE_ROLES).optional(),
   title: text(120),
   bullets: z.array(text(110)).max(4).default([]),
   narration: text(900),
