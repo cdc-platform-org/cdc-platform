@@ -246,7 +246,7 @@ function StoreProductContent({ initialProduct }: { initialProduct: DigitalProduc
             child's min-content, so the thumbnail strip stretched the column
             (and the main image) past the right edge on phones. */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-8 mb-10">
-          <div className="min-w-0">
+          <div className="min-w-0 md:col-start-1 md:row-start-1">
             <ProductGallery images={[product.imageUrl, ...product.previewImages]} alt={productTitle(product, contentLang)} />
             {/* Direct MP4 previews (incl. the auto-made mockup video) play inline under the gallery. */}
             {product.previewVideoUrl && parseVideoUrl(product.previewVideoUrl)?.kind === 'file' && (
@@ -254,10 +254,8 @@ function StoreProductContent({ initialProduct }: { initialProduct: DigitalProduc
                 <ProductPreviewVideo src={product.previewVideoUrl} poster={product.imageUrl} title={productTitle(product, contentLang)} />
               </div>
             )}
-            {/* The admin-made video walkthrough (no quiz); renders nothing until one exists. */}
-            <TutorialVideoSection itemKey={`product:${product.id}`} className="mt-6" />
           </div>
-          <div className="flex flex-col min-w-0">
+          <div className="flex flex-col min-w-0 md:col-start-2 md:row-start-1 md:row-span-2">
             <div className="flex items-center gap-2 mb-2 flex-wrap">
               <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-cyan-600 dark:text-cyan-400 w-fit">
                 <ShoppingBag className="w-3 h-3" />
@@ -401,6 +399,10 @@ function StoreProductContent({ initialProduct }: { initialProduct: DigitalProduc
               </div>
             )}
           </div>
+          {/* The admin-made video walkthrough (no quiz); renders nothing until one exists. A grid child of its own, not part of
+              the gallery column: on a phone the single column then reads gallery -> title/price/buy -> walkthrough, so the title
+              and the buy action stay on the first screen (the mobile-layout e2e asserts it); from md up it still sits under the gallery. */}
+          <TutorialVideoSection itemKey={`product:${product.id}`} className="min-w-0 md:col-start-1 md:row-start-2" />
         </div>
 
         {product.previewVideoUrl && parseVideoUrl(product.previewVideoUrl)?.kind !== 'file' && (
