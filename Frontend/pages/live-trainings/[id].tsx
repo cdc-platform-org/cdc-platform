@@ -23,6 +23,7 @@ import LearningRatingsSection from '../../src/components/shared/LearningRatingsS
 import LearningRatingSummary from '../../src/components/shared/LearningRatingSummary';
 import { localizePromoError } from '../../src/components/shared/PromoCodeField';
 import { formatPlatformDateTime } from '../../src/utils/dateTime';
+import { localeImage } from '@/src/utils/courseImages';
 
 const EN_STRINGS = {
   loading: 'Loading…',
@@ -293,7 +294,7 @@ export default function LiveTrainingDetailPage({ initialTraining }: { initialTra
       <SEOHead
         title={title}
         description={description.replace(/\s+/g, ' ').trim().slice(0, 200)}
-        ogImage={training.thumbnailUrl ?? undefined}
+        ogImage={localeImage(training.thumbnailUrl, training.thumbnailUrlEn, contentLang)}
         ogType="website"
       />
       <SiteHeader />
@@ -302,7 +303,7 @@ export default function LiveTrainingDetailPage({ initialTraining }: { initialTra
           <BackButton fallbackHref="/live-trainings" className="text-slate-400 hover:text-slate-100" />
         </div>
 
-        {training.thumbnailUrl && (
+        {localeImage(training.thumbnailUrl, training.thumbnailUrlEn, contentLang) && (
           <div className="relative w-full aspect-video overflow-hidden rounded-2xl bg-slate-900 mb-6">
             {training.saleActive && (
               <span className="absolute top-3 right-3 z-10 text-xs font-black text-white px-2.5 py-1 rounded-full bg-gradient-to-r from-pink-500 to-rose-500 shadow-lg shadow-rose-500/30">
@@ -310,7 +311,7 @@ export default function LiveTrainingDetailPage({ initialTraining }: { initialTra
               </span>
             )}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={training.thumbnailUrl} alt={title} className="w-full h-full object-cover object-center" />
+            <img src={localeImage(training.thumbnailUrl, training.thumbnailUrlEn, contentLang)} alt={title} className="w-full h-full object-cover object-center" />
           </div>
         )}
 

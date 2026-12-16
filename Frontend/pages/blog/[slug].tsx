@@ -29,6 +29,7 @@ import { onImageErrorFallback } from '../../src/utils/imageFallback';
 import SiteHeader from '../../src/components/layout/SiteHeader';
 import { isHtmlContent, HTML_CONTENT_ALLOWED_TAGS, HTML_CONTENT_ALLOWED_ATTR } from '../../src/utils/richContent';
 import { resolveLocale, contentLocale, pickText, SupportedLocale } from '@/src/utils/locale';
+import { localeImage } from '@/src/utils/courseImages';
 
 const dict = {
   ka: {
@@ -472,6 +473,7 @@ export default function BlogPostPage({ initialPost }: { initialPost: BlogPost | 
   }, [loadComments]);
 
   const content = post ? blogContent(post, contentLang) : '';
+  const postImage = post ? localeImage(post.imageUrl, post.imageUrlEn, contentLang) : undefined;
   // Human-authored posts (Markdown, via RichTextEditor) and CDC AI agent
   // posts (HTML, via aiAgentService.ts) need different rendering pipelines
   // — see isHtmlContent()/renderHtmlArticle() above. Both useMemo branches
@@ -510,12 +512,12 @@ export default function BlogPostPage({ initialPost }: { initialPost: BlogPost | 
   // and matches by URL instead — see handleHtmlContentClick).
   const galleryImages = useMemo<LightboxImage[]>(() => {
     const items: LightboxImage[] = [];
-    if (post?.imageUrl) items.push({ url: resolveBlogImageUrl(post.imageUrl), alt: blogTitle(post, contentLang) });
+    if (post && postImage) items.push({ url: resolveBlogImageUrl(postImage), alt: blogTitle(post, contentLang) });
     for (const img of contentImages) items.push({ url: resolveBlogImageUrl(img.url), alt: img.alt });
     return items;
   }, [post, contentImages, lang]);
   const contentImageIndexRef = useRef(0);
-  contentImageIndexRef.current = post?.imageUrl ? 1 : 0;
+  contentImageIndexRef.current = postImage ? 1 : 0;
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   // Raw HTML content isn't part of the React tree (it's injected via
@@ -679,7 +681,7 @@ export default function BlogPostPage({ initialPost }: { initialPost: BlogPost | 
 
   const title = blogTitle(post, contentLang);
   const description = blogDescription(post, contentLang);
-  const ogImage = post.imageUrl ? resolveBlogImageUrl(post.imageUrl) : undefined;
+  const ogImage = postImage ? resolveBlogImageUrl(postImage) : undefined;
   const readingMinutes = estimateReadingMinutes(content);
 
   return (
@@ -736,7 +738,7 @@ export default function BlogPostPage({ initialPost }: { initialPost: BlogPost | 
               </div>
             </div>
 
-            {post.imageUrl && (
+            {postImage && (
               <button
                 type="button"
                 onClick={() => setLightboxIndex(0)}
@@ -744,7 +746,7 @@ export default function BlogPostPage({ initialPost }: { initialPost: BlogPost | 
                 className="block w-full mb-8 p-0 border-0 bg-transparent cursor-zoom-in"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={resolveBlogImageUrl(post.imageUrl)} alt={title} onError={onImageErrorFallback} className="w-full rounded-2xl object-cover max-h-96" />
+                <img src={resolveBlogImageUrl(postImage)} alt={title} onError={onImageErrorFallback} className="w-full rounded-2xl object-cover max-h-96" />
               </button>
             )}
 

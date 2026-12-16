@@ -13,3 +13,8 @@ export function courseCardImage(c: CourseImages, lang: string): string | undefin
 export function courseHeroImage(c: CourseImages, lang: string): string | undefined {
   return pick(c.coverImageUrl, c.coverImageUrlEn, lang) ?? pick(c.thumbnailUrl, c.thumbnailUrlEn, lang);
 }
+
+/** Same ka/en rule for one image pair (blog, live training, case study): Georgian site -> ka, other languages -> en, empty -> the other. */
+export function localeImage(ka: string | null | undefined, en: string | null | undefined, lang: string): string | undefined {
+  return pick(ka, en, lang);
+}

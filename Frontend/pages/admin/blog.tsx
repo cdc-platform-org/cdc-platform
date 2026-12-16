@@ -27,6 +27,8 @@ import { isImageTooLarge, IMAGE_SIZE_ERROR } from '../../src/utils/imageUpload';
 import AITranslateButton from '../../src/components/admin/AITranslateButton';
 
 import { adminLocale, at } from '../../src/i18n/admin';
+import EnglishImageField from '../../src/components/admin/imageField/EnglishImageField';
+import { wideCoverSpec } from '../../src/components/admin/imageField/imageSpecs';
 const emptyForm: BlogPostPayload = {
   title: '',
   description: '',
@@ -36,6 +38,7 @@ const emptyForm: BlogPostPayload = {
   descriptionEn: '',
   contentEn: '',
   imageUrl: '',
+  imageUrlEn: '',
   published: true,
 };
 
@@ -123,6 +126,7 @@ function AdminBlogDashboard() {
       descriptionEn: post.descriptionEn ?? '',
       contentEn: post.contentEn ?? '',
       imageUrl: post.imageUrl ?? '',
+      imageUrlEn: post.imageUrlEn ?? '',
       published: post.published,
     });
     setActiveLangTab('ka');
@@ -221,6 +225,7 @@ function AdminBlogDashboard() {
         descriptionEn: form.descriptionEn?.trim() || null,
         contentEn: form.contentEn?.trim() || null,
         imageUrl: form.imageUrl?.trim() || undefined,
+        imageUrlEn: form.imageUrlEn?.trim() ?? '',
         published: form.published,
       };
       if (editingId) {
@@ -503,6 +508,10 @@ function AdminBlogDashboard() {
                   className="mt-3 h-32 w-auto rounded-lg border border-gray-200 object-cover"
                 />
               )}
+              <div className="mt-4">
+                <EnglishImageField label="სურათი — EN (ყველა სხვა ენისთვის)" spec={wideCoverSpec()} kaUrl={form.imageUrl ?? ''}
+                  value={form.imageUrlEn ?? ''} onChange={(imageUrlEn) => setForm((f) => ({ ...f, imageUrlEn }))} />
+              </div>
             </div>
 
             <label className="flex items-center gap-2 text-sm text-gray-600">

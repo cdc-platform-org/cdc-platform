@@ -9,6 +9,7 @@ import { BlogPost } from '../../src/types/blog';
 import { getBlogPosts, resolveBlogImageUrl, blogTitle, blogDescription, blogContent, estimateReadingMinutes, isSuccessStory } from '../../src/services/blogService';
 import { onImageErrorFallback } from '../../src/utils/imageFallback';
 import { resolveLocale, contentLocale, pickText } from '@/src/utils/locale';
+import { localeImage } from '@/src/utils/courseImages';
 
 const POSTS_PER_PAGE = 9;
 
@@ -217,9 +218,9 @@ export default function BlogIndexPage() {
                   href={`/blog/${post.slug}`}
                   className="rounded-2xl border border-slate-800 bg-slate-900/60 backdrop-blur-sm overflow-hidden flex flex-col transition-all duration-300 hover:border-cyan-400/50 hover:shadow-[0_0_25px_rgba(34,211,238,0.15)] no-underline text-current"
                 >
-                  {post.imageUrl ? (
+                  {localeImage(post.imageUrl, post.imageUrlEn, contentLang) ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={resolveBlogImageUrl(post.imageUrl)} alt={blogTitle(post, contentLang)} onError={onImageErrorFallback} className="w-full h-40 object-cover" />
+                    <img src={resolveBlogImageUrl(localeImage(post.imageUrl, post.imageUrlEn, contentLang) ?? '')} alt={blogTitle(post, contentLang)} onError={onImageErrorFallback} className="w-full h-40 object-cover" />
                   ) : (
                     <div className="w-full h-40 flex items-center justify-center bg-gradient-to-br from-slate-900 to-slate-800">
                       <FileText className="w-8 h-8 text-cyan-500/40" />

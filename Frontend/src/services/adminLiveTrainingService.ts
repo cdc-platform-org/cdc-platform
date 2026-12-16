@@ -28,6 +28,7 @@ export interface LiveTrainingPayload {
   isOnSale?: boolean;
   discountBadgeText?: string | null;
   thumbnailUrl?: string;
+  thumbnailUrlEn?: string;
   videoUrl?: string;
   minCapacity?: number;
   maxCapacity: number;

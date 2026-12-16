@@ -18,6 +18,7 @@ export interface BlogPost {
   contentEn: string | null;
   category: string;
   imageUrl: string | null;
+  imageUrlEn?: string | null;
   author: BlogAuthor;
   published: boolean;
   // URL-friendly identifier for /blog/[slug] — every post has one

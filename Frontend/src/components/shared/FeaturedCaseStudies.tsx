@@ -4,6 +4,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { StudioCaseStudy } from '../../types/studioCaseStudy';
 import { getStudioCases, studioCaseTitle, studioCaseDescription } from '../../services/studioCaseService';
 import { onImageErrorFallback } from '../../utils/imageFallback';
+import { localeImage } from '../../utils/courseImages';
 
 interface FeaturedCaseStudiesProps {
   lang: 'ka' | 'en';
@@ -56,10 +57,10 @@ export default function FeaturedCaseStudies({ lang, darkMode = false }: Featured
               }`}
             >
               <div className={`aspect-video overflow-hidden ${darkMode ? 'bg-slate-800' : 'bg-slate-100'}`}>
-                {item.coverImageUrl && (
+                {localeImage(item.coverImageUrl, item.coverImageUrlEn, lang) && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={item.coverImageUrl}
+                    src={localeImage(item.coverImageUrl, item.coverImageUrlEn, lang)}
                     alt={studioCaseTitle(item, lang)}
                     onError={onImageErrorFallback}
                     className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"

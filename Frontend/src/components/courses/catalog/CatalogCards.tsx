@@ -10,6 +10,7 @@ import { formatPrice } from '../../../utils/coursePricing';
 import { courseLanguagesBadge } from '../../../utils/courseLanguage';
 import LearningRatingSummary from '../../shared/LearningRatingSummary';
 import { formatPlatformDateTime } from '@/src/utils/dateTime';
+import { localeImage } from '../../../utils/courseImages';
 
 type T = TFunction<'courses', undefined>;
 type Lang = 'ka' | 'en';
@@ -29,9 +30,9 @@ export function CatalogLiveTrainingCard({ training: tr, lang, t }: { training: L
   return (
     <div className={cardClass}>
       <Link href={href} className={mediaClass}>
-        {tr.thumbnailUrl ? (
+        {localeImage(tr.thumbnailUrl, tr.thumbnailUrlEn, lang) ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={tr.thumbnailUrl} alt="" loading="lazy" className="w-full h-full object-cover" />
+          <img src={localeImage(tr.thumbnailUrl, tr.thumbnailUrlEn, lang)} alt="" loading="lazy" className="w-full h-full object-cover" />
         ) : (
           <span className="w-full h-full flex items-center justify-center text-cdc-primary-ink">
             <Calendar className="w-10 h-10" aria-hidden="true" />

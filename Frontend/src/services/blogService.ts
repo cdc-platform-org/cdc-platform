@@ -81,6 +81,7 @@ export interface BlogPostPayload {
   descriptionEn?: string | null;
   contentEn?: string | null;
   imageUrl?: string;
+  imageUrlEn?: string;
   published?: boolean;
 }
 
@@ -123,6 +124,7 @@ export interface GeneratedBlogDraft {
   descriptionEn: string;
   contentEn: string;
   imageUrl: string;
+  imageUrlEn?: string;
 }
 
 // CDC Autonomous Operations Agent — Gemini-backed, see Backend's
