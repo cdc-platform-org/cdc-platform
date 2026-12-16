@@ -5,11 +5,18 @@
 import fs from 'fs';
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 import { isTtsConfigured, synthesizeSpeech } from '../ai/azureSpeechService';
-import { synthesizeGeminiSpeech } from '../ai/geminiTtsService';
+import { isGeminiTtsConfigured, synthesizeGeminiSpeech } from '../ai/geminiTtsService';
+import { DEFAULT_NARRATION_VOICE } from '../ai/geminiTtsVoices';
 import { escapeSsml, normalizeTextForSpeech } from '../ai/speechSsml';
 import { NARRATION_VOICES, NarrationVoice } from '../ai/speechVoices';
 
 export type VideoLanguage = 'en' | 'ka';
+
+/**
+ * Which engine speaks a language when nobody picked a voice: Georgian by Gemini TTS (the natural Georgian voice, its default voice, audio cached by text),
+ * every other language by Azure Neural, to spare Gemini credits. Without a Gemini key Georgian stays on Azure, as before.
+ */
+export const defaultEngineFor = (language: string): 'gemini' | 'azure' => (language === 'ka' && isGeminiTtsConfigured() ? 'gemini' : 'azure');
 /** Every site language the tutorial videos (services/videoTutorials) can be spoken in; lesson videos stay on VideoLanguage. */
 export type NarrationLanguage = VideoLanguage | 'de' | 'es' | 'fr' | 'uk' | 'tr' | 'hy' | 'az';
 
@@ -56,6 +63,8 @@ export const isEdgeFallbackAllowed = (): boolean => process.env.TTS_ALLOW_EDGE_F
  * so a video is never published in a voice the learner did not pick. Without it: Azure Neural (MP3), as before.
  */
 export async function synthesizeNarration(text: string, language: NarrationLanguage, outMp3: string, report?: { current?: VoiceReport }, gemini?: { voice: string; blockKey: string }): Promise<'gemini' | 'azure' | 'edge'> {
+  // An explicit choice (the learner's voice picker) wins; otherwise the per-language default above applies. A Gemini failure surfaces, never a silent engine switch.
+  gemini ??= defaultEngineFor(language) === 'gemini' ? { voice: DEFAULT_NARRATION_VOICE, blockKey: 'default' } : undefined;
   if (gemini) {
     const { wav } = await synthesizeGeminiSpeech({ text, voice: gemini.voice, blockKey: gemini.blockKey, language });
     await fs.promises.writeFile(outMp3, wav);
