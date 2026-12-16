@@ -14,6 +14,8 @@ import { PRODUCT_FILE_MARKER_SCHEME } from '../storage/azureBlobAdapter';
 import { assertTeacherOwnsCourse } from './courseService';
 import { isoDate } from './calendar';
 import { CourseMentorError } from './types';
+import { activeMentorPasses } from './seats/passService';
+import { teacherHasTool } from './seats/teacherQuota';
 
 export async function listCourseStudents(teacherId: string, courseId: string) {
   await assertTeacherOwnsCourse(teacherId, courseId);
@@ -30,13 +32,19 @@ export async function listCourseStudents(teacherId: string, courseId: string) {
     }),
     prisma.mentorLesson.count({ where: { courseId, date: { lte: new Date(`${today}T00:00:00.000Z`) } } }),
     prisma.mentorLesson.count({ where: { courseId } }),
-    prisma.mentorCourse.findUniqueOrThrow({ where: { id: courseId }, select: { unlockedThrough: true } }),
+    prisma.mentorCourse.findUniqueOrThrow({ where: { id: courseId }, select: { unlockedThrough: true, openAheadDays: true } }),
   ]);
+  // Who has paid: with the teacher's own tool (school / pilot) the whole class is covered; otherwise each student's pass.
+  const classCovered = await teacherHasTool(teacherId);
+  const passes = classCovered ? new Map() : new Map(await Promise.all(enrollments.map(async (e) => [e.student.id, (await activeMentorPasses(e.student.id))[0] ?? null] as const)));
   return {
     totalLessons,
     groupUnlockedThrough: courseRow.unlockedThrough,
+    openAheadDays: courseRow.openAheadDays,
     dueLessons,
+    classCovered,
     students: enrollments.map((e) => {
+      const pass = passes.get(e.student.id);
       const done = e.sessions.filter((s) => s.status === 'COMPLETED');
       const scored = e.sessions.filter((s) => s.score !== null);
       const last = e.sessions
@@ -57,6 +65,7 @@ export async function listCourseStudents(teacherId: string, courseId: string) {
         averageScore: scored.length ? Math.round(scored.reduce((a, s) => a + (s.score ?? 0), 0) / scored.length) : null,
         tasksDone: e.sessions.reduce((a, s) => a + s._count.tasks, 0),
         lastActivity: last,
+        pass: pass ? { tier: pass.tier, expiresAt: pass.expiresAt.toISOString() } : null,
       };
     }),
   };

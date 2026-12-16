@@ -67,6 +67,7 @@ async function resolveReferenceLabel(purpose: string, referenceId: string): Prom
   }
   if (purpose === 'ENGLISH_TUTOR_SUBSCRIPTION') return 'AI English Tutor (30 days)';
   if (purpose === 'AI_TOOL_SUBSCRIPTION') return `AI tool subscription: ${referenceId} (30 days)`;
+  if (purpose === 'MENTOR_STUDENT_PASS') return `AI Course Mentor pass: ${referenceId} (30 days)`;
   if (purpose === 'LEARNING_PASS') return referenceId.startsWith('PAYG_7_DAY') ? 'Learning pass (7 days, one course)' : 'Learning pass (30 days, all courses)';
   if (purpose === 'EDUCATOR_VIP') return 'Educator VIP (30 days)';
   if (purpose === 'BUSINESS_AI_AGENT') return 'Business AI agent (30 days)';
@@ -148,6 +149,7 @@ router.get('/course-payments', async (req: Request, res: Response) => {
     if (p.purpose === 'BOOK_ANIMATION') return `${bookTitleById.get(p.referenceId) || "Children's book"} (animated video)`;
     if (p.purpose === 'ENGLISH_TUTOR_SUBSCRIPTION') return 'AI English Tutor (30 days)';
     if (p.purpose === 'AI_TOOL_SUBSCRIPTION') return `AI tool subscription: ${p.referenceId} (30 days)`;
+    if (p.purpose === 'MENTOR_STUDENT_PASS') return `AI Course Mentor pass: ${p.referenceId} (30 days)`;
     if (p.purpose === 'LEARNING_PASS') return p.referenceId.startsWith('PAYG_7_DAY') ? 'Learning pass (7 days, one course)' : 'Learning pass (30 days, all courses)';
     if (p.purpose === 'EDUCATOR_VIP') return 'Educator VIP (30 days)';
     if (p.purpose === 'BUSINESS_AI_AGENT') return 'Business AI agent (30 days)';

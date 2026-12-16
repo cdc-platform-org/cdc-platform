@@ -8,6 +8,7 @@
  */
 import { Router } from 'express';
 import aiToolCheckoutRoutes from './aiToolCheckout';
+import mentorPassCheckoutRoutes from './mentorPassCheckout';
 import qrCodeCheckoutRoutes from './qrCodeCheckout';
 import learningPassCheckoutRoutes from './learningPassCheckout';
 import learningCheckoutRoutes from './learningCheckout';
@@ -24,6 +25,7 @@ import paymentHistoryRoutes from './paymentHistory';
 const router = Router();
 
 router.use(aiToolCheckoutRoutes);
+router.use(mentorPassCheckoutRoutes);
 router.use(qrCodeCheckoutRoutes);
 router.use(learningPassCheckoutRoutes);
 router.use(learningCheckoutRoutes);

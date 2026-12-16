@@ -19,6 +19,8 @@ import {
 } from '../../src/services/studioCaseService';
 
 import { at } from '../../src/i18n/admin';
+import EnglishImageField from '../../src/components/admin/imageField/EnglishImageField';
+import { wideCoverSpec } from '../../src/components/admin/imageField/imageSpecs';
 const emptyForm: StudioCasePayload = {
   title: '',
   clientName: '',
@@ -29,6 +31,7 @@ const emptyForm: StudioCasePayload = {
   descriptionEn: '',
   fullStoryEn: '',
   coverImageUrl: '',
+  coverImageUrlEn: '',
   galleryImages: [],
   projectUrl: '',
   videoUrl: '',
@@ -87,6 +90,7 @@ function AdminStudioCasesDashboard() {
       descriptionEn: item.descriptionEn ?? '',
       fullStoryEn: item.fullStoryEn ?? '',
       coverImageUrl: item.coverImageUrl ?? '',
+      coverImageUrlEn: item.coverImageUrlEn ?? '',
       galleryImages: item.galleryImages,
       projectUrl: item.projectUrl ?? '',
       videoUrl: item.videoUrl ?? '',
@@ -183,6 +187,7 @@ function AdminStudioCasesDashboard() {
         descriptionEn: form.descriptionEn?.trim() || null,
         fullStoryEn: form.fullStoryEn?.trim() || null,
         coverImageUrl: form.coverImageUrl?.trim() || null,
+        coverImageUrlEn: form.coverImageUrlEn?.trim() || null,
         galleryImages: form.galleryImages ?? [],
         projectUrl: form.projectUrl?.trim() || null,
         videoUrl: form.videoUrl?.trim() || null,
@@ -289,6 +294,10 @@ function AdminStudioCasesDashboard() {
                     disabled={uploadingCover}
                   />
                 </label>
+              </div>
+              <div className="mt-3">
+                <EnglishImageField label="გარეკანის ფოტო — EN (ყველა სხვა ენისთვის)" spec={wideCoverSpec()} kaUrl={form.coverImageUrl ?? ''}
+                  value={form.coverImageUrlEn ?? ''} onChange={(coverImageUrlEn) => setForm((f) => ({ ...f, coverImageUrlEn }))} />
               </div>
             </div>
 

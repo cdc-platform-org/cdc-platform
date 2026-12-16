@@ -3,14 +3,16 @@
  * (completed lessons, how far behind the calendar, average score, last
  * activity) and, on click, a full report per student: each lesson's score
  * and the mentor's evaluation, every task with the student's answer,
- * score, feedback and uploaded file. Data: teacherReports.ts (Backend).
+ * score, feedback and uploaded file. Data: teacherReports.ts (Backend). The "pass" column shows each student's own pass
+ * (BASIC / MENTOR, end date), or a note that the teacher's plan covers the whole class.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'next-i18next';
 import ReactMarkdown from 'react-markdown';
+import AiSummaryCard from './AiSummaryCard';
 import { Users, Loader2, RefreshCw, ChevronDown, Paperclip, X, AlertTriangle, Home, Unlock } from 'lucide-react';
 import {
-  ClassOverview, StudentReport, UnlockRequest, getClassOverview, getStudentReport, getTaskAttachmentUrl, unlockLessons, apiErrorMessage,
+  ClassOverview, StudentReport, UnlockRequest, getClassOverview, getStudentReport, getStudentSummary, getTaskAttachmentUrl, unlockLessons, setOpenAheadDays, apiErrorMessage,
 } from '../../../services/courseMentorService';
 
 function scoreTone(score: number | null): string {
@@ -47,6 +49,7 @@ function StudentReportView({ courseId, enrollmentId, onClose }: { courseId: stri
           <X className="w-5 h-5" aria-hidden />
         </button>
       </div>
+      <div className="mb-3"><AiSummaryCard title={t('aiSummary.titleStudent')} load={() => getStudentSummary(courseId, enrollmentId)} /></div>
       {error && <p role="alert" className="text-sm font-semibold text-red-600">{error}</p>}
       {!report && !error && <Loader2 className="w-5 h-5 animate-spin text-cdc-muted" aria-label={t('loading')} />}
       {report && report.sessions.length === 0 && <p className="text-sm text-cdc-muted">{t('reports.noLessonsYet')}</p>}
@@ -87,7 +90,7 @@ function StudentReportView({ courseId, enrollmentId, onClose }: { courseId: stri
                               {task.isHomework && <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 dark:text-amber-300"><Home className="w-3 h-3" aria-hidden />{t('learn.homework')}</span>}
                               <span className="text-[11px] font-bold text-cdc-primary-ink">{t(`practiceType.${task.type}`, task.type)}</span>
                               <span className="flex-1 text-sm font-semibold truncate">{task.content.title}</span>
-                              <span className={`text-sm font-extrabold ${scoreTone(task.score)}`}>{task.score !== null ? `${Math.round(task.score)}/100` : t('reports.notSubmitted')}</span>
+                              <span className={`text-sm font-extrabold ${scoreTone(task.score)}`}>{task.score !== null ? `${Math.round(task.score)}/100` : task.submittedAt ? t('pass.awaitingTeacher') : t('reports.notSubmitted')}</span>
                             </div>
                             {task.answer && (
                               <details>
@@ -156,6 +159,18 @@ export default function StudentsPanel({ courseId }: { courseId: string }) {
       setUnlocking(null);
     }
   };
+  // Automatic early opening for the whole group (0 = on the lesson day).
+  const changeOpenAhead = async (days: number) => {
+    setUnlocking('ahead');
+    try {
+      await setOpenAheadDays(courseId, days);
+      await load();
+    } catch (err) {
+      setError(apiErrorMessage(err, t('errors.generic')));
+    } finally {
+      setUnlocking(null);
+    }
+  };
   const btn = 'inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold text-cdc-ink bg-cdc-bg border border-cdc-border cursor-pointer disabled:opacity-60';
 
   const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—');
@@ -166,6 +181,7 @@ export default function StudentsPanel({ courseId }: { courseId: string }) {
         <div>
           <h2 className="inline-flex items-center gap-2 text-lg font-extrabold text-cdc-ink"><Users className="w-5 h-5 text-cdc-primary" aria-hidden />{t('reports.title')}</h2>
           {data && <p className="text-sm text-cdc-muted">{t('reports.subtitle', { count: data.students.length, due: data.dueLessons, total: data.totalLessons })}</p>}
+          {data && <p className="text-xs text-cdc-muted mt-1">{data.classCovered ? t('pass.classCovered') : t('pass.studentsPay')}</p>}
         </div>
         <button type="button" onClick={load} disabled={loading}
           className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold text-cdc-ink bg-cdc-bg border border-cdc-border cursor-pointer disabled:opacity-60">
@@ -182,6 +198,15 @@ export default function StudentsPanel({ courseId }: { courseId: string }) {
             <button type="button" className={btn} disabled={!!unlocking} onClick={() => unlock('g-all', { scope: 'group', mode: 'all' })}>{unlocking === 'g-all' && <Loader2 className="w-3 h-3 animate-spin" aria-hidden />}{t('unlock.groupAll')}</button>
             <button type="button" className={btn} disabled={!!unlocking} onClick={() => unlock('g-reset', { scope: 'group', mode: 'reset' })}>{t('unlock.reset')}</button>
           </div>
+          <label className="flex flex-wrap items-center gap-2 text-xs font-bold text-cdc-ink">
+            {t('unlock.openAheadLabel')}
+            <select value={data.openAheadDays} disabled={!!unlocking} onChange={(e) => changeOpenAhead(Number(e.target.value))}
+              className="rounded-lg border border-cdc-border bg-cdc-bg px-2 py-1.5 text-xs font-semibold text-cdc-ink">
+              <option value={0}>{t('unlock.openAheadOff')}</option>
+              {[1, 2, 3, 7].map((n) => <option key={n} value={n}>{t('unlock.openAheadOption', { n })}</option>)}
+            </select>
+          </label>
+          <p className="text-xs text-cdc-muted">{t('unlock.openAheadHint')}</p>
           {data.groupUnlockedThrough > 0 && <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">{t('unlock.groupOpenThrough', { n: data.groupUnlockedThrough })}</p>}
         </div>
       )}
@@ -196,6 +221,7 @@ export default function StudentsPanel({ courseId }: { courseId: string }) {
                 <th className="py-2 px-2 font-bold">{t('reports.average')}</th>
                 <th className="py-2 px-2 font-bold">{t('reports.tasksDone')}</th>
                 <th className="py-2 px-2 font-bold">{t('reports.lastActivity')}</th>
+                {!data.classCovered && <th className="py-2 px-2 font-bold">{t('pass.column')}</th>}
                 <th className="py-2 px-2 font-bold">{t('unlock.title')}</th>
               </tr>
             </thead>
@@ -216,6 +242,13 @@ export default function StudentsPanel({ courseId }: { courseId: string }) {
                   <td className={`py-2.5 px-2 font-extrabold ${scoreTone(s.averageScore)}`}>{s.averageScore ?? '—'}</td>
                   <td className="py-2.5 px-2">{s.tasksDone}</td>
                   <td className="py-2.5 px-2 text-xs text-cdc-muted">{fmt(s.lastActivity)}</td>
+                  {!data.classCovered && (
+                    <td className="py-2.5 px-2 text-xs">
+                      {s.pass
+                        ? <span className="font-bold text-cdc-ink">{t(`pass.tier.${s.pass.tier}`)} · {new Date(s.pass.expiresAt).toLocaleDateString()}</span>
+                        : <span className="font-bold text-amber-600">{t('pass.none')}</span>}
+                    </td>
+                  )}
                   <td className="py-2.5 px-2" onClick={(e) => e.stopPropagation()}>
                     <div className="flex flex-wrap gap-1">
                       <button type="button" className={btn} disabled={!!unlocking} onClick={() => unlock(`${s.enrollmentId}-next`, { scope: 'student', enrollmentId: s.enrollmentId, mode: 'next' })}>{t('unlock.studentNext')}</button>

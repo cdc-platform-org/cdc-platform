@@ -41,15 +41,18 @@ router.get('/:id/curriculum', authenticate, requireNotBannedOrDeleted, async (re
     data: sections.map((section) => ({
       id: section.id,
       title: section.title,
+      titleEn: section.titleEn ?? null,
       order: section.order,
       lessons: section.lessons.map((lesson) => (!allowed && !freeIds.includes(lesson.id) ? redactLockedLesson(lesson) : {
         locked: false,
         id: lesson.id,
         title: lesson.title,
+        titleEn: lesson.titleEn ?? null,
         durationSeconds: lesson.durationSeconds,
         order: lesson.order,
         resources: lesson.resources.map((resource) => signEmbedUrl(resource)),
         assignmentPrompt: lesson.assignmentPrompt,
+        assignmentPromptEn: lesson.assignmentPromptEn ?? null,
         completed: lesson.progress[0]?.completed ?? false,
         conspectusStatus: lesson.conspectusStatus,
         conspectusKa: lesson.conspectusKa,

@@ -28,6 +28,8 @@ export const emptyForm = {
   mentorTitle: '',
   thumbnailUrl: '',
   coverImageUrl: '',
+  thumbnailUrlEn: '',
+  coverImageUrlEn: '',
   introVideoUrl: '',
   mentorAvatarUrl: '',
   language: 'GEORGIAN' as CourseLanguage,

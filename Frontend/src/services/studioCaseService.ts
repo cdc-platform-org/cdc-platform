@@ -39,6 +39,7 @@ export interface StudioCasePayload {
   descriptionEn?: string | null;
   fullStoryEn?: string | null;
   coverImageUrl?: string | null;
+  coverImageUrlEn?: string | null;
   galleryImages?: string[];
   projectUrl?: string | null;
   videoUrl?: string | null;

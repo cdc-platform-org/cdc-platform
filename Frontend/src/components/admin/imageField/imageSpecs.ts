@@ -40,3 +40,10 @@ export const toolCoverSpec = (): ImageSpec => ({
     { label: L('მაღაზიის ბარათი (2:1)', 'Store card (2:1)'), aspectClass: 'aspect-[2/1]' },
   ],
 });
+
+/** Generic wide cover (blog, case study, live training): 16:9 card/page header. */
+export const wideCoverSpec = (): ImageSpec => ({
+  size: '1280 × 720 px (16:9)',
+  safeZone: L('მნიშვნელოვანი ტექსტი/ლოგო ცენტრში დატოვეთ: კიდეები შეიძლება მოიჭრას.', 'Keep text and logos in the centre: the edges may be cropped.'),
+  previews: [{ label: L('ბარათი / გვერდის ჰედერი (16:9)', 'Card / page header (16:9)'), aspectClass: 'aspect-video' }],
+});

@@ -15,6 +15,7 @@ export const studioCaseCreateSchema = z.object({
   fullStoryEn: z.string().trim().max(20000).optional().nullable(),
   // Set via POST /upload-image, then submitted back on the create/update call.
   coverImageUrl: z.union([z.string().trim().url('Enter a valid URL.'), z.literal('')]).optional().nullable(),
+  coverImageUrlEn: z.union([z.string().trim().url('Enter a valid URL.'), z.literal('')]).optional().nullable(),
   galleryImages: z.array(z.string().trim().url('Enter a valid URL.')).optional().default([]),
   projectUrl: z
     .union([z.string().trim().url('Enter a valid URL.').regex(/^https?:\/\//, 'Must start with http:// or https://'), z.literal('')])

@@ -1,5 +1,5 @@
 {
-  "pageTitle": "Şəxsi köməkçi mentor",
+  "pageTitle": "Qrup idarəsi və AI köməkçi",
   "pageSubtitle": "İstənilən tədris materialını yükləyin, kimin üçün olduğunu, istədiyiniz nəticəni və cədvəli göstərin — mentor planlaşdırıb öyrədəcək.",
   "loading": "Yüklənir...",
   "actions": {
@@ -145,23 +145,24 @@
     "hard": "çətin"
   },
   "plan": {
-    "summaryTitle": "Agentin icmalı",
-    "notesTitle": "Müəllim üçün qeydlər",
-    "module": "Modul {{n}}",
-    "lessonsCount_one": "{{count}} dərs",
-    "lessonsCount_other": "{{count}} dərs",
-    "title": "Kurs planı",
-    "subtitle": "Agent materialları oxuyur, mövzuları sıralayır və hər dərs gününə bir dərs təyin edir.",
-    "build": "Planı tərtib et",
-    "rebuild": "Planı yenidən tərtib et",
-    "approve": "Planı təsdiqlə",
-    "confirmRebuild": "Mövcud plan və düzəlişləriniz əvəz olunacaq. Davam edilsin?",
-    "needDocuments": "Plan üçün ən azı bir sənəd yükləyin.",
-    "waitDocuments": "Sənədlər hələ emal olunur; bir azdan planı tərtib edə bilərsiniz.",
-    "progressStructure": "Agent materialları oxuyur və modulları qurur...",
-    "progressLessons": "Dərslər planlaşdırılır: {{done}} / {{total}}",
-    "progressHint": "Bu bir neçə dəqiqə çəkə bilər. Səhifəni bağlaya bilərsiniz; planlaşdırma davam edəcək.",
-    "failed": "Planlaşdırma alınmadı."
+    "title": "Mənim planım və limitlərim",
+    "free": "Pulsuz plan: qrup yaratmaq və idarə etmək aşağıdakı limitlər daxilində sizə heç nəyə başa gəlmir.",
+    "school": "Məktəb / pilot planı: sinfiniz tələbə pasları olmadan oxuyur, bir sinifdə ən çox {{max}} tələbə.",
+    "perLearner": "Hər tələbə ayda {{price}} ödəyir (1 tələbənin haqqı), bu qrup və ya limitsiz paket deyil.",
+    "usage": "Pulsuz limitlər harada xərclənir",
+    "courses": "Yaradılmış kurslar",
+    "planRuns": "Plan yaradılmaları (AI kurs planını qurur)",
+    "ocrPages": "OCR ilə oxunan skan səhifələr",
+    "left": "{{n}} qalıb",
+    "usedUp": "bitib",
+    "saveOcrTitle": "OCR səhifələrinə necə qənaət etmək olar",
+    "saveOcrTips": [
+      "Skan edilmiş səhifələri yükləmək əvəzinə materialın mətnini yapışdırın.",
+      "DOCX və ya mətn əsaslı PDF seçin: pulsuz oxunur, yalnız skan səhifələr OCR işlədir.",
+      "Hər kitabı bir dəfə yükləyin, plan yaradılmazdan əvvəl dublikatları və oxunmayan skanları silin."
+    ],
+    "more": "Daha çox kurs, plan yaradılması və ya OCR səhifəsi lazımdır? Bizimlə əlaqə saxlayın: əlavə edək və ya məktəb planına keçirək.",
+    "contact": "Bizimlə əlaqə"
   },
   "detail": {
     "subtitle": "{{start}} – {{end}} · {{days}} dərs günü · {{minutes}} dəq",
@@ -286,6 +287,17 @@
     "studentAnswer": "Tələbənin cavabı",
     "openFile": "Əlavə olunmuş fayl"
   },
+  "aiSummary": {
+    "button": "AI summary",
+    "titleClass": "AI summary of the class",
+    "titleStudent": "AI summary of the student",
+    "strengths": "What goes well",
+    "struggles": "Where they struggle",
+    "actions": "Next steps",
+    "notEnough": "There is not enough data for a summary yet.",
+    "failed": "The summary could not be created. Please try again later.",
+    "hint": "Written by AI from the numbers on this page. Check it before you change the program."
+  },
   "analytics": {
     "title": "Tələbə analitikası",
     "avgCompletion": "Orta tamamlama",
@@ -312,6 +324,132 @@
     "studentAll": "Hamısı",
     "groupOpenThrough": "Hamı üçün {{n}}-ci dərsə qədər açıqdır",
     "openThrough": "{{n}}-ci dərsə qədər açıqdır",
-    "confirmAll": "Bütün dərslər indi açılsın?"
+    "confirmAll": "Bütün dərslər indi açılsın?",
+    "openAheadLabel": "Dərsləri avtomatik aç",
+    "openAheadOff": "Dərs günü",
+    "openAheadOption": "Dərsdən {{n}} gün əvvəl",
+    "openAheadHint": "Tələbələr növbəti dərsi tarixindən əvvəl açıb hazırlaşa bilər."
+  },
+  "command": {
+    "tabs": {
+      "courses": "My courses & groups",
+      "roster": "Groups & students",
+      "weak": "Weak topics & analytics",
+      "learning": "Qruplarım"
+    },
+    "kpi": {
+      "courses": "Active courses",
+      "groups": "Groups / classes",
+      "students": "Enrolled students",
+      "mastery": "Average mastery",
+      "remediation": "Need remediation (<80%)"
+    },
+    "copyFailed": "Could not copy the link",
+    "courses": {
+      "empty": "You have no mentor courses yet.",
+      "code": "Code",
+      "studentsCount_one": "{{count}} student",
+      "studentsCount_other": "{{count}} students",
+      "unlocked": "{{open}} / {{total}} lessons unlocked",
+      "classMastery": "Class mastery"
+    },
+    "actions": {
+      "manageGroup": "Manage group",
+      "unlockLessons": "Unlock next lesson",
+      "invite": "Invite link",
+      "copied": "Copied"
+    },
+    "roster": {
+      "empty": "No active groups with students yet.",
+      "noStudents": "No students yet — share the code {{code}}.",
+      "lastActive": "Last active",
+      "never": "never",
+      "progress": "Progress",
+      "noData": "No quiz data",
+      "mastered": "mastered",
+      "remediation": "remediation",
+      "weakTopics": "Weak topics",
+      "noWeak": "No weak topics — great."
+    },
+    "topicStatus": {
+      "WEAK": "weak",
+      "PRACTICING": "practicing",
+      "MASTERED": "mastered"
+    },
+    "weak": {
+      "empty": "No analytics yet — they appear once students start lessons.",
+      "unlockGroup": "Unlock next lesson for the group",
+      "unlockStudent": "Unlock next",
+      "loopRate": "Remediation loop completed",
+      "studentsWeak_one": "{{count}} student with weak spots",
+      "studentsWeak_other": "{{count}} students with weak spots",
+      "noTopics": "No weak topics so far.",
+      "stillWeak_one": "{{count}} still weak",
+      "stillWeak_other": "{{count}} still weak"
+    },
+    "learning": {
+      "empty": "You are not enrolled in any course as a student.",
+      "join": "Join with a code",
+      "unlockedDays": "Unlocked days",
+      "mastery": "Mastery",
+      "continue": "Continue lesson"
+    }
+  },
+  "pass": {
+    "title": "Mentor keçidini seç",
+    "subtitle": "Müəllimin mentordan pulsuz istifadə edir; hər şagird 30 günlük keçid seçir. Avtomatik ödəniş yoxdur: bitməzdən əvvəl e-poçt və bildirişlə xatırladırıq.",
+    "tier": {
+      "BASIC": "Əsas",
+      "MENTOR": "Mentor"
+    },
+    "days": "{{n}} gün",
+    "features": {
+      "BASIC": [
+        "Kursun bütün dərsləri, sinfin ümumi tapşırıqları və ev tapşırıqları",
+        "Dərhal cavab və izahlı testlər",
+        "Ayda {{grades}} açıq cavabın süni intellektlə qiymətləndirilməsi (qalanını müəllim yoxlayır)",
+        "Mentora gündə {{chat}} sınaq mesajı"
+      ],
+      "MENTOR": [
+        "Əsas keçidin hamısı",
+        "Hər dərsdə şəxsi süni intellekt mentor söhbəti",
+        "Səviyyənə uyğun şəxsi tapşırıqlar və hər cavabın süni intellektlə qiymətləndirilməsi",
+        "Hər dərsin sonunda mentorun qiymətləndirməsi"
+      ]
+    },
+    "choose": "Seç",
+    "renewThis": "30 gün uzat",
+    "redirecting": "Ödəniş açılır...",
+    "activeUntil": "{{date}} tarixinədək aktivdir ({{days}} gün qalıb)",
+    "renew": "Uzat",
+    "upgradeOrRenew": "Uzat və ya dəyiş",
+    "promoLabel": "Promo və ya hədiyyə kodu",
+    "promoPlaceholder": "KOD",
+    "noAutoCharge": "30 gün üçün bir dəfə ödənilir. Yeni dövr cari dövr bitdikdən sonra başlayır; avtomatik heç nə tutulmur.",
+    "basicChatNote": "Əsas keçid: mentora gündə bir neçə sınaq mesajı. Mentor keçidi tam söhbəti açır.",
+    "basicNoEvaluation": "Dərs bitdi. Mentorun yazılı qiymətləndirməsi Mentor keçidi ilə gəlir.",
+    "keptForTeacher": "Cavabın saxlanıldı. Əsas keçidin bu ayki süni intellekt qiymətləndirmələri bitib, ona görə müəllimin yoxlayacaq.",
+    "awaitingTeacher": "Müəllimi gözləyir",
+    "classCovered": "Planınız bütün sinfi əhatə edir: şagirdlərə ayrıca keçid lazım deyil.",
+    "studentsPay": "Pulsuz plan: hər şagird öz keçidini (Əsas və ya Mentor) alır.",
+    "column": "Keçid",
+    "none": "Keçid yoxdur",
+    "perLearner": "/ ay (1 tələbənin haqqı)"
+  },
+  "codes": {
+    "PASS_REQUIRED": "Bu kursun dərslərini açmaq üçün keçid seç.",
+    "BASIC_CHAT_LIMIT": "Bugünkü sınaq mesajları bitdi. Sabah qayıt və ya tam söhbət üçün Mentor keçidinə keç.",
+    "BASIC_PRACTICE_DONE": "Bu dərsin tapşırıqları artıq səndədir. Əlavə şəxsi tapşırıqlar Mentor keçidi ilə gəlir.",
+    "BASIC_REGRADE": "Bu cavab artıq qiymətləndirilib. Yenidən qiymətləndirmə Mentor keçidi ilə gəlir.",
+    "MONTHLY_AI_BUDGET": "Bu ayın süni intellekt limiti bitib. Gələn ayın əvvəlində yenilənir.",
+    "DAILY_LIMIT": "Bugünkü limitə çatıldı. Sabah davam et.",
+    "FREE_LIMIT_COURSES": "Pulsuz plan 2 kursa icazə verir. Birini sil və ya məktəb planı üçün bizimlə əlaqə saxla.",
+    "FREE_LIMIT_PLANS": "Pulsuz planın plan yaratma hüququ bitib. Məktəb planı üçün bizimlə əlaqə saxla.",
+    "COHORT_FULL": "Bu qrup doludur (30 tələbə). Müəllimindən məktəb planı barədə soruş.",
+    "MENTOR_ONLY": "Dərs testi Mentor pasına daxildir."
+  },
+  "quota": {
+    "unlimited": "Planınız aktivdir: limit yoxdur və bütün sinif keçidsiz öyrənir.",
+    "free": "Pulsuz plan: kurslar {{courses}}/{{coursesMax}} · plan yaratma {{plans}}/{{plansMax}} · skan edilmiş səhifələr {{ocr}}/{{ocrMax}}. Şagirdlər keçidi özləri alır."
   }
 }

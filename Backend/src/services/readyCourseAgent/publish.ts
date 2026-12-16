@@ -12,6 +12,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { publishVersion, rejectVersion } from '../courseKnowledge';
 import { notifyCoursePublished } from '../updateNotifications';
+import { localizeCatalog } from './localize';
 import { applyRagUpdateInTx, discardRagUpdate, prepareRagApply } from './update';
 import { clearRetrievalCache } from '../courseMentorAgent/retrieval';
 import { folderSubtreeIds } from './ragSources';
@@ -150,7 +151,11 @@ export async function publishCourseVersion(versionId: string, adminId: string): 
   // transaction, so the lessons change exactly when - and only if - the version is published.
   const prepared = await prepareRagApply(versionId);
   await publishVersion(versionId, adminId, prepared ? (tx) => applyRagUpdateInTx(tx, prepared) : undefined);
-  if (prepared) clearRetrievalCache(prepared.mentorCourseId);
+  if (prepared) {
+    clearRetrievalCache(prepared.mentorCourseId);
+    // The update wrote the main language into both fields of the changed modules: translate those again (best effort).
+    await localizeCatalog(prepared.courseId, { onlyUntranslated: true });
+  }
 }
 
 export async function rejectCourseVersion(versionId: string, reason: string, adminId: string): Promise<void> {

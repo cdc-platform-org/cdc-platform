@@ -29,5 +29,12 @@
   "musicMute": "Անջատել ֆոնային երաժշտությունը",
   "musicUnmute": "Միացնել ֆոնային երաժշտությունը",
   "musicOn": "Երաժշտություն՝ միացված",
-  "musicOff": "Երաժշտություն՝ անջատված"
+  "musicOff": "Երաժշտություն՝ անջատված",
+  "voiceLabel": "Ձայն",
+  "voicePreparing": "Ձայնը պատրաստվում է...",
+  "voiceFailed": "Ձայնը չհաջողվեց պատրաստել։ Փորձիր նորից։",
+  "voiceAoede": "Aoede — ջերմ մենթոր",
+  "voiceKore": "Kore — եռանդուն",
+  "voiceSulafat": "Sulafat — մեղմ",
+  "voiceCharon": "Charon — հանգիստ, արական"
 }

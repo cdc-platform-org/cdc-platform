@@ -83,6 +83,7 @@ router.post('/', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), async
     data: {
       ...result.data,
       imageUrl: result.data.imageUrl || null,
+      imageUrlEn: result.data.imageUrlEn || null,
       authorId: req.user!.id,
       slug,
     },
@@ -110,6 +111,7 @@ router.put('/:id', authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), asy
       data: {
         ...result.data,
         imageUrl: nextImageUrl,
+        ...(result.data.imageUrlEn !== undefined ? { imageUrlEn: result.data.imageUrlEn || null } : {}),
       },
       include: { author: authorSelect },
     });

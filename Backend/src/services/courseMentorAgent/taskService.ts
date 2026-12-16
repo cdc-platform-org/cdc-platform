@@ -7,6 +7,8 @@
  * never sent to the browser. Grading: QUIZ is checked deterministically
  * (no AI cost); everything else is graded by gpt-4o against the task's
  * rubric; images (design work) are passed to the model as vision input.
+ * BASIC pass (seats/): the class shares one practice set and one homework set per lesson (seats/basicTasks.ts), and AI grading
+ * of open answers stops at the tier's monthly count; later answers are kept for the teacher to check.
  */
 import { z } from 'zod';
 import { Prisma } from '@prisma/client';
@@ -26,6 +28,8 @@ import { CourseMentorError } from './types';
 import { TASK_TYPE_KEYS, TaskTypeKey, normalizeTaskType } from './taskTypes';
 import { readSubmissionFile } from './submissionContent';
 import { publicTask, type TaskAnswerKey } from './taskView';
+import { requireSeat } from './seats/seatAccess';
+import { basicGradesThisMonth, sharedTaskSet, StoredTask } from './seats/basicTasks';
 import { cleanTopic, recordTopicAttempt } from './topicMastery';
 
 export const TASKS_PER_REQUEST = 4;
@@ -73,7 +77,8 @@ async function ownedSession(studentId: string, sessionId: string) {
   await assertCourseServing(s.enrollment.courseId);
   await assertLinkedCourseAccess(studentId, s.enrollment.courseId); // AI-led course: an expired trial / pass stops the AI teacher
   await assertLessonNotPaused(studentId, s.enrollment.courseId, s.lessonId); // Focus Guard: a paused lesson costs no AI call
-  return s;
+  const seat = await requireSeat(studentId, s.enrollment.courseId); // no pass / school seat: no tasks, no grading
+  return { ...s, seat };
 }
 
 export async function generateTasks(studentId: string, sessionId: string, opts: { homework: boolean; difficulty?: 'easy' | 'medium' | 'hard'; test?: boolean }) {
@@ -84,12 +89,39 @@ export async function generateTasks(studentId: string, sessionId: string, opts: 
   } else if (session.status === 'COMPLETED') {
     throw new CourseMentorError(409, 'This lesson is finished.', 'LESSON_DONE');
   }
+  const usage = { tier: session.seat.limits };
   if (opts.test && !opts.homework) {
-    // Bounded cost: a lesson test is a 10-question gpt-4o call, so a session gets at most two (more practice = weak-spot rounds).
+    // The 10-question lesson test is a gpt-4o call: it comes with the Mentor pass, not the BASIC one.
+    if (session.seat.tier === 'BASIC') throw new CourseMentorError(403, 'The lesson test comes with the Mentor pass.', 'MENTOR_ONLY');
+    // Bounded cost: a session gets at most two (more practice = weak-spot rounds).
     const existing = await prisma.mentorTask.count({ where: { sessionId, content: { path: ['test'], equals: true } } });
     if (existing >= TEST_QUESTIONS * MAX_TESTS_PER_SESSION) throw new CourseMentorError(409, 'The lesson test was already generated.', 'TEST_EXISTS');
   }
-  await consumeUsage(studentId, 'aiCalls');
+
+  if (session.seat.tier === 'BASIC') {
+    // One practice set per lesson for a BASIC student; more practice is the Mentor pass.
+    if (!opts.homework && (await prisma.mentorTask.count({ where: { sessionId, isHomework: false } })) > 0) {
+      throw new CourseMentorError(409, 'All practice of this lesson is given. The Mentor pass adds personal practice.', 'BASIC_PRACTICE_DONE');
+    }
+    const kind = opts.homework ? 'homework' : 'practice';
+    const rows = await sharedTaskSet(session.lessonId, kind, async () => {
+      await consumeUsage(studentId, 'aiCalls', usage);
+      // Shared by the whole class: built in the course's teaching language (not this student's UI language), with nobody's struggles.
+      const course = await prisma.mentorCourse.findUnique({ where: { id: session.enrollment.courseId }, select: { teachingLocale: true } });
+      const ctx = { ...(await loadLessonContext(session.enrollmentId, session.lessonId, course?.teachingLocale ?? session.locale, 3)), studentStruggles: [] };
+      const draft = await jsonWithModel(
+        opts.homework ? 'main' : 'mini',
+        buildTaskGenerationPrompt(ctx, { count: opts.homework ? 2 : TASKS_PER_REQUEST, homework: opts.homework, difficulty: 'medium', recentMistakes: [] }),
+        generatedSchema,
+        4000,
+        { userId: studentId, kind: 'TASK' }
+      );
+      return toStoredTasks(draft.tasks, { fallbackTopic: ctx.topics[0] ?? ctx.title });
+    });
+    return createTasks(sessionId, { homework: opts.homework, remedial: false }, rows);
+  }
+
+  await consumeUsage(studentId, 'aiCalls', usage);
 
   // Adaptive difficulty: recent results in this session steer the level.
   const graded = await prisma.mentorTask.findMany({ where: { sessionId, score: { not: null } }, select: { score: true, answerKey: true }, orderBy: { gradedAt: 'desc' }, take: 6 });
@@ -107,42 +139,62 @@ export async function generateTasks(studentId: string, sessionId: string, opts: 
     { userId: studentId, kind: 'TASK' }
   );
 
-  return storeGeneratedTasks(sessionId, draft.tasks, { homework: opts.homework, remedial: false, test: isTest, fallbackTopic: ctx.topics[0] ?? ctx.title });
+  return createTasks(sessionId, { homework: opts.homework, remedial: false }, toStoredTasks(draft.tasks, { test: isTest, fallbackTopic: ctx.topics[0] ?? ctx.title }));
 }
 
-// Saves model-drafted tasks: validates quiz shape, keeps answer keys server-side, tags every task with its topic.
-export async function storeGeneratedTasks(
-  sessionId: string,
+// Model output -> the rows we store. A quiz without valid options/answer can't be auto-graded: it is graded as text; every task is tagged
+// with its topic (the weak-spot tracker and the teacher analytics group by it).
+export function toStoredTasks(
   drafts: z.infer<typeof generatedTaskSchema>[],
-  opts: { homework: boolean; remedial: boolean; fallbackTopic: string; topic?: string; test?: boolean }
-) {
-  const created = [];
-  // A weak-spot round is quick auto-gradable practice: files, code and projects are not allowed there.
-  const accepted = opts.remedial ? drafts.filter((d) => d.type === 'QUIZ' || d.type === 'SHORT_ANSWER') : drafts;
-  if (opts.remedial && accepted.length === 0) throw new CourseMentorError(502, 'The practice could not be prepared. Please try again.', 'REMEDIAL_FAILED');
-  for (const t of accepted) {
-    // A quiz without valid options/answer can't be auto-graded: grade it as text.
+  opts: { fallbackTopic: string; topic?: string; test?: boolean }
+): StoredTask[] {
+  return drafts.map((t) => {
     const isQuiz = t.type === 'QUIZ' && t.options && t.options.length >= 2 && t.correctOption !== undefined && t.correctOption < t.options.length;
     const content: TaskContent = { title: t.title, instructions: t.instructions, ...(isQuiz ? { options: t.options } : {}), ...(t.starterCode ? { starterCode: t.starterCode } : {}), ...(t.language ? { language: t.language } : {}), ...(opts.test ? { test: true } : {}) };
     // Notes are kept only when there is exactly one per option (else they would point at the wrong option).
     const notes = isQuiz && t.optionNotes?.length === t.options!.length ? { optionNotes: t.optionNotes } : {};
     const answerKey: AnswerKey = { modelAnswer: t.modelAnswer, rubric: t.rubric, ...(isQuiz ? { correctOption: t.correctOption, ...notes } : {}) };
+    return {
+      type: isQuiz ? 'QUIZ' : t.type === 'QUIZ' ? 'SHORT_ANSWER' : t.type,
+      difficulty: t.difficulty,
+      topic: opts.topic ?? cleanTopic(t.topic, opts.fallbackTopic),
+      content: content as unknown as Prisma.InputJsonValue,
+      answerKey: answerKey as unknown as Prisma.InputJsonValue,
+    };
+  });
+}
+
+async function createTasks(sessionId: string, flags: { homework: boolean; remedial: boolean }, rows: StoredTask[]) {
+  const created = [];
+  for (const row of rows) {
     created.push(
       await prisma.mentorTask.create({
         data: {
           sessionId,
-          type: isQuiz ? 'QUIZ' : t.type === 'QUIZ' ? 'SHORT_ANSWER' : t.type,
-          isHomework: opts.homework,
-          isRemedial: opts.remedial,
-          topic: opts.topic ?? cleanTopic(t.topic, opts.fallbackTopic),
-          difficulty: t.difficulty,
-          content: content as unknown as Prisma.InputJsonValue,
-          answerKey: answerKey as unknown as Prisma.InputJsonValue,
+          type: row.type as TaskTypeKey,
+          isHomework: flags.homework,
+          isRemedial: flags.remedial,
+          topic: row.topic ?? null,
+          difficulty: row.difficulty,
+          content: row.content,
+          answerKey: row.answerKey,
         },
       })
     );
   }
   return created.map(publicTask);
+}
+
+// Saves model-drafted tasks (remedialService.ts): validates quiz shape, keeps answer keys server-side, tags every task with its topic.
+export async function storeGeneratedTasks(
+  sessionId: string,
+  drafts: z.infer<typeof generatedTaskSchema>[],
+  opts: { homework: boolean; remedial: boolean; fallbackTopic: string; topic?: string; test?: boolean }
+) {
+  // A weak-spot round is quick auto-gradable practice: files, code and projects are not allowed there.
+  const accepted = opts.remedial ? drafts.filter((d) => d.type === 'QUIZ' || d.type === 'SHORT_ANSWER') : drafts;
+  if (opts.remedial && accepted.length === 0) throw new CourseMentorError(502, 'The practice could not be prepared. Please try again.', 'REMEDIAL_FAILED');
+  return createTasks(sessionId, { homework: opts.homework, remedial: opts.remedial }, toStoredTasks(accepted, opts));
 }
 
 export async function submitTask(
@@ -154,6 +206,8 @@ export async function submitTask(
   if (!task) throw new CourseMentorError(404, 'Task not found.', 'NOT_FOUND');
   const session = await ownedSession(studentId, task.sessionId);
   if (task.gradedAt && task.type === 'QUIZ') throw new CourseMentorError(409, 'This question is already answered.', 'ALREADY_ANSWERED');
+  // BASIC: each open answer is graded once, so the 20 AI grades a month mean 20 gradings (re-grading is the Mentor pass).
+  if (task.gradedAt && session.seat.tier === 'BASIC') throw new CourseMentorError(409, 'This answer is already graded. Re-grading comes with the Mentor pass.', 'BASIC_REGRADE');
   if (!task.isHomework && session.status === 'COMPLETED') throw new CourseMentorError(409, 'This lesson is finished.', 'LESSON_DONE');
 
   const content = task.content as unknown as TaskContent;
@@ -164,7 +218,17 @@ export async function submitTask(
   // Read the file BEFORE spending usage or storing it: an unreadable file is
   // refused with a clear message instead of being graded blind.
   const isQuizCheck = task.type === 'QUIZ' && key.correctOption !== undefined;
-  const fileContent = input.file && !isQuizCheck ? await readSubmissionFile(input.file) : null;
+  // BASIC whose monthly AI checks are used up: the answer is only kept for the teacher, so the file is not read (no OCR cost either).
+  const gradeCap = session.seat.limits?.aiGradesPerMonth;
+  const keepForTeacher = !isQuizCheck && gradeCap != null && (await basicGradesThisMonth(studentId)) >= gradeCap;
+  const aiGrading = !isQuizCheck && !keepForTeacher;
+  // The usage unit and the monthly AI budget are checked BEFORE the file is read: reading a scan calls the OCR model.
+  if (aiGrading) await consumeUsage(studentId, 'aiCalls', { tier: session.seat.limits });
+  const meter = { userId: studentId, kind: 'TASK' as const };
+  let ocrPages = 0;
+  const fileContent = input.file && aiGrading ? await readSubmissionFile(input.file, (pages) => { ocrPages = pages; }) : null;
+  // OCR runs outside jsonWithModel: book it in the monthly ledger (~1 500 prompt + 800 completion tokens a page on the vision model).
+  if (ocrPages) await recordMentorAiUsage(meter, 'main', 'main-vision-ocr', { promptTokens: ocrPages * 1500, completionTokens: ocrPages * 800 });
 
   let attachment: string | null = task.attachment;
   if (input.file) {
@@ -190,8 +254,11 @@ export async function submitTask(
     const chosenNote = Number.isInteger(chosen) ? key.optionNotes?.[chosen] : undefined;
     feedback = [chosenNote, key.modelAnswer].filter(Boolean).join('\n\n');
     if (!correct) mistakes = [content.title];
+  } else if (keepForTeacher) {
+    // BASIC: this month's AI checks are used up. The answer is kept (with its file) for the teacher; no AI is called.
+    const kept = await prisma.mentorTask.update({ where: { id: taskId }, data: { answer: answer || null, attachment, submittedAt: new Date(), score: null, feedback: null, gradedAt: null } });
+    return publicTask(kept);
   } else {
-    await consumeUsage(studentId, 'aiCalls');
     const prompt = buildGradingPrompt({
       locale: session.locale,
       lessonTitle: task.session.lesson.title,
@@ -204,7 +271,6 @@ export async function submitTask(
       answer: [answer.trim(), fileContent?.text].filter(Boolean).join('\n\n') || '(see attached image)',
     });
     const image = fileContent?.image ? [fileContent.image] : undefined;
-    const meter = { userId: studentId, kind: 'TASK' as const };
     let visionUsage: { promptTokens: number; completionTokens: number } | undefined;
     const graded = image
       ? parseModelJson(await callTextModel(prompt, 0.2, image, { maxOutputTokens: 1500, timeoutMs: 120_000, onUsage: (u) => { visionUsage = u; } }), gradeSchema)

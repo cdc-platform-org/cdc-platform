@@ -13,6 +13,7 @@ export interface StudioCaseStudy {
   descriptionEn: string | null;
   fullStoryEn: string | null;
   coverImageUrl: string | null;
+  coverImageUrlEn?: string | null;
   galleryImages: string[];
   projectUrl: string | null;
   // YouTube/Vimeo watch URL or a direct .mp4 link — see VideoEmbed's URL

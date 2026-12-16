@@ -10,6 +10,7 @@ import { BogPaymentPurpose, PaymentModel } from '@prisma/client';
 // the two gateways' checkout routes (payments.ts / stripePayments.ts).
 const PAYMENT_MODEL_BY_PURPOSE: Record<BogPaymentPurpose, PaymentModel> = {
   AI_TOOL_SUBSCRIPTION: 'DIRECT',
+  MENTOR_STUDENT_PASS: 'DIRECT',
   COURSE: 'DIRECT',
   PRODUCT: 'DIRECT',
   LIVE_TRAINING: 'DIRECT',

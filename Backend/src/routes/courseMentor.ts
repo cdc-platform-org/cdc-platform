@@ -17,9 +17,14 @@
  *   GET    /courses/:courseId/students                  (teacher report: class overview)
  *   GET    /courses/:courseId/students/:enrollmentId    (one student: lessons, answers, scores)
  *   GET    /courses/:courseId/analytics                 (completion, quiz scores, wrong answers, top struggling topics)
+ *   POST   /courses/:courseId/analytics/summary           (AI written summary of the whole class; rate limited)
+ *   POST   /courses/:courseId/students/:enrollmentId/summary (AI written summary of one student; rate limited)
  *   POST   /courses/:courseId/unlock                    { scope: group|student, enrollmentId?, mode: next|all|reset }
+ *   PUT    /courses/:courseId/open-ahead                { days: 0-7 } (lessons open this many days before their date)
  *   GET    /courses/:courseId/tasks/:taskId/attachment  (signed link to a student's file)
- * Access: its own Digital Tool key 'course-mentor' (admin, AccessGrant, later paid seats).
+ *   GET    /quota                                       (free plan usage: courses, OCR pages, planner runs)
+ * Access: any approved account. A teacher without the 'course-mentor' tool (admin / AccessGrant: a school or a pilot) is on the free
+ * plan (seats/teacherQuota.ts limits planning and OCR); their students buy their own passes (seats/seatAccess.ts).
  */
 import { Router, Request, Response, NextFunction } from 'express';
 import multer from 'multer';
@@ -27,7 +32,7 @@ import { z } from 'zod';
 import { prisma } from '../lib/prisma';
 import { authenticate, requireApproved } from '../middleware/auth';
 import { rateLimit } from '../middleware/rateLimit';
-import { requireDigitalToolAccess } from '../services/marketplace/digitalToolAccessService';
+import { assertCanCreateCourse, claimPlanRun, enforceCourseLimit, getTeacherQuota, releasePlanRun } from '../services/courseMentorAgent/seats/teacherQuota';
 import { isAiAgentConfigured } from '../services/ai/aiAgentService';
 import { courseInputSchema, lessonEditSchema } from '../schemas/courseMentorSchemas';
 import {
@@ -51,14 +56,18 @@ import {
   getStudentReport,
   getTaskAttachmentDownload,
   getCourseAnalytics,
+  getClassSummary,
+  getStudentSummary,
   unlockLessons,
+  setOpenAheadDays,
 } from '../services/courseMentorAgent';
 
 const router = Router();
-router.use(authenticate, requireApproved, requireDigitalToolAccess('course-mentor'));
+router.use(authenticate, requireApproved);
 
 const MAX_DOCUMENTS_PER_COURSE = 20;
 const planRateLimit = rateLimit({ windowMs: 60 * 60 * 1000, max: 6, message: 'Too many planning runs. Please wait a while.' });
+const summaryRateLimit = rateLimit({ windowMs: 60 * 60 * 1000, max: 30, message: 'Too many summaries. Please wait a while.' });
 const uploadRateLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 30, message: 'Too many uploads. Please wait a few minutes.' });
 
 const documentUpload = multer({
@@ -90,13 +99,19 @@ const handle =
     }
   };
 
+router.get('/quota', handle(async (req, res) => {
+  res.json({ quota: await getTeacherQuota(req.user!.id) });
+}));
+
 router.get('/courses', handle(async (req, res) => {
   res.json({ courses: await listTeacherCourses(req.user!.id) });
 }));
 
 router.post('/courses', handle(async (req, res) => {
   const input = courseInputSchema.parse(req.body);
+  await assertCanCreateCourse(req.user!.id);
   const course = await createCourse(req.user!.id, input);
+  await enforceCourseLimit(req.user!.id, course.id); // parallel creates: the extra course is removed again
   res.status(201).json({ course: { id: course.id } });
 }));
 
@@ -161,7 +176,13 @@ router.delete('/courses/:courseId/documents/:documentId', handle(async (req, res
 router.post('/courses/:courseId/plan', planRateLimit, handle(async (req, res) => {
   if (!isAiAgentConfigured()) throw new CourseMentorError(503, 'AI is not configured on this server.', 'AI_NOT_CONFIGURED');
   await assertTeacherOwnsCourse(req.user!.id, req.params.courseId);
-  await startCoursePlanning(req.params.courseId);
+  const counted = await claimPlanRun(req.user!.id);
+  try {
+    await startCoursePlanning(req.params.courseId);
+  } catch (err) {
+    if (counted) await releasePlanRun(req.user!.id); // refused before any AI call (documents processing, already planning...)
+    throw err;
+  }
   res.status(202).json({ ok: true });
 }));
 
@@ -187,10 +208,24 @@ router.get('/courses/:courseId/analytics', handle(async (req, res) => {
   res.json(await getCourseAnalytics(req.user!.id, req.params.courseId));
 }));
 
+router.post('/courses/:courseId/analytics/summary', summaryRateLimit, handle(async (req, res) => {
+  res.json({ summary: await getClassSummary(req.user!.id, req.params.courseId) });
+}));
+
+router.post('/courses/:courseId/students/:enrollmentId/summary', summaryRateLimit, handle(async (req, res) => {
+  res.json({ summary: await getStudentSummary(req.user!.id, req.params.courseId, req.params.enrollmentId) });
+}));
+
 // Lift the daily calendar lock for the whole group or one student (next lesson / all lessons), or put it back.
 router.post('/courses/:courseId/unlock', handle(async (req, res) => {
   const input = z.object({ scope: z.enum(['group', 'student']), enrollmentId: z.string().uuid().optional(), mode: z.enum(['next', 'all', 'reset']) }).parse(req.body);
   res.json(await unlockLessons(req.user!.id, req.params.courseId, input));
+}));
+
+// Automatic early opening for the whole group: every lesson opens `days` days before its date.
+router.put('/courses/:courseId/open-ahead', handle(async (req, res) => {
+  const { days } = z.object({ days: z.number().int().min(0).max(7) }).parse(req.body);
+  res.json(await setOpenAheadDays(req.user!.id, req.params.courseId, days));
 }));
 
 router.get('/courses/:courseId/tasks/:taskId/attachment', handle(async (req, res) => {

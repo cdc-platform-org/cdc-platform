@@ -21,12 +21,15 @@ import { processDocument } from '../courseMentorAgent/documentIngestion';
 import { runCoursePlanning } from '../courseMentorAgent/curriculumPlanner';
 import { listHubEntries } from '../knowledgeBase';
 import type { CreateReadyCourseInput } from '../../schemas/readyCourseSchemas';
+import { MAX_QUESTIONS, MIN_EXAMPLES, MIN_LESSON_MINUTES } from '../learning/lessonBlueprint';
+import { localizeCatalog } from './localize';
 import { loadVerifiedDocuments, VerifiedDocument } from './ragSources';
 import { matchStudioLinks, StudioTool } from './studioLinks';
 import { BUILD_STALE_MS, RagSourceState, ReadyCourseError, SELF_PACED_START } from './types';
 
 const DAY_MS = 86_400_000;
-const MINUTES_PER_LESSON = 30;
+// One number for the whole platform (learning/lessonBlueprint.ts): a lesson is at least this long counting video, questions and practice.
+const MINUTES_PER_LESSON = MIN_LESSON_MINUTES;
 const TASK_TYPES = ['QUIZ', 'SHORT_ANSWER', 'PRACTICAL', 'CASE_STUDY', 'MATCHING', 'PROJECT'];
 
 // Goes into the planner's brief ("Extra instructions"). The admin's topic is trusted text; the documents themselves stay
@@ -34,7 +37,10 @@ const TASK_TYPES = ['QUIZ', 'SHORT_ANSWER', 'PRACTICAL', 'CASE_STUDY', 'MATCHING
 export const BUILD_INSTRUCTIONS = [
   'This is a READY-MADE, self-paced paid course that a learner studies alone with the AI teacher.',
   'Build it ONLY from the supplied source documents: they are verified by the platform. Never add facts, numbers, names, prices or links that are not in the sources; leave out what the sources do not cover.',
-  'Every lesson: a short explanation with an example from the sources, then step-by-step practice where each step builds on the previous one, then a short quiz that checks the lesson.',
+  `Every lesson is a full ${MIN_LESSON_MINUTES}-minute lesson, not a short one: about 20 minutes of explained video, about 5 minutes of questions and about 10 minutes of hands-on practice (budget the "flow" that way).`,
+  `Teach in blocks: explain the idea, give at least ${MIN_EXAMPLES} different examples from the sources (simple, typical, harder), restate the one key point in a sentence, and only then ask one question. At most ${MAX_QUESTIONS} questions per lesson, never two in a row without teaching in between.`,
+  'Practice is step-by-step work in the platform workspace where each step builds on the previous one; a learner who is stuck gets a hint, not the answer. Wrong answers are marked for review and come back at the end of the lesson.',
+  'Every module has a clear goal and a measurable skill; the key point of a lesson is the same in its theory, its video and its practice.',
   'The course ends with the platform exam and certificate; do not invent another final exam.',
 ].join(' ');
 
@@ -55,8 +61,8 @@ export async function createReadyCourse(input: CreateReadyCourseInput, adminId: 
         status: 'DRAFT',
         deliveryMode: 'AI_AGENT_COURSE',
         billingType: input.billingType,
-        language: input.teachingLocale === 'ka' ? 'GEORGIAN' : 'ENGLISH',
-        teachingLanguages: [input.teachingLocale],
+        language: input.teachingLocales.length > 1 ? 'BOTH' : input.teachingLocale === 'ka' ? 'GEORGIAN' : 'ENGLISH',
+        teachingLanguages: input.teachingLocales,
         learnTools: [],
         mentorName: 'Aia',
       },
@@ -146,6 +152,7 @@ export async function runReadyCourseBuild(courseId: string): Promise<void> {
     if (planned.status !== 'PLAN_READY') throw new Error(planned.planError || 'The course plan could not be generated.');
 
     await materializeCourse(courseId);
+    await localizeCatalog(courseId);
     await prisma.courseAgentConfig.update({
       where: { courseId },
       data: { ragBuildStatus: 'READY', ragBuildError: null, ragSourceState: state as unknown as Prisma.InputJsonValue, ragSyncedAt: new Date() },

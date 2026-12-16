@@ -243,6 +243,14 @@
     "expired": "Deine kostenlose Testphase ist beendet. Dein Fortschritt ist gespeichert.",
     "cta": "Mit vollem Zugang weitermachen"
   },
+  "currentLesson": "Jetzt",
+  "lessonLang": {
+    "label": "Lesson language",
+    "pickBefore": "Which language do you want to learn in?",
+    "changeAnytime": "You can switch the language at any time, even inside a lesson.",
+    "missingVideo": "There is no {{language}} version of this lesson's video yet, so a video in another language is playing.",
+    "missingNotes": "There are no {{language}} notes for this lesson yet, so notes in another language are shown."
+  },
   "freeLessons": {
     "free": "Kostenlos",
     "lockedTitle": "Melde dich an, um diese Lektion zu öffnen",

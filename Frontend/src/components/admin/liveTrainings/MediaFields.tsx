@@ -7,6 +7,8 @@ import { ChangeEvent } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 
 import { at } from '../../../i18n/admin';
+import EnglishImageField from '../imageField/EnglishImageField';
+import { wideCoverSpec } from '../imageField/imageSpecs';
 interface MediaFieldsProps {
   form: Omit<LiveTrainingPayload, "discountBadgeText"> & { scheduledAtLocal: string; startDateLocal: string; endDateLocal: string; discountEndDateLocal: string; discountBadgeText: string; };
   imageUploading: boolean;
@@ -39,6 +41,10 @@ export default function MediaFields({
                     <input type="file" accept="image/*" onChange={handleCoverImageChange} className="hidden" disabled={imageUploading} />
                   </label>
                 </div>
+              </div>
+              <div className="sm:col-span-2">
+                <EnglishImageField label="ქავერ ფოტო — EN (ყველა სხვა ენისთვის)" spec={wideCoverSpec()} kaUrl={form.thumbnailUrl ?? ''}
+                  value={form.thumbnailUrlEn ?? ''} onChange={(thumbnailUrlEn) => setForm((f) => ({ ...f, thumbnailUrlEn }))} />
               </div>
               <div>
                 <label htmlFor="training-video-url" className="block text-sm font-medium text-gray-700 mb-1.5">{at("YouTube / Video Trailer Link")}</label>

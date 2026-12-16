@@ -26,12 +26,14 @@ export interface CourseCardProps {
   bestseller?: boolean;
 }
 
+import { courseCardImage } from '../../utils/courseImages';
+
 export default function CourseCard({ course, lang, enrolling = false, onEnroll, bestseller = false }: CourseCardProps) {
   const { t } = useTranslation('courses');
   const price = useCourseDisplayPrice(course);
   const { saved, toggle } = useCourseWishlist(course.id);
   const title = (lang === 'en' && course.titleEn) || course.title;
-  const image = course.thumbnailUrl || course.coverImageUrl;
+  const image = courseCardImage(course, lang);
   const href = `/courses/${course.id}`;
   // Three or more languages are only counted: the full list is as long as the card.
   const languageCount = effectiveTeachingLanguages(course).length;
