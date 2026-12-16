@@ -21,6 +21,7 @@ router.use(authenticate, requireAdminRole('SUPER_ADMIN'));
 // advisory read and the transaction — the safe, expected loser path for
 // the race this route used to be vulnerable to, not a real server error.
 class PayoutAlreadyResolvedError extends Error {}
+class PayoutBalanceTooLowError extends Error {}
 
 // riskTier/riskReasons/requestIp/autoApproved are plain PayoutRequest
 // columns (see bogPayoutService.ts's own schema comments) — `include`
@@ -84,13 +85,15 @@ router.post('/:id/approve', async (req: Request, res: Response) => {
       if (claim.count === 0) {
         throw new PayoutAlreadyResolvedError();
       }
-      // Atomic decrement — was previously a read-then-write
-      // (earningsBalance - amount), a lost-update race if two different
-      // pending requests for the same student were approved concurrently.
-      const updatedUser = await tx.user.update({
-        where: { id: request.userId },
+      // Atomic, guarded decrement. The balance read above is only advisory (it happens before this transaction), so
+      // the check is repeated in the same statement that spends it: two requests of one student approved together can
+      // no longer both pass and drive earningsBalance negative (QA block 2). Throwing rolls the claim back too.
+      const debit = await tx.user.updateMany({
+        where: { id: request.userId, earningsBalance: { gte: request.amount } },
         data: { earningsBalance: { decrement: request.amount } },
       });
+      if (debit.count === 0) throw new PayoutBalanceTooLowError();
+      const updatedUser = await tx.user.findUniqueOrThrow({ where: { id: request.userId }, select: { earningsBalance: true } });
       await tx.walletEntry.create({
         data: { userId: request.userId, type: 'PAYOUT_DEBIT', amount: -request.amount, balanceAfter: updatedUser.earningsBalance },
       });
@@ -99,6 +102,9 @@ router.post('/:id/approve', async (req: Request, res: Response) => {
   } catch (err) {
     if (err instanceof PayoutAlreadyResolvedError) {
       return res.status(400).json({ message: 'This request has already been reviewed.' });
+    }
+    if (err instanceof PayoutBalanceTooLowError) {
+      return res.status(400).json({ message: "The student's balance no longer covers this request." });
     }
     throw err;
   }
@@ -147,7 +153,10 @@ router.post('/:id/mark-paid', async (req: Request, res: Response) => {
   if (!request) return res.status(404).json({ message: 'Payout request not found.' });
   if (request.status !== 'APPROVED') return res.status(400).json({ message: 'Only approved requests can be marked as paid.' });
 
-  const updated = await prisma.payoutRequest.update({ where: { id: request.id }, data: { status: 'PAID' } });
+  // Claimed APPROVED -> PAID in one statement so a double click cannot log two "paid" actions.
+  const claim = await prisma.payoutRequest.updateMany({ where: { id: request.id, status: 'APPROVED' }, data: { status: 'PAID' } });
+  if (claim.count === 0) return res.status(400).json({ message: 'Only approved requests can be marked as paid.' });
+  const updated = await prisma.payoutRequest.findUniqueOrThrow({ where: { id: request.id } });
   await logAdminAction({ action: 'payout.mark-paid', targetType: 'PayoutRequest', targetId: request.id, performedById: req.user!.id });
   res.json({ data: updated });
 });

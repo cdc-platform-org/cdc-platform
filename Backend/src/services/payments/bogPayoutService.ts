@@ -237,10 +237,14 @@ export async function processAutoApprovedPayouts(): Promise<AutoApprovalResult> 
         });
         if (claim.count === 0) throw new PayoutClaimError('Already resolved by a concurrent action.');
 
-        const updatedUser = await tx.user.update({
-          where: { id: request.userId },
+        // Guarded in the same statement that spends it: the read above is not a lock, so a concurrent approval of
+        // another request of this user could otherwise overdraw the wallet (QA block 2). Throwing rolls the claim back.
+        const debit = await tx.user.updateMany({
+          where: { id: request.userId, earningsBalance: { gte: request.amount } },
           data: { earningsBalance: { decrement: request.amount } },
         });
+        if (debit.count === 0) throw new PayoutClaimError("The user's balance no longer covers this request.");
+        const updatedUser = await tx.user.findUniqueOrThrow({ where: { id: request.userId }, select: { earningsBalance: true } });
         await tx.walletEntry.create({
           data: { userId: request.userId, type: 'PAYOUT_DEBIT', amount: -request.amount, balanceAfter: updatedUser.earningsBalance },
         });
