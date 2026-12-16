@@ -17,6 +17,7 @@ import path from 'path';
 import crypto from 'crypto';
 import { prisma } from '../lib/prisma';
 import { authenticate, requireAdminRole, optionalAuthenticate } from '../middleware/auth';
+import { rateLimit } from '../middleware/rateLimit';
 import { blogPostCreateSchema, blogPostUpdateSchema, blogCommentSchema } from '../schemas/blogSchemas';
 import { BunnyStorageUploadError } from '../services/integrations/bunnyStorage';
 import { uploadImage, deleteManagedImage } from '../services/integrations/imageStorage';
@@ -169,11 +170,17 @@ router.get('/:idOrSlug/comments', optionalAuthenticate, async (req: Request, res
     where: { postId: post.id },
     include: { author: commentAuthorSelect },
     orderBy: { createdAt: 'asc' },
+    // Public endpoint: without a cap one spammed post made every read grow without bound.
+    take: MAX_COMMENTS_PER_READ,
   });
   res.json({ data: comments });
 });
 
-router.post('/:idOrSlug/comments', authenticate, async (req: Request, res: Response) => {
+// 10 comments per 10 minutes per user: enough for a real conversation, stops scripted comment floods.
+const MAX_COMMENTS_PER_READ = 500;
+const commentPostLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 10, keyGenerator: (req) => req.user?.id ?? req.ip ?? 'unknown' });
+
+router.post('/:idOrSlug/comments', authenticate, commentPostLimit, async (req: Request, res: Response) => {
   const result = blogCommentSchema.safeParse(req.body);
   if (!result.success) return res.status(400).json({ errors: result.error.issues });
 
