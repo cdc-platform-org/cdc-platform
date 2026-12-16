@@ -29,7 +29,7 @@ import { AI_TOOLS_FILTER, ProductCategoryKey } from './productCategories';
 
 export type NavItemKey =
   | 'courses' | 'liveTrainings' | 'careerTest' | 'tutorials'
-  | 'ebooks' | 'designAssets' | 'allProducts' | 'aiToolsLink'
+  | 'ebooks' | 'designAssets' | 'allProducts' | 'aiToolsLink' | 'aiTutor'
   | 'jobs' | 'employerVerification' | 'mentors' | 'studio' | 'forum'
   | 'aboutCenter' | 'trainers' | 'team' | 'gallery' | 'contact' | 'terms' | 'blog'
   | 'projects' | 'successStories' | 'partners';
@@ -51,7 +51,7 @@ export interface NavGroup {
 
 export interface NavLink {
   kind: 'link';
-  key: 'aiTools' | 'aiTutor' | 'blog' | 'forum';
+  key: 'aiTools' | 'blog' | 'forum';
   href: string;
   highlight?: boolean;
 }
@@ -74,14 +74,14 @@ export function getSiteNavigation(_locale: SupportedLocale): NavEntry[] {
         { key: 'tutorials', href: '/tutorials', icon: PlayCircle },
       ],
     },
-    // AI რეპეტიტორი: landing page of the Course Mentor feature (pages/ai-tutor.tsx).
-    { kind: 'link', key: 'aiTutor', href: '/ai-tutor' },
     {
       kind: 'group',
       key: 'shop',
       href: '/marketplace',
       items: [
         { key: 'aiToolsLink', href: cat(AI_TOOLS_FILTER), icon: Wand2 },
+        // AI რეპეტიტორი: landing page of the Course Mentor feature (pages/ai-tutor.tsx).
+        { key: 'aiTutor', href: '/ai-tutor', icon: GraduationCap },
         { key: 'ebooks', href: cat('education'), icon: BookOpen },
         { key: 'designAssets', href: cat('design-business'), icon: Palette },
         { key: 'allProducts', href: '/marketplace', icon: ShoppingBag },
@@ -126,7 +126,7 @@ export interface NavDict {
 
 const ka: NavDict = {
   groups: { learn: 'ციფრული კოლეჯი', shop: 'ციფრული მარკეტი', career: 'დასაქმება', about: 'ჩვენ შესახებ' },
-  links: { aiTutor: 'AI რეპეტიტორი', forum: 'ფორუმი', aiTools: 'AI ხელსაწყოები', blog: 'ბლოგი' },
+  links: { forum: 'ფორუმი', aiTools: 'AI ხელსაწყოები', blog: 'ბლოგი' },
   items: {
     projects: { title: 'პროექტები', desc: 'საგანმანათლებლო და საგრანტო ინიციატივები' },
     successStories: { title: 'წარმატებული ქეისები', desc: 'სტუდენტების კარიერული გზა და მიღწევები' },
@@ -141,6 +141,7 @@ const ka: NavDict = {
     designAssets: { title: 'ლოგოები და დიზაინი', desc: 'ბანერები და საბეჭდი მასალები' },
     allProducts: { title: 'ყველა პროდუქტი', desc: 'მაღაზიის სრული კატალოგი' },
     aiToolsLink: { title: 'AI ხელსაწყოები', desc: 'ონლაინ სერვისები, რომლებსაც პლატფორმაზე იყენებ' },
+    aiTutor: { title: 'AI რეპეტიტორი', desc: 'კითხვები კურსზე — პასუხი ერთ წუთში' },
     jobs: { title: 'ვაკანსიები', desc: 'სამუშაო და სტაჟირება' },
     employerVerification: { title: 'დამსაქმებლის ვერიფიკაცია', desc: 'ვაკანსიის და ფასიანი შეკვეთის გამოსაქვეყნებლად' },
     mentors: { title: 'მენტორები', desc: 'ინდივიდუალური კონსულტაცია' },
@@ -156,7 +157,7 @@ const ka: NavDict = {
 
 const en: NavDict = {
   groups: { learn: 'Digital College', shop: 'Digital Market', career: 'Employment', about: 'About' },
-  links: { aiTutor: 'AI Tutor', forum: 'Forum', aiTools: 'AI Tools', blog: 'Blog' },
+  links: { forum: 'Forum', aiTools: 'AI Tools', blog: 'Blog' },
   items: {
     projects: { title: 'Projects', desc: 'Educational, regional and grant initiatives' },
     successStories: { title: 'Success stories', desc: 'Student journeys and career milestones' },
@@ -171,6 +172,7 @@ const en: NavDict = {
     designAssets: { title: 'Logos & design', desc: 'Banners and print assets' },
     allProducts: { title: 'All products', desc: 'The full shop catalog' },
     aiToolsLink: { title: 'AI Tools', desc: 'Online services you use on the platform' },
+    aiTutor: { title: 'AI Tutor', desc: 'Ask about your course, get answers fast' },
     jobs: { title: 'Jobs', desc: 'Jobs and internships' },
     employerVerification: { title: 'Employer verification', desc: 'Required to publish jobs and paid orders' },
     mentors: { title: 'Mentors', desc: 'One-on-one guidance' },
@@ -186,7 +188,7 @@ const en: NavDict = {
 
 const de: NavDict = {
   groups: { learn: 'Digitales College', shop: 'Digitaler Markt', career: 'Beschäftigung', about: 'Über uns' },
-  links: { aiTutor: 'KI-Nachhilfe', forum: 'Forum', aiTools: 'KI-Tools', blog: 'Blog' },
+  links: { forum: 'Forum', aiTools: 'KI-Tools', blog: 'Blog' },
   items: {
     projects: { title: 'Projects', desc: 'Educational, regional and grant initiatives' },
     successStories: { title: 'Success stories', desc: 'Student journeys and career milestones' },
@@ -201,6 +203,7 @@ const de: NavDict = {
     designAssets: { title: 'Logos & Design', desc: 'Banner und Druckmaterialien' },
     allProducts: { title: 'Alle Produkte', desc: 'Der komplette Katalog' },
     aiToolsLink: { title: 'KI-Tools', desc: 'Online-Dienste auf der Plattform' },
+    aiTutor: { title: 'KI-Nachhilfe', desc: 'Fragen zum Kurs, schnelle Antworten' },
     jobs: { title: 'Jobs', desc: 'Jobs und Praktika' },
     employerVerification: { title: 'Employer verification', desc: 'Required to publish jobs and paid orders' },
     mentors: { title: 'Mentoren', desc: 'Persönliche Beratung' },
@@ -216,7 +219,7 @@ const de: NavDict = {
 
 const es: NavDict = {
   groups: { learn: 'Colegio Digital', shop: 'Mercado Digital', career: 'Empleo', about: 'Nosotros' },
-  links: { aiTutor: 'Tutor IA', forum: 'Foro', aiTools: 'Herramientas IA', blog: 'Blog' },
+  links: { forum: 'Foro', aiTools: 'Herramientas IA', blog: 'Blog' },
   items: {
     projects: { title: 'Projects', desc: 'Educational, regional and grant initiatives' },
     successStories: { title: 'Success stories', desc: 'Student journeys and career milestones' },
@@ -231,6 +234,7 @@ const es: NavDict = {
     designAssets: { title: 'Logos y diseño', desc: 'Banners y material impreso' },
     allProducts: { title: 'Todos los productos', desc: 'El catálogo completo' },
     aiToolsLink: { title: 'Herramientas IA', desc: 'Servicios en línea de la plataforma' },
+    aiTutor: { title: 'Tutor IA', desc: 'Pregunta sobre tu curso y recibe respuestas' },
     jobs: { title: 'Empleos', desc: 'Empleos y prácticas' },
     employerVerification: { title: 'Employer verification', desc: 'Required to publish jobs and paid orders' },
     mentors: { title: 'Mentores', desc: 'Orientación personalizada' },
@@ -246,7 +250,7 @@ const es: NavDict = {
 
 const fr: NavDict = {
   groups: { learn: 'Collège numérique', shop: 'Marché numérique', career: 'Emploi', about: 'À propos' },
-  links: { aiTutor: 'Tuteur IA', forum: 'Forum', aiTools: 'Outils IA', blog: 'Blog' },
+  links: { forum: 'Forum', aiTools: 'Outils IA', blog: 'Blog' },
   items: {
     projects: { title: 'Projects', desc: 'Educational, regional and grant initiatives' },
     successStories: { title: 'Success stories', desc: 'Student journeys and career milestones' },
@@ -261,6 +265,7 @@ const fr: NavDict = {
     designAssets: { title: 'Logos et design', desc: 'Bannières et supports imprimés' },
     allProducts: { title: 'Tous les produits', desc: 'Le catalogue complet' },
     aiToolsLink: { title: 'Outils IA', desc: 'Services en ligne de la plateforme' },
+    aiTutor: { title: 'Tuteur IA', desc: 'Posez vos questions sur le cours' },
     jobs: { title: 'Emplois', desc: 'Emplois et stages' },
     employerVerification: { title: 'Employer verification', desc: 'Required to publish jobs and paid orders' },
     mentors: { title: 'Mentors', desc: 'Accompagnement individuel' },
@@ -276,7 +281,7 @@ const fr: NavDict = {
 
 const uk: NavDict = {
   groups: { learn: 'Цифровий коледж', shop: 'Цифровий маркет', career: "Кар'єра", about: 'Про нас' },
-  links: { aiTutor: 'AI-репетитор', forum: 'Форум', aiTools: 'AI-інструменти', blog: 'Блог' },
+  links: { forum: 'Форум', aiTools: 'AI-інструменти', blog: 'Блог' },
   items: {
     projects: { title: 'Projects', desc: 'Educational, regional and grant initiatives' },
     successStories: { title: 'Success stories', desc: 'Student journeys and career milestones' },
@@ -291,6 +296,7 @@ const uk: NavDict = {
     designAssets: { title: 'Логотипи та дизайн', desc: 'Банери та поліграфія' },
     allProducts: { title: 'Усі товари', desc: 'Повний каталог магазину' },
     aiToolsLink: { title: 'AI-інструменти', desc: 'Онлайн-сервіси на платформі' },
+    aiTutor: { title: 'AI-репетитор', desc: 'Питання щодо курсу — швидка відповідь' },
     jobs: { title: 'Вакансії', desc: 'Робота та стажування' },
     employerVerification: { title: 'Employer verification', desc: 'Required to publish jobs and paid orders' },
     mentors: { title: 'Ментори', desc: 'Індивідуальні консультації' },
