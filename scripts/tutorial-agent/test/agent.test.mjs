@@ -68,6 +68,7 @@ test('env parsing handles quotes and trailing comments', () => {
 import { readFileSync as readBackendFile } from 'node:fs';
 import { LANGUAGES, localizeSteps, parseLanguages, uiLocaleFor } from '../lib/languages.mjs';
 import { buildSsml, pickProvider } from '../lib/tts.mjs';
+import { GEMINI_VOICES, DEFAULT_GEMINI_VOICE, GEMINI_TTS_MODEL, pcmToWav, stylePrompt } from '../lib/geminiTts.mjs';
 
 test('the agent voices and pacing equal the backend speechVoices.ts', () => {
   const source = readBackendFile(new URL('../../../Backend/src/services/ai/speechVoices.ts', import.meta.url), 'utf8');
@@ -100,6 +101,31 @@ test('auto voice never falls back to a worse engine silently', () => {
   assert.equal(pickProvider({ AZURE_SPEECH_KEY: 'k', AZURE_SPEECH_REGION: 'westeurope' }), 'azure');
   assert.throws(() => pickProvider({}), /No Azure Speech credentials/);
   assert.equal(pickProvider({}, 'silent'), 'silent');
+});
+
+test('Georgian narrates with Gemini TTS, every other language with Azure (credits)', () => {
+  const both = { AZURE_SPEECH_KEY: 'k', AZURE_SPEECH_REGION: 'westeurope', GEMINI_API_KEY: 'g' };
+  assert.equal(pickProvider(both, 'auto', 'ka'), 'gemini');
+  for (const code of ['en', 'de', 'es', 'fr', 'uk', 'tr', 'hy', 'az']) assert.equal(pickProvider(both, 'auto', code), 'azure');
+  assert.throws(() => pickProvider({ AZURE_SPEECH_KEY: 'k', AZURE_SPEECH_REGION: 'westeurope' }, 'auto', 'ka'), /GEMINI_API_KEY/);
+  assert.equal(pickProvider({}, 'azure', 'ka'), 'azure'); // an explicit --tts always wins
+  assert.throws(() => pickProvider({}, 'gemini', 'en'), /GEMINI_API_KEY/);
+});
+
+test('the agent Gemini voices, model and Georgian style equal the backend geminiTtsVoices.ts', () => {
+  const source = readBackendFile(new URL('../../../Backend/src/services/ai/geminiTtsVoices.ts', import.meta.url), 'utf8');
+  assert.ok(source.includes(`GEMINI_TTS_MODEL = '${GEMINI_TTS_MODEL}'`));
+  assert.ok(source.includes(`NARRATION_VOICE_IDS = [${GEMINI_VOICES.map((v) => `'${v}'`).join(', ')}]`));
+  assert.ok(source.includes(`DEFAULT_NARRATION_VOICE: NarrationVoiceId = '${DEFAULT_GEMINI_VOICE}'`));
+  assert.ok(source.includes(stylePrompt('ka').slice(0, 40)) && source.includes(stylePrompt('en').slice(0, 40)));
+});
+
+test('Gemini PCM becomes a valid 24 kHz mono WAV', () => {
+  const wav = pcmToWav(Buffer.alloc(480));
+  assert.equal(wav.toString('ascii', 0, 4), 'RIFF');
+  assert.equal(wav.readUInt32LE(24), 24000);
+  assert.equal(wav.readUInt32LE(40), 480);
+  assert.equal(wav.length, 44 + 480);
 });
 
 test('the recording UI locale and navigate paths follow the tool config', () => {

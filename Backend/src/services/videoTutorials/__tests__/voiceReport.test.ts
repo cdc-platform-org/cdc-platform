@@ -4,12 +4,15 @@ import os from 'os';
 import path from 'path';
 const synth = jest.fn();
 let azure = true;
+let gemini = false;
+const geminiSpeak = jest.fn();
+jest.mock('../../ai/geminiTtsService', () => ({ isGeminiTtsConfigured: () => gemini, synthesizeGeminiSpeech: (p: unknown) => geminiSpeak(p) }));
 jest.mock('../../ai/azureSpeechService', () => ({ isTtsConfigured: () => azure, synthesizeSpeech: (p: unknown) => synth(p) }));
 jest.mock('msedge-tts', () => {
   const stream = (async function* () { yield Buffer.from('edge'); })();
   return { OUTPUT_FORMAT: { AUDIO_24KHZ_96KBITRATE_MONO_MP3: 'x' }, MsEdgeTTS: class { setMetadata() { return Promise.resolve(); } toStream() { return { audioStream: stream }; } close() {} } };
 });
-import { NARRATION, VoiceReport, isEdgeFallbackAllowed, synthesizeNarration } from '../../learning/lessonNarration';
+import { NARRATION, VoiceReport, defaultEngineFor, isEdgeFallbackAllowed, synthesizeNarration } from '../../learning/lessonNarration';
 import { NARRATION_VOICES, SITE_LOCALES } from '../../ai/speechVoices';
 import { AZURE_TTS_OUTPUT_FORMAT } from '../../ai/speechSsml';
 
@@ -17,13 +20,35 @@ const out = path.join(os.tmpdir(), `voice-report-${process.pid}.mp3`);
 afterAll(() => fs.rmSync(out, { force: true }));
 
 describe('synthesizeNarration voice report', () => {
-  beforeEach(() => { synth.mockReset(); azure = true; });
+  beforeEach(() => { synth.mockReset(); geminiSpeak.mockReset(); azure = true; gemini = false; });
 
   it('reports the flagship Azure voice when it spoke', async () => {
     synth.mockImplementation(async (p: { onVoice: (v: string) => void; voiceShortName: string }) => { p.onVoice(p.voiceShortName); return Buffer.from('a'); });
     const report: { current?: VoiceReport } = {};
     expect(await synthesizeNarration('Hello.', 'de', out, report)).toBe('azure');
     expect(report.current).toEqual({ engine: 'azure', voice: NARRATION.de.voice, fallbackVoice: false });
+  });
+
+  it('speaks Georgian with Gemini by default and every other language with Azure (credits)', async () => {
+    gemini = true;
+    geminiSpeak.mockResolvedValue({ wav: Buffer.from('wav'), cached: false });
+    synth.mockImplementation(async (p: { onVoice: (v: string) => void; voiceShortName: string }) => { p.onVoice(p.voiceShortName); return Buffer.from('a'); });
+    const report: { current?: VoiceReport } = {};
+    expect(await synthesizeNarration('გამარჯობა.', 'ka', out, report)).toBe('gemini');
+    expect(report.current).toEqual({ engine: 'gemini', voice: 'Aoede', fallbackVoice: false });
+    expect(geminiSpeak).toHaveBeenCalledWith(expect.objectContaining({ voice: 'Aoede', language: 'ka' }));
+    for (const lang of ['en', 'de', 'es', 'fr', 'uk', 'tr', 'hy', 'az'] as const) expect(await synthesizeNarration('Hello.', lang, out)).toBe('azure');
+    expect(geminiSpeak).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps Georgian on Azure when no Gemini key is set, and an explicit voice always wins', async () => {
+    synth.mockImplementation(async (p: { onVoice: (v: string) => void; voiceShortName: string }) => { p.onVoice(p.voiceShortName); return Buffer.from('a'); });
+    expect(defaultEngineFor('ka')).toBe('azure');
+    expect(await synthesizeNarration('გამარჯობა.', 'ka', out)).toBe('azure');
+    gemini = true;
+    geminiSpeak.mockResolvedValue({ wav: Buffer.from('wav'), cached: true });
+    expect(await synthesizeNarration('Hello.', 'en', out, undefined, { voice: 'Kore', blockKey: 'slide0' })).toBe('gemini');
+    expect(geminiSpeak).toHaveBeenCalledWith(expect.objectContaining({ voice: 'Kore' }));
   });
 
   it('flags the sibling voice and keeps the flag for the rest of the video', async () => {

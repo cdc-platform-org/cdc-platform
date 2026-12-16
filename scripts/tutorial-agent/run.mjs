@@ -14,10 +14,12 @@ import { loadTool, staleSelectors } from './lib/repo.mjs';
 import { buildStoryboard, validateSteps } from './lib/storyboard.mjs';
 import { narrationFor } from './lib/translate.mjs';
 import { buildSrt } from './lib/subtitles.mjs';
+import { DEFAULT_GEMINI_VOICE } from './lib/geminiTts.mjs';
 import { DEFAULT_VOICE as DEFAULT_EDGE_VOICE, pickProvider, synthesize } from './lib/tts.mjs';
 
 const agentDir = path.dirname(fileURLToPath(import.meta.url));
-const repoRoot = path.resolve(agentDir, '../..');
+// TUTORIAL_REPO_ROOT: run this script from a git worktree against the main checkout (its installed packages, env file and artifacts/ folder).
+const repoRoot = path.resolve(process.env.TUTORIAL_REPO_ROOT || path.resolve(agentDir, '../..'));
 
 const HELP = `node scripts/tutorial-agent/run.mjs --tool <slug> [options]
   --format 16:9|9:16     default 16:9
@@ -27,8 +29,8 @@ const HELP = `node scripts/tutorial-agent/run.mjs --tool <slug> [options]
   --llm                  use the configured model: rewrite narration, or draft a tool that has no steps
   --allow-writes         token/login only: let the recording send non-GET API calls (blocked by default)
   --lang <code|a,b|all>  ka en de es fr uk tr hy az; default en. Narration: tools/<slug>.json "i18n" or the model (--llm not needed)
-  --tts auto|azure|windows|edge|silent   auto = Azure Neural only (stops without credentials); the others only when named
-  --voice <name>         override the voice (default: the language's Azure Neural voice)
+  --tts auto|azure|gemini|windows|edge|silent   auto = Gemini TTS for Georgian, Azure Neural for the rest (stops without credentials); the others only when named
+  --voice <name>         override the voice (default: the language's Azure Neural voice; Gemini: Aoede, Kore, Sulafat, Charon)
   --auth auto|demo|token|login|none     --auth-cookie <token>
   --no-env-file          ignore Backend/.env (use only real environment variables)
   --headed               show the browser while recording
@@ -118,8 +120,9 @@ async function main() {
     throw new Error(`Nothing answers at ${baseUrl}.${isLocal(baseUrl) ? ' Start the Frontend first: pnpm --dir Frontend dev' : ''}`);
   });
   const bin = resolveFfmpeg(repoRoot, env());
-  const provider = pickProvider(env(), opt.tts);
-  log(`Voice engine: ${provider}${provider === 'azure' ? ' (Azure Neural, 48 kHz)' : '  <- NOT the official Azure Neural voice; use for drafts only'}`);
+  // Resolve every language's engine before recording anything, so a missing key stops the run at once.
+  const providers = Object.fromEntries(languages.map((l) => [l, pickProvider(env(), opt.tts, l)]));
+  log(`Voice engines: ${languages.map((l) => `${l}=${providers[l]}`).join(' ')}`);
   log(`Auth: ${authMode}`);
 
   for (const lang of languages) {
@@ -127,8 +130,9 @@ async function main() {
     const { board } = await boardFor(lang);
     const uiLocale = uiLocaleFor(tool, lang);
     const prepared = { ...board, route: `/${uiLocale}${tool.route}`, steps: localizeSteps(board.steps, uiLocale) };
-    const voice = provider === 'edge' ? opt.voice || (lang === 'en' ? DEFAULT_EDGE_VOICE : spec.voice) : opt.voice || spec.voice;
-    log(`\n== ${spec.name} (${lang}) - voice ${provider === 'azure' || provider === 'edge' ? voice : provider}, UI ${uiLocale}`);
+    const provider = providers[lang];
+    const voice = provider === 'gemini' ? opt.voice || DEFAULT_GEMINI_VOICE : provider === 'edge' ? opt.voice || (lang === 'en' ? DEFAULT_EDGE_VOICE : spec.voice) : opt.voice || spec.voice;
+    log(`\n== ${spec.name} (${lang}) - voice ${provider === 'azure' || provider === 'edge' || provider === 'gemini' ? voice : provider}, UI ${uiLocale}`);
     const suffix = `${lang === 'en' ? '' : `${lang}-`}${format.replace(':', 'x')}`;
 
     const work = mkdtempSync(path.join(tmpdir(), 'tutorial-'));
@@ -136,7 +140,7 @@ async function main() {
       const clipFiles = [];
       const durations = [];
       for (const [i, step] of prepared.steps.entries()) {
-        const file = await synthesize({ provider, voice, lang: spec, env: env(), bin, text: step.narration, dir: work, index: i + 1 });
+        const file = await synthesize({ provider, voice, langCode: lang, lang: spec, env: env(), bin, text: step.narration, dir: work, index: i + 1 });
         clipFiles.push(file);
         durations.push(await durationOf(bin, file));
       }
