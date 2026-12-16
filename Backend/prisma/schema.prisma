@@ -1520,6 +1520,10 @@ model Course {
   // thumbnailUrl (card/list thumbnail). Optional; falls back to no hero
   // image when unset.
   coverImageUrl     String?
+  // English twins of thumbnailUrl/coverImageUrl, shown on every non-Georgian site language; null = the Georgian image is used
+  // (same ka/en rule as the Aia banner and the AI-tool cards).
+  thumbnailUrlEn    String?
+  coverImageUrlEn   String?
   // Promo/trailer clip for the course detail page — same pasted-link
   // convention (YouTube/Vimeo/direct file) and rendering (VideoEmbed.tsx)
   // as LiveTraining.videoUrl. No upload path — always a plain URL, never

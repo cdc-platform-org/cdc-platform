@@ -6,6 +6,7 @@
  *   POST  /                                 create a ready-made course from verified knowledge (DRAFT, built in the background)
  *   POST  /:courseId/build                  start a failed / stale build again
  *   POST  /:courseId/publish                one-click publish to the public catalog
+ *   POST  /:courseId/localize-images        make the missing English card/hero images from the Georgian ones (paid image calls, one button)
  *   POST  /:courseId/unpublish              take it off sale (back to DRAFT)
  *   PATCH /:courseId/settings               price, payment type, knowledge folders / documents
  *   PATCH /:courseId/delivery-mode          move a course between the AI and LIVE lists
@@ -16,11 +17,12 @@ import { Router, Request, Response } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../lib/prisma';
 import { authenticate, requireNotBannedOrDeleted, requireAdminRole } from '../../middleware/auth';
+import { rateLimit } from '../../middleware/rateLimit';
 import { logAdminAction } from '../../services/account/auditLogService';
 import { listFolders } from '../../services/knowledgeBase';
 import {
   createReadyCourse, createRagUpdateDraft, isVerifiedStatus, listCoursesByKind, previewRagUpdate, publishReadyCourse, ReadyCourseError, setDeliveryMode,
-  startReadyCourseBuild, unpublishReadyCourse, updateReadyCourseSettings,
+  localizeCourseImages, startReadyCourseBuild, unpublishReadyCourse, updateReadyCourseSettings,
 } from '../../services/readyCourseAgent';
 import { createReadyCourseSchema, deliveryModeSchema, readyCourseSettingsSchema } from '../../schemas/readyCourseSchemas';
 
@@ -90,6 +92,16 @@ router.post('/:courseId/publish', async (req: Request, res: Response) => {
     await publishReadyCourse(req.params.courseId);
     audit(req, 'READY_COURSE_PUBLISH', req.params.courseId);
     res.json({ message: 'Published.' });
+  } catch (err) {
+    handle(err, res);
+  }
+});
+
+router.post('/:courseId/localize-images', rateLimit({ windowMs: 60 * 60 * 1000, max: 20, message: 'Too many banner generations. Please try again later.' }), async (req: Request, res: Response) => {
+  try {
+    const data = await localizeCourseImages(req.params.courseId);
+    audit(req, 'course.localize_images_en', req.params.courseId, { made: data.made });
+    res.json({ data });
   } catch (err) {
     handle(err, res);
   }

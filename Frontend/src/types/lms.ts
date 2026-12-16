@@ -79,6 +79,9 @@ export interface Course {
   mentorTitle: string | null;
   thumbnailUrl: string | null;
   coverImageUrl: string | null;
+  // English twins, shown on every non-Georgian site language (see utils/courseImages.ts).
+  thumbnailUrlEn?: string | null;
+  coverImageUrlEn?: string | null;
   // Promo/trailer clip (YouTube/Vimeo/direct file link) rendered via
   // VideoEmbed.tsx on the course detail page — see Backend's schema
   // comment on Course.introVideoUrl.
@@ -132,6 +135,8 @@ export interface CoursePayload {
   mentorTitle?: string;
   thumbnailUrl?: string;
   coverImageUrl?: string;
+  thumbnailUrlEn?: string;
+  coverImageUrlEn?: string;
   introVideoUrl?: string;
   mentorAvatarUrl?: string;
   language?: CourseLanguage;

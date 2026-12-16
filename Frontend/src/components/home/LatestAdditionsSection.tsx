@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, BookOpen, Sparkles, Wrench } from 'lucide-react';
 import { getSiteContent } from '../../services/siteContentService';
+import { courseCardImage } from '../../utils/courseImages';
 import { resolveBlogImageUrl } from '../../services/blogService';
 import type { ToolCatalogContent, ToolCatalogEntry } from '../../types/siteContent';
 
@@ -17,6 +18,8 @@ interface CourseLike {
   // names below are kept only as a fallback for legacy payloads.
   thumbnailUrl?: string | null;
   coverImageUrl?: string | null;
+  thumbnailUrlEn?: string | null;
+  coverImageUrlEn?: string | null;
   thumbnail?: string | null;
   imageUrl?: string | null;
   coverImage?: string | null;
@@ -86,7 +89,7 @@ export default function LatestAdditionsSection({
     const courseCards: ShowcaseCard[] = (courses || []).map((c, idx) => {
       const title = (isKa ? c.titleKa || c.title : c.titleEn || c.title) || '';
       const subtitle = c.shortDescription || c.description || '';
-      const rawImg = c.thumbnailUrl || c.coverImageUrl || c.thumbnail || c.imageUrl || c.coverImage || null;
+      const rawImg = courseCardImage(c, isKa ? 'ka' : 'en') || c.thumbnail || c.imageUrl || c.coverImage || null;
       const ts = c.createdAt ? Date.parse(String(c.createdAt)) : c.updatedAt ? Date.parse(String(c.updatedAt)) : 0;
       return {
         id: `course-${c.id}`,

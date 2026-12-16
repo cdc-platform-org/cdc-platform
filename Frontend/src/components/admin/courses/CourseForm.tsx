@@ -8,6 +8,7 @@ import { useState, useEffect, useRef, FormEvent, ChangeEvent } from 'react';
 import RichTextEditor from '../../shared/RichTextEditor';
 import Toast from '../../shared/Toast';
 import ImageField from '../imageField/ImageField';
+import EnglishImageField from '../imageField/EnglishImageField';
 import { courseCoverSpec, courseThumbnailSpec } from '../imageField/imageSpecs';
 import { Course, CoursePayload, CourseDeliveryMode } from '../../../types/lms';
 import SkillPicker from '../../shared/SkillPicker';
@@ -62,6 +63,8 @@ export function CourseForm({
         mentorTitle: editingCourse.mentorTitle ?? '',
         thumbnailUrl: editingCourse.thumbnailUrl ?? '',
         coverImageUrl: editingCourse.coverImageUrl ?? '',
+        thumbnailUrlEn: editingCourse.thumbnailUrlEn ?? '',
+        coverImageUrlEn: editingCourse.coverImageUrlEn ?? '',
         introVideoUrl: editingCourse.introVideoUrl ?? '',
         mentorAvatarUrl: editingCourse.mentorAvatarUrl ?? '',
         language: editingCourse.language ?? 'GEORGIAN',
@@ -168,6 +171,8 @@ export function CourseForm({
         mentorTitle: form.mentorTitle.trim() || undefined,
         thumbnailUrl: form.thumbnailUrl.trim() || (editingCourse ? '' : undefined),
         coverImageUrl: form.coverImageUrl.trim() || (editingCourse ? '' : undefined),
+        thumbnailUrlEn: form.thumbnailUrlEn.trim() || (editingCourse ? '' : undefined),
+        coverImageUrlEn: form.coverImageUrlEn.trim() || (editingCourse ? '' : undefined),
         introVideoUrl: form.introVideoUrl.trim() || undefined,
         mentorAvatarUrl: form.mentorAvatarUrl.trim() || undefined,
         language: deriveLanguageEnum(form.teachingLanguages),
@@ -349,6 +354,12 @@ export function CourseForm({
           onChange={(coverImageUrl) => setForm((f) => ({ ...f, coverImageUrl }))}
           onUpload={editingCourse ? (file) => uploadImageField(file, uploadCourseCoverImage, 'coverImageUrl') : undefined}
         />
+        <EnglishImageField label={at("Thumbnail — English (all other languages)")} spec={courseThumbnailSpec()} kaUrl={form.thumbnailUrl}
+          value={form.thumbnailUrlEn} onChange={(thumbnailUrlEn) => setForm((f) => ({ ...f, thumbnailUrlEn }))}
+          texts={{ titleKa: form.title, titleEn: form.titleEn }} />
+        <EnglishImageField label={at("Cover Image — English (all other languages)")} spec={courseCoverSpec()} kaUrl={form.coverImageUrl}
+          value={form.coverImageUrlEn} onChange={(coverImageUrlEn) => setForm((f) => ({ ...f, coverImageUrlEn }))}
+          texts={{ titleKa: form.title, titleEn: form.titleEn }} />
       </div>
       <div>
         <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1.5">{at("Intro / Preview Video (YouTube, Vimeo, or direct link)")}</label>
