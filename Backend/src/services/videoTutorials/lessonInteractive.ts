@@ -13,24 +13,52 @@ import crypto from 'crypto';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { uploadImage } from '../integrations/imageStorage';
-import { TutorialCheckpoint, TutorialLanguage, withTimestamps } from './plan';
+import { TutorialCheckpoint, TutorialLanguage, TutorialPlan, withTimestamps } from './plan';
+import { DEFAULT_NARRATION_VOICE, NarrationVoiceId } from '../ai/geminiTtsVoices';
+import { isGeminiTtsConfigured } from '../ai/geminiTtsService';
 import { DEFAULT_PRACTICE_MINUTES, draftFullLessonPlan } from './lessonDraft';
 import { renderTutorialVideo } from './render';
 
-export interface InteractiveVideo { mp4Url: string; coverUrl?: string; seconds: number; checkpoints: TutorialCheckpoint[]; renderedAt: string }
+/** The same lesson re-voiced: every voice has its own timing, so its own checkpoints. */
+export interface VoiceVideo { mp4Url: string; coverUrl?: string; seconds: number; checkpoints: TutorialCheckpoint[]; renderedAt: string }
+/**
+ * `voice` = the Gemini TTS voice of the main video (absent: an older video spoken by the Azure Neural voice). `plan` is kept so another voice
+ * can be rendered later without drafting a new lesson (never sent to learners); `voices` = the other voices rendered so far.
+ */
+export interface InteractiveVideo extends VoiceVideo { voice?: NarrationVoiceId; plan?: TutorialPlan; voices?: Partial<Record<NarrationVoiceId, VoiceVideo>> }
 export type LessonJobStatus = 'running' | 'done' | 'failed';
-export interface LessonVideoJob { lessonId: string; language: TutorialLanguage; status: LessonJobStatus; done: number; total: number; error?: string; startedAt: string }
+export interface LessonVideoJob { lessonId: string; language: TutorialLanguage; voice: NarrationVoiceId; /** True: only voices the stored lesson plan again (a learner picked another voice). */ addVoice: boolean; status: LessonJobStatus; done: number; total: number; error?: string; startedAt: string }
 
 const jobs = new Map<string, LessonVideoJob>();
 let queue: Promise<void> = Promise.resolve();
 
 export const getLessonVideoJob = (lessonId: string) => jobs.get(lessonId) ?? null;
 
-/** What the learner page needs per language: the video and its (timed) checkpoints. */
-export function lessonInteractiveVideos(lesson: { generatedContent?: unknown }): Partial<Record<TutorialLanguage, InteractiveVideo>> {
+function storedVideos(lesson: { generatedContent?: unknown }): Partial<Record<TutorialLanguage, InteractiveVideo>> {
   const content = lesson.generatedContent;
   const map = content && typeof content === 'object' && !Array.isArray(content) ? (content as { interactive?: unknown }).interactive : null;
   return map && typeof map === 'object' ? (map as Partial<Record<TutorialLanguage, InteractiveVideo>>) : {};
+}
+
+/** What the learner page needs per language: the video and its (timed) checkpoints, without the stored lesson plan. */
+export function lessonInteractiveVideos(lesson: { generatedContent?: unknown }): Partial<Record<TutorialLanguage, Omit<InteractiveVideo, 'plan'> & { canRevoice?: boolean }>> {
+  const out: Partial<Record<TutorialLanguage, Omit<InteractiveVideo, 'plan'> & { canRevoice?: boolean }>> = {};
+  for (const [language, video] of Object.entries(storedVideos(lesson))) {
+    const { plan, ...publicVideo } = video as InteractiveVideo;
+    // `canRevoice`: the stored plan lets a learner pick another voice (older videos have none).
+    out[language as TutorialLanguage] = { ...publicVideo, ...(plan ? { canRevoice: true } : {}) };
+  }
+  return out;
+}
+
+const voiceJobKey = (lessonId: string, language: TutorialLanguage, voice: NarrationVoiceId) => `${lessonId}:${language}:${voice}`;
+export const getLessonVoiceJob = (lessonId: string, language: TutorialLanguage, voice: NarrationVoiceId) => jobs.get(voiceJobKey(lessonId, language, voice)) ?? null;
+/** The voice's own video (the main one when it was rendered in that voice), or null while it still has to be made. */
+export function lessonVoiceVideo(lesson: { generatedContent?: unknown }, language: TutorialLanguage, voice: NarrationVoiceId): VoiceVideo | null {
+  const base = storedVideos(lesson)[language];
+  if (!base) return null;
+  if (base.voice === voice) return base;
+  return base.voices?.[voice] ?? null;
 }
 
 const clip = (s: string | null | undefined, max: number) => (s ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -39,13 +67,15 @@ async function run(job: LessonVideoJob): Promise<void> {
   const out = path.join(os.tmpdir(), `cdc-lesson-iv-${job.lessonId}-${job.language}.mp4`);
   const cover = out.replace(/\.mp4$/, '-cover.png');
   try {
+    const stored = storedVideos(await prisma.lesson.findUniqueOrThrow({ where: { id: job.lessonId }, select: { generatedContent: true } }))[job.language];
+    if (job.addVoice && !stored?.plan) throw new Error('This video lesson has no stored plan to voice again. Generate the video lesson again first.');
     const lesson = await prisma.lesson.findUnique({
       where: { id: job.lessonId },
       select: { title: true, titleEn: true, assignmentPrompt: true, assignmentPromptEn: true, conspectusKa: true, conspectusEn: true, section: { select: { title: true, titleEn: true, course: { select: { title: true, titleEn: true } } } } },
     });
     if (!lesson) throw new Error('Lesson not found.');
     const ka = job.language === 'ka';
-    const plan = await draftFullLessonPlan({
+    const plan = job.addVoice && stored?.plan ? stored.plan : await draftFullLessonPlan({
       course: clip(ka ? lesson.section.course.title : lesson.section.course.titleEn || lesson.section.course.title, 160),
       section: clip(ka ? lesson.section.title : lesson.section.titleEn || lesson.section.title, 160),
       title: clip(ka ? lesson.title : lesson.titleEn || lesson.title, 160),
@@ -54,16 +84,24 @@ async function run(job: LessonVideoJob): Promise<void> {
     }, job.language, lesson.assignmentPrompt || lesson.assignmentPromptEn ? DEFAULT_PRACTICE_MINUTES : 0);
     const { seconds, timings } = await renderTutorialVideo({
       plan, language: job.language, music: null, outMp4: out, outCover: cover,
+      // Gemini TTS is the lesson narrator; without its key the render keeps the Azure voice of the language (as before).
+      voice: isGeminiTtsConfigured() ? job.voice : undefined,
       onProgress: (done, total) => { job.done = done; job.total = total; },
     });
-    const stamp = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
+    const stamp = `${job.voice}-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
     const mp4Url = await uploadImage({ buffer: await fs.promises.readFile(out), mimetype: 'video/mp4', folderName: 'lesson-videos', filename: `lesson-${job.language}-${stamp}.mp4` });
     const coverUrl = await uploadImage({ buffer: await fs.promises.readFile(cover), mimetype: 'image/png', folderName: 'lesson-videos', filename: `cover-${job.language}-${stamp}.png` });
-    const video: InteractiveVideo = { mp4Url, coverUrl, seconds, checkpoints: withTimestamps(plan.checkpoints, timings), renderedAt: new Date().toISOString() };
+    const video: VoiceVideo = { mp4Url, coverUrl, seconds, checkpoints: withTimestamps(plan.checkpoints, timings), renderedAt: new Date().toISOString() };
     // Read again: the render took minutes and other generation may have saved to generatedContent meanwhile.
     const fresh = await prisma.lesson.findUniqueOrThrow({ where: { id: job.lessonId }, select: { generatedContent: true } });
     const content = fresh.generatedContent && typeof fresh.generatedContent === 'object' && !Array.isArray(fresh.generatedContent) ? (fresh.generatedContent as Record<string, unknown>) : {};
-    const interactive = { ...lessonInteractiveVideos({ generatedContent: content }), [job.language]: video };
+    const all = storedVideos({ generatedContent: content });
+    const base = all[job.language];
+    // A voice added later sits next to the main video; a new main video replaces all of them (its lesson text and timings are new).
+    const next: InteractiveVideo = job.addVoice && base
+      ? { ...base, voices: { ...base.voices, [job.voice]: video } }
+      : { ...video, ...(isGeminiTtsConfigured() ? { voice: job.voice } : {}), plan };
+    const interactive = { ...all, [job.language]: next };
     await prisma.lesson.update({ where: { id: job.lessonId }, data: { generatedContent: { ...content, interactive } as unknown as Prisma.InputJsonValue } });
     job.status = 'done';
   } catch (err) {
@@ -76,12 +114,23 @@ async function run(job: LessonVideoJob): Promise<void> {
   }
 }
 
-/** Starts a render unless this lesson already has one running. */
-export function startLessonVideoLesson(lessonId: string, language: TutorialLanguage): { job: LessonVideoJob; alreadyRunning: boolean } {
+/** Starts a render unless this lesson already has one running. `voice` defaults to Aoede; only an offered voice id may reach here (routes validate it). */
+export function startLessonVideoLesson(lessonId: string, language: TutorialLanguage, voice: NarrationVoiceId = DEFAULT_NARRATION_VOICE): { job: LessonVideoJob; alreadyRunning: boolean } {
   const existing = jobs.get(lessonId);
   if (existing?.status === 'running') return { job: existing, alreadyRunning: true };
-  const job: LessonVideoJob = { lessonId, language, status: 'running', done: 0, total: 0, startedAt: new Date().toISOString() };
+  const job: LessonVideoJob = { lessonId, language, voice, addVoice: false, status: 'running', done: 0, total: 0, startedAt: new Date().toISOString() };
   jobs.set(lessonId, job);
+  queue = queue.then(() => run(job)).catch(() => undefined);
+  return { job, alreadyRunning: false };
+}
+
+/** Voices the stored plan of a lesson again in `voice` (a learner picked it in the player). One job per lesson + language + voice at a time. */
+export function startLessonVoice(lessonId: string, language: TutorialLanguage, voice: NarrationVoiceId): { job: LessonVideoJob; alreadyRunning: boolean } {
+  const key = voiceJobKey(lessonId, language, voice);
+  const existing = jobs.get(key);
+  if (existing?.status === 'running') return { job: existing, alreadyRunning: true };
+  const job: LessonVideoJob = { lessonId, language, voice, addVoice: true, status: 'running', done: 0, total: 0, startedAt: new Date().toISOString() };
+  jobs.set(key, job);
   queue = queue.then(() => run(job)).catch(() => undefined);
   return { job, alreadyRunning: false };
 }

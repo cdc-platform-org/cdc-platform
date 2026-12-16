@@ -19,6 +19,7 @@ import SiteHeader from '../../../src/components/layout/SiteHeader';
 import BackButton from '../../../src/components/common/BackButton';
 import CourseVideoPlayer from '../../../src/components/courses/CourseVideoPlayer';
 import InteractiveVideoPlayer from '../../../src/components/videoTutorials/InteractiveVideoPlayer';
+import { useLessonVoice } from '../../../src/components/videoTutorials/useLessonVoice';
 import CourseDiscussionPanel from '../../../src/components/shared/CourseDiscussionPanel';
 import MarkdownContent from '../../../src/components/shared/MarkdownContent';
 import VIPAudioNarrator from '../../../src/components/ui/VIPAudioNarrator';
@@ -257,6 +258,7 @@ function LearnContent() {
   const plainInWanted = plainLangs.includes(wantedCode);
   const interactiveIsLearnersLang = !!interactiveLang && [pickedLang, router.locale, wantedCode].includes(interactiveLang);
   const interactive = interactiveLang && (interactiveIsLearnersLang || !plainInWanted) ? activeLesson?.interactiveVideos?.[interactiveLang] ?? null : null;
+  const lessonVoice = useLessonVoice(activeLesson?.id ?? '', interactiveLang, interactive);
   const hasVideo = !!(activeLesson?.embedUrl || interactiveLangs.length);
   const videoInWanted = interactiveLangs.includes(wantedCode) || plainInWanted || (!interactiveLangs.length && plainLangs.length === 0);
   const missingNote = !activeLesson || activeLesson.locked ? null
@@ -483,7 +485,7 @@ function LearnContent() {
           {/* A text lesson (notes, no video) shows no empty player. */}
           {activeLesson?.locked ? <FreeLessonGate courseId={courseId} /> : interactive && activeLesson ? (
             // Finishing the watch-through (every question answered right) marks the lesson complete, once.
-            <InteractiveVideoPlayer key={`${activeLesson.id}-${interactive.mp4Url}`} src={interactive.mp4Url} title={pick(activeLesson.title, activeLesson.titleEn)} checkpoints={interactive.checkpoints} languages={interactiveLangs} language={interactiveLang ?? undefined} onLanguageChange={(code) => setPickedLang(code)} onComplete={() => { if (!activeLesson.completed) void toggleLessonComplete(activeLesson); }} />
+            <InteractiveVideoPlayer key={`${activeLesson.id}-${interactive.mp4Url}`} src={lessonVoice.active?.mp4Url ?? interactive.mp4Url} title={pick(activeLesson.title, activeLesson.titleEn)} checkpoints={lessonVoice.active?.checkpoints ?? interactive.checkpoints} voice={lessonVoice.offered ? { current: lessonVoice.voice, preparing: lessonVoice.preparing, failed: lessonVoice.failed, onChange: lessonVoice.choose } : undefined} languages={interactiveLangs} language={interactiveLang ?? undefined} onLanguageChange={(code) => setPickedLang(code)} onComplete={() => { if (!activeLesson.completed) void toggleLessonComplete(activeLesson); }} />
           ) : !activeLesson?.embedUrl && conspectusText ? null : <CourseVideoPlayer key={activeLesson?.id} embedUrl={activeLesson?.embedUrl ?? null} videos={activeLesson?.videos} language={contentIsKa ? 'ka' : 'en'} onLanguageChange={setPickedLang} title={activeLesson ? pick(activeLesson.title, activeLesson.titleEn) : pick(course.title, course.titleEn)} />}
           {activeLesson && !activeLesson.locked && (
             <div role="group" aria-label={t('lessonLang.label')} className="mt-3 flex flex-wrap items-center gap-2 text-xs" data-testid="lesson-language-bar">

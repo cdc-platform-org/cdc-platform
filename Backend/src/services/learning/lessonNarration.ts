@@ -5,6 +5,7 @@
 import fs from 'fs';
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 import { isTtsConfigured, synthesizeSpeech } from '../ai/azureSpeechService';
+import { synthesizeGeminiSpeech } from '../ai/geminiTtsService';
 import { escapeSsml, normalizeTextForSpeech } from '../ai/speechSsml';
 import { NARRATION_VOICES, NarrationVoice } from '../ai/speechVoices';
 
@@ -35,7 +36,7 @@ async function edgeSpeech(text: string, language: NarrationLanguage): Promise<Bu
 
 /** Which engine and voice really spoke a video, for the admin to see (a downgrade must never be silent). */
 export interface VoiceReport {
-  engine: 'azure' | 'edge';
+  engine: 'gemini' | 'azure' | 'edge';
   /** Short name of the voice that spoke; for Azure the fallback voice when the flagship one was rejected. */
   voice: string;
   /** True when Azure rejected the flagship voice and its sibling voice spoke instead. */
@@ -49,8 +50,18 @@ export interface VoiceReport {
  */
 export const isEdgeFallbackAllowed = (): boolean => process.env.TTS_ALLOW_EDGE_FALLBACK === 'true' || process.env.NODE_ENV !== 'production';
 
-/** Writes the narration MP3 and says which engine spoke it; `report` (optional) collects the voice that spoke. */
-export async function synthesizeNarration(text: string, language: NarrationLanguage, outMp3: string, report?: { current?: VoiceReport }): Promise<'azure' | 'edge'> {
+/**
+ * Writes the narration audio and says which engine spoke it; `report` (optional) collects the voice that spoke. With `gemini` the line is
+ * spoken by Gemini TTS in that voice (WAV, cached by voice + block + text); a failure surfaces and never falls back to another engine,
+ * so a video is never published in a voice the learner did not pick. Without it: Azure Neural (MP3), as before.
+ */
+export async function synthesizeNarration(text: string, language: NarrationLanguage, outMp3: string, report?: { current?: VoiceReport }, gemini?: { voice: string; blockKey: string }): Promise<'gemini' | 'azure' | 'edge'> {
+  if (gemini) {
+    const { wav } = await synthesizeGeminiSpeech({ text, voice: gemini.voice, blockKey: gemini.blockKey, language });
+    await fs.promises.writeFile(outMp3, wav);
+    if (report) report.current = { engine: 'gemini', voice: gemini.voice, fallbackVoice: false };
+    return 'gemini';
+  }
   const { voice, fallbackVoice, locale, speed, pitch, sentencePauseMs } = NARRATION[language];
   if (isTtsConfigured()) {
     // No silent downgrade to the Edge voice when Azure is configured: a failure surfaces so the job can be retried

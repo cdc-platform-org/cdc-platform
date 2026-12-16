@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'r
 import { useTranslation } from 'next-i18next';
 import { Maximize, Music, Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import AiaCheckpointModal from './AiaCheckpointModal';
+import { NARRATION_VOICES, NarrationVoice, isNarrationVoice } from './narrationVoices';
 import { VideoCheckpoint, dueCheckpoint, flowReducer, initialFlow, nextUnasked, sortCheckpoints } from './checkpointFlow';
 
 export interface MasteryResult { total: number; firstTryCorrect: number; missed: number; reviewRounds: number }
@@ -27,11 +28,13 @@ interface Props {
   onLanguageChange?: (code: string, fraction: number) => void;
   /** Start at this share (0..1) of the video, once its length is known (used after a language switch). */
   startFraction?: number;
+  /** Narrator voice picker: `current` is the voice playing ('' = an older video in the original voice); `src`/`checkpoints` already follow it. */
+  voice?: { current: string; preparing: string | null; failed: boolean; onChange: (voice: NarrationVoice) => void };
 }
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
-export default function InteractiveVideoPlayer({ src, title, checkpoints = [], music = null, autoPlay = false, onComplete, languages = [], language, onLanguageChange, startFraction = 0 }: Props) {
+export default function InteractiveVideoPlayer({ src, title, checkpoints = [], music = null, autoPlay = false, onComplete, languages = [], language, onLanguageChange, startFraction = 0, voice }: Props) {
   const { t } = useTranslation('videoTutorial');
   const list = useMemo(() => sortCheckpoints(checkpoints), [checkpoints]);
   const reducer = useMemo(() => flowReducer(list), [list]);
@@ -46,11 +49,26 @@ export default function InteractiveVideoPlayer({ src, title, checkpoints = [], m
   const [duration, setDuration] = useState(0);
   const [failed, setFailed] = useState(false);
   const completed = useRef(false);
+  // A voice switch swaps the video file in place: the same lesson, so keep the position (as a share, since the voices differ by a few
+  // seconds) and keep playing if it was playing. The quiz state is kept: the checkpoints are the same questions in the same order.
+  const lastSrc = useRef(src);
+  const resume = useRef<{ fraction: number; wasPlaying: boolean } | null>(null);
+  if (lastSrc.current !== src) {
+    resume.current = { fraction: duration > 0 ? position / duration : 0, wasPlaying: playing };
+    lastSrc.current = src;
+  }
 
   const asking = flow.phase !== 'playing';
   const resumed = useRef(false);
   const readDuration = (media: HTMLVideoElement) => {
     setDuration(Number.isFinite(media.duration) ? media.duration : 0);
+    if (resume.current && Number.isFinite(media.duration) && media.duration > 0) {
+      const { fraction, wasPlaying } = resume.current;
+      resume.current = null;
+      media.currentTime = media.duration * Math.min(0.995, fraction);
+      media.muted = muted;
+      if (wasPlaying) void media.play().catch(() => undefined);
+    }
     // After a language switch the new video continues where the old one was (never for a video with questions: its quiz starts fresh).
     if (!resumed.current && startFraction > 0 && list.length === 0 && Number.isFinite(media.duration) && media.duration > 0) {
       resumed.current = true;
@@ -155,6 +173,17 @@ export default function InteractiveVideoPlayer({ src, title, checkpoints = [], m
               <span key={i} aria-hidden className={`pointer-events-none absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-slate-900 ${flow.asked.includes(i) ? 'bg-emerald-400' : 'bg-amber-300'}`} style={{ left: `${Math.min(100, (c.timestampSec / duration) * 100)}%` }} />
             ))}
           </div>
+          {voice && (
+            <label className="flex items-center gap-1 text-[10px]">
+              <span className="sr-only sm:not-sr-only">{t('voiceLabel')}</span>
+              <select value={isNarrationVoice(voice.current) ? voice.current : ''} disabled={asking} aria-label={t('voiceLabel')} data-testid="player-voice-select"
+                onChange={(e) => { if (isNarrationVoice(e.target.value)) voice.onChange(e.target.value); }}
+                className="max-w-[9rem] rounded bg-white/15 px-1 py-0.5 text-[10px] text-white focus-visible:outline focus-visible:outline-white disabled:opacity-50">
+                {!isNarrationVoice(voice.current) && <option value="" className="text-slate-900">—</option>}
+                {NARRATION_VOICES.map((v) => <option key={v} value={v} className="text-slate-900">{t(`voice${v}`)}</option>)}
+              </select>
+            </label>
+          )}
           <span className="text-[10px] tabular-nums">{clock(position)} / {clock(duration)}</span>
           {flow.missed.length > 0 && flow.phase === 'playing' && <span className="rounded-full bg-amber-400/20 px-2 py-0.5 text-[10px] text-amber-200">{t('reviewQueue', { count: flow.missed.length })}</span>}
           <button type="button" onClick={() => { if (video.current) video.current.muted = !muted; setMuted(!muted); }} aria-label={t(muted ? 'unmute' : 'mute')} className="p-1">
@@ -177,6 +206,11 @@ export default function InteractiveVideoPlayer({ src, title, checkpoints = [], m
           state={flow} list={list} onAnswer={(option) => dispatch({ type: 'answer', option })}
           onContinue={() => dispatch({ type: 'continue' })} onRestart={restart}
         />
+      )}
+      {voice && (voice.preparing || voice.failed) && (
+        <p role="status" data-testid="player-voice-status" className={`absolute left-2 top-2 z-10 rounded-full px-3 py-1 text-[11px] font-semibold backdrop-blur ${voice.failed ? 'bg-rose-500/80 text-white' : 'bg-black/60 text-cyan-100'}`}>
+          {voice.failed ? t('voiceFailed') : t('voicePreparing')}
+        </p>
       )}
       {failed && <p role="status" className="absolute inset-0 flex items-center justify-center bg-black/80 p-5 text-center text-sm">{t('videoUnavailable')}</p>}
     </div>
