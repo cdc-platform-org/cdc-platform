@@ -12,6 +12,10 @@ jest.mock('../render', () => ({ MAX_LESSON_CAPTIONS: 320, renderTutorialVideo: j
 const slide = (role: 'explain' | 'example' | 'remember') => ({ kind: 'bullets' as const, role, title: 't', bullets: [], narration: 'ა'.repeat(900) });
 const cp = (afterSlide: number) => ({ afterSlide, question: 'q', options: ['a', 'b', 'c'], correctIndex: 0, praiseText: 'p', explanationText: 'e' });
 const plan: TutorialPlan = { slides: [0, 1, 2].flatMap(() => [slide('explain'), slide('example'), slide('example'), slide('remember')]), checkpoints: [cp(3), cp(7), cp(11)] };
+const blocks = (n: number): TutorialPlan => ({
+  slides: Array.from({ length: n }, () => [slide('explain'), slide('example'), slide('example'), slide('remember')]).flat(),
+  checkpoints: Array.from({ length: n }, (_, i) => cp(i * 4 + 3)),
+});
 const facts = { course: 'c', section: 's', title: 'Variables', notes: 'n', assignment: 'a' };
 const hash = draftSourceHash(facts, 'ka', 12);
 const oldVideo = { mp4Url: 'https://x/old.mp4', seconds: 60, checkpoints: [], renderedAt: 'r', voice: undefined };
@@ -45,7 +49,7 @@ describe('saved draft', () => {
   });
 
   it('is not reused when it no longer meets the standard or is damaged', () => {
-    const tooLong: TutorialPlan = { ...plan, slides: plan.slides.map((s) => ({ ...s, narration: 'ა'.repeat(1300) })) };
+    const tooLong = blocks(6); // 24 slides of 900 characters: about 30 minutes of Georgian speech, over the 20-minute cap
     expect(reusableDraft(withDraft({}, { plan: tooLong, language: 'ka', sourceHash: hash }), 'ka', hash, 12)).toBeNull();
     expect(reusableDraft({ interactiveDrafts: { ka: { plan: { slides: 'x' }, language: 'ka', rules: LESSON_RULES_VERSION, sourceHash: hash } } }, 'ka', hash, 12)).toBeNull();
     expect(reusableDraft(null, 'ka', hash, 12)).toBeNull();
@@ -53,8 +57,8 @@ describe('saved draft', () => {
 
   it('is removed once its video is finished, other languages keep theirs', () => {
     let content: Record<string, unknown> = withDraft({}, { plan, language: 'ka', sourceHash: hash });
-    // English is spoken faster than Georgian, so the same video length needs more characters.
-    const enPlan: TutorialPlan = { ...plan, slides: plan.slides.map((x) => ({ ...x, narration: 'a'.repeat(1300) })) };
+    // English is spoken faster than Georgian, so the same video length needs more blocks.
+    const enPlan = blocks(4);
     content = withDraft(content, { plan: enPlan, language: 'en', sourceHash: draftSourceHash(facts, 'en', 12) });
     const after = withoutDraft(content, 'ka');
     expect(reusableDraft(after, 'ka', hash, 12)).toBeNull();
