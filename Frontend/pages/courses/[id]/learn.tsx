@@ -227,6 +227,8 @@ function LearnContent() {
 
   const allLessons = useMemo(() => sections.flatMap((s) => s.lessons), [sections]);
   const activeLesson: LmsLesson | undefined = allLessons.find((l) => l.id === activeLessonId);
+  // Counts up when the lesson video ends: the Code Workspace dock then asks the learner to start practising (CodeWorkspaceDock.tsx).
+  const [practiceNudge, setPracticeNudge] = useState({ lessonId: '', n: 0 });
   const lessonFlow = useMemo(() => computeLessonFlow(allLessons, activeLessonId), [allLessons, activeLessonId]);
   const [completing, setCompleting] = useState(false);
   // The language the learner picked in the player's pills for one lesson (a new lesson starts from the site language again).
@@ -466,7 +468,7 @@ function LearnContent() {
           {/* A text lesson (notes, no video) shows no empty player. */}
           {activeLesson?.locked ? <FreeLessonGate courseId={courseId} /> : interactive && activeLesson ? (
             // Finishing the watch-through (every question answered right) marks the lesson complete, once.
-            <InteractiveVideoPlayer key={`${activeLesson.id}-${interactive.mp4Url}`} src={interactive.mp4Url} title={activeLesson.title} checkpoints={interactive.checkpoints} languages={interactiveLangs} language={interactiveLang ?? undefined} onLanguageChange={(lang) => setIvChoice({ lessonId: activeLesson.id, lang })} onComplete={() => { if (!activeLesson.completed) void toggleLessonComplete(activeLesson); }} />
+            <InteractiveVideoPlayer key={`${activeLesson.id}-${interactive.mp4Url}`} src={interactive.mp4Url} title={activeLesson.title} checkpoints={interactive.checkpoints} languages={interactiveLangs} language={interactiveLang ?? undefined} onLanguageChange={(lang) => setIvChoice({ lessonId: activeLesson.id, lang })} onComplete={() => { setPracticeNudge((p) => ({ lessonId: activeLesson.id, n: p.lessonId === activeLesson.id ? p.n + 1 : 1 })); if (!activeLesson.completed) void toggleLessonComplete(activeLesson); }} />
           ) : !activeLesson?.embedUrl && conspectusText ? null : <CourseVideoPlayer key={activeLesson?.id} embedUrl={activeLesson?.embedUrl ?? null} videos={activeLesson?.videos} title={activeLesson?.title ?? course.title} />}
 
           <h1 className="blog-heading-safe text-xl font-bold mt-6">{activeLesson?.title ?? course.title}</h1>
@@ -488,6 +490,7 @@ function LearnContent() {
 
           {activeLesson && !activeLesson.locked && fullAccess && (learnTools.includes('code') || isCodeLesson([course.title, course.category, activeLesson.title])) && (
             <CodeWorkspaceDock lang={lang} lessonKey={activeLesson.id} defaultOpen={isCodeLesson([course.title, course.category, activeLesson.title])}
+              taskText={activeLesson.assignmentPrompt} nudge={practiceNudge.lessonId === activeLesson.id ? practiceNudge.n : 0}
               onSubmitWork={async (file: File) => { const fileUrl = await uploadSubmissionFile(activeLesson.id, file); await submitAssignment(activeLesson.id, { fileUrl }); setSubmittedLessonIds((prev) => new Set(prev).add(activeLesson.id)); }} />
           )}
 

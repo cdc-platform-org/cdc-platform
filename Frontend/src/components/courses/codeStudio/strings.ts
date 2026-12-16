@@ -34,6 +34,21 @@ export interface CodeStudioStrings {
   close: string;
   task: string;
   steps: Record<TourStepId, { title: string; body: string }>;
+  practice: {
+    nudgeTitle: string;
+    nudgeBody: string;
+    nudgeStart: string;
+    hint: string;
+    idle: string;
+    stepOf: (n: number, total: number) => string;
+    runTitle: string;
+    runBody: string;
+    consoleTitle: string;
+    consoleBody: string;
+    doneTitle: string;
+    doneBody: string;
+    again: string;
+  };
 }
 
 const EN: CodeStudioStrings = {
@@ -72,6 +87,21 @@ const EN: CodeStudioStrings = {
     autosave: { title: 'Saved on your device', body: 'Every change is saved in this browser automatically, so closing the tab loses nothing. Nothing is sent to the server yet.' },
     submit: { title: 'Hand in the assignment', body: 'When the task is done, press this button: only then is your code sent to the lesson (up to 150 KB).' },
   },
+  practice: {
+    nudgeTitle: 'Time to practise',
+    nudgeBody: 'You have watched the lesson. Open the Code Workspace below and start the practice task: the best way to remember it is to do it.',
+    nudgeStart: 'Start practising',
+    hint: "I'm stuck: give me a hint",
+    idle: 'Stuck for a while? A hint will point you to the next step.',
+    stepOf: (n, total) => `Hint ${n} of ${total}`,
+    runTitle: 'Run it and look',
+    runBody: 'Check the live result: does it look like the task asks? Compare it with the task, one point at a time.',
+    consoleTitle: 'Read the console',
+    consoleBody: 'Errors show up here with a line number. Read the first one: it usually names exactly what is wrong.',
+    doneTitle: 'Still stuck?',
+    doneBody: 'Go back to the task text and change one small thing at a time, running after each change. Ask Aia in the tutor chat if it still does not work.',
+    again: 'Start the hints again',
+  },
 };
 
 const KA: CodeStudioStrings = {
@@ -109,6 +139,21 @@ const KA: CodeStudioStrings = {
     console: { title: 'კონსოლი', body: 'აქ ჩნდება console.log-ის შეტყობინებები და JavaScript-ის შეცდომები ხაზის ნომრით. როცა რამე არ მუშაობს, აქ ჩაიხედეთ.' },
     autosave: { title: 'ინახება თქვენს მოწყობილობაზე', body: 'ყოველი ცვლილება ავტომატურად ინახება ამ ბრაუზერში, ასე რომ ჩანართის დახურვით არაფერი იკარგება. სერვერზე ჯერ არაფერი იგზავნება.' },
     submit: { title: 'დავალების ჩაბარება', body: 'როცა დავალებას დაასრულებთ, დააჭირეთ ამ ღილაკს: მხოლოდ მაშინ გაიგზავნება კოდი გაკვეთილზე (მაქსიმუმ 150 KB).' },
+  },
+  practice: {
+    nudgeTitle: 'პრაქტიკის დროა',
+    nudgeBody: 'გაკვეთილი ნახე. გახსენი ქვემოთ კოდის სამუშაო სივრცე და დაიწყე პრაქტიკული დავალება: საუკეთესოდ ის გახსოვს, რასაც თვითონ აკეთებ.',
+    nudgeStart: 'პრაქტიკის დაწყება',
+    hint: 'გავჭედე: მინიშნება მინდა',
+    idle: 'დიდი ხანია გაჭედილხარ? მინიშნება შემდეგ ნაბიჯზე მიგითითებს.',
+    stepOf: (n, total) => `მინიშნება ${n} / ${total}`,
+    runTitle: 'გაუშვი და ნახე',
+    runBody: 'შეხედე ცოცხალ შედეგს: ისეთია, როგორსაც დავალება ითხოვს? შეადარე დავალებას პუნქტ-პუნქტად.',
+    consoleTitle: 'წაიკითხე კონსოლი',
+    consoleBody: 'შეცდომები აქ ჩნდება ხაზის ნომრით. წაიკითხე პირველი: ის ჩვეულებრივ ზუსტად ასახელებს, რა არის არასწორი.',
+    doneTitle: 'ისევ გაჭედილხარ?',
+    doneBody: 'დაუბრუნდი დავალების ტექსტს და ერთ ჯერზე მხოლოდ ერთი პატარა რამ შეცვალე და ყოველი ცვლილების შემდეგ გაუშვი. თუ მაინც არ გამოდის, ჰკითხე აიას ჩატში.',
+    again: 'მინიშნებების თავიდან დაწყება',
   },
 };
 
