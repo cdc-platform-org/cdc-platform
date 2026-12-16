@@ -43,6 +43,8 @@ const bannerSchema = z.object({
   descriptionEn: z.string().trim().max(1000).optional(),
   badgeKa: z.string().trim().max(120).optional(),
   badgeEn: z.string().trim().max(120).optional(),
+  // The Georgian banner has no text at all (nothing to translate).
+  noText: z.boolean().optional(),
 });
 
 router.post('/banner', rateLimit({ windowMs: 60 * 60 * 1000, max: 30, message: 'Too many banner generations. Please try again later.' }), async (req: Request, res: Response) => {
@@ -55,9 +57,13 @@ router.post('/banner', rateLimit({ windowMs: 60 * 60 * 1000, max: 30, message: '
       if (!d.titleEn && d.titleKa) ka.title = d.titleKa;
       if (!d.descriptionEn && d.descriptionKa) ka.description = d.descriptionKa;
       if (!d.badgeEn && d.badgeKa) ka.badge = d.badgeKa;
-      const out = await localizeBannerToEnglish(d.sourceUrl, ka);
+      const english: Record<string, string> = {};
+      if (d.titleEn) english.title = d.titleEn;
+      if (d.descriptionEn) english.description = d.descriptionEn;
+      if (d.badgeEn) english.badge = d.badgeEn;
+      const out = await localizeBannerToEnglish(d.sourceUrl, ka, { english, noText: d.noText });
       await logAdminAction({ action: 'banner.localize_en', targetType: 'Banner', targetId: out.url, performedById: req.user!.id });
-      return res.json({ data: { url: out.url, titleEn: d.titleEn || out.texts.title || '', descriptionEn: d.descriptionEn || out.texts.description || '', badgeEn: d.badgeEn || out.texts.badge || '' } });
+      return res.json({ data: { url: out.url, titleEn: out.texts.title || '', descriptionEn: out.texts.description || '', badgeEn: out.texts.badge || '' } });
     }
     const toTranslate: Record<string, string> = {};
     if (!d.titleEn && d.titleKa) toTranslate.title = d.titleKa;

@@ -8,7 +8,7 @@ import sharp from 'sharp';
 import { generateImage, isAzureImageConfigured } from '../azureImageService';
 import { uploadImage } from '../../integrations/imageStorage';
 import { translateFields } from '../../content/translateFields';
-import { BannerLocalizeError, localizeBannerToEnglish, pickEditSize, resolveManagedImageUrl } from '../bannerLocalize';
+import { BannerLocalizeError, localizeBannerToEnglish, pickEditSize, planPadding, resolveManagedImageUrl } from '../bannerLocalize';
 
 const gen = generateImage as jest.Mock;
 let source: Buffer;
@@ -42,6 +42,14 @@ describe('pickEditSize', () => {
   });
 });
 
+describe('planPadding', () => {
+  it('leaves normal ratios alone and pads extreme ones', () => {
+    expect(planPadding(1600, 1000)).toEqual({ padW: 1600, padH: 1000 });
+    expect(planPadding(1920, 800)).toEqual({ padW: 1920, padH: 1280 });
+    expect(planPadding(600, 1600)).toEqual({ padW: 1067, padH: 1600 });
+  });
+});
+
 describe('localizeBannerToEnglish', () => {
   it('refuses a foreign URL without fetching or paying for an image', async () => {
     await expect(localizeBannerToEnglish('https://evil.test/a.png')).rejects.toMatchObject({ status: 400 });
@@ -61,23 +69,48 @@ describe('localizeBannerToEnglish', () => {
     expect(out).toEqual({ url: 'https://cdn.test/banners-en/x.png', texts: { title: 'Learn AI' } });
   });
 
-  it('still works when the text translation fails (the model translates from the pixels)', async () => {
+  it('stops (no image is paid for) when the translation fails: the model must never guess the wording', async () => {
     (translateFields as jest.Mock).mockRejectedValueOnce(new Error('down'));
-    await localizeBannerToEnglish('https://cdn.test/ka.png', { title: 'ისწავლე' });
-    expect(gen.mock.calls[0][0].prompt).toContain('Translate every piece of Georgian text');
+    await expect(localizeBannerToEnglish('https://cdn.test/ka.png', { title: 'ისწავლე' })).rejects.toMatchObject({ status: 502 });
+    expect(gen).not.toHaveBeenCalled();
+  });
+
+  it('refuses a banner without any text unless it is marked as text-free', async () => {
+    await expect(localizeBannerToEnglish('https://cdn.test/ka.png')).rejects.toMatchObject({ status: 400 });
+    expect(gen).not.toHaveBeenCalled();
+    await localizeBannerToEnglish('https://cdn.test/ka.png', {}, { noText: true });
+    expect(gen.mock.calls[0][0].prompt).toContain('contains no text');
+  });
+
+  it('dictates the admin\'s own English text without translating it, in title/description/badge order', async () => {
+    await localizeBannerToEnglish('https://cdn.test/ka.png', {}, { english: { badge: 'New', title: 'Learn AI' } });
+    expect(translateFields).not.toHaveBeenCalled();
+    expect(gen.mock.calls[0][0].prompt).toContain('"Learn AI" ; "New"');
+  });
+
+  it('pads a very wide banner to 3:2, then cuts the padding off so the original shape and badge survive', async () => {
+    source = await sharp({ create: { width: 1920, height: 800, channels: 3, background: '#336' } }).png().toBuffer();
+    const out = await localizeBannerToEnglish('https://cdn.test/ka.png', { title: 'ისწავლე' });
+    const call = gen.mock.calls[0][0];
+    const ref = await sharp(call.referenceImages[0].buffer).metadata();
+    expect(ref.width! / ref.height!).toBeCloseTo(1.5, 1);
+    expect(call.prompt).toContain('extended at its edges');
+    const stored = await sharp((uploadImage as jest.Mock).mock.calls[0][0].buffer).metadata();
+    expect(stored.width! / stored.height!).toBeCloseTo(2.4, 1);
+    expect(out.url).toBeTruthy();
   });
 
   it('reports a missing image service and a failed edit as errors, never a stored image', async () => {
     (isAzureImageConfigured as jest.Mock).mockReturnValue(false);
-    await expect(localizeBannerToEnglish('https://cdn.test/ka.png')).rejects.toMatchObject({ status: 503 });
+    await expect(localizeBannerToEnglish('https://cdn.test/ka.png', { title: 'ა' })).rejects.toMatchObject({ status: 503 });
     (isAzureImageConfigured as jest.Mock).mockReturnValue(true);
     gen.mockResolvedValue({ success: false, errorClassification: 'CONTENT_FILTER', httpStatus: 400, safeErrorMessage: 'x' });
-    await expect(localizeBannerToEnglish('https://cdn.test/ka.png')).rejects.toBeInstanceOf(BannerLocalizeError);
+    await expect(localizeBannerToEnglish('https://cdn.test/ka.png', { title: 'ა' })).rejects.toBeInstanceOf(BannerLocalizeError);
     expect(uploadImage).not.toHaveBeenCalled();
   });
 
   it('rejects a source that is not an image', async () => {
     global.fetch = jest.fn(async () => new Response(Buffer.from('<html>'), { status: 200 })) as any;
-    await expect(localizeBannerToEnglish('https://cdn.test/ka.png')).rejects.toMatchObject({ status: 422 });
+    await expect(localizeBannerToEnglish('https://cdn.test/ka.png', { title: 'ა' })).rejects.toMatchObject({ status: 422 });
   });
 });

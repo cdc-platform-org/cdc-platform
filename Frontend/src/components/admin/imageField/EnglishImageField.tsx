@@ -4,6 +4,7 @@
  * Used by CourseForm and the course agent's CourseImagesPanel.
  */
 import { useState } from 'react';
+import PrintedTextInput, { canGenerate, printedTextToInput, type PrintedText } from './PrintedTextInput';
 import ImageField from './ImageField';
 import AITranslateButton from '../AITranslateButton';
 import { L, type ImageSpec } from './imageSpecs';
@@ -18,18 +19,21 @@ export default function EnglishImageField({ label, spec, kaUrl, value, onChange,
   kaUrl: string;
   value: string;
   onChange: (url: string) => void;
-  /** Georgian texts printed on the banner (optional): translated and dictated to the image model. */
+  /** Georgian title of the record, offered as the first line of the printed text (the admin can change it). */
   texts?: Omit<LocalizeBannerInput, 'sourceUrl'>;
 }) {
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState('');
+  const [typed, setTyped] = useState<PrintedText | null>(null);
+  // Until the admin edits the box it follows the record's Georgian title.
+  const printed: PrintedText = typed ?? { text: texts?.titleKa ?? '', noText: false };
 
   const generate = async () => {
-    if (!kaUrl.trim() || generating) return;
+    if (!kaUrl.trim() || generating || !canGenerate(printed)) return;
     setGenerating(true);
     setError('');
     try {
-      onChange((await localizeBanner({ ...texts, sourceUrl: kaUrl.trim() })).url);
+      onChange((await localizeBanner({ titleEn: texts?.titleEn, sourceUrl: kaUrl.trim(), ...printedTextToInput(printed) })).url);
     } catch (err) {
       setError(bannerErrorMessage(err, L('EN ბანერის გენერაცია ვერ მოხერხდა.', 'Failed to generate the EN banner.')));
     } finally {
@@ -40,9 +44,10 @@ export default function EnglishImageField({ label, spec, kaUrl, value, onChange,
   return (
     <div className="space-y-2">
       <ImageField label={label} spec={spec} value={value} onChange={onChange} onUpload={uploadCmsImage} resolveSrc={resolveBlogImageUrl} />
+      {kaUrl.trim() && <PrintedTextInput value={printed} onChange={setTyped} />}
       <div className="flex flex-wrap items-center gap-2">
         {kaUrl.trim() ? (
-          <AITranslateButton onClick={generate} loading={generating} label={L('✨ EN ბანერის გენერაცია (KA-დან)', '✨ Generate EN banner from KA')}
+          <AITranslateButton onClick={generate} loading={generating} disabled={!canGenerate(printed)} label={L('✨ EN ბანერის გენერაცია (KA-დან)', '✨ Generate EN banner from KA')}
             loadingLabel={L('გენერირდება...', 'Generating...')} className="!mb-0" />
         ) : (
           <span className="text-xs text-gray-500">{L('EN გენერაციისთვის ჯერ ქართული სურათი ატვირთეთ.', 'Upload the Georgian image first to generate the EN one.')}</span>

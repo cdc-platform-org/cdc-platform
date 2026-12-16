@@ -9,6 +9,8 @@ export interface LocalizeBannerInput {
   titleKa?: string; titleEn?: string;
   descriptionKa?: string; descriptionEn?: string;
   badgeKa?: string; badgeEn?: string;
+  /** The Georgian banner carries no text (nothing to translate). */
+  noText?: boolean;
 }
 export interface LocalizeBannerResult { url: string; titleEn: string; descriptionEn: string; badgeEn: string }
 

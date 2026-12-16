@@ -6,6 +6,7 @@ import { resolveBlogImageUrl } from '../../../services/blogService';
 import ImageField from '../imageField/ImageField';
 import AITranslateButton from '../AITranslateButton';
 import { L, toolCoverSpec } from '../imageField/imageSpecs';
+import PrintedTextInput, { canGenerate, printedTextToInput, type PrintedText } from '../imageField/PrintedTextInput';
 
 export interface BannerTranslateContext {
   titleKa?: string;
@@ -31,14 +32,17 @@ export default function CoverImageField({
 }) {
   const [generating, setGenerating] = useState(false);
   const [genError, setGenError] = useState('');
+  // Until edited, the box follows the card's Georgian title.
+  const [typed, setTyped] = useState<PrintedText | null>(null);
+  const printed: PrintedText = typed ?? { text: bannerContext?.titleKa ?? '', noText: false };
 
   const handleGenerateEnBanner = async () => {
-    if (!onChangeEn || generating) return;
+    if (!onChangeEn || generating || (value && !canGenerate(printed))) return;
     setGenerating(true);
     setGenError('');
     try {
       // With a Georgian banner the English one is drawn from it (same look); without one the server makes a fresh banner.
-      const res = await localizeBanner({ ...(bannerContext ?? {}), ...(value ? { sourceUrl: value } : {}) });
+      const res = await localizeBanner(value ? { titleEn: bannerContext?.titleEn, sourceUrl: value, ...printedTextToInput(printed) } : { ...(bannerContext ?? {}) });
       if (res.url) onChangeEn(res.url);
     } catch (err) {
       setGenError(bannerErrorMessage(err, L('EN ბანერის გენერაცია ვერ მოხერხდა.', 'Failed to generate EN banner.')));
@@ -68,10 +72,12 @@ export default function CoverImageField({
               onUpload={uploadCmsImage}
               resolveSrc={resolveBlogImageUrl}
             />
+            {value && <PrintedTextInput value={printed} onChange={setTyped} />}
             <div className="flex flex-wrap items-center gap-2">
               <AITranslateButton
                 onClick={handleGenerateEnBanner}
                 loading={generating}
+                disabled={!!value && !canGenerate(printed)}
                 label={L('✨ EN ბანერის გენერაცია (KA-დან)', '✨ Generate EN Banner from KA')}
                 loadingLabel={L('გენერირდება...', 'Generating...')}
                 className="!mb-0"

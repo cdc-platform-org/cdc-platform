@@ -10,6 +10,7 @@ import { bannerErrorMessage, localizeBanner } from '../../../services/bannerLoca
 import { MEDIA_LIMITS, uploadAdminMedia, validateMediaFile } from '../../../services/adminMediaService';
 import { EMPTY_BANNER, bannerCandidates, isBannerActive, normalizeBanner, type AiaBannerContent, type AiaBannerLang, type AiaBannerSlot } from '../../../utils/aiaBanner';
 import { at } from '../../../i18n/admin';
+import PrintedTextInput, { canGenerate, printedTextToInput, type PrintedText } from '../imageField/PrintedTextInput';
 
 const PAGE = 'aia-banner';
 const card = 'rounded-2xl border border-slate-700/70 bg-slate-900 p-5 text-slate-100 shadow-lg shadow-black/20';
@@ -17,6 +18,9 @@ const input = 'w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 
 
 function SlotEditor({ lang, slot, onChange, kaSlot }: { lang: AiaBannerLang; slot: AiaBannerSlot; onChange: (next: AiaBannerSlot) => void; kaSlot?: AiaBannerSlot }) {
   const [generating, setGenerating] = useState(false);
+  // Until edited, the box offers the Georgian banner's own overlay text (when it has any).
+  const [typed, setTyped] = useState<PrintedText | null>(null);
+  const printed: PrintedText = typed ?? { text: kaSlot?.showText ? [kaSlot.title, kaSlot.slogan].filter(Boolean).join('\n') : '', noText: false };
   const fileRef = useRef<HTMLInputElement>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -42,11 +46,11 @@ function SlotEditor({ lang, slot, onChange, kaSlot }: { lang: AiaBannerLang; slo
 
   // EN slot only: draw the English banner from the Georgian one (same look, English text). The admin reviews it before saving.
   const generateEn = async () => {
-    if (!kaSlot?.imageUrl || generating) return;
+    if (!kaSlot?.imageUrl || generating || !canGenerate(printed)) return;
     setError(null);
     setGenerating(true);
     try {
-      const out = await localizeBanner({ sourceUrl: kaSlot.imageUrl, titleKa: kaSlot.showText ? kaSlot.title : undefined, descriptionKa: kaSlot.showText ? kaSlot.slogan : undefined });
+      const out = await localizeBanner({ sourceUrl: kaSlot.imageUrl, ...printedTextToInput(printed) });
       onChange({ ...slot, imageUrl: out.url, ...(kaSlot.showText && !slot.title && !slot.slogan ? { showText: true, title: out.titleEn, slogan: out.descriptionEn } : {}) });
     } catch (e) {
       setError(at(bannerErrorMessage(e, 'English banner generation failed. Please try again.')));
@@ -71,6 +75,9 @@ function SlotEditor({ lang, slot, onChange, kaSlot }: { lang: AiaBannerLang; slo
         )}
       </div>
 
+      {lang === 'en' && kaSlot?.imageUrl && (
+        <div className="mt-3"><PrintedTextInput dark value={printed} onChange={setTyped} /></div>
+      )}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <input ref={fileRef} type="file" accept={MEDIA_LIMITS.image.accept} className="sr-only" id={`banner-file-${lang}`} onChange={(e) => pick(e.target.files?.[0])} disabled={uploading} />
         <label htmlFor={`banner-file-${lang}`} className={`inline-flex cursor-pointer items-center gap-2 rounded-lg bg-cyan-500 px-3.5 py-2 text-sm font-bold text-slate-950 hover:bg-cyan-400 ${uploading ? 'pointer-events-none opacity-60' : ''}`}>
@@ -83,7 +90,7 @@ function SlotEditor({ lang, slot, onChange, kaSlot }: { lang: AiaBannerLang; slo
           </button>
         )}
         {lang === 'en' && kaSlot?.imageUrl && !uploading && (
-          <button type="button" onClick={generateEn} disabled={generating} className="inline-flex items-center gap-2 rounded-lg border border-cyan-500/60 px-3 py-2 text-sm font-semibold text-cyan-200 hover:bg-cyan-500/10 disabled:opacity-60">
+          <button type="button" onClick={generateEn} disabled={generating || !canGenerate(printed)} className="inline-flex items-center gap-2 rounded-lg border border-cyan-500/60 px-3 py-2 text-sm font-semibold text-cyan-200 hover:bg-cyan-500/10 disabled:opacity-60">
             {generating ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Sparkles className="h-4 w-4" aria-hidden />}
             {generating ? at('Generating…') : at('Generate English banner from the Georgian one')}
           </button>

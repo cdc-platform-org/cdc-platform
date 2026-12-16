@@ -63,9 +63,14 @@ async function fetchSource(url: string): Promise<{ buffer: Buffer; mimeType: str
   }
 }
 
-function buildPrompt(texts: Record<string, string>): string {
-  const lines = Object.values(texts).filter(Boolean).map((t) => `"${t.replace(/"/g, "'")}"`);
-  const textRule = lines.length
+const TEXT_ORDER = ['title', 'description', 'badge'];
+
+function buildPrompt(texts: Record<string, string>, opts: { noText?: boolean; padded?: boolean } = {}): string {
+  const keys = [...TEXT_ORDER.filter((k) => texts[k]), ...Object.keys(texts).filter((k) => !TEXT_ORDER.includes(k) && texts[k])];
+  const lines = keys.map((k) => `"${texts[k].replace(/"/g, "'")}"`);
+  const textRule = opts.noText
+    ? 'The banner contains no text: reproduce it unchanged and do not add any text.'
+    : lines.length
     ? `Replace the text on the banner with exactly this English text (same reading order, spelling exact, no extra words): ${lines.join(' ; ')}.`
     : 'Translate every piece of Georgian text on the banner into natural English, keeping the same meaning and reading order.';
   return [
@@ -73,38 +78,73 @@ function buildPrompt(texts: Record<string, string>): string {
     'Keep the composition, background, colours, illustrations, logos, badges and typographic style exactly as in the reference; do not add or remove elements.',
     textRule,
     'No Georgian letters may remain. Keep the text sharp, correctly spelled and inside the safe margins; keep logos and brand names unchanged.',
-  ].join(' ');
+    opts.padded ? 'The reference was extended at its edges with plain stretched colour to reach the canvas size; keep that extension plain, with no text or objects, and keep the original part exactly in place.' : '',
+  ].filter(Boolean).join(' ');
 }
 
 export interface LocalizeBannerResult { url: string; texts: Record<string, string> }
+export interface LocalizeBannerOptions {
+  /** English text already written by the admin (wins over a translation of the Georgian one). */
+  english?: Record<string, string>;
+  /** The banner carries no text at all, so nothing is dictated. */
+  noText?: boolean;
+}
+
+/** Ratios gpt-image-2 can draw natively are 3:2, 1:1 and 2:3; far wider/taller banners are padded to one of them first. */
+export function planPadding(width: number, height: number): { padW: number; padH: number } {
+  const ratio = width / height;
+  if (ratio > 1.8) return { padW: width, padH: Math.round(width / 1.5) };
+  if (ratio < 0.6) return { padW: Math.round(height / 1.5), padH: height };
+  return { padW: width, padH: height };
+}
 
 /**
  * @param sourceUrl a banner on our own storage
- * @param texts optional Georgian texts printed on the banner (any keys); translated and dictated to the model
+ * @param texts Georgian texts printed on the banner (title/description/badge); translated and dictated to the model.
+ *   The model cannot read Georgian reliably, so a banner with text and no texts is refused (400) unless opts.noText.
  */
-export async function localizeBannerToEnglish(sourceUrl: string, texts: Record<string, string> = {}): Promise<LocalizeBannerResult> {
+export async function localizeBannerToEnglish(sourceUrl: string, texts: Record<string, string> = {}, opts: LocalizeBannerOptions = {}): Promise<LocalizeBannerResult> {
   if (!isAzureImageConfigured()) throw new BannerLocalizeError(503, 'English banner generation is not configured on this server.');
   const url = resolveManagedImageUrl(sourceUrl);
   if (!url) throw new BannerLocalizeError(400, 'The banner must be one of our own uploaded images.');
+
+  const given = Object.fromEntries(Object.entries(texts).filter(([, v]) => v.trim()));
+  const ready = Object.fromEntries(Object.entries(opts.english ?? {}).filter(([, v]) => v.trim()));
+  if (!opts.noText && !Object.keys(given).length && !Object.keys(ready).length) {
+    throw new BannerLocalizeError(400, 'Enter the text printed on the banner first (or mark that it has no text).');
+  }
 
   const source = await fetchSource(url);
   const meta = await sharp(source.buffer, { failOn: 'none' }).metadata();
   if (!meta.width || !meta.height) throw new BannerLocalizeError(422, 'The Georgian banner could not be read.');
 
-  const given = Object.fromEntries(Object.entries(texts).filter(([, v]) => v.trim()));
   let english: Record<string, string> = {};
-  if (Object.keys(given).length) {
-    // Best effort: without a translation the model translates from the pixels instead.
-    english = await translateFields('en', given).catch((err) => {
+  const toTranslate = Object.fromEntries(Object.entries(given).filter(([k]) => !ready[k]));
+  if (!opts.noText && Object.keys(toTranslate).length) {
+    // A wrong translation would be printed on the banner, so a failure stops here instead of letting the model guess.
+    english = await translateFields('en', toTranslate).catch((err) => {
       console.warn('[bannerLocalize] text translation failed:', err instanceof Error ? err.message : err);
-      return {};
+      throw new BannerLocalizeError(502, 'The text could not be translated. Please try again.');
     });
   }
+  english = { ...english, ...ready };
+
+  // Far wider/taller banners: extend the edges (plain colour smear, no text) to a native ratio so the model keeps the whole
+  // layout; the extension is cut off again afterwards.
+  const { padW, padH } = planPadding(meta.width, meta.height);
+  const padded = padW !== meta.width || padH !== meta.height;
+  const left = Math.floor((padW - meta.width) / 2);
+  const top = Math.floor((padH - meta.height) / 2);
+  const reference = padded
+    ? await sharp(source.buffer, { failOn: 'none' })
+        .extend({ top, bottom: padH - meta.height - top, left, right: padW - meta.width - left, extendWith: 'copy' })
+        .png().toBuffer()
+    : source.buffer;
 
   const result = await generateImage({
-    prompt: buildPrompt(english),
-    referenceImages: [source],
-    size: pickEditSize(meta.width, meta.height),
+    prompt: buildPrompt(english, { noText: opts.noText, padded }),
+    referenceImages: [padded ? { buffer: reference, mimeType: 'image/png' } : source],
+    size: pickEditSize(padW, padH),
     quality: 'high',
     outputFormat: 'png',
   });
@@ -116,9 +156,14 @@ export async function localizeBannerToEnglish(sourceUrl: string, texts: Record<s
   }
 
   // Back to the Georgian banner's own shape so the card/hero crop stays identical.
+  let drawn = sharp(result.buffer);
+  if (padded) {
+    const full = await drawn.resize(padW, padH, { fit: 'fill' }).png().toBuffer();
+    drawn = sharp(full).extract({ left, top, width: meta.width, height: meta.height });
+  }
   const targetWidth = Math.min(meta.width, 1920);
   const targetHeight = Math.max(1, Math.round((targetWidth * meta.height) / meta.width));
-  const fitted = await sharp(result.buffer).resize(targetWidth, targetHeight, { fit: 'cover', position: 'centre' }).png().toBuffer();
+  const fitted = await drawn.resize(targetWidth, targetHeight, { fit: 'cover', position: 'centre' }).png().toBuffer();
   const stored = await uploadImage({ buffer: fitted, mimetype: 'image/png', folderName: 'banners-en', filename: `banner-en-${Date.now()}-${crypto.randomUUID()}.png` });
   return { url: stored, texts: english };
 }
