@@ -21,11 +21,12 @@ import { z } from 'zod';
 import crypto from 'crypto';
 import { Role, UserStatus } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
-import { authenticate, requireAdminRole } from '../../middleware/auth';
+import { authenticate, requireAdminRole, AdminRoleTier } from '../../middleware/auth';
 import { hideMoneyFromNonSuperAdmin } from '../../middleware/moneyVisibility';
 import { rejectUserSchema, banUserSchema, updateAiTrialSchema, updateUserRoleSchema, updateUserStatusSchema } from '../../schemas/adminSchemas';
 import { sendPasswordResetEmail } from '../../services/integrations/emailService';
 import { logAdminAction } from '../../services/account/auditLogService';
+import { forgetCachedRevocation, revocationUpdate } from '../../services/account/sessionRevocation';
 const router = Router();
 
 // Thrown by applyUserRoleChange/applyUserStatusChange for every guard
@@ -66,11 +67,16 @@ export async function applyUserRoleChange(params: {
     throw new AdminUserActionError(400, 'This user already has that role.');
   }
 
+  // requireRole() trusts the role inside the 7-day login JWT, so a user who LOSES a privileged role (SuperAdmin, Mentor)
+  // must also lose their existing sessions — otherwise the old token keeps the old powers until it expires (QA block 1).
+  // A pure promotion keeps the session: grants are picked up live by requireCurrentRole.
+  const losesPrivilege = user.role === 'SuperAdmin' || user.role === 'Mentor';
   const updated = await prisma.user.update({
     where: { id: params.targetUserId },
-    data: { role: params.newRole },
+    data: { role: params.newRole, ...(losesPrivilege ? revocationUpdate() : {}) },
     omit: { password: true },
   });
+  if (losesPrivilege) forgetCachedRevocation(user.id);
   // One status, both abilities: "Mentor" in the admin Role dropdown is the
   // trainer/mentor status — it unlocks the Instructor Studio (video courses,
   // gated on role) AND the trainer workspace (live trainings/workshops,
@@ -366,26 +372,39 @@ router.post('/users/:id/unset-hr-specialist', requireAdminRole('SUPER_ADMIN', 'M
 // Ban/unban: available to all three admin tiers (this is the "Support/Report
 // Management" domain MODERATOR is meant to cover), but a non-SUPER_ADMIN
 // can't ban a fellow admin-team member — only SUPER_ADMIN can act on staff.
+// Exported for tests. A ban also ends every existing session: routes guarded by authenticate() alone never look at
+// isBanned, so without this a banned user's 7-day token would keep working there (QA block 1).
+export async function applyUserBan(params: {
+  targetUserId: string;
+  callerId: string;
+  callerAdminRole: AdminRoleTier;
+  reason?: string | null;
+}) {
+  const user = await prisma.user.findUnique({ where: { id: params.targetUserId } });
+  if (!user) throw new AdminUserActionError(404, 'User not found.');
+  if (user.id === params.callerId) throw new AdminUserActionError(400, 'You cannot ban your own account.');
+  if (user.adminRole && params.callerAdminRole !== 'SUPER_ADMIN') {
+    throw new AdminUserActionError(403, 'Only a SuperAdmin can ban an admin-team member.');
+  }
+  if (user.isBanned) throw new AdminUserActionError(400, 'This user is already banned.');
+  const updated = await prisma.user.update({
+    where: { id: user.id },
+    data: { isBanned: true, bannedAt: new Date(), banReason: params.reason ?? null, ...revocationUpdate() },
+    omit: { password: true },
+  });
+  forgetCachedRevocation(user.id);
+  return updated;
+}
+
 router.post('/users/:id/ban', async (req: Request, res: Response) => {
   const result = banUserSchema.safeParse(req.body);
   if (!result.success) return res.status(400).json({ errors: result.error.issues });
-  const user = await prisma.user.findUnique({ where: { id: req.params.id } });
-  if (!user) return res.status(404).json({ message: 'User not found.' });
-  if (user.id === req.user!.id) {
-    return res.status(400).json({ message: 'You cannot ban your own account.' });
+  try {
+    res.json(await applyUserBan({ targetUserId: req.params.id, callerId: req.user!.id, callerAdminRole: req.adminRole!, reason: result.data.reason }));
+  } catch (err) {
+    if (err instanceof AdminUserActionError) return res.status(err.status).json({ message: err.message });
+    throw err;
   }
-  if (user.adminRole && req.adminRole !== 'SUPER_ADMIN') {
-    return res.status(403).json({ message: 'Only a SuperAdmin can ban an admin-team member.' });
-  }
-  if (user.isBanned) {
-    return res.status(400).json({ message: 'This user is already banned.' });
-  }
-  const updated = await prisma.user.update({
-    where: { id: req.params.id },
-    data: { isBanned: true, bannedAt: new Date(), banReason: result.data.reason ?? null },
-    omit: { password: true },
-  });
-  res.json(updated);
 });
 
 // Support-initiated password reset — an admin can't set or see a user's new

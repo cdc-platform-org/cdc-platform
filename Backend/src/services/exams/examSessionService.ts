@@ -74,7 +74,7 @@ export function verifyExamSessionToken(token: string): {
 } {
   let decoded: ExamSessionJwtPayload;
   try {
-    decoded = jwt.verify(token, JWT_SECRET) as ExamSessionJwtPayload;
+    decoded = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] }) as ExamSessionJwtPayload;
   } catch {
     throw new ExamSessionError('Your exam session has expired or is invalid. Please start a new attempt.');
   }

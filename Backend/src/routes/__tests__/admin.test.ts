@@ -1,9 +1,60 @@
 import { prisma } from '../../lib/prisma';
-import { applyUserRoleChange, applyUserStatusChange, AdminUserActionError } from '../admin/admin';
+import { applyUserRoleChange, applyUserStatusChange, applyUserBan, AdminUserActionError } from '../admin/admin';
+import { sessionStatus, clearRevocationCache } from '../../services/account/sessionRevocation';
 import { createUser } from '../../test/factories';
 
 afterAll(async () => {
   await prisma.$disconnect();
+});
+
+describe('QA block 1 — stale-privilege sessions', () => {
+  // A login JWT lives 7 days and requireRole() trusts the role inside it, so taking a privilege away (or banning)
+  // must also end the user's existing sessions, otherwise the old token keeps the old powers.
+  beforeEach(() => clearRevocationCache());
+
+  it('ends the sessions of a user whose SuperAdmin role was revoked', async () => {
+    const superAdmin = await createUser({ adminRole: 'SUPER_ADMIN' });
+    const target = await createUser({ role: 'SuperAdmin' });
+    expect(await sessionStatus(target.id, Math.floor(Date.now() / 1000), 0)).toBe('valid');
+
+    await applyUserRoleChange({ targetUserId: target.id, callerId: superAdmin.id, callerAdminRole: 'SUPER_ADMIN', newRole: 'Student' });
+    clearRevocationCache();
+    expect(await sessionStatus(target.id, Math.floor(Date.now() / 1000), 0)).toBe('revoked');
+  });
+
+  it('ends the sessions of a Mentor who was demoted', async () => {
+    const manager = await createUser({ adminRole: 'MANAGER' });
+    const target = await createUser({ role: 'Mentor' });
+    await applyUserRoleChange({ targetUserId: target.id, callerId: manager.id, callerAdminRole: 'MANAGER', newRole: 'Student' });
+    clearRevocationCache();
+    expect(await sessionStatus(target.id, Math.floor(Date.now() / 1000), 0)).toBe('revoked');
+  });
+
+  it('keeps the sessions of a user who was only promoted', async () => {
+    const manager = await createUser({ adminRole: 'MANAGER' });
+    const target = await createUser({ role: 'Student' });
+    await applyUserRoleChange({ targetUserId: target.id, callerId: manager.id, callerAdminRole: 'MANAGER', newRole: 'Mentor' });
+    clearRevocationCache();
+    expect(await sessionStatus(target.id, Math.floor(Date.now() / 1000), 0)).toBe('valid');
+  });
+
+  it('ends the sessions of a banned user', async () => {
+    const manager = await createUser({ adminRole: 'MANAGER' });
+    const target = await createUser({ role: 'Student' });
+    await applyUserBan({ targetUserId: target.id, callerId: manager.id, callerAdminRole: 'MANAGER', reason: 'abuse' });
+    clearRevocationCache();
+    expect(await sessionStatus(target.id, Math.floor(Date.now() / 1000), 0)).toBe('revoked');
+  });
+
+  it('refuses to ban yourself, an already banned user, or staff as a non-SUPER_ADMIN', async () => {
+    const manager = await createUser({ adminRole: 'MANAGER' });
+    const staff = await createUser({ adminRole: 'MODERATOR' });
+    await expect(applyUserBan({ targetUserId: manager.id, callerId: manager.id, callerAdminRole: 'MANAGER' })).rejects.toThrow(AdminUserActionError);
+    await expect(applyUserBan({ targetUserId: staff.id, callerId: manager.id, callerAdminRole: 'MANAGER' })).rejects.toThrow(AdminUserActionError);
+    const target = await createUser({ role: 'Student' });
+    await applyUserBan({ targetUserId: target.id, callerId: manager.id, callerAdminRole: 'MANAGER' });
+    await expect(applyUserBan({ targetUserId: target.id, callerId: manager.id, callerAdminRole: 'MANAGER' })).rejects.toThrow(AdminUserActionError);
+  });
 });
 
 describe('applyUserRoleChange', () => {
