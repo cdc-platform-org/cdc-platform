@@ -51,6 +51,19 @@ export function lessonInteractiveVideos(lesson: { generatedContent?: unknown }):
   return out;
 }
 
+/** What an admin sees about each stored video: its voice (none = an old Azure video), whether its plan is stored, and the other voices made so far. */
+export function lessonVideoStatus(lesson: { generatedContent?: unknown }): Partial<Record<TutorialLanguage, { voice?: NarrationVoiceId; hasPlan: boolean; voices: NarrationVoiceId[] }>> {
+  const out: Partial<Record<TutorialLanguage, { voice?: NarrationVoiceId; hasPlan: boolean; voices: NarrationVoiceId[] }>> = {};
+  for (const [language, video] of Object.entries(storedVideos(lesson))) {
+    out[language as TutorialLanguage] = { voice: video.voice, hasPlan: !!video.plan, voices: Object.keys(video.voices ?? {}) as NarrationVoiceId[] };
+  }
+  return out;
+}
+
+/** Jobs running or waiting on the server right now (the queue is in memory), optionally only those of the given lessons. */
+export const listLessonVideoJobs = (lessonIds?: Set<string>): LessonVideoJob[] =>
+  [...jobs.values()].filter((j) => j.status === 'running' && (!lessonIds || lessonIds.has(j.lessonId)));
+
 const voiceJobKey = (lessonId: string, language: TutorialLanguage, voice: NarrationVoiceId) => `${lessonId}:${language}:${voice}`;
 export const getLessonVoiceJob = (lessonId: string, language: TutorialLanguage, voice: NarrationVoiceId) => jobs.get(voiceJobKey(lessonId, language, voice)) ?? null;
 /** The voice's own video (the main one when it was rendered in that voice), or null while it still has to be made. */
