@@ -18,7 +18,8 @@ import { DEFAULT_GEMINI_VOICE } from './lib/geminiTts.mjs';
 import { DEFAULT_VOICE as DEFAULT_EDGE_VOICE, pickProvider, synthesize } from './lib/tts.mjs';
 
 const agentDir = path.dirname(fileURLToPath(import.meta.url));
-const repoRoot = path.resolve(agentDir, '../..');
+// TUTORIAL_REPO_ROOT: run this script from a git worktree against the main checkout (its installed packages, env file and artifacts/ folder).
+const repoRoot = path.resolve(process.env.TUTORIAL_REPO_ROOT || path.resolve(agentDir, '../..'));
 
 const HELP = `node scripts/tutorial-agent/run.mjs --tool <slug> [options]
   --format 16:9|9:16     default 16:9
