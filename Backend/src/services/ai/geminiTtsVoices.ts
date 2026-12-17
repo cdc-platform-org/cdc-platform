@@ -6,7 +6,22 @@
  */
 import { z } from 'zod';
 
-export const GEMINI_TTS_MODEL = 'gemini-2.5-flash-preview-tts';
+/**
+ * The TTS model, switchable without a code change through the GEMINI_TTS_MODEL app setting (an allowlist, since the name goes
+ * into the request URL). Limits differ per model and tier: on Tier 1 the 2.5 preview model allows only 100 requests a day
+ * (one request = one narration line), which a single course re-voice can use up. The model is part of the audio cache key,
+ * so switching it re-voices instead of serving audio of the old model.
+ */
+export const GEMINI_TTS_MODELS = ['gemini-2.5-flash-preview-tts', 'gemini-2.5-pro-preview-tts', 'gemini-3.1-flash-tts-preview', 'gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts'] as const;
+export const DEFAULT_GEMINI_TTS_MODEL = 'gemini-2.5-flash-preview-tts';
+export function resolveGeminiTtsModel(value: string | undefined): string {
+  const name = (value ?? '').trim();
+  if (!name) return DEFAULT_GEMINI_TTS_MODEL;
+  if ((GEMINI_TTS_MODELS as readonly string[]).includes(name)) return name;
+  console.warn(`[geminiTts] GEMINI_TTS_MODEL is not a known TTS model; using ${DEFAULT_GEMINI_TTS_MODEL}.`);
+  return DEFAULT_GEMINI_TTS_MODEL;
+}
+export const GEMINI_TTS_MODEL = resolveGeminiTtsModel(process.env.GEMINI_TTS_MODEL);
 
 export const NARRATION_VOICE_IDS = ['Aoede', 'Kore', 'Sulafat', 'Charon'] as const;
 export type NarrationVoiceId = (typeof NARRATION_VOICE_IDS)[number];

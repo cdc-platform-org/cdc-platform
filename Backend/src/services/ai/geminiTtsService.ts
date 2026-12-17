@@ -47,6 +47,35 @@ export function pcmToWav(pcm: Buffer, sampleRate = PCM_RATE, channels = 1, bitDe
   return Buffer.concat([header, pcm]);
 }
 
+/**
+ * Gemini answers raw 16-bit PCM ("audio/L16;codec=pcm;rate=24000") on the 2.5 models and a whole WAV file ("audio/wav")
+ * on the 3.x ones: a WAV is kept as it is, PCM gets a header with the rate the answer names.
+ */
+export function audioToWav(audio: Buffer, mimeType = ''): Buffer {
+  if (audio.length > 44 && audio.toString('ascii', 0, 4) === 'RIFF') return audio;
+  const rate = Number(/rate=(\d+)/i.exec(mimeType)?.[1]);
+  return pcmToWav(audio, Number.isInteger(rate) && rate >= 8000 && rate <= 96000 ? rate : PCM_RATE);
+}
+
+/**
+ * The reason behind a 429, from Google's error body: a per-day quota will not clear by retrying a second later, so it is
+ * reported at once with the time to wait; a per-minute limit is worth the short retries.
+ */
+export function describeQuota(body: unknown): { daily: boolean; message: string } {
+  const error = (body as { error?: { details?: { '@type'?: string; violations?: { quotaId?: string; quotaValue?: string; quotaDimensions?: { model?: string } }[]; retryDelay?: string }[] } })?.error;
+  const details = Array.isArray(error?.details) ? error.details : [];
+  const violation = details.flatMap((d) => (Array.isArray(d.violations) ? d.violations : []))[0];
+  const retry = details.find((d) => typeof d.retryDelay === 'string')?.retryDelay;
+  const daily = /PerDay/i.test(violation?.quotaId ?? '');
+  const hours = retry ? Math.round(Number.parseFloat(retry) / 360) / 10 : NaN;
+  const limit = violation?.quotaValue && /^\d+$/.test(violation.quotaValue) ? violation.quotaValue : '?';
+  const model = violation?.quotaDimensions?.model && /^[\w.-]{1,60}$/.test(violation.quotaDimensions.model) ? violation.quotaDimensions.model : GEMINI_TTS_MODEL;
+  const message = daily
+    ? `Gemini TTS daily quota is used up (${limit} requests a day for ${model}; one request = one narration line).${Number.isFinite(hours) ? ` It resets in about ${hours} h.` : ''} Wait, raise the tier in Google AI Studio, or switch the GEMINI_TTS_MODEL app setting.`
+    : 'Gemini TTS rate limit reached (HTTP 429).';
+  return { daily, message };
+}
+
 /** Storage file name for one caption: the hash covers everything that changes the sound (model, style, voice, block, text). */
 export function ttsCacheFile(params: { text: string; voice: NarrationVoiceId; blockKey: string; language: string }): string {
   const hash = crypto
@@ -73,7 +102,7 @@ async function readCache(file: string): Promise<Buffer | null> {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function callGemini(text: string, voice: NarrationVoiceId, language: string): Promise<Buffer> {
+async function callGemini(text: string, voice: NarrationVoiceId, language: string): Promise<{ audio: Buffer; mimeType: string }> {
   let lastError = 'no audio returned';
   for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
     try {
@@ -87,12 +116,17 @@ async function callGemini(text: string, voice: NarrationVoiceId, language: strin
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
       if (res.ok) {
-        const json = (await res.json()) as { candidates?: { content?: { parts?: { inlineData?: { data?: string } }[] } }[] };
-        const b64 = json.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data)?.inlineData?.data;
-        if (b64) return Buffer.from(b64, 'base64');
+        const json = (await res.json()) as { candidates?: { content?: { parts?: { inlineData?: { data?: string; mimeType?: string } }[] } }[] };
+        const inline = json.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data)?.inlineData;
+        if (inline?.data) return { audio: Buffer.from(inline.data, 'base64'), mimeType: inline.mimeType ?? '' };
         lastError = 'the model returned no audio';
       } else {
         lastError = `HTTP ${res.status}`;
+        if (res.status === 429) {
+          const quota = describeQuota(await res.json().catch(() => null));
+          if (quota.daily) throw new GeminiTtsError(quota.message, 429);
+          lastError = quota.message;
+        }
         // A bad request or a bad key will not get better by trying again.
         if (res.status >= 400 && res.status < 500 && res.status !== 429) throw new GeminiTtsError(`Gemini TTS request failed (${lastError}).`, res.status === 401 || res.status === 403 ? 502 : 400);
       }
@@ -118,7 +152,8 @@ export async function synthesizeGeminiSpeech(params: { text: string; voice: stri
   const hit = await readCache(file);
   if (hit) return { wav: hit, cached: true };
 
-  const wav = pcmToWav(await callGemini(text, voice.data, params.language));
+  const answer = await callGemini(text, voice.data, params.language);
+  const wav = audioToWav(answer.audio, answer.mimeType);
   // A failed store only costs a regeneration next time; it must not fail the render.
   await uploadImage({ buffer: wav, mimetype: 'audio/wav', folderName: CACHE_FOLDER, filename: file }).catch((err) =>
     console.warn('[geminiTts] could not store the audio cache:', err instanceof Error ? err.message : 'upload failed'));
