@@ -144,3 +144,25 @@ export async function uploadRecording(params: { itemKey: string; language: Tutor
   });
   return data.data.record;
 }
+
+/** The site-wide background music: played under every tutorial without its own music (screen recordings included). */
+export interface DefaultMusic { url: string; volume: number; name: string; enabled: boolean }
+
+export async function getDefaultMusic(): Promise<DefaultMusic | null> {
+  const { data } = await apiClient.get<{ data: { music: DefaultMusic | null } }>('/admin/video-tutorials/default-music');
+  return data.data.music;
+}
+
+/** Replaces the file (when given) and/or changes volume (0-100) and on/off. */
+export async function saveDefaultMusic(params: { file: File | null; volume: number; enabled: boolean; onProgress?: (percent: number) => void }): Promise<DefaultMusic> {
+  const form = new FormData();
+  form.append('volume', String(params.volume));
+  form.append('enabled', String(params.enabled));
+  if (params.file) form.append('music', params.file);
+  const { data } = await apiClient.put<{ data: { music: DefaultMusic } }>('/admin/video-tutorials/default-music', form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 5 * 60 * 1000,
+    onUploadProgress: (e) => { if (params.onProgress && e.total) params.onProgress(Math.min(100, Math.round((e.loaded / e.total) * 100))); },
+  });
+  return data.data.music;
+}

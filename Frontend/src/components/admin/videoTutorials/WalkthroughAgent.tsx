@@ -255,6 +255,7 @@ export default function WalkthroughAgent() {
         {selected && (
           <section className="bg-white border border-gray-200 rounded-xl p-5 space-y-4">
             <h2 className="font-semibold text-gray-900 flex items-center gap-2"><Music className="w-4 h-4" /> 4. ფონური მუსიკა (არასავალდებულო)</h2>
+            <p className="text-sm text-gray-500">ფაილის გარეშე ამ ვიდეოს საიტის ფონური მუსიკა ახლავს (ზემოთ). აქ ატვირთული ფაილი მხოლოდ ამ ვიდეოსთვის ცვლის მას.</p>
             <input ref={fileInput} type="file" accept=".mp3,.wav,.m4a,.ogg,audio/mpeg,audio/wav,audio/mp4,audio/ogg" className="hidden" onChange={(e) => { pickMusic(e.target.files?.[0]); e.target.value = ''; }} />
             <div className="flex items-center gap-3 flex-wrap">
               <button type="button" onClick={() => fileInput.current?.click()} disabled={active} className="px-3 py-2 rounded-lg border border-gray-300 text-sm hover:bg-gray-50 disabled:opacity-50">ფაილის არჩევა</button>

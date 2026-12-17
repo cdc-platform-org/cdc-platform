@@ -1,6 +1,6 @@
 // /admin/tutorials — ONE place for video guides ("ვიდეო გზამკვლევი" / Video Walkthroughs). Tab 1 is the AI walkthrough agent (AI tools, store products and
 // custom platform guides: AI script, slide editor, 9-language 48 kHz Azure Neural voice-over, burned-in subtitles, music, cover PNG; no quiz). Rendered
-// videos go live on the public /tutorials page, /tutorials/<key> and the tool/product pages by themselves. Tab 2 keeps the older hand-added YouTube/Vimeo/Loom
+// videos go live (under the site background music of DefaultMusicPanel unless they carry their own) on the public /tutorials page, /tutorials/<key> and the tool/product pages by themselves. Tab 2 keeps the older hand-added YouTube/Vimeo/Loom
 // link guides (they feed the homepage "how it works" button and the /tutorials category sections). The old /admin/video-tutorials URL redirects here (next.config.mjs).
 import { useState } from 'react';
 import Head from 'next/head';
@@ -9,6 +9,7 @@ import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import AdminGuard from '../../src/components/admin/AdminGuard';
 import AdminLayout from '../../src/components/admin/AdminLayout';
 import WalkthroughAgent from '../../src/components/admin/videoTutorials/WalkthroughAgent';
+import DefaultMusicPanel from '../../src/components/admin/videoTutorials/DefaultMusicPanel';
 import LinkTutorials from '../../src/components/admin/tutorials/LinkTutorials';
 
 const TABS = [
@@ -34,7 +35,7 @@ export default function AdminTutorialsPage() {
             </button>
           ))}
         </div>
-        {tab === 'agent' ? <WalkthroughAgent /> : <div className="sm:px-6"><LinkTutorials /></div>}
+        {tab === 'agent' ? <><DefaultMusicPanel /><WalkthroughAgent /></> : <div className="sm:px-6"><LinkTutorials /></div>}
       </AdminLayout>
     </AdminGuard>
   );
