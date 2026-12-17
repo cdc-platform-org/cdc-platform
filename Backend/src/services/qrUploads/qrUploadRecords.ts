@@ -1,14 +1,12 @@
 /**
- * Service (qrUploads). Exports: QR_USER_QUOTA_BYTES, qrDailyUploadLimit, uploadsInLast24h, usedQrBytes, recordQrUpload, takeDownQrUpload.
+ * Service (qrUploads). Exports: qrDailyUploadLimit, uploadsInLast24h, usedQrBytes, recordQrUpload, takeDownQrUpload.
  * Accounting for files uploaded through the QR generator (routes/qrUploads.ts): every upload is recorded (who, kind, size, sha256, url),
- * a user's live (not taken down) files count against a storage quota, and an admin can take a file down (storage delete + soft delete).
+ * a user's live (not taken down) files count against the tier's storage quota (qrLimits.ts), and an admin can take a file down
+ * (storage delete + soft delete; the short link then answers 404).
  */
 import crypto from 'crypto';
 import { prisma } from '../../lib/prisma';
 import { deleteManagedImage } from '../integrations/imageStorage';
-
-// Per account. A QR code needs one file; this leaves room for a few documents or one long video, not a free file host.
-export const QR_USER_QUOTA_BYTES = 200 * 1024 * 1024;
 
 // Uploads one account may make in any rolling 24 hours (env QR_DAILY_UPLOAD_LIMIT, default 50). Read on every call so a changed
 // value applies without a code change; an unset, non-numeric or < 1 value falls back to the default.
@@ -28,11 +26,12 @@ export async function usedQrBytes(userId: string): Promise<number> {
   return agg._sum.sizeBytes ?? 0;
 }
 
-export function recordQrUpload(params: { userId: string; kind: string; mimeType: string; buffer: Buffer; url: string }) {
+/** sizeBytes = bytes actually stored (after the photo re-encode); sha256 is of the uploaded file, for finding duplicates of the same upload. */
+export function recordQrUpload(params: { userId: string; kind: string; mimeType: string; sizeBytes: number; buffer: Buffer; url: string; publicId: string }) {
   return prisma.qrUpload.create({
     data: {
-      userId: params.userId, kind: params.kind, mimeType: params.mimeType, sizeBytes: params.buffer.length,
-      sha256: crypto.createHash('sha256').update(params.buffer).digest('hex'), url: params.url,
+      userId: params.userId, kind: params.kind, mimeType: params.mimeType, sizeBytes: params.sizeBytes,
+      sha256: crypto.createHash('sha256').update(params.buffer).digest('hex'), url: params.url, publicId: params.publicId,
     },
   });
 }

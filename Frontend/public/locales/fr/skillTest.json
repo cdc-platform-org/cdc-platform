@@ -41,8 +41,9 @@
       "improveTitle": "À améliorer",
       "noImprove": "Aucun domaine à ce niveau.",
       "ctaBuild": "Créer mon programme à partir de mes lacunes",
+      "ctaBuildDeep": "Créer un programme approfondi",
       "ctaFocus": "Aia se concentrera sur : {{areas}}.",
-      "ctaAllStrong": "Vous êtes solide dans tous les domaines : Aia créera donc un programme approfondi.",
+      "ctaAllStrong": "Vous êtes solide dans tous les domaines : Aia créera donc un programme approfondi, centré sur l'approfondissement de vos connaissances et la maîtrise des technologies modernes.",
       "trialNote": "Un essai gratuit par compte, sans carte. Il ne crée pas le programme : il ouvre la plateforme pendant une semaine."
     },
     "errors": {
@@ -62,6 +63,7 @@
     "gaps": "Se concentrer sur ces lacunes : {{list}}.",
     "improve": "À renforcer : {{list}}.",
     "strong": "Déjà solide, rester bref : {{list}}.",
+    "deepen": "Aucune lacune détectée. Sauter les bases : un programme approfondi est souhaité — technologies et outils modernes du domaine, techniques avancées et vrais projets pratiques. Domaines solides : {{list}}.",
     "level": {
       "BEGINNER": "débutant",
       "ELEMENTARY": "élémentaire",

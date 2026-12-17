@@ -33,6 +33,7 @@ import { parseVideoUrl } from '../../../src/components/shared/VideoEmbed';
 import CoursePreviewPlayer from '../../../src/components/courses/CoursePreviewPlayer';
 import CourseDetailTabs, { type DetailTab } from '../../../src/components/courses/detail/CourseDetailTabs';
 import SEOHead from '../../../src/components/seo/SEOHead';
+import { ogImagePath } from '../../../src/utils/seo';
 import LearningRatingsSection from '../../../src/components/shared/LearningRatingsSection';
 import { courseHeroImage } from '../../../src/utils/courseImages';
 import LearningRatingSummary from '../../../src/components/shared/LearningRatingSummary';
@@ -213,7 +214,7 @@ export default function CourseDetailPage({ initialCourse }: { initialCourse: Cou
       <SEOHead
         title={title}
         description={course.description.replace(/[#*`_>-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 200)}
-        ogImage={`/api/og/course/${course.id}${lang === 'en' ? '?lang=en' : ''}`}
+        ogImage={ogImagePath(`/api/og/course/${course.id}`, lang)}
         ogImageWidth={1200}
         ogImageHeight={630}
         ogType="product"

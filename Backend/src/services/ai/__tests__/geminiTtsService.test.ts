@@ -48,6 +48,8 @@ describe('synthesizeGeminiSpeech', () => {
     expect(r.wav.toString('ascii', 0, 4)).toBe('RIFF');
     const call = f.mock.calls.find((c) => String(c[0]).includes('generativelanguage'))!;
     expect(String(call[0])).not.toContain('test-key');
+    // Owner's pick after a Georgian listening test (2026-12-17): the Pro TTS model, not Flash.
+    expect(String(call[0])).toContain('/models/gemini-2.5-pro-preview-tts:generateContent');
     expect((call[1] as { headers: Record<string, string> }).headers['x-goog-api-key']).toBe('test-key');
     expect(JSON.parse((call[1] as { body: string }).body).generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName).toBe('Aoede');
     expect(uploadImage).toHaveBeenCalledWith(expect.objectContaining({ folderName: 'tts-cache', mimetype: 'audio/wav' }));

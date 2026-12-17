@@ -8,6 +8,12 @@ export const QR_FREE_CODES = 5;
 export const QR_PLAN_DAILY_LIMIT = 50;
 export const QR_PRICE_MONTHLY_GEL = 29;
 export const QR_PRICE_ANNUAL_GEL = 249;
+// Upload and traffic limits per tier (Backend services/qrUploads/qrLimits.ts; a backend test keeps them equal). Shown on the tool page
+// and in the paywall; the live numbers for the signed-in account come with the status answer (uploads / traffic).
+export const QR_UPLOAD_TIERS = {
+  free: { maxMb: { image: 10, document: 10 }, storageMb: 20, trafficGb: 2 },
+  plan: { maxMb: { image: 10, document: 25, video: 50 }, storageMb: 200, trafficGb: 20 },
+} as const;
 
 export type QrPlanKey = 'monthly' | 'annual';
 
@@ -16,6 +22,9 @@ export interface QrBillingStatus {
   freeCodes: { limit: number; used: number; remaining: number };
   plan: { active: boolean; planKey: QrPlanKey | null; expiresAt: string | null };
   daily: { limit: number; used: number; remaining: number };
+  // Missing only while an older backend is live.
+  uploads?: { tier: 'free' | 'plan' | 'admin'; maxMb: Partial<Record<'image' | 'document' | 'video', number>>; quotaBytes: number; usedBytes: number };
+  traffic?: { limitBytes: number | null; usedBytes: number };
 }
 
 export async function getQrBillingStatus(): Promise<QrBillingStatus> {

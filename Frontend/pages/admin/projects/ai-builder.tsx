@@ -8,6 +8,10 @@ import AdminLayout from '../../../src/components/admin/AdminLayout';
 import { parseProjectFromPhotos, createProject, AiProjectDraft } from '../../../src/services/adminProjectsService';
 
 import { at } from '../../../src/i18n/admin';
+// Same caps as Backend/src/services/content/projectAiPhotos.ts — checked here first so the admin never waits
+// through an upload the server would refuse.
+const MAX_PHOTOS = 30;
+const MAX_PHOTO_MB = 10;
 const inputClass = 'w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500';
 
 function AiProjectBuilder() {
@@ -21,7 +25,22 @@ function AiProjectBuilder() {
   const [saving, setSaving] = useState(false);
 
   const handlePhotosChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files ?? []);
+    const picked = Array.from(e.target.files ?? []);
+    e.target.value = ''; // lets the admin pick the same file again after removing it
+    if (picked.length === 0) return;
+    const tooBig = picked.filter((f) => f.size > MAX_PHOTO_MB * 1024 * 1024);
+    const room = MAX_PHOTOS - photos.length;
+    const files = picked.filter((f) => f.size <= MAX_PHOTO_MB * 1024 * 1024).slice(0, Math.max(room, 0));
+    const dropped = picked.length - tooBig.length - files.length;
+    if (tooBig.length > 0 || dropped > 0) {
+      const reasons = [
+        tooBig.length > 0 ? `${tooBig.length} ფოტო ${MAX_PHOTO_MB} MB-ზე დიდია` : '',
+        dropped > 0 ? `ერთ ჯერზე მაქსიმუმ ${MAX_PHOTOS} ფოტოს ატვირთვაა შესაძლებელი` : '',
+      ].filter(Boolean);
+      setError(`ზოგი ფოტო არ დაემატა: ${reasons.join('; ')}.`);
+    } else {
+      setError(null);
+    }
     if (files.length === 0) return;
     setPhotos((prev) => [...prev, ...files]);
     setPreviewUrls((prev) => [...prev, ...files.map((f) => URL.createObjectURL(f))]);
@@ -41,7 +60,11 @@ function AiProjectBuilder() {
       const result = await parseProjectFromPhotos(photos, notes);
       setDraft(result);
     } catch (err: any) {
-      setError(err?.response?.data?.message ?? 'AI-ს ვერ დაუმუშავებია ფოტოები/ჩანაწერები. სცადეთ თავიდან.');
+      const code = err?.response?.data?.code;
+      if (code === 'TOO_MANY_PHOTOS') setError(`ერთ ჯერზე მაქსიმუმ ${MAX_PHOTOS} ფოტოს ატვირთვაა შესაძლებელი.`);
+      else if (code === 'PHOTO_TOO_LARGE') setError(`თითო ფოტო ${MAX_PHOTO_MB} MB-ზე ნაკლები უნდა იყოს.`);
+      else if (code === 'PHOTOS_UNREADABLE') setError('AI ვერ კითხულობს ამ ფოტოებს (გამოიყენეთ JPG/PNG/WebP) — დაამატეთ ჩანაწერები ღონისძიების შესახებ და სცადეთ თავიდან.');
+      else setError(err?.response?.data?.message ?? 'AI-ს ვერ დაუმუშავებია ფოტოები/ჩანაწერები. სცადეთ თავიდან.');
     } finally {
       setGenerating(false);
     }
@@ -98,8 +121,9 @@ function AiProjectBuilder() {
               <label className="block text-sm font-medium text-gray-700 mb-1.5">ფოტოები</label>
               <label className="flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-gray-300 py-8 cursor-pointer hover:border-indigo-400 hover:bg-indigo-50/30 transition-colors">
                 <UploadCloud className="w-6 h-6 text-gray-400" />
-                <span className="text-sm text-gray-500">დააჭირეთ ფოტოების ასარჩევად (რამდენიმეს ატვირთვა შესაძლებელია)</span>
-                <input type="file" accept="image/*" multiple className="hidden" onChange={handlePhotosChange} />
+                <span className="text-sm text-gray-500">დააჭირეთ ფოტოების ასარჩევად (მაქსიმუმ {MAX_PHOTOS}, თითო {MAX_PHOTO_MB} MB-მდე)</span>
+                {photos.length > 0 && <span className="text-xs font-medium text-indigo-600">{photos.length} / {MAX_PHOTOS}</span>}
+                <input type="file" accept="image/*" multiple className="hidden" onChange={handlePhotosChange} disabled={photos.length >= MAX_PHOTOS} />
               </label>
 
               {previewUrls.length > 0 && (

@@ -1,6 +1,6 @@
 /**
- * Gemini TTS (gemini-2.5-flash-preview-tts) narration: one short caption in, a 24 kHz mono WAV out, in one of the allowlisted voices
- * (geminiTtsVoices.ts). The model returns raw 16-bit PCM, which is wrapped into a WAV here. Every result is stored in the file storage
+ * Gemini TTS (model: GEMINI_TTS_MODEL in geminiTtsVoices.ts) narration: one short caption in, a 24 kHz mono WAV out, in one of the allowlisted voices
+ * (geminiTtsVoices.ts). The 2.5 models return raw 16-bit PCM, wrapped into a WAV here; the 3.x models return a WAV, kept as is. Every result is stored in the file storage
  * (Bunny, or the local /uploads fallback) under a name derived from voice + block + text, so the same text in the same block and voice
  * is generated once and then only downloaded. The key comes from utils/env (GEMINI_API_KEY) and is sent as a header, never in a URL
  * or a log line. The lesson renderer calls this through learning/lessonNarration.ts.
@@ -64,11 +64,11 @@ export function audioToWav(audio: Buffer, mimeType = ''): Buffer {
 export function describeQuota(body: unknown): { daily: boolean; message: string } {
   const error = (body as { error?: { details?: { '@type'?: string; violations?: { quotaId?: string; quotaValue?: string; quotaDimensions?: { model?: string } }[]; retryDelay?: string }[] } })?.error;
   const details = Array.isArray(error?.details) ? error.details : [];
-  const violation = details.flatMap((d) => (Array.isArray(d.violations) ? d.violations : []))[0];
-  const retry = details.find((d) => typeof d.retryDelay === 'string')?.retryDelay;
+  const violation = details.flatMap((d) => (Array.isArray(d?.violations) ? d.violations : []))[0];
+  const retry = details.find((d) => typeof d?.retryDelay === 'string')?.retryDelay;
   const daily = /PerDay/i.test(violation?.quotaId ?? '');
   const hours = retry ? Math.round(Number.parseFloat(retry) / 360) / 10 : NaN;
-  const limit = violation?.quotaValue && /^\d+$/.test(violation.quotaValue) ? violation.quotaValue : '?';
+  const limit = violation?.quotaValue && /^\d{1,9}$/.test(violation.quotaValue) ? violation.quotaValue : '?';
   const model = violation?.quotaDimensions?.model && /^[\w.-]{1,60}$/.test(violation.quotaDimensions.model) ? violation.quotaDimensions.model : GEMINI_TTS_MODEL;
   const message = daily
     ? `Gemini TTS daily quota is used up (${limit} requests a day for ${model}; one request = one narration line).${Number.isFinite(hours) ? ` It resets in about ${hours} h.` : ''} Wait, raise the tier in Google AI Studio, or switch the GEMINI_TTS_MODEL app setting.`

@@ -7,6 +7,7 @@ import SiteHeader from '../../src/components/layout/SiteHeader';
 import BackButton from '../../src/components/common/BackButton';
 import VideoEmbed, { parseVideoUrl } from '../../src/components/shared/VideoEmbed';
 import SEOHead from '../../src/components/seo/SEOHead';
+import { ogImagePath } from '../../src/utils/seo';
 import SocialShareButtons from '../../src/components/shared/SocialShareButtons';
 import GiftThisButton from '../../src/components/giftCards/GiftThisButton';
 import { LiveTraining } from '../../src/types/liveTraining';
@@ -294,7 +295,9 @@ export default function LiveTrainingDetailPage({ initialTraining }: { initialTra
       <SEOHead
         title={title}
         description={description.replace(/\s+/g, ' ').trim().slice(0, 200)}
-        ogImage={localeImage(training.thumbnailUrl, training.thumbnailUrlEn, contentLang)}
+        ogImage={ogImagePath(`/api/og/live-training/${training.id}`, contentLang)}
+        ogImageWidth={1200}
+        ogImageHeight={630}
         ogType="website"
       />
       <SiteHeader />

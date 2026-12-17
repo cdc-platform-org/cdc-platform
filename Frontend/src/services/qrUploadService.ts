@@ -1,5 +1,6 @@
-// File uploads for the QR generator (Backend: routes/qrUploads.ts, POST /api/qr-uploads/:kind). Returns a public URL that becomes the QR code.
-// Limits mirror the server; the server re-checks the real file bytes, so this is only the quick, friendly first check.
+// File uploads for the QR generator (Backend: routes/qrUploads.ts, POST /api/qr-uploads/:kind). Returns the counted short link
+// (/q/<id>) that becomes the QR code. Sizes below are the plan's; a free account's lower limits come from the billing status
+// (qrBillingService.ts) and are passed in as maxMb. The server re-checks size and real file bytes, so this is only the quick, friendly first check.
 import apiClient from './apiClient';
 
 export type QrUploadKind = 'image' | 'document' | 'video';
@@ -17,12 +18,12 @@ const TYPE_ERROR: Record<QrUploadKind, string> = {
 };
 
 /** Returns an English message (wrap with tx() in the UI) or null when the file is acceptable. */
-export function validateQrFile(file: File, kind: QrUploadKind): string | null {
+export function validateQrFile(file: File, kind: QrUploadKind, maxMb = QR_UPLOAD_LIMITS[kind].maxMb): string | null {
   const limit = QR_UPLOAD_LIMITS[kind];
   const ext = file.name.includes('.') ? file.name.split('.').pop()!.toLowerCase() : '';
   if (!limit.extensions.includes(ext)) return TYPE_ERROR[kind];
   if (file.size === 0) return 'The file is empty.';
-  if (file.size > limit.maxBytes) return `The file exceeds ${limit.maxMb} MB.`;
+  if (file.size > maxMb * 1024 * 1024) return `The file exceeds ${maxMb} MB.`;
   return null;
 }
 

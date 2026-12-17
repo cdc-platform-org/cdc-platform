@@ -7,13 +7,14 @@
 import { z } from 'zod';
 
 /**
- * The TTS model, switchable without a code change through the GEMINI_TTS_MODEL app setting (an allowlist, since the name goes
- * into the request URL). Limits differ per model and tier: on Tier 1 the 2.5 preview model allows only 100 requests a day
- * (one request = one narration line), which a single course re-voice can use up. The model is part of the audio cache key,
- * so switching it re-voices instead of serving audio of the old model.
+ * The TTS model. Default Pro, not Flash: the owner picked it by ear for Georgian (2026-12-17); it costs about twice Flash per audio
+ * second and has its own per-model daily request quota (Tier 1: Flash TTS stopped at 100/day; one request = one narration line).
+ * The GEMINI_TTS_MODEL app setting switches it without a code change, from an allowlist since the name goes into the request URL
+ * (the tutorial agent keeps its own copy of the default: scripts/tutorial-agent/lib/geminiTts.mjs). The model is part of the audio
+ * cache key (geminiTtsService.ts), so a switch regenerates a lesson's narration once instead of serving the old model's audio.
  */
-export const GEMINI_TTS_MODELS = ['gemini-2.5-flash-preview-tts', 'gemini-2.5-pro-preview-tts', 'gemini-3.1-flash-tts-preview', 'gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts'] as const;
-export const DEFAULT_GEMINI_TTS_MODEL = 'gemini-2.5-flash-preview-tts';
+export const GEMINI_TTS_MODELS = ['gemini-2.5-pro-preview-tts', 'gemini-2.5-flash-preview-tts', 'gemini-3.1-flash-tts-preview', 'gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts'] as const;
+export const DEFAULT_GEMINI_TTS_MODEL = 'gemini-2.5-pro-preview-tts';
 export function resolveGeminiTtsModel(value: string | undefined): string {
   const name = (value ?? '').trim();
   if (!name) return DEFAULT_GEMINI_TTS_MODEL;
