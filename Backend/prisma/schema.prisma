@@ -5588,6 +5588,10 @@ model Project {
   // cover choice rather than relying on array order.
   coverImage       String
   galleryImages    String[]      @default([])
+  // [{ url, title? }] in display order, edited in /admin/projects/edit/[id]: a YouTube / Vimeo / Bunny Stream link or a
+  // video file stored by /api/admin/media/video. Checked on write and re-read defensively
+  // (Backend services/content/projectVideos.ts).
+  videos           Json          @default("[]")
   status           ProjectStatus @default(DRAFT)
   createdById      String
   createdBy        User          @relation(fields: [createdById], references: [id], onDelete: Restrict)

@@ -6,11 +6,13 @@
  *   GET /
  *   GET /:id
  *   POST /
- *   PUT /:id
+ *   PUT /:id      (the project editor, Frontend pages/admin/projects/edit/[id].tsx: any subset of the fields)
  *   DELETE /:id
+ * Videos: services/content/projectVideos.ts (player links or files stored by /api/admin/media/video).
  */
 import { partialUpdate } from '../../schemas/partialUpdate';
 import { Router, Request, Response, NextFunction } from 'express';
+import type { Prisma, Project } from '@prisma/client';
 import multer from 'multer';
 import { z } from 'zod';
 import { prisma } from '../../lib/prisma';
@@ -30,6 +32,7 @@ import {
   prepareModelImageParts,
   storeProjectPhoto,
 } from '../../services/content/projectAiPhotos';
+import { projectVideosSchema, readProjectVideos, type ProjectVideo } from '../../services/content/projectVideos';
 
 const router = Router();
 router.use(authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'));
@@ -190,58 +193,85 @@ Respond with strict JSON matching this shape:
 // ============================================================
 // CRUD — the admin reviews/edits the AI Builder's draft (or writes one by
 // hand) and this is what actually persists it. galleryImages/coverImage are
-// plain uploaded-storage URLs, never re-validated against the AI step —
-// the admin can freely reorder/remove photos before saving.
+// uploaded-storage URLs, never re-validated against the AI step — the admin
+// can freely reorder/remove photos before saving. A photo must be one this
+// server stored (or one the project already shows, for older rows), so the
+// public page never loads an outside image (hotlink / tracking pixel).
 // ============================================================
+/** Longest write-up kept: the public list sanitizes every published one on each request. */
+const PROJECT_CONTENT_MAX = 100_000;
+const photoUrl = z.string().url().max(500);
 const projectSchema = z.object({
   title: z.string().trim().min(1).max(200),
-  date: z.string().min(1),
+  // An unreadable date used to reach Prisma as Invalid Date and come back as a misleading 404.
+  date: z.string().min(1).max(40).refine((v) => !Number.isNaN(Date.parse(v)), 'Invalid date.'),
   location: z.string().trim().max(200).optional().nullable(),
   shortDescription: z.string().trim().min(1).max(500),
-  fullContent: z.string().trim().min(1),
-  coverImage: z.string().url(),
-  galleryImages: z.array(z.string().url()).max(AI_BUILDER_MAX_GALLERY).default([]),
+  fullContent: z.string().trim().min(1).max(PROJECT_CONTENT_MAX, 'The text is too long.'),
+  coverImage: photoUrl,
+  galleryImages: z.array(photoUrl).max(AI_BUILDER_MAX_GALLERY).default([]),
+  videos: projectVideosSchema.default([]),
   status: z.enum(['DRAFT', 'PUBLISHED']).default('DRAFT'),
 });
 
+/** JSON for the videos column: no `title: undefined` keys. */
+const videosJson = (videos: ProjectVideo[]) => videos.map((v) => (v.title ? { url: v.url, title: v.title } : { url: v.url })) as Prisma.InputJsonValue;
+/** The first photo that is neither stored by this server nor already on the project, or null when all are fine. */
+function foreignPhoto(urls: (string | undefined)[], onProject: Set<string>): string | null {
+  return urls.find((u): u is string => !!u && !isStoredProjectPhotoUrl(u) && !onProject.has(u)) ?? null;
+}
+const FOREIGN_PHOTO = { code: 'FOREIGN_PHOTO', message: 'Upload the photo here: links to outside images are not accepted.' };
+
+/** The admin sees the stored list as it is (unsigned links: the editor saves it back). */
+const forAdmin = (project: Project) => ({ ...project, videos: readProjectVideos(project.videos) });
+
 router.get('/', async (_req: Request, res: Response) => {
   const projects = await prisma.project.findMany({ orderBy: { date: 'desc' } });
-  res.json({ data: projects });
+  res.json({ data: projects.map(forAdmin) });
 });
 
 router.get('/:id', async (req: Request, res: Response) => {
   const project = await prisma.project.findUnique({ where: { id: req.params.id } });
   if (!project) return res.status(404).json({ message: 'Project not found.' });
-  res.json({ data: project });
+  res.json({ data: forAdmin(project) });
 });
 
 router.post('/', async (req: Request, res: Response) => {
   const result = projectSchema.safeParse(req.body);
   if (!result.success) return res.status(400).json({ errors: result.error.issues });
-  const { date, ...rest } = result.data;
+  const { date, videos, ...rest } = result.data;
+  if (foreignPhoto([rest.coverImage, ...rest.galleryImages], new Set())) return res.status(400).json(FOREIGN_PHOTO);
   const project = await prisma.project.create({
-    data: { ...rest, fullContent: sanitizeProjectHtml(rest.fullContent), date: new Date(date), createdById: req.user!.id },
+    data: { ...rest, videos: videosJson(videos), fullContent: sanitizeProjectHtml(rest.fullContent), date: new Date(date), createdById: req.user!.id },
   });
   await logAdminAction({ action: 'project.create', targetType: 'Project', targetId: project.id, performedById: req.user!.id });
-  res.status(201).json({ data: project });
+  res.status(201).json({ data: forAdmin(project) });
 });
 
 router.put('/:id', async (req: Request, res: Response) => {
   const result = partialUpdate(projectSchema).safeParse(req.body);
   if (!result.success) return res.status(400).json({ errors: result.error.issues });
-  const { date, ...rest } = result.data;
+  const { date, videos, ...rest } = result.data;
+  if (rest.coverImage !== undefined || rest.galleryImages !== undefined) {
+    const current = await prisma.project.findUnique({ where: { id: req.params.id }, select: { coverImage: true, galleryImages: true } });
+    if (!current) return res.status(404).json({ message: 'Project not found.' });
+    if (foreignPhoto([rest.coverImage, ...(rest.galleryImages ?? [])], new Set([current.coverImage, ...current.galleryImages]))) {
+      return res.status(400).json(FOREIGN_PHOTO);
+    }
+  }
   const project = await prisma.project
     .update({
       where: { id: req.params.id },
       data: {
         ...rest,
         ...(rest.fullContent !== undefined ? { fullContent: sanitizeProjectHtml(rest.fullContent) } : {}),
+        ...(videos !== undefined ? { videos: videosJson(videos) } : {}),
         ...(date !== undefined ? { date: new Date(date) } : {}) },
     })
     .catch(() => null);
   if (!project) return res.status(404).json({ message: 'Project not found.' });
   await logAdminAction({ action: 'project.update', targetType: 'Project', targetId: project.id, performedById: req.user!.id });
-  res.json({ data: project });
+  res.json({ data: forAdmin(project) });
 });
 
 router.delete('/:id', async (req: Request, res: Response) => {
