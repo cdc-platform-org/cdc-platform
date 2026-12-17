@@ -117,3 +117,28 @@ it('the public answer carries the videos of a published project only', async () 
   const list = (await (await fetch(`${base}/api/projects`)).json()) as { data: Array<{ id: string }> };
   expect(list.data.some((p) => p.id === draft.id)).toBe(false);
 });
+
+it('a photo must come from our storage; photos the project already shows (older rows) still save', async () => {
+  const project = await newProject();
+  const res = await put(project.id, { coverImage: 'https://tracker.example/pixel.gif' });
+  expect(res.status).toBe(400);
+  expect(((await res.json()) as { code: string }).code).toBe('FOREIGN_PHOTO');
+  expect((await put(project.id, { galleryImages: [photo(1), 'https://tracker.example/pixel.gif'] })).status).toBe(400);
+
+  const legacy = 'https://legacy.example/old-cover.jpg';
+  await prisma.project.update({ where: { id: project.id }, data: { coverImage: legacy } });
+  expect((await put(project.id, { coverImage: photo(1), galleryImages: [legacy, photo(2)] })).status).toBe(200);
+  expect((await prisma.project.findUniqueOrThrow({ where: { id: project.id } })).galleryImages).toEqual([legacy, photo(2)]);
+});
+
+it('caps the write-up length', async () => {
+  const project = await newProject();
+  expect((await put(project.id, { fullContent: `<p>${'a'.repeat(100_001)}</p>` })).status).toBe(400);
+});
+
+it('the public answer leaves out internal fields such as the author id', async () => {
+  const project = await newProject('PUBLISHED');
+  const one = (await (await fetch(`${base}/api/projects/${project.id}`)).json()) as { data: Record<string, unknown> };
+  expect(one.data.createdById).toBeUndefined();
+  expect(one.data).toMatchObject({ id: project.id, title: 'Vibe Coding Camp', coverImage: photo(0) });
+});

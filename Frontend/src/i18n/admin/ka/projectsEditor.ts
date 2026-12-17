@@ -63,4 +63,6 @@ export const KA_PROJECTS_EDITOR: Record<string, string> = {
   "At most 10 videos per project.": "პროექტს მაქსიმუმ 10 ვიდეო შეიძლება ჰქონდეს.",
   "Invalid date.": "არასწორი თარიღი.",
   "Project not found.": "პროექტი ვერ მოიძებნა.",
+  "Upload the photo here: links to outside images are not accepted.": "ფოტო აქ ატვირთეთ: გარე სურათის ბმული არ მიიღება.",
+  "The text is too long.": "ტექსტი ძალიან გრძელია.",
 };

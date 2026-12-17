@@ -30,4 +30,6 @@ test('anything richer than paragraphs stays HTML', () => {
 test('typed text is escaped, so it can never become markup', () => {
   assert.equal(paragraphTextToHtml('<script>x</script>\r\n\r\n  second  '), '<p>&lt;script&gt;x&lt;/script&gt;</p><p>second</p>');
   assert.equal(htmlToParagraphText('<p>&lt;b&gt; &#4304; &#x10D0;</p>'), '<b> ა ა');
+  // Out of Unicode range: kept as written instead of crashing the editor.
+  assert.equal(htmlToParagraphText('<p>&#x110000; &#99999999;</p>'), '&#x110000; &#99999999;');
 });

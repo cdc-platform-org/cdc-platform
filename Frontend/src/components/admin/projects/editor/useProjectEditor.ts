@@ -21,6 +21,9 @@ export interface ProjectForm {
   status: ProjectStatus;
 }
 
+/** Each photo once, and the cover not again in the gallery: older rows may repeat one (it would double a React key). */
+const galleryOf = (p: Project) => p.galleryImages.filter((url, i, all) => url !== p.coverImage && all.indexOf(url) === i);
+
 const toForm = (p: Project): ProjectForm => ({
   title: p.title,
   date: p.date.slice(0, 10),
@@ -28,7 +31,7 @@ const toForm = (p: Project): ProjectForm => ({
   shortDescription: p.shortDescription,
   fullContent: p.fullContent,
   coverImage: p.coverImage,
-  galleryImages: p.galleryImages,
+  galleryImages: galleryOf(p),
   videos: p.videos ?? [],
   status: p.status,
 });
