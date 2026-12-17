@@ -263,6 +263,17 @@
         "editor": "Éditeur de code",
         "output": "Résultat"
       }
+    },
+    "view": {
+      "label": "Affichage",
+      "chat": "Chat",
+      "tasks": "Exercices",
+      "focusOn": "Exercices en pleine largeur",
+      "focusOff": "Afficher le chat"
+    },
+    "nav": {
+      "expand": "Afficher la liste des leçons",
+      "collapse": "Masquer la liste des leçons"
     }
   },
   "reports": {

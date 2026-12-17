@@ -263,6 +263,17 @@
         "editor": "Code-Editor",
         "output": "Ausgabe"
       }
+    },
+    "view": {
+      "label": "Ansicht",
+      "chat": "Chat",
+      "tasks": "Aufgaben",
+      "focusOn": "Aufgaben in voller Breite",
+      "focusOff": "Chat anzeigen"
+    },
+    "nav": {
+      "expand": "Lektionsliste anzeigen",
+      "collapse": "Lektionsliste ausblenden"
     }
   },
   "reports": {

@@ -2,6 +2,7 @@
  * /dashboard/tools/course-mentor/learn/:courseId — Personal Mentor, a student's
  * course: progress, the lesson list by module, and the open lesson (mentor
  * chat + tasks, src/components/tools/courseMentor/learn/LessonSessionView.tsx).
+ * The page uses the wide shell: the lesson list folds into a thin rail while a lesson is open, so the tasks and the code editor get the room.
  * Opens "today's" lesson (first due, unfinished) by default. Without a seat (no pass, no school / pilot cover) the pass card
  * (MentorPassCard) comes first and lessons stay closed.
  */
@@ -10,7 +11,7 @@ import { GetServerSideProps } from 'next';
 import { useRouter } from 'next/router';
 import { useTranslation } from 'next-i18next';
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
-import { GraduationCap, Loader2, CheckCircle2, Circle, PlayCircle, PlayIcon, Lock } from 'lucide-react';
+import { GraduationCap, Loader2, CheckCircle2, Circle, PlayCircle, PlayIcon, Lock, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import ProtectedRoute from '../../../../../src/components/auth/ProtectedRoute';
 import ToolErrorBoundary from '../../../../../src/components/common/ToolErrorBoundary';
 import SEOHead from '../../../../../src/components/seo/SEOHead';
@@ -32,6 +33,8 @@ function StudentCourseView({ courseId }: { courseId: string }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [session, setSession] = useState<LessonSession | null>(null);
   const [opening, setOpening] = useState(false);
+  // The lesson list takes 280px; once a lesson is open the student is working, so it folds into a rail (one click brings it back).
+  const [navFolded, setNavFolded] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(() => getStudentCourse(courseId).then((c) => {
@@ -49,6 +52,7 @@ function StudentCourseView({ courseId }: { courseId: string }) {
     try {
       // start is idempotent: returns the existing session when there is one.
       setSession(await startLesson(courseId, lessonId, getPreferredExplanationLocale(locale ?? 'ka')));
+      setNavFolded(true);
       load();
     } catch (err) {
       const key = mentorErrorKey(err);
@@ -71,7 +75,7 @@ function StudentCourseView({ courseId }: { courseId: string }) {
   const pct = course.progress.total ? Math.round((course.progress.completed / course.progress.total) * 100) : 0;
 
   return (
-    <ToolShell backHref="/dashboard/tools/course-mentor/learn">
+    <ToolShell width="wide" backHref="/dashboard/tools/course-mentor/learn">
       <ToolPageHeader
         icon={GraduationCap}
         accent="purple"
@@ -86,8 +90,22 @@ function StudentCourseView({ courseId }: { courseId: string }) {
 
       {/* Focus Guard: only an individual AI-agent course with the guard on is affected (rules first, then the watched lesson). */}
       <FocusGuardShell courseId={courseId} lessonId={session ? selected : null} context="LESSON">
-      <div className="grid lg:grid-cols-[280px_1fr] gap-6">
-        <nav aria-label={t('learn.lessons')} className="rounded-2xl border border-cdc-border bg-cdc-surface p-3 max-h-[80vh] overflow-y-auto">
+      <div className={`grid gap-6 ${navFolded ? 'lg:grid-cols-[48px_minmax(0,1fr)]' : 'lg:grid-cols-[280px_minmax(0,1fr)]'}`}>
+        {navFolded && (
+          <div className="hidden lg:block">
+            <button type="button" onClick={() => setNavFolded(false)} aria-label={t('learn.nav.expand')} title={t('learn.nav.expand')}
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-cdc-border bg-cdc-surface text-cdc-ink cursor-pointer">
+              <PanelLeftOpen className="w-5 h-5" aria-hidden />
+            </button>
+          </div>
+        )}
+        <nav aria-label={t('learn.lessons')} className={`rounded-2xl border border-cdc-border bg-cdc-surface p-3 max-h-[80vh] overflow-y-auto ${navFolded ? 'lg:hidden' : ''}`}>
+          {session && (
+            <button type="button" onClick={() => setNavFolded(true)} aria-label={t('learn.nav.collapse')} title={t('learn.nav.collapse')}
+              className="hidden lg:flex mb-2 ml-auto h-8 w-8 items-center justify-center rounded-lg border-none bg-transparent text-cdc-muted cursor-pointer">
+              <PanelLeftClose className="w-4 h-4" aria-hidden />
+            </button>
+          )}
           {course.modules.map((m) => (
             <div key={m.id} className="mb-3">
               <p className="px-2 py-1 text-xs font-extrabold text-cdc-muted uppercase">{t('plan.module', { n: m.position })}: {m.title}</p>
@@ -111,7 +129,7 @@ function StudentCourseView({ courseId }: { courseId: string }) {
           ))}
         </nav>
 
-        <div>
+        <div className="min-w-0">
           {lesson && (
             <div className="rounded-2xl border border-cdc-border bg-cdc-surface p-4 md:p-5 mb-4">
               <div className="flex flex-wrap items-center gap-2 mb-1">

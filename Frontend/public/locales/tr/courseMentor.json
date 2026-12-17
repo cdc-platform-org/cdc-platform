@@ -263,6 +263,17 @@
         "editor": "Kod düzenleyici",
         "output": "Çıktı"
       }
+    },
+    "view": {
+      "label": "Görünüm",
+      "chat": "Sohbet",
+      "tasks": "Görevler",
+      "focusOn": "Görevler tam genişlikte",
+      "focusOff": "Sohbeti göster"
+    },
+    "nav": {
+      "expand": "Ders listesini göster",
+      "collapse": "Ders listesini gizle"
     }
   },
   "reports": {

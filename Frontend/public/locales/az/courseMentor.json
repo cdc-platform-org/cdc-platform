@@ -263,6 +263,17 @@
         "editor": "Kod redaktoru",
         "output": "Nəticə"
       }
+    },
+    "view": {
+      "label": "Görünüş",
+      "chat": "Çat",
+      "tasks": "Tapşırıqlar",
+      "focusOn": "Tapşırıqlar tam enlikdə",
+      "focusOff": "Çatı göstər"
+    },
+    "nav": {
+      "expand": "Dərs siyahısını göstər",
+      "collapse": "Dərs siyahısını gizlət"
     }
   },
   "reports": {
