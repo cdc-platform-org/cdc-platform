@@ -6,7 +6,10 @@
  */
 import { z } from 'zod';
 
-export const GEMINI_TTS_MODEL = 'gemini-2.5-flash-preview-tts';
+// Pro, not Flash: the owner picked it by ear for Georgian (2026-12-17). It costs about twice Flash per audio second and has its own
+// per-model daily request quota (Tier 1: Flash TTS stopped at 100/day). Changing it also changes the audio cache key (geminiTtsService.ts),
+// so the next render of a lesson regenerates its narration once.
+export const GEMINI_TTS_MODEL = 'gemini-2.5-pro-preview-tts';
 
 export const NARRATION_VOICE_IDS = ['Aoede', 'Kore', 'Sulafat', 'Charon'] as const;
 export type NarrationVoiceId = (typeof NARRATION_VOICE_IDS)[number];

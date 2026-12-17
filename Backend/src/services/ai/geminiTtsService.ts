@@ -1,5 +1,5 @@
 /**
- * Gemini TTS (gemini-2.5-flash-preview-tts) narration: one short caption in, a 24 kHz mono WAV out, in one of the allowlisted voices
+ * Gemini TTS (model: GEMINI_TTS_MODEL in geminiTtsVoices.ts) narration: one short caption in, a 24 kHz mono WAV out, in one of the allowlisted voices
  * (geminiTtsVoices.ts). The model returns raw 16-bit PCM, which is wrapped into a WAV here. Every result is stored in the file storage
  * (Bunny, or the local /uploads fallback) under a name derived from voice + block + text, so the same text in the same block and voice
  * is generated once and then only downloaded. The key comes from utils/env (GEMINI_API_KEY) and is sent as a header, never in a URL
