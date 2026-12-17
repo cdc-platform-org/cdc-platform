@@ -1,16 +1,19 @@
 /**
- * One editable lesson row in the curriculum editor: title, video upload
- * (Bunny Stream), AI generation, subtitles and delete.
+ * One lesson row in the curriculum editor. The row itself stays small: title + one status badge
+ * (LessonStatusBadge.tsx), the primary "Video & voice" dropdown (LessonVideoMenu.tsx: AI video lesson, formats
+ * generation, re-voice, upload/replace) and the "⋯" settings popover (LessonMoreMenu.tsx: formats, Bunny ID, free
+ * preview, subtitles, details, delete). The handlers that call the API live here; the details form is LessonDetailsPanel.tsx.
  */
-import { useState, useEffect, useRef, ChangeEvent } from 'react';
-import RichTextEditor from '../../shared/RichTextEditor';
+import { useState, useRef, ChangeEvent } from 'react';
 import { AdminLesson } from '../../../types/lms';
 import { updateLesson, deleteLesson, uploadLessonVideo, regenerateLessonSubtitles } from '../../../services/courseService';
-import { useCourseGeneration, type GenerationLanguage } from './courseGeneration';
+import { useCourseGeneration } from './courseGeneration';
 import { autoSelection } from './lessonSelection';
-import { LessonFormatPicker } from './LessonFormatPicker';
-import { LessonGeneratedContent } from './LessonGeneratedContent';
-import { AiVideoLessonButton } from './AiVideoLessonButton';
+import { useAiVideoLesson } from './useAiVideoLesson';
+import { LessonStatusBadge } from './LessonStatusBadge';
+import { LessonVideoMenu } from './LessonVideoMenu';
+import { LessonMoreMenu } from './LessonMoreMenu';
+import { LessonDetailsPanel } from './LessonDetailsPanel';
 
 import { at, atf } from '../../../i18n/admin';
 export function LessonRow({ lesson, onChanged }: { lesson: AdminLesson; onChanged: () => void }) {
@@ -23,50 +26,20 @@ export function LessonRow({ lesson, onChanged }: { lesson: AdminLesson; onChange
   const [togglingPreview, setTogglingPreview] = useState(false);
   const [regeneratingSubtitles, setRegeneratingSubtitles] = useState(false);
   const generation = useCourseGeneration();
-  // Follows the editor's shared KA/EN selector until this row picks its own.
-  const [ownLanguage, setOwnLanguage] = useState<GenerationLanguage | null>(null);
+  const ai = useAiVideoLesson(lesson, onChanged);
+  // One language per row for both the AI video lesson (9 languages) and the format generation (KA/EN only).
+  // It follows the toolbar's KA/EN selector until this row picks its own.
+  const [ownLanguage, setOwnLanguage] = useState<string | null>(null);
   const language = ownLanguage ?? generation.language;
   const override = generation.overrides[lesson.id];
   const selection = override ?? autoSelection(lesson);
 
   const handleGenerate = async () => {
+    if (language !== 'ka' && language !== 'en') return;
     if (selection.formats.includes('video') && lesson.videos?.[language] && !window.confirm(at("This lesson already has a video in this language. Replace it with an AI video?"))) return;
     await generation.generateLesson(lesson.id, language, selection);
   };
-  const [newResourceUrl, setNewResourceUrl] = useState('');
-  const [savingResources, setSavingResources] = useState(false);
-  const [assignmentPrompt, setAssignmentPrompt] = useState(lesson.assignmentPrompt ?? '');
-  const [savingPrompt, setSavingPrompt] = useState(false);
-  const [titleEn, setTitleEn] = useState(lesson.titleEn ?? '');
-  const [assignmentPromptEn, setAssignmentPromptEn] = useState(lesson.assignmentPromptEn ?? '');
-  const [savingTranslations, setSavingTranslations] = useState(false);
-  const [conspectusLang, setConspectusLang] = useState<'Ka' | 'En' | 'Ru'>('Ka');
-  const [conspectusKa, setConspectusKa] = useState(lesson.conspectusKa ?? '');
-  const [conspectusEn, setConspectusEn] = useState(lesson.conspectusEn ?? '');
-  const [conspectusRu, setConspectusRu] = useState(lesson.conspectusRu ?? '');
-  const [savingConspectus, setSavingConspectus] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  // Unlike the other local-only form fields above, these two need to pick up
-  // values written by SectionCard's "Translate" action (a sibling/parent
-  // action, not this row's own save) once the curriculum refetches — a
-  // plain useState initializer would go stale after that refetch since this
-  // row never remounts (same lesson.id key).
-  useEffect(() => {
-    setTitleEn(lesson.titleEn ?? '');
-    setAssignmentPromptEn(lesson.assignmentPromptEn ?? '');
-  }, [lesson.titleEn, lesson.assignmentPromptEn]);
-
-  // Same staleness reasoning as the useEffect above — a "🔁 Regenerate"
-  // click re-runs the AI pipeline asynchronously and this row never
-  // remounts, so the freshly-generated text has to be picked up from the
-  // next curriculum refetch rather than a plain useState initializer.
-  useEffect(() => {
-    setConspectusKa(lesson.conspectusKa ?? '');
-    setConspectusEn(lesson.conspectusEn ?? '');
-    setConspectusRu(lesson.conspectusRu ?? '');
-  }, [lesson.conspectusKa, lesson.conspectusEn, lesson.conspectusRu]);
-
   const handleTogglePreview = async () => {
     setTogglingPreview(true);
     try {
@@ -88,57 +61,6 @@ export function LessonRow({ lesson, onChanged }: { lesson: AdminLesson; onChange
       alert(err?.response?.data?.message || at("Unable to start subtitle regeneration."));
     } finally {
       setRegeneratingSubtitles(false);
-    }
-  };
-
-  const handleAddResource = async () => {
-    if (!newResourceUrl.trim()) return;
-    setSavingResources(true);
-    try {
-      await updateLesson(lesson.id, { resources: [...lesson.resources, newResourceUrl.trim()] });
-      setNewResourceUrl('');
-      onChanged();
-    } catch {
-      alert(at("Unable to add resource — make sure it is a valid URL."));
-    } finally {
-      setSavingResources(false);
-    }
-  };
-
-  const handleRemoveResource = async (url: string) => {
-    setSavingResources(true);
-    try {
-      await updateLesson(lesson.id, { resources: lesson.resources.filter((r) => r !== url) });
-      onChanged();
-    } finally {
-      setSavingResources(false);
-    }
-  };
-
-  const handleSavePrompt = async () => {
-    setSavingPrompt(true);
-    try {
-      await updateLesson(lesson.id, { assignmentPrompt: assignmentPrompt.trim() || null });
-      onChanged();
-    } catch {
-      alert(at("Unable to save the assignment prompt."));
-    } finally {
-      setSavingPrompt(false);
-    }
-  };
-
-  const handleSaveTranslations = async () => {
-    setSavingTranslations(true);
-    try {
-      await updateLesson(lesson.id, {
-        titleEn: titleEn.trim() || null,
-        assignmentPromptEn: assignmentPromptEn.trim() || null,
-      });
-      onChanged();
-    } catch {
-      alert(at("Unable to save the English translation."));
-    } finally {
-      setSavingTranslations(false);
     }
   };
 
@@ -185,273 +107,59 @@ export function LessonRow({ lesson, onChanged }: { lesson: AdminLesson; onChange
     onChanged();
   };
 
-  // Saves all three languages together — simpler than a per-language save
-  // button, and an admin polishing the AI draft is realistically editing
-  // more than one language's text in the same sitting anyway.
-  const handleSaveConspectus = async () => {
-    setSavingConspectus(true);
-    try {
-      await updateLesson(lesson.id, {
-        conspectusKa: conspectusKa.trim() || null,
-        conspectusEn: conspectusEn.trim() || null,
-        conspectusRu: conspectusRu.trim() || null,
-      });
-      onChanged();
-    } catch {
-      alert(at("Unable to save the conspectus."));
-    } finally {
-      setSavingConspectus(false);
-    }
-  };
-
-  const CONSPECTUS_VALUE: Record<'Ka' | 'En' | 'Ru', string> = { Ka: conspectusKa, En: conspectusEn, Ru: conspectusRu };
-  const CONSPECTUS_SETTER: Record<'Ka' | 'En' | 'Ru', (v: string) => void> = { Ka: setConspectusKa, En: setConspectusEn, Ru: setConspectusRu };
-
   return (
-    <div className="border-t border-gray-100">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2.5 text-sm">
-        <span className={`w-2 h-2 rounded-full shrink-0 ${lesson.bunnyVideoId ? 'bg-emerald-500' : 'bg-gray-300'}`} title={lesson.bunnyVideoId ? at("Video set") : at("No video yet")} />
-        <span className="min-w-[16rem] flex-1 truncate text-gray-800 dark:text-slate-200" title={lesson.title}>{lesson.title}</span>
-        <label className="shrink-0 text-xs font-medium text-indigo-600 hover:text-indigo-800 cursor-pointer px-2 py-1 rounded hover:bg-indigo-50">
-          {uploading ? atf("Uploading {0}%…", uploadPct) : lesson.bunnyVideoId ? at("Replace video") : at("Upload video")}
-          <input ref={fileInputRef} type="file" accept="video/*" onChange={handleFile} disabled={uploading} className="hidden" />
-        </label>
-        <select
-          value={language}
-          onChange={(e) => setOwnLanguage(e.target.value as GenerationLanguage)}
-          aria-label={at("Lesson video language")}
-          className="shrink-0 text-[11px] font-medium px-1.5 py-1 rounded border border-sky-200 dark:border-sky-800 bg-white dark:bg-slate-800 text-gray-800 dark:text-slate-200"
-        >
-          <option value="ka">KA</option>
-          <option value="en">EN</option>
-        </select>
-        <button
-          type="button"
-          onClick={handleGenerate}
-          disabled={generation.busy}
-          title={at("Generate the chosen formats from the lesson material")}
-          className="shrink-0 text-xs font-semibold text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-900/30 border border-sky-200 dark:border-sky-800 hover:bg-sky-100 px-2 py-1 rounded disabled:opacity-50"
-        >
-          {generation.busy ? at("Generating...") : at("✨ Generate")}
-        </button>
-        <AiVideoLessonButton lesson={lesson} onChanged={onChanged} />
-        <LessonFormatPicker
-          selection={selection}
-          lesson={lesson}
-          auto={!override}
-          onChange={(next) => generation.setOverride(lesson.id, next)}
-          onReset={() => generation.setOverride(lesson.id, null)}
-        />
-        <button
-          type="button"
-          onClick={() => setShowManualInput((v) => !v)}
-          className="shrink-0 text-xs font-medium text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-200 px-2 py-1 rounded hover:bg-gray-50 dark:hover:bg-slate-800"
-        >
-          {at("Set Bunny Video ID")}
-        </button>
-        <button
-          type="button"
-          onClick={handleTogglePreview}
-          disabled={togglingPreview}
-          title={at("Toggle whether this lesson is watchable without purchasing")}
-          className={`shrink-0 text-xs font-semibold px-2 py-1 rounded border ${
-            lesson.isFreePreview
-              ? 'text-emerald-700 bg-emerald-50 border-emerald-200 hover:bg-emerald-100'
-              : 'text-gray-500 bg-gray-50 border-gray-200 hover:bg-gray-100'
-          } disabled:opacity-50`}
-        >
-          {togglingPreview ? '…' : lesson.isFreePreview ? at("🔓 Free Preview") : at("🔒 Paid Only")}
-        </button>
-        {lesson.subtitlesStatus && (
-          <span
-            title={lesson.subtitlesStatus === 'FAILED' ? lesson.subtitlesError ?? undefined : at("Auto-generated ka/en/ru captions")}
-            className={`shrink-0 text-[11px] font-semibold px-2 py-1 rounded border ${
-              lesson.subtitlesStatus === 'COMPLETED'
-                ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
-                : lesson.subtitlesStatus === 'FAILED'
-                ? 'text-red-600 bg-red-50 border-red-200'
-                : 'text-amber-600 bg-amber-50 border-amber-200'
-            }`}
-          >
-            {at("CC")}{' '}
-            {lesson.subtitlesStatus === 'COMPLETED'
-              ? '✓'
-              : lesson.subtitlesStatus === 'FAILED'
-              ? '✕'
-              : lesson.subtitlesStatus === 'PROCESSING'
-              ? '…'
-              : '⏳'}
-          </span>
-        )}
-        {lesson.conspectusStatus && (
-          <span
-            title={lesson.conspectusStatus === 'FAILED' ? lesson.conspectusError ?? undefined : at("Auto-generated ka/en/ru study notes")}
-            className={`shrink-0 text-[11px] font-semibold px-2 py-1 rounded border ${
-              lesson.conspectusStatus === 'COMPLETED'
-                ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
-                : lesson.conspectusStatus === 'FAILED'
-                ? 'text-red-600 bg-red-50 border-red-200'
-                : 'text-amber-600 bg-amber-50 border-amber-200'
-            }`}
-          >
-            📝{' '}
-            {lesson.conspectusStatus === 'COMPLETED'
-              ? '✓'
-              : lesson.conspectusStatus === 'FAILED'
-              ? '✕'
-              : lesson.conspectusStatus === 'PROCESSING'
-              ? '…'
-              : '⏳'}
-          </span>
-        )}
-        {lesson.bunnyVideoId && (
-          <button
-            type="button"
-            onClick={handleRegenerateSubtitles}
-            disabled={regeneratingSubtitles || lesson.subtitlesStatus === 'PROCESSING'}
-            title={at("Re-run ka/en/ru subtitle generation for this lesson's video")}
-            className="shrink-0 text-xs font-medium text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-200 px-2 py-1 rounded hover:bg-gray-50 dark:hover:bg-slate-800 disabled:opacity-50"
-          >
-            {regeneratingSubtitles ? '…' : at("🔁 CC")}
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={() => setShowMore((v) => !v)}
-          className="shrink-0 text-xs font-medium px-2 py-1 rounded text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-800"
-        >
-          {at("More")}
-        </button>
-        <button type="button" onClick={handleDelete} className="shrink-0 text-xs font-medium text-red-500 hover:text-red-700 px-2 py-1 rounded hover:bg-red-50">
-          {at("Delete")}
-        </button>
-      </div>
-      {showMore && (
-        <div className="px-4 pb-3 space-y-3 bg-gray-50/60 dark:bg-slate-900/40">
-          <label className="flex items-center gap-2 text-xs font-medium text-gray-700 dark:text-slate-300 pt-2">
-            <input type="checkbox" checked={lesson.isFreePreview} disabled={togglingPreview} onChange={handleTogglePreview} className="w-3.5 h-3.5" />
-            {at("Free preview (watchable without purchasing, on the course landing page)")}
-          </label>
-
-          <LessonGeneratedContent content={lesson.generatedContent} />
-
-          <div>
-            <p className="text-xs font-medium text-gray-700 mb-1">{at("Title (English) — optional")}</p>
-            <input
-              value={titleEn}
-              onChange={(e) => setTitleEn(e.target.value)}
-              placeholder={at("Filled in by the section's Translate action, or type your own")}
-              className="w-full text-xs rounded-lg border border-gray-300 dark:border-slate-700 dark:bg-slate-900/60 dark:text-white px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-cyan-500 mb-2"
-            />
-            <p className="text-xs font-medium text-gray-700 mb-1">{at("Assignment prompt (English) — optional")}</p>
-            <div className="flex items-start gap-2">
-              <textarea
-                rows={2}
-                value={assignmentPromptEn}
-                onChange={(e) => setAssignmentPromptEn(e.target.value)}
-                className="flex-1 text-xs rounded-lg border border-gray-300 dark:border-slate-700 dark:bg-slate-900/60 dark:text-white px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-cyan-500"
-              />
-              <button type="button" onClick={handleSaveTranslations} disabled={savingTranslations} className="text-xs font-medium text-white bg-indigo-600 px-3 py-1.5 rounded-lg hover:bg-indigo-700 disabled:opacity-60 shrink-0">
-                {savingTranslations ? at("Saving…") : at("Save")}
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <p className="text-xs font-medium text-gray-700 mb-1">{at("Resources")}</p>
-            <div className="space-y-1 mb-1.5">
-              {lesson.resources.map((url) => (
-                <div key={url} className="flex items-center gap-2">
-                  <span className="flex-1 text-xs text-gray-600 dark:text-slate-400 truncate">{url}</span>
-                  <button type="button" onClick={() => handleRemoveResource(url)} disabled={savingResources} className="text-xs text-red-500 hover:text-red-700">
-                    {at("Remove")}
-                  </button>
-                </div>
-              ))}
-            </div>
-            <div className="flex items-center gap-2">
-              <input
-                value={newResourceUrl}
-                onChange={(e) => setNewResourceUrl(e.target.value)}
-                placeholder="https://... (PDF, ZIP, image, external link)"
-                className="flex-1 text-xs rounded-lg border border-gray-300 dark:border-slate-700 dark:bg-slate-900/60 dark:text-white px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-cyan-500"
-              />
-              <button type="button" onClick={handleAddResource} disabled={savingResources} className="text-xs font-medium text-white bg-indigo-600 px-3 py-1.5 rounded-lg hover:bg-indigo-700 disabled:opacity-60">
-                {at("Add")}
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <p className="text-xs font-medium text-gray-700 mb-1">{at("Assignment prompt (optional)")}</p>
-            <div className="flex items-start gap-2">
-              <textarea
-                rows={2}
-                value={assignmentPrompt}
-                onChange={(e) => setAssignmentPrompt(e.target.value)}
-                placeholder={at("e.g. Upload your Figma link or design export")}
-                className="flex-1 text-xs rounded-lg border border-gray-300 dark:border-slate-700 dark:bg-slate-900/60 dark:text-white px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-cyan-500"
-              />
-              <button type="button" onClick={handleSavePrompt} disabled={savingPrompt} className="text-xs font-medium text-white bg-indigo-600 px-3 py-1.5 rounded-lg hover:bg-indigo-700 disabled:opacity-60 shrink-0">
-                {savingPrompt ? at("Saving…") : at("Save")}
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between mb-1">
-              <p className="text-xs font-medium text-gray-700">
-                {at("Conspectus (AI study notes)")}{" "}{lesson.conspectusStatus === 'FAILED' && lesson.conspectusError && (
-                  <span className="text-red-500 font-normal">— {lesson.conspectusError}</span>
-                )}
-              </p>
-              {lesson.bunnyVideoId && (
-                <button
-                  type="button"
-                  onClick={handleRegenerateSubtitles}
-                  disabled={regeneratingSubtitles || lesson.subtitlesStatus === 'PROCESSING'}
-                  title={at("Re-runs the same AI pass that also regenerates captions")}
-                  className="shrink-0 text-[11px] font-medium text-purple-700 hover:text-purple-900 bg-purple-50 hover:bg-purple-100 px-2 py-1 rounded disabled:opacity-50"
-                >
-                  {regeneratingSubtitles ? at("Regenerating…") : at("✨ Regenerate")}
-                </button>
-              )}
-            </div>
-            <div className="flex gap-1 mb-1.5">
-              {(['Ka', 'En', 'Ru'] as const).map((l) => (
-                <button
-                  key={l}
-                  type="button"
-                  onClick={() => setConspectusLang(l)}
-                  className={`text-[11px] font-semibold px-2.5 py-1 rounded ${
-                    conspectusLang === l ? 'bg-indigo-600 text-white' : 'bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-slate-400'
-                  }`}
-                >
-                  {l.toUpperCase()}
-                </button>
-              ))}
-            </div>
-            <RichTextEditor
-              rows={4}
-              value={CONSPECTUS_VALUE[conspectusLang]}
-              onChange={CONSPECTUS_SETTER[conspectusLang]}
-              placeholder={at("Generated automatically once a video is uploaded — or write/edit it by hand here.")}
-              className="text-xs"
-            />
-            <button
-              type="button"
-              onClick={handleSaveConspectus}
-              disabled={savingConspectus}
-              className="mt-1.5 text-xs font-medium text-white bg-indigo-600 px-3 py-1.5 rounded-lg hover:bg-indigo-700 disabled:opacity-60"
-            >
-              {savingConspectus ? at("Saving…") : at("Save conspectus")}
-            </button>
-          </div>
+    <div className="border-t border-gray-100 dark:border-slate-800">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 text-sm">
+        <div className="flex min-w-0 flex-1 basis-64 flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="min-w-0 max-w-full truncate font-medium text-gray-800 dark:text-slate-200" title={lesson.title}>{lesson.title}</span>
+          <LessonStatusBadge lesson={lesson} ai={ai} uploading={uploading} uploadPct={uploadPct} />
         </div>
-      )}
+        <div className="ml-auto flex shrink-0 items-center gap-1.5">
+          <LessonVideoMenu
+            lesson={lesson}
+            language={language}
+            onLanguage={setOwnLanguage}
+            ai={ai}
+            formatsCount={selection.formats.length}
+            generationBusy={generation.busy}
+            onGenerateFormats={handleGenerate}
+            uploading={uploading}
+            uploadPct={uploadPct}
+            onPickFile={() => fileInputRef.current?.click()}
+          />
+          <LessonMoreMenu
+            lesson={lesson}
+            selection={selection}
+            auto={!override}
+            onSelection={(next) => generation.setOverride(lesson.id, next)}
+            onResetSelection={() => generation.setOverride(lesson.id, null)}
+            onBunnyId={() => setShowManualInput((v) => !v)}
+            togglingPreview={togglingPreview}
+            onTogglePreview={handleTogglePreview}
+            regeneratingSubtitles={regeneratingSubtitles}
+            onRegenerateSubtitles={handleRegenerateSubtitles}
+            detailsOpen={showMore}
+            onDetails={() => setShowMore((v) => !v)}
+            onDelete={handleDelete}
+          />
+        </div>
+        {/* Kept outside the popover so it stays mounted while the browser's file picker is open. */}
+        <input ref={fileInputRef} type="file" accept="video/*" onChange={handleFile} disabled={uploading} className="hidden" aria-hidden tabIndex={-1} />
+      </div>
+      <LessonDetailsPanel
+        lesson={lesson}
+        onChanged={onChanged}
+        hidden={!showMore}
+        togglingPreview={togglingPreview}
+        handleTogglePreview={handleTogglePreview}
+        regeneratingSubtitles={regeneratingSubtitles}
+        handleRegenerateSubtitles={handleRegenerateSubtitles}
+      />
       {showManualInput && (
         <div className="flex items-center gap-2 px-4 pb-3">
           <input
+            autoFocus
+            aria-label={at("Set Bunny Video ID")}
             value={manualVideoId}
             onChange={(e) => setManualVideoId(e.target.value)}
             placeholder={at("Enter Bunny Stream Video ID or Embed URL…")}

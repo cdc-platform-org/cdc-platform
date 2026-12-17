@@ -74,12 +74,12 @@ export function SectionCard({ section, onChanged }: { section: AdminSection; onC
 
   return (
     <div className="rounded-xl border border-gray-200 dark:border-slate-800">
-      <div className="flex items-center justify-between rounded-t-xl px-4 py-3 bg-gray-50 dark:bg-slate-900/60">
-        <div className="min-w-0">
-          <span className="text-sm font-semibold text-gray-900">{section.title}</span>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-t-xl px-4 py-3 bg-gray-50 dark:bg-slate-900/60">
+        <div className="min-w-0 flex-1 basis-48">
+          <span className="text-sm font-semibold text-gray-900 dark:text-slate-100">{section.title}</span>
           {section.titleEn && <span className="block text-xs text-gray-400 truncate">{section.titleEn}</span>}
         </div>
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <button
             type="button"
             onClick={() => generation.generateBatch(section)}

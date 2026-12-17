@@ -22,6 +22,7 @@ import { KA_ACCESS_PDF } from './accessPdf';
 import { KA_UPDATE_EMAILS } from './updateEmails';
 import { KA_OFFICE_TUTOR } from './officeTutor';
 import { KA_REVOICE } from './revoice';
+import { KA_COURSE_EDITOR } from './courseEditor';
 
 export const KA: Record<string, string> = {
   ...KA_ENUMS,
@@ -44,4 +45,5 @@ export const KA: Record<string, string> = {
   ...KA_UPDATE_EMAILS,
   ...KA_OFFICE_TUTOR,
   ...KA_REVOICE,
+  ...KA_COURSE_EDITOR,
 };
