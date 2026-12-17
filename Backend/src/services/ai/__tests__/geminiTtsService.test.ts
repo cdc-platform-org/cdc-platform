@@ -4,8 +4,8 @@ jest.mock('../../integrations/bunnyStorage', () => ({ isBunnyStorageConfigured: 
 const uploadImage = jest.fn(async () => 'http://localhost:5000/uploads/tts-cache/x.wav');
 jest.mock('../../integrations/imageStorage', () => ({ uploadImage: (...a: unknown[]) => (uploadImage as (...x: unknown[]) => unknown)(...a) }));
 
-import { synthesizeGeminiSpeech, pcmToWav, ttsCacheFile, GeminiTtsError } from '../geminiTtsService';
-import { NARRATION_VOICE_IDS, resolveNarrationVoice, narrationVoiceSchema } from '../geminiTtsVoices';
+import { synthesizeGeminiSpeech, pcmToWav, ttsCacheFile, GeminiTtsError, audioToWav, describeQuota } from '../geminiTtsService';
+import { DEFAULT_GEMINI_TTS_MODEL, NARRATION_VOICE_IDS, resolveGeminiTtsModel, resolveNarrationVoice, narrationVoiceSchema } from '../geminiTtsVoices';
 
 const pcm = Buffer.alloc(4800, 1);
 const geminiOk = () => ({ ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ inlineData: { data: pcm.toString('base64') } }] } }] }) });
@@ -68,5 +68,66 @@ describe('synthesizeGeminiSpeech', () => {
     const names = [base, { ...base, voice: 'Kore' as const }, { ...base, blockKey: 'slide1' }, { ...base, text: 'b' }].map(ttsCacheFile);
     expect(new Set(names).size).toBe(4);
     expect(ttsCacheFile(base)).toBe(ttsCacheFile({ ...base }));
+  });
+});
+
+// Google's real 429 body for the per-day limit (trimmed), as the 2.5 preview model returns it on Tier 1.
+const dailyQuota = {
+  error: {
+    code: 429, status: 'RESOURCE_EXHAUSTED',
+    details: [
+      { '@type': 'type.googleapis.com/google.rpc.QuotaFailure', violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel', quotaValue: '100', quotaDimensions: { model: 'gemini-2.5-flash-tts' } }] },
+      { '@type': 'type.googleapis.com/google.rpc.RetryInfo', retryDelay: '53042s' },
+    ],
+  },
+};
+
+describe('model, audio format and quota errors', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('takes the model from the allowlist only', () => {
+    expect(resolveGeminiTtsModel(undefined)).toBe(DEFAULT_GEMINI_TTS_MODEL);
+    expect(resolveGeminiTtsModel(' gemini-3.8-flash-tts ')).toBe('gemini-3.8-flash-tts');
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    expect(resolveGeminiTtsModel('../../v1/files?x=')).toBe(DEFAULT_GEMINI_TTS_MODEL);
+  });
+
+  it('keeps a WAV answer as it is and wraps PCM at the rate the answer names', () => {
+    const wav = pcmToWav(pcm, 24000);
+    expect(audioToWav(wav, 'audio/wav')).toBe(wav);
+    expect(audioToWav(pcm, 'audio/L16;codec=pcm;rate=24000').readUInt32LE(24)).toBe(24000);
+    expect(audioToWav(pcm, 'audio/L16;codec=pcm;rate=16000').readUInt32LE(24)).toBe(16000);
+    expect(audioToWav(pcm, '').readUInt32LE(24)).toBe(24000);
+  });
+
+  it('names a used-up daily quota with its limit and the wait, and a per-minute limit as such', () => {
+    const daily = describeQuota(dailyQuota);
+    expect(daily.daily).toBe(true);
+    expect(daily.message).toMatch(/100 requests a day for gemini-2\.5-flash-tts/);
+    expect(daily.message).toMatch(/about 14\.7 h/);
+    expect(describeQuota({ error: { details: [{ violations: [{ quotaId: 'GenerateRequestsPerMinutePerProjectPerModel' }] }] } }).daily).toBe(false);
+    // A short retryDelay on a daily quota reads in minutes, never "0 h"; a broken details list is ignored.
+    const soon = describeQuota({ error: { details: [null, { violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel', quotaValue: '100' }] }, { retryDelay: '41s' }] } });
+    expect(soon.message).toMatch(/resets in about 1 min/);
+    expect(soon.message).not.toMatch(/0 h/);
+    expect(describeQuota(null).daily).toBe(false);
+  });
+
+  it('a used-up daily quota fails at once with that message, without retrying', async () => {
+    const f = jest.spyOn(global, 'fetch').mockImplementation((async (url: string) =>
+      String(url).includes('generativelanguage') ? { ok: false, status: 429, json: async () => dailyQuota } : miss()) as never);
+    const run = synthesizeGeminiSpeech({ text: 'ქვოტა', voice: 'Aoede', blockKey: 'slide0', language: 'ka' });
+    await expect(run).rejects.toMatchObject({ status: 429, message: expect.stringMatching(/daily quota is used up/) });
+    expect(f.mock.calls.filter((c) => String(c[0]).includes('generativelanguage'))).toHaveLength(1);
+  });
+
+  it('accepts the WAV that the 3.x models return', async () => {
+    const wav = pcmToWav(pcm, 24000);
+    jest.spyOn(global, 'fetch').mockImplementation((async (url: string) =>
+      String(url).includes('generativelanguage')
+        ? { ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'audio/wav', data: wav.toString('base64') } }] } }] }) }
+        : miss()) as never);
+    const r = await synthesizeGeminiSpeech({ text: 'ვავ', voice: 'Aoede', blockKey: 'slide0', language: 'ka' });
+    expect(r.wav.equals(wav)).toBe(true);
   });
 });

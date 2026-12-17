@@ -1,9 +1,11 @@
 /**
  * The look of one AI lesson-video slide, as SVG (rasterised by lessonVideoRender.ts). 1920x1080 with a bottom
  * safe area the video player's controls can cover without hiding text or pictures. A photo layout leaves a
- * transparent window (`photoBox`) that the renderer fills with the moving picture underneath.
+ * transparent window (`photoBox`) that the renderer fills with the moving picture underneath. Text is wrapped and,
+ * for headings, shrunk by its drawn width (slideTextFit.ts), so long Georgian titles stay inside the frame.
  */
 import type { VisualLayout } from './lessonStoryboard';
+import { fitText, textWidth, wrapToWidth } from './slideTextFit';
 
 export const SLIDE_WIDTH = 1920;
 export const SLIDE_HEIGHT = 1080;
@@ -66,8 +68,9 @@ export function wrapLines(text: string, maxChars: number, maxLines: number): str
   return kept;
 }
 
-// 0.62em per character allows for Georgian letters, which are wider than Latin ones.
-const charsFor = (width: number, font: number) => Math.max(8, Math.floor(width / (font * 0.62)));
+// Text inside a card starts after the check mark (86 px) and keeps 38 px clear of the card's right edge.
+const CARD_TEXT_INSET = 124;
+const lineFits = (value: string, width: number, font: number, bold = false) => wrapToWidth(value, width, font, 1, bold).lines[0] ?? '';
 
 // Tried from the most generous to the tightest until every bullet card fits above the footer.
 const SIZES = [
@@ -80,7 +83,7 @@ function layoutCards(bullets: string[], width: number, available: number) {
   let result = { size: SIZES[0], cards: [] as { lines: string[]; height: number }[] };
   for (const size of SIZES) {
     const cards = bullets.map((b) => {
-      const lines = wrapLines(b, charsFor(width - 124, size.font), size.maxLines);
+      const { lines } = wrapToWidth(b, width - CARD_TEXT_INSET, size.font, size.maxLines);
       return { lines, height: lines.length * size.line + size.pad * 2 };
     });
     result = { size, cards };
@@ -137,7 +140,7 @@ function statBlock(stat: { value: string; label: string }, accent: string, top: 
     `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#0B1228" fill-opacity="0.5" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="22"/>`,
     `<path d="M ${cx} ${cy - r} A ${r} ${r} 0 1 1 ${cx - r} ${cy}" fill="none" stroke="${accent}" stroke-width="22" stroke-linecap="round"/>`,
     text(cx, cy + size * 0.2, size, '#F8FAFC', stat.value, ' text-anchor="middle" font-weight="700"'),
-    ...wrapLines(stat.label, charsFor(r * 1.5, 26), 2).map((line, i) => text(cx, cy + size * 0.2 + 56 + i * 38, 26, accent, line, ' text-anchor="middle"')),
+    ...wrapToWidth(stat.label, r * 1.5, 26, 2).lines.map((line, i) => text(cx, cy + size * 0.2 + 56 + i * 38, 26, accent, line, ' text-anchor="middle"')),
   ].join('\n');
 }
 
@@ -147,9 +150,9 @@ function exampleBlock(lines: string[], accent: string, top: number): string {
   const label = text(LEFT, top + 4, 24, accent, 'EXAMPLE', ' font-weight="700" letter-spacing="4"');
   let y = top + 32;
   const room = CONTENT_BOTTOM - y;
-  const size = [38, 33, 28].find((font) => lines.reduce((sum, l) => sum + wrapLines(l, charsFor(width - 120, font), 4).length * font * 1.5 + 60, 0) <= room) ?? 28;
+  const size = [38, 33, 28].find((font) => lines.reduce((sum, l) => sum + wrapToWidth(l, width - 120, font, 4).lines.length * font * 1.5 + 60, 0) <= room) ?? 28;
   const cards = lines.map((line) => {
-    const wrapped = wrapLines(line, charsFor(width - 120, size), 4);
+    const wrapped = wrapToWidth(line, width - 120, size, 4).lines;
     return { wrapped, height: Math.round(wrapped.length * size * 1.5) + 40 };
   });
   const body: string[] = [];
@@ -175,10 +178,20 @@ export function buildSlideSvg(slide: SlideView, options: { hasPhoto?: boolean } 
   const [left, right] = split ? split.column : [LEFT, fullBleed ? 1260 : RIGHT];
   const width = right - left;
 
-  const badge = clip(slide.badge, split ? 40 : 48);
-  const badgeWidth = Math.min(width, 78 + badge.length * 17);
-  const headingSize = fullBleed ? 68 : 56;
-  const headingLines = wrapLines(slide.heading, charsFor(width, headingSize), 3);
+  // The badge pill never runs into the slide counter on the right.
+  const counterWidth = textWidth(slide.counter, 23, true);
+  const badgeRoom = Math.min(width, RIGHT - counterWidth - 40 - left);
+  const badge = lineFits(slide.badge, badgeRoom - 78, 24, true);
+  const badgeWidth = Math.min(badgeRoom, Math.ceil(78 + textWidth(badge, 24, true)));
+  // A long heading first gets smaller on two lines, then takes a third line, and only then is cut.
+  const { size: headingSize, lines: headingLines } = fitText(
+    slide.heading,
+    width,
+    fullBleed
+      ? [{ size: 68, maxLines: 2 }, { size: 60, maxLines: 2 }, { size: 54, maxLines: 3 }, { size: 48, maxLines: 3 }]
+      : [{ size: 56, maxLines: 2 }, { size: 50, maxLines: 2 }, { size: 46, maxLines: 3 }, { size: 40, maxLines: 3 }],
+    true,
+  );
   const lineHeight = Math.round(headingSize * 1.32);
   let y = fullBleed ? 300 : 270;
   const heading = headingLines.map((line, i) => text(left, y + i * lineHeight, headingSize, '#F8FAFC', line, ' font-weight="700"')).join('\n');
@@ -246,6 +259,6 @@ ${heading}
 ${underline}
 ${body}
 <rect x="${LEFT}" y="${FOOTER_Y - 40}" width="${RIGHT - LEFT}" height="1" fill="#FFFFFF" fill-opacity="0.1"/>
-${text(LEFT, FOOTER_Y, 22, '#93A1BA', clip(slide.footer, 110))}
+${text(LEFT, FOOTER_Y, 22, '#93A1BA', lineFits(slide.footer, RIGHT - LEFT, 22))}
 </svg>`;
 }
