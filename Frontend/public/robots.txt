@@ -35,4 +35,4 @@ Disallow: /*/etsy/
 Disallow: /c/
 Disallow: /*/c/
 
-Sitemap: https://cdc.org.ge/sitemap.xml
+Sitemap: https://www.cdc.org.ge/sitemap.xml

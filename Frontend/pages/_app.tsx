@@ -19,6 +19,7 @@ import { useAdminLangVersion } from '@/src/i18n/admin';
 import MotionLayer from '@/src/components/layout/MotionLayer';
 import MobileTabBar from '@/src/components/layout/MobileTabBar';
 import { resolveLocale } from '@/src/utils/locale';
+import { SITE_URL } from '@/src/utils/seo';
 import type { AppProps } from 'next/app';
 import '@fontsource/inter/latin-600.css';
 import '@fontsource/noto-sans-georgian/400.css';
@@ -161,11 +162,11 @@ function App({ Component, pageProps }: AppProps) {
               "@context": "https://schema.org",
               "@type": "WebSite",
               "name": "CDC - ციფრული პროფესიების ცენტრი",
-              "url": "https://www.cdc.ge",
+              "url": SITE_URL,
               "description": "ციფრული პროფესიების ცენტრი (CDC) გთავაზობთ ტოპ 10 პროფესიას საქართველოში, მათ შორის მაღალანაზღაურებადი პროფესიები, AI ტესტების გენერატორი და მასწავლებლის ასისტენტი.",
               "potentialAction": {
                 "@type": "SearchAction",
-                "target": "https://www.cdc.ge/search?q={search_term_string}",
+                "target": `${SITE_URL}/search?q={search_term_string}`,
                 "query-input": "required name=search_term_string"
               }
             }),
