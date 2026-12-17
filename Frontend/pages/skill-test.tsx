@@ -9,6 +9,7 @@ import { useTranslation } from 'next-i18next';
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import AiaShell from '../src/components/aia/AiaShell';
 import SEOHead from '../src/components/seo/SEOHead';
+import { ogImagePath } from '../src/utils/seo';
 import SkillTestFlow from '../src/components/skillTest/SkillTestFlow';
 
 export default function SkillTestPage() {
@@ -16,7 +17,7 @@ export default function SkillTestPage() {
   const router = useRouter();
   return (
     <AiaShell>
-      <SEOHead title={t('title')} description={t('metaDescription')} canonicalPath="/skill-test" ogImage={`/api/og/page/diagnostics${router.locale === 'ka' ? '' : '?lang=en'}`} ogImageWidth={1200} ogImageHeight={630} />
+      <SEOHead title={t('title')} description={t('metaDescription')} canonicalPath="/skill-test" ogImage={ogImagePath('/api/og/page/diagnostics', router.locale)} ogImageWidth={1200} ogImageHeight={630} />
       <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6">
         <h1 className="text-3xl font-bold text-cdc-ink">{t('title')}</h1>
         <p className="mt-2 text-sm text-cdc-muted">{t('subtitle')}</p>

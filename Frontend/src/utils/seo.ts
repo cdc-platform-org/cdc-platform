@@ -11,13 +11,20 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.cdc.or
 
 export const SITE_NAME = 'CDC Platform';
 export const DEFAULT_TITLE = 'CDC — Digital Tools & AI Platform';
-// A real 1200x630 branded banner (gradient + logo, generated from the
-// existing brand mark — see scripts this was produced with) — replaces the
-// old fallback of stretching the square cdc-logo.png into a 1200x630 box,
-// which distorted it in every social preview that had to use the default.
-export const DEFAULT_OG_IMAGE = '/images/og-default.jpg';
+// Bump when the share-image design changes. Facebook / LinkedIn cache a picture per og:image URL, so a new query string is what
+// makes them fetch the new design the next time a page is scraped (the /api/og routes ignore the parameter).
+export const OG_IMAGE_VERSION = '2';
+
+// A real 1200x630 branded banner: the dark brand card of /api/og/page/default (lib/ogCard.tsx), saved as a static
+// JPEG so pages without their own share image cost no function call.
+export const DEFAULT_OG_IMAGE = `/images/og-default.jpg?v=${OG_IMAGE_VERSION}`;
 export const DEFAULT_OG_IMAGE_WIDTH = 1200;
 export const DEFAULT_OG_IMAGE_HEIGHT = 630;
+
+/** og:image path of a /api/og/... share image: English copy for every non-Georgian locale, plus the design version. */
+export function ogImagePath(route: string, locale?: string): string {
+  return `${route}?${locale && locale !== 'ka' ? 'lang=en&' : ''}v=${OG_IMAGE_VERSION}`;
+}
 
 export const DEFAULT_LOCALE = 'ka';
 // Mirrors next-i18next.config.js's `locales` exactly — same duplication

@@ -34,7 +34,7 @@ import { useAuth } from '../src/context/AuthContext';
 import { useAuthModal } from '../src/context/AuthModalContext';
 import { resolveLocale } from '@/src/utils/locale';
 import SEOHead from '@/src/components/seo/SEOHead';
-import { buildSoftwareApplicationSchema } from '@/src/utils/seo';
+import { buildSoftwareApplicationSchema, ogImagePath } from '@/src/utils/seo';
 import { getSiteContent } from '@/src/services/siteContentService';
 import { ToolCatalogContent } from '@/src/types/siteContent';
 import { customToolEntries, findToolEntry, isHiddenAdminOnly, overrideText } from '@/src/utils/toolCatalog';
@@ -805,7 +805,7 @@ export default function ToolsPage() {
       <SEOHead
         title={t.title}
         description={META_DESCRIPTION[router.locale ?? 'ka'] ?? META_DESCRIPTION.en}
-        ogImage={`/api/og/page/tools${lang === 'ka' ? '' : '?lang=en'}`}
+        ogImage={ogImagePath('/api/og/page/tools', lang)}
         ogImageWidth={1200}
         ogImageHeight={630}
         jsonLd={buildSoftwareApplicationSchema({

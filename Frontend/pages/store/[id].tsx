@@ -7,6 +7,7 @@ import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import { Download, FolderOpen, Sparkles, ChevronDown, ShoppingBag, Zap, Upload, Code2, ShieldCheck, Tag, ExternalLink, ShieldAlert, PenTool } from 'lucide-react';
 import SiteHeader from '../../src/components/layout/SiteHeader';
 import SEOHead from '../../src/components/seo/SEOHead';
+import { ogImagePath } from '../../src/utils/seo';
 import SocialShareButtons from '../../src/components/shared/SocialShareButtons';
 import GiftThisButton from '../../src/components/giftCards/GiftThisButton';
 import SiteFooter from '../../src/components/layout/SiteFooter';
@@ -227,7 +228,7 @@ function StoreProductContent({ initialProduct }: { initialProduct: DigitalProduc
       <SEOHead
         title={productTitle(product, contentLang)}
         description={productDescription(product, contentLang).replace(/[#*`_>[\]()-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 200)}
-        ogImage={`/api/og/product/${product.id}${contentLang === 'en' ? '?lang=en' : ''}`}
+        ogImage={ogImagePath(`/api/og/product/${product.id}`, contentLang)}
         ogImageWidth={1200}
         ogImageHeight={630}
         ogType="product"
