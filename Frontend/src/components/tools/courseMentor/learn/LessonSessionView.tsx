@@ -1,13 +1,13 @@
 /**
- * Personal Mentor (student) — one lesson: the mentor chat (left), practice
- * tasks / homework (right on desktop, below on phones), and the "finish
- * lesson" step that shows the mentor's evaluation. On a BASIC pass the chat is a short daily trial and the lesson ends
+ * Personal Mentor (student) — one lesson: the mentor chat, practice tasks / homework and the "finish
+ * lesson" step. Desktop: tasks get the wider column (3/5) and a focus switch that hides the chat so a task or the code editor can use
+ * the whole width; phones/tablets: a Chat | Tasks switch instead of one long scroll. The "finish lesson" step that shows the mentor's evaluation. On a BASIC pass the chat is a short daily trial and the lesson ends
  * without an AI evaluation (Backend lessonRunner.ts); pass / limit errors show translated text (mentorErrorKey).
  */
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'next-i18next';
 import ReactMarkdown from 'react-markdown';
-import { Bot, Send, Loader2, ListChecks, Home, Flag, Award, ClipboardCheck, Target } from 'lucide-react';
+import { Bot, Send, Loader2, ListChecks, Home, Flag, Award, ClipboardCheck, Target, MessageSquare, Maximize2, Minimize2 } from 'lucide-react';
 import {
   LessonSession, MentorTask, GradedTask, MasteryStatus, sendMentorMessage, requestTasks, requestRemedial, finishLesson, apiErrorMessage,
 } from '../../../../services/courseMentorService';
@@ -37,11 +37,20 @@ export default function LessonSessionView({ initial, basic = false }: { initial:
   tasksRef.current = session.tasks;
   weakRef.current = weak;
   const [error, setError] = useState<string | null>(null);
+  // View: below lg one pane at a time (pane); on lg both side by side unless focus hides the chat.
+  const [pane, setPane] = useState<'chat' | 'tasks'>('chat');
+  const [focus, setFocus] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   const done = session.status === 'COMPLETED';
   const errorText = (err: unknown) => { const key = mentorErrorKey(err); return key ? t(key) : apiErrorMessage(err, t('errors.generic')); };
 
   useEffect(() => setSession(initial), [initial]);
+  // New tasks arrive from a button in the tasks pane, so on a phone the student should land on them, not on the chat.
+  const taskCount = useRef(session.tasks.length);
+  useEffect(() => {
+    if (session.tasks.length > taskCount.current) setPane('tasks');
+    taskCount.current = session.tasks.length;
+  }, [session.tasks.length]);
   // A block body on purpose: newer browsers return a Promise from scrollIntoView, and an effect must not return one.
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, [session.messages.length]);
 
@@ -142,9 +151,18 @@ export default function LessonSessionView({ initial, basic = false }: { initial:
   return (
     <>
     <TheoryPanel sessionId={session.id} />
-    <div className="grid lg:grid-cols-[1fr_420px] gap-6">
+    <div role="tablist" aria-label={t('learn.view.label')} className="lg:hidden mb-3 grid grid-cols-2 gap-1 rounded-xl border border-cdc-border bg-cdc-surface p-1">
+      {(['chat', 'tasks'] as const).map((p) => (
+        <button key={p} type="button" role="tab" aria-selected={pane === p} onClick={() => setPane(p)}
+          className={`inline-flex items-center justify-center gap-2 rounded-lg border-none px-3 py-2 text-sm font-bold cursor-pointer ${pane === p ? 'bg-cdc-primary text-white' : 'bg-transparent text-cdc-ink'}`}>
+          {p === 'chat' ? <MessageSquare className="w-4 h-4" aria-hidden /> : <ListChecks className="w-4 h-4" aria-hidden />}
+          {t(`learn.view.${p}`)}{p === 'tasks' && session.tasks.length > 0 && ` (${session.tasks.length})`}
+        </button>
+      ))}
+    </div>
+    <div className={`grid gap-6 ${focus ? '' : 'lg:grid-cols-[minmax(300px,2fr)_minmax(0,3fr)]'}`}>
       {/* Chat */}
-      <section className="rounded-2xl border border-cdc-border bg-cdc-surface flex flex-col min-h-[60vh] max-h-[80vh]">
+      <section className={`rounded-2xl border border-cdc-border bg-cdc-surface flex-col min-h-[60vh] max-h-[80vh] ${pane === 'chat' ? 'flex' : 'hidden'} ${focus ? 'lg:hidden' : 'lg:flex'}`}>
         <div className="flex-1 overflow-y-auto p-4 space-y-4" aria-live="polite">
           {session.messages.map((m) => (
             <div key={m.id} className={m.role === 'student' ? 'flex justify-end' : 'flex gap-2'}>
@@ -176,7 +194,7 @@ export default function LessonSessionView({ initial, basic = false }: { initial:
       </section>
 
       {/* Tasks + finish */}
-      <section className="space-y-4">
+      <section className={`min-w-0 space-y-4 ${pane === 'tasks' ? 'block' : 'hidden'} lg:block`}>
         {error && <p role="alert" className="text-sm font-semibold text-red-600">{error}</p>}
         {done && !session.evaluation && basic && <p className="text-sm text-cdc-muted">{t('pass.basicNoEvaluation')}</p>}
         {done && session.evaluation && (
@@ -214,6 +232,10 @@ export default function LessonSessionView({ initial, basic = false }: { initial:
               {busy === 'finish' ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <Flag className="w-4 h-4" aria-hidden />}{t('learn.finish')}
             </button>
           )}
+          <button type="button" onClick={() => setFocus((v) => !v)} aria-pressed={focus}
+            className="hidden lg:inline-flex ml-auto items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold text-cdc-ink bg-cdc-surface border border-cdc-border cursor-pointer">
+            {focus ? <Minimize2 className="w-4 h-4" aria-hidden /> : <Maximize2 className="w-4 h-4" aria-hidden />}{focus ? t('learn.view.focusOff') : t('learn.view.focusOn')}
+          </button>
         </div>
 
         {(remedialBusy || Object.keys(weak).length > 0) && (

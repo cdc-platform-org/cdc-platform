@@ -89,22 +89,24 @@ interface ToolShellProps {
   children: ReactNode;
   /** BackButton fallback when there is no history (direct link / new tab). */
   backHref?: string;
-  /** Narrower column for reading-heavy tools; default is the shared 6xl. */
-  width?: 'default' | 'narrow';
+  /** Narrower column for reading-heavy tools (narrow) or a working surface that needs room, e.g. an editor beside its task (wide); default is the shared 6xl. */
+  width?: 'default' | 'narrow' | 'wide';
   /** Hide the back button (e.g. a page with its own in-tool navigation). */
   hideBack?: boolean;
 }
+
+const WIDTH_CLASS = { default: 'max-w-6xl', narrow: 'max-w-4xl', wide: 'max-w-[1680px]' } as const;
 
 export default function ToolShell({ children, backHref = '/dashboard/tools', width = 'default', hideBack = false }: ToolShellProps) {
   // Inside a standalone app (ToolChromeContext) the app's own shell already draws the header and footer.
   const standalone = useStandaloneChrome();
   if (standalone) {
-    return <div className={`${width === 'narrow' ? 'max-w-4xl' : 'max-w-6xl'} mx-auto px-4 sm:px-6 pt-6 md:pt-8 pb-16 w-full`}>{children}</div>;
+    return <div className={`${WIDTH_CLASS[width]} mx-auto px-4 sm:px-6 pt-6 md:pt-8 pb-16 w-full`}>{children}</div>;
   }
   return (
     <div className="min-h-screen bg-cdc-bg text-cdc-ink flex flex-col">
       <SiteHeader />
-      <main className={`${width === 'narrow' ? 'max-w-4xl' : 'max-w-6xl'} mx-auto px-4 sm:px-6 pt-6 md:pt-8 pb-16 flex-1 w-full`}>
+      <main className={`${WIDTH_CLASS[width]} mx-auto px-4 sm:px-6 pt-6 md:pt-8 pb-16 flex-1 w-full`}>
         {!hideBack && (
           <div className="mb-5 no-print">
             <BackButton fallbackHref={backHref} className="text-cdc-muted hover:text-cdc-ink" />
