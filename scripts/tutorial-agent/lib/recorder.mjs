@@ -56,7 +56,8 @@ async function glide(page, cursor, box) {
   Object.assign(cursor, to);
 }
 
-async function perform(page, action, cursor, { allowSideEffects }) {
+async function perform(page, action, cursor, { allowSideEffects, signIn }) {
+  if (action.type === 'signIn') return signIn(page);
   if (action.type === 'navigate') {
     const here = new URL(page.url());
     const there = new URL(action.url, here);
@@ -80,12 +81,12 @@ async function perform(page, action, cursor, { allowSideEffects }) {
   await page.evaluate(showRing, null);
 }
 
-export async function record({ repoRoot, baseUrl, storyboard, durations, format, framesDir, authMode, token, allowWrites, headed, log }) {
+export async function record({ repoRoot, baseUrl, storyboard, durations, format, framesDir, authMode, token, allowWrites, headed, log, demo, locale }) {
   const spec = FORMATS[format];
   const chromium = loadChromium(repoRoot);
   const browser = await chromium.launch({ headless: !headed, args: [`--force-device-scale-factor=${spec.scale}`, '--hide-scrollbars'] });
   try {
-    const apply = await prepareAuth({ mode: authMode, browser, baseUrl, token });
+    const { apply, signIn } = await prepareAuth({ mode: authMode, browser, baseUrl, token, demo, locale });
     const context = await browser.newContext({
       baseURL: baseUrl, viewport: spec.viewport, deviceScaleFactor: spec.scale, locale: 'en-US', acceptDownloads: true,
     });
@@ -145,7 +146,7 @@ export async function record({ repoRoot, baseUrl, storyboard, durations, format,
       const start = now();
       starts.push(start);
       log(`  step ${step.id}/${storyboard.steps.length}: ${step.narration}`);
-      for (const action of step.actions) await perform(page, action, cursor, { allowSideEffects: authMode === 'demo' });
+      for (const action of step.actions) await perform(page, action, cursor, { allowSideEffects: authMode === 'demo', signIn });
       const remaining = start + durations[i] + STEP_GAP - now();
       if (remaining > 0) await sleep(remaining * 1000);
     }

@@ -4,6 +4,8 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { pickAuthMode } from '../lib/auth.mjs';
+import { apiPath, demoResponder, loadDemo } from '../lib/demoApi.mjs';
+import { spokenText } from '../lib/pronunciation.mjs';
 import { parseEnv } from '../lib/env.mjs';
 import { frameList, retime } from '../lib/ffmpeg.mjs';
 import { loadTool, staleSelectors } from '../lib/repo.mjs';
@@ -165,4 +167,64 @@ test('Gemini TTS: a bad key is not retried, a permanent 429 gives up', async () 
   calls = 0;
   await assert.rejects(geminiClip({ GEMINI_API_KEY: 'k' }, { langCode: 'ka', voice: 'Aoede', text: 'x', file: 'x.wav' }, { fetchImpl: async () => { calls++; return { ok: false, status: 429, headers: { get: () => null } }; }, sleep }), /failed after retries \(HTTP 429\)/);
   assert.equal(calls, 6);
+});
+
+test('aia: four steps, Georgian lines for each, selectors in the source, a visitor start that signs in later', async () => {
+  const tool = loadTool(repoRoot, agentDir, 'aia');
+  const board = await buildStoryboard(tool, { env: () => assert.fail('a configured tool must not read provider settings') });
+  assert.equal(board.steps.length, 4);
+  assert.equal(tool.i18n.ka.length, board.steps.length);
+  assert.ok(board.estimatedSeconds >= 25 && board.estimatedSeconds <= 60, String(board.estimatedSeconds));
+  assert.deepEqual(staleSelectors(board.steps, tool.sources.map((s) => s.text).join('\n')), []);
+  assert.equal(tool.demo.signedOut, true);
+  assert.deepEqual(board.steps[1].actions[0], { type: 'signIn' });
+  // Every page the tour opens after signing in has a canned answer in both recorded languages.
+  for (const path of ['/personal-courses/demo-course', '/personal-courses/lessons/demo-lesson-1']) {
+    for (const locale of ['ka', 'en']) assert.ok(demoResponder(tool.demo.api, locale)('GET', `/api${path}`), `${locale} ${path}`);
+  }
+  const ka = localizeSteps(board.steps, 'ka');
+  assert.equal(ka[0].actions[0].url, '/ka/aia');
+  assert.match(ka[0].actions.find((a) => a.type === 'fill').value, /[\u10D0-\u10FF]/);
+});
+
+test('demo answers: per locale, in order, the last one repeats; unknown calls fall through', () => {
+  const { api } = loadDemo(agentDir, { api: [
+    { method: 'post', path: '/x/chat', replies: { ka: [{ n: 1 }, { n: 2 }], '*': [{ n: 0 }] } },
+  ] });
+  const ka = demoResponder(api, 'ka');
+  assert.deepEqual([1, 2, 3].map(() => ka('POST', '/api/x/chat').body.n), [1, 2, 2]);
+  assert.equal(demoResponder(api, 'de')('POST', '/api/x/chat').body.n, 0);
+  assert.equal(ka('GET', '/api/x/chat'), null);
+  assert.equal(apiPath('/backend/api/personal-courses'), '/personal-courses');
+});
+
+test('demo config cannot name files outside tools/ or bad answers', () => {
+  for (const api of ['../secrets.json', 'sub/x.json', 'x.txt']) assert.throws(() => loadDemo(agentDir, { api }), /file name/);
+  assert.throws(() => loadDemo(agentDir, { api: [{ method: 'TRACE', path: '/x', replies: { en: [{}] } }] }), /method/);
+  assert.throws(() => loadDemo(agentDir, { api: [{ path: 'x', replies: { en: [{}] } }] }), /path/);
+  assert.throws(() => loadDemo(agentDir, { api: [{ path: '/x', replies: { en: [] } }] }), /replies/);
+  assert.deepEqual(loadDemo(agentDir, {}), { signedOut: false, localStorage: {}, sessionStorage: {}, api: [] });
+});
+
+test('signIn needs no selector; fill keeps per-locale text and the UI locale picks it', () => {
+  const [step] = validateSteps([{ narration: 'x', actions: [{ type: 'signIn' }, { type: 'fill', selector: '#g', value: 'goal', values: { ka: 'მიზანი', 'x/': 'no' } }] }]);
+  assert.deepEqual(step.actions[0], { type: 'signIn' });
+  assert.deepEqual(step.actions[1].values, { ka: 'მიზანი' });
+  assert.equal(localizeSteps([step], 'ka')[0].actions[1].value, 'მიზანი');
+  assert.equal(localizeSteps([step], 'en')[0].actions[1].value, 'goal');
+});
+
+test('the voice says the brand name, the subtitles keep AIA', async () => {
+  assert.equal(spokenText('ჰკითხე AIA-ს ჩატში. AIA გიპასუხებს.', 'ka'), 'ჰკითხე აიას ჩატში. აია გიპასუხებს.');
+  assert.equal(spokenText("This is AIA. Ask AIA's chat; AIA-powered.", 'en'), "This is Aya. Ask Aya's chat; Aya-powered.");
+  assert.equal(spokenText('Frag AIA.', 'de'), 'Frag Aia.');
+  assert.equal(spokenText('AIAX and the AI teacher stay as they are', 'en'), 'AIAX and the AI teacher stay as they are');
+  assert.equal(spokenText('Use CNC here', 'en', { '*': { CNC: 'C N C' } }), 'Use C N C here');
+  // The AIA tour: written narration (= subtitles) shows AIA, the spoken text never does.
+  const tool = loadTool(repoRoot, agentDir, 'aia');
+  const lines = { en: tool.steps.map((s) => s.narration), ka: tool.i18n.ka };
+  for (const [lang, list] of Object.entries(lines)) {
+    assert.ok(list.some((l) => l.includes('AIA')), lang);
+    for (const line of list) assert.ok(!spokenText(line, lang, tool.pronounce).includes('AIA'), `${lang}: ${line}`);
+  }
 });

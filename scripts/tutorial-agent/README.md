@@ -75,6 +75,29 @@ delete the `generatedBy` line and pass it with `--storyboard`. For a dependable 
 (see `qr-generator.json`). Actions: `navigate`, `highlight`, `click`, `fill`, `hover`, `wait`.
 Tools that need real backend data will not look right in `demo` mode.
 
+## Demo tours with signed-in pages (`tools/aia.json`)
+
+A tour that needs real data in `demo` mode lists canned API answers under `"demo"` (`lib/demoApi.mjs`):
+
+- `"signedOut": true` starts as a visitor; the `{ "type": "signIn" }` action signs the made-up user in for the following pages.
+- `"localStorage"` / `"sessionStorage"`: flags such as "tour already seen" or a closed notice bar.
+- `"api"`: answers per method + path (after `/api`), per UI locale, given out in order (the last repeats); inline or a file in `tools/`
+  (`aia.demo-api.json`). A `delayMs` shows the page's own "thinking..." state.
+- `fill` can type per-locale text with `"values": { "ka": "..." }`.
+
+```powershell
+node scripts/tutorial-agent/run.mjs --tool aia --lang ka,en --base-url http://localhost:3000
+```
+
+The AIA tour (home -> goal -> free diagnostic -> course -> lesson -> chat answer -> practice check) is published at
+`/admin/tutorials` on the walkthrough "How to use AIA" (`custom:ab1364d5cb`); the AIA site dialog plays it from there.
+
+## Pronunciation
+
+Subtitles show the narration as written; only the voice text is rewritten (`lib/pronunciation.mjs`): "AIA" is spoken
+"აია" in Georgian (also "AIA-ს" -> "აიას"), "Aya" in English, "Aia" in the other Latin-script languages. A tool config adds
+its own words with `"pronounce": { "ka": { "X": "Y" }, "*": { ... } }`.
+
 ## Test
 
 ```powershell

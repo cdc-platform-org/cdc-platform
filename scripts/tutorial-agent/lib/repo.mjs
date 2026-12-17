@@ -2,6 +2,7 @@
 // source, the English page copy, and whether the config's selectors still exist in that source.
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { loadDemo } from './demoApi.mjs';
 
 export const SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
 
@@ -70,5 +71,9 @@ export function loadTool(repoRoot, agentDir, slug) {
     uiLocales: config.uiLocales ?? ['en'],
     // Hand-written narration per language: { "ka": ["line 1", ...] } with one line per step.
     i18n: config.i18n ?? {},
+    // Extra spoken forms for the voice only, per language (lib/pronunciation.mjs); subtitles keep the written text.
+    pronounce: config.pronounce && typeof config.pronounce === 'object' ? config.pronounce : {},
+    // Demo-mode visitor start, browser storage and canned API answers (lib/demoApi.mjs).
+    demo: loadDemo(agentDir, config.demo),
   };
 }

@@ -2,7 +2,8 @@
 // model-rewritten narration), else (with --llm only) a model draft from the source, else a minimal generic tour.
 import { askModelForJson, llmProvider } from './llm.mjs';
 
-const ACTION_TYPES = new Set(['navigate', 'highlight', 'click', 'fill', 'hover', 'wait']);
+// signIn: a demo tour that starts as a visitor (config "demo.signedOut") signs in at that point; nothing is shown on screen.
+const ACTION_TYPES = new Set(['navigate', 'highlight', 'click', 'fill', 'hover', 'wait', 'signIn']);
 const WORDS_PER_SECOND = 2.5;
 
 export function estimateSeconds(text) {
@@ -24,9 +25,16 @@ export function validateSteps(steps) {
         return { type: a.type, url: a.url };
       }
       if (a.type === 'wait') return { type: a.type, ms: Math.min(Math.max(Number(a.ms) || 500, 0), 5000) };
+      if (a.type === 'signIn') return { type: a.type };
       if (typeof a.selector !== 'string' || !a.selector) throw new Error(`Step ${i + 1}: ${a.type} needs a selector.`);
       const out = { type: a.type, selector: a.selector };
-      if (a.type === 'fill') out.value = String(a.value ?? '').slice(0, 500);
+      if (a.type === 'fill') {
+        out.value = String(a.value ?? '').slice(0, 500);
+        // "values": { "ka": "..." } - what is typed when the recording runs in that UI locale (languages.mjs localizeSteps).
+        if (a.values && typeof a.values === 'object') {
+          out.values = Object.fromEntries(Object.entries(a.values).filter(([k, v]) => /^[a-z]{2}$/.test(k) && typeof v === 'string').map(([k, v]) => [k, v.slice(0, 500)]));
+        }
+      }
       if (a.sideEffect) out.sideEffect = true;
       return out;
     });
