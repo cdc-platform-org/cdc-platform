@@ -23,13 +23,31 @@ import { resolveCourseAccess } from '../learning/learningAccessService';
 // answer is not a pass.
 const MIN_TASKS_FOR_BAR = 3;
 
-/** Throws 403 NOT_ENROLLED unless the user may use the catalog course (enrollment / pass / trial) or is an admin. */
-export async function assertCatalogCourseAccess(userId: string, courseId: string): Promise<void> {
-  const [access, user] = await Promise.all([
-    resolveCourseAccess(userId, courseId),
-    prisma.user.findUnique({ where: { id: userId }, select: { adminRole: true } }),
+/**
+ * Staff of a catalog course use its AI teacher without enrolling: the admin team (adminRole, or the SuperAdmin role - the same
+ * two that resolveSeat treats as ADMIN), the course's instructor, and the teacher of the mentor course that runs its AI lessons.
+ */
+async function isCourseStaff(userId: string, courseId: string): Promise<boolean> {
+  const [user, course, config] = await Promise.all([
+    prisma.user.findUnique({ where: { id: userId }, select: { adminRole: true, role: true } }),
+    prisma.course.findUnique({ where: { id: courseId }, select: { instructorId: true } }),
+    prisma.courseAgentConfig.findUnique({ where: { courseId }, select: { mentorCourseId: true } }),
   ]);
-  if (!access.allowed && !user?.adminRole) throw new CourseMentorError(403, 'Enroll in this course to use the AI teacher.', 'NOT_ENROLLED');
+  if (user?.adminRole || user?.role === 'SuperAdmin') return true;
+  if (course?.instructorId === userId) return true;
+  if (!config?.mentorCourseId) return false;
+  const mentorCourse = await prisma.mentorCourse.findUnique({ where: { id: config.mentorCourseId }, select: { teacherId: true } });
+  return mentorCourse?.teacherId === userId;
+}
+
+/**
+ * Throws 403 NOT_ENROLLED unless the user may use the catalog course (enrollment / pass / trial) or is its staff (isCourseStaff).
+ * The error carries the catalog course id, so the learner's page can send them to that course to enroll.
+ */
+export async function assertCatalogCourseAccess(userId: string, courseId: string): Promise<void> {
+  const access = await resolveCourseAccess(userId, courseId);
+  if (access.allowed || (await isCourseStaff(userId, courseId))) return;
+  throw new CourseMentorError(403, 'Enroll in this course to use the AI teacher.', 'NOT_ENROLLED', { courseId });
 }
 
 /** For a mentor course that belongs to an AI-led catalog course: the learner must still have access to that catalog course. Other mentor courses: no-op. */

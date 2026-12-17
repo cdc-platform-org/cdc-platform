@@ -275,6 +275,14 @@
     "nav": {
       "expand": "Dərs siyahısını göstər",
       "collapse": "Dərs siyahısını gizlət"
+    },
+    "enroll": {
+      "title": "Süni intellekt müəllimi kursa yazıldıqdan sonra açılır",
+      "body": "Bu kursun süni intellekt müəllimi ilə öyrənmək üçün əvvəlcə kursa yazılın — və ya aktiv təhsil keçidindən ya da kursun pulsuz sınaq müddətindən istifadə edin.",
+      "cta": "Kurs səhifəsinə keçin",
+      "notJoinedTitle": "Siz hələ bu kursa qoşulmamısınız",
+      "notJoinedBody": "Bu kurs siyahınızda yoxdur. Kurslarınıza qayıdın və ya müəlliminizin kodu ilə sinfə qoşulun.",
+      "myCourses": "Kurslarım"
     }
   },
   "reports": {

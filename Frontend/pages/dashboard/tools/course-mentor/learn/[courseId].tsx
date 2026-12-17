@@ -4,7 +4,8 @@
  * chat + tasks, src/components/tools/courseMentor/learn/LessonSessionView.tsx).
  * The page uses the wide shell: the lesson list folds into a thin rail while a lesson is open, so the tasks and the code editor get the room.
  * Opens "today's" lesson (first due, unfinished) by default. Without a seat (no pass, no school / pilot cover) the pass card
- * (MentorPassCard) comes first and lessons stay closed.
+ * (MentorPassCard) comes first and lessons stay closed. Without access at all (NOT_ENROLLED: an AI-led course with no enrollment /
+ * pass / trial, or a course the learner never joined) EnrollRequiredCard replaces the page and links to where to enroll.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { GetServerSideProps } from 'next';
@@ -25,6 +26,8 @@ import { AgentLocale, LOCALE_NATIVE_NAMES, getPreferredExplanationLocale, setPre
 import { getStudentCourse, startLesson, StudentCourse, LessonSession, apiErrorMessage } from '../../../../../src/services/courseMentorService';
 import { mentorErrorKey } from '../../../../../src/services/mentorPassService';
 import MentorPassCard from '../../../../../src/components/tools/courseMentor/learn/MentorPassCard';
+import EnrollRequiredCard from '../../../../../src/components/tools/courseMentor/learn/EnrollRequiredCard';
+import { notEnrolledCourse } from '../../../../../src/components/tools/courseMentor/learn/enrollRequiredLib';
 
 function StudentCourseView({ courseId }: { courseId: string }) {
   const { t } = useTranslation('courseMentor');
@@ -36,11 +39,18 @@ function StudentCourseView({ courseId }: { courseId: string }) {
   // The lesson list takes 280px; once a lesson is open the student is working, so it folds into a rail (one click brings it back).
   const [navFolded, setNavFolded] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Set when the server refuses with NOT_ENROLLED: courseId = the catalog course to enroll in (null = not joined at all).
+  const [enroll, setEnroll] = useState<{ courseId: string | null } | null>(null);
 
   const load = useCallback(() => getStudentCourse(courseId).then((c) => {
     setCourse(c);
+    setEnroll(null);
     setSelected((s) => s ?? c.currentLessonId);
-  }).catch((err) => setError(apiErrorMessage(err, t('errors.load')))), [courseId, t]);
+  }).catch((err) => {
+    const refused = notEnrolledCourse(err);
+    if (refused) setEnroll(refused);
+    else setError(apiErrorMessage(err, t('errors.load')));
+  }), [courseId, t]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -55,6 +65,11 @@ function StudentCourseView({ courseId }: { courseId: string }) {
       setNavFolded(true);
       load();
     } catch (err) {
+      const refused = notEnrolledCourse(err); // the trial / pass ended meanwhile: show where to enroll instead of a raw error
+      if (refused) {
+        setEnroll(refused);
+        return;
+      }
       const key = mentorErrorKey(err);
       setError(key ? t(key) : apiErrorMessage(err, t('errors.generic')));
       if (key === 'codes.PASS_REQUIRED') load(); // the pass ended meanwhile: show the pass card again
@@ -66,7 +81,9 @@ function StudentCourseView({ courseId }: { courseId: string }) {
   if (!course) {
     return (
       <ToolShell backHref="/dashboard/tools/course-mentor/learn">
-        {error ? <p role="alert" className="text-sm font-semibold text-red-600">{error}</p> : <Loader2 className="w-6 h-6 animate-spin text-cdc-muted" aria-label={t('loading')} />}
+        {enroll ? <EnrollRequiredCard catalogCourseId={enroll.courseId} />
+          : error ? <p role="alert" className="text-sm font-semibold text-red-600">{error}</p>
+          : <Loader2 className="w-6 h-6 animate-spin text-cdc-muted" aria-label={t('loading')} />}
       </ToolShell>
     );
   }
@@ -85,6 +102,7 @@ function StudentCourseView({ courseId }: { courseId: string }) {
       />
       <div className="h-2 rounded-full bg-cdc-surface border border-cdc-border overflow-hidden mb-6"><div className="h-full bg-cdc-primary" style={{ width: `${pct}%` }} /></div>
       <ToolUsageRules toolKey="course-mentor" variant="compact" className="mb-4" />
+      {enroll && <EnrollRequiredCard catalogCourseId={enroll.courseId} className="mb-4" />}
       {error && <p role="alert" className="text-sm font-semibold text-red-600 mb-4">{error}</p>}
       <MentorPassCard key={course.seat?.expiresAt ?? 'none'} seat={course.seat} needsEmail={!!course.freeGroupNeedsEmail} onGranted={load} />
 

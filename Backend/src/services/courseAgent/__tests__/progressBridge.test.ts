@@ -11,6 +11,7 @@ import { JWT_SECRET } from '../../../utils/env';
 import { createUser } from '../../../test/factories';
 import { errorHandler } from '../../../middleware/errorHandler';
 import courseRoutes from '../../../routes/courses';
+import courseMentorLearnRoutes from '../../../routes/courseMentorLearn';
 import { COURSE, LESSON_COUNT } from '../../../data/aiBusinessEnglish/course';
 import { setupCourse } from '../../aiBusinessEnglish/courseSetup';
 import { jsonWithModel } from '../../courseMentorAgent/mentorModels';
@@ -19,6 +20,7 @@ import { generateTasks } from '../../courseMentorAgent/taskService';
 import { getMyCourse } from '../../courseMentorAgent/enrollmentService';
 import { utcDay } from '../../courseMentorAgent/usageLimits';
 import { joinAgentCourse } from '../access';
+import { assertCatalogCourseAccess } from '../progressBridge';
 
 jest.mock('../../courseMentorAgent/mentorModels', () => ({ ...jest.requireActual('../../courseMentorAgent/mentorModels'), jsonWithModel: jest.fn() }));
 const model = jest.mocked(jsonWithModel);
@@ -57,6 +59,7 @@ beforeAll(async () => {
   const app = express();
   app.use(express.json());
   app.use('/api/courses', courseRoutes);
+  app.use('/api/course-mentor/learn', courseMentorLearnRoutes);
   app.use(errorHandler);
   server = await new Promise<Server>((resolve) => {
     const sv = app.listen(0, '127.0.0.1', () => resolve(sv));
@@ -183,6 +186,39 @@ describe('the pass bar cannot be skipped', () => {
     await prisma.courseEnrollment.create({ data: { userId: outsider.id, courseId } }); // access (re)granted: the same session works again
     expect((await getLessonSession(outsider.id, session.id)).id).toBe(session.id);
     expect((await getMyCourse(outsider.id, mentorCourseId)).lessons).toHaveLength(LESSON_COUNT);
+  });
+});
+
+describe('course staff use the AI teacher without enrolling', () => {
+  it('a SuperAdmin (role only), the course instructor and the mentor course teacher open the lessons; nobody else does', async () => {
+    const [superAdmin, instructor, teacher] = await Promise.all([createUser({ role: 'SuperAdmin' }), createUser({ role: 'Mentor' }), createUser({ role: 'Mentor' })]);
+    users.push(superAdmin.id, instructor.id, teacher.id);
+    const before = await prisma.course.findUniqueOrThrow({ where: { id: courseId }, select: { instructorId: true } });
+    const mentorBefore = await prisma.mentorCourse.findUniqueOrThrow({ where: { id: mentorCourseId }, select: { teacherId: true } });
+    // Without the staff link the two mentors are ordinary learners: refused.
+    await expect(assertCatalogCourseAccess(instructor.id, courseId)).rejects.toMatchObject({ status: 403, code: 'NOT_ENROLLED' });
+    await expect(assertCatalogCourseAccess(teacher.id, courseId)).rejects.toMatchObject({ status: 403, code: 'NOT_ENROLLED' });
+    await prisma.course.update({ where: { id: courseId }, data: { instructorId: instructor.id } });
+    await prisma.mentorCourse.update({ where: { id: mentorCourseId }, data: { teacherId: teacher.id } });
+    try {
+      for (const u of [superAdmin, instructor, teacher]) {
+        await expect(assertCatalogCourseAccess(u.id, courseId)).resolves.toBeUndefined();
+        await joinAgentCourse(u.id, courseId);
+        expect((await getMyCourse(u.id, mentorCourseId)).lessons).toHaveLength(LESSON_COUNT);
+      }
+    } finally {
+      await prisma.course.update({ where: { id: courseId }, data: { instructorId: before.instructorId } });
+      await prisma.mentorCourse.update({ where: { id: mentorCourseId }, data: { teacherId: mentorBefore.teacherId } });
+    }
+  });
+
+  it('a learner without access is told which catalog course to enroll in (the page links to it)', async () => {
+    const outsider = await createUser({ role: 'Student' });
+    users.push(outsider.id);
+    await prisma.mentorEnrollment.create({ data: { courseId: mentorCourseId, studentId: outsider.id } });
+    const res = await fetch(`${base}/api/course-mentor/learn/courses/${mentorCourseId}`, { headers: { Authorization: bearer({ id: outsider.id, role: outsider.role, email: outsider.email }) } });
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ code: 'NOT_ENROLLED', message: 'Enroll in this course to use the AI teacher.', courseId });
   });
 });
 
