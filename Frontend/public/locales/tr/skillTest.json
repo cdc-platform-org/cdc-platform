@@ -41,8 +41,9 @@
       "improveTitle": "Geliştirilmeli",
       "noImprove": "Bu düzeyde alan yok.",
       "ctaBuild": "Müfredatımı eksiklerime göre oluştur",
+      "ctaBuildDeep": "İleri düzey müfredat oluştur",
       "ctaFocus": "Aia şunlara odaklanacak: {{areas}}.",
-      "ctaAllStrong": "Her alanda güçlüsün, bu yüzden Aia ileri düzey bir müfredat oluşturacak.",
+      "ctaAllStrong": "Her alanda güçlüsün, bu yüzden Aia bilgini derinleştirmeye ve modern teknolojilerde ustalaşmaya odaklanan ileri düzey bir müfredat oluşturacak.",
       "trialNote": "Hesap başına bir ücretsiz deneme, kart gerekmez. Müfredat oluşturmaz; platformu bir hafta boyunca açar."
     },
     "errors": {
@@ -62,6 +63,7 @@
     "gaps": "Şu eksiklere odaklan: {{list}}.",
     "improve": "Güçlendirilecek: {{list}}.",
     "strong": "Zaten güçlü, kısa tut: {{list}}.",
+    "deepen": "Eksik bulunmadı. Temelleri atla: ileri düzey bir program isteniyor — alanın modern teknolojileri ve araçları, ileri teknikler ve gerçek uygulamalı projeler. Güçlü alanlar: {{list}}.",
     "level": {
       "BEGINNER": "başlangıç",
       "ELEMENTARY": "temel",

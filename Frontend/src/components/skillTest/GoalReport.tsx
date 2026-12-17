@@ -6,6 +6,7 @@
 import { CheckCircle2, Loader2, Sparkles } from 'lucide-react';
 import { useTranslation } from 'next-i18next';
 import type { GoalDiagnosticReport } from '../../services/skillDiagnosticService';
+import { allAreasStrong } from './handoffNote';
 
 const statusStyle = { strong: 'bg-emerald-500', improve: 'bg-amber-500', gap: 'bg-rose-500' } as const;
 const statusKey = { strong: 'statusStrong', improve: 'statusImprove', gap: 'statusGap' } as const;
@@ -23,6 +24,8 @@ interface Props {
 export default function GoalReport({ report, busy, trialMessage, onBuild, onTrial, onRetake, onChangeGoal }: Props) {
   const { t } = useTranslation('skillTest');
   const focus = [...report.gaps, ...report.improve];
+  // Nothing to fix: the button and its note promise a deepening syllabus instead of one "from my gaps".
+  const deepen = allAreasStrong(report);
 
   return (
     <div>
@@ -68,9 +71,9 @@ export default function GoalReport({ report, busy, trialMessage, onBuild, onTria
       <section className="mt-8 rounded-2xl border border-cdc-primary bg-cdc-primary-soft p-6 text-center">
         <button type="button" onClick={onBuild} className="inline-flex items-center justify-center gap-2 rounded-lg bg-cdc-primary px-6 py-3 text-sm font-bold text-white transition-opacity hover:opacity-90" data-testid="build-syllabus">
           <Sparkles className="h-4 w-4" aria-hidden="true" />
-          {t('goal.report.ctaBuild')}
+          {deepen ? t('goal.report.ctaBuildDeep') : t('goal.report.ctaBuild')}
         </button>
-        <p className="mt-3 text-xs text-cdc-muted">{focus.length ? t('goal.report.ctaFocus', { areas: focus.join(', ') }) : t('goal.report.ctaAllStrong')}</p>
+        <p className="mt-3 text-xs text-cdc-muted">{deepen ? t('goal.report.ctaAllStrong') : t('goal.report.ctaFocus', { areas: focus.join(', ') })}</p>
       </section>
 
       <section className="mt-4 rounded-2xl border border-cdc-border bg-cdc-surface p-5 text-center">
