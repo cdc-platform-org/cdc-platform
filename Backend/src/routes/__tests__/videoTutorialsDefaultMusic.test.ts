@@ -11,16 +11,14 @@ import { prisma } from '../../lib/prisma';
 import { JWT_SECRET } from '../../utils/env';
 import { createUser } from '../../test/factories';
 import { errorHandler } from '../../middleware/errorHandler';
+import adminVideoTutorials from '../admin/adminVideoTutorials';
+import publicVideoTutorials from '../videoTutorialsPublic';
+import publicContent from '../siteContent';
 
+// ts-jest hoists jest.mock above the imports, so the routers above already get the mocked storage.
 jest.mock('../../services/integrations/imageStorage', () => ({
   uploadImage: jest.fn(async ({ filename }: { filename: string }) => `https://cdn.test/video-tutorials/${filename}`),
 }));
-// eslint-disable-next-line import/first
-import adminVideoTutorials from '../admin/adminVideoTutorials';
-// eslint-disable-next-line import/first
-import publicVideoTutorials from '../videoTutorialsPublic';
-// eslint-disable-next-line import/first
-import publicContent from '../siteContent';
 
 const PAGES = ['video-tutorials-settings', 'video-tutorials-agent'];
 const KEY = 'custom:music-test';

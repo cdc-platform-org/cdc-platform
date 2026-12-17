@@ -1,10 +1,18 @@
 import apiClient from './apiClient';
-import { Project, ProjectStatus } from '../types/project';
+import { Project, ProjectStatus, ProjectVideo } from '../types/project';
 
 export async function getAdminProjects(): Promise<Project[]> {
   const response = await apiClient.get<{ data: Project[] }>('/admin/projects');
   return response.data.data;
 }
+
+export async function getAdminProject(id: string): Promise<Project> {
+  const response = await apiClient.get<{ data: Project }>(`/admin/projects/${encodeURIComponent(id)}`);
+  return response.data.data;
+}
+
+/** Same cap as Backend services/content/projectVideos.ts (PROJECT_MAX_VIDEOS). */
+export const PROJECT_MAX_VIDEOS = 10;
 
 export interface ProjectPayload {
   title: string;
@@ -14,6 +22,7 @@ export interface ProjectPayload {
   fullContent: string;
   coverImage: string;
   galleryImages: string[];
+  videos?: ProjectVideo[];
   status: ProjectStatus;
 }
 
@@ -23,7 +32,7 @@ export async function createProject(payload: ProjectPayload): Promise<Project> {
 }
 
 export async function updateProject(id: string, payload: Partial<ProjectPayload>): Promise<Project> {
-  const response = await apiClient.put<{ data: Project }>(`/admin/projects/${id}`, payload);
+  const response = await apiClient.put<{ data: Project }>(`/admin/projects/${encodeURIComponent(id)}`, payload);
   return response.data.data;
 }
 

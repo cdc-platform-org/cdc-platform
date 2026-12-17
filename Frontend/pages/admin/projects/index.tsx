@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { projectPhotoThumb, fallbackToFull } from '../../../src/utils/projectPhotoThumb';
 import Head from 'next/head';
 import Link from 'next/link';
-import { Sparkles, Trash2, Eye, EyeOff, MapPin, Calendar } from 'lucide-react';
+import { Sparkles, Trash2, Eye, EyeOff, MapPin, Calendar, Pencil, Film } from 'lucide-react';
 import AdminGuard from '../../../src/components/admin/AdminGuard';
 import AdminLayout from '../../../src/components/admin/AdminLayout';
 import { getAdminProjects, updateProject, deleteProject } from '../../../src/services/adminProjectsService';
@@ -98,7 +98,10 @@ function AdminProjectsDashboard() {
                 <img src={projectPhotoThumb(p.coverImage)} onError={fallbackToFull(p.coverImage)} alt="" loading="lazy" className="w-16 h-16 rounded-lg object-cover shrink-0 border border-gray-100" />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-semibold text-gray-900 truncate">{p.title}</span>
+                    {/* The title opens the editor too (pages/admin/projects/edit/[id].tsx). */}
+                    <Link href={`/admin/projects/edit/${p.id}`} className="font-semibold text-gray-900 truncate no-underline hover:text-indigo-600">
+                      {p.title}
+                    </Link>
                     <span
                       className={`text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full ${
                         p.status === 'PUBLISHED' ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-500'
@@ -117,14 +120,28 @@ function AdminProjectsDashboard() {
                       </span>
                     )}
                     <span>{p.galleryImages.length + 1} ფოტო</span>
+                    {!!p.videos?.length && (
+                      <span className="flex items-center gap-1">
+                        <Film className="w-3 h-3" /> {p.videos.length} {at('video(s)')}
+                      </span>
+                    )}
                   </p>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
+                  <Link
+                    href={`/admin/projects/edit/${p.id}`}
+                    title={at('Edit')}
+                    aria-label={at('Edit')}
+                    className="p-2 rounded-lg text-indigo-600 hover:bg-indigo-50 no-underline"
+                  >
+                    <Pencil className="w-4 h-4" />
+                  </Link>
                   <button
                     type="button"
                     disabled={busyId === p.id}
                     onClick={() => handleToggleStatus(p)}
                     title={p.status === 'PUBLISHED' ? 'დამალვა' : 'გამოქვეყნება'}
+                    aria-label={p.status === 'PUBLISHED' ? 'დამალვა' : 'გამოქვეყნება'}
                     className="p-2 rounded-lg text-gray-500 hover:bg-gray-100 bg-transparent border-none cursor-pointer disabled:opacity-60"
                   >
                     {p.status === 'PUBLISHED' ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -133,6 +150,8 @@ function AdminProjectsDashboard() {
                     type="button"
                     disabled={busyId === p.id}
                     onClick={() => handleDelete(p.id)}
+                    title={at('Delete')}
+                    aria-label={at('Delete')}
                     className="p-2 rounded-lg text-red-500 hover:bg-red-50 bg-transparent border-none cursor-pointer disabled:opacity-60"
                   >
                     <Trash2 className="w-4 h-4" />

@@ -6,9 +6,15 @@
  */
 import { Router, Request, Response } from 'express';
 import { prisma } from '../lib/prisma';
+import type { Project } from '@prisma/client';
 import { sanitizeProjectHtml } from '../services/content/sanitizeProjectHtml';
+import { publicProjectVideos } from '../services/content/projectVideos';
 
 const router = Router();
+
+// Sanitized again on the way out: rows saved before the write-time sanitizer existed may still hold script/handlers.
+// Videos: only well-formed entries, Bunny player links signed for a few hours (services/content/projectVideos.ts).
+const forPublic = (p: Project) => ({ ...p, fullContent: sanitizeProjectHtml(p.fullContent), videos: publicProjectVideos(p.videos) });
 
 // Public showcase — PUBLISHED only, newest event first. No pagination yet
 // (same posture as success-stories/studio-cases at this content volume).
@@ -17,14 +23,13 @@ router.get('/', async (_req: Request, res: Response) => {
     where: { status: 'PUBLISHED' },
     orderBy: { date: 'desc' },
   });
-  // Sanitized again on the way out: rows saved before the write-time sanitizer existed may still hold script/handlers.
-  res.json({ data: projects.map((p) => ({ ...p, fullContent: sanitizeProjectHtml(p.fullContent) })) });
+  res.json({ data: projects.map(forPublic) });
 });
 
 router.get('/:id', async (req: Request, res: Response) => {
   const project = await prisma.project.findFirst({ where: { id: req.params.id, status: 'PUBLISHED' } });
   if (!project) return res.status(404).json({ message: 'Project not found.' });
-  res.json({ data: { ...project, fullContent: sanitizeProjectHtml(project.fullContent) } });
+  res.json({ data: forPublic(project) });
 });
 
 export default router;
