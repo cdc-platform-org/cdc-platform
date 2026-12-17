@@ -11,7 +11,12 @@ import { prisma } from '../../lib/prisma';
 import { JWT_SECRET } from '../../utils/env';
 import { createUser } from '../../test/factories';
 import { errorHandler } from '../../middleware/errorHandler';
+import adminVideoTutorials from '../admin/adminVideoTutorials';
+import recorderWorker from '../tutorialRecorderWorker';
+import publicVideoTutorials from '../videoTutorialsPublic';
+import { customKey, saveCustomItem } from '../../services/videoTutorials/customItems';
 
+// ts-jest hoists these jest.mock calls above the imports, so the routers above already get the mocks.
 jest.mock('../../services/integrations/imageStorage', () => ({
   uploadImage: jest.fn(async ({ filename }: { filename: string }) => `https://cdn.test/video-tutorials/${filename}`),
 }));
@@ -20,14 +25,6 @@ jest.mock('../../services/videoTutorials/recorderLauncher', () => ({
   isRecorderConfigured: () => true,
   startRecorderExecution: jest.fn(async () => 'started'),
 }));
-// eslint-disable-next-line import/first
-import adminVideoTutorials from '../admin/adminVideoTutorials';
-// eslint-disable-next-line import/first
-import recorderWorker from '../tutorialRecorderWorker';
-// eslint-disable-next-line import/first
-import publicVideoTutorials from '../videoTutorialsPublic';
-// eslint-disable-next-line import/first
-import { customKey, saveCustomItem } from '../../services/videoTutorials/customItems';
 
 const PAGES = ['video-tutorials-recorder', 'video-tutorials-agent', 'video-tutorials-custom'];
 const KEY = 'w'.repeat(48);
