@@ -33,6 +33,17 @@ const EXPERIENCE: Record<string, string> = {
   ADVANCED: 'an advanced learner who wants depth and edge cases',
 };
 
+// What an ADVANCED level changes in the course itself. Trusted text, written OUTSIDE every data fence: the learner's own note (and the
+// free diagnostic's summary, which asks for depth when no area needs fixing) is data the model may weigh but never obeys, so the rule
+// that an advanced course deepens instead of re-teaching basics has to come from here. The diagnostic hands ADVANCED to the screening
+// when every area came out strong (Frontend skillTest/handoffNote.ts); a learner can also pick it themselves.
+const LEVEL_RULES: Record<string, string> = {
+  ADVANCED: 'The learner is ADVANCED: do not teach or review the basics. Build a deepening program: the modern technologies and tools of this field as professionals use them today (including AI-assisted ways of working where they fit), advanced techniques, trade-offs and edge cases, and real-world practical projects. Every lesson must go beyond what an intermediate practitioner already knows.',
+};
+
+/** The trusted level rule for a course brief ('' when the level needs none). */
+export const levelRule = (level: string): string => LEVEL_RULES[level] ?? '';
+
 export interface CourseBrief {
   goal: string;
   experienceLevel: string;
@@ -54,6 +65,7 @@ export function outlinePrompt(brief: CourseBrief, passages: KnowledgePassage[], 
     '',
     fence('learner_goal', brief.goal),
     fence('learner_experience', `${EXPERIENCE[brief.experienceLevel] ?? EXPERIENCE.BASIC}${brief.experienceNote ? `. ${brief.experienceNote}` : ''}`),
+    levelRule(brief.experienceLevel),
     brief.daysLeft !== null ? `Time available: ${brief.daysLeft} day(s) until the learner's deadline.` : 'No deadline: the learner studies at a calm pace.',
     brief.deadlineNote ? fence('deadline_reason', brief.deadlineNote) : '',
     '',
@@ -84,6 +96,7 @@ export function modulePrompt(brief: CourseBrief, course: ExistingCourse, topic: 
     fence('course', `${course.title}${course.summary ? `\n${course.summary}` : ''}\nModules and lessons the course already has:\n${outline}`),
     fence('learner_goal', brief.goal),
     fence('learner_experience', `${EXPERIENCE[brief.experienceLevel] ?? EXPERIENCE.BASIC}${brief.experienceNote ? `. ${brief.experienceNote}` : ''}`),
+    levelRule(brief.experienceLevel),
     fence('requested_topic', topic),
     '',
     'Knowledge-base material to build on (prefer it over your own knowledge; do not copy long passages):',
@@ -114,6 +127,7 @@ export function lessonPrompt(brief: LessonBrief, passages: KnowledgePassage[]): 
     fence('course', `${brief.courseTitle} - module "${brief.moduleTitle}" - lesson ${brief.lessonNumber} of ${brief.lessonCount}: ${brief.lessonTitle}\nObjective: ${brief.objective}`),
     fence('learner_goal', brief.goal),
     fence('learner_experience', `${EXPERIENCE[brief.experienceLevel] ?? EXPERIENCE.BASIC}${brief.experienceNote ? `. ${brief.experienceNote}` : ''}`),
+    levelRule(brief.experienceLevel),
     brief.daysLeft !== null ? `The learner's deadline is in ${brief.daysLeft} day(s): stay focused on what is needed for it.` : '',
     isCodingContext(brief.courseTitle, brief.moduleTitle, brief.lessonTitle, brief.objective, brief.goal) ? STUDIO_LESSON_RULES : '',
     '',

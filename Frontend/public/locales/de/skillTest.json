@@ -41,8 +41,9 @@
       "improveTitle": "Zu verbessern",
       "noImprove": "Kein Bereich auf dieser Stufe.",
       "ctaBuild": "Meinen Lehrplan aus meinen Lücken erstellen",
+      "ctaBuildDeep": "Vertiefenden Lehrplan erstellen",
       "ctaFocus": "Aia setzt den Schwerpunkt auf: {{areas}}.",
-      "ctaAllStrong": "Du bist in jedem Bereich stark, daher erstellt Aia einen vertiefenden Lehrplan.",
+      "ctaAllStrong": "Du bist in jedem Bereich stark, daher erstellt Aia einen vertiefenden Lehrplan mit Fokus auf tieferes Wissen und moderne Technologien.",
       "trialNote": "Eine kostenlose Testphase pro Konto, keine Karte nötig. Sie erstellt keinen Lehrplan, sondern öffnet die Plattform für eine Woche."
     },
     "errors": {
@@ -62,6 +63,7 @@
     "gaps": "Schwerpunkt auf diesen Lücken: {{list}}.",
     "improve": "Zu festigen: {{list}}.",
     "strong": "Schon stark, kurz halten: {{list}}.",
+    "deepen": "Keine Lücken gefunden. Grundlagen überspringen: gewünscht ist ein vertiefendes Programm — moderne Technologien und Werkzeuge des Fachs, fortgeschrittene Techniken und echte Praxisprojekte. Starke Bereiche: {{list}}.",
     "level": {
       "BEGINNER": "Anfänger",
       "ELEMENTARY": "Grundlagen",

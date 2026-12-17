@@ -41,8 +41,9 @@
       "improveTitle": "A mejorar",
       "noImprove": "Ningún área en este nivel.",
       "ctaBuild": "Crear mi plan de estudios según mis carencias",
+      "ctaBuildDeep": "Crear un plan de estudios avanzado",
       "ctaFocus": "Aia se centrará en: {{areas}}.",
-      "ctaAllStrong": "Eres fuerte en todas las áreas, así que Aia creará un plan de estudios más avanzado.",
+      "ctaAllStrong": "Eres fuerte en todas las áreas, así que Aia creará un plan de estudios avanzado, centrado en profundizar tus conocimientos y dominar las tecnologías actuales.",
       "trialNote": "Una prueba gratuita por cuenta, sin tarjeta. No crea el plan de estudios: abre la plataforma durante una semana."
     },
     "errors": {
@@ -62,6 +63,7 @@
     "gaps": "Centrarse en estas carencias: {{list}}.",
     "improve": "A reforzar: {{list}}.",
     "strong": "Ya fuerte, mantener breve: {{list}}.",
+    "deepen": "No se detectaron carencias. Omitir lo básico: se busca un programa avanzado — tecnologías y herramientas actuales del campo, técnicas avanzadas y proyectos prácticos reales. Áreas fuertes: {{list}}.",
     "level": {
       "BEGINNER": "principiante",
       "ELEMENTARY": "básico",
