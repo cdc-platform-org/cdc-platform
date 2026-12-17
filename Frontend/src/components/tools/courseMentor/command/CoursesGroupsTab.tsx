@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { useTranslation } from 'next-i18next';
 import { Check, ChevronRight, Link2, Unlock } from 'lucide-react';
 import StatusChip from '../StatusChip';
+import GroupCapacityBadge from '../GroupCapacityBadge';
 import { CourseRollup } from './useMentorCommandData';
 import { unlockLessons, apiErrorMessage } from '../../../../services/courseMentorService';
 import { masteryTone } from './masteryTone';
@@ -71,7 +72,9 @@ export default function CoursesGroupsTab({ courses, onChanged, onNewCourse }: Pr
             {live && (
               <>
                 <div className="mt-3 grid sm:grid-cols-3 gap-3 text-sm">
-                  <p><span className="font-extrabold text-cdc-ink">{t('command.courses.studentsCount', { count: c.students })}</span></p>
+                  {c.course.capacity
+                    ? <p><GroupCapacityBadge capacity={{ ...c.course.capacity, used: c.students, full: c.students >= c.course.capacity.max }} /></p>
+                    : <p><span className="font-extrabold text-cdc-ink">{t('command.courses.studentsCount', { count: c.students })}</span></p>}
                   <p>
                     <span className="font-extrabold text-cdc-ink">{t('command.courses.unlocked', { open: c.unlockedLessons, total: c.totalLessons })}</span>
                     <span className="block mt-1 h-1.5 rounded-full bg-cdc-bg overflow-hidden"><span className="block h-full bg-cdc-primary" style={{ width: `${pct}%` }} /></span>

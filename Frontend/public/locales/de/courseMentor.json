@@ -374,6 +374,8 @@
       "code": "Code",
       "studentsCount_one": "{{count}} student",
       "studentsCount_other": "{{count}} students",
+      "capacity": "{{used}} / {{max}} Lernende",
+      "capacityFull": "Die Gruppe ist voll – neue Lernende können erst beitreten, wenn ein Platz frei wird.",
       "unlocked": "{{open}} / {{total}} lessons unlocked",
       "classMastery": "Class mastery"
     },
@@ -469,7 +471,7 @@
     "DAILY_LIMIT": "Das heutige Limit ist erreicht. Mach morgen weiter.",
     "FREE_LIMIT_COURSES": "Der kostenlose Plan erlaubt 2 Kurse. Lösche einen oder kontaktiere uns für einen Schulplan.",
     "FREE_LIMIT_PLANS": "Die Plan-Erstellungen des kostenlosen Plans sind aufgebraucht. Kontaktiere uns für einen Schulplan.",
-    "COHORT_FULL": "Diese Klasse ist voll (30 Lernende). Frag deine Lehrkraft nach einem Schulplan.",
+    "GROUP_FULL": "Diese Gruppe ist voll. Bitte deine Lehrkraft, einen Platz freizugeben oder eine weitere Gruppe zu eröffnen.",
     "MENTOR_ONLY": "Der Lektionstest ist im Mentor-Pass enthalten."
   },
   "quota": {

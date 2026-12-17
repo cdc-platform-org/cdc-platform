@@ -29,6 +29,14 @@ export interface CourseInput {
 export const TASK_TYPE_KEYS = ['QUIZ', 'SHORT_ANSWER', 'ESSAY', 'CALCULATION', 'CASE_STUDY', 'MATCHING', 'PRACTICAL', 'DESIGN', 'PROJECT', 'CODING', 'DEBUGGING'] as const;
 export type TaskTypeKey = typeof TASK_TYPE_KEYS[number];
 
+/** "used / max" students of one group; the server enforces max (409 GROUP_FULL). kind: first 2 groups of a teacher are free, later ones paid. */
+export interface GroupCapacity {
+  kind: 'free' | 'paid';
+  used: number;
+  max: number;
+  full: boolean;
+}
+
 export interface MentorCourseListItem {
   id: string;
   title: string;
@@ -37,6 +45,8 @@ export interface MentorCourseListItem {
   endDate: string;
   joinCode: string;
   createdAt: string;
+  /** null for a self-paced AI-led course (no group limit). */
+  capacity: GroupCapacity | null;
   _count: { documents: number; lessons: number };
 }
 
@@ -92,6 +102,7 @@ export interface MentorCourseDetail extends CourseInput {
   planGeneratedAt: string | null;
   joinCode: string;
   classDays: number;
+  capacity: GroupCapacity | null;
   documents: MentorDocument[];
   modules: MentorModule[];
   lessons: MentorLesson[];

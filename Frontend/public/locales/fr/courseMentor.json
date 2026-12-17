@@ -374,6 +374,8 @@
       "code": "Code",
       "studentsCount_one": "{{count}} student",
       "studentsCount_other": "{{count}} students",
+      "capacity": "{{used}} / {{max}} élèves",
+      "capacityFull": "Le groupe est complet : de nouveaux élèves ne peuvent rejoindre que lorsqu'une place se libère.",
       "unlocked": "{{open}} / {{total}} lessons unlocked",
       "classMastery": "Class mastery"
     },
@@ -469,7 +471,7 @@
     "DAILY_LIMIT": "La limite du jour est atteinte. Continue demain.",
     "FREE_LIMIT_COURSES": "L'offre gratuite permet 2 cours. Supprimes-en un ou contacte-nous pour une offre école.",
     "FREE_LIMIT_PLANS": "Les générations de plan de l'offre gratuite sont épuisées. Contacte-nous pour une offre école.",
-    "COHORT_FULL": "Cette classe est complète (30 élèves). Demande à ton enseignant un forfait école.",
+    "GROUP_FULL": "Ce groupe est complet. Demande à ton enseignant de libérer une place ou d'ouvrir un autre groupe.",
     "MENTOR_ONLY": "Le test de la leçon est inclus dans le pass Mentor."
   },
   "quota": {

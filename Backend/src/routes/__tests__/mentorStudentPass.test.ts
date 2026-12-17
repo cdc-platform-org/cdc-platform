@@ -272,7 +272,7 @@ test('free plan limits: 2 courses, 6 planner runs, 50 OCR pages; MENTOR 29 GEL w
   expect(MENTOR_TIER_LIMITS.BASIC.monthlyCapGel).toBe(1.2);
 });
 
-test('a grant cohort is capped at 30 students; a student already in keeps the place; admin and free teachers are not capped', async () => {
+test('a grant cohort is capped at 30 students (409 GROUP_FULL); a student already in keeps the place; the plan card limit is only for grants', async () => {
   const pilot = await user();
   await prisma.accessGrant.create({ data: { resourceType: 'DIGITAL_TOOL', resourceId: 'course-mentor', userId: pilot.id, expiresAt: new Date(Date.now() + 30 * DAY), createdById: pilot.id } });
   expect(await teacherCohortLimit(pilot.id)).toBe(TEACHER_COHORT_MAX_STUDENTS);
@@ -281,7 +281,7 @@ test('a grant cohort is capped at 30 students; a student already in keeps the pl
   await joinCourseByCode(first.id, course.joinCode!);
   const others = await Promise.all(Array.from({ length: TEACHER_COHORT_MAX_STUDENTS - 1 }, () => user()));
   await prisma.mentorEnrollment.createMany({ data: others.map((o) => ({ courseId: course.id, studentId: o.id })) });
-  await expect(joinCourseByCode((await user()).id, course.joinCode!)).rejects.toMatchObject({ status: 403, code: 'COHORT_FULL' });
+  await expect(joinCourseByCode((await user()).id, course.joinCode!)).rejects.toMatchObject({ status: 409, code: 'GROUP_FULL' });
   await expect(joinCourseByCode(first.id, course.joinCode!)).resolves.toMatchObject({ courseId: course.id }); // already in
   expect(await teacherCohortLimit((await user({ adminRole: 'SUPER_ADMIN' })).id)).toBeNull();
   expect(await teacherCohortLimit((await user()).id)).toBeNull();
