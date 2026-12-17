@@ -1,5 +1,8 @@
 // Long Georgian lesson titles and points stay inside the slide: text is wrapped and headings shrink by drawn width.
+import fs from 'fs';
+import path from 'path';
 import { LAYOUTS } from '../lessonStoryboard';
+import { W, frameSvg } from '../../videoTutorials/slideSvg';
 import { SLIDE_WIDTH, buildSlideSvg } from '../lessonSlideSvg';
 import { fitText, textWidth, wrapToWidth } from '../slideTextFit';
 
@@ -60,4 +63,53 @@ describe('buildSlideSvg keeps long Georgian text inside the frame', () => {
       expect(heading.map((t) => t.value).join(' ')).toBe(TITLE); // the whole title, not cut
     }
   });
+});
+
+describe('tutorial frames (interactive video lessons) keep long Georgian text inside the frame and the caption box', () => {
+  // Every <text>: where it is anchored, its size, weight and words.
+  const drawn = (svg: string) =>
+    Array.from(svg.matchAll(/<text x="([\d.]+)" y="([\d.]+)" font-family="[^"]*" font-size="([\d.]+)" fill="[^"]*"([^>]*)>([^<]*)<\/text>/g)).map((m) => ({
+      x: Number(m[1]), y: Number(m[2]), size: Number(m[3]), bold: m[4].includes('font-weight="700"'), anchor: /text-anchor="(\w+)"/.exec(m[4])?.[1] ?? 'start', spaced: m[4].includes('letter-spacing'),
+      value: m[5].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'"),
+    }));
+  const CAPTION = 'ახლა გახსენი index.html ფაილი, ჩაწერე დოკუმენტის ჩონჩხი და დაამატე სემანტიკური ტეგები — header, nav, main და footer — შემდეგ კი ფაილი ბრაუზერში გახსენი და შედეგი შეამოწმე, რომ გვერდის სტრუქტურა სწორად ჩანდეს ყველა მოწყობილობაზე';
+
+  it.each(['title', 'bullets', 'steps', 'callout'] as const)('%s', (kind) => {
+    const slide = { kind, title: kind === 'title' ? 'პროგრამირების საფუძვლები და ვებ-დეველოპმენტი' : TITLE, bullets: [LONG_POINT, LONG_POINT, 'DOCTYPE — html — head — body'], narration: 'x' };
+    const svg = frameSvg({ slide, caption: CAPTION, captionIndex: 2, captionCount: 3, slideIndex: 0, slideCount: 3, language: 'ka' });
+    const texts = drawn(svg).filter((t) => !t.spaced); // the short upper-case label uses letter spacing
+    for (const t of texts) {
+      const width = textWidth(t.value, t.size, t.bold);
+      if (t.anchor === 'middle') {
+        // The caption, centred in its 1560 px box with 40 px padding.
+        expect(width / 2).toBeLessThanOrEqual(1560 / 2 - 40);
+      } else if (t.anchor === 'start') {
+        expect(t.x + width).toBeLessThanOrEqual(W - 120);
+      }
+    }
+    const caption = texts.filter((t) => t.anchor === 'middle' && !t.bold).map((t) => t.value).join(' '); // step numbers are bold
+    expect(caption).toBe(CAPTION); // the whole spoken line, not cut
+    // Vertically: list lines never overlap each other and stay above the caption box.
+    const boxTop = Number(/<rect x="180" y="([\d.]+)" width="1560"/.exec(svg)?.[1]);
+    const list = texts.filter((t) => t.anchor === 'start' && !t.bold && t.x >= 180 && t.size <= 46).map((t) => t);
+    for (const t of list) expect(t.y).toBeLessThan(boxTop);
+    for (let i = 1; i < list.length; i++) expect(list[i].y - list[i - 1].y).toBeGreaterThanOrEqual(list[i].size);
+  });
+});
+
+// The width table is only as good as its match with the real font: where Noto Sans Georgian is installed (the container, a dev
+// machine), its Georgian letters must not be wider on average than the table assumes. Skipped where the font is absent.
+const FONT_DIRS = ['/usr/share/fonts/truetype/noto', 'C:/Windows/Fonts', path.join(process.env.LOCALAPPDATA ?? '', 'Microsoft/Windows/Fonts')];
+const fontFile = (name: string) => FONT_DIRS.map((d) => path.join(d, name)).find((f) => fs.existsSync(f));
+const bold = fontFile('NotoSansGeorgian-Bold.ttf');
+const regular = fontFile('NotoSansGeorgian-Regular.ttf');
+(bold && regular ? it : it.skip)('the width table is not narrower than the real Noto Sans Georgian letters', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const opentype = require('opentype.js') as { loadSync: (f: string) => { unitsPerEm: number; charToGlyph: (c: string) => { advanceWidth: number } } };
+  const sample = 'ა ბ გ დ ე ვ ზ თ ი კ ლ მ ნ ო პ ჟ რ ს ტ უ ფ ქ ღ ყ შ ჩ ც ძ წ ჭ ხ ჯ ჰ HTML5 <body> — დოკუმენტი'.replace(/ /g, '');
+  for (const [file, isBold] of [[bold!, true], [regular!, false]] as const) {
+    const font = opentype.loadSync(file);
+    const real = Array.from(sample).reduce((sum, ch) => sum + font.charToGlyph(ch).advanceWidth / font.unitsPerEm, 0) * 100;
+    expect(textWidth(sample, 100, isBold)).toBeGreaterThanOrEqual(real);
+  }
 });

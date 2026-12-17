@@ -67,11 +67,13 @@ export function describeQuota(body: unknown): { daily: boolean; message: string 
   const violation = details.flatMap((d) => (Array.isArray(d?.violations) ? d.violations : []))[0];
   const retry = details.find((d) => typeof d?.retryDelay === 'string')?.retryDelay;
   const daily = /PerDay/i.test(violation?.quotaId ?? '');
-  const hours = retry ? Math.round(Number.parseFloat(retry) / 360) / 10 : NaN;
+  // Google may send a short retryDelay even for a daily quota: under half an hour the wait is given in minutes, never "0 h".
+  const seconds = retry ? Number.parseFloat(retry) : NaN;
+  const wait = !Number.isFinite(seconds) || seconds <= 0 ? '' : seconds >= 1800 ? `about ${Math.round(seconds / 360) / 10} h` : `about ${Math.max(1, Math.ceil(seconds / 60))} min`;
   const limit = violation?.quotaValue && /^\d{1,9}$/.test(violation.quotaValue) ? violation.quotaValue : '?';
   const model = violation?.quotaDimensions?.model && /^[\w.-]{1,60}$/.test(violation.quotaDimensions.model) ? violation.quotaDimensions.model : GEMINI_TTS_MODEL;
   const message = daily
-    ? `Gemini TTS daily quota is used up (${limit} requests a day for ${model}; one request = one narration line).${Number.isFinite(hours) ? ` It resets in about ${hours} h.` : ''} Wait, raise the tier in Google AI Studio, or switch the GEMINI_TTS_MODEL app setting.`
+    ? `Gemini TTS daily quota is used up (${limit} requests a day for ${model}; one request = one narration line).${wait ? ` It resets in ${wait}.` : ''} Wait, raise the tier in Google AI Studio, or switch the GEMINI_TTS_MODEL app setting.`
     : 'Gemini TTS rate limit reached (HTTP 429).';
   return { daily, message };
 }

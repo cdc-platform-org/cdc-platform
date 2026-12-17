@@ -12,7 +12,9 @@ const WIDTHS = {
 } as const;
 // Kerning, a fallback font or a wide word can run a few percent over the averages.
 const SAFETY = 1.06;
-const NARROW = new Set(Array.from(".,:;'\"!|()[]{}-–—/\\ilIjtf`’‘“”"));
+const NARROW = new Set(Array.from(".,:;'\"!|()[]{}-/\\ilIjtf`’‘“”"));
+// Wide punctuation that the per-class averages would under-count (Noto Sans: en dash 0.5 em, em dash and ellipsis ~1 em).
+const WIDE: Record<string, number> = { '–': 0.52, '—': 1.02, '…': 0.92 };
 
 function charEm(ch: string, bold: boolean): number {
   const w = bold ? WIDTHS.bold : WIDTHS.regular;
@@ -20,6 +22,7 @@ function charEm(ch: string, bold: boolean): number {
   if (code >= 0x10d0 && code <= 0x10ff) return w.georgian; // Mkhedruli
   if ((code >= 0x1c90 && code <= 0x1cbf) || (code >= 0x10a0 && code <= 0x10cf) || (code >= 0x2d00 && code <= 0x2d2f)) return w.georgianCaps;
   if (ch === ' ') return w.space;
+  if (ch in WIDE) return WIDE[ch];
   if (NARROW.has(ch)) return w.narrow;
   if (ch >= '0' && ch <= '9') return w.digit;
   if (ch >= 'A' && ch <= 'Z') return w.upper;

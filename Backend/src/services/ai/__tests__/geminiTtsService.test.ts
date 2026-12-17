@@ -106,6 +106,10 @@ describe('model, audio format and quota errors', () => {
     expect(daily.message).toMatch(/100 requests a day for gemini-2\.5-flash-tts/);
     expect(daily.message).toMatch(/about 14\.7 h/);
     expect(describeQuota({ error: { details: [{ violations: [{ quotaId: 'GenerateRequestsPerMinutePerProjectPerModel' }] }] } }).daily).toBe(false);
+    // A short retryDelay on a daily quota reads in minutes, never "0 h"; a broken details list is ignored.
+    const soon = describeQuota({ error: { details: [null, { violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel', quotaValue: '100' }] }, { retryDelay: '41s' }] } });
+    expect(soon.message).toMatch(/resets in about 1 min/);
+    expect(soon.message).not.toMatch(/0 h/);
     expect(describeQuota(null).daily).toBe(false);
   });
 
