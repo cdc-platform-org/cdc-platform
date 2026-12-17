@@ -25,7 +25,11 @@ const MIN_TASKS_FOR_BAR = 3;
 
 /**
  * Staff of a catalog course use its AI teacher without enrolling: the admin team (adminRole, or the SuperAdmin role - the same
- * two that resolveSeat treats as ADMIN), the course's instructor, and the teacher of the mentor course that runs its AI lessons.
+ * two that resolveSeat treats as ADMIN), and - on an AI-led course only - its instructor and the teacher of the mentor course that
+ * runs its AI lessons, while they still hold the Mentor role.
+ * Why the limits: any approved Mentor can create a draft course of their own (instructorCourses.ts), and englishVoice checks
+ * access on ANY catalog lesson - an instructor exemption there would be free AI on an unreviewed course. An AI-led course is
+ * configured by an admin (CourseAgentConfig), so its staff are vetted; a former mentor / ex-admin keeps no free access.
  */
 async function isCourseStaff(userId: string, courseId: string): Promise<boolean> {
   const [user, course, config] = await Promise.all([
@@ -34,8 +38,9 @@ async function isCourseStaff(userId: string, courseId: string): Promise<boolean>
     prisma.courseAgentConfig.findUnique({ where: { courseId }, select: { mentorCourseId: true } }),
   ]);
   if (user?.adminRole || user?.role === 'SuperAdmin') return true;
+  if (user?.role !== 'Mentor' || !config) return false;
   if (course?.instructorId === userId) return true;
-  if (!config?.mentorCourseId) return false;
+  if (!config.mentorCourseId) return false;
   const mentorCourse = await prisma.mentorCourse.findUnique({ where: { id: config.mentorCourseId }, select: { teacherId: true } });
   return mentorCourse?.teacherId === userId;
 }

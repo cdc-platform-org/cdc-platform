@@ -206,9 +206,23 @@ describe('course staff use the AI teacher without enrolling', () => {
         await joinAgentCourse(u.id, courseId);
         expect((await getMyCourse(u.id, mentorCourseId)).lessons).toHaveLength(LESSON_COUNT);
       }
+      // A mentor who lost the Mentor role (or an ex-admin left as teacher) keeps no free access.
+      await prisma.user.update({ where: { id: teacher.id }, data: { role: 'Student' } });
+      await expect(assertCatalogCourseAccess(teacher.id, courseId)).rejects.toMatchObject({ status: 403, code: 'NOT_ENROLLED' });
     } finally {
       await prisma.course.update({ where: { id: courseId }, data: { instructorId: before.instructorId } });
       await prisma.mentorCourse.update({ where: { id: mentorCourseId }, data: { teacherId: mentorBefore.teacherId } });
+    }
+  });
+
+  it('the instructor of an ordinary (not AI-led) course gets no free AI: any Mentor can create a draft course of their own', async () => {
+    const mentor = await createUser({ role: 'Mentor' });
+    users.push(mentor.id);
+    const own = await prisma.course.create({ data: { title: 'Business English (own draft)', description: 'x', category: 'Languages', lessons: [], originalPrice: 0, instructorId: mentor.id } });
+    try {
+      await expect(assertCatalogCourseAccess(mentor.id, own.id)).rejects.toMatchObject({ status: 403, code: 'NOT_ENROLLED', details: { courseId: own.id } });
+    } finally {
+      await prisma.course.delete({ where: { id: own.id } });
     }
   });
 
