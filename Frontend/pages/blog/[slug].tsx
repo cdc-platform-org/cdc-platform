@@ -5,6 +5,7 @@ import Link from 'next/link';
 import ReactMarkdown from 'react-markdown';
 import VIPAudioNarrator from '../../src/components/ui/VIPAudioNarrator';
 import SEOHead from '../../src/components/seo/SEOHead';
+import { ogImagePath } from '../../src/utils/seo';
 import DOMPurify from 'dompurify';
 import { List, Clock, Reply, Trash2 } from 'lucide-react';
 import { useAuth } from '../../src/context/AuthContext';
@@ -681,7 +682,6 @@ export default function BlogPostPage({ initialPost }: { initialPost: BlogPost | 
 
   const title = blogTitle(post, contentLang);
   const description = blogDescription(post, contentLang);
-  const ogImage = postImage ? resolveBlogImageUrl(postImage) : undefined;
   const readingMinutes = estimateReadingMinutes(content);
 
   return (
@@ -690,7 +690,9 @@ export default function BlogPostPage({ initialPost }: { initialPost: BlogPost | 
         title={title}
         description={description}
         canonicalPath={`/blog/${post.slug}`}
-        ogImage={ogImage}
+        ogImage={ogImagePath(`/api/og/blog/${post.slug}`, contentLang)}
+        ogImageWidth={1200}
+        ogImageHeight={630}
         ogImageAlt={title}
         ogType="article"
         articlePublishedTime={post.createdAt}

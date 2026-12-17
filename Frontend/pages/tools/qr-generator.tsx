@@ -9,6 +9,7 @@ import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
 import { QrCode } from 'lucide-react';
 import { useAuth } from '../../src/context/AuthContext';
 import SEOHead from '../../src/components/seo/SEOHead';
+import { ogImagePath } from '../../src/utils/seo';
 import ToolVideoSection from '../../src/components/tools/ToolVideoSection';
 import ToolErrorBoundary from '../../src/components/common/ToolErrorBoundary';
 import AdminOnlyToolGate from '../../src/components/tools/AdminOnlyToolGate';
@@ -46,7 +47,7 @@ export default function QrGeneratorToolPage() {
 
   return (
     <>
-      <SEOHead title={c.title} description={c.subtitle} ogImage={`/api/og/page/qr-generator${router.locale === 'ka' ? '' : '?lang=en'}`} ogImageWidth={1200} ogImageHeight={630} />
+      <SEOHead title={c.title} description={c.subtitle} ogImage={ogImagePath('/api/og/page/qr-generator', router.locale)} ogImageWidth={1200} ogImageHeight={630} />
       <ToolErrorBoundary>
         <AdminOnlyToolGate slug="qr-generator">
           <ToolShell>
