@@ -9,6 +9,9 @@ import { prisma } from '../../lib/prisma';
 import { authenticate, requireApproved, requireNotBannedOrDeleted } from '../../middleware/auth';
 import { paymentModelForPurpose } from '../../services/payments/paymentModel';
 import { QR_PLANS, getQrAccessStatus, isQrPlanKey, issueQrCode } from '../../services/payments/qrCodeAccess';
+import { QR_TIER_LIMITS, qrTierOf } from '../../services/qrUploads/qrLimits';
+import { usedQrBytes } from '../../services/qrUploads/qrUploadRecords';
+import { qrTrafficUsed } from '../../services/qrUploads/qrTraffic';
 import { checkoutRateLimit, CALLBACK_URL, checkoutLang, createBogOrderOrRespond, findReusablePendingOrder, resultRedirects } from './shared';
 
 const router = Router();
@@ -16,13 +19,18 @@ const router = Router();
 const plansForClient = () => Object.entries(QR_PLANS).map(([key, p]) => ({ key, priceTetri: p.priceTetri, days: p.days }));
 
 router.get('/qr-code/status', authenticate, async (req: Request, res: Response) => {
-  const s = await getQrAccessStatus(req.user!.id);
+  const userId = req.user!.id;
+  const [s, tier, storedBytes, trafficBytes] = await Promise.all([getQrAccessStatus(userId), qrTierOf(userId), usedQrBytes(userId), qrTrafficUsed(userId)]);
+  const limits = QR_TIER_LIMITS[tier];
   res.json({
     isAdmin: s.isAdmin,
     freeCodes: s.free,
     plan: { active: s.plan.active, planKey: s.plan.planKey, expiresAt: s.plan.expiresAt?.toISOString() ?? null },
     daily: s.daily,
     plans: plansForClient(),
+    // Upload and traffic limits of the account's tier (services/qrUploads/qrLimits.ts), shown next to the uploader.
+    uploads: { tier, maxMb: limits.maxMb, quotaBytes: limits.quotaBytes, usedBytes: storedBytes },
+    traffic: { limitBytes: limits.trafficBytesPerMonth, usedBytes: trafficBytes },
   });
 });
 

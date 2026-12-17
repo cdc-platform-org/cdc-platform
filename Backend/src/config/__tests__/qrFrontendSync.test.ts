@@ -5,6 +5,7 @@
 // files as text (same approach as aiToolOfferSync.test.ts).
 import fs from 'fs';
 import path from 'path';
+import { QR_TIER_LIMITS } from '../../services/qrUploads/qrLimits';
 
 const frontend = path.resolve(__dirname, '../../../../Frontend');
 const read = (file: string) => fs.readFileSync(path.join(frontend, file), 'utf8');
@@ -46,5 +47,24 @@ describe('public QR tool billing (frontend source)', () => {
     expect(backend).toContain('priceTetri: 24900');
     expect(service).toContain('QR_PRICE_MONTHLY_GEL = 29');
     expect(service).toContain('QR_PRICE_ANNUAL_GEL = 249');
+  });
+});
+
+describe('QR upload and traffic limits (frontend copy = backend rules)', () => {
+  const MB = 1024 * 1024;
+  const GB = 1024 * MB;
+  it('QR_UPLOAD_TIERS in qrBillingService.ts mirrors QR_TIER_LIMITS', () => {
+    const service = read('src/services/qrBillingService.ts');
+    for (const tier of ['free', 'plan'] as const) {
+      const l = QR_TIER_LIMITS[tier];
+      const maxMb = Object.entries(l.maxMb).map(([k, v]) => `${k}: ${v}`).join(', ');
+      expect(service).toContain(`${tier}: { maxMb: { ${maxMb} }, storageMb: ${l.quotaBytes / MB}, trafficGb: ${l.trafficBytesPerMonth! / GB} }`);
+    }
+  });
+
+  it('the tool page shows the plan limits chip next to the price badge', () => {
+    const page = read('pages/tools/qr-generator.tsx');
+    expect(page).toMatch(/\{c\.plans\}<\/ToolChip><span data-testid="qr-plan-limits-chip"><ToolChip tone="neutral">\{c\.limits\}/);
+    expect(page).toContain('GB ტრაფიკი თვეში');
   });
 });

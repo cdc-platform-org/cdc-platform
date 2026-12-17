@@ -4,7 +4,9 @@
 // copy link and a live contrast warning. Drawing + export: qrExportUtils.ts, MicroLegoQrRenderer.tsx. Upload: services/qrUploadService.ts.
 // Two variants of the SAME component: 'admin' (admin language) and 'public' (the tool /tools/qr-generator for signed-in users: the page title
 // comes from the tool page; texts follow the site language, Georgian or English). Both offer link / photo / document / video; uploads go through
-// the per-user rate limited, byte-checked endpoint (Backend routes/qrUploads.ts). The AIA emblem is off by default in both and can be switched on.
+// the per-user rate limited, byte-checked endpoint (Backend routes/qrUploads.ts), which answers with a counted short link. In the public tool a
+// free account gets smaller upload limits and no video (the billing status says which; QrPlanPanel.tsx shows them). The AIA emblem is off by
+// default in both and can be switched on.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Check, Copy, Download, FileText, Film, ImagePlus, Link2, Loader2, Upload } from 'lucide-react';
 import MicroLegoQrRenderer from './MicroLegoQrRenderer';
@@ -18,7 +20,7 @@ import { useRouter } from 'next/router';
 import { at } from '../../../i18n/admin';
 import { KA } from '../../../i18n/admin/ka';
 import { getQrBillingStatus, QrBillingStatus, QrPlanKey, spendQrCode, startQrCheckout } from '../../../services/qrBillingService';
-import { QrBillingBanner, QrPaywall, qrDailyLimitText } from './QrPlanPanel';
+import { QrBillingBanner, QrPaywall, QrUploadUsage, QrVideoLocked, qrDailyLimitText } from './QrPlanPanel';
 
 type Source = 'url' | QrUploadKind;
 const SIZES = [512, 1024, 2048] as const;
@@ -54,13 +56,15 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
   const [copied, setCopied] = useState(false);
   // Billing applies to the public tool only. The admin page is behind the admin gate and never charges.
   const [billing, setBilling] = useState<QrBillingStatus | null>(null);
-  const [paywall, setPaywall] = useState(false);
+  const [paywall, setPaywall] = useState<false | 'codes' | 'video'>(false);
   const [checkoutBusy, setCheckoutBusy] = useState<QrPlanKey | null>(null);
   const [unlockedTargets, setUnlockedTargets] = useState<Record<string, true>>({});
   const refreshBilling = () => getQrBillingStatus().then(setBilling).catch(() => {});
   useEffect(() => {
     if (isPublic) void refreshBilling();
   }, [isPublic]);
+  // Largest file for a kind on this account; undefined = not allowed (a free account and video). The admin page and an older backend use the plan sizes.
+  const maxMbFor = (kind: QrUploadKind): number | undefined => (isPublic && billing?.uploads ? billing.uploads.maxMb[kind] : QR_UPLOAD_LIMITS[kind].maxMb);
   const fileRef = useRef<HTMLInputElement>(null);
   const logoRef = useRef<HTMLInputElement>(null);
   const [logoError, setLogoError] = useState<string | null>(null);
@@ -81,15 +85,20 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
   const upload = async (file: File | undefined) => {
     if (!file || source === 'url') return;
     const kind: QrUploadKind = source;
-    const problem = validateQrFile(file, kind);
+    const maxMb = maxMbFor(kind);
+    if (!maxMb) { setPaywall('video'); return; }
+    const problem = validateQrFile(file, kind, maxMb);
     if (problem) { setUploadError(tx(problem)); return; }
     setUploadError(null);
     setProgress(0);
     try {
       const url = await uploadQrFile(file, kind, setProgress);
       setUploaded((u) => ({ ...u, [kind]: url }));
+      if (isPublic) void refreshBilling();
     } catch (e) {
-      const message = (e as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      const response = (e as { response?: { status?: number; data?: { message?: string } } })?.response;
+      if (response?.status === 402) { setPaywall('video'); void refreshBilling(); return; }
+      const message = response?.data?.message;
       setUploadError(message ? tx(message) : tx('Upload failed. Please try again.'));
     } finally {
       setProgress(null);
@@ -122,7 +131,7 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
       // One code (a free one or one of the plan's) unlocks this link in both formats until the page is closed.
       if (isPublic && !unlockedTargets[target]) {
         const spent = await spendQrCode();
-        if (spent === 'payment') { setPaywall(true); void refreshBilling(); return; }
+        if (spent === 'payment') { setPaywall('codes'); void refreshBilling(); return; }
         if (spent === 'daily') { setExportError(qrDailyLimitText(locale === 'ka' ? 'ka' : 'en')); return; }
         setUnlockedTargets((prev) => ({ ...prev, [target]: true }));
         void refreshBilling();
@@ -176,13 +185,15 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
                 <input id="qr-url" className={field} value={urlText} onChange={(e) => setUrlText(e.target.value)} placeholder="https://aia.cdc.org.ge/en" inputMode="url" autoComplete="off" spellCheck={false} data-testid="qr-url" />
                 {urlError && <p role="alert" className="mt-2 text-sm text-red-300">{tx(urlError)}</p>}
               </div>
+            ) : !maxMbFor(source) ? (
+              <div className="mt-4"><QrVideoLocked locale={locale === 'ka' ? 'ka' : 'en'} onChoosePlan={() => setPaywall('video')} /></div>
             ) : (
               <div className="mt-4">
                 <input ref={fileRef} type="file" id="qr-file" accept={QR_UPLOAD_LIMITS[source].accept} className="sr-only" onChange={(e) => upload(e.target.files?.[0])} disabled={uploading} />
                 <label htmlFor="qr-file" className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-600 bg-slate-950 px-4 py-8 text-center text-sm text-slate-300 hover:border-cyan-400 ${uploading ? 'pointer-events-none opacity-60' : ''}`}>
                   {uploading ? <Loader2 className="h-6 w-6 animate-spin text-cyan-300" aria-hidden /> : <Upload className="h-6 w-6 text-cyan-300" aria-hidden />}
                   <span className="font-bold">{source === 'image' ? tx('Choose a photo') : source === 'document' ? tx('Choose a document') : tx('Choose a video')}</span>
-                  <span className="text-xs text-slate-500">{QR_UPLOAD_LIMITS[source].formats} · {tx('max')} {QR_UPLOAD_LIMITS[source].maxMb} MB</span>
+                  <span className="text-xs text-slate-500">{QR_UPLOAD_LIMITS[source].formats} · {tx('max')} {maxMbFor(source)} MB</span>
                 </label>
                 {uploading && (
                   <div className="mt-3" role="progressbar" aria-valuenow={progress ?? 0} aria-valuemin={0} aria-valuemax={100}>
@@ -192,6 +203,7 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
                 )}
                 {uploadError && <p role="alert" className="mt-2 text-sm text-red-300">{uploadError}</p>}
                 {uploaded[source] && !uploading && <p className="mt-2 break-all text-xs text-emerald-300" data-testid="qr-uploaded-url">{tx('Uploaded')}: {uploaded[source]}</p>}
+                {isPublic && <QrUploadUsage status={billing} locale={locale === 'ka' ? 'ka' : 'en'} />}
               </div>
             )}
           </section>
@@ -273,6 +285,7 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
           {isPublic && <QrBillingBanner status={billing} locale={locale === 'ka' ? 'ka' : 'en'} />}
           {paywall && (
             <QrPaywall
+              reason={paywall}
               locale={locale === 'ka' ? 'ka' : 'en'}
               busy={checkoutBusy}
               onClose={() => setPaywall(false)}
