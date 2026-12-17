@@ -10,6 +10,7 @@
  */
 import { Router, Request, Response } from 'express';
 import { authenticate, requireApproved, requireNotBannedOrDeleted } from '../middleware/auth';
+import { TOOL_NOT_ON_SALE, isToolOnSaleFor } from '../services/marketplace/toolCatalogStatus';
 import { rateLimit } from '../middleware/rateLimit';
 import { ECOSYSTEM_TOOLS, isEcosystemToolKey } from '../config/ecosystemTools';
 import { resolveDigitalToolAccess } from '../services/marketplace/digitalToolAccessService';
@@ -59,6 +60,8 @@ const trialLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 20, message: 'Too 
 router.post('/:toolKey/trial', authenticate, requireApproved, trialLimit, async (req: Request, res: Response) => {
   const toolKey = req.params.toolKey;
   if (!isEcosystemToolKey(toolKey)) return res.status(404).json({ code: 'UNKNOWN_TOOL', message: 'Unknown ecosystem tool.' });
+  // A tool the admin hid (or set to coming soon / draft) starts no new trial (services/marketplace/toolCatalogStatus.ts).
+  if (!(await isToolOnSaleFor(toolKey, req.user!.id))) return res.status(403).json(TOOL_NOT_ON_SALE);
   // Someone who already has the tool (paid, course, admin grant) keeps the trial for later instead of burning it.
   const current = await resolveDigitalToolAccess(req.user!.id, req.user!.email, toolKey);
   if (current.allowed && current.source !== 'TRIAL') return res.status(409).json({ code: 'ALREADY_HAS_ACCESS', message: 'You already have access to this tool.' });

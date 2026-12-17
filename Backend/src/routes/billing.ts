@@ -36,6 +36,7 @@ import {
 } from '../services/payments/billingService';
 import { PaymentGatewayError } from '../services/payments/paymentGatewayService';
 import { getOrCreateStripeCustomerId, createStripeCardSetupIntent, StripeNotConfiguredError } from '../services/payments/stripePaymentService';
+import { TOOL_NOT_ON_SALE, isToolOnSaleFor } from '../services/marketplace/toolCatalogStatus';
 
 const router = Router();
 
@@ -137,6 +138,8 @@ router.get('/subscriptions', authenticate, requireNotBannedOrDeleted, async (req
 router.post('/subscriptions/trial', authenticate, requireApproved, async (req: Request, res: Response) => {
   const result = startTrialSchema.safeParse(req.body);
   if (!result.success) return res.status(400).json({ errors: result.error.issues });
+  // The AI Agent Suite gives access to the "AI agents" tool: no new trial while the admin has it hidden (toolCatalogStatus.ts).
+  if (result.data.productType === 'AI_AGENT_SUITE' && !(await isToolOnSaleFor('ai-agents', req.user!.id))) return res.status(403).json(TOOL_NOT_ON_SALE);
   try {
     const subscription = await startTrialSubscription(req.user!.id, result.data.productType, result.data.referenceId);
     res.status(201).json(subscription);

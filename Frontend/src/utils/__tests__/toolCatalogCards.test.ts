@@ -44,3 +44,15 @@ test('hiding or drafting the shared row still applies to both cards; other tools
   assert.equal(cardCatalogEntry(hidden, 'design-studio'), undefined);
   assert.equal(cardCatalogEntry([{ slug: 'design-studio', status: 'COMING_SOON' as const, sortOrder: 3 }], 'design-studio')!.sortOrder, 3);
 });
+
+test('a cover is one unit, the store order is never inherited, and an odd status string ranks as active', () => {
+  const parent = { ...shared, imageUrl: 'ka-shared.jpg', imageUrlEn: 'en-shared.jpg', sortOrder: 5 };
+  const ownKaOnly = cardCatalogEntry([parent, { slug: 'chatbot-builder', status: 'ACTIVE' as const, imageUrl: 'ka-own.jpg' }], 'chatbot-builder')!;
+  assert.equal(ownKaOnly.imageUrl, 'ka-own.jpg');
+  assert.equal(ownKaOnly.imageUrlEn, undefined); // EN then falls back to this row's own KA picture, never the shared EN banner
+  assert.equal(ownKaOnly.sortOrder, undefined);
+  const noCover = cardCatalogEntry([parent, { slug: 'ai-agents', status: 'ACTIVE' as const }], 'ai-agents')!;
+  assert.equal(noCover.imageUrlEn, 'en-shared.jpg');
+  const odd = cardCatalogEntry([{ ...shared, status: 'toString' as never }, { slug: 'ai-agents', status: 'DISABLED' as const }], 'ai-agents')!;
+  assert.equal(odd.status, 'DISABLED');
+});

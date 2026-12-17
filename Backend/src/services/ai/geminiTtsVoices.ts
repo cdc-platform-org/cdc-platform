@@ -6,10 +6,23 @@
  */
 import { z } from 'zod';
 
-// Pro, not Flash: the owner picked it by ear for Georgian (2026-12-17). It costs about twice Flash per audio second and has its own
-// per-model daily request quota (Tier 1: Flash TTS stopped at 100/day). Changing it also changes the audio cache key (geminiTtsService.ts),
-// so the next render of a lesson regenerates its narration once.
-export const GEMINI_TTS_MODEL = 'gemini-2.5-pro-preview-tts';
+/**
+ * The TTS model. Default Pro, not Flash: the owner picked it by ear for Georgian (2026-12-17); it costs about twice Flash per audio
+ * second and has its own per-model daily request quota (Tier 1: Flash TTS stopped at 100/day; one request = one narration line).
+ * The GEMINI_TTS_MODEL app setting switches it without a code change, from an allowlist since the name goes into the request URL
+ * (the tutorial agent keeps its own copy of the default: scripts/tutorial-agent/lib/geminiTts.mjs). The model is part of the audio
+ * cache key (geminiTtsService.ts), so a switch regenerates a lesson's narration once instead of serving the old model's audio.
+ */
+export const GEMINI_TTS_MODELS = ['gemini-2.5-pro-preview-tts', 'gemini-2.5-flash-preview-tts', 'gemini-3.1-flash-tts-preview', 'gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts'] as const;
+export const DEFAULT_GEMINI_TTS_MODEL = 'gemini-2.5-pro-preview-tts';
+export function resolveGeminiTtsModel(value: string | undefined): string {
+  const name = (value ?? '').trim();
+  if (!name) return DEFAULT_GEMINI_TTS_MODEL;
+  if ((GEMINI_TTS_MODELS as readonly string[]).includes(name)) return name;
+  console.warn(`[geminiTts] GEMINI_TTS_MODEL is not a known TTS model; using ${DEFAULT_GEMINI_TTS_MODEL}.`);
+  return DEFAULT_GEMINI_TTS_MODEL;
+}
+export const GEMINI_TTS_MODEL = resolveGeminiTtsModel(process.env.GEMINI_TTS_MODEL);
 
 export const NARRATION_VOICE_IDS = ['Aoede', 'Kore', 'Sulafat', 'Charon'] as const;
 export type NarrationVoiceId = (typeof NARRATION_VOICE_IDS)[number];

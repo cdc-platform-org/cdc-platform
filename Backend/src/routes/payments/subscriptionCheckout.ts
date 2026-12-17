@@ -15,6 +15,7 @@ import {
   TUTOR_SUBSCRIPTION_PRICE_GEL,
 } from '../../services/educator/englishTutorSubscriptionService';
 import { completeEducatorVipPurchase, EDUCATOR_VIP_PRICE_GEL } from '../../services/educator/educatorVipService';
+import { TOOL_NOT_ON_SALE, isToolOnSaleFor } from '../../services/marketplace/toolCatalogStatus';
 import {
   assertAgentPurchasable,
   completeAgentPurchase,
@@ -242,6 +243,8 @@ router.post('/checkout/educator-vip', checkoutRateLimit, authenticate, requireAp
 
 router.post('/checkout/business-ai/:agentId', checkoutRateLimit, authenticate, requireApproved, async (req: Request, res: Response) => {
   const agentId = req.params.agentId;
+  // A Business AI agent is the chatbot builder: hidden there means no new payment here either.
+  if (!(await isToolOnSaleFor('chatbot-builder', req.user!.id))) return res.status(403).json(TOOL_NOT_ON_SALE);
   try {
     await assertAgentPurchasable(agentId, req.user!.id);
   } catch (err) {
