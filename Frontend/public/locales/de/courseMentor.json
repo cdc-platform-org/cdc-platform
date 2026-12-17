@@ -275,6 +275,14 @@
     "nav": {
       "expand": "Lektionsliste anzeigen",
       "collapse": "Lektionsliste ausblenden"
+    },
+    "enroll": {
+      "title": "Die KI-Lehrkraft wird nach der Einschreibung freigeschaltet",
+      "body": "Um mit der KI-Lehrkraft dieses Kurses zu lernen, schreiben Sie sich zuerst in den Kurs ein — oder nutzen Sie einen aktiven Lernpass oder die kostenlose Probephase des Kurses.",
+      "cta": "Zur Kursseite",
+      "notJoinedTitle": "Sie sind diesem Kurs noch nicht beigetreten",
+      "notJoinedBody": "Dieser Kurs ist nicht in Ihrer Liste. Kehren Sie zu Ihren Kursen zurück oder treten Sie mit dem Code Ihrer Lehrkraft einer Klasse bei.",
+      "myCourses": "Meine Kurse"
     }
   },
   "reports": {

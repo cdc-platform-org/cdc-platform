@@ -275,6 +275,14 @@
     "nav": {
       "expand": "Show lesson list",
       "collapse": "Hide lesson list"
+    },
+    "enroll": {
+      "title": "The AI teacher opens once you enroll",
+      "body": "To learn with this course's AI teacher, enroll in the course first — or use an active learning pass or the course's free trial.",
+      "cta": "Go to the course page",
+      "notJoinedTitle": "You haven't joined this course yet",
+      "notJoinedBody": "This course isn't in your list. Go back to your courses or join a class with your teacher's code.",
+      "myCourses": "My courses"
     }
   },
   "reports": {

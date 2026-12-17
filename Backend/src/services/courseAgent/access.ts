@@ -2,8 +2,9 @@
  * AI-led course — who may use it, joining the mentor course, switching the explanation language.
  * Exports: normalizeLocale, assertAgentCourseAccess, joinAgentCourse, setSessionLocale.
  *
- * Access = a normal CourseEnrollment (one-off purchase or admin grant) or an
- * admin account. Joining creates the MentorEnrollment that the existing
+ * Access = a normal CourseEnrollment (one-off purchase or admin grant), a learning
+ * pass / trial, or the course staff (admins, its instructor, its mentor course teacher -
+ * progressBridge.ts). Joining creates the MentorEnrollment that the existing
  * lesson / task / report machinery works on.
  */
 import { prisma } from '../../lib/prisma';

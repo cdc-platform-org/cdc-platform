@@ -99,7 +99,8 @@ export type ModuleLessonsDraft = z.infer<typeof moduleLessonsSchema>;
 
 // Errors a route can show to the teacher as-is (status + safe message).
 export class CourseMentorError extends Error {
-  constructor(public readonly status: number, message: string, public readonly code = 'COURSE_MENTOR_ERROR') {
+  /** `details`: extra fields the route sends next to code + message (e.g. the catalog course to enroll in). Never anything private. */
+  constructor(public readonly status: number, message: string, public readonly code = 'COURSE_MENTOR_ERROR', public readonly details?: Record<string, string>) {
     super(message);
     this.name = 'CourseMentorError';
   }

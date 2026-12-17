@@ -76,7 +76,8 @@ const handle =
     try {
       await fn(req, res);
     } catch (err) {
-      if (err instanceof CourseMentorError) return res.status(err.status).json({ code: err.code, message: err.message });
+      // `details` first, so it can never overwrite code / message (NOT_ENROLLED carries the catalog courseId to enroll in).
+      if (err instanceof CourseMentorError) return res.status(err.status).json({ ...err.details, code: err.code, message: err.message });
       if (err && typeof err === 'object' && 'issues' in err) return res.status(400).json({ code: 'VALIDATION_ERROR', message: 'Invalid input.' });
       console.error('[courseMentorLearn route]', err);
       return res.status(500).json({ message: 'The mentor is temporarily unavailable. Please try again.' });

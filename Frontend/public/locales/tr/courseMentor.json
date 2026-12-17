@@ -275,6 +275,14 @@
     "nav": {
       "expand": "Ders listesini göster",
       "collapse": "Ders listesini gizle"
+    },
+    "enroll": {
+      "title": "Yapay zekâ öğretmeni kayıttan sonra açılır",
+      "body": "Bu kursun yapay zekâ öğretmeniyle öğrenmek için önce kursa kaydolun — ya da etkin bir öğrenme pasosu veya kursun ücretsiz denemesini kullanın.",
+      "cta": "Kurs sayfasına git",
+      "notJoinedTitle": "Bu kursa henüz katılmadınız",
+      "notJoinedBody": "Bu kurs listenizde yok. Kurslarınıza dönün veya öğretmeninizin koduyla bir sınıfa katılın.",
+      "myCourses": "Kurslarım"
     }
   },
   "reports": {

@@ -275,6 +275,14 @@
     "nav": {
       "expand": "Mostrar la lista de lecciones",
       "collapse": "Ocultar la lista de lecciones"
+    },
+    "enroll": {
+      "title": "El profesor de IA se abre cuando te inscribes",
+      "body": "Para aprender con el profesor de IA de este curso, inscríbete primero en el curso, o usa un pase de aprendizaje activo o la prueba gratuita del curso.",
+      "cta": "Ir a la página del curso",
+      "notJoinedTitle": "Aún no te has unido a este curso",
+      "notJoinedBody": "Este curso no está en tu lista. Vuelve a tus cursos o únete a una clase con el código de tu docente.",
+      "myCourses": "Mis cursos"
     }
   },
   "reports": {

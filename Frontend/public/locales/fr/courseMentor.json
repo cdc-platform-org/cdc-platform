@@ -275,6 +275,14 @@
     "nav": {
       "expand": "Afficher la liste des leçons",
       "collapse": "Masquer la liste des leçons"
+    },
+    "enroll": {
+      "title": "L'enseignant IA s'ouvre après votre inscription",
+      "body": "Pour apprendre avec l'enseignant IA de ce cours, inscrivez-vous d'abord au cours — ou utilisez un pass d'apprentissage actif ou l'essai gratuit du cours.",
+      "cta": "Aller à la page du cours",
+      "notJoinedTitle": "Vous n'avez pas encore rejoint ce cours",
+      "notJoinedBody": "Ce cours ne figure pas dans votre liste. Revenez à vos cours ou rejoignez une classe avec le code de votre enseignant.",
+      "myCourses": "Mes cours"
     }
   },
   "reports": {
