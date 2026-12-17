@@ -88,6 +88,7 @@ import adminHRSupportRoutes from './routes/admin/adminHRSupport';
 import adminMessagesRoutes from './routes/admin/adminMessages';
 import adminChatModerationRoutes from './routes/admin/adminChatModeration';
 import siteContentRoutes from './routes/siteContent';
+import tutorialRecorderWorkerRoutes from './routes/tutorialRecorderWorker';
 import adminCmsRoutes from './routes/admin/adminCms';
 import adminSidebarConfigRoutes from './routes/admin/adminSidebarConfig';
 import adminMediaUploadRoutes from './routes/admin/adminMediaUploads';
@@ -476,6 +477,7 @@ app.use('/api/admin/book-studio', adminBookStudioRoutes);
 app.use('/api/admin/product-studio', adminProductStudioRoutes);
 app.use('/api/public/video-tutorials', videoTutorialsPublicRoutes);
 app.use('/api/admin/video-tutorials', adminVideoTutorialsRoutes);
+app.use('/api/video-tutorials/recorder', tutorialRecorderWorkerRoutes); // the recorder job's own calls (worker key, no user)
 app.use('/api/admin/studio-pipeline', adminStudioPipelineRoutes);
 app.use('/api/integrations/etsy', etsyOAuthCallbackRoutes);
 app.use('/api/studio-download', studioDownloadRoutes);
