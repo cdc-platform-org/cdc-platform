@@ -1,5 +1,7 @@
 // How the recording browser gets signed in. All of it happens in a throwaway browser context.
 //   demo  (default on localhost): a made-up user, every /api call stubbed - needs only the Frontend, touches no data.
+//         On a live https site only with remoteDemo (--remote-demo, the recorder job of workers/tutorial-recorder): the same stubs,
+//         plus guardRemoteDemo below, so the recording reads public pages and nothing else leaves the browser.
 //   token: --auth-cookie / TUTORIAL_AUTH_TOKEN = a real access token.
 //   login: TUTORIAL_LOGIN_EMAIL + TUTORIAL_LOGIN_PASSWORD through the real form (before recording starts).
 //   none : record as a visitor.
@@ -13,14 +15,17 @@ const DEMO_USER = {
 
 export const isLocal = (baseUrl) => /^(localhost|127\.0\.0\.1|\[::1\]|.+\.localhost|.+\.test)$/.test(new URL(baseUrl).hostname);
 
-export function pickAuthMode({ requested = 'auto', token, baseUrl }) {
+export function pickAuthMode({ requested = 'auto', token, baseUrl, remoteDemo = false }) {
   if (requested !== 'auto') {
     // Checked here so a typo or missing secret stops the run before any speech is billed.
     if (!['demo', 'token', 'login', 'none'].includes(requested)) throw new Error(`Unknown --auth "${requested}" (auto, demo, token, login, none).`);
     if (requested === 'token' && !token) throw new Error('Token auth needs --auth-cookie <token> or TUTORIAL_AUTH_TOKEN.');
     if (requested === 'login' && !(process.env.TUTORIAL_LOGIN_EMAIL && process.env.TUTORIAL_LOGIN_PASSWORD)) throw new Error('Login auth needs TUTORIAL_LOGIN_EMAIL and TUTORIAL_LOGIN_PASSWORD.');
     // Demo mode fakes the session and the API; it is for a local build, not for a live site.
-    if (requested === 'demo' && !isLocal(baseUrl)) throw new Error('--auth demo works only against a local --base-url.');
+    if (requested === 'demo' && !isLocal(baseUrl)) {
+      if (!remoteDemo) throw new Error('--auth demo works only against a local --base-url (or a live https site with --remote-demo).');
+      if (new URL(baseUrl).protocol !== 'https:') throw new Error('--remote-demo needs an https:// --base-url.');
+    }
     return requested;
   }
   if (token) return 'token';
@@ -45,6 +50,28 @@ function seedStorage(context, baseUrl, { token, user, extra = {}, extraSession =
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Third-party trackers a page may load: a recording must not count as a visit or a conversion.
+const TRACKER_HOSTS = /(^|\.)(google-analytics\.com|googletagmanager\.com|doubleclick\.net|facebook\.com|facebook\.net|clarity\.ms|hotjar\.com|hotjar\.io|tiktok\.com|linkedin\.com|licdn\.com)$/i;
+
+/** What remote demo lets through besides the stubbed /api: reads only (GET/HEAD), and nothing to a tracker. */
+export function remoteDemoVerdict(method, url) {
+  const { hostname } = new URL(url);
+  if (TRACKER_HOSTS.test(hostname)) return 'abort';
+  return ['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase()) ? 'continue' : 'abort';
+}
+
+/**
+ * Remote demo on a live site: every /api call is already answered inside the browser (stubApi, never sent on); this blocks the rest that
+ * could change or count anything: any non-GET request (forms, beacons, same-origin analytics such as /_vercel/insights) and trackers.
+ */
+export async function guardRemoteDemo(context) {
+  await context.route((url) => !url.pathname.startsWith('/api/'), (route) => (
+    remoteDemoVerdict(route.request().method(), route.request().url()) === 'continue' ? route.continue() : route.abort()
+  ));
+  // WebSockets bypass context.route: none is opened to the live site from a demo session.
+  if (typeof context.routeWebSocket === 'function') await context.routeWebSocket(/.*/, (ws) => ws.close());
+}
 
 async function stubApi(context, answer) {
   await context.route((url) => url.pathname.startsWith('/api/'), async (route) => {
@@ -105,6 +132,7 @@ export async function prepareAuth({ mode, browser, baseUrl, token, demo = { sign
   const apply = async (context) => {
     await seedStorage(context, baseUrl, { ...(startsSignedOut ? {} : session), extra: demo.localStorage, extraSession: demo.sessionStorage });
     if (session.token && !startsSignedOut) await context.addCookies([{ name: 'token', value: session.token, url: baseUrl }]);
+    if (mode === 'demo' && !isLocal(baseUrl)) await guardRemoteDemo(context);
     if (mode === 'demo') await stubApi(context, demoResponder(demo.api, locale));
   };
   const signIn = async (page) => {

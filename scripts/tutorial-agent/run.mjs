@@ -33,6 +33,9 @@ const HELP = `node scripts/tutorial-agent/run.mjs --tool <slug> [options]
   --tts auto|azure|gemini|windows|edge|silent   auto = Gemini TTS for Georgian, Azure Neural for the rest (stops without credentials); the others only when named
   --voice <name>         override the voice (default: the language's Azure Neural voice; Gemini: Aoede, Kore, Sulafat, Charon)
   --auth auto|demo|token|login|none     --auth-cookie <token>
+  --remote-demo          allow --auth demo on a live https site (all /api stubbed, non-GET requests and trackers blocked)
+  --out-dir <dir>        write the videos here instead of artifacts/tutorials/<slug>
+  --manifest <file>      write a JSON list of what each language produced (used by workers/tutorial-recorder)
   --no-env-file          ignore Backend/.env (use only real environment variables)
   --headed               show the browser while recording
   --keep-temp            keep frames and audio clips`;
@@ -44,6 +47,7 @@ async function main() {
       lang: { type: 'string', default: 'en' }, 'dry-run': { type: 'boolean' }, storyboard: { type: 'string' }, llm: { type: 'boolean' }, tts: { type: 'string', default: 'auto' }, voice: { type: 'string' },
       auth: { type: 'string', default: 'auto' }, 'auth-cookie': { type: 'string' }, 'no-env-file': { type: 'boolean' },
       'allow-writes': { type: 'boolean' }, headed: { type: 'boolean' }, 'keep-temp': { type: 'boolean' }, help: { type: 'boolean' },
+      'remote-demo': { type: 'boolean' }, 'out-dir': { type: 'string' }, manifest: { type: 'string' },
     },
   });
   if (opt.help || !opt.tool) { console.log(HELP); process.exit(opt.help ? 0 : 1); }
@@ -68,14 +72,14 @@ async function main() {
   }
 
   if (!/^\/(?![/\\])[^\s\\]*$/.test(storyboard.route)) throw new Error('The tool route must be a path on the site.');
-  const outDir = path.join(repoRoot, 'artifacts/tutorials', tool.slug);
+  const outDir = opt['out-dir'] ? path.resolve(opt['out-dir']) : path.join(repoRoot, 'artifacts/tutorials', tool.slug);
   mkdirSync(outDir, { recursive: true });
   // Videos of a real account can show personal details: keep this folder out of git.
-  writeFileSync(path.join(repoRoot, 'artifacts/tutorials/.gitignore'), '*\n');
+  if (!opt['out-dir']) writeFileSync(path.join(repoRoot, 'artifacts/tutorials/.gitignore'), '*\n');
   const languages = parseLanguages(opt.lang);
   const baseUrl = opt['base-url'].replace(/\/+$/, '');
   const token = opt['auth-cookie'] || process.env.TUTORIAL_AUTH_TOKEN || '';
-  const authMode = pickAuthMode({ requested: opt.auth, token, baseUrl });
+  const authMode = pickAuthMode({ requested: opt.auth, token, baseUrl, remoteDemo: opt['remote-demo'] });
   // A model-drafted script has not been read by a person, so it may only click around inside the stubbed demo.
   if (storyboard.generatedBy?.endsWith(' draft') && authMode !== 'demo') {
     throw new Error('This storyboard was drafted by a model. Review its clicks, delete the "generatedBy" line and pass it with --storyboard, or use --auth demo on a local build.');
@@ -130,54 +134,64 @@ async function main() {
   log(`Voice engines: ${languages.map((l) => `${l}=${providers[l]}`).join(' ')}`);
   log(`Auth: ${authMode}`);
 
+  const made = []; // --manifest: what each language produced, for the recorder job (workers/tutorial-recorder)
+  const failed = []; // a language that fails does not throw away the ones already made (their voices are paid for)
   for (const lang of languages) {
-    const spec = LANGUAGES[lang];
-    const { board } = await boardFor(lang);
-    const uiLocale = uiLocaleFor(tool, lang);
-    const prepared = { ...board, route: `/${uiLocale}${tool.route}`, steps: localizeSteps(board.steps, uiLocale) };
-    const provider = providers[lang];
-    const voice = provider === 'gemini' ? opt.voice || DEFAULT_GEMINI_VOICE : provider === 'edge' ? opt.voice || (lang === 'en' ? DEFAULT_EDGE_VOICE : spec.voice) : opt.voice || spec.voice;
-    log(`\n== ${spec.name} (${lang}) - voice ${provider === 'azure' || provider === 'edge' || provider === 'gemini' ? voice : provider}, UI ${uiLocale}`);
-    const suffix = `${lang === 'en' ? '' : `${lang}-`}${format.replace(':', 'x')}`;
-
-    const work = mkdtempSync(path.join(tmpdir(), 'tutorial-'));
     try {
-      const clipFiles = [];
-      const durations = [];
-      for (const [i, step] of prepared.steps.entries()) {
-        // The voice gets the spoken form ("AIA" -> "აია" / "Aya"); the subtitles below keep the narration as written.
-        const file = await synthesize({ provider, voice, langCode: lang, lang: spec, env: env(), bin, text: spokenText(step.narration, lang, tool.pronounce), dir: work, index: i + 1 });
-        clipFiles.push(file);
-        durations.push(await durationOf(bin, file));
+      const spec = LANGUAGES[lang];
+      const { board } = await boardFor(lang);
+      const uiLocale = uiLocaleFor(tool, lang);
+      const prepared = { ...board, route: `/${uiLocale}${tool.route}`, steps: localizeSteps(board.steps, uiLocale) };
+      const provider = providers[lang];
+      const voice = provider === 'gemini' ? opt.voice || DEFAULT_GEMINI_VOICE : provider === 'edge' ? opt.voice || (lang === 'en' ? DEFAULT_EDGE_VOICE : spec.voice) : opt.voice || spec.voice;
+      log(`\n== ${spec.name} (${lang}) - voice ${provider === 'azure' || provider === 'edge' || provider === 'gemini' ? voice : provider}, UI ${uiLocale}`);
+      const suffix = `${lang === 'en' ? '' : `${lang}-`}${format.replace(':', 'x')}`;
+
+      const work = mkdtempSync(path.join(tmpdir(), 'tutorial-'));
+      try {
+        const clipFiles = [];
+        const durations = [];
+        for (const [i, step] of prepared.steps.entries()) {
+          // The voice gets the spoken form ("AIA" -> "აია" / "Aya"); the subtitles below keep the narration as written.
+          const file = await synthesize({ provider, voice, langCode: lang, lang: spec, env: env(), bin, text: spokenText(step.narration, lang, tool.pronounce), dir: work, index: i + 1 });
+          clipFiles.push(file);
+          durations.push(await durationOf(bin, file));
+        }
+
+        log('Recording...');
+        const capture = await record({ repoRoot, baseUrl, storyboard: prepared, durations, format, framesDir: work, authMode, token, allowWrites: opt['allow-writes'], headed: opt.headed, log, demo: tool.demo, locale: uiLocale });
+
+        const timeline = retime({ ...capture, durations });
+        const segments = prepared.steps.map((s, i) => ({ text: s.narration, at: timeline.starts[i], duration: durations[i] }));
+        const srt = buildSrt(segments, format);
+        const srtFile = path.join(outDir, lang === 'en' ? 'subtitles.srt' : `subtitles-${lang}.srt`);
+        writeFileSync(srtFile, srt);
+        writeFileSync(path.join(outDir, `subtitles-${suffix}.srt`), srt); // each format has its own timing
+        writeFileSync(path.join(work, 'subtitles.srt'), srt);
+
+        const output = path.join(outDir, `tutorial-${suffix}.mp4`);
+        log('Encoding...');
+        await assemble({
+          bin, workDir: work, frames: timeline.frames, total: timeline.total, format, width: capture.width, height: capture.height,
+          clips: clipFiles.map((file, i) => ({ file, at: timeline.starts[i] })), srtName: 'subtitles.srt', output, font: spec.font,
+        });
+        // Cover: a clean frame of the real UI a moment into the first step.
+        const cover = path.join(outDir, `cover-${lang}.png`);
+        await runFfmpeg(bin, ['-y', '-ss', String(Math.min(2, timeline.total / 2)), '-i', output, '-frames:v', '1', cover]);
+        log(`Done: ${output}  (${timeline.total.toFixed(1)} s, ${capture.frames.length} frames) + ${path.basename(srtFile)} + ${path.basename(cover)}`);
+        made.push({ lang, mp4: output, srt: srtFile, cover, seconds: Math.round(timeline.total) });
+      } finally {
+        if (opt['keep-temp']) log(`Temp files kept in ${work}`);
+        else rmSync(work, { recursive: true, force: true });
       }
-
-      log('Recording...');
-      const capture = await record({ repoRoot, baseUrl, storyboard: prepared, durations, format, framesDir: work, authMode, token, allowWrites: opt['allow-writes'], headed: opt.headed, log, demo: tool.demo, locale: uiLocale });
-
-      const timeline = retime({ ...capture, durations });
-      const segments = prepared.steps.map((s, i) => ({ text: s.narration, at: timeline.starts[i], duration: durations[i] }));
-      const srt = buildSrt(segments, format);
-      const srtFile = path.join(outDir, lang === 'en' ? 'subtitles.srt' : `subtitles-${lang}.srt`);
-      writeFileSync(srtFile, srt);
-      writeFileSync(path.join(outDir, `subtitles-${suffix}.srt`), srt); // each format has its own timing
-      writeFileSync(path.join(work, 'subtitles.srt'), srt);
-
-      const output = path.join(outDir, `tutorial-${suffix}.mp4`);
-      log('Encoding...');
-      await assemble({
-        bin, workDir: work, frames: timeline.frames, total: timeline.total, format, width: capture.width, height: capture.height,
-        clips: clipFiles.map((file, i) => ({ file, at: timeline.starts[i] })), srtName: 'subtitles.srt', output, font: spec.font,
-      });
-      // Cover: a clean frame of the real UI a moment into the first step.
-      const cover = path.join(outDir, `cover-${lang}.png`);
-      await runFfmpeg(bin, ['-y', '-ss', String(Math.min(2, timeline.total / 2)), '-i', output, '-frames:v', '1', cover]);
-      log(`Done: ${output}  (${timeline.total.toFixed(1)} s, ${capture.frames.length} frames) + ${path.basename(srtFile)} + ${path.basename(cover)}`);
-    } finally {
-      if (opt['keep-temp']) log(`Temp files kept in ${work}`);
-      else rmSync(work, { recursive: true, force: true });
+    } catch (error) {
+      warn(`${lang} failed: ${error.message}`);
+      failed.push({ lang, error: String(error.message).slice(0, 200) });
     }
   }
-  log(`\nUpload the MP4 + .srt + cover of each language at /admin/tutorials (the item "${tool.name}" -> screen recording).`);
+  if (opt.manifest) writeFileSync(path.resolve(opt.manifest), `${JSON.stringify({ tool: tool.slug, results: made, failed }, null, 2)}\n`);
+  else if (made.length) log(`\nUpload the MP4 + .srt + cover of each language at /admin/tutorials (the item "${tool.name}" -> screen recording).`);
+  if (failed.length) throw new Error(failed.map((f) => `${f.lang}: ${f.error}`).join('; '));
 }
 
 main().catch((error) => {

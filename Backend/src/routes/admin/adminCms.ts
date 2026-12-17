@@ -40,6 +40,8 @@ router.put('/:page', async (req: Request, res: Response) => {
   if (!result.success) return res.status(400).json({ errors: result.error.issues });
   // The admin menu has its own SUPER_ADMIN-only route with its own validation (adminSidebarConfig.ts).
   if (req.params.page === ADMIN_SIDEBAR_PAGE) return res.status(403).json({ message: 'This page is not editable here.' });
+  // Video tutorial records, settings and the recorder queue are written only by /api/admin/video-tutorials (checked uploads, job states).
+  if (/^video-tutorials-(agent|settings|recorder)$/.test(req.params.page)) return res.status(403).json({ message: 'This page is not editable here.' });
   if (req.params.page === 'tool-catalog') {
     // AI tool instruction videos are embedded on paid tool pages: https only.
     const tools = Array.isArray(result.data.content.tools) ? result.data.content.tools as { slug?: unknown; instructionVideoUrl?: unknown }[] : [];

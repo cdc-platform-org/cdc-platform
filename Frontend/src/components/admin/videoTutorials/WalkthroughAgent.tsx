@@ -9,6 +9,7 @@ import ItemPicker from './ItemPicker';
 import CustomWalkthroughForm from './CustomWalkthroughForm';
 import VoiceEngineBadge from './VoiceEngineBadge';
 import RecordingUpload from './RecordingUpload';
+import AgentRecordingPanel from './AgentRecordingPanel';
 import PlanEditor from './PlanEditor';
 import ResultCard from './ResultCard';
 import {
@@ -292,6 +293,11 @@ export default function WalkthroughAgent() {
               </div>
             )}
           </section>
+        )}
+
+        {selected && (
+          <AgentRecordingPanel itemKey={selected.key} toolSlug={selected.kind === 'tool' ? selected.key.replace(/^tool:/, '') : undefined}
+            title={title} languages={languages} onPublished={setRecord} />
         )}
 
         {selected && <RecordingUpload itemKey={selected.key} languages={languages} disabled={active} onUploaded={setRecord} />}

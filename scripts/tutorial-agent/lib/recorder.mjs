@@ -140,6 +140,8 @@ export async function record({ repoRoot, baseUrl, storyboard, durations, format,
     const { apply, signIn } = await prepareAuth({ mode: authMode, browser, baseUrl, token, demo, locale });
     const context = await browser.newContext({
       baseURL: baseUrl, viewport: spec.viewport, deviceScaleFactor: spec.scale, locale: 'en-US', acceptDownloads: true,
+      // A service worker's own requests would pass the routes below (the API stubs and the remote-demo guard).
+      serviceWorkers: 'block',
     });
     await apply(context);
     // On a real account a recording only reads: no click can pay, delete or publish unless --allow-writes.
@@ -151,8 +153,11 @@ export async function record({ repoRoot, baseUrl, storyboard, durations, format,
     await context.addInitScript(installOverlay);
     // A dev server compiles a page on its first visit, which would be recorded as seconds of white screen.
     // Asking for every page of the tour once, before the camera runs, gets that out of the way (errors don't matter here).
+    // Local only: these requests do not go through the page's routes, and a live site has nothing to compile.
     const pages = [...new Set([storyboard.route, ...storyboard.steps.flatMap((s) => s.actions).filter((a) => a.type === 'navigate').map((a) => a.url)])];
-    for (const url of pages) await context.request.get(url, { timeout: 120_000 }).catch(() => {});
+    if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(baseUrl.replace(/\/+$/, ''))) {
+      for (const url of pages) await context.request.get(url, { timeout: 120_000 }).catch(() => {});
+    }
     const page = await context.newPage();
     const response = await page.goto(storyboard.route);
     if (!response?.ok()) throw new Error(`${baseUrl}${storyboard.route} answered HTTP ${response?.status()}. Is the Frontend running?`);

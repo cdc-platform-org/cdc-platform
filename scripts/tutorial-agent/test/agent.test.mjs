@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { pickAuthMode } from '../lib/auth.mjs';
+import { pickAuthMode, remoteDemoVerdict } from '../lib/auth.mjs';
 import { apiPath, demoResponder, loadDemo } from '../lib/demoApi.mjs';
 import { spokenText } from '../lib/pronunciation.mjs';
 import { parseEnv } from '../lib/env.mjs';
@@ -68,7 +68,7 @@ test('env parsing handles quotes and trailing comments', () => {
 });
 
 // ---- nine languages (lib/languages.mjs) ----
-import { readFileSync as readBackendFile } from 'node:fs';
+import { readdirSync, readFileSync as readBackendFile } from 'node:fs';
 import { LANGUAGES, localizeSteps, parseLanguages, uiLocaleFor } from '../lib/languages.mjs';
 import { buildSsml, pickProvider } from '../lib/tts.mjs';
 import { GEMINI_VOICES, DEFAULT_GEMINI_VOICE, GEMINI_TTS_MODEL, pcmToWav, stylePrompt } from '../lib/geminiTts.mjs';
@@ -295,4 +295,25 @@ test('typing: any text is typed in at most 24 keystroke chunks spread over ~1.6 
   assert.equal(long.chunks.join(''), text);
   assert.ok(long.delayMs * long.chunks.length <= 1700, String(long.delayMs));
   assert.equal(typingPlan('').chunks.length, 0);
+});
+
+test('remote demo: only with the flag and https; it lets reads through and blocks writes and trackers', () => {
+  assert.throws(() => pickAuthMode({ requested: 'demo', baseUrl: 'https://www.cdc.org.ge' }), /remote-demo/);
+  assert.throws(() => pickAuthMode({ requested: 'demo', baseUrl: 'http://www.cdc.org.ge', remoteDemo: true }), /https/);
+  assert.equal(pickAuthMode({ requested: 'demo', baseUrl: 'https://www.cdc.org.ge', remoteDemo: true }), 'demo');
+  assert.equal(pickAuthMode({ baseUrl: 'https://www.cdc.org.ge', remoteDemo: true }), 'none', 'auto never picks demo on a live site');
+  assert.equal(remoteDemoVerdict('GET', 'https://www.cdc.org.ge/ka/aia'), 'continue');
+  assert.equal(remoteDemoVerdict('GET', 'https://cdn.cdc.org.ge/img.png'), 'continue');
+  assert.equal(remoteDemoVerdict('POST', 'https://www.cdc.org.ge/_vercel/insights/event'), 'abort');
+  assert.equal(remoteDemoVerdict('POST', 'https://www.cdc.org.ge/ka/contact'), 'abort');
+  assert.equal(remoteDemoVerdict('GET', 'https://www.googletagmanager.com/gtag/js?id=x'), 'abort');
+  assert.equal(remoteDemoVerdict('GET', 'https://connect.facebook.net/en_US/fbevents.js'), 'abort');
+});
+
+test('the backend list of recorder storyboards equals tools/*.json (the recorder image ships these)', () => {
+  const source = readBackendFile(new URL('../../../Backend/src/services/videoTutorials/agentStoryboards.ts', import.meta.url), 'utf8');
+  const listed = [...source.matchAll(/\{ slug: '([a-z0-9-]+)', name: '([^']+)'/g)].map((m) => ({ slug: m[1], name: m[2] }));
+  const files = readdirSync(new URL('../tools/', import.meta.url)).filter((f) => f.endsWith('.json') && !f.endsWith('.demo-api.json'));
+  const configs = files.map((f) => ({ slug: f.replace(/\.json$/, ''), name: JSON.parse(readBackendFile(new URL(`../tools/${f}`, import.meta.url), 'utf8')).name }));
+  assert.deepEqual(listed.sort((a, b) => a.slug.localeCompare(b.slug)), configs.sort((a, b) => a.slug.localeCompare(b.slug)));
 });
