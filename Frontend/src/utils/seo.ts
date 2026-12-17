@@ -3,10 +3,11 @@
 // (which owns the UI-string locale-resolution rules) since this file is
 // purely about URLs/meta — no dictionary lookups here.
 
-// No NEXT_PUBLIC_SITE_URL is set in any .env today (see .env.example) — the
-// production origin is hardcoded as the fallback so canonical/hreflang URLs
-// are always correct even before that var exists in a deploy environment.
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://cdc.org.ge').replace(/\/+$/, '');
+// The production origin is the fallback so canonical/hreflang/og:url are right even when NEXT_PUBLIC_SITE_URL is unset.
+// It is the www host on purpose: https://cdc.org.ge answers 308 -> https://www.cdc.org.ge, and a canonical that
+// points at a redirect makes search engines and Facebook/LinkedIn pick (or cache) the wrong URL. Every other
+// server-side origin (lib/ogCard.tsx, lib/ogEntityMeta.ts, pages/api/og/*, the _app JSON-LD) reads this constant.
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.cdc.org.ge').replace(/\/+$/, '');
 
 export const SITE_NAME = 'CDC Platform';
 export const DEFAULT_TITLE = 'CDC — Digital Tools & AI Platform';

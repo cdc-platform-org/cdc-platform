@@ -7,6 +7,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { ImageResponse } from 'next/og';
 import { promises as fs } from 'fs';
 import path from 'path';
+import { SITE_URL } from '../../../../src/utils/seo';
 import { fetchSharedBookCover, fetchSharedBookMeta, isValidShareToken } from '../../../../lib/sharedBookMeta';
 
 const WIDTH = 1200;
@@ -29,7 +30,7 @@ function loadFont(file: string): Promise<ArrayBuffer> {
         return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer;
       } catch {
         // Bundles without the public folder next to the server: fetch it from the site itself.
-        const site = (process.env.NEXT_PUBLIC_SITE_URL || 'https://cdc.org.ge').replace(/\/+$/, '');
+        const site = SITE_URL;
         const res = await fetch(`${site}/fonts/cnc/${file}`);
         if (!res.ok) throw new Error(`font ${file} unavailable`);
         return res.arrayBuffer();

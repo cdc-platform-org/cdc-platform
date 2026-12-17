@@ -5,6 +5,7 @@
 import { ImageResponse } from 'next/og';
 import { promises as fs } from 'fs';
 import path from 'path';
+import { SITE_URL } from '../src/utils/seo';
 
 export const OG_WIDTH = 1200;
 export const OG_HEIGHT = 630;
@@ -19,7 +20,7 @@ const FONTS = [
 export const TITLE_FONT = 'NotoSerifGeorgian, BpgSans';
 export const BODY_FONT = 'BpgSans';
 
-const SITE = (process.env.NEXT_PUBLIC_SITE_URL || 'https://cdc.org.ge').replace(/\/+$/, '');
+const SITE = SITE_URL;
 const cache = new Map<string, Promise<Buffer>>();
 
 /** Reads a file of /public, falling back to the live site when the bundle has no public folder next to it. */

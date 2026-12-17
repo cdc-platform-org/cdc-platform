@@ -3,6 +3,7 @@
 // route falls back to the generic site card - nothing private leaks into a share preview.
 // The cover URL is admin-set, so it is fetched defensively: https only, no private/loopback hosts, size and time capped.
 import { isIP } from 'net';
+import { SITE_URL } from '../src/utils/seo';
 
 const API_BASE = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api').replace(/\/+$/, '');
 const ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
@@ -64,7 +65,7 @@ export async function fetchCourseMeta(id: string): Promise<EntityMeta | null> {
 export async function fetchCoverBytes(url: string | null): Promise<Buffer | null> {
   if (!url) return null;
   try {
-    const u = new URL(url, url.startsWith('/') ? (process.env.NEXT_PUBLIC_SITE_URL || 'https://cdc.org.ge') : undefined);
+    const u = new URL(url, url.startsWith('/') ? SITE_URL : undefined);
     if (u.protocol !== 'https:' || isPrivateHost(u.hostname)) return null;
     // redirect: 'error' - a redirect could point at an internal address after the host check above.
     const res = await fetch(u, { signal: AbortSignal.timeout(TIMEOUT_MS), redirect: 'error' });
