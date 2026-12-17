@@ -41,7 +41,8 @@ export const KNOWN_TOOLS: KnownTool[] = [
   { slug: 'ai-agents', group: 'business', route: '/dashboard/ai-tools', name: 'AI აგენტები', statusWired: true },
   // /tools page cards that used to be hard-coded: text, bullets and cover
   // are editable; their visibility is still fixed in code.
-  { slug: 'enterprise-ai', group: 'business', route: '/dashboard/tools/chatbot-builder', name: 'Enterprise AI ასისტენტი', statusWired: false },
+  // Its status applies to both business store cards and their checkout (stricter status wins, utils/toolCatalog.ts).
+  { slug: 'enterprise-ai', group: 'business', route: '/dashboard/tools/chatbot-builder', name: 'Enterprise AI ასისტენტი (ორივე ბიზნეს-ბარათი)', statusWired: true },
   { slug: 'exam-screening', group: 'business', route: '/dashboard/tools/proctored-exam', name: 'AI გამოცდა კანდიდატებისთვის (ბიზნესი)', statusWired: false },
   { slug: 'cyber-sentinel', group: 'business', route: '/tools', name: 'Cyber Sentinel AI', statusWired: false },
   { slug: 'ag-saia', group: 'business', route: '/tools', name: 'AG-SAIA', statusWired: false },
@@ -52,7 +53,8 @@ export const STATUS_OPTIONS: { value: ToolCatalogStatus; label: string }[] = [
   { value: 'COMING_SOON', label: 'Coming Soon / მალე' },
   // Hidden: the card and new purchases go away; people who already paid keep their access until their period ends.
   { value: 'DISABLED', label: 'დამალული — გამომწერებს წვდომა რჩება / Hidden' },
-  // Draft: only admins see and use it (also enforced on the tool's API writes, middleware/toolVisibility.ts).
+  // Draft: only admins see the card, start a trial or buy (Backend services/marketplace/toolCatalogStatus.ts); tools mounted with
+  // requireToolVisible also refuse non-admin API writes (middleware/toolVisibility.ts).
   { value: 'ADMIN_ONLY', label: 'Draft — მხოლოდ ადმინი / Admin only' },
 ];
 

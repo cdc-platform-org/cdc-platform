@@ -21,6 +21,7 @@ import { rateLimit } from '../middleware/rateLimit';
 import { getCollegeAiAccessStatus } from '../services/learning/collegeAiAccessService';
 import { lockedCode, resolveDigitalToolAccess } from '../services/marketplace/digitalToolAccessService';
 import { AiToolTrialError, startAiToolTrial } from '../services/marketplace/aiToolTrialService';
+import { TOOL_NOT_ON_SALE, isToolOnSaleFor } from '../services/marketplace/toolCatalogStatus';
 
 const router = Router();
 
@@ -89,6 +90,8 @@ const trialRateLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 20, message: '
 router.post('/:key/trial', trialRateLimit, authenticate, requireApproved, async (req: Request, res: Response) => {
   const key = req.params.key;
   if (!isDigitalToolKey(key)) return res.status(404).json({ message: 'Unknown Digital Tool.' });
+  // A tool the admin hid (or set to coming soon / draft) offers no new trial either (services/marketplace/toolCatalogStatus.ts).
+  if (!(await isToolOnSaleFor(key, req.user!.id))) return res.status(403).json(TOOL_NOT_ON_SALE);
   const current = await resolveDigitalToolAccess(req.user!.id, req.user!.email, key);
   // Someone who already has access (bought, course, admin) keeps their
   // trial for later instead of burning it on top of paid access.

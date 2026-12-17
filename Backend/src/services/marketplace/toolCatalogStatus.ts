@@ -3,7 +3,11 @@
  * AI tool can be bought. The "ai-agents" and "chatbot-builder" store cards have their own rows but used to share
  * "enterprise-ai": the stricter of the two statuses wins, so hiding "enterprise-ai" still hides both and one card can be hidden
  * alone. Keep in step with Frontend src/utils/toolCatalog.ts (SHARED_CARD_PARENT, cardCatalogEntry).
+ * Every way to start a trial of or pay for such a tool goes through isToolOnSaleFor (checkout, trials, the Business AI agent
+ * checkout, the AI Agent Suite billing trial), so "Hidden" really means "not for sale"; access already paid for is never cut.
  */
+import { prisma } from '../../lib/prisma';
+
 export type ToolCatalogStatus = 'ACTIVE' | 'COMING_SOON' | 'DISABLED' | 'ADMIN_ONLY';
 
 const SHARED_CARD_PARENT: Record<string, string> = { 'ai-agents': 'enterprise-ai', 'chatbot-builder': 'enterprise-ai' };
@@ -27,4 +31,15 @@ export function toolCatalogStatus(content: unknown, key: string): ToolCatalogSta
 /** Whether a new purchase (or renewal) is allowed: hidden, coming-soon and, for non-admins, draft tools cannot be bought. */
 export function isPurchasable(status: ToolCatalogStatus | null, isAdmin: boolean): boolean {
   return !(status === 'DISABLED' || status === 'COMING_SOON' || (status === 'ADMIN_ONLY' && !isAdmin));
+}
+
+export const TOOL_NOT_ON_SALE = { code: 'TOOL_NOT_AVAILABLE', message: 'This tool is not available for purchase.' } as const;
+
+/** Whether this user may start a trial of or buy the tool now; the admin role is read only for a draft (admin-only) tool. */
+export async function isToolOnSaleFor(key: string, userId: string): Promise<boolean> {
+  const row = await prisma.siteContent.findUnique({ where: { page: 'tool-catalog' }, select: { content: true } });
+  const status = toolCatalogStatus(row?.content ?? null, key);
+  if (status !== 'ADMIN_ONLY') return isPurchasable(status, false);
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { adminRole: true } });
+  return isPurchasable(status, !!user?.adminRole);
 }

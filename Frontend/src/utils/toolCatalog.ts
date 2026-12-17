@@ -34,6 +34,9 @@ export const BUILT_IN_TOOL_SLUGS = [
   'exam-screening',
   'cyber-sentinel',
   'ag-saia',
+  // Store cards with their own catalog row (cardCatalogEntry below): never a generic /tools card as well.
+  'ai-agents',
+  'chatbot-builder',
 ];
 
 // Card slug -> catalog slug where a page's card key differs from the CMS slug.
@@ -44,7 +47,9 @@ const CARD_KEY_TO_SLUG: Record<string, string> = { exam: 'exam-screening' };
 export const SHARED_CARD_PARENT: Record<string, string> = { 'ai-agents': 'enterprise-ai', 'chatbot-builder': 'enterprise-ai' };
 // Stricter status wins when a card has both its own row and the shared one: hiding the shared entry still hides both cards.
 const STATUS_RANK: Record<ToolCatalogStatus, number> = { ACTIVE: 0, COMING_SOON: 1, ADMIN_ONLY: 2, DISABLED: 3 };
-export const stricterStatus = (a: ToolCatalogStatus, b: ToolCatalogStatus): ToolCatalogStatus => ((STATUS_RANK[a] ?? 0) >= (STATUS_RANK[b] ?? 0) ? a : b);
+// Own keys only: a hand-written status such as "toString" must not read an inherited Object member; an unknown status ranks as ACTIVE.
+const rank = (s: string) => (Object.prototype.hasOwnProperty.call(STATUS_RANK, s) ? STATUS_RANK[s as ToolCatalogStatus] : 0);
+export const stricterStatus = (a: ToolCatalogStatus, b: ToolCatalogStatus): ToolCatalogStatus => (rank(a) >= rank(b) ? a : b);
 
 const isFilled = (v: unknown) => v !== undefined && v !== null && v !== '' && !(Array.isArray(v) && v.length === 0);
 
@@ -58,7 +63,16 @@ export function cardCatalogEntry(tools: ToolCatalogEntry[] | undefined, cardKey:
   for (const [key, value] of Object.entries(own) as [keyof ToolCatalogEntry, unknown][]) {
     if (isFilled(value)) (merged as unknown as Record<string, unknown>)[key] = value;
   }
-  return { ...merged, slug: own.slug, status: stricterStatus(own.status, parent.status) };
+  // A cover is one unit: an own KA picture must not be paired with the shared row's EN picture (resolveToolCoverUrl falls back
+  // from EN to the same row's KA). The store order is the card's own, never inherited.
+  const ownCover = isFilled(own.imageUrl) || isFilled(own.imageUrlEn);
+  return {
+    ...merged,
+    ...(ownCover ? { imageUrl: own.imageUrl, imageUrlEn: own.imageUrlEn } : {}),
+    sortOrder: own.sortOrder,
+    slug: own.slug,
+    status: stricterStatus(own.status, parent.status),
+  };
 }
 
 // True when a tool set to "Admin only" must be hidden from this viewer.
