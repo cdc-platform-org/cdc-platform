@@ -46,14 +46,15 @@ export function frameList(frames, endSeconds) {
 
 /**
  * A slow machine can make a step's clicks outlast its sentence, leaving dead air. Each such step is played back
- * faster so it ends at most `slack` seconds after its voice clip; shorter steps are left alone.
+ * faster so it ends at most `slack` seconds after its voice clip; shorter steps are left alone. Never faster than
+ * `maxSpeedup` (1.25x): beyond that the cursor and the scroll visibly rush, which looks worse than a quiet second.
  */
-export function retime({ frames, starts, total, durations }, slack = 0.7) {
+export function retime({ frames, starts, total, durations }, slack = 0.7, maxSpeedup = 1.25) {
   const edges = [0, ...starts, total];
   const scale = edges.slice(1).map((end, i) => {
     const length = end - edges[i];
     const limit = i === 0 ? length : durations[i - 1] + slack; // segment 0 is the lead-in before step 1
-    return length > limit ? limit / length : 1;
+    return length > limit ? Math.max(limit / length, 1 / maxSpeedup) : 1;
   });
   const newEdges = [0];
   scale.forEach((k, i) => newEdges.push(newEdges[i] + (edges[i + 1] - edges[i]) * k));

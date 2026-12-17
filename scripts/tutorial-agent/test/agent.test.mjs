@@ -52,7 +52,8 @@ test('subtitles cover each clip and stay in order', () => {
 });
 
 test('retime closes dead air and keeps short steps as recorded', () => {
-  const out = retime({ frames: [{ at: 0 }, { at: 11 }], starts: [1, 21], total: 24, durations: [4, 2] }, 1);
+  // Infinity: the squeeze itself, without the 1.25x cap tested further down.
+  const out = retime({ frames: [{ at: 0 }, { at: 11 }], starts: [1, 21], total: 24, durations: [4, 2] }, 1, Infinity);
   assert.deepEqual(out.starts, [1, 6]);
   assert.equal(out.total, 9);
   assert.equal(out.frames[1].at, 3.5);
@@ -227,4 +228,71 @@ test('the voice says the brand name, the subtitles keep AIA', async () => {
     assert.ok(list.some((l) => l.includes('AIA')), lang);
     for (const line of list) assert.ok(!spokenText(line, lang, tool.pronounce).includes('AIA'), `${lang}: ${line}`);
   }
+});
+
+// ---- motion: cursor glide, slow scroll, playback speed (lib/motion.mjs, lib/ffmpeg.mjs retime) ----
+import { glideDurationMs, glidePath, scrollDurationMs, scrollTarget, easeInOutCubic, typingPlan } from '../lib/motion.mjs';
+
+test('cursor glide: longer trips take longer, within a calm 0.55-1.1 s', () => {
+  const near = glideDurationMs({ x: 0, y: 0 }, { x: 40, y: 0 });
+  const far = glideDurationMs({ x: 0, y: 0 }, { x: 1200, y: 600 });
+  assert.equal(near, 550);
+  assert.equal(far, 1100);
+  const mid = glideDurationMs({ x: 0, y: 0 }, { x: 400, y: 0 });
+  assert.ok(mid > near && mid < far, String(mid));
+});
+
+test('cursor glide: a gentle curve that starts after the start and ends exactly on the target', () => {
+  const from = { x: 100, y: 100 };
+  const to = { x: 700, y: 100 };
+  const points = glidePath(from, to, 30);
+  assert.equal(points.length, 30);
+  assert.deepEqual(points.at(-1), to);
+  assert.ok(points.some((p) => Math.abs(p.y - 100) > 5), 'the path bends a little');
+  assert.ok(points.every((p) => Math.abs(p.y - 100) <= 80), 'the bend stays small');
+  for (let i = 1; i < points.length; i += 1) assert.ok(points[i].x >= points[i - 1].x - 0.001, 'no going back');
+  assert.deepEqual(glidePath(to, to, 5).at(-1), to);
+  assert.equal(easeInOutCubic(0), 0);
+  assert.equal(easeInOutCubic(1), 1);
+  assert.equal(easeInOutCubic(0.5), 0.5);
+});
+
+test('slow scroll: duration grows with distance (0.7-2.2 s), target stays inside the page', () => {
+  assert.equal(scrollDurationMs(0), 0);
+  assert.equal(scrollDurationMs(50), 700);
+  assert.equal(scrollDurationMs(5000), 2200);
+  assert.ok(scrollDurationMs(800) > 700 && scrollDurationMs(800) < 2200);
+  assert.equal(scrollDurationMs(800, 3000), 3000, 'an explicit ms wins');
+  assert.equal(scrollTarget({ current: 0, delta: -300, max: 2000 }), 0);
+  assert.equal(scrollTarget({ current: 1900, delta: 400, max: 2000 }), 2000);
+  assert.equal(scrollTarget({ current: 100, delta: 400, max: 2000 }), 500);
+});
+
+test('storyboard: scroll needs a selector or a pixel distance; its ms is bounded', () => {
+  const [step] = validateSteps([{ narration: 'x', actions: [
+    { type: 'scroll', selector: '#faq' },
+    { type: 'scroll', by: 600, ms: 99999 },
+  ] }]);
+  assert.deepEqual(step.actions[0], { type: 'scroll', selector: '#faq' });
+  assert.deepEqual(step.actions[1], { type: 'scroll', by: 600, ms: 5000 });
+  assert.throws(() => validateSteps([{ narration: 'x', actions: [{ type: 'scroll' }] }]), /scroll needs/);
+  assert.throws(() => validateSteps([{ narration: 'x', actions: [{ type: 'scroll', by: 'lots' }] }]), /scroll needs/);
+});
+
+test('retime never plays a step more than 1.25x faster, so the cursor never looks rushed', () => {
+  // Step 1 recorded 20 s against a 4 s voice: before this cap it was squeezed 4x.
+  const out = retime({ frames: [{ at: 0 }], starts: [1, 21], total: 24, durations: [4, 2] }, 1);
+  assert.equal(out.starts[1], 1 + 20 / 1.25);
+});
+
+test('typing: any text is typed in at most 24 keystroke chunks spread over ~1.6 s', () => {
+  const short = typingPlan('hi');
+  assert.deepEqual(short.chunks, ['h', 'i']);
+  assert.equal(short.delayMs, 45);
+  const text = 'ციფრული მარკეტინგი ჩემი მცირე ბიზნესისთვის';
+  const long = typingPlan(text);
+  assert.ok(long.chunks.length <= 24, String(long.chunks.length));
+  assert.equal(long.chunks.join(''), text);
+  assert.ok(long.delayMs * long.chunks.length <= 1700, String(long.delayMs));
+  assert.equal(typingPlan('').chunks.length, 0);
 });

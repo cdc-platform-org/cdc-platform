@@ -3,7 +3,8 @@
 import { askModelForJson, llmProvider } from './llm.mjs';
 
 // signIn: a demo tour that starts as a visitor (config "demo.signedOut") signs in at that point; nothing is shown on screen.
-const ACTION_TYPES = new Set(['navigate', 'highlight', 'click', 'fill', 'hover', 'wait', 'signIn']);
+// scroll: a slow, visible scroll to an element ("selector") or by "by" pixels (negative = up); "ms" sets its length.
+const ACTION_TYPES = new Set(['navigate', 'highlight', 'click', 'fill', 'hover', 'wait', 'signIn', 'scroll']);
 const WORDS_PER_SECOND = 2.5;
 
 export function estimateSeconds(text) {
@@ -26,6 +27,14 @@ export function validateSteps(steps) {
       }
       if (a.type === 'wait') return { type: a.type, ms: Math.min(Math.max(Number(a.ms) || 500, 0), 5000) };
       if (a.type === 'signIn') return { type: a.type };
+      if (a.type === 'scroll') {
+        const hasSelector = typeof a.selector === 'string' && a.selector.length > 0;
+        const by = Number(a.by);
+        if (!hasSelector && (a.by === undefined || !Number.isFinite(by))) throw new Error(`Step ${i + 1}: scroll needs a selector or a pixel distance "by".`);
+        const out = hasSelector ? { type: a.type, selector: a.selector } : { type: a.type, by: Math.round(Math.min(Math.max(by, -20000), 20000)) };
+        if (a.ms !== undefined) out.ms = Math.round(Math.min(Math.max(Number(a.ms) || 0, 300), 5000));
+        return out;
+      }
       if (typeof a.selector !== 'string' || !a.selector) throw new Error(`Step ${i + 1}: ${a.type} needs a selector.`);
       const out = { type: a.type, selector: a.selector };
       if (a.type === 'fill') {
@@ -60,7 +69,7 @@ Return JSON {"narration": [string, ...]} with exactly ${steps.length} items.
 async function draftSteps(env, tool) {
   const prompt = `Write a 30-50 second British English screen tutorial for the web tool "${tool.name}" (route /${tool.locale}${tool.route}).
 4-6 steps, about 90-110 words in total. Use only features visible in the source. ${FENCE_NOTE}
-Return JSON {"steps":[{"narration":string,"actions":[{"type":"navigate","url":string}|{"type":"highlight"|"click"|"hover","selector":string}|{"type":"fill","selector":string,"value":string}|{"type":"wait","ms":number}]}]}.
+Return JSON {"steps":[{"narration":string,"actions":[{"type":"navigate","url":string}|{"type":"highlight"|"click"|"hover","selector":string}|{"type":"fill","selector":string,"value":string}|{"type":"wait","ms":number}|{"type":"scroll","selector":string}]}]}.
 The first action of step 1 is navigate to /${tool.locale}${tool.route}. Selectors are Playwright selectors, preferring [data-testid="x"], #id, or role=button[name="Text"] taken from the source.
 Never click anything that pays, deletes, publishes, sends or signs out.
 <data>${sourceBlock(tool)}</data>`;

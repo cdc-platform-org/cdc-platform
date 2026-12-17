@@ -72,7 +72,13 @@ Actions marked `"sideEffect": true` (such as the QR download, paid from April 20
 `--tool <slug>` works alone when `Frontend/pages/tools/<slug>.tsx` exists (a short generic tour). With `--llm`
 and `AZURE_OPENAI_*` or `GEMINI_API_KEY`, a model drafts the storyboard; outside `demo`, review its clicks,
 delete the `generatedBy` line and pass it with `--storyboard`. For a dependable video add `tools/<slug>.json` with `route`, `sources` and `steps`
-(see `qr-generator.json`). Actions: `navigate`, `highlight`, `click`, `fill`, `hover`, `wait`.
+(see `qr-generator.json`). Actions: `navigate`, `highlight`, `click`, `fill`, `hover`, `wait`, `scroll`.
+
+`scroll` is a slow, visible scroll: `{ "type": "scroll", "selector": "#faq" }` brings an element to about a third of the
+screen, `{ "type": "scroll", "by": 600 }` scrolls by pixels (negative = up); `"ms"` (300-5000) sets its length, otherwise
+0.7-2.2 s by distance. Targets off screen are scrolled to the same slow way before a click. The cursor glides along a
+slightly curved path in 0.55-1.1 s (by distance), the ring lights up when it arrives, and the cursor presses on a click.
+A step whose clicks outlast its sentence is played back at most 1.25x faster (`retime`), so motion never looks rushed.
 Tools that need real backend data will not look right in `demo` mode.
 
 ## Demo tours with signed-in pages (`tools/aia.json`)
