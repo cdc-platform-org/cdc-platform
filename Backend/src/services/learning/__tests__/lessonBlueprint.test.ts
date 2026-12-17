@@ -1,5 +1,5 @@
 // The 35-minute lesson rule is decided by code, not by the model: these pin the arithmetic and the shape checks.
-import { MAX_VIDEO_MINUTES, MIN_LESSON_MINUTES, checkLessonShape, lessonMinutes, spokenMinutes, videoMinutes } from '../lessonBlueprint';
+import { MAX_VIDEO_MINUTES, MIN_LESSON_MINUTES, checkLessonShape, isUnderVideoTarget, lessonMinutes, spokenMinutes, videoMinutes } from '../lessonBlueprint';
 import type { TutorialPlan } from '../../videoTutorials/plan';
 
 const slide = (role: 'explain' | 'example' | 'remember', chars: number) => ({ kind: 'bullets' as const, role, title: 't', bullets: [], narration: 'ა'.repeat(chars) });
@@ -61,5 +61,30 @@ describe('checkLessonShape', () => {
     const plan: TutorialPlan = { slides: [slide('explain', 900), slide('example', 900), slide('explain', 900)], checkpoints: [] };
     const codes = checkLessonShape(plan, 30, 'ka').map((i) => i.code);
     expect(codes).toEqual(expect.arrayContaining(['TOO_FEW_EXAMPLES', 'NO_RECAP']));
+  });
+});
+
+// "The video is about 14.8 minutes; it needs at least 15" blocked re-voicing an old lesson: the minute count is an estimate, so a near-miss passes.
+describe('video minimum tolerance', () => {
+  /** A plan whose video is close to `minutes` (no practice, so the 35-minute lesson rule does not cover it). */
+  const planOf = (minutes: number): TutorialPlan => {
+    const plan = goodPlan();
+    const withChars = (chars: number) => ({ ...plan, slides: plan.slides.map((s) => ({ ...s, narration: 'ა'.repeat(chars) })) });
+    // The caption breaths depend on how the text splits, so measure them on a first guess and solve for the speech part.
+    const first = withChars(800);
+    const gap = videoMinutes(first, 'ka') - spokenMinutes(800 * plan.slides.length, 'ka');
+    return withChars(Math.round(((minutes - gap) * 713) / plan.slides.length));
+  };
+  it('passes a video a few seconds under 15 minutes, but the drafter still treats it as short', () => {
+    const plan = planOf(14.8);
+    expect(videoMinutes(plan, 'ka')).toBeGreaterThan(14.6);
+    expect(videoMinutes(plan, 'ka')).toBeLessThan(15);
+    expect(checkLessonShape(plan, 0, 'ka').some((i) => i.code === 'TOO_SHORT')).toBe(false);
+    expect(isUnderVideoTarget(plan, 0, 'ka')).toBe(true);
+  });
+  it('still refuses a video clearly under 15 minutes', () => {
+    const plan = planOf(14);
+    expect(videoMinutes(plan, 'ka')).toBeLessThan(14.5);
+    expect(checkLessonShape(plan, 0, 'ka').some((i) => i.code === 'TOO_SHORT')).toBe(true);
   });
 });

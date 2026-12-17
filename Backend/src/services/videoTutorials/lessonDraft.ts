@@ -2,14 +2,16 @@
  * Drafts a FULL lesson (about 35 minutes with the practice, the video itself 15-20 minutes) block by block: one call for the outline, one call per block
  * (explain -> two examples -> "remember", plus the one question that follows), then deterministic code assembles the plan and
  * checks length and shape (learning/lessonBlueprint.ts). A block that fails validation is asked for again once; a lesson that
- * is still too short gets one extra block; one that is still wrong throws, so nothing short is ever rendered or published.
+ * is still too short gets one extra block; one that is still wrong throws, so nothing short is ever rendered or published. Texts a little over
+ * their character limit are cut to fit (fitText.ts) rather than failing the lesson; a near-miss on the video minimum passes (lessonBlueprint.ts).
  * The render and the job queue live in lessonInteractive.ts. Lesson text is admin/instructor content: fenced as DATA in every prompt.
  */
-import { z } from 'zod';
+import { ZodError, z } from 'zod';
 import { callTextModel, isAiAgentConfigured } from '../ai/aiAgentService';
-import { LANGUAGE_NAMES, MAX_SLIDES, SLIDE_ROLES, TutorialLanguage, TutorialPlan, TutorialSlide, checkpointSchema, planSchema, slideSchema } from './plan';
+import { LANGUAGE_NAMES, MAX_SLIDES, SLIDE_ROLES, TEXT_LIMITS, TutorialLanguage, TutorialPlan, TutorialSlide, checkpointSchema, planSchema, slideSchema } from './plan';
 import { spokenRules, spokenTextIssue } from './spokenText';
-import { MAX_VIDEO_MINUTES, MIN_LESSON_MINUTES, MINUTES_PER_QUESTION, ShapeIssue, TARGET_VIDEO_MINUTES, charsPerMinute, checkLessonShape, videoMinutes } from '../learning/lessonBlueprint';
+import { fitBlockAnswer, fitOutlineAnswer } from './fitText';
+import { MAX_VIDEO_MINUTES, MIN_LESSON_MINUTES, MINUTES_PER_QUESTION, ShapeIssue, TARGET_VIDEO_MINUTES, charsPerMinute, checkLessonShape, isUnderVideoTarget, videoMinutes } from '../learning/lessonBlueprint';
 
 export interface LessonFacts { course: string; section: string; title: string; notes: string; assignment: string }
 
@@ -45,6 +47,12 @@ const parseJson = (raw: string): unknown => {
   return JSON.parse(start >= 0 && end > start ? text.slice(start, end + 1) : text);
 };
 
+/** A Zod error reads as "slides.0.narration: Too big ..." instead of its raw JSON (that JSON reached the admin page as the job error). */
+export const describeError = (err: unknown): string =>
+  err instanceof ZodError
+    ? err.issues.slice(0, 3).map((i) => `${i.path.join('.') || 'answer'}: ${i.message}`).join('; ')
+    : (err instanceof Error ? err.message : String(err)).replace(/\s+/g, ' ');
+
 /** Asks, validates, and asks again (up to MAX_ATTEMPTS) with the validation error when the answer is unusable. */
 /** `parse` gets `last` = true on the final try, where a soft rule (length) must be accepted rather than fail the lesson. */
 async function askJson<T>(prompt: string, parse: (value: unknown, last: boolean) => T, maxOutputTokens: number): Promise<T> {
@@ -53,8 +61,8 @@ async function askJson<T>(prompt: string, parse: (value: unknown, last: boolean)
     try {
       return parse(parseJson(await callTextModel(prompt + hint, 0.5, undefined, { maxOutputTokens, timeoutMs: 150_000 })), attempt >= MAX_ATTEMPTS - 1);
     } catch (err) {
-      if (attempt >= MAX_ATTEMPTS - 1) throw err;
-      hint = `\n\nYour previous answer was rejected: ${(err instanceof Error ? err.message : String(err)).replace(/\s+/g, ' ').slice(0, 300)}. Answer again with valid JSON only.`;
+      if (attempt >= MAX_ATTEMPTS - 1) throw err instanceof ZodError ? new Error(`The AI answer did not fit the lesson format: ${describeError(err).slice(0, 240)}`) : err;
+      hint = `\n\nYour previous answer was rejected: ${describeError(err).slice(0, 300)}. Answer again with valid JSON only.`;
     }
   }
 }
@@ -103,8 +111,8 @@ function blockPrompt(facts: LessonFacts, language: TutorialLanguage, block: Outl
     `<outline>${JSON.stringify({ alreadyTaught: done.map((b) => ({ title: b.title, keyPoint: b.keyPoint })), thisBlock: block })}</outline>`,
     ...languageRules(language),
     `Exactly ${BLOCK_SLIDES} slides, with role in this order: "explain" (teach the idea step by step), "example" (a concrete worked example), "example" (a DIFFERENT situation, not a repeat), "remember" (restate thisBlock.keyPoint in new words and say why it matters; kind "callout").`,
-    `Each narration is about ${chars} characters (never under ${Math.round(chars * 0.85)}, never over 900). Do not repeat what alreadyTaught covered. Each slide: heading "title" under 8 words, 0-3 "bullets" under 12 words each.`,
-    'The question checks the thisBlock skill by applying it (not by recalling a definition): 3 options, "correctIndex" 0-based and varied, "praiseText" one warm sentence, "explanationText" one or two sentences saying which answer is right and why.',
+    `Each narration is about ${chars} characters (never under ${Math.round(chars * 0.85)}, never over ${TEXT_LIMITS.narration}). Do not repeat what alreadyTaught covered. Each slide: heading "title" under 8 words, 0-3 "bullets" under 12 words each.`,
+    `The question checks the thisBlock skill by applying it (not by recalling a definition): "question" under ${TEXT_LIMITS.question} characters, 3 different options each under ${TEXT_LIMITS.option} characters, "correctIndex" 0-based and varied, "praiseText" one warm sentence, "explanationText" one or two sentences saying which answer is right and why.`,
     'JSON shape: {"slides":[{"role":"explain|example|remember","kind":"bullets|steps|callout","title":"...","bullets":["..."],"narration":"..."}],"checkpoint":{"question":"...","options":["...","...","..."],"correctIndex":0,"praiseText":"...","explanationText":"..."}}',
     'Answer with JSON only.',
   ].join('\n');
@@ -124,7 +132,8 @@ export class LessonStandardError extends Error {
 export async function draftFullLessonPlan(facts: LessonFacts, language: TutorialLanguage, practiceMinutes = DEFAULT_PRACTICE_MINUTES): Promise<TutorialPlan> {
   if (!isAiAgentConfigured()) throw new Error('AI is not configured on the server.');
   const outline = await askJson(outlinePrompt(facts, language), (v, last) => {
-    const parsed = outlineSchema.parse(v);
+    const parsed = outlineSchema.parse(fitOutlineAnswer(v, last));
+    if (!stripLinks(parsed.intro)) throw new Error('the intro is only a link; write it as spoken sentences');
     const spoken = last ? null : spokenTextIssue(parsed.intro, language);
     if (spoken) throw new Error(spoken);
     return parsed;
@@ -137,7 +146,13 @@ export async function draftFullLessonPlan(facts: LessonFacts, language: Tutorial
 
   const addBlock = async (block: OutlineBlock, blockChars: number) => {
     const result = await askJson(blockPrompt(facts, language, block, done, blockChars), (v, last) => {
-      const parsed = blockSchema.parse(v);
+      const raw = blockSchema.parse(fitBlockAnswer(v, last));
+      // Links are removed and the result checked HERE, inside the retry: an option or bullet that was only a link/e-mail becomes empty, and that
+      // must ask the model again instead of failing the whole lesson afterwards (afterSlide is a placeholder; the real index is set below).
+      const parsed = {
+        slides: raw.slides.map((s) => slideSchema.parse(cleanSlide(s.role === 'remember' ? { ...s, kind: 'callout' } : s))),
+        checkpoint: checkpointSchema.parse({ ...raw.checkpoint, afterSlide: 0, question: stripLinks(raw.checkpoint.question), options: raw.checkpoint.options.map(stripLinks), praiseText: stripLinks(raw.checkpoint.praiseText), explanationText: stripLinks(raw.checkpoint.explanationText) }),
+      };
       const stray = findForeignScript(JSON.stringify(parsed));
       if (stray) throw new Error(`the text contains a character from a foreign script (U+${stray.codePointAt(0)!.toString(16).toUpperCase()}); write only in the lesson language`);
       // Models write about 60% of the asked length; one more try with the measured number, then the text is accepted as it is.
@@ -149,10 +164,9 @@ export async function draftFullLessonPlan(facts: LessonFacts, language: Tutorial
       return parsed;
     }, 6000);
     const start = slides.length;
-    slides.push(...result.slides.map((s) => cleanSlide(s.role === 'remember' ? { ...s, kind: 'callout' } : s)));
+    slides.push(...result.slides);
     // The question sits right after the "remember" slide; its index is decided here, never by the model.
-    const c = result.checkpoint;
-    checkpoints.push(checkpointSchema.parse({ ...c, afterSlide: start + BLOCK_SLIDES - 1, question: stripLinks(c.question), options: c.options.map(stripLinks), praiseText: stripLinks(c.praiseText), explanationText: stripLinks(c.explanationText) }));
+    checkpoints.push({ ...result.checkpoint, afterSlide: start + BLOCK_SLIDES - 1 });
     done.push(block);
   };
 
@@ -160,8 +174,8 @@ export async function draftFullLessonPlan(facts: LessonFacts, language: Tutorial
 
   // Short of the minimum: one more block that applies the lesson to a harder case, with a longer target.
   for (let extra = 0; extra < MAX_EXTRA_BLOCKS && slides.length + BLOCK_SLIDES <= MAX_SLIDES; extra++) {
-    const issue = checkLessonShape({ slides, checkpoints }, practiceMinutes, language).find((i) => i.code === 'TOO_SHORT');
-    if (!issue) break;
+    // The strict minimum (no tolerance): the extra block is cheap next to throwing the lesson away at the final check.
+    if (!isUnderVideoTarget({ slides, checkpoints }, practiceMinutes, language)) break;
     // An extra block must still fit under the video cap; otherwise the shortfall is reported instead of rendering a 22-minute video.
     const extraMinutes = (BLOCK_SLIDES * 820) / charsPerMinute(language);
     if (videoMinutes({ slides, checkpoints }, language) + extraMinutes > MAX_VIDEO_MINUTES) break;
@@ -169,7 +183,9 @@ export async function draftFullLessonPlan(facts: LessonFacts, language: Tutorial
     await addBlock({ title: `${last.title}: a harder case`, keyPoint: last.keyPoint, focus: 'apply everything taught so far to a harder, realistic case with a common mistake and how to fix it' }, 820);
   }
 
-  const plan = planSchema.parse({ slides, checkpoints });
+  const checked = planSchema.safeParse({ slides, checkpoints });
+  if (!checked.success) throw new Error(`The drafted lesson did not fit the lesson format: ${describeError(checked.error).slice(0, 240)}`);
+  const plan = checked.data;
   const issues = checkLessonShape(plan, practiceMinutes, language);
   if (issues.length) throw new LessonStandardError(plan, issues);
   return plan;

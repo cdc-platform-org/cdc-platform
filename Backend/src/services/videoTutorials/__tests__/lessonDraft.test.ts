@@ -1,6 +1,7 @@
 // The block-by-block drafter: the model only writes text; code decides roles, question positions, length and whether to retry.
 import { callTextModel } from '../../ai/aiAgentService';
 import { draftFullLessonPlan, findForeignScript, targetNarrationChars } from '../lessonDraft';
+import { TEXT_LIMITS } from '../plan';
 
 jest.mock('../../ai/aiAgentService', () => ({ callTextModel: jest.fn(), isAiAgentConfigured: () => true }));
 const ask = callTextModel as jest.Mock;
@@ -88,4 +89,58 @@ describe('draftFullLessonPlan', () => {
     for (let i = 0; i < 15; i++) ask.mockResolvedValueOnce(block(100));
     await expect(draftFullLessonPlan(facts, 'ka', 10)).rejects.toThrow(/does not meet the standard/);
   });
+
+  // Re-voicing old videos failed with `too_big` on slides.0.narration: a model overran 900 characters and the whole lesson was thrown away.
+  it('cuts a narration a little over 900 characters at a sentence end instead of asking again', async () => {
+    const sentences = (n: number) => Array.from({ length: n }, () => 'ა'.repeat(80) + '.').join(' '); // 81 chars + a space each
+    ask.mockResolvedValueOnce(outline);
+    ask.mockResolvedValueOnce(block(700).replace(/ა{700}/, sentences(12))); // 983 characters
+    for (let i = 0; i < 3; i++) ask.mockResolvedValueOnce(block(700));
+    const plan = await draftFullLessonPlan(facts, 'ka', 10);
+    expect(ask).toHaveBeenCalledTimes(5);
+    expect(plan.slides[1].narration.length).toBeLessThanOrEqual(TEXT_LIMITS.narration);
+    expect(plan.slides[1].narration.endsWith('.')).toBe(true);
+  });
+
+  it('asks again when a narration is far over the limit, and cuts it on the final try', async () => {
+    ask.mockResolvedValueOnce(outline);
+    for (let k = 0; k < 3; k++) ask.mockResolvedValueOnce(block(1500));
+    for (let i = 0; i < 3; i++) ask.mockResolvedValueOnce(block(700));
+    const plan = await draftFullLessonPlan(facts, 'ka', 10);
+    expect(ask.mock.calls[2][0]).toMatch(/has 1500 characters; keep it under 900/);
+    expect(plan.slides.every((sl) => sl.narration.length <= TEXT_LIMITS.narration)).toBe(true);
+  });
+
+  it('cuts an over-long question text instead of failing the lesson after the block was accepted', async () => {
+    ask.mockResolvedValueOnce(outline);
+    ask.mockResolvedValueOnce(block(700).replace('"praiseText":"p"', `"praiseText":"${'კარგია. '.repeat(60)}"`));
+    for (let i = 0; i < 3; i++) ask.mockResolvedValueOnce(block(700));
+    const plan = await draftFullLessonPlan(facts, 'ka', 10);
+    expect(plan.checkpoints[0].praiseText.length).toBeLessThanOrEqual(TEXT_LIMITS.praise);
+  });
+
+  it('reports a malformed answer in words, not as raw Zod JSON', async () => {
+    ask.mockResolvedValueOnce(outline);
+    for (let k = 0; k < 3; k++) ask.mockResolvedValueOnce(block(700, ['explain', 'explain', 'example', 'remember']));
+    await expect(draftFullLessonPlan(facts, 'ka', 10)).rejects.toThrow(/^The AI answer did not fit the lesson format: slides: slide roles must be/);
+  });
+
+  it('asks again when an answer option is only an e-mail (it would be empty after links are removed)', async () => {
+    ask.mockResolvedValueOnce(outline);
+    ask.mockResolvedValueOnce(block(700).replace('"options":["a","b","c"]', '"options":["ana@mail.ge","b","c"]'));
+    for (let i = 0; i < 4; i++) ask.mockResolvedValueOnce(block(700));
+    const plan = await draftFullLessonPlan(facts, 'ka', 10);
+    expect(ask).toHaveBeenCalledTimes(6);
+    expect(ask.mock.calls[2][0]).toContain('Your previous answer was rejected');
+    expect(plan.checkpoints[0].options).toEqual(['a', 'b', 'c']);
+  });
+
+  it('never cuts a too-long answer option before the final try, and refuses options made identical by a cut', async () => {
+    const long = (tail: string) => 'ა'.repeat(150) + tail;
+    ask.mockResolvedValueOnce(outline);
+    for (let k = 0; k < 3; k++) ask.mockResolvedValueOnce(block(700).replace('"options":["a","b","c"]', `"options":["${long('ბ')}","${long('გ')}","c"]`));
+    await expect(draftFullLessonPlan(facts, 'ka', 10)).rejects.toThrow(/two answer options are the same/);
+    expect(ask.mock.calls[2][0]).toMatch(/answer option 1 has 151 characters; keep it under 140/);
+  });
 });
+
