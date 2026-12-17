@@ -131,10 +131,15 @@ export async function callAzureChatCompletionFull(options: CallAzureChatOptions)
     usage: response.usage ? { promptTokens: response.usage.prompt_tokens ?? 0, completionTokens: response.usage.completion_tokens ?? 0 } : undefined,
   });
 
+  // The SDK (openai 7.x) rejects an options object that HAS a `timeout` key holding anything but an integer - `timeout: undefined` included
+  // ("timeout must be an integer"). So the key is only added when a caller really asked for a per-request timeout.
+  const requestOptions: { signal?: AbortSignal; timeout?: number } = { signal: options.signal };
+  if (options.requestTimeoutMs !== undefined) requestOptions.timeout = Math.round(options.requestTimeoutMs);
+
   const regions: { label: string; call: () => Promise<AzureChatCompletionResult> }[] = [
     {
       label: 'primary',
-      call: async () => toResult(await getAzureOpenaiClient().chat.completions.create(buildArgs(primaryDeployment), { signal: options.signal, timeout: options.requestTimeoutMs })),
+      call: async () => toResult(await getAzureOpenaiClient().chat.completions.create(buildArgs(primaryDeployment), requestOptions)),
     },
   ];
   if (isSecondaryAzureConfigured()) {
@@ -143,7 +148,7 @@ export async function callAzureChatCompletionFull(options: CallAzureChatOptions)
       call: async () =>
         toResult(
           await getSecondaryClient().chat.completions.create(
-            buildArgs(AZURE_OPENAI_DEPLOYMENT_NAME_SECONDARY || primaryDeployment), { signal: options.signal, timeout: options.requestTimeoutMs }
+            buildArgs(AZURE_OPENAI_DEPLOYMENT_NAME_SECONDARY || primaryDeployment), requestOptions
           )
         ),
     });
