@@ -50,7 +50,7 @@ export async function parseProjectFromPhotos(photos: File[], notes: string): Pro
   formData.append('notes', notes);
   const response = await apiClient.post<{ data: AiProjectDraft }>('/admin/projects/ai-builder/parse', formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
-    timeout: 120 * 1000,
+    timeout: 180 * 1000, // up to 30 photos are uploaded before the AI call
   });
   return response.data.data;
 }
