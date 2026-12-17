@@ -1,9 +1,9 @@
 /**
- * Multi-select of the formats and assignment types to generate for one lesson. Shows "AI Auto" while the
- * syllabus match is in use; the choice itself is held in courseGeneration.tsx so batch generation sees it.
- * The rules of ticking a box live in lessonSelection.ts.
+ * Multi-select of the formats and assignment types to generate for one lesson, shown as an inline disclosure inside
+ * the lesson's ⋯ menu (LessonMoreMenu.tsx). Shows "AI Auto" while the syllabus match is in use; the choice itself is
+ * held in courseGeneration.tsx so batch generation sees it. The rules of ticking a box live in lessonSelection.ts.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 import { at } from '../../../i18n/admin';
 import type { AdminLesson } from '../../../types/lms';
 import { ASSIGNMENT_OPTIONS, FORMAT_OPTIONS, toggleAssignmentType, toggleFormat, type LessonSelection } from './lessonSelection';
@@ -34,41 +34,26 @@ export function LessonFormatPicker({ selection, lesson, auto, onChange, onReset 
   onReset: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onPointer = (e: MouseEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('mousedown', onPointer);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onPointer);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
+  const listId = useId();
 
   return (
-    <div ref={rootRef} className="relative shrink-0">
+    <div>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
+        aria-controls={listId}
         title={at('Choose formats (auto-selected from syllabus)')}
-        className="flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+        className="flex w-full items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-left font-medium text-slate-800 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-slate-100 dark:hover:bg-slate-800"
       >
         <span>{selection.formats.length} {at('formats')}</span>
         {auto && (
           <span className="rounded bg-indigo-50 px-1 text-[10px] text-indigo-600 dark:bg-indigo-950 dark:text-indigo-300">✨ AI Auto</span>
         )}
-        <span aria-hidden="true">▾</span>
+        <span aria-hidden="true" className={`ml-auto transition-transform ${open ? 'rotate-90' : ''}`}>▸</span>
       </button>
       {open && (
-        <div className="absolute right-0 z-30 mt-1 max-h-96 w-72 space-y-1.5 overflow-y-auto rounded-lg border border-slate-200 bg-white p-2 text-xs shadow-lg dark:border-slate-700 dark:bg-slate-900">
+        <div id={listId} className="mx-1 mb-1 max-h-72 space-y-1.5 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50/60 p-2 dark:border-slate-700 dark:bg-slate-800/40">
           <div className="flex items-center justify-between border-b border-slate-100 pb-1 dark:border-slate-800">
             <span className="font-semibold text-slate-700 dark:text-slate-200">{at('Lesson Formats')}</span>
             <button type="button" onClick={onReset} disabled={auto} className="text-[11px] text-indigo-600 hover:underline disabled:opacity-40 dark:text-indigo-400">

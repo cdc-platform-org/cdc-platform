@@ -1,5 +1,5 @@
 /**
- * Curriculum editor for one course: sections, lessons and exam settings.
+ * Curriculum editor for one course: the course-wide AI toolbar (CourseGenerationToolbar), then sections and lessons.
  */
 import { useState, useEffect, useCallback, FormEvent } from 'react';
 import { Course, AdminSection } from '../../../types/lms';
@@ -7,8 +7,7 @@ import { getAdminCurriculum, createSection } from '../../../services/courseServi
 import { inputClass } from './courseAdminShared';
 import { SectionCard } from './SectionCard';
 import { CourseGenerationProvider } from './courseGeneration';
-import { GenerationToolbar } from './GenerationToolbar';
-import { RevoicePanel } from './RevoicePanel';
+import { CourseGenerationToolbar } from './CourseGenerationToolbar';
 
 import { at } from '../../../i18n/admin';
 export function CurriculumEditor({ course }: { course: Course }) {
@@ -47,8 +46,7 @@ export function CurriculumEditor({ course }: { course: Course }) {
       ) : (
         <CourseGenerationProvider courseId={course.id} sections={sections} onFinished={load}>
         <div className="space-y-4">
-          <GenerationToolbar />
-          <RevoicePanel courseId={course.id} onFinished={load} />
+          <CourseGenerationToolbar courseId={course.id} onFinished={load} />
           {sections.map((section) => (
             <SectionCard key={section.id} section={section} onChanged={load} />
           ))}

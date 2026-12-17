@@ -1,0 +1,30 @@
+// KA strings - the curriculum editor's AI toolbar and lesson-row menus
+// (components/admin/courses/CourseGenerationToolbar.tsx, LessonVideoMenu.tsx, LessonMoreMenu.tsx, LessonStatusBadge.tsx).
+// The other 7 locales of the same strings: ../locales/courseEditor.ts.
+export const KA_COURSE_EDITOR: Record<string, string> = {
+  "AI generation": "AI გენერაცია",
+  "Language": "ენა",
+  "Voice": "ხმა",
+  "This course has no AI video lessons yet.": "ამ კურსს ჯერ AI ვიდეო-გაკვეთილები არ აქვს.",
+  "Re-voicing:": "მიმდინარე გახმოვანება:",
+  "{0} lesson(s) failed — show details": "{0} გაკვეთილი ვერ შეიქმნა — დეტალების ნახვა",
+  "Video & voice": "ვიდეო და გახმოვანება",
+  "More lesson actions": "გაკვეთილის სხვა მოქმედებები",
+  "Creating": "იქმნება",
+  "🎬 Generate AI Video Lesson": "🎬 ვიდეო-გაკვეთილის შექმნა AI-ით",
+  "AI drafts slides, voice-over and AIA quiz checkpoints from the lesson text": "AI გაკვეთილის ტექსტიდან ქმნის სლაიდებს, გახმოვანებას და აიას საკონტროლო კითხვებს",
+  "🎙 Re-voice (Aoede)": "🎙 ხელახლა გახმოვანება (Aoede)",
+  "Voices this language's AI video again": "ამ ენის AI ვიდეოს თავიდან გაახმოვანებს",
+  "First create an AI video lesson in this language.": "ჯერ ამ ენაზე AI ვიდეო-გაკვეთილი შექმენი.",
+  "✨ Generate {0} formats": "✨ {0} ფორმატის გენერაცია",
+  "Formats are generated in KA or EN only.": "ფორმატები მხოლოდ ქართულად ან ინგლისურად იქმნება.",
+  "Video file": "ვიდეო ფაილი",
+  "Bunny Stream upload": "ატვირთვა Bunny Stream-ზე",
+  "A video lesson already exists in this language. Replace it?": "ამ ენაზე ვიდეო-გაკვეთილი უკვე არსებობს. ჩავანაცვლოთ?",
+  "Re-voicing started.": "ხმის განახლება დაიწყო.",
+  "Already in Aoede or the queue is full.": "უკვე Aoede-ს ხმაზეა ან რიგი სავსეა.",
+  "Generation formats": "გენერაციის ფორმატები",
+  "Subtitles & notes": "სუბტიტრები და კონსპექტი",
+  "Subtitles are made once the lesson has a video.": "სუბტიტრები შეიქმნება, როცა გაკვეთილს ვიდეო ექნება.",
+  "Translation, resources, assignment prompt, conspectus": "თარგმანი, რესურსები, დავალების პირობა, კონსპექტი",
+};
