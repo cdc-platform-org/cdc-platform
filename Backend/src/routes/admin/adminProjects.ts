@@ -1,6 +1,7 @@
 /**
  * Express router mounted at `/api/admin/projects` (see server.ts).
  * Endpoints:
+ *   POST /ai-builder/photos   (one batch of gallery photos → stored URLs)
  *   POST /ai-builder/parse
  *   GET /
  *   GET /:id
@@ -11,21 +12,23 @@
 import { partialUpdate } from '../../schemas/partialUpdate';
 import { Router, Request, Response, NextFunction } from 'express';
 import multer from 'multer';
-import crypto from 'crypto';
-import path from 'path';
 import { z } from 'zod';
 import { prisma } from '../../lib/prisma';
 import { authenticate, requireAdminRole } from '../../middleware/auth';
 import { logAdminAction } from '../../services/account/auditLogService';
-import { uploadImage } from '../../services/integrations/imageStorage';
 import { sanitizeProjectHtml } from '../../services/content/sanitizeProjectHtml';
 import { callTextModel, AiAgentError, isAiAgentConfigured } from '../../services/ai/aiAgentService';
 import {
+  AI_BUILDER_BATCH_PHOTOS,
+  AI_BUILDER_MAX_GALLERY,
   AI_BUILDER_MAX_PHOTOS,
   AI_BUILDER_MAX_PHOTO_MB,
   AI_BUILDER_MAX_NOTES_CHARS,
+  PROJECT_PHOTO_MIME_TYPES,
+  isStoredProjectPhotoUrl,
   mapWithConcurrency,
   prepareModelImageParts,
+  storeProjectPhoto,
 } from '../../services/content/projectAiPhotos';
 
 const router = Router();
@@ -34,20 +37,21 @@ router.use(authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'));
 const photosUpload = multer({
   storage: multer.memoryStorage(),
   fileFilter: (req: Request, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
-    if (file.mimetype.startsWith('image/')) cb(null, true);
-    else cb(new Error('Only image uploads are allowed.'));
+    // Raster photos only: an SVG or a made-up image/* type would be stored as-is and could carry script.
+    if (PROJECT_PHOTO_MIME_TYPES.has(file.mimetype.toLowerCase())) cb(null, true);
+    else cb(new Error('Upload JPG, PNG, WebP or HEIC photos.'));
   },
   limits: { fileSize: AI_BUILDER_MAX_PHOTO_MB * 1024 * 1024, files: AI_BUILDER_MAX_PHOTOS, fields: 5, parts: AI_BUILDER_MAX_PHOTOS + 5, fieldSize: 64 * 1024 },
 });
 
 // Multer's own errors carry no .status, so without this the global error handler turned "too many photos" into a
 // bare 500 "Server error" (prod, 2026-12-17: 18 photos against the old cap of 15).
-function receivePhotos(req: Request, res: Response, next: NextFunction) {
-  photosUpload.array('photos', AI_BUILDER_MAX_PHOTOS)(req, res, (err: unknown) => {
+const receivePhotos = (maxFiles: number) => (req: Request, res: Response, next: NextFunction) => {
+  photosUpload.array('photos', maxFiles)(req, res, (err: unknown) => {
     if (!err) return next();
     if (err instanceof multer.MulterError) {
       if (err.code === 'LIMIT_FILE_COUNT' || err.code === 'LIMIT_UNEXPECTED_FILE') {
-        return res.status(400).json({ code: 'TOO_MANY_PHOTOS', message: `Upload at most ${AI_BUILDER_MAX_PHOTOS} photos at once.` });
+        return res.status(400).json({ code: 'TOO_MANY_PHOTOS', message: `Upload at most ${maxFiles} photos per request.` });
       }
       if (err.code === 'LIMIT_FILE_SIZE') {
         return res.status(413).json({ code: 'PHOTO_TOO_LARGE', message: `Each photo must be under ${AI_BUILDER_MAX_PHOTO_MB} MB.` });
@@ -55,6 +59,37 @@ function receivePhotos(req: Request, res: Response, next: NextFunction) {
     }
     return res.status(400).json({ message: err instanceof Error ? err.message : 'Upload images only.' });
   });
+};
+
+// ============================================================
+// GALLERY BATCH — the browser sends a big event (up to AI_BUILDER_MAX_GALLERY
+// photos, already downscaled) in batches of AI_BUILDER_BATCH_PHOTOS; each
+// photo is stored with a small preview copy and the URLs come back in order.
+// Writes nothing to the database: the URLs go into /ai-builder/parse next.
+// ============================================================
+router.post('/ai-builder/photos', receivePhotos(AI_BUILDER_BATCH_PHOTOS), async (req: Request, res: Response) => {
+  const files = (req.files as Express.Multer.File[] | undefined) ?? [];
+  if (files.length === 0) return res.status(400).json({ message: 'Upload at least one photo.' });
+  const urls = await mapWithConcurrency(files, 3, (file) => storeProjectPhoto(file));
+  res.status(201).json({ data: { urls } });
+});
+
+// `imageUrls` (JSON array) = the gallery stored by /ai-builder/photos; only URLs this server stored are accepted.
+const storedUrlsSchema = z
+  .array(z.string().max(500).refine(isStoredProjectPhotoUrl, 'Not a stored project photo.'))
+  .min(1)
+  .max(AI_BUILDER_MAX_GALLERY, `At most ${AI_BUILDER_MAX_GALLERY} photos per project.`);
+
+function readStoredUrls(raw: unknown): { ok: true; urls: string[] | null } | { ok: false; message: string } {
+  if (raw === undefined) return { ok: true, urls: null };
+  let value: unknown;
+  try {
+    value = JSON.parse(String(raw));
+  } catch {
+    return { ok: false, message: 'imageUrls must be a JSON array.' };
+  }
+  const result = storedUrlsSchema.safeParse(value);
+  return result.success ? { ok: true, urls: result.data } : { ok: false, message: result.error.issues[0]?.message ?? 'Invalid imageUrls.' };
 }
 
 // ============================================================
@@ -63,23 +98,26 @@ function receivePhotos(req: Request, res: Response, next: NextFunction) {
 // for the admin to review and edit before actually saving a Project (see
 // POST / below — this endpoint never writes to the database itself).
 //
-// Photos are uploaded to storage FIRST, before the AI call — so the
-// preview step always has real, usable URLs even if the AI call itself
-// fails (returned alongside the error), and a slow AI response never risks
-// losing an upload the admin already waited through.
+// Photos are in storage BEFORE the AI call — so the preview step always has
+// real, usable URLs even if the AI call itself fails (returned alongside the
+// error), and a slow AI response never risks losing an upload the admin
+// already waited through. Two shapes:
+//   - imageUrls given (current page): the gallery is already stored via
+//     /ai-builder/photos; `photos` are only the few the model looks at.
+//   - no imageUrls (older cached page): up to AI_BUILDER_MAX_PHOTOS photos,
+//     stored here.
 // ============================================================
-router.post('/ai-builder/parse', receivePhotos, async (req: Request, res: Response) => {
+router.post('/ai-builder/parse', receivePhotos(AI_BUILDER_MAX_PHOTOS), async (req: Request, res: Response) => {
   if (!isAiAgentConfigured()) return res.status(501).json({ message: 'AI parsing is not configured (GEMINI_API_KEY/AZURE_OPENAI_* missing).' });
 
   const files = (req.files as Express.Multer.File[] | undefined) ?? [];
-  if (files.length === 0) return res.status(400).json({ message: 'Upload at least one photo.' });
+  const stored = readStoredUrls(req.body?.imageUrls);
+  if (!stored.ok) return res.status(400).json({ code: 'INVALID_IMAGE_URLS', message: stored.message });
+  if (!stored.urls && files.length === 0) return res.status(400).json({ message: 'Upload at least one photo.' });
   const notes = typeof req.body?.notes === 'string' ? req.body.notes.trim().slice(0, AI_BUILDER_MAX_NOTES_CHARS) : '';
 
   // A few uploads in parallel: 20-30 photos one by one could outlast the browser's request timeout.
-  const imageUrls = await mapWithConcurrency(files, 4, (file) => {
-    const filename = `project-${Date.now()}-${crypto.randomUUID()}${path.extname(file.originalname) || '.jpg'}`;
-    return uploadImage({ buffer: file.buffer, mimetype: file.mimetype, folderName: 'projects', filename });
-  });
+  const imageUrls = stored.urls ?? (await mapWithConcurrency(files, 4, (file) => storeProjectPhoto(file)));
 
   const imageParts = await prepareModelImageParts(files);
   // Nothing the model can read (e.g. only HEIC photos) and no notes: refuse instead of letting it invent an event.
@@ -162,7 +200,7 @@ const projectSchema = z.object({
   shortDescription: z.string().trim().min(1).max(500),
   fullContent: z.string().trim().min(1),
   coverImage: z.string().url(),
-  galleryImages: z.array(z.string().url()).default([]),
+  galleryImages: z.array(z.string().url()).max(AI_BUILDER_MAX_GALLERY).default([]),
   status: z.enum(['DRAFT', 'PUBLISHED']).default('DRAFT'),
 });
 

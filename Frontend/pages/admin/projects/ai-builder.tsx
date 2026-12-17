@@ -5,50 +5,33 @@ import Link from 'next/link';
 import { ChevronLeft, UploadCloud, Sparkles, X, GripVertical } from 'lucide-react';
 import AdminGuard from '../../../src/components/admin/AdminGuard';
 import AdminLayout from '../../../src/components/admin/AdminLayout';
-import { parseProjectFromPhotos, createProject, AiProjectDraft } from '../../../src/services/adminProjectsService';
+import { parseProjectFromPhotos, createProject, AiProjectDraft, AI_BUILDER_MAX_GALLERY } from '../../../src/services/adminProjectsService';
+import { useEventPhotoPicker, MAX_ORIGINAL_MB, PHOTO_ACCEPT } from '../../../src/components/admin/projects/useEventPhotoPicker';
+import { uploadEventPhotos, UploadedEventPhotos } from '../../../src/components/admin/projects/uploadEventPhotos';
+import { projectPhotoThumb, fallbackToFull } from '../../../src/utils/projectPhotoThumb';
 
 import { at } from '../../../src/i18n/admin';
-// Same caps as Backend/src/services/content/projectAiPhotos.ts — checked here first so the admin never waits
-// through an upload the server would refuse.
-const MAX_PHOTOS = 30;
-const MAX_PHOTO_MB = 10;
+// Up to 150 photos: the browser previews and downscales them, uploads them in batches (see the two helpers above), and
+// the AI looks at the first few only. Limits mirror Backend/src/services/content/projectAiPhotos.ts.
 const inputClass = 'w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500';
 
 function AiProjectBuilder() {
   const router = useRouter();
-  const [photos, setPhotos] = useState<File[]>([]);
-  const [previewUrls, setPreviewUrls] = useState<string[]>([]);
+  const { photos, add, remove } = useEventPhotoPicker();
   const [notes, setNotes] = useState('');
   const [generating, setGenerating] = useState(false);
+  const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState<AiProjectDraft | null>(null);
   const [saving, setSaving] = useState(false);
+  // Kept after an AI failure so "try again" does not upload 150 photos a second time.
+  const [uploaded, setUploaded] = useState<{ key: string; result: UploadedEventPhotos } | null>(null);
 
   const handlePhotosChange = (e: ChangeEvent<HTMLInputElement>) => {
     const picked = Array.from(e.target.files ?? []);
     e.target.value = ''; // lets the admin pick the same file again after removing it
     if (picked.length === 0) return;
-    const tooBig = picked.filter((f) => f.size > MAX_PHOTO_MB * 1024 * 1024);
-    const room = MAX_PHOTOS - photos.length;
-    const files = picked.filter((f) => f.size <= MAX_PHOTO_MB * 1024 * 1024).slice(0, Math.max(room, 0));
-    const dropped = picked.length - tooBig.length - files.length;
-    if (tooBig.length > 0 || dropped > 0) {
-      const reasons = [
-        tooBig.length > 0 ? `${tooBig.length} ფოტო ${MAX_PHOTO_MB} MB-ზე დიდია` : '',
-        dropped > 0 ? `ერთ ჯერზე მაქსიმუმ ${MAX_PHOTOS} ფოტოს ატვირთვაა შესაძლებელი` : '',
-      ].filter(Boolean);
-      setError(`ზოგი ფოტო არ დაემატა: ${reasons.join('; ')}.`);
-    } else {
-      setError(null);
-    }
-    if (files.length === 0) return;
-    setPhotos((prev) => [...prev, ...files]);
-    setPreviewUrls((prev) => [...prev, ...files.map((f) => URL.createObjectURL(f))]);
-  };
-
-  const removePhoto = (index: number) => {
-    setPhotos((prev) => prev.filter((_, i) => i !== index));
-    setPreviewUrls((prev) => prev.filter((_, i) => i !== index));
+    setError(add(picked, photos.length));
   };
 
   const handleGenerate = async (e: FormEvent) => {
@@ -57,15 +40,28 @@ function AiProjectBuilder() {
     setError(null);
     setGenerating(true);
     try {
-      const result = await parseProjectFromPhotos(photos, notes);
+      const key = photos.map((p) => p.id).join(',');
+      let stored = uploaded?.key === key ? uploaded.result : null;
+      if (!stored) {
+        setProgress(0);
+        stored = await uploadEventPhotos(photos.map((p) => p.file), setProgress);
+        setUploaded({ key, result: stored });
+      }
+      setProgress(null);
+      if (stored.urls.length === 0) {
+        setError(`ვერცერთი ფოტო ვერ აიტვირთა (თითო ${MAX_ORIGINAL_MB} MB-მდე, JPG/PNG/WebP).`);
+        return;
+      }
+      const result = await parseProjectFromPhotos(stored.urls, stored.samples, notes);
       setDraft(result);
+      if (stored.skipped.length > 0) setError(`${stored.skipped.length} ფოტო ძალიან დიდი იყო და გამოტოვდა.`);
     } catch (err: any) {
       const code = err?.response?.data?.code;
-      if (code === 'TOO_MANY_PHOTOS') setError(`ერთ ჯერზე მაქსიმუმ ${MAX_PHOTOS} ფოტოს ატვირთვაა შესაძლებელი.`);
-      else if (code === 'PHOTO_TOO_LARGE') setError(`თითო ფოტო ${MAX_PHOTO_MB} MB-ზე ნაკლები უნდა იყოს.`);
+      if (code === 'PHOTO_TOO_LARGE') setError('ზოგი ფოტო ძალიან დიდია და ვერ შემცირდა — ამოიღეთ და სცადეთ თავიდან.');
       else if (code === 'PHOTOS_UNREADABLE') setError('AI ვერ კითხულობს ამ ფოტოებს (გამოიყენეთ JPG/PNG/WebP) — დაამატეთ ჩანაწერები ღონისძიების შესახებ და სცადეთ თავიდან.');
       else setError(err?.response?.data?.message ?? 'AI-ს ვერ დაუმუშავებია ფოტოები/ჩანაწერები. სცადეთ თავიდან.');
     } finally {
+      setProgress(null);
       setGenerating(false);
     }
   };
@@ -121,17 +117,19 @@ function AiProjectBuilder() {
               <label className="block text-sm font-medium text-gray-700 mb-1.5">ფოტოები</label>
               <label className="flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-gray-300 py-8 cursor-pointer hover:border-indigo-400 hover:bg-indigo-50/30 transition-colors">
                 <UploadCloud className="w-6 h-6 text-gray-400" />
-                <span className="text-sm text-gray-500">დააჭირეთ ფოტოების ასარჩევად (მაქსიმუმ {MAX_PHOTOS}, თითო {MAX_PHOTO_MB} MB-მდე)</span>
-                {photos.length > 0 && <span className="text-xs font-medium text-indigo-600">{photos.length} / {MAX_PHOTOS}</span>}
-                <input type="file" accept="image/*" multiple className="hidden" onChange={handlePhotosChange} disabled={photos.length >= MAX_PHOTOS} />
+                <span className="text-sm text-gray-500">დააჭირეთ ფოტოების ასარჩევად (მაქსიმუმ {AI_BUILDER_MAX_GALLERY}; ატვირთვამდე ავტომატურად შემცირდება ხარისხის დაკარგვის გარეშე)</span>
+                {photos.length > 0 && <span className="text-xs font-medium text-indigo-600">{photos.length} / {AI_BUILDER_MAX_GALLERY}</span>}
+                <input type="file" accept={PHOTO_ACCEPT} multiple className="hidden" onChange={handlePhotosChange} disabled={photos.length >= AI_BUILDER_MAX_GALLERY || generating} />
               </label>
 
-              {previewUrls.length > 0 && (
-                <div className="mt-3 grid grid-cols-4 sm:grid-cols-6 gap-2">
-                  {previewUrls.map((url, i) => (
-                    <div key={url} className="relative group aspect-square rounded-lg overflow-hidden border border-gray-200">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={url} alt="" className="w-full h-full object-cover" />
+              {photos.length > 0 && (
+                <div className="mt-3 grid grid-cols-4 sm:grid-cols-6 gap-2 max-h-[28rem] overflow-y-auto">
+                  {photos.map((photo, i) => (
+                    <div key={photo.id} className="relative group aspect-square rounded-lg overflow-hidden border border-gray-200 bg-gray-100">
+                      {photo.preview && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={photo.preview} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
+                      )}
                       {i === 0 && (
                         <span className="absolute top-1 left-1 text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded bg-indigo-600 text-white">
                           {at("Cover")}
@@ -139,7 +137,8 @@ function AiProjectBuilder() {
                       )}
                       <button
                         type="button"
-                        onClick={() => removePhoto(i)}
+                        onClick={() => remove(photo.id)}
+                        disabled={generating}
                         className="absolute top-1 right-1 p-1 rounded-full bg-black/60 text-white opacity-0 group-hover:opacity-100 transition-opacity border-none cursor-pointer"
                       >
                         <X className="w-3 h-3" />
@@ -148,7 +147,7 @@ function AiProjectBuilder() {
                   ))}
                 </div>
               )}
-              {previewUrls.length > 1 && (
+              {photos.length > 1 && (
                 <p className="text-xs text-gray-400 mt-1.5 flex items-center gap-1">
                   <GripVertical className="w-3 h-3" /> პირველი ფოტო გამოყენებული იქნება, როგორც ყდის სურათი (Cover Image).
                 </p>
@@ -172,7 +171,7 @@ function AiProjectBuilder() {
               className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
             >
               <Sparkles className="w-4 h-4" />
-              {generating ? 'AI ამუშავებს…' : 'AI-ს გენერირება'}
+              {progress !== null ? `იტვირთება ${progress} / ${photos.length}…` : generating ? 'AI ამუშავებს…' : 'AI-ს გენერირება'}
             </button>
           </form>
         ) : (
@@ -181,11 +180,12 @@ function AiProjectBuilder() {
               <Sparkles className="w-3.5 h-3.5" /> AI-მ დაწერა — გადახედეთ და საჭიროებისამებრ შეასწორეთ გამოქვეყნებამდე.
             </p>
 
-            <div className="grid grid-cols-6 gap-2">
+            <p className="text-xs text-gray-500">{draft.galleryImages.length + 1} ფოტო</p>
+            <div className="grid grid-cols-6 gap-2 max-h-[22rem] overflow-y-auto">
               {[draft.coverImage, ...draft.galleryImages].map((url, i) => (
-                <div key={url} className="relative aspect-square rounded-lg overflow-hidden border border-gray-200">
+                <div key={url} className="relative aspect-square rounded-lg overflow-hidden border border-gray-200 bg-gray-100">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={url} alt="" className="w-full h-full object-cover" />
+                  <img src={projectPhotoThumb(url)} onError={fallbackToFull(url)} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
                   {i === 0 && (
                     <span className="absolute top-1 left-1 text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded bg-indigo-600 text-white">
                       {at("Cover")}

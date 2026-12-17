@@ -11,6 +11,7 @@ import { getProjects } from '../src/services/projectsService';
 import { Project } from '../src/types/project';
 import { resolveLocale } from '@/src/utils/locale';
 import { HTML_CONTENT_ALLOWED_TAGS, HTML_CONTENT_ALLOWED_ATTR } from '../src/utils/richContent';
+import { projectPhotoThumb, fallbackToFull } from '../src/utils/projectPhotoThumb';
 
 const EN_STRINGS = {
   title: 'Projects & Past Events',
@@ -63,7 +64,7 @@ function ProjectModal({ project, onClose }: { project: Project; onClose: () => v
 
         <div className="relative aspect-video bg-black">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={images[activeImage]} alt={project.title} className="w-full h-full object-contain" />
+          <img src={images[activeImage]} alt={project.title} decoding="async" className="w-full h-full object-contain" />
           {images.length > 1 && (
             <>
               <button
@@ -84,6 +85,7 @@ function ProjectModal({ project, onClose }: { project: Project; onClose: () => v
           )}
         </div>
 
+        {/* An event can have up to 150 photos: the strip shows ~400 px preview copies, loaded as they scroll into view. */}
         {images.length > 1 && (
           <div className="flex gap-1.5 p-3 overflow-x-auto">
             {images.map((url, i) => (
@@ -96,7 +98,7 @@ function ProjectModal({ project, onClose }: { project: Project; onClose: () => v
                 }`}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={url} alt="" className="w-full h-full object-cover" />
+                <img src={projectPhotoThumb(url)} onError={fallbackToFull(url)} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
               </button>
             ))}
           </div>
@@ -174,6 +176,8 @@ export default function ProjectsPage() {
                   <img
                     src={p.coverImage}
                     alt={p.title}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                 </div>
