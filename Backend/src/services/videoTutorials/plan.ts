@@ -33,12 +33,15 @@ export const MAX_CHECKPOINTS = 8;
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 
+/** Character limits of the plan's texts; the lesson drafter fits model answers to them (fitText.ts) instead of failing a whole lesson. */
+export const TEXT_LIMITS = { title: 120, bullet: 110, narration: 900, question: 220, option: 140, praise: 300, explanation: 400 } as const;
+
 export const slideSchema = z.object({
   kind: z.enum(SLIDE_KINDS),
   role: z.enum(SLIDE_ROLES).optional(),
-  title: text(120),
-  bullets: z.array(text(110)).max(4).default([]),
-  narration: text(900),
+  title: text(TEXT_LIMITS.title),
+  bullets: z.array(text(TEXT_LIMITS.bullet)).max(4).default([]),
+  narration: text(TEXT_LIMITS.narration),
 });
 
 export const checkpointSchema = z
@@ -47,11 +50,11 @@ export const checkpointSchema = z
     afterSlide: z.number().int().min(0).max(MAX_SLIDES - 1),
     /** Filled in by the renderer / timing recalculation; clients never need to send it. */
     timestampSec: z.number().min(0).max(36_000).optional(),
-    question: text(220),
-    options: z.array(text(140)).min(2).max(4),
+    question: text(TEXT_LIMITS.question),
+    options: z.array(text(TEXT_LIMITS.option)).min(2).max(4),
     correctIndex: z.number().int().min(0).max(3),
-    praiseText: text(300),
-    explanationText: text(400),
+    praiseText: text(TEXT_LIMITS.praise),
+    explanationText: text(TEXT_LIMITS.explanation),
   })
   .refine((c) => c.correctIndex < c.options.length, { message: 'correctIndex is outside the options', path: ['correctIndex'] });
 

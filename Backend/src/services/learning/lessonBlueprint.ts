@@ -12,6 +12,12 @@ export const MIN_LESSON_MINUTES = 35;
 export const MAX_VIDEO_MINUTES = 20;
 export const TARGET_VIDEO_MINUTES = 17;
 export const MIN_VIDEO_MINUTES = 15;
+/**
+ * How far under MIN_VIDEO_MINUTES a finished draft may land and still pass. videoMinutes() is an estimate from characters per minute (only
+ * Georgian is measured), so a 14.8-minute estimate is inside its own error; refusing it threw away a whole drafted lesson (outline + 4-5
+ * blocks of text-model calls) and blocked "re-voice the old videos". The drafter still aims at MIN (see isUnderVideoTarget).
+ */
+export const MIN_VIDEO_TOLERANCE_MINUTES = 0.5;
 /** Silence after each caption line in the render (render.ts uses the same number). */
 export const CAPTION_GAP_SECONDS = 0.3;
 export const MAX_QUESTIONS = 6;
@@ -41,6 +47,11 @@ export function videoMinutes(plan: TutorialPlan, language: TutorialLanguage): nu
   return spokenMinutes(chars, language) + (captions * CAPTION_GAP_SECONDS) / 60;
 }
 
+/** True while the video is short of the strict minimum in a lesson under 35 minutes: the drafter adds a block then (no tolerance here). */
+export function isUnderVideoTarget(plan: TutorialPlan, practiceMinutes: number, language: TutorialLanguage): boolean {
+  return lessonMinutes(plan, practiceMinutes, language) < MIN_LESSON_MINUTES && videoMinutes(plan, language) < MIN_VIDEO_MINUTES;
+}
+
 /** Whole-lesson minutes: the video + questions + the practice the learner does in the editor. */
 export function lessonMinutes(plan: TutorialPlan, practiceMinutes: number, language: TutorialLanguage): number {
   return videoMinutes(plan, language) + plan.checkpoints.length * MINUTES_PER_QUESTION + Math.max(0, practiceMinutes);
@@ -51,7 +62,7 @@ export function checkLessonShape(plan: TutorialPlan, practiceMinutes: number, la
   const minutes = lessonMinutes(plan, practiceMinutes, language);
   const video = videoMinutes(plan, language);
   // A lesson without a task has no practice to fill the 35 minutes, and the video is NOT stretched to make up for it: it only has to reach MIN.
-  if (minutes < MIN_LESSON_MINUTES && video < MIN_VIDEO_MINUTES) {
+  if (minutes < MIN_LESSON_MINUTES && video < MIN_VIDEO_MINUTES - MIN_VIDEO_TOLERANCE_MINUTES) {
     issues.push({ code: 'TOO_SHORT', message: `The video is about ${video.toFixed(1)} minutes; it needs at least ${MIN_VIDEO_MINUTES}.` });
   }
   if (video > MAX_VIDEO_MINUTES) {
