@@ -7,6 +7,7 @@
 import { Router, Request, Response } from 'express';
 import { rateLimit } from '../middleware/rateLimit';
 import { readRecords, renderedLanguages } from '../services/videoTutorials/jobs';
+import { getDefaultMusic, musicFor } from '../services/videoTutorials/defaultMusic';
 import { isTutorialLanguage } from '../services/videoTutorials/plan';
 
 const router = Router();
@@ -30,7 +31,8 @@ router.get('/', rateLimit({ windowMs: 60 * 1000, max: 60, message: 'Too many req
 
 router.get('/:key', rateLimit({ windowMs: 60 * 1000, max: 120, message: 'Too many requests.' }), async (req: Request, res: Response) => {
   if (!KEY.test(req.params.key)) return res.status(404).json({ message: 'Not found.' });
-  const record = (await readRecords())[req.params.key];
+  const [records, siteMusic] = await Promise.all([readRecords(), getDefaultMusic()]);
+  const record = records[req.params.key];
   const available = renderedLanguages(record);
   if (!record || !available.length) return res.status(404).json({ message: 'No tutorial video for this item.' });
   const wanted = isTutorialLanguage(req.query.lang) ? req.query.lang : 'en';
@@ -44,7 +46,8 @@ router.get('/:key', rateLimit({ windowMs: 60 * 1000, max: 120, message: 'Too man
       title: record.title,
       mp4Url: result.mp4Url,
       seconds: result.seconds,
-      music: result.music ?? null,
+      // The tutorial's own music, else the site-wide track (services/videoTutorials/defaultMusic.ts), so screen recordings get it too.
+      music: musicFor(result, siteMusic),
     },
   });
 });

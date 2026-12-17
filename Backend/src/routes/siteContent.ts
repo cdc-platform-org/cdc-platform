@@ -28,9 +28,12 @@ function hideFreeToolsFromCatalog(content: unknown): unknown {
   return { ...((content as object | null) ?? {}), tools: list };
 }
 
+const PRIVATE_PAGES = new Set([AIA_SETTINGS_PAGE, ADMIN_SIDEBAR_PAGE, 'video-tutorials-agent', 'video-tutorials-settings']);
+
 router.get('/:page', async (req: Request, res: Response) => {
-  // Internal AIA limits and the admin menu are read through their admin routes only.
-  if (req.params.page === AIA_SETTINGS_PAGE || req.params.page === ADMIN_SIDEBAR_PAGE) return res.json({ data: null });
+  // Internal AIA limits, the admin menu and the video-walkthrough store (subtitles, scripts, music settings) are read through
+  // their own routes only; the public player gets what it needs from routes/videoTutorialsPublic.ts.
+  if (PRIVATE_PAGES.has(req.params.page)) return res.json({ data: null });
   const row = await prisma.siteContent.findUnique({ where: { page: req.params.page } });
   if (req.params.page === 'tool-catalog') {
     return res.json({ data: { page: 'tool-catalog', content: signEmbedsDeep(hideFreeToolsFromCatalog(row?.content ?? null)), updatedAt: row?.updatedAt ?? null } });

@@ -12,6 +12,9 @@
  *                              -> 202 { job }; one 1080p MP4 + SRT per language
  *   POST /items/:key/recording  multipart: language, video (MP4 screen recording from scripts/tutorial-agent), srt?, cover? -> publishes it as that language's video
  *   GET  /jobs/:id             progress of a render (polled)
+ *   GET  /default-music        the site-wide background music (or null)
+ *   PUT  /default-music        multipart: music? (MP3/WAV/M4A/OGG, 20 MB), volume (0-100), enabled ('true'|'false'): played under every
+ *                              tutorial without its own music (services/videoTutorials/defaultMusic.ts)
  * Logic: services/videoTutorials/ (items, plan, draft, render, jobs). The public player reads routes/videoTutorialsPublic.ts.
  */
 import { Router, Request, Response } from 'express';
@@ -39,6 +42,7 @@ import { NARRATION_VOICES } from '../../services/ai/speechVoices';
 import { sniffImageMime, sniffVideoMime } from '../../services/storage/mediaSniff';
 import { probeDurationSeconds } from '../../services/learning/lessonVideoRender';
 import { enqueueJob, getJob, isItemBusy, readRecords, renderedLanguages, saveLanguageResult } from '../../services/videoTutorials/jobs';
+import { DEFAULT_MUSIC_VOLUME, getDefaultMusic, readDefaultMusicSetting, saveDefaultMusic } from '../../services/videoTutorials/defaultMusic';
 
 const router = Router();
 router.use(authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'));
@@ -124,6 +128,24 @@ const renderBody = z.object({
   musicVolume: z.coerce.number().min(0).max(100).default(15),
 });
 
+const MUSIC_FORMAT_ERROR = 'Background music must be an MP3, WAV, M4A or OGG file.';
+
+/**
+ * Stores an uploaded music file as its own file (the video carries the voice only and the player plays the music, so it can be
+ * muted on its own). The format is judged from the bytes, not from the client-sent name or Content-Type; null = not audio.
+ */
+async function storeMusicFile(file: Express.Multer.File): Promise<{ url: string; name: string } | null> {
+  const kind = sniffAudioKind(file.buffer);
+  if (!kind) return null;
+  const url = await uploadImage({
+    buffer: file.buffer,
+    mimetype: { mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', ogg: 'audio/ogg' }[kind],
+    folderName: 'video-tutorials',
+    filename: `music-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${kind}`,
+  });
+  return { url, name: path.basename(file.originalname || `music.${kind}`).slice(0, 120) };
+}
+
 const receiveMusic = (req: Request, res: Response, next: () => void) =>
   musicUpload.single('music')(req, res, (err: unknown) => {
     if (!err) return next();
@@ -162,17 +184,9 @@ router.post('/render', rateLimit({ windowMs: 60 * 60 * 1000, max: 20, message: '
 
   let music: { url: string; volume: number; name: string } | null = null;
   if (req.file) {
-    // The format is judged from the bytes, not from the client-sent name or Content-Type.
-    const kind = sniffAudioKind(req.file.buffer);
-    if (!kind) return res.status(400).json({ message: 'Background music must be an MP3, WAV, M4A or OGG file.' });
-    // Stored as its own file: the video carries the voice only and the player plays the music, so it can be muted on its own.
-    const url = await uploadImage({
-      buffer: req.file.buffer,
-      mimetype: { mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', ogg: 'audio/ogg' }[kind],
-      folderName: 'video-tutorials',
-      filename: `music-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${kind}`,
-    });
-    music = { url, volume: musicVolume / 100, name: path.basename(req.file.originalname || `music.${kind}`).slice(0, 120) };
+    const stored = await storeMusicFile(req.file);
+    if (!stored) return res.status(400).json({ message: MUSIC_FORMAT_ERROR });
+    music = { ...stored, volume: musicVolume / 100 };
   }
 
   const job = enqueueJob({ itemKey, title: item.title.en || item.title.ka, plans, languages, music });
@@ -230,6 +244,31 @@ router.post('/items/:key/recording', rateLimit({ windowMs: 60 * 60 * 1000, max: 
     await logAdminAction({ action: 'videoTutorial.recording', targetType: 'VideoTutorial', targetId: item.key, performedById: req.user!.id });
     res.status(201).json({ data: { record: (await readRecords())[item.key] ?? null } });
   });
+
+router.get('/default-music', async (_req: Request, res: Response) => {
+  res.json({ data: { music: await getDefaultMusic() } });
+});
+
+const defaultMusicBody = z.object({
+  volume: z.coerce.number().min(0).max(100).default(DEFAULT_MUSIC_VOLUME * 100),
+  enabled: z.enum(['true', 'false']).default('true'),
+});
+
+// One track for every tutorial without its own music. A new file replaces the old one; without a file only volume / on-off change.
+router.put('/default-music', rateLimit({ windowMs: 60 * 60 * 1000, max: 30, message: 'Too many changes. Please try again later.' }), receiveMusic, async (req: Request, res: Response) => {
+  const parsed = defaultMusicBody.safeParse(req.body ?? {});
+  if (!parsed.success) return res.status(400).json({ message: 'Invalid request.' });
+  const current = await getDefaultMusic();
+  const stored = req.file ? await storeMusicFile(req.file) : current && { url: current.url, name: current.name };
+  if (req.file && !stored) return res.status(400).json({ message: MUSIC_FORMAT_ERROR });
+  if (!stored) return res.status(400).json({ message: 'Upload a music file first.' });
+  // Checked with the same rule the public read applies (https only): a URL the player would never get must not be reported as saved.
+  const music = readDefaultMusicSetting({ defaultMusic: { ...stored, volume: parsed.data.volume / 100, enabled: parsed.data.enabled === 'true' } });
+  if (!music) return res.status(502).json({ message: 'File storage returned an address the player cannot use (https is required). Check the storage settings.' });
+  await saveDefaultMusic(music);
+  await logAdminAction({ action: 'videoTutorial.defaultMusic', targetType: 'VideoTutorial', targetId: 'default-music', performedById: req.user!.id });
+  res.json({ data: { music } });
+});
 
 router.get('/jobs/:id', (req: Request, res: Response) => {
   const job = getJob(req.params.id);
