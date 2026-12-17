@@ -15,18 +15,15 @@ import { paymentModelForPurpose } from '../../services/payments/paymentModel';
 import { applyPromoToCheckout, giftCardAmountOf, PromoCodeError } from '../../services/payments/couponService';
 import { grantAiToolSubscriptionPeriod } from '../../services/payments/aiToolSubscriptionService';
 import { resolveDigitalToolAccess } from '../../services/marketplace/digitalToolAccessService';
-import { isPurchasable, toolCatalogStatus } from '../../services/marketplace/toolCatalogStatus';
+import { TOOL_NOT_ON_SALE, isToolOnSaleFor } from '../../services/marketplace/toolCatalogStatus';
 import { checkoutRateLimit, CALLBACK_URL, checkoutLang, resultRedirects, findReusablePendingOrder, createBogOrderOrRespond } from './shared';
 
 const router = Router();
 router.post('/checkout/ai-tool/:key', checkoutRateLimit, authenticate, requireApproved, async (req: Request, res: Response) => {
   const key = req.params.key;
   if (!isAiSubscriptionTool(key)) return res.status(404).json({ message: 'Unknown AI tool.' });
-  const catalog = await prisma.siteContent.findUnique({ where: { page: 'tool-catalog' }, select: { content: true } });
   // The tool's own catalog row, and for the two business cards also the shared "enterprise-ai" row: the stricter status wins.
-  const status = toolCatalogStatus(catalog?.content ?? null, key);
-  const admin = (await prisma.user.findUnique({ where: { id: req.user!.id }, select: { adminRole: true } }))?.adminRole;
-  if (!isPurchasable(status, !!admin)) return res.status(403).json({ message: 'This tool is not available for purchase.' });
+  if (!(await isToolOnSaleFor(key, req.user!.id))) return res.status(403).json(TOOL_NOT_ON_SALE);
 
   // Admins, course students whose course includes this tool and admin
   // grants already have it — never charge them. A paid buyer CAN buy again

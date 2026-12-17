@@ -37,7 +37,7 @@ import SEOHead from '@/src/components/seo/SEOHead';
 import { buildSoftwareApplicationSchema, ogImagePath } from '@/src/utils/seo';
 import { getSiteContent } from '@/src/services/siteContentService';
 import { ToolCatalogContent } from '@/src/types/siteContent';
-import { customToolEntries, findToolEntry, isHiddenAdminOnly, overrideText } from '@/src/utils/toolCatalog';
+import { cardCatalogEntry, customToolEntries, findToolEntry, isHiddenAdminOnly, overrideText } from '@/src/utils/toolCatalog';
 import { resolveBlogImageUrl } from '@/src/services/blogService';
 import { onImageErrorFallback } from '@/src/utils/imageFallback';
 import VideoEmbed, { parseVideoUrl } from '@/src/components/shared/VideoEmbed';
@@ -795,6 +795,8 @@ export default function ToolsPage() {
     // Hidden when an admin sets the tool-catalog entry to DISABLED (same
     // rule as marketplace/index.tsx's SaaS cards).
     const cms = card.key === 'childrens-book' ? childrensBookCms : card.key === 'english-tutor' ? englishTutorCms : undefined;
+    // The Enterprise AI card opens the chatbot builder: hidden with it (its own row or the shared "enterprise-ai" row).
+    if (card.key === 'enterprise-ai' && cardCatalogEntry(toolCatalog?.tools, 'chatbot-builder')?.status === 'DISABLED') return false;
     return cms?.status !== 'DISABLED';
   });
   const availableCards = allCards.filter((c) => !c.comingSoon);
