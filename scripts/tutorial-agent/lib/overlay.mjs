@@ -1,4 +1,4 @@
-// Injected into the recorded page: a visible cursor, a click ripple and a highlight ring. Also hides the
+// Injected into the recorded page: a visible cursor that presses on click, a click ripple and a highlight ring that fades in. Also hides the
 // Next.js dev badge. Plain browser code - it must not reference anything outside the function.
 
 export function installOverlay() {
@@ -8,9 +8,12 @@ export function installOverlay() {
     style.textContent = `
       nextjs-portal { display: none !important; }
       #tut-cursor { position: fixed; left: 0; top: 0; z-index: 2147483647; pointer-events: none; width: 26px; height: 26px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.45)); }
+      #tut-cursor svg { transform-origin: 5px 2px; transition: transform .12s ease-out; }
+      #tut-cursor.tut-press svg { transform: scale(.82); }
       .tut-ripple { position: fixed; z-index: 2147483646; pointer-events: none; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; border: 3px solid #22d3ee; background: rgba(34,211,238,.35); animation: tut-ripple .6s ease-out forwards; }
       @keyframes tut-ripple { to { transform: scale(3.4); opacity: 0; } }
-      #tut-ring { position: fixed; z-index: 2147483645; pointer-events: none; border: 3px solid #8b5cf6; border-radius: 12px; box-shadow: 0 0 0 5px rgba(139,92,246,.25); opacity: 0; transition: opacity .25s; }`;
+      #tut-ring { position: fixed; z-index: 2147483645; pointer-events: none; border: 3px solid #8b5cf6; border-radius: 12px; box-shadow: 0 0 0 5px rgba(139,92,246,.25); opacity: 0; transform: scale(1.04); transition: opacity .3s, transform .3s ease-out; }
+      #tut-ring.tut-on { opacity: 1; transform: scale(1); }`;
     document.documentElement.appendChild(style);
     const cursor = document.createElement('div');
     cursor.id = 'tut-cursor';
@@ -20,7 +23,10 @@ export function installOverlay() {
     ring.id = 'tut-ring';
     document.documentElement.append(ring, cursor);
     addEventListener('mousemove', (e) => { cursor.style.transform = `translate(${e.clientX - 5}px, ${e.clientY - 2}px)`; }, true);
+    // The cursor "presses" (shrinks) while the button is down, like a real click.
+    addEventListener('mouseup', () => cursor.classList.remove('tut-press'), true);
     addEventListener('mousedown', (e) => {
+      cursor.classList.add('tut-press');
       const dot = document.createElement('div');
       dot.className = 'tut-ripple';
       dot.style.left = `${e.clientX}px`;
@@ -36,6 +42,7 @@ export function installOverlay() {
 export function showRing(box) {
   const ring = document.getElementById('tut-ring');
   if (!ring) return;
-  if (!box) { ring.style.opacity = '0'; return; }
-  Object.assign(ring.style, { left: `${box.x - 6}px`, top: `${box.y - 6}px`, width: `${box.width + 6}px`, height: `${box.height + 6}px`, opacity: '1' });
+  if (!box) { ring.classList.remove('tut-on'); return; }
+  Object.assign(ring.style, { left: `${box.x - 6}px`, top: `${box.y - 6}px`, width: `${box.width + 12}px`, height: `${box.height + 12}px` });
+  ring.classList.add('tut-on');
 }

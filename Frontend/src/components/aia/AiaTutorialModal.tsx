@@ -1,5 +1,6 @@
-// "How to use AIA" dialog: the tutorial video (when NEXT_PUBLIC_AIA_TUTORIAL_VIDEO_URL is set, see utils/aiaTutorial.ts) and three
-// short written steps (start, ask a question, get an answer), so the steps are there even before the video is published. Opened
+// "How to use AIA" dialog: the tutorial video and three short written steps (start, ask a question, get an answer), so the steps are
+// there even before the video is published. The video is the screen recording published at /admin/tutorials (walkthrough key in
+// utils/aiaTutorial.ts; site player with the KA/EN switch), else the NEXT_PUBLIC_AIA_TUTORIAL_VIDEO_URL link, else "being prepared". Opened
 // from the button on the cover (AiaCover). It is a portal on <body>: the sticky top bar has its own stacking level and would
 // otherwise sit on top of the backdrop. Esc, a click outside and the close button close it; focus moves in and returns to the button.
 // Copy: public/locales/<lang>/aiaLanding.json (tutorial.*).
@@ -8,6 +9,9 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'next-i18next';
 import { ArrowRight, Hourglass, PlayCircle, X } from 'lucide-react';
 import VideoEmbed from '../shared/VideoEmbed';
+import InteractiveVideoPlayer from '../videoTutorials/InteractiveVideoPlayer';
+import { useTutorialVideo } from '../videoTutorials/useTutorialVideo';
+import { aiaTutorialItemKey } from '../../utils/aiaTutorial';
 
 const STEPS = ['step1', 'step2', 'step3'] as const;
 
@@ -16,6 +20,7 @@ export default function AiaTutorialModal({ url, onClose }: { url: string | null;
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const restoreFocus = useRef(true); // false when the dialog was left through "start", which moves focus to the goal field itself
+  const recording = useTutorialVideo(aiaTutorialItemKey());
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
@@ -58,8 +63,17 @@ export default function AiaTutorialModal({ url, onClose }: { url: string | null;
           <h2 id="aia-tutorial-title" className="flex items-center gap-2 text-lg font-black"><PlayCircle className="h-5 w-5 text-violet-600 dark:text-violet-300" aria-hidden />{t('tutorial.title')}</h2>
           <button ref={closeRef} type="button" onClick={onClose} className="rounded-full p-2 text-cdc-muted hover:bg-cdc-bg hover:text-cdc-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500" aria-label={t('tutorial.close')}><X className="h-5 w-5" aria-hidden /></button>
         </div>
-        {url ? (
+        {recording.video ? (
+          <InteractiveVideoPlayer
+            key={recording.video.mp4Url} src={recording.video.mp4Url} title={t('tutorial.title')} music={recording.video.music}
+            languages={recording.video.availableLanguages} language={recording.video.language} startFraction={recording.startFraction}
+            onLanguageChange={recording.switchLanguage}
+          />
+        ) : url ? (
           <VideoEmbed url={url} title={t('tutorial.title')} />
+        ) : !recording.loaded ? (
+          // Same frame while the published video is looked up, so "being prepared" never flashes before a video that exists.
+          <div className="aspect-video w-full animate-pulse rounded-2xl bg-violet-50 dark:bg-violet-950/30" aria-hidden data-testid="aia-tutorial-loading" />
         ) : (
           <div className="flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-violet-300 bg-violet-50 px-6 text-center text-sm font-semibold text-violet-800 dark:border-violet-800 dark:bg-violet-950/30 dark:text-violet-200" data-testid="aia-tutorial-soon">
             <Hourglass className="h-7 w-7" aria-hidden />

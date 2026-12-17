@@ -1,0 +1,70 @@
+{
+  "name": "How to use AIA",
+  "description": "Aia, the personal AI teacher: write a goal, take the free 3-minute diagnostic, open a lesson, ask Aia in the chat and get your practice task checked.",
+  "route": "/aia",
+  "locale": "en",
+  "uiLocales": ["ka", "en"],
+  "sources": [
+    "Frontend/src/components/aia/AiaHero.tsx",
+    "Frontend/src/components/skillTest/GoalQuestions.tsx",
+    "Frontend/src/components/personalCourses/CourseOverview.tsx",
+    "Frontend/src/components/personalCourses/LessonView.tsx",
+    "Frontend/src/components/personalCourses/MentorPanel.tsx",
+    "Frontend/src/components/personalCourses/PracticeBlock.tsx"
+  ],
+  "demo": {
+    "signedOut": true,
+    "localStorage": { "cdc.lessonTour.seen": "1" },
+    "sessionStorage": { "cdc-beta-banner-dismissed": "1" },
+    "api": "aia.demo-api.json"
+  },
+  "steps": [
+    {
+      "narration": "This is AIA, your personal AI teacher. On the home page, write your goal and start the free three-minute diagnostic. No sign-up needed.",
+      "actions": [
+        { "type": "navigate", "url": "/en/aia" },
+        { "type": "highlight", "selector": "[data-testid=\"aia-headline\"]" },
+        { "type": "fill", "selector": "#aia-goal", "value": "Digital marketing for my small business", "values": { "ka": "ციფრული მარკეტინგი ჩემი მცირე ბიზნესისთვის" } },
+        { "type": "click", "selector": "[data-testid=\"aia-cta\"]" },
+        { "type": "highlight", "selector": "[role=\"radiogroup\"]" },
+        { "type": "click", "selector": "[role=\"radio\"]:nth-child(2)" }
+      ]
+    },
+    {
+      "narration": "AIA then builds a course around your goal. Open a lesson, and ask AIA anything in the chat beside it.",
+      "actions": [
+        { "type": "signIn" },
+        { "type": "navigate", "url": "/en/dashboard/my-learning/demo-course" },
+        { "type": "highlight", "selector": "section[aria-labelledby=\"pc-modules\"]" },
+        { "type": "click", "selector": "a[href$=\"/lessons/demo-lesson-1\"]" },
+        { "type": "fill", "selector": "aside[aria-labelledby=\"pc-mentor-title\"] input", "value": "In simple words: what is a target audience?", "values": { "ka": "მარტივად: რა არის სამიზნე აუდიტორია?" } },
+        { "type": "click", "selector": "aside[aria-labelledby=\"pc-mentor-title\"] button[type=\"submit\"]" }
+      ]
+    },
+    {
+      "narration": "AIA answers at your level, and adds a clear, real-life example.",
+      "actions": [
+        { "type": "wait", "ms": 1700 },
+        { "type": "highlight", "selector": "aside[aria-labelledby=\"pc-mentor-title\"]" }
+      ]
+    },
+    {
+      "narration": "Then do the practice task and send it to AIA. It checks your work and tells you exactly what to improve.",
+      "actions": [
+        { "type": "highlight", "selector": "section[aria-labelledby=\"pc-practice\"]" },
+        { "type": "fill", "selector": "aside[aria-labelledby=\"pc-mentor-title\"] input", "value": "My practice: Nino, 30, Tbilisi, busy mum, orders healthy snacks online, on Instagram at night.", "values": { "ka": "ჩემი დავალება: ნინო, 30 წლის, თბილისი, დაკავებული დედა, ჯანსაღ სნექებს ონლაინ უკვეთავს, საღამოს Instagram-ზეა." } },
+        { "type": "click", "selector": "aside[aria-labelledby=\"pc-mentor-title\"] button[type=\"submit\"]" },
+        { "type": "wait", "ms": 1900 },
+        { "type": "highlight", "selector": "aside[aria-labelledby=\"pc-mentor-title\"]" }
+      ]
+    }
+  ],
+  "i18n": {
+    "ka": [
+      "ეს არის AIA, შენი პირადი AI მასწავლებელი. მთავარ გვერდზე ჩაწერე შენი მიზანი და დაიწყე უფასო სამწუთიანი დიაგნოსტიკა, რეგისტრაციის გარეშე.",
+      "შემდეგ AIA შენს მიზანზე კურსს ააწყობს. გახსენი გაკვეთილი და გვერდით, ჩატში, AIA-ს ნებისმიერი კითხვა დაუსვი.",
+      "AIA გიპასუხებს შენს დონეზე და ცხოვრებისეულ მაგალითსაც მოგიყვანს.",
+      "ბოლოს შეასრულე პრაქტიკული დავალება და გაუგზავნე AIA-ს: ის შეამოწმებს შენს ნამუშევარს და გეტყვის, ზუსტად რა გააუმჯობესო."
+    ]
+  }
+}

@@ -13,6 +13,7 @@ import { FORMATS, record } from './lib/recorder.mjs';
 import { loadTool, staleSelectors } from './lib/repo.mjs';
 import { buildStoryboard, validateSteps } from './lib/storyboard.mjs';
 import { narrationFor } from './lib/translate.mjs';
+import { spokenText } from './lib/pronunciation.mjs';
 import { buildSrt } from './lib/subtitles.mjs';
 import { DEFAULT_GEMINI_VOICE } from './lib/geminiTts.mjs';
 import { DEFAULT_VOICE as DEFAULT_EDGE_VOICE, pickProvider, synthesize } from './lib/tts.mjs';
@@ -82,6 +83,10 @@ async function main() {
   if ((authMode === 'token' || authMode === 'login') && !isLocal(baseUrl) && !baseUrl.startsWith('https://')) {
     throw new Error('Signing in on a remote site needs an https:// --base-url.');
   }
+  // A tour that signs in half-way (the "signIn" action) cannot do so as a visitor: say so before any speech is billed.
+  if (authMode === 'none' && storyboard.steps.some((s) => s.actions.some((a) => a.type === 'signIn'))) {
+    throw new Error('This storyboard signs in half-way: record it with --auth demo on a local build (or token / login).');
+  }
   const master = storyboard; // English steps: the clicks every language repeats
 
   // One storyboard file per language, so hand edits to the wording survive (the English one is storyboard.json, as before).
@@ -140,13 +145,14 @@ async function main() {
       const clipFiles = [];
       const durations = [];
       for (const [i, step] of prepared.steps.entries()) {
-        const file = await synthesize({ provider, voice, langCode: lang, lang: spec, env: env(), bin, text: step.narration, dir: work, index: i + 1 });
+        // The voice gets the spoken form ("AIA" -> "აია" / "Aya"); the subtitles below keep the narration as written.
+        const file = await synthesize({ provider, voice, langCode: lang, lang: spec, env: env(), bin, text: spokenText(step.narration, lang, tool.pronounce), dir: work, index: i + 1 });
         clipFiles.push(file);
         durations.push(await durationOf(bin, file));
       }
 
       log('Recording...');
-      const capture = await record({ repoRoot, baseUrl, storyboard: prepared, durations, format, framesDir: work, authMode, token, allowWrites: opt['allow-writes'], headed: opt.headed, log });
+      const capture = await record({ repoRoot, baseUrl, storyboard: prepared, durations, format, framesDir: work, authMode, token, allowWrites: opt['allow-writes'], headed: opt.headed, log, demo: tool.demo, locale: uiLocale });
 
       const timeline = retime({ ...capture, durations });
       const segments = prepared.steps.map((s, i) => ({ text: s.narration, at: timeline.starts[i], duration: durations[i] }));
