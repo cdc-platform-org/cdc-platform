@@ -1,7 +1,7 @@
 /**
  * AI Course Mentor pricing and limits.
  * Exports: MENTOR_PASS_TIERS, MentorPassTier, MENTOR_PASS_PRICE_MINOR, MENTOR_PASS_DAYS, MENTOR_PASS_NOTE, mentorPassGrantKey,
- * isMentorPassTier, MENTOR_TIER_LIMITS, TierLimits, FREE_TEACHER_LIMITS, MENTOR_GROUP_MAX_STUDENTS, TEACHER_COHORT_MAX_STUDENTS,
+ * isMentorPassTier, MENTOR_TIER_LIMITS, TierLimits, FREE_TEACHER_LIMITS, MENTOR_GROUP_MAX_STUDENTS, FREE_GROUP_SEAT, TEACHER_COHORT_MAX_STUDENTS,
  * MENTOR_PASS_PROMO_TARGET, COURSE_MENTOR_* (legacy names).
  *
  * Model (owner decision 2026-12-04, prices revised 2026-12-15 for an 80% gross margin): a teacher uses the tool for free within
@@ -70,6 +70,19 @@ function limitFromEnv(name: string, fallback: number): number {
 export const MENTOR_GROUP_MAX_STUDENTS = {
   free: limitFromEnv('MENTOR_FREE_GROUP_MAX_STUDENTS', 30),
   paid: limitFromEnv('MENTOR_PAID_GROUP_MAX_STUDENTS', 30),
+} as const;
+
+/**
+ * Owner decision 2026-12-17 (docs/MENTOR_GROUP_UNIT_ECONOMICS.md): the students of a teacher's FREE groups (the first
+ * FREE_TEACHER_LIMITS.courses groups) learn at BASIC without a pass of their own (seat source FREE_GROUP, seats/freeGroupSeat.ts);
+ * a student may still buy the MENTOR pass, which then wins. Abuse bound: the student's e-mail must be verified, and all free
+ * groups of one teacher share one AI budget a calendar month (each student counted up to the BASIC ceiling). Expected cost
+ * ~27 GEL a month for 60 students; env MENTOR_FREE_GROUPS_AI_CAP_GEL overrides the shared budget.
+ */
+export const FREE_GROUP_SEAT = {
+  tier: 'BASIC' as MentorPassTier,
+  teacherMonthlyAiCapGel: limitFromEnv('MENTOR_FREE_GROUPS_AI_CAP_GEL', 30),
+  requireVerifiedEmail: true,
 } as const;
 
 /** Students a grant-covered class (nobody pays per student) may seat; kept under its old name for older imports. */

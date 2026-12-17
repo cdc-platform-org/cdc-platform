@@ -13,6 +13,7 @@ import { assertLinkedCourseAccess } from '../courseAgent/progressBridge';
 import { resolveSeat, seatSummary } from './seats/seatAccess';
 import { isLessonOpen } from './lessonAccess';
 import { enrollWithinLimit } from './seats/groupCapacity';
+import { freeGroupWaitsForEmail } from './seats/freeGroupSeat';
 
 // Who pays is decided per student by the seat (seats/seatAccess.ts); this only checks the course is open for learning.
 export async function assertCourseServing(courseId: string) {
@@ -82,6 +83,9 @@ export async function getMyCourse(studentId: string, courseId: string) {
   const agentConfig = await prisma.courseAgentConfig.findFirst({ where: { mentorCourseId: courseId }, select: { targetLanguage: true } });
   // The student's seat: null = no pass yet (the page offers BASIC / MENTOR before a lesson can start).
   const seat = await resolveSeat(studentId, courseId);
+  // A free group's student without a confirmed e-mail: the page asks to confirm it instead of selling a pass first.
+  const teacher = seat ? null : await prisma.mentorCourse.findUnique({ where: { id: courseId }, select: { id: true, teacherId: true } });
+  const freeGroupNeedsEmail = !!teacher && (await freeGroupWaitsForEmail(studentId, teacher));
   const byLesson = new Map(sessions.map((s) => [s.lessonId, s]));
   const today = isoDate(new Date());
   // Teacher-led courses release lessons by date; the teacher can unlock ahead (lessonAccess.ts). AI-led courses are self-paced: never locked.
@@ -102,6 +106,7 @@ export async function getMyCourse(studentId: string, courseId: string) {
     minutesPerLesson: course.minutesPerLesson,
     aiLed: agentConfig ? { targetLanguage: agentConfig.targetLanguage } : null,
     seat: seatSummary(seat),
+    freeGroupNeedsEmail,
     modules: course.modules,
     lessons,
     currentLessonId: current?.id ?? null,

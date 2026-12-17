@@ -6,7 +6,8 @@
 import apiClient from './apiClient';
 
 export type MentorPassTier = 'BASIC' | 'MENTOR';
-export type SeatSource = 'AGENT_COURSE' | 'ADMIN' | 'TEACHER' | 'PASS';
+/** FREE_GROUP = one of the teacher's 2 free groups: BASIC without a pass (Backend seats/freeGroupSeat.ts). */
+export type SeatSource = 'AGENT_COURSE' | 'ADMIN' | 'TEACHER' | 'PASS' | 'FREE_GROUP';
 
 /** The student's seat in one course (StudentCourse.seat): null = no pass yet. */
 export interface MentorSeat {
@@ -31,6 +32,8 @@ export interface TeacherQuota {
   learnerPriceMinor: number;
   /** Students a grant-covered class may seat without passes (null = no cohort limit). */
   cohortLimit: number | null;
+  /** The teacher's first `groups` groups seat up to `maxStudents` students each at `tier` (BASIC) without a pass. */
+  freeGroups: { groups: number; maxStudents: number; tier: string };
 }
 
 export async function getMentorPass(): Promise<MentorPassInfo> {
@@ -49,7 +52,7 @@ export async function getTeacherQuota(): Promise<TeacherQuota> {
 export const formatGel = (minor: number): string => `${(minor / 100).toFixed(minor % 100 ? 2 : 0)} ₾`;
 
 /** Server error codes of the pass / free-plan rules that have their own translated text (courseMentor.json "codes"). */
-const CODED_ERRORS = new Set(['PASS_REQUIRED', 'BASIC_CHAT_LIMIT', 'BASIC_PRACTICE_DONE', 'BASIC_REGRADE', 'MONTHLY_AI_BUDGET', 'DAILY_LIMIT', 'FREE_LIMIT_COURSES', 'FREE_LIMIT_PLANS', 'GROUP_FULL', 'MENTOR_ONLY']);
+const CODED_ERRORS = new Set(['PASS_REQUIRED', 'BASIC_CHAT_LIMIT', 'BASIC_PRACTICE_DONE', 'BASIC_REGRADE', 'MONTHLY_AI_BUDGET', 'DAILY_LIMIT', 'FREE_LIMIT_COURSES', 'FREE_LIMIT_PLANS', 'GROUP_FULL', 'MENTOR_ONLY', 'FREE_GROUP_BUDGET', 'FREE_GROUP_VERIFY_EMAIL']);
 
 /** "codes.<CODE>" for a known pass / limit error, else null (the caller then shows the server's own message). */
 export function mentorErrorKey(err: unknown): string | null {

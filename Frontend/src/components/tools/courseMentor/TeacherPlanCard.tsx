@@ -40,6 +40,9 @@ export default function TeacherPlanCard({ quota }: { quota: TeacherQuota }) {
       <p className="mt-2 inline-flex items-start gap-2 rounded-xl bg-cdc-primary-soft px-3 py-2 text-sm font-semibold text-cdc-ink">
         <Users className="w-4 h-4 mt-0.5 shrink-0 text-cdc-primary" aria-hidden />{t('plan.perLearner', { price })}
       </p>
+      {!quota.unlimited && quota.freeGroups && (
+        <p className="mt-2 text-sm text-cdc-ink">{t('plan.freeGroups', { groups: quota.freeGroups.groups, max: quota.freeGroups.maxStudents })}</p>
+      )}
       {!quota.unlimited && (
         <>
           <h3 className="mt-4 text-sm font-extrabold text-cdc-ink">{t('plan.usage')}</h3>
