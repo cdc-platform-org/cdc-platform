@@ -1,6 +1,6 @@
 /**
  * Service (external integrations).
- * Exports: uploadImage, deleteManagedImage.
+ * Exports: uploadImage, uploadImageWithSize, deleteManagedImage.
  */
 import fs from 'fs/promises';
 import path from 'path';
@@ -95,11 +95,20 @@ function sanitizePathSegment(segment: string): string {
 }
 
 export async function uploadImage(params: UploadToBunnyStorageParams): Promise<string> {
+  return (await uploadImageWithSize(params)).url;
+}
+
+/**
+ * Same as uploadImage, plus what was actually stored: a photo is re-encoded to WebP and downscaled, so its stored size and type differ
+ * from the upload. Callers that account for storage or traffic (the QR generator, routes/qrUploads.ts) must record these, not the original.
+ */
+export async function uploadImageWithSize(params: UploadToBunnyStorageParams): Promise<{ url: string; bytes: number; mimetype: string }> {
   const { buffer, mimetype, filename } = await optimizeImageIfApplicable(params.buffer, params.mimetype, params.filename);
   const optimizedParams: UploadToBunnyStorageParams = { ...params, buffer, mimetype, filename };
+  const stored = (url: string) => ({ url, bytes: buffer.length, mimetype });
 
   if (isBunnyStorageConfigured()) {
-    return uploadToBunnyStorage(optimizedParams);
+    return stored(await uploadToBunnyStorage(optimizedParams));
   }
 
   const safeFolder = sanitizePathSegment(optimizedParams.folderName);
@@ -107,7 +116,7 @@ export async function uploadImage(params: UploadToBunnyStorageParams): Promise<s
   const dir = path.join(UPLOADS_ROOT, safeFolder);
   await fs.mkdir(dir, { recursive: true });
   await fs.writeFile(path.join(dir, safeFilename), optimizedParams.buffer);
-  return `${BACKEND_URL}/uploads/${safeFolder}/${safeFilename}`;
+  return stored(`${BACKEND_URL}/uploads/${safeFolder}/${safeFilename}`);
 }
 
 // Mirrors deleteBunnyStorageUrlIfManaged's "only touch what we own" guard —
