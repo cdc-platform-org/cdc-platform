@@ -1,7 +1,8 @@
 /**
  * Who may make a LEGO QR code, and what it costs. Every account gets QR_FREE_CODES free permanent codes; after that a plan is
  * needed: monthly 29 GEL (30 days) or annual 249 GEL (365 days), each with up to QR_PLAN_DAILY_LIMIT new codes per rolling 24 h.
- * Codes stay valid forever (a code is a static link/file reference, nothing expires with the plan). Platform admins are exempt.
+ * Link codes stay valid forever (a static link, nothing expires with the plan). A code for an uploaded file is a counted short link,
+ * served within the owner's monthly traffic of their current tier (services/qrUploads/qrLimits.ts), so after a plan ends it falls to the free cap. Platform admins are exempt.
  *
  * A plan is one COMPLETED BogPayment with purpose QR_CODE and referenceId QR_PLAN_MONTHLY / QR_PLAN_ANNUAL; nothing else is granted
  * (bogCallback only marks it COMPLETED), and a refunded payment stops counting because its status changes. Several payments stack:
@@ -47,7 +48,7 @@ export async function activeQrPlan(userId: string, now = new Date()): Promise<Qr
   return { active, planKey: active ? planKey : null, expiresAt: active ? new Date(end) : null };
 }
 
-async function isPlatformAdmin(userId: string): Promise<boolean> {
+export async function isPlatformAdmin(userId: string): Promise<boolean> {
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { role: true, adminRole: true } });
   return user?.role === 'SuperAdmin' || Boolean(user?.adminRole);
 }

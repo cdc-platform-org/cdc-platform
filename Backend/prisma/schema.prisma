@@ -8649,6 +8649,9 @@ model QrUpload {
   sizeBytes Int
   sha256    String
   url       String
+  // Short code of the counted link that goes into the QR (/q/<publicId>, routes/qrFiles.ts). Null for files uploaded before
+  // 2026-12-17: their codes hold the CDN url directly and are not counted.
+  publicId  String?   @unique
   createdAt DateTime  @default(now())
   deletedAt DateTime?
   deletedBy String?
@@ -8656,6 +8659,18 @@ model QrUpload {
   @@index([userId, deletedAt])
   @@index([sha256])
   @@map("qr_uploads")
+}
+
+// Bytes served through a user's QR file links in one calendar month (UTC, "YYYY-MM"); each counted open adds the file size.
+// Checked against the monthly traffic cap in services/qrUploads/qrTraffic.ts. No foreign key, same as QrUpload.
+model QrTrafficMonth {
+  userId    String
+  month     String
+  bytes     BigInt   @default(0)
+  updatedAt DateTime @default(now()) @updatedAt
+
+  @@id([userId, month])
+  @@map("qr_traffic_months")
 }
 
 // One LEGO QR code a user made (services/payments/qrCodeAccess.ts): counts the 5 free codes per account (source FREE) and the daily

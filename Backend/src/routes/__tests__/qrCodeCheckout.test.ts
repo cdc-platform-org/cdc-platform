@@ -96,6 +96,10 @@ describe('free codes', () => {
   it('gives every account 5 free codes, then asks for a plan', async () => {
     const user = await createUser();
     expect((await call('status', user, 'GET')).body.freeCodes).toMatchObject({ limit: 5, used: 0, remaining: 5 });
+    expect((await call('status', user, 'GET')).body).toMatchObject({
+      uploads: { tier: 'free', maxMb: { image: 10, document: 10 }, quotaBytes: 20 * 1024 * 1024, usedBytes: 0 },
+      traffic: { limitBytes: 2 * 1024 ** 3, usedBytes: 0 },
+    });
     await spendFree(user);
     expect((await call('status', user, 'GET')).body.freeCodes).toMatchObject({ used: 5, remaining: 0 });
     const sixth = await call('consume', user);
@@ -129,6 +133,8 @@ describe('a paid plan', () => {
     expect((await call('consume', user)).body).toMatchObject({ allowed: true, reason: 'PLAN' });
     const status = (await call('status', user, 'GET')).body;
     expect(status.plan).toMatchObject({ active: true, planKey: 'monthly' });
+    expect(status.uploads).toMatchObject({ tier: 'plan', maxMb: { image: 10, document: 25, video: 50 }, quotaBytes: 200 * 1024 * 1024 });
+    expect(status.traffic).toMatchObject({ limitBytes: 20 * 1024 ** 3 });
     expect(await prisma.accessGrant.count({ where: { userId: user.id } })).toBe(0);
     expect(await prisma.courseEnrollment.count({ where: { userId: user.id } })).toBe(0);
     expect(await prisma.learningPass.count({ where: { userId: user.id } })).toBe(0);

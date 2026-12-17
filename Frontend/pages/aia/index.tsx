@@ -19,7 +19,7 @@ import AiaSteps from '../../src/components/aia/AiaSteps';
 import AiaPractical from '../../src/components/aia/AiaPractical';
 import AiaPassport from '../../src/components/aia/AiaPassport';
 import { aiaCanonicalOrigin } from '../../src/utils/aiaHosts';
-import { SITE_URL } from '../../src/utils/seo';
+import { SITE_URL, ogImagePath } from '../../src/utils/seo';
 
 export default function AiaPage() {
   const { t } = useTranslation('aiaLanding');
@@ -30,7 +30,7 @@ export default function AiaPage() {
   const prefix = locale && locale !== defaultLocale ? `/${locale}` : '';
   const url = aiaOrigin ? `${aiaOrigin}${prefix || '/'}` : `${SITE_URL}${prefix}/aia`;
   const title = t('meta.title');
-  const ogImage = `${aiaOrigin || SITE_URL}/api/og/page/aia${locale === 'ka' || !locale ? '' : '?lang=en'}`;
+  const ogImage = `${aiaOrigin || SITE_URL}${ogImagePath('/api/og/page/aia', locale)}`;
 
   return (
     <>

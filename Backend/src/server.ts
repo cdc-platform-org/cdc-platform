@@ -92,6 +92,7 @@ import adminCmsRoutes from './routes/admin/adminCms';
 import adminSidebarConfigRoutes from './routes/admin/adminSidebarConfig';
 import adminMediaUploadRoutes from './routes/admin/adminMediaUploads';
 import qrUploadRoutes from './routes/qrUploads';
+import qrFileRoutes from './routes/qrFiles';
 import adminQrUploadRoutes from './routes/admin/adminQrUploads';
 import adminAiaRoutes from './routes/admin/adminAia';
 import studioRoutes from './routes/studio';
@@ -353,6 +354,8 @@ app.use('/api/orders', orderRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/admin/qr-uploads', adminQrUploadRoutes);
 app.use('/api/qr-uploads', requireToolVisible('qr-generator'), qrUploadRoutes);
+// Public short link inside a QR made from an uploaded file (counted, monthly traffic cap). Not tool-gated: printed codes keep working.
+app.use('/q', qrFileRoutes);
 app.use('/api/gigs', gigsRoutes);
 app.use('/api/vacancies', vacanciesRoutes);
 app.use('/api/admin-panel', adminPanelRoutes);

@@ -3,7 +3,7 @@
 // The key comes from the settings loader and is sent as a header, never in a URL or a log line.
 import { writeFileSync } from 'node:fs';
 
-export const GEMINI_TTS_MODEL = 'gemini-2.5-flash-preview-tts';
+export const GEMINI_TTS_MODEL = 'gemini-2.5-pro-preview-tts'; // owner's pick for Georgian (2026-12-17); equal to the backend
 export const GEMINI_VOICES = ['Aoede', 'Kore', 'Sulafat', 'Charon'];
 export const DEFAULT_GEMINI_VOICE = 'Aoede';
 const PCM_RATE = 24_000;

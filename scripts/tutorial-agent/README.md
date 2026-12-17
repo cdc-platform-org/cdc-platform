@@ -111,7 +111,7 @@ node scripts/tutorial-agent/run.mjs --tool qr-generator --lang all --base-url ht
 ```
 
 - `--lang ka,en,de,es,fr,uk,tr,hy,az` (or `all`): one MP4 per language, each with its own `subtitles-<lang>.srt` and `cover-<lang>.png` in `artifacts/tutorials/<slug>/`.
-- **Georgian (`ka`) is voiced by Gemini TTS** (`gemini-2.5-flash-preview-tts`, default voice Aoede; Kore, Sulafat, Charon via `--voice`), needs `GEMINI_API_KEY`. **Every other language stays on Azure Neural** to spare Gemini credits. `--tts azure|gemini|edge|windows|silent` overrides this for all languages of the run.
+- **Georgian (`ka`) is voiced by Gemini TTS** (`gemini-2.5-pro-preview-tts`, the owner's pick for Georgian; default voice Aoede; Kore, Sulafat, Charon via `--voice`), needs `GEMINI_API_KEY`. **Every other language stays on Azure Neural** to spare Gemini credits. `--tts azure|gemini|edge|windows|silent` overrides this for all languages of the run.
 - Voices are the platform's Azure Neural voices at 48 kHz (`lib/languages.mjs`, kept equal to `Backend/src/services/ai/speechVoices.ts` by a test). Without `AZURE_SPEECH_KEY` / `AZURE_SPEECH_REGION` the agent **stops**; a worse engine is used only with an explicit `--tts edge|windows|silent`.
 - Narration for non-English languages: `i18n.<lang>` (one line per step) in `tools/<slug>.json`, otherwise the configured model adapts the English lines the way a native presenter would say them. The result is saved as `storyboard.<lang>.json` - read and edit it before publishing; an existing file is never overwritten.
 - The recording is made in the English UI unless the tool config lists the language in `uiLocales` (selectors are English button names).

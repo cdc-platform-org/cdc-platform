@@ -41,8 +41,9 @@
       "improveTitle": "To improve",
       "noImprove": "No area at this level.",
       "ctaBuild": "Build my syllabus from my gaps",
+      "ctaBuildDeep": "Build an advanced syllabus",
       "ctaFocus": "Aia will focus on: {{areas}}.",
-      "ctaAllStrong": "You are strong in every area, so Aia will build an advanced syllabus.",
+      "ctaAllStrong": "You are strong in every area, so Aia will build an advanced syllabus focused on deepening your knowledge and mastering modern technologies.",
       "trialNote": "One free trial per account, no card needed. It does not build your syllabus; it opens the platform for a week."
     },
     "errors": {
@@ -62,6 +63,7 @@
     "gaps": "Focus on these gaps: {{list}}.",
     "improve": "To strengthen: {{list}}.",
     "strong": "Already strong, keep it brief: {{list}}.",
+    "deepen": "No gaps found. Skip the basics: an advanced program is wanted — this field's modern technologies and tools, advanced techniques and real practical projects. Strong areas: {{list}}.",
     "level": {
       "BEGINNER": "beginner",
       "ELEMENTARY": "elementary",

@@ -41,8 +41,9 @@
       "improveTitle": "Təkmilləşdirilməli",
       "noImprove": "Bu səviyyədə sahə yoxdur.",
       "ctaBuild": "Tədris planımı boşluqlarıma görə yarat",
+      "ctaBuildDeep": "Dərinləşdirilmiş tədris planı yarat",
       "ctaFocus": "Aia bunlara diqqət yetirəcək: {{areas}}.",
-      "ctaAllStrong": "Hər sahədə güclüsən, ona görə Aia dərinləşdirilmiş tədris planı yaradacaq.",
+      "ctaAllStrong": "Hər sahədə güclüsən, ona görə Aia biliklərini dərinləşdirməyə və müasir texnologiyalara yiyələnməyə yönəlmiş dərinləşdirilmiş tədris planı yaradacaq.",
       "trialNote": "Hər hesaba bir pulsuz sınaq, kart tələb olunmur. O, tədris planı yaratmır, platformanı bir həftəlik açır."
     },
     "errors": {
@@ -62,6 +63,7 @@
     "gaps": "Bu boşluqlara diqqət yetir: {{list}}.",
     "improve": "Gücləndirilməlidir: {{list}}.",
     "strong": "Artıq güclüdür, qısa saxla: {{list}}.",
+    "deepen": "Boşluq aşkarlanmadı. Əsasları keç: dərinləşdirilmiş proqram lazımdır — sahənin müasir texnologiyaları və alətləri, qabaqcıl texnikalar və real praktik layihələr. Güclü sahələr: {{list}}.",
     "level": {
       "BEGINNER": "başlanğıc",
       "ELEMENTARY": "elementar",
