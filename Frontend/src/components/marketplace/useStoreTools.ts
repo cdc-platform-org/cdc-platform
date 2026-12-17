@@ -3,13 +3,13 @@
 // no seller: they are live dashboard tools sold by monthly access), so they
 // are a fixed list here. Text comes from each tool's own namespace or the
 // defaults below, and the admin Tool Catalog CMS (pages/admin/tools.tsx)
-// can override text, cover, status and the store "highlight" flag.
+// can override text, cover, status, store order and the "highlight" flag.
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'next-i18next';
 import { AudioLines, BookOpen, Crown, Mic, QrCode, ShieldCheck, Sparkles, type LucideIcon } from 'lucide-react';
 import { getSiteContent } from '../../services/siteContentService';
 import { ToolCatalogContent, ToolCatalogEntry } from '../../types/siteContent';
-import { findToolEntry, isHiddenAdminOnly, overrideText, overrideList, resolveToolCoverUrl } from '../../utils/toolCatalog';
+import { cardCatalogEntry, isHiddenAdminOnly, overrideText, overrideList, resolveToolCoverUrl } from '../../utils/toolCatalog';
 import { highlightRank } from '../../data/productCategories';
 import { IMIAKO_OFFER_VARS } from '@/src/config/aiToolOffer';
 
@@ -53,10 +53,8 @@ export interface StoreTool {
   comingSoon: boolean;
   free: boolean;
   highlight?: string;
+  sortOrder: number;
 }
-
-// CMS slug differs from the card id for the two enterprise cards.
-const cmsSlug = (id: ToolId) => (id === 'chatbot-builder' || id === 'ai-agents' ? 'enterprise-ai' : id);
 
 export function useStoreTools(lang: 'ka' | 'en', viewerIsAdmin: boolean): { tools: StoreTool[]; loaded: boolean } {
   const { t } = useTranslation('marketplace');
@@ -113,7 +111,8 @@ export function useStoreTools(lang: 'ka' | 'en', viewerIsAdmin: boolean): { tool
 
     const list: StoreTool[] = [];
     STORE_TOOLS.forEach((tool) => {
-      const cms: ToolCatalogEntry | undefined = findToolEntry(catalog?.tools, cmsSlug(tool.id));
+      // The two business cards read their own row, filled in from the shared "enterprise-ai" one (toolCatalog.ts).
+      const cms: ToolCatalogEntry | undefined = cardCatalogEntry(catalog?.tools, tool.id);
       if (cms?.status === 'DISABLED' || isHiddenAdminOnly(catalog?.tools, tool.id, viewerIsAdmin)) return;
       const d = defaults[tool.id];
       list.push({
@@ -126,11 +125,12 @@ export function useStoreTools(lang: 'ka' | 'en', viewerIsAdmin: boolean): { tool
         comingSoon: cms?.status === 'COMING_SOON',
         free: FREE_STORE_TOOLS.has(tool.id),
         highlight: cms?.highlight || undefined,
+        sortOrder: Number.isFinite(cms?.sortOrder) ? Number(cms?.sortOrder) : 0,
       });
     });
-    // Admin-flagged tools first; Array.prototype.sort is stable, so the
-    // fixed order above is kept inside each rank. Coming-soon tools last.
-    return list.sort((a, b) => Number(a.comingSoon) - Number(b.comingSoon) || highlightRank(a.highlight) - highlightRank(b.highlight));
+    // Coming-soon tools last; then the admin's order number, then admin-flagged tools first. Array.prototype.sort is
+    // stable, so the fixed order above is kept for tools with the same number and flag.
+    return list.sort((a, b) => Number(a.comingSoon) - Number(b.comingSoon) || a.sortOrder - b.sortOrder || highlightRank(a.highlight) - highlightRank(b.highlight));
   }, [catalog, lang, viewerIsAdmin, t, tEdu, tm, th, tCB]);
 
   return { tools, loaded: catalog !== null };

@@ -34,11 +34,11 @@ export const KNOWN_TOOLS: KnownTool[] = [
   { slug: 'qr-generator', group: 'free', route: '/tools/qr-generator', name: 'LEGO QR გენერატორი (უფასო)', statusWired: true },
   { slug: 'audio-studio', group: 'free', route: '/dashboard/tools/audio-studio', name: 'აუდიო და კარაოკე სტუდია (უფასო)', statusWired: true },
   { slug: 'design-studio', group: 'creative', route: '/dashboard/tools/design-studio', name: 'Ps + Ai დიზაინის სტუდია', statusWired: true },
-  // Listed so each AI tool gets its own instruction video (their card
-  // text/status still comes from the 'enterprise-ai' entry / code).
+  // code-studio: listed for its instruction video. chatbot-builder / ai-agents: own store-card rows (status hides the card alone;
+  // an empty text field falls back to 'enterprise-ai', see utils/toolCatalog.ts cardCatalogEntry).
   { slug: 'code-studio', group: 'learning', route: '/dashboard/tools/code-studio', name: 'SQL & Frontend კოდის სტუდია', statusWired: false },
-  { slug: 'chatbot-builder', group: 'business', route: '/dashboard/tools/chatbot-builder', name: 'AI ჩატბოტის კონსტრუქტორი (ინსტრუქციის ვიდეო)', statusWired: false },
-  { slug: 'ai-agents', group: 'business', route: '/dashboard/ai-tools', name: 'ბიზნეს AI აგენტები (ინსტრუქციის ვიდეო)', statusWired: false },
+  { slug: 'chatbot-builder', group: 'business', route: '/dashboard/tools/chatbot-builder', name: 'AI ჩატბოტის კონსტრუქტორი', statusWired: true },
+  { slug: 'ai-agents', group: 'business', route: '/dashboard/ai-tools', name: 'AI აგენტები', statusWired: true },
   // /tools page cards that used to be hard-coded: text, bullets and cover
   // are editable; their visibility is still fixed in code.
   { slug: 'enterprise-ai', group: 'business', route: '/dashboard/tools/chatbot-builder', name: 'Enterprise AI ასისტენტი', statusWired: false },
@@ -50,8 +50,10 @@ export const KNOWN_TOOLS: KnownTool[] = [
 export const STATUS_OPTIONS: { value: ToolCatalogStatus; label: string }[] = [
   { value: 'ACTIVE', get label() { return at("Active"); } },
   { value: 'COMING_SOON', label: 'Coming Soon / მალე' },
-  { value: 'DISABLED', get label() { return at("Disabled"); } },
-  { value: 'ADMIN_ONLY', label: 'Admin only / მხოლოდ ადმინი (პირადი გამოყენება)' },
+  // Hidden: the card and new purchases go away; people who already paid keep their access until their period ends.
+  { value: 'DISABLED', label: 'დამალული — გამომწერებს წვდომა რჩება / Hidden' },
+  // Draft: only admins see and use it (also enforced on the tool's API writes, middleware/toolVisibility.ts).
+  { value: 'ADMIN_ONLY', label: 'Draft — მხოლოდ ადმინი / Admin only' },
 ];
 
 export function emptyEntry(slug = ''): ToolCatalogEntry {
