@@ -44,13 +44,35 @@ export interface AiProjectDraft {
   galleryImages: string[];
 }
 
-export async function parseProjectFromPhotos(photos: File[], notes: string): Promise<AiProjectDraft> {
+// Same caps as Backend/src/services/content/projectAiPhotos.ts.
+export const AI_BUILDER_MAX_GALLERY = 150;
+export const AI_BUILDER_BATCH_PHOTOS = 10;
+export const AI_BUILDER_MODEL_PHOTOS = 8;
+export const AI_BUILDER_MAX_PHOTO_MB = 10;
+
+/** Stores one batch (at most AI_BUILDER_BATCH_PHOTOS) of already-downscaled photos; returns their URLs in order. */
+export async function uploadProjectPhotoBatch(photos: File[]): Promise<string[]> {
   const formData = new FormData();
   photos.forEach((file) => formData.append('photos', file));
+  const response = await apiClient.post<{ data: { urls: string[] } }>('/admin/projects/ai-builder/photos', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 120 * 1000,
+  });
+  return response.data.data.urls;
+}
+
+/**
+ * Asks the AI for a draft. `imageUrls` = the whole stored gallery (cover first); `samplePhotos` = the first few
+ * photos the model looks at (sent again as files so the server never has to download its own storage).
+ */
+export async function parseProjectFromPhotos(imageUrls: string[], samplePhotos: File[], notes: string): Promise<AiProjectDraft> {
+  const formData = new FormData();
+  samplePhotos.slice(0, AI_BUILDER_MODEL_PHOTOS).forEach((file) => formData.append('photos', file));
+  formData.append('imageUrls', JSON.stringify(imageUrls));
   formData.append('notes', notes);
   const response = await apiClient.post<{ data: AiProjectDraft }>('/admin/projects/ai-builder/parse', formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
-    timeout: 180 * 1000, // up to 30 photos are uploaded before the AI call
+    timeout: 120 * 1000,
   });
   return response.data.data;
 }

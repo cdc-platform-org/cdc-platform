@@ -15,11 +15,25 @@ import { createUser } from '../../test/factories';
 import adminProjectRoutes from '../admin/adminProjects';
 import { uploadImage } from '../../services/integrations/imageStorage';
 import { callTextModel } from '../../services/ai/aiAgentService';
-import { AI_BUILDER_MAX_PHOTOS, AI_BUILDER_MAX_PHOTO_MB, AI_BUILDER_MODEL_PHOTOS, AI_BUILDER_MODEL_EDGE_PX } from '../../services/content/projectAiPhotos';
+import { BACKEND_URL } from '../../utils/env';
+import {
+  AI_BUILDER_BATCH_PHOTOS,
+  AI_BUILDER_MAX_GALLERY,
+  AI_BUILDER_MAX_PHOTOS,
+  AI_BUILDER_MAX_PHOTO_MB,
+  AI_BUILDER_MODEL_PHOTOS,
+  AI_BUILDER_MODEL_EDGE_PX,
+  AI_BUILDER_THUMB_EDGE_PX,
+} from '../../services/content/projectAiPhotos';
 
 let uploadCount = 0;
+// Like the real store: the photo comes back as `<name>.webp` under /uploads/projects/ (the local-storage URL shape).
 jest.mock('../../services/integrations/imageStorage', () => ({
-  uploadImage: jest.fn(async () => `https://cdn.test/projects/photo-${++uploadCount}.jpg`),
+  uploadImage: jest.fn(async (params: { filename: string; folderName: string }) => {
+    uploadCount++;
+    const { BACKEND_URL: backend } = jest.requireActual('../../utils/env');
+    return `${backend}/uploads/${params.folderName}/${params.filename.replace(/\.[^.]+$/, '')}.webp`;
+  }),
 }));
 jest.mock('../../services/ai/aiAgentService', () => {
   const actual = jest.requireActual('../../services/ai/aiAgentService');
@@ -49,6 +63,14 @@ function form(count: number, notes = 'Vibe coding camp, July 2026', file: Buffer
 }
 const parse = (user: User | null, body: FormData) =>
   fetch(`${base}/api/admin/projects/ai-builder/parse`, { method: 'POST', headers: user ? bearer(user) : {}, body });
+const uploadBatch = (user: User | null, body: FormData) =>
+  fetch(`${base}/api/admin/projects/ai-builder/photos`, { method: 'POST', headers: user ? bearer(user) : {}, body });
+const storedUrl = (i: number) => `${BACKEND_URL}/uploads/projects/project-1-${i}.webp`;
+function urlForm(urls: string[], samples: number, notes = 'Vibe coding camp, July 2026') {
+  const body = form(samples, notes);
+  body.append('imageUrls', JSON.stringify(urls));
+  return body;
+}
 
 beforeAll(async () => {
   const app = express();
@@ -92,9 +114,9 @@ describe('POST /api/admin/projects/ai-builder/parse', () => {
     expect(res.status).toBe(200);
     const { data } = (await res.json()) as any;
     expect(data.title).toBe('Vibe Coding Camp');
-    expect(data.coverImage).toMatch(/^https:\/\/cdn\.test\/projects\//);
+    expect(data.coverImage.startsWith(`${BACKEND_URL}/uploads/projects/`)).toBe(true);
     expect(data.galleryImages).toHaveLength(17);
-    expect(uploadImage).toHaveBeenCalledTimes(18);
+    expect(uploadImage).toHaveBeenCalledTimes(36); // each photo + its preview copy
 
     const imageParts = (callTextModel as jest.Mock).mock.calls[0][2] as { mimeType: string; data: string }[];
     expect(imageParts).toHaveLength(AI_BUILDER_MODEL_PHOTOS);
@@ -134,5 +156,90 @@ describe('POST /api/admin/projects/ai-builder/parse', () => {
     const res = await parse(manager, form(1, 'Robotics day in Batumi', Buffer.from('nope'), 'image/heic'));
     expect(res.status).toBe(200);
     expect((callTextModel as jest.Mock).mock.calls[0][2]).toEqual([]);
+  });
+});
+
+describe('POST /api/admin/projects/ai-builder/photos (gallery batches)', () => {
+  it('refuses anonymous callers and non-admins', async () => {
+    expect((await uploadBatch(null, form(1))).status).toBe(401);
+    expect((await uploadBatch(student, form(1))).status).toBe(403);
+  });
+
+  it('stores a batch in order, each photo with a small preview copy next to it', async () => {
+    const res = await uploadBatch(manager, form(AI_BUILDER_BATCH_PHOTOS));
+    expect(res.status).toBe(201);
+    const { data } = (await res.json()) as any;
+    expect(data.urls).toHaveLength(AI_BUILDER_BATCH_PHOTOS);
+    const calls = (uploadImage as jest.Mock).mock.calls.map((c) => c[0] as { filename: string; buffer: Buffer });
+    expect(calls).toHaveLength(AI_BUILDER_BATCH_PHOTOS * 2);
+    for (const url of data.urls as string[]) {
+      const base = url.split('/').pop()!.replace(/\.webp$/, '');
+      const thumb = calls.find((c) => c.filename === `${base}-thumb.webp`);
+      expect(thumb).toBeDefined();
+      const meta = await sharp(thumb!.buffer).metadata();
+      expect(Math.max(meta.width ?? 0, meta.height ?? 0)).toBeLessThanOrEqual(AI_BUILDER_THUMB_EDGE_PX);
+    }
+  });
+
+  it('still returns the photo when its preview copy cannot be stored', async () => {
+    (uploadImage as jest.Mock).mockImplementationOnce(async (p: { filename: string }) => `${BACKEND_URL}/uploads/projects/${p.filename.replace(/\.[^.]+$/, '')}.webp`);
+    (uploadImage as jest.Mock).mockImplementationOnce(async () => { throw new Error('storage hiccup'); });
+    const res = await uploadBatch(manager, form(1));
+    expect(res.status).toBe(201);
+    expect(((await res.json()) as any).data.urls).toHaveLength(1);
+  });
+
+  it('makes no preview when the photo was not stored as WebP (the browser would not find it)', async () => {
+    (uploadImage as jest.Mock).mockImplementationOnce(async () => `${BACKEND_URL}/uploads/projects/original.heic`);
+    const res = await uploadBatch(manager, form(1));
+    expect(res.status).toBe(201);
+    expect(uploadImage).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses an SVG (stored as-is it could carry script)', async () => {
+    const body = new FormData();
+    body.append('photos', new Blob(['<svg xmlns="http://www.w3.org/2000/svg"/>'], { type: 'image/svg+xml' }), 'x.svg');
+    expect((await uploadBatch(manager, body)).status).toBe(400);
+    expect(uploadImage).not.toHaveBeenCalled();
+  });
+
+  it('refuses a batch bigger than the batch size with 400 TOO_MANY_PHOTOS', async () => {
+    const res = await uploadBatch(manager, form(AI_BUILDER_BATCH_PHOTOS + 1));
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as any).code).toBe('TOO_MANY_PHOTOS');
+  });
+});
+
+describe('POST /api/admin/projects/ai-builder/parse with a stored gallery (up to 150 photos)', () => {
+  it('drafts a 150-photo event without uploading anything again; the model sees only the samples', async () => {
+    const urls = Array.from({ length: AI_BUILDER_MAX_GALLERY }, (_, i) => storedUrl(i));
+    const res = await parse(manager, urlForm(urls, AI_BUILDER_MODEL_PHOTOS));
+    expect(res.status).toBe(200);
+    const { data } = (await res.json()) as any;
+    expect(data.coverImage).toBe(urls[0]);
+    expect(data.galleryImages).toEqual(urls.slice(1));
+    expect(uploadImage).not.toHaveBeenCalled();
+    expect((callTextModel as jest.Mock).mock.calls[0][2]).toHaveLength(AI_BUILDER_MODEL_PHOTOS);
+  });
+
+  it('refuses more than 150 photos', async () => {
+    const urls = Array.from({ length: AI_BUILDER_MAX_GALLERY + 1 }, (_, i) => storedUrl(i));
+    const res = await parse(manager, urlForm(urls, 1));
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as any).code).toBe('INVALID_IMAGE_URLS');
+  });
+
+  it('refuses a URL this server did not store', async () => {
+    for (const bad of ['https://evil.test/projects/x.webp', `${BACKEND_URL}/uploads/avatars/x.webp`, `${BACKEND_URL}/uploads/projects/../avatars/x.webp`]) {
+      const res = await parse(manager, urlForm([storedUrl(0), bad], 1));
+      expect(res.status).toBe(400);
+    }
+    expect(callTextModel).not.toHaveBeenCalled();
+  });
+
+  it('refuses imageUrls that are not a JSON array', async () => {
+    const body = form(1);
+    body.append('imageUrls', 'not json');
+    expect((await parse(manager, body)).status).toBe(400);
   });
 });

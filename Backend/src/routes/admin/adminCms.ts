@@ -47,6 +47,12 @@ router.put('/:page', async (req: Request, res: Response) => {
     const tools = Array.isArray(result.data.content.tools) ? result.data.content.tools as { slug?: unknown; instructionVideoUrl?: unknown }[] : [];
     const bad = tools.find(tool => typeof tool?.instructionVideoUrl === 'string' && tool.instructionVideoUrl.trim() && !isHttpsUrl(tool.instructionVideoUrl.trim()));
     if (bad) return res.status(400).json({ message: `Instruction video for "${String(bad.slug)}" must be an https:// link.` });
+    // Store order (Digital Store AI tools section): a whole number, kept small so the list order stays readable.
+    const badOrder = tools.find((tool) => {
+      const order = (tool as { sortOrder?: unknown })?.sortOrder;
+      return order !== undefined && order !== null && !(Number.isInteger(order) && Math.abs(order as number) <= 999);
+    });
+    if (badOrder) return res.status(400).json({ message: `Store order for "${String(badOrder.slug)}" must be a whole number from -999 to 999.` });
   }
   if (req.params.page === 'about') {
     const about = aboutHubSchema.safeParse(result.data.content);

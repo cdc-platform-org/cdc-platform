@@ -15,6 +15,7 @@ import { paymentModelForPurpose } from '../../services/payments/paymentModel';
 import { applyPromoToCheckout, giftCardAmountOf, PromoCodeError } from '../../services/payments/couponService';
 import { grantAiToolSubscriptionPeriod } from '../../services/payments/aiToolSubscriptionService';
 import { resolveDigitalToolAccess } from '../../services/marketplace/digitalToolAccessService';
+import { isPurchasable, toolCatalogStatus } from '../../services/marketplace/toolCatalogStatus';
 import { checkoutRateLimit, CALLBACK_URL, checkoutLang, resultRedirects, findReusablePendingOrder, createBogOrderOrRespond } from './shared';
 
 const router = Router();
@@ -22,11 +23,10 @@ router.post('/checkout/ai-tool/:key', checkoutRateLimit, authenticate, requireAp
   const key = req.params.key;
   if (!isAiSubscriptionTool(key)) return res.status(404).json({ message: 'Unknown AI tool.' });
   const catalog = await prisma.siteContent.findUnique({ where: { page: 'tool-catalog' }, select: { content: true } });
-  const slug = key === 'chatbot-builder' || key === 'ai-agents' ? 'enterprise-ai' : key;
-  const tools = (catalog?.content as { tools?: { slug?: string; status?: string }[] } | null)?.tools;
-  const entry = Array.isArray(tools) ? tools.find(tool => tool.slug === slug) : undefined;
+  // The tool's own catalog row, and for the two business cards also the shared "enterprise-ai" row: the stricter status wins.
+  const status = toolCatalogStatus(catalog?.content ?? null, key);
   const admin = (await prisma.user.findUnique({ where: { id: req.user!.id }, select: { adminRole: true } }))?.adminRole;
-  if (entry?.status === 'DISABLED' || entry?.status === 'COMING_SOON' || (entry?.status === 'ADMIN_ONLY' && !admin)) return res.status(403).json({ message: 'This tool is not available for purchase.' });
+  if (!isPurchasable(status, !!admin)) return res.status(403).json({ message: 'This tool is not available for purchase.' });
 
   // Admins, course students whose course includes this tool and admin
   // grants already have it — never charge them. A paid buyer CAN buy again
