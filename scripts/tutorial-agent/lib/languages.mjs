@@ -24,10 +24,15 @@ export function parseLanguages(value = 'en') {
 /** The site locale the recording is made in: the language itself when the tool's selectors work in it (config "uiLocales"), else English. */
 export const uiLocaleFor = (tool, lang) => (tool.uiLocales?.includes(lang) ? lang : 'en');
 
-/** Same-site navigate paths in a storyboard follow the recording's UI locale ("/en/tools/x" -> "/ka/tools/x"). */
+/** Same-site navigate paths in a storyboard follow the recording's UI locale ("/en/tools/x" -> "/ka/tools/x"), and a fill types its
+ *  "values" text for that locale when it has one (a Georgian goal in the Georgian UI). */
 export function localizeSteps(steps, uiLocale) {
   return steps.map((step) => ({
     ...step,
-    actions: step.actions.map((a) => (a.type === 'navigate' ? { ...a, url: a.url.replace(/^\/[a-z]{2}(?=\/|$)/, `/${uiLocale}`) } : a)),
+    actions: step.actions.map((a) => {
+      if (a.type === 'navigate') return { ...a, url: a.url.replace(/^\/[a-z]{2}(?=\/|$)/, `/${uiLocale}`) };
+      if (a.type === 'fill' && typeof a.values?.[uiLocale] === 'string') return { ...a, value: a.values[uiLocale] };
+      return a;
+    }),
   }));
 }

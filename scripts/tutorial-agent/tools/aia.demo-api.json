@@ -1,0 +1,468 @@
+[
+  {
+    "method": "POST",
+    "path": "/skill-diagnostic/goal/start",
+    "delayMs": 900,
+    "replies": {
+      "en": [
+        {
+          "data": {
+            "kind": "goal",
+            "goal": "Digital marketing for my small business",
+            "lang": "en",
+            "token": "tutorial-demo",
+            "questions": [
+              {
+                "id": "q1",
+                "text": "What does “target audience” mean?",
+                "options": [
+                  "Everyone who sees your ad",
+                  "The group of people most likely to buy from you",
+                  "Your competitors' customers",
+                  "Your current followers"
+                ]
+              },
+              {
+                "id": "q2",
+                "text": "Which metric shows how many people clicked your ad?",
+                "options": [
+                  "Reach",
+                  "CTR (click-through rate)",
+                  "Impressions",
+                  "Followers"
+                ]
+              },
+              {
+                "id": "q3",
+                "text": "What is a good first step on social media for a small business?",
+                "options": [
+                  "Start on every network at once",
+                  "Pick 1–2 channels where your audience is",
+                  "Only run paid ads",
+                  "Post the same thing every day"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "ka": [
+        {
+          "data": {
+            "kind": "goal",
+            "goal": "ციფრული მარკეტინგი ჩემი მცირე ბიზნესისთვის",
+            "lang": "ka",
+            "token": "tutorial-demo",
+            "questions": [
+              {
+                "id": "q1",
+                "text": "რას ნიშნავს „სამიზნე აუდიტორია“?",
+                "options": [
+                  "ყველა, ვინც შენს რეკლამას ნახავს",
+                  "ადამიანების ჯგუფი, ვინც ყველაზე დიდი ალბათობით შენგან იყიდის",
+                  "კონკურენტების მომხმარებლები",
+                  "შენი ამჟამინდელი გამომწერები"
+                ]
+              },
+              {
+                "id": "q2",
+                "text": "რომელი მაჩვენებელი გვიჩვენებს, რამდენმა დააჭირა შენს რეკლამას?",
+                "options": [
+                  "Reach (მოცვა)",
+                  "CTR (დაკლიკების მაჩვენებელი)",
+                  "Impressions (ჩვენებები)",
+                  "გამომწერები"
+                ]
+              },
+              {
+                "id": "q3",
+                "text": "რა არის კარგი პირველი ნაბიჯი სოციალურ ქსელებში მცირე ბიზნესისთვის?",
+                "options": [
+                  "ყველა ქსელში ერთდროულად დაწყება",
+                  "1–2 არხის არჩევა, სადაც შენი აუდიტორიაა",
+                  "მხოლოდ ფასიანი რეკლამა",
+                  "ყოველდღე ერთი და იგივე პოსტი"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/personal-courses/demo-course",
+    "replies": {
+      "en": [
+        {
+          "data": {
+            "course": {
+              "id": "demo-course",
+              "title": "Digital marketing for a small business",
+              "goal": "Digital marketing for my small business",
+              "priority": "FOCUS_NOW",
+              "recommendedPriority": null,
+              "priorityReason": null,
+              "status": "ACTIVE",
+              "language": "en",
+              "grounded": true,
+              "progressPercent": 0,
+              "deadlineAt": null,
+              "daysLeft": null,
+              "lessonCount": 6,
+              "completedLessons": 0,
+              "lockReason": null,
+              "canLearn": true
+            },
+            "plan": {
+              "tier": "NONE",
+              "basis": "TRIAL",
+              "endsAt": null
+            },
+            "offers": {
+              "monthlyGel": 29,
+              "options": []
+            },
+            "summary": "Six short lessons: from knowing your customer to your first ad.",
+            "experienceLevel": "BASIC",
+            "sources": [],
+            "modules": [
+              {
+                "id": "demo-m1",
+                "title": "Know your customer",
+                "summary": "Who buys from you, and why.",
+                "lessons": [
+                  {
+                    "id": "demo-lesson-1",
+                    "title": "Who is your target audience?",
+                    "objective": "Describe the one customer you serve best.",
+                    "minutes": 15,
+                    "completed": false,
+                    "quizScore": null,
+                    "opened": true
+                  },
+                  {
+                    "id": "demo-lesson-2",
+                    "title": "What problem do you solve?",
+                    "objective": "Put your offer into one sentence.",
+                    "minutes": 12,
+                    "completed": false,
+                    "quizScore": null,
+                    "opened": false
+                  },
+                  {
+                    "id": "demo-lesson-3",
+                    "title": "Where does your audience spend time?",
+                    "objective": "Choose the 1–2 channels to start with.",
+                    "minutes": 10,
+                    "completed": false,
+                    "quizScore": null,
+                    "opened": false
+                  }
+                ]
+              },
+              {
+                "id": "demo-m2",
+                "title": "Your first social media posts",
+                "summary": "Posts people save, and a simple plan.",
+                "lessons": [
+                  {
+                    "id": "demo-lesson-4",
+                    "title": "A post people save",
+                    "objective": "Turn one tip into a useful post.",
+                    "minutes": 15,
+                    "completed": false,
+                    "quizScore": null,
+                    "opened": false
+                  },
+                  {
+                    "id": "demo-lesson-5",
+                    "title": "A simple one-week content plan",
+                    "objective": "Plan five posts for the coming week.",
+                    "minutes": 20,
+                    "completed": false,
+                    "quizScore": null,
+                    "opened": false
+                  },
+                  {
+                    "id": "demo-lesson-6",
+                    "title": "Your first ad on a 20 GEL budget",
+                    "objective": "Set up a small, well-aimed test ad.",
+                    "minutes": 20,
+                    "completed": false,
+                    "quizScore": null,
+                    "opened": false
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "ka": [
+        {
+          "data": {
+            "course": {
+              "id": "demo-course",
+              "title": "ციფრული მარკეტინგი მცირე ბიზნესისთვის",
+              "goal": "ციფრული მარკეტინგი ჩემი მცირე ბიზნესისთვის",
+              "priority": "FOCUS_NOW",
+              "recommendedPriority": null,
+              "priorityReason": null,
+              "status": "ACTIVE",
+              "language": "ka",
+              "grounded": true,
+              "progressPercent": 0,
+              "deadlineAt": null,
+              "daysLeft": null,
+              "lessonCount": 6,
+              "completedLessons": 0,
+              "lockReason": null,
+              "canLearn": true
+            },
+            "plan": {
+              "tier": "NONE",
+              "basis": "TRIAL",
+              "endsAt": null
+            },
+            "offers": {
+              "monthlyGel": 29,
+              "options": []
+            },
+            "summary": "ექვსი მოკლე გაკვეთილი: მომხმარებლის გაცნობიდან პირველ რეკლამამდე.",
+            "experienceLevel": "BASIC",
+            "sources": [],
+            "modules": [
+              {
+                "id": "demo-m1",
+                "title": "გაიცანი შენი მომხმარებელი",
+                "summary": "ვინ ყიდულობს შენგან და რატომ.",
+                "lessons": [
+                  {
+                    "id": "demo-lesson-1",
+                    "title": "ვინ არის შენი სამიზნე აუდიტორია?",
+                    "objective": "აღწერე ის ერთი მომხმარებელი, ვისაც ყველაზე კარგად ემსახურები.",
+                    "minutes": 15,
+                    "completed": false,
+                    "quizScore": null,
+                    "opened": true
+                  },
+                  {
+                    "id": "demo-lesson-2",
+                    "title": "რა პრობლემას უგვარებ მომხმარებელს?",
+                    "objective": "ჩამოაყალიბე შენი შეთავაზება ერთ წინადადებაში.",
+                    "minutes": 12,
+                    "completed": false,
+                    "quizScore": null,
+                    "opened": false
+                  },
+                  {
+                    "id": "demo-lesson-3",
+                    "title": "სად ატარებს დროს შენი აუდიტორია?",
+                    "objective": "აირჩიე 1–2 არხი, საიდანაც დაიწყებ.",
+                    "minutes": 10,
+                    "completed": false,
+                    "quizScore": null,
+                    "opened": false
+                  }
+                ]
+              },
+              {
+                "id": "demo-m2",
+                "title": "პირველი პოსტები სოციალურ ქსელებში",
+                "summary": "პოსტები, რომლებსაც ინახავენ, და მარტივი გეგმა.",
+                "lessons": [
+                  {
+                    "id": "demo-lesson-4",
+                    "title": "პოსტი, რომელსაც ინახავენ",
+                    "objective": "ერთი რჩევა სასარგებლო პოსტად აქციე.",
+                    "minutes": 15,
+                    "completed": false,
+                    "quizScore": null,
+                    "opened": false
+                  },
+                  {
+                    "id": "demo-lesson-5",
+                    "title": "მარტივი კონტენტ-გეგმა ერთი კვირისთვის",
+                    "objective": "დაგეგმე ხუთი პოსტი მომავალი კვირისთვის.",
+                    "minutes": 20,
+                    "completed": false,
+                    "quizScore": null,
+                    "opened": false
+                  },
+                  {
+                    "id": "demo-lesson-6",
+                    "title": "პირველი რეკლამა 20 ლარად",
+                    "objective": "გაუშვი პატარა, ზუსტად დამიზნებული სატესტო რეკლამა.",
+                    "minutes": 20,
+                    "completed": false,
+                    "quizScore": null,
+                    "opened": false
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/personal-courses/lessons/demo-lesson-1",
+    "replies": {
+      "en": [
+        {
+          "data": {
+            "lesson": {
+              "id": "demo-lesson-1",
+              "title": "Who is your target audience?",
+              "objective": "Describe the one customer you serve best.",
+              "minutes": 15,
+              "moduleTitle": "Know your customer",
+              "number": 1,
+              "total": 6,
+              "completed": false,
+              "quizScore": null,
+              "quizAttempts": 0,
+              "codeSubmittedAt": null,
+              "prevId": null,
+              "nextId": "demo-lesson-2"
+            },
+            "course": {
+              "id": "demo-course",
+              "title": "Digital marketing for a small business",
+              "goal": "Digital marketing for my small business",
+              "status": "ACTIVE",
+              "priority": "FOCUS_NOW",
+              "daysLeft": null
+            },
+            "content": {
+              "explanation": "A **target audience** is the specific group of people who most need what you sell. Instead of talking to everyone, you talk to *them*: in their words, on the channels they use, about the problem they want solved.\n\nSmall businesses win by being specific. “Women aged 25–40” is too wide; “busy parents in Tbilisi who order healthy snacks online” tells you what to post, where and when.",
+              "keyPoints": [
+                "“Everyone” is not an audience: pick one clear group.",
+                "Describe their age, place, problem and favourite channels.",
+                "A clear audience makes every post and ad cheaper and more effective."
+              ],
+              "practice": {
+                "title": "Describe your ideal customer",
+                "instructions": "Write 3–4 sentences about ONE ideal customer: their age, where they live, the problem you solve for them and where they spend time online.",
+                "deliverable": "A short customer profile (3–4 sentences)."
+              },
+              "quiz": [
+                {
+                  "question": "Which audience is the most useful for a small bakery?",
+                  "options": [
+                    "Everyone in Georgia",
+                    "People who like food",
+                    "Office workers nearby who buy breakfast on the way to work",
+                    "Instagram users"
+                  ]
+                }
+              ],
+              "openQuestions": []
+            },
+            "readOnly": false,
+            "messages": []
+          }
+        }
+      ],
+      "ka": [
+        {
+          "data": {
+            "lesson": {
+              "id": "demo-lesson-1",
+              "title": "ვინ არის შენი სამიზნე აუდიტორია?",
+              "objective": "აღწერე ის ერთი მომხმარებელი, ვისაც ყველაზე კარგად ემსახურები.",
+              "minutes": 15,
+              "moduleTitle": "გაიცანი შენი მომხმარებელი",
+              "number": 1,
+              "total": 6,
+              "completed": false,
+              "quizScore": null,
+              "quizAttempts": 0,
+              "codeSubmittedAt": null,
+              "prevId": null,
+              "nextId": "demo-lesson-2"
+            },
+            "course": {
+              "id": "demo-course",
+              "title": "ციფრული მარკეტინგი მცირე ბიზნესისთვის",
+              "goal": "ციფრული მარკეტინგი ჩემი მცირე ბიზნესისთვის",
+              "status": "ACTIVE",
+              "priority": "FOCUS_NOW",
+              "daysLeft": null
+            },
+            "content": {
+              "explanation": "**სამიზნე აუდიტორია** არის ადამიანების კონკრეტული ჯგუფი, ვისაც ყველაზე მეტად სჭირდება ის, რასაც ყიდი. ყველას ნაცვლად *მათ* ელაპარაკები: მათივე სიტყვებით, მათ არხებზე და იმ პრობლემაზე, რომლის მოგვარებაც უნდათ.\n\nმცირე ბიზნესი სიზუსტით იგებს. „ქალები 25–40 წლის“ ძალიან ფართოა; „დაკავებული მშობლები თბილისში, რომლებიც ჯანსაღ სნექებს ონლაინ უკვეთავენ“ კი გეუბნება, რა გამოაქვეყნო, სად და როდის.",
+              "keyPoints": [
+                "„ყველა“ აუდიტორია არ არის: აირჩიე ერთი მკაფიო ჯგუფი.",
+                "აღწერე მათი ასაკი, ადგილი, პრობლემა და საყვარელი არხები.",
+                "მკაფიო აუდიტორია ყოველ პოსტსა და რეკლამას უფრო იაფს და ეფექტურს ხდის."
+              ],
+              "practice": {
+                "title": "აღწერე შენი იდეალური მომხმარებელი",
+                "instructions": "დაწერე 3–4 წინადადება ერთ იდეალურ მომხმარებელზე: მისი ასაკი, სად ცხოვრობს, რა პრობლემას უგვარებ და სად ატარებს დროს ინტერნეტში.",
+                "deliverable": "მომხმარებლის მოკლე პროფილი (3–4 წინადადება)."
+              },
+              "quiz": [
+                {
+                  "question": "რომელი აუდიტორიაა ყველაზე სასარგებლო პატარა საცხობისთვის?",
+                  "options": [
+                    "ყველა საქართველოში",
+                    "ვისაც საჭმელი უყვარს",
+                    "ახლომდებარე ოფისების თანამშრომლები, რომლებიც სამსახურისკენ მიმავალ გზაზე საუზმეს ყიდულობენ",
+                    "Instagram-ის მომხმარებლები"
+                  ]
+                }
+              ],
+              "openQuestions": []
+            },
+            "readOnly": false,
+            "messages": []
+          }
+        }
+      ]
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/personal-courses/lessons/demo-lesson-1/mentor",
+    "delayMs": 1500,
+    "replies": {
+      "en": [
+        {
+          "data": {
+            "reply": "**A target audience** is the group of people most likely to buy from you.\n\n*Example:* a coffee shop next to a university → students aged 18–24 who want quick, cheap coffee between lectures. So it posts in the morning, on Instagram, about student discounts.\n\nNow you: who is the one customer your business serves best?",
+            "escalated": false,
+            "messagesLeft": 19
+          }
+        },
+        {
+          "data": {
+            "reply": "Great start! Age, city, problem and channel are all clear.\n\n**To improve:** add *why* Nino would choose you over a supermarket, for example “no sugar, delivered within an hour”. That sentence becomes the headline of your first post.",
+            "escalated": false,
+            "messagesLeft": 18
+          }
+        }
+      ],
+      "ka": [
+        {
+          "data": {
+            "reply": "**სამიზნე აუდიტორია** არის ადამიანების ჯგუფი, ვინც ყველაზე დიდი ალბათობით შენგან იყიდის.\n\n*მაგალითი:* უნივერსიტეტის გვერდით მდებარე ყავის სახლი → 18–24 წლის სტუდენტები, რომლებსაც ლექციებს შორის სწრაფი და იაფი ყავა სჭირდებათ. ამიტომ ის დილით, Instagram-ზე, სტუდენტურ ფასდაკლებებზე წერს.\n\nახლა შენ: ვინ არის ის ერთი მომხმარებელი, ვისაც შენი ბიზნესი ყველაზე კარგად ემსახურება?",
+            "escalated": false,
+            "messagesLeft": 19
+          }
+        },
+        {
+          "data": {
+            "reply": "კარგი დასაწყისია! ასაკი, ქალაქი, პრობლემა და არხი ნათელია.\n\n**გააუმჯობესე:** დაამატე, *რატომ* აირჩევს ნინო შენ და არა სუპერმარკეტს, მაგალითად „შაქრის გარეშე, მიტანა ერთ საათში“. სწორედ ეს წინადადება იქნება შენი პირველი პოსტის სათაური.",
+            "escalated": false,
+            "messagesLeft": 18
+          }
+        }
+      ]
+    }
+  }
+]

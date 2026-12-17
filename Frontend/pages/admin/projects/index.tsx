@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { projectPhotoThumb, fallbackToFull } from '../../../src/utils/projectPhotoThumb';
 import Head from 'next/head';
 import Link from 'next/link';
 import { Sparkles, Trash2, Eye, EyeOff, MapPin, Calendar } from 'lucide-react';
@@ -94,7 +95,7 @@ function AdminProjectsDashboard() {
             {projects.map((p) => (
               <div key={p.id} className="bg-white border border-gray-200 rounded-xl p-4 flex items-center gap-4">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.coverImage} alt="" className="w-16 h-16 rounded-lg object-cover shrink-0 border border-gray-100" />
+                <img src={projectPhotoThumb(p.coverImage)} onError={fallbackToFull(p.coverImage)} alt="" loading="lazy" className="w-16 h-16 rounded-lg object-cover shrink-0 border border-gray-100" />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-semibold text-gray-900 truncate">{p.title}</span>

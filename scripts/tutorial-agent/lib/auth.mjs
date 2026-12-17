@@ -4,6 +4,8 @@
 //   login: TUTORIAL_LOGIN_EMAIL + TUTORIAL_LOGIN_PASSWORD through the real form (before recording starts).
 //   none : record as a visitor.
 
+import { demoResponder } from './demoApi.mjs';
+
 const DEMO_USER = {
   id: 'tutorial-demo-user', email: 'demo@example.test', fullName: 'Demo User', name: 'Demo User',
   role: 'Student', adminRole: null, status: 'APPROVED', termsAccepted: true, termsAcceptedAt: '2026-01-01T00:00:00Z',
@@ -26,28 +28,40 @@ export function pickAuthMode({ requested = 'auto', token, baseUrl }) {
   return isLocal(baseUrl) ? 'demo' : 'none';
 }
 
-function seedStorage(context, baseUrl, { token, user }) {
-  return context.addInitScript(({ origin, token: t, user: u }) => {
+function seedStorage(context, baseUrl, { token, user, extra = {}, extraSession = {} }) {
+  return context.addInitScript(({ origin, token: t, user: u, extra: x, extraSession: xs }) => {
     // Init scripts run on every site the page visits; the session belongs to the target site only.
     if (location.origin !== origin) return;
     // Hide the consent overlays in this throwaway browser: essential cookies only, nothing sent anywhere.
     localStorage.setItem('cdc-cookie-consent', JSON.stringify({ essential: true, analytics: false, marketing: false, decidedAt: new Date().toISOString() }));
+    for (const [key, value] of Object.entries(x)) localStorage.setItem(key, value);
+    for (const [key, value] of Object.entries(xs)) sessionStorage.setItem(key, value);
     if (t) localStorage.setItem('cdc_access_token', t);
     if (u) {
       localStorage.setItem('cdc_user', JSON.stringify(u));
       localStorage.setItem('cdc_terms_accepted', u.id);
     }
-  }, { origin: new URL(baseUrl).origin, token, user });
+  }, { origin: new URL(baseUrl).origin, token, user, extra, extraSession });
 }
 
-async function stubApi(context) {
-  await context.route((url) => url.pathname.startsWith('/api/'), (route) => {
-    const { pathname } = new URL(route.request().url());
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function stubApi(context, answer) {
+  await context.route((url) => url.pathname.startsWith('/api/'), async (route) => {
+    const request = route.request();
+    const { pathname } = new URL(request.url());
+    const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+    // The tool's canned answers (demo.api) first; a delay lets the page show its own "thinking..." state on camera.
+    const canned = request.method() === 'OPTIONS' ? null : answer(request.method(), pathname);
+    if (canned) {
+      if (canned.delayMs) await sleep(canned.delayMs);
+      return route.fulfill({ status: canned.status, contentType: 'application/json', headers, body: JSON.stringify(canned.body) });
+    }
     let body = { data: [] };
     if (pathname.endsWith('/auth/me')) body = { user: DEMO_USER };
     else if (pathname.endsWith('/qr-code/status')) body = { isAdmin: false, freeCodes: { limit: 5, used: 1, remaining: 4 }, plan: { active: false, planKey: null, expiresAt: null }, daily: { limit: 50, used: 0, remaining: 50 } }; // qrBillingService.ts QrBillingStatus
     else if (pathname.includes('/site-content/')) body = { data: null };
-    return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: JSON.stringify(body) });
+    return route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(body) });
   });
 }
 
@@ -73,8 +87,12 @@ async function loginAndGetState(browser, baseUrl) {
   return session;
 }
 
-/** Returns a function that prepares the recording context for the chosen mode. */
-export async function prepareAuth({ mode, browser, baseUrl, token }) {
+/**
+ * Prepares the recording context for the chosen mode. Returns { apply(context), signIn(page) }:
+ * signIn is the storyboard's "signIn" action - in a demo that starts signed out (tool.demo.signedOut) it stores the made-up user, so the
+ * next page load is signed in; in every other case the browser already holds its session and it does nothing.
+ */
+export async function prepareAuth({ mode, browser, baseUrl, token, demo = { signedOut: false, localStorage: {}, sessionStorage: {}, api: [] }, locale = 'en' }) {
   let session = {};
   if (mode === 'demo') session = { token: 'tutorial-demo-token', user: DEMO_USER };
   else if (mode === 'token') session = { token: token.replace(/^token=/, '') };
@@ -82,10 +100,21 @@ export async function prepareAuth({ mode, browser, baseUrl, token }) {
     session = await loginAndGetState(browser, baseUrl);
     if (!session.token) throw new Error('Signed in, but no session token was stored.');
   }
+  const startsSignedOut = mode === 'demo' && demo.signedOut;
 
-  return async (context) => {
-    await seedStorage(context, baseUrl, session);
-    if (session.token) await context.addCookies([{ name: 'token', value: session.token, url: baseUrl }]);
-    if (mode === 'demo') await stubApi(context);
+  const apply = async (context) => {
+    await seedStorage(context, baseUrl, { ...(startsSignedOut ? {} : session), extra: demo.localStorage, extraSession: demo.sessionStorage });
+    if (session.token && !startsSignedOut) await context.addCookies([{ name: 'token', value: session.token, url: baseUrl }]);
+    if (mode === 'demo') await stubApi(context, demoResponder(demo.api, locale));
   };
+  const signIn = async (page) => {
+    if (!startsSignedOut) return;
+    await page.evaluate(({ t, u }) => {
+      localStorage.setItem('cdc_access_token', t);
+      localStorage.setItem('cdc_user', JSON.stringify(u));
+      localStorage.setItem('cdc_terms_accepted', u.id);
+    }, { t: session.token, u: session.user });
+    await page.context().addCookies([{ name: 'token', value: session.token, url: baseUrl }]);
+  };
+  return { apply, signIn };
 }

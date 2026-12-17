@@ -67,5 +67,5 @@ export default function AiaPage() {
 }
 
 export const getStaticProps: GetStaticProps = async ({ locale }) => ({
-  props: { ...(await serverSideTranslations(locale ?? 'ka', ['common', 'aiaLanding', 'auth'])) },
+  props: { ...(await serverSideTranslations(locale ?? 'ka', ['common', 'aiaLanding', 'auth', 'videoTutorial'])) },
 });

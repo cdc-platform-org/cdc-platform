@@ -72,8 +72,37 @@ Actions marked `"sideEffect": true` (such as the QR download, paid from April 20
 `--tool <slug>` works alone when `Frontend/pages/tools/<slug>.tsx` exists (a short generic tour). With `--llm`
 and `AZURE_OPENAI_*` or `GEMINI_API_KEY`, a model drafts the storyboard; outside `demo`, review its clicks,
 delete the `generatedBy` line and pass it with `--storyboard`. For a dependable video add `tools/<slug>.json` with `route`, `sources` and `steps`
-(see `qr-generator.json`). Actions: `navigate`, `highlight`, `click`, `fill`, `hover`, `wait`.
+(see `qr-generator.json`). Actions: `navigate`, `highlight`, `click`, `fill`, `hover`, `wait`, `scroll`.
+
+`scroll` is a slow, visible scroll: `{ "type": "scroll", "selector": "#faq" }` brings an element to about a third of the
+screen, `{ "type": "scroll", "by": 600 }` scrolls by pixels (negative = up); `"ms"` (300-5000) sets its length, otherwise
+0.7-2.2 s by distance. Targets off screen are scrolled to the same slow way before a click. The cursor glides along a
+slightly curved path in 0.55-1.1 s (by distance), the ring lights up when it arrives, and the cursor presses on a click.
+A step whose clicks outlast its sentence is played back at most 1.25x faster (`retime`), so motion never looks rushed.
 Tools that need real backend data will not look right in `demo` mode.
+
+## Demo tours with signed-in pages (`tools/aia.json`)
+
+A tour that needs real data in `demo` mode lists canned API answers under `"demo"` (`lib/demoApi.mjs`):
+
+- `"signedOut": true` starts as a visitor; the `{ "type": "signIn" }` action signs the made-up user in for the following pages.
+- `"localStorage"` / `"sessionStorage"`: flags such as "tour already seen" or a closed notice bar.
+- `"api"`: answers per method + path (after `/api`), per UI locale, given out in order (the last repeats); inline or a file in `tools/`
+  (`aia.demo-api.json`). A `delayMs` shows the page's own "thinking..." state.
+- `fill` can type per-locale text with `"values": { "ka": "..." }`.
+
+```powershell
+node scripts/tutorial-agent/run.mjs --tool aia --lang ka,en --base-url http://localhost:3000
+```
+
+The AIA tour (home -> goal -> free diagnostic -> course -> lesson -> chat answer -> practice check) is published at
+`/admin/tutorials` on the walkthrough "How to use AIA" (`custom:ab1364d5cb`); the AIA site dialog plays it from there.
+
+## Pronunciation
+
+Subtitles show the narration as written; only the voice text is rewritten (`lib/pronunciation.mjs`): "AIA" is spoken
+"აია" in Georgian (also "AIA-ს" -> "აიას"), "Aya" in English, "Aia" in the other Latin-script languages. A tool config adds
+its own words with `"pronounce": { "ka": { "X": "Y" }, "*": { ... } }`.
 
 ## Test
 
