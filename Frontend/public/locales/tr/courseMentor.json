@@ -385,6 +385,8 @@
       "code": "Code",
       "studentsCount_one": "{{count}} student",
       "studentsCount_other": "{{count}} students",
+      "capacity": "{{used}} / {{max}} öğrenci",
+      "capacityFull": "Grup dolu — yer boşalana kadar yeni öğrenci katılamaz.",
       "unlocked": "{{open}} / {{total}} lessons unlocked",
       "classMastery": "Class mastery"
     },
@@ -480,7 +482,7 @@
     "DAILY_LIMIT": "Bugünkü limite ulaşıldı. Yarın devam et.",
     "FREE_LIMIT_COURSES": "Ücretsiz plan 2 kursa izin verir. Birini sil veya okul planı için bize ulaş.",
     "FREE_LIMIT_PLANS": "Ücretsiz planın plan oluşturma hakkı bitti. Okul planı için bize ulaş.",
-    "COHORT_FULL": "Bu sınıf dolu (30 öğrenci). Öğretmeninden okul planını sor.",
+    "GROUP_FULL": "Bu grup dolu. Öğretmeninden yer açmasını veya yeni bir grup oluşturmasını iste.",
     "MENTOR_ONLY": "Ders testi Mentor pasına dahildir."
   },
   "quota": {

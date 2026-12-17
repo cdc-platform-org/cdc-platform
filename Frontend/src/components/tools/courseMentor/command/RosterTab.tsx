@@ -22,7 +22,7 @@ export default function RosterTab({ courses }: { courses: CourseRollup[] }) {
         const students = c.overview?.students.filter((s) => s.active) ?? [];
         return (
           <section key={c.course.id}>
-            <h3 className="font-extrabold text-cdc-ink mb-2">{c.course.title} <span className="text-xs font-semibold text-cdc-muted">· {t('command.courses.studentsCount', { count: students.length })}</span></h3>
+            <h3 className="font-extrabold text-cdc-ink mb-2">{c.course.title} <span className="text-xs font-semibold text-cdc-muted">· {c.course.capacity ? t('command.courses.capacity', { used: students.length, max: c.course.capacity.max }) : t('command.courses.studentsCount', { count: students.length })}</span></h3>
             {students.length === 0 ? (
               <p className="text-sm text-cdc-muted">{t('command.roster.noStudents', { code: c.course.joinCode })}</p>
             ) : (

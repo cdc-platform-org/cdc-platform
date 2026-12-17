@@ -14,6 +14,7 @@ import { isoDate, listClassDays, parseIsoDate } from './calendar';
 import { clearRetrievalCache } from './retrieval';
 import { CourseMentorError } from './types';
 import { purgeDocument, purgeDocuments } from '../materialRights/purge';
+import { capacitiesForTeacher, groupCapacity } from './seats/groupCapacity';
 
 // A planner that has not reported progress for this long was killed by a
 // restart/deploy — surface it as failed so the teacher can retry.
@@ -113,7 +114,9 @@ export async function listTeacherCourses(teacherId: string) {
       _count: { select: { documents: true, lessons: true } },
     },
   });
-  return courses.map((c) => ({ ...c, startDate: isoDate(c.startDate), endDate: isoDate(c.endDate) }));
+  // "12 / 30" counter of every group, from two queries for the whole list.
+  const capacities = await capacitiesForTeacher(teacherId, courses.map((c) => c.id));
+  return courses.map((c) => ({ ...c, startDate: isoDate(c.startDate), endDate: isoDate(c.endDate), capacity: capacities.get(c.id) ?? null }));
 }
 
 export async function getTeacherCourse(teacherId: string, courseId: string) {
@@ -139,6 +142,7 @@ export async function getTeacherCourse(teacherId: string, courseId: string) {
     startDate: isoDate(course.startDate),
     endDate: isoDate(course.endDate),
     classDays,
+    capacity: await groupCapacity(course),
     lessons: course.lessons.map((l) => ({ ...l, date: isoDate(l.date) })),
   };
 }

@@ -20,6 +20,7 @@ import PlanView from '../../../../src/components/tools/courseMentor/PlanView';
 import StudentsPanel from '../../../../src/components/tools/courseMentor/StudentsPanel';
 import AnalyticsPanel from '../../../../src/components/tools/courseMentor/AnalyticsPanel';
 import StatusChip from '../../../../src/components/tools/courseMentor/StatusChip';
+import GroupCapacityBadge from '../../../../src/components/tools/courseMentor/GroupCapacityBadge';
 import {
   getCourse, updateCourse, startPlanning, approvePlan, archiveCourse,
   MentorCourseDetail, MentorLesson, CourseInput, apiErrorMessage,
@@ -223,6 +224,7 @@ function CourseMentorDetail({ id }: { id: string }) {
                 <Copy className="w-3.5 h-3.5" aria-hidden />{copied ? t('actions.copied') : t('actions.copy')}
               </button>
               <span className="text-xs text-emerald-800 dark:text-emerald-300 w-full">{t('detail.joinCodeHint')}</span>
+              {course.capacity && <span className="w-full"><GroupCapacityBadge capacity={course.capacity} /></span>}
               <code className="text-xs text-emerald-900 dark:text-emerald-200 break-all w-full">
                 {t('detail.joinLink')}: {typeof window !== 'undefined' ? window.location.origin : ''}/dashboard/tools/course-mentor/learn?code={course.joinCode}
               </code>

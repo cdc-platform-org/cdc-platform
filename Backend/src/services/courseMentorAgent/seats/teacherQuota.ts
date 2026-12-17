@@ -36,8 +36,8 @@ export async function teacherHasTool(teacherId: string): Promise<boolean> {
 }
 
 /**
- * Most students a teacher may seat without passes: TEACHER_COHORT_MAX_STUDENTS for an admin-issued grant (a school / pilot with no payer
- * per student), null = no limit (the admin team itself, and free teachers, whose students each hold their own pass).
+ * Plan-card figure only: the class size of an admin-issued grant (a school / pilot with no payer per student), null otherwise.
+ * The cap that is ENFORCED on every teacher-led group is in seats/groupCapacity.ts (MENTOR_GROUP_MAX_STUDENTS).
  */
 export async function teacherCohortLimit(teacherId: string): Promise<number | null> {
   const teacher = await prisma.user.findUnique({ where: { id: teacherId }, select: { email: true } });
