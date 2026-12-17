@@ -86,7 +86,7 @@ function StudentCourseView({ courseId }: { courseId: string }) {
       <div className="h-2 rounded-full bg-cdc-surface border border-cdc-border overflow-hidden mb-6"><div className="h-full bg-cdc-primary" style={{ width: `${pct}%` }} /></div>
       <ToolUsageRules toolKey="course-mentor" variant="compact" className="mb-4" />
       {error && <p role="alert" className="text-sm font-semibold text-red-600 mb-4">{error}</p>}
-      <MentorPassCard key={course.seat?.expiresAt ?? 'none'} seat={course.seat} onGranted={load} />
+      <MentorPassCard key={course.seat?.expiresAt ?? 'none'} seat={course.seat} needsEmail={!!course.freeGroupNeedsEmail} onGranted={load} />
 
       {/* Focus Guard: only an individual AI-agent course with the guard on is affected (rules first, then the watched lesson). */}
       <FocusGuardShell courseId={courseId} lessonId={session ? selected : null} context="LESSON">

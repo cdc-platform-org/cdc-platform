@@ -76,6 +76,11 @@ async function mentorCourse(teacherId: string) {
   });
   return { course, lesson };
 }
+/** A group after the teacher's free ones (FREE_TEACHER_LIMITS.courses): no free BASIC seat there, so the pass rules apply alone. */
+async function paidGroup(teacherId: string) {
+  for (let i = 0; i < FREE_TEACHER_LIMITS.courses; i++) await mentorCourse(teacherId);
+  return mentorCourse(teacherId);
+}
 async function enroll(courseId: string, studentId: string) {
   return prisma.mentorEnrollment.create({ data: { courseId, studentId } });
 }
@@ -114,7 +119,7 @@ afterAll(async () => {
 test('checkout charges the tier price from the server, and access starts only after the verified payment', async () => {
   const teacher = await user();
   const student = await user();
-  const { course } = await mentorCourse(teacher.id);
+  const { course } = await paidGroup(teacher.id);
   const res = await api(student, '/api/payments/checkout/mentor-pass/basic', { price: 1, amount: 1 });
   expect(res.status).toBe(201);
   const { paymentId } = (await res.json()) as { paymentId: string };
@@ -149,12 +154,12 @@ test('a 100% promo code gives a free pass without a BOG order, and the tier limi
   expect((await api(await user(), '/api/payments/checkout/mentor-pass/BASIC', { promoCode: code })).status).toBe(400);
 });
 
-test('a teacher with the tool (school / pilot) covers the class; without it the student needs a pass before any AI call', async () => {
+test('a teacher with the tool (school / pilot) covers the class; in a paid group without it the student needs a pass before any AI call', async () => {
   const freeTeacher = await user();
   const pilotTeacher = await user();
   await prisma.accessGrant.create({ data: { resourceType: 'DIGITAL_TOOL', resourceId: 'course-mentor', userId: pilotTeacher.id, expiresAt: new Date(Date.now() + 30 * DAY), createdById: pilotTeacher.id } });
   const student = await user();
-  const free = await mentorCourse(freeTeacher.id);
+  const free = await paidGroup(freeTeacher.id);
   const pilot = await mentorCourse(pilotTeacher.id);
   await enroll(free.course.id, student.id);
   await enroll(pilot.course.id, student.id);
@@ -352,7 +357,7 @@ test('an early renewal queues after the running period; refunding the first peri
 test('a refunded pass stops at once', async () => {
   const teacher = await user();
   const student = await user();
-  const { course } = await mentorCourse(teacher.id);
+  const { course } = await paidGroup(teacher.id);
   const paymentId = await buyPass(student, 'MENTOR');
   expect(await resolveSeat(student.id, course.id)).not.toBeNull();
   await prisma.$transaction((tx) => revokeMentorPassPayment(tx, paymentId));

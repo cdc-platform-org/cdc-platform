@@ -219,6 +219,8 @@ export interface StudentCourse {
   aiLed?: { targetLanguage: string } | null;
   // Who covers this student here (school / pilot teacher, own pass); null = a pass is needed before a lesson starts.
   seat: MentorSeat | null;
+  /** A free group's student whose e-mail is not confirmed yet: confirming it opens the free BASIC seat. */
+  freeGroupNeedsEmail?: boolean;
   modules: { id: string; position: number; title: string }[];
   lessons: StudentLesson[];
   currentLessonId: string | null;

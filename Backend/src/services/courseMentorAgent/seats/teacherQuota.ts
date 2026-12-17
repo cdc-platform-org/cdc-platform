@@ -8,7 +8,7 @@
  */
 import { prisma } from '../../../lib/prisma';
 import { resolveDigitalToolAccess } from '../../marketplace/digitalToolAccessService';
-import { FREE_TEACHER_LIMITS, MENTOR_PASS_PRICE_MINOR, TEACHER_COHORT_MAX_STUDENTS } from '../../../config/courseMentorPricing';
+import { FREE_GROUP_SEAT, FREE_TEACHER_LIMITS, MENTOR_GROUP_MAX_STUDENTS, MENTOR_PASS_PRICE_MINOR, TEACHER_COHORT_MAX_STUDENTS } from '../../../config/courseMentorPricing';
 import { CourseMentorError } from '../types';
 
 export interface TeacherQuota {
@@ -21,6 +21,8 @@ export interface TeacherQuota {
   learnerPriceMinor: number;
   /** Students a grant-covered class may seat without passes (null = no cohort limit). */
   cohortLimit: number | null;
+  /** The free groups (seats/freeGroupSeat.ts): the first `groups` groups seat up to `maxStudents` each at `tier`, no pass needed. */
+  freeGroups: { groups: number; maxStudents: number; tier: string };
 }
 
 /**
@@ -64,6 +66,7 @@ export async function getTeacherQuota(teacherId: string): Promise<TeacherQuota> 
     planRuns: { used: usage.planRuns, limit: FREE_TEACHER_LIMITS.planRuns },
     learnerPriceMinor: MENTOR_PASS_PRICE_MINOR.MENTOR,
     cohortLimit,
+    freeGroups: { groups: FREE_TEACHER_LIMITS.courses, maxStudents: MENTOR_GROUP_MAX_STUDENTS.free, tier: FREE_GROUP_SEAT.tier },
   };
 }
 
