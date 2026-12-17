@@ -20,14 +20,14 @@ export default function ToolQuickEdit({ entry, known, onChange }: { entry: ToolC
   );
   const lessons = known?.group === 'learning';
 
-  // These two cards take their text and picture from the shared "enterprise-ai" entry, not from their own row.
+  // These two cards have their own row; an empty field falls back to the shared "enterprise-ai" entry (utils/toolCatalog.ts).
   const sharedCard = known?.slug === 'chatbot-builder' || known?.slug === 'ai-agents';
 
   return (
     <div className="space-y-3">
       {sharedCard && (
         <p role="note" className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
-          {L('ამ ბარათის სახელი, აღწერა და ქავერი იცვლება ჩანაწერში „Enterprise AI ასისტენტი“. აქ შენახული საიტზე არ გამოჩნდება.', 'This card takes its name, description and cover from the "Enterprise AI" entry. Changes made here do not show on the site.')}
+          {L('ამ ბარათს საკუთარი ჩანაწერი აქვს: აქ შევსებული ველი საიტზე გამოჩნდება, ცარიელი კი „Enterprise AI ასისტენტი“-დან აიღება. სტატუსით ამ ბარათის ცალკე დამალვა შეიძლება; „Enterprise AI“-ის დამალვა ორივე ბარათს მალავს.', 'This card has its own entry: a filled field shows on the site, an empty one comes from "Enterprise AI". Its status hides this card alone; hiding "Enterprise AI" hides both cards.')}
         </p>
       )}
       <div className="grid md:grid-cols-2 gap-2">
@@ -39,6 +39,21 @@ export default function ToolQuickEdit({ entry, known, onChange }: { entry: ToolC
         {field('badgeEn', L('ბეჯი / საცდელი ეტიკეტი (EN)', 'Badge / trial label (EN)'))}
         {field('pricingLabelKa', L('ფასის ტექსტი (KA)', 'Price text (KA)'))}
         {field('pricingLabelEn', L('ფასის ტექსტი (EN)', 'Price text (EN)'))}
+        <label className="block">
+          <span className={labelClass}>{L('რიგი მაღაზიაში (მცირე რიცხვი — წინ; ცარიელი = 0)', 'Store order (lower comes first; empty = 0)')}</span>
+          <input
+            type="number"
+            step={1}
+            min={-999}
+            max={999}
+            value={entry.sortOrder ?? ''}
+            onChange={(e) => {
+              const n = Number.parseInt(e.target.value, 10);
+              onChange({ sortOrder: Number.isFinite(n) ? Math.max(-999, Math.min(999, n)) : undefined });
+            }}
+            className={inputClass}
+          />
+        </label>
       </div>
       {known?.group !== 'free' && (
         <button

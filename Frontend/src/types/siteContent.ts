@@ -135,6 +135,8 @@ export interface ToolCatalogEntry {
   // src/data/productCategories.ts): flagged tools are listed first in the
   // Digital Store's AI tools section and get a badge. Empty = none.
   highlight?: string;
+  // Position in the Digital Store's AI tools section: a lower number comes first; empty counts as 0 and keeps the built-in order.
+  sortOrder?: number;
 }
 
 export interface ToolCatalogContent {

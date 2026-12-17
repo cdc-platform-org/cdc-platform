@@ -1,4 +1,4 @@
-import { ToolCatalogEntry } from '../types/siteContent';
+import type { ToolCatalogEntry, ToolCatalogStatus } from '../types/siteContent';
 import { englishMentorName } from './englishMentor';
 
 // Shared by /tools, /marketplace, and any future page that renders one of
@@ -37,12 +37,34 @@ export const BUILT_IN_TOOL_SLUGS = [
 ];
 
 // Card slug -> catalog slug where a page's card key differs from the CMS slug.
-const CARD_KEY_TO_SLUG: Record<string, string> = { exam: 'exam-screening', 'chatbot-builder': 'enterprise-ai', 'ai-agents': 'enterprise-ai' };
+const CARD_KEY_TO_SLUG: Record<string, string> = { exam: 'exam-screening' };
+
+// Cards that used to take everything from the shared "enterprise-ai" entry. Each now has its own row (so one of them can be hidden
+// alone); an empty field of that row still falls back to the shared entry. Keep in step with Backend services/marketplace/toolCatalogStatus.ts.
+export const SHARED_CARD_PARENT: Record<string, string> = { 'ai-agents': 'enterprise-ai', 'chatbot-builder': 'enterprise-ai' };
+// Stricter status wins when a card has both its own row and the shared one: hiding the shared entry still hides both cards.
+const STATUS_RANK: Record<ToolCatalogStatus, number> = { ACTIVE: 0, COMING_SOON: 1, ADMIN_ONLY: 2, DISABLED: 3 };
+export const stricterStatus = (a: ToolCatalogStatus, b: ToolCatalogStatus): ToolCatalogStatus => ((STATUS_RANK[a] ?? 0) >= (STATUS_RANK[b] ?? 0) ? a : b);
+
+const isFilled = (v: unknown) => v !== undefined && v !== null && v !== '' && !(Array.isArray(v) && v.length === 0);
+
+/** The catalog entry a store card reads: its own row, filled in from the shared row where it has one (see SHARED_CARD_PARENT). */
+export function cardCatalogEntry(tools: ToolCatalogEntry[] | undefined, cardKey: string): ToolCatalogEntry | undefined {
+  const own = findToolEntry(tools, CARD_KEY_TO_SLUG[cardKey] ?? cardKey);
+  const parentSlug = SHARED_CARD_PARENT[cardKey];
+  const parent = parentSlug ? findToolEntry(tools, parentSlug) : undefined;
+  if (!parent || !own) return own ?? parent;
+  const merged: ToolCatalogEntry = { ...parent };
+  for (const [key, value] of Object.entries(own) as [keyof ToolCatalogEntry, unknown][]) {
+    if (isFilled(value)) (merged as unknown as Record<string, unknown>)[key] = value;
+  }
+  return { ...merged, slug: own.slug, status: stricterStatus(own.status, parent.status) };
+}
 
 // True when a tool set to "Admin only" must be hidden from this viewer.
 export function isHiddenAdminOnly(tools: ToolCatalogEntry[] | undefined, cardKey: string, viewerIsAdmin: boolean): boolean {
   if (viewerIsAdmin) return false;
-  return findToolEntry(tools, CARD_KEY_TO_SLUG[cardKey] ?? cardKey)?.status === 'ADMIN_ONLY';
+  return cardCatalogEntry(tools, cardKey)?.status === 'ADMIN_ONLY';
 }
 
 export function customToolEntries(tools: ToolCatalogEntry[] | undefined, viewerIsAdmin = false): ToolCatalogEntry[] {
