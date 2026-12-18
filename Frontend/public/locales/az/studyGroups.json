@@ -1,0 +1,113 @@
+{
+  "section": {
+    "eyebrow": "Yeni · Tədris qrupları",
+    "title": "Tədris qrupu yarat və onu Aia-nın köməyi ilə idarə et",
+    "subtitle": "Aia materialı aydın izah edir, tapşırıqları yoxlayır və hər öyrənənin nəyi yaxşı bacardığını, harada köməyə ehtiyacı olduğunu sənə göstərir.",
+    "points": {
+      "progress": "Hər şagirdin irəliləyişi ayrıca: ballar, cavablar və zəif mövzular",
+      "plan": "Aia dərsləri sənin materialından hazırlayır, sən isə təsdiqləyirsən",
+      "free": "İlk 2 qrup pulsuzdur — hər birində 30 şagirdə qədər"
+    },
+    "create": "Qrup yarat",
+    "haveCode": "Sinif kodum var",
+    "whoTitle": "Sən kimsən?",
+    "whoHint": "Rolunu seç və bu alətin sənə necə kömək edəcəyini və haradan başlayacağını gör."
+  },
+  "roles": {
+    "teacher": {
+      "label": "Müəllim / Təlimçi",
+      "hint": "Qrup yarat və hər şagirdin irəliləyişini izlə"
+    },
+    "student": {
+      "label": "Şagird / Tələbə",
+      "hint": "Müəllimindən aldığın kodla qrupa qoşul"
+    },
+    "parent": {
+      "label": "Valideyn",
+      "hint": "Övladının təhsilini və irəliləyişini izlə"
+    },
+    "self": {
+      "label": "Müstəqil öyrənən",
+      "hint": "Aia ilə birlikdə müstəqil öyrən"
+    }
+  },
+  "dialog": {
+    "label": "Aia ilə tədris qrupu",
+    "close": "Bağla",
+    "back": "Geri",
+    "roleTitle": "Sən kimsən?",
+    "roleIntro": "Rolunu seç, sənə uyğun növbəti addımı təklif edək.",
+    "next": "Növbəti: qrup qaydaları",
+    "signInNote": "Davam etmək üçün CDC hesabına daxil ol və ya yeni hesab yarat.",
+    "authMessage": "Qrup yaratmaq və ya qrupa qoşulmaq üçün daxil ol"
+  },
+  "teacher": {
+    "title": "Müəllimlər və təlimçilər üçün",
+    "intro": "Aia dərsləri hazırlamağa və qrupu idarə etməyə kömək edir, sən isə kimin nəyə ehtiyacı olduğunu dəqiq görürsən.",
+    "benefits": {
+      "progressTitle": "Fərdi irəliləyiş",
+      "progressText": "Hər şagirdin keçdiyi dərslər, balları və cavabları ayrı-ayrılıqda görünür.",
+      "skillsTitle": "Güclü və zəif tərəflər",
+      "skillsText": "Hesabatlar şagirdin hansı mövzularda çətinlik çəkdiyini və nəyi yaxşı mənimsədiyini göstərir; zəif mövzularda Aia ona əlavə məşq verir.",
+      "aiTitle": "Dərslər və qrupun idarəsi üçün AI dəstəyi",
+      "aiText": "Aia sənin materialından tədris planını qurur, mövzuları izah edir, tapşırıqları yoxlayır və hətta qrupun xülasəsini hazırlayır."
+    }
+  },
+  "parent": {
+    "title": "Valideynlər üçün",
+    "intro": "Bu alət övladının təhsilini izləməyə kömək edir: onun nəyi yaxşı bacardığını, harada çətinlik çəkdiyini və zamanla necə inkişaf etdiyini görəcəksən.",
+    "benefits": {
+      "progressTitle": "İrəliləyiş bir yerdə",
+      "progressText": "Keçilmiş dərslər, test balları və tapşırıqlar bir hesabatda toplanır.",
+      "skillsTitle": "Güclü və zəif tərəflər",
+      "skillsText": "Övladının hansı mövzuları mənimsədiyini və hansılarını təkrarlamalı olduğunu görürsən.",
+      "growthTitle": "Zamanla inkişaf",
+      "growthText": "Zəif mövzularda Aia övladına əlavə məşq verir, sən isə nəticələrin necə dəyişdiyini görürsən."
+    },
+    "howTitle": "Hazırda necə işləyir",
+    "howNote": "Ayrıca valideyn hesabı hələ yoxdur. Övladının irəliləyişini özün idarə etdiyin ailə tədris qrupunda görəcəksən:",
+    "how": {
+      "step1": "Qrup yarat və tədris materialını yüklə (məsələn, dərsliyin fəsilləri).",
+      "step2": "Aia-nın hazırladığı plana bax və onu təsdiqlə.",
+      "step3": "Övladın üçün ayrıca şagird hesabı yarat (18 yaşından kiçik uşağın hesabını valideyn açır) və qrup kodunu həmin hesabda daxil et.",
+      "step4": "Onun irəliləyişi və zəif mövzuları qrup hesabatında görünəcək."
+    }
+  },
+  "rules": {
+    "title": "Qrup qaydaları",
+    "intro": "Qrup yaratmazdan əvvəl əsas qaydalarla tanış ol:",
+    "material": "Yalnız istifadə etmək hüququn olan materialı yüklə. O, yalnız sənin qrupunun tədrisi üçün, o cümlədən AI xidmət təminatçıları vasitəsilə istifadə olunur.",
+    "approval": "Tədris planını Aia hazırlayır, lakin şagirdlər qrupa yalnız sən planı təsdiqlədikdən sonra qoşula bilərlər.",
+    "privacy": "Hər şagirdin cavablarını, ballarını və hesabatını qrup rəhbəri görür, qrupdakı digər şagirdlər isə görmür. Başqasının şəxsi məlumatlarını onun razılığı olmadan yükləmə.",
+    "free": "İlk 2 qrup pulsuzdur, hər birində 30 şagirdə qədər. Pulsuz qrupda şagirdlər e-poçtlarını təsdiqlədikdən sonra Əsas planla öyrənirlər; şəxsi AI mentor üçün 30 günlük keçid ala bilərlər.",
+    "minors": "18 yaşından kiçik şagirdin hesabını valideyn və ya qanuni nümayəndə açır, uşaq isə onun razılığı və nəzarəti ilə öyrənir.",
+    "termsNote": "Tam mətn:",
+    "terms": "Şərtlər və Qaydalar",
+    "agree": "Yuxarıdakı qaydalar və platformanın Şərtlər və Qaydaları ilə tanış oldum və onlarla razıyam.",
+    "createTeacher": "Qrup yarat",
+    "createParent": "Ailə qrupu yarat"
+  },
+  "student": {
+    "title": "Şagirdlər və tələbələr üçün",
+    "intro": "Qrupa müəllimin (və ya valideynin) verdiyi kodla qoşulursan.",
+    "rulesTitle": "Qrupda necə öyrənilir",
+    "rules": {
+      "account": "Qrupa qoşulmaq üçün CDC hesabı lazımdır. Pulsuz qrupda pulsuz öyrənmək üçün e-poçtunu təsdiqlə.",
+      "schedule": "Dərslər qrupun cədvəli ilə açılır; müəllimin bəzilərini daha tez aça bilər.",
+      "aia": "Aia hər mövzunu sənə izah edir, suallar verir və tapşırıqlar verir; zəif mövzularda əlavə məşq edirsən.",
+      "honest": "Tapşırıqları özün yerinə yetir: qrup rəhbəri cavablarını, ballarını və irəliləyişini görür.",
+      "limits": "Bir qrupda 30 şagirdə qədər yer var. 18 yaşın tamam deyilsə, hesabını valideyn və ya qanuni nümayəndə açmalıdır; sən onun razılığı və nəzarəti ilə öyrənirsən."
+    },
+    "codeLabel": "Sinif kodu",
+    "join": "Qrupa qoşul",
+    "joining": "Qoşulursan…",
+    "myGroups": "Qruplarım",
+    "errors": {
+      "badCode": "Bu kodla qrup tapılmadı. Kodu yoxla və yenidən cəhd et.",
+      "notActive": "Bu qrup hələ açılmayıb. Bir az sonra yenidən cəhd et və ya müəlliminə müraciət et.",
+      "full": "Qrup doludur. Müəlliminə müraciət et.",
+      "tooMany": "Çox sayda cəhd edildi. Bir neçə dəqiqədən sonra yenidən cəhd et.",
+      "generic": "Qrupa qoşulmaq alınmadı. Yenidən cəhd et."
+    }
+  }
+}
