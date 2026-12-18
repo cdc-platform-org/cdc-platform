@@ -24,7 +24,8 @@ import { getTeacherQuota, mentorErrorKey, TeacherQuota } from '../../../../src/s
 function CourseMentorHome() {
   const { t } = useTranslation('courseMentor');
   const router = useRouter();
-  const [showForm, setShowForm] = useState(false);
+  // ?new=1 (the homepage study-group onboarding, after its rules step) opens the new-group form straight away.
+  const [showForm, setShowForm] = useState(router.query.new === '1');
   // Students without a teacher seat get no "new course" button (the API would answer 403).
   const [canTeach, setCanTeach] = useState(true);
   const [busy, setBusy] = useState(false);

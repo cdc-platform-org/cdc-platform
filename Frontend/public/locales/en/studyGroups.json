@@ -1,0 +1,113 @@
+{
+  "section": {
+    "eyebrow": "New · Study groups",
+    "title": "Create a study group and run it with Aia's help",
+    "subtitle": "Aia explains the material clearly, checks assignments and shows you what each learner does well and where they need help.",
+    "points": {
+      "progress": "Track each student separately: scores, answers and weak topics",
+      "plan": "Aia builds the lessons from your material, and you approve them",
+      "free": "Your first 2 groups are free — up to 30 students each"
+    },
+    "create": "Create a group",
+    "haveCode": "I have a class code",
+    "whoTitle": "Who are you?",
+    "whoHint": "Pick your role to see how this tool helps you and where to start."
+  },
+  "roles": {
+    "teacher": {
+      "label": "Teacher / Trainer",
+      "hint": "Create a group and follow every student's progress"
+    },
+    "student": {
+      "label": "Student",
+      "hint": "Join a group with the code from your teacher"
+    },
+    "parent": {
+      "label": "Parent",
+      "hint": "Follow your child's learning and progress"
+    },
+    "self": {
+      "label": "Self-learner",
+      "hint": "Learn on your own, with Aia"
+    }
+  },
+  "dialog": {
+    "label": "Study group with Aia",
+    "close": "Close",
+    "back": "Back",
+    "roleTitle": "Who are you?",
+    "roleIntro": "Pick your role and we'll suggest the right next step.",
+    "next": "Next: group rules",
+    "signInNote": "To continue, sign in to your CDC account or create one.",
+    "authMessage": "Sign in to create or join a group"
+  },
+  "teacher": {
+    "title": "For teachers and trainers",
+    "intro": "Aia helps you prepare lessons and run your group, and you see exactly who needs what.",
+    "benefits": {
+      "progressTitle": "Individual progress",
+      "progressText": "Every student's completed lessons, scores and answers, shown one by one.",
+      "skillsTitle": "Strengths and weak spots",
+      "skillsText": "Reports show which topics a student struggles with and what they have mastered; Aia gives them extra practice on weak topics.",
+      "aiTitle": "AI help with lessons and group management",
+      "aiText": "From your material Aia builds the study plan, explains topics, checks assignments and even drafts a summary of the group."
+    }
+  },
+  "parent": {
+    "title": "For parents",
+    "intro": "This tool helps you follow your child's learning: see what they do well, where they struggle and how they improve over time.",
+    "benefits": {
+      "progressTitle": "Progress in one place",
+      "progressText": "Completed lessons, test scores and assignments, gathered in one report.",
+      "skillsTitle": "Strengths and weak spots",
+      "skillsText": "See which topics your child has mastered and which need revision.",
+      "growthTitle": "Improvement over time",
+      "growthText": "Aia gives your child extra practice on weak topics, and you see how the results change."
+    },
+    "howTitle": "How it works today",
+    "howNote": "There is no separate parent account yet. You follow your child's progress in a family study group that you lead yourself:",
+    "how": {
+      "step1": "Create a group and upload the learning material (for example, textbook chapters).",
+      "step2": "Review the plan Aia drafts and approve it.",
+      "step3": "Create a separate student account for your child (for a child under 18, the parent creates it) and enter the group code there.",
+      "step4": "Their progress and weak topics appear in the group report."
+    }
+  },
+  "rules": {
+    "title": "Group rules",
+    "intro": "Before you create a group, read the main rules:",
+    "material": "Upload only material you have the right to use. It is used only to teach your group, including through AI service providers.",
+    "approval": "Aia drafts the study plan, but students can join the group only after you approve it.",
+    "privacy": "The group leader sees each student's answers, scores and report; other students in the group do not. Do not upload anyone's personal data without their consent.",
+    "free": "Your first 2 groups are free, up to 30 students each. In a free group, students learn on the Basic plan once they confirm their e-mail; for a personal AI mentor they can buy a 30-day pass.",
+    "minors": "For a student under 18, a parent or legal guardian creates the account, and the child learns with their consent and under their supervision.",
+    "termsNote": "Full text:",
+    "terms": "Terms & Conditions",
+    "agree": "I have read and agree to the rules above and the platform's Terms & Conditions.",
+    "createTeacher": "Create a group",
+    "createParent": "Create a family group"
+  },
+  "student": {
+    "title": "For students",
+    "intro": "You join a group with the code your teacher (or parent) gives you.",
+    "rulesTitle": "How learning in a group works",
+    "rules": {
+      "account": "You need a CDC account to join a group. To learn free in a free group, confirm your e-mail.",
+      "schedule": "Lessons open on the group's schedule; your teacher can open some of them earlier.",
+      "aia": "Aia explains each topic, asks you questions and gives you tasks; you get extra practice on weak topics.",
+      "honest": "Do the tasks yourself: the group leader sees your answers, scores and progress.",
+      "limits": "A group holds up to 30 students. If you are under 18, a parent or legal guardian must create your account, and you learn with their consent and under their supervision."
+    },
+    "codeLabel": "Class code",
+    "join": "Join the group",
+    "joining": "Joining…",
+    "myGroups": "My groups",
+    "errors": {
+      "badCode": "No group was found with this code. Check the code and try again.",
+      "notActive": "This group isn't open yet. Try again later or ask your teacher.",
+      "full": "This group is full. Please ask your teacher.",
+      "tooMany": "Too many attempts. Please try again in a few minutes.",
+      "generic": "Couldn't join the group. Please try again."
+    }
+  }
+}

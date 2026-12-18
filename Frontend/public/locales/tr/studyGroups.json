@@ -1,0 +1,113 @@
+{
+  "section": {
+    "eyebrow": "Yeni · Çalışma grupları",
+    "title": "Bir çalışma grubu oluştur ve Aia'nın yardımıyla yönet",
+    "subtitle": "Aia konuyu anlaşılır biçimde anlatır, ödevleri kontrol eder ve her öğrencinin neyi iyi yaptığını, nerede yardıma ihtiyaç duyduğunu sana gösterir.",
+    "points": {
+      "progress": "Her öğrencinin ilerlemesi ayrı ayrı: puanlar, cevaplar ve zayıf konular",
+      "plan": "Aia dersleri senin materyalinden hazırlar, sen de onaylarsın",
+      "free": "İlk 2 grubun ücretsiz — her birinde 30 öğrenciye kadar"
+    },
+    "create": "Grup oluştur",
+    "haveCode": "Sınıf kodum var",
+    "whoTitle": "Sen kimsin?",
+    "whoHint": "Rolünü seç; bu aracın sana nasıl yardımcı olacağını ve nereden başlayacağını gör."
+  },
+  "roles": {
+    "teacher": {
+      "label": "Öğretmen / Eğitmen",
+      "hint": "Bir grup oluştur ve her öğrencinin ilerlemesini takip et"
+    },
+    "student": {
+      "label": "Öğrenci",
+      "hint": "Öğretmeninden aldığın kodla bir gruba katıl"
+    },
+    "parent": {
+      "label": "Veli",
+      "hint": "Çocuğunun öğrenmesini ve ilerlemesini takip et"
+    },
+    "self": {
+      "label": "Kendi kendine öğrenen",
+      "hint": "Aia ile birlikte kendi başına öğren"
+    }
+  },
+  "dialog": {
+    "label": "Aia ile çalışma grubu",
+    "close": "Kapat",
+    "back": "Geri",
+    "roleTitle": "Sen kimsin?",
+    "roleIntro": "Rolünü seç, sana uygun sonraki adımı önerelim.",
+    "next": "Sonraki: grup kuralları",
+    "signInNote": "Devam etmek için CDC hesabına giriş yap ya da yeni bir hesap oluştur.",
+    "authMessage": "Grup oluşturmak ya da bir gruba katılmak için giriş yap"
+  },
+  "teacher": {
+    "title": "Öğretmenler ve eğitmenler için",
+    "intro": "Aia dersleri hazırlamana ve grubunu yönetmene yardımcı olur; sen de kimin neye ihtiyacı olduğunu tam olarak görürsün.",
+    "benefits": {
+      "progressTitle": "Bireysel ilerleme",
+      "progressText": "Her öğrencinin tamamladığı dersler, puanları ve cevapları tek tek görünür.",
+      "skillsTitle": "Güçlü ve zayıf yönler",
+      "skillsText": "Raporlar öğrencinin hangi konularda zorlandığını ve neyi iyi öğrendiğini gösterir; zayıf konularda Aia ona ek alıştırma verir.",
+      "aiTitle": "Dersler ve grup yönetimi için yapay zekâ desteği",
+      "aiText": "Aia senin materyalinden öğretim planını hazırlar, konuları anlatır, ödevleri kontrol eder ve grubun özetini bile çıkarır."
+    }
+  },
+  "parent": {
+    "title": "Veliler için",
+    "intro": "Bu araç çocuğunun öğrenmesini takip etmene yardımcı olur: neyi iyi yaptığını, nerede zorlandığını ve zamanla nasıl geliştiğini görürsün.",
+    "benefits": {
+      "progressTitle": "İlerleme tek yerde",
+      "progressText": "Tamamlanan dersler, test puanları ve ödevler tek bir raporda toplanır.",
+      "skillsTitle": "Güçlü ve zayıf yönler",
+      "skillsText": "Çocuğunun hangi konuları öğrendiğini ve hangilerini tekrar etmesi gerektiğini görürsün.",
+      "growthTitle": "Zaman içinde gelişim",
+      "growthText": "Zayıf konularda Aia çocuğuna ek alıştırma verir, sen de sonuçların nasıl değiştiğini görürsün."
+    },
+    "howTitle": "Şu an nasıl çalışıyor",
+    "howNote": "Ayrı bir veli hesabı henüz yok. Çocuğunun ilerlemesini, kendin yönettiğin bir aile çalışma grubunda görürsün:",
+    "how": {
+      "step1": "Bir grup oluştur ve ders materyalini yükle (örneğin ders kitabının bölümleri).",
+      "step2": "Aia'nın hazırladığı planı incele ve onayla.",
+      "step3": "Çocuğun için ayrı bir öğrenci hesabı oluştur (18 yaşından küçük çocukların hesabını veli açar) ve grup kodunu o hesapta gir.",
+      "step4": "Onun ilerlemesi ve zayıf konuları grup raporunda görünür."
+    }
+  },
+  "rules": {
+    "title": "Grup kuralları",
+    "intro": "Grup oluşturmadan önce temel kuralları oku:",
+    "material": "Yalnızca kullanma hakkına sahip olduğun materyali yükle. Materyal yalnızca grubunun eğitimi için, yapay zekâ hizmet sağlayıcıları aracılığıyla da dahil olmak üzere kullanılır.",
+    "approval": "Öğretim planını Aia hazırlar, ancak öğrenciler gruba ancak sen planı onayladıktan sonra katılabilir.",
+    "privacy": "Her öğrencinin cevaplarını, puanlarını ve raporunu grup yöneticisi görür; gruptaki diğer öğrenciler göremez. Başkalarının kişisel verilerini izinleri olmadan yükleme.",
+    "free": "İlk 2 grubun ücretsiz; her birinde 30 öğrenciye kadar. Ücretsiz bir grupta öğrenciler, e-posta adreslerini doğruladıktan sonra Temel planla öğrenir; kişisel bir yapay zekâ mentoru için 30 günlük bir geçiş satın alabilirler.",
+    "minors": "18 yaşından küçük öğrencilerin hesabını bir veli ya da yasal temsilci açar; çocuk onun izni ve gözetimiyle öğrenir.",
+    "termsNote": "Tam metin:",
+    "terms": "Şartlar ve Koşullar",
+    "agree": "Yukarıdaki kuralları ve platformun Şartlar ve Koşullarını okudum, kabul ediyorum.",
+    "createTeacher": "Grup oluştur",
+    "createParent": "Aile grubu oluştur"
+  },
+  "student": {
+    "title": "Öğrenciler için",
+    "intro": "Gruba, öğretmeninin (ya da velinin) verdiği kodla katılırsın.",
+    "rulesTitle": "Grupta nasıl öğreniliyor",
+    "rules": {
+      "account": "Bir gruba katılmak için CDC hesabın olmalı. Ücretsiz bir grupta ücretsiz öğrenmek için e-posta adresini doğrula.",
+      "schedule": "Dersler grubun takvimine göre açılır; öğretmenin bazılarını daha erken açabilir.",
+      "aia": "Aia her konuyu sana anlatır, sorular sorar ve görevler verir; zayıf konularda ek alıştırma yaparsın.",
+      "honest": "Görevleri kendin yap: grup yöneticisi cevaplarını, puanlarını ve ilerlemeni görür.",
+      "limits": "Bir grupta en fazla 30 öğrenci olabilir. 18 yaşından küçüksen hesabını bir velinin ya da yasal temsilcinin açması gerekir; onun izni ve gözetimiyle öğrenirsin."
+    },
+    "codeLabel": "Sınıf kodu",
+    "join": "Gruba katıl",
+    "joining": "Katılıyorsun…",
+    "myGroups": "Gruplarım",
+    "errors": {
+      "badCode": "Bu kodla bir grup bulunamadı. Kodu kontrol edip tekrar dene.",
+      "notActive": "Bu grup henüz açılmadı. Daha sonra tekrar dene ya da öğretmenine sor.",
+      "full": "Bu grup dolu. Lütfen öğretmeninle görüş.",
+      "tooMany": "Çok fazla deneme yapıldı. Birkaç dakika sonra tekrar dene.",
+      "generic": "Gruba katılınamadı. Lütfen tekrar dene."
+    }
+  }
+}
