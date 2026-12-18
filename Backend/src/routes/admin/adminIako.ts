@@ -96,7 +96,7 @@ router.post(
     if (!profile) return res.status(404).json({ message: 'Profile not found.' });
     if (!req.file) return res.status(400).json({ message: 'No file was selected.' });
     try {
-      const rows = await uploadKnowledgeDocument(profile.id, { buffer: req.file.buffer, mimetype: req.file.mimetype, originalname: req.file.originalname });
+      const rows = await uploadKnowledgeDocument(profile.id, { buffer: req.file.buffer, mimetype: req.file.mimetype, originalname: req.file.originalname }, req.user!.id);
       await logAdminAction({ action: 'IAKO_KNOWLEDGE_UPLOADED', targetType: 'IAKO_PROFILE', targetId: profile.id, performedById: req.user!.id, metadata: { filename: req.file.originalname } });
       res.status(201).json({ data: { sourceFilename: req.file.originalname, totalChunks: rows.length } });
     } catch (err) {

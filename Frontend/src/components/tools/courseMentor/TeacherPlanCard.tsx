@@ -22,7 +22,7 @@ function Meter({ icon: Icon, label, used, limit }: { icon: typeof BookOpen; labe
       <div className="mt-1 h-2 rounded-full bg-cdc-border overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={limit} aria-valuenow={Math.min(used, limit)} aria-label={label}>
         <div className={`h-full ${left === 0 ? 'bg-amber-500' : 'bg-cdc-primary'}`} style={{ width: `${pct}%` }} />
       </div>
-      <p className={`mt-0.5 text-xs ${left === 0 ? 'font-bold text-amber-600' : 'text-cdc-muted'}`}>{left === 0 ? t('plan.usedUp') : t('plan.left', { n: left })}</p>
+      <p className={`mt-0.5 text-xs ${left === 0 ? 'font-bold text-amber-600' : 'text-cdc-muted'}`}>{left === 0 ? t('teacherPlan.usedUp') : t('teacherPlan.left', { n: left })}</p>
     </li>
   );
 }
@@ -30,35 +30,35 @@ function Meter({ icon: Icon, label, used, limit }: { icon: typeof BookOpen; labe
 export default function TeacherPlanCard({ quota }: { quota: TeacherQuota }) {
   const { t } = useTranslation('courseMentor');
   const price = formatGel(quota.learnerPriceMinor);
-  const tips = t('plan.saveOcrTips', { returnObjects: true }) as unknown;
+  const tips = t('teacherPlan.saveOcrTips', { returnObjects: true }) as unknown;
   const tipList = Array.isArray(tips) ? (tips as string[]) : [];
-  const status = !quota.unlimited ? t('plan.free') : quota.cohortLimit !== null ? t('plan.school', { max: quota.cohortLimit }) : t('quota.unlimited');
+  const status = !quota.unlimited ? t('teacherPlan.free') : quota.cohortLimit !== null ? t('teacherPlan.school', { max: quota.cohortLimit }) : t('quota.unlimited');
   return (
     <section className="rounded-2xl border border-cdc-border bg-cdc-surface p-4 md:p-5 mb-6" aria-labelledby="teacher-plan-title">
-      <h2 id="teacher-plan-title" className="text-base font-extrabold text-cdc-ink">{t('plan.title')}</h2>
+      <h2 id="teacher-plan-title" className="text-base font-extrabold text-cdc-ink">{t('teacherPlan.title')}</h2>
       <p className="mt-1 text-sm text-cdc-ink">{status}</p>
       <p className="mt-2 inline-flex items-start gap-2 rounded-xl bg-cdc-primary-soft px-3 py-2 text-sm font-semibold text-cdc-ink">
-        <Users className="w-4 h-4 mt-0.5 shrink-0 text-cdc-primary" aria-hidden />{t('plan.perLearner', { price })}
+        <Users className="w-4 h-4 mt-0.5 shrink-0 text-cdc-primary" aria-hidden />{t('teacherPlan.perLearner', { price })}
       </p>
       {!quota.unlimited && quota.freeGroups && (
-        <p className="mt-2 text-sm text-cdc-ink">{t('plan.freeGroups', { groups: quota.freeGroups.groups, max: quota.freeGroups.maxStudents })}</p>
+        <p className="mt-2 text-sm text-cdc-ink">{t('teacherPlan.freeGroups', { groups: quota.freeGroups.groups, max: quota.freeGroups.maxStudents })}</p>
       )}
       {!quota.unlimited && (
         <>
-          <h3 className="mt-4 text-sm font-extrabold text-cdc-ink">{t('plan.usage')}</h3>
+          <h3 className="mt-4 text-sm font-extrabold text-cdc-ink">{t('teacherPlan.usage')}</h3>
           <ul className="mt-2 grid grid-cols-1 sm:grid-cols-3 gap-4 list-none p-0 m-0">
-            <Meter icon={BookOpen} label={t('plan.courses')} used={quota.courses.used} limit={quota.courses.limit} />
-            <Meter icon={Layers} label={t('plan.planRuns')} used={quota.planRuns.used} limit={quota.planRuns.limit} />
-            <Meter icon={FileText} label={t('plan.ocrPages')} used={quota.ocrPages.used} limit={quota.ocrPages.limit} />
+            <Meter icon={BookOpen} label={t('teacherPlan.courses')} used={quota.courses.used} limit={quota.courses.limit} />
+            <Meter icon={Layers} label={t('teacherPlan.planRuns')} used={quota.planRuns.used} limit={quota.planRuns.limit} />
+            <Meter icon={FileText} label={t('teacherPlan.ocrPages')} used={quota.ocrPages.used} limit={quota.ocrPages.limit} />
           </ul>
           <div className="mt-4 rounded-xl border border-cdc-border bg-cdc-bg p-3">
-            <p className="inline-flex items-center gap-1.5 text-sm font-extrabold text-cdc-ink"><Lightbulb className="w-4 h-4 text-amber-500" aria-hidden />{t('plan.saveOcrTitle')}</p>
+            <p className="inline-flex items-center gap-1.5 text-sm font-extrabold text-cdc-ink"><Lightbulb className="w-4 h-4 text-amber-500" aria-hidden />{t('teacherPlan.saveOcrTitle')}</p>
             <ul className="mt-1.5 list-disc pl-5 space-y-1 text-sm text-cdc-muted">{tipList.map((tip, i) => <li key={i}>{tip}</li>)}</ul>
           </div>
           <div className="mt-4 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
-            <p className="text-sm text-cdc-ink flex-1">{t('plan.more')}</p>
+            <p className="text-sm text-cdc-ink flex-1">{t('teacherPlan.more')}</p>
             <Link href="/contact" className="inline-flex items-center justify-center gap-2 rounded-xl border border-cdc-border bg-cdc-surface px-4 py-2 text-sm font-bold text-cdc-ink no-underline">
-              <MessageCircle className="w-4 h-4" aria-hidden />{t('plan.contact')}
+              <MessageCircle className="w-4 h-4" aria-hidden />{t('teacherPlan.contact')}
             </Link>
           </div>
         </>

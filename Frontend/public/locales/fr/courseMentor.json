@@ -145,6 +145,25 @@
     "hard": "difficile"
   },
   "plan": {
+    "summaryTitle": "Vue d'ensemble de l'agent",
+    "notesTitle": "Notes pour l'enseignant",
+    "module": "Module {{n}}",
+    "lessonsCount_one": "{{count}} séance",
+    "lessonsCount_other": "{{count}} séances",
+    "title": "Plan du cours",
+    "subtitle": "L'agent lit les supports, ordonne les thèmes et attribue une séance à chaque jour de cours.",
+    "build": "Créer le plan",
+    "rebuild": "Refaire le plan",
+    "approve": "Approuver le plan",
+    "confirmRebuild": "Le plan actuel et vos modifications seront remplacés. Continuer ?",
+    "needDocuments": "Téléversez au moins un document pour créer le plan.",
+    "waitDocuments": "Les documents sont en cours de traitement ; vous pourrez créer le plan dans un instant.",
+    "progressStructure": "L'agent lit les supports et conçoit les modules...",
+    "progressLessons": "Planification des séances : {{done}} / {{total}}",
+    "progressHint": "Cela peut prendre quelques minutes. Vous pouvez fermer la page ; la planification continue.",
+    "failed": "La planification a échoué."
+  },
+  "teacherPlan": {
     "title": "Mon forfait et mes limites",
     "free": "Forfait gratuit : créer et gérer des groupes ne vous coûte rien, dans les limites ci-dessous.",
     "school": "Forfait école / pilote : votre classe apprend sans pass élève, jusqu'à {{max}} élèves par classe.",

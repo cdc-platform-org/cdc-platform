@@ -145,6 +145,25 @@
     "hard": "difícil"
   },
   "plan": {
+    "summaryTitle": "Resumen del agente",
+    "notesTitle": "Notas para el docente",
+    "module": "Módulo {{n}}",
+    "lessonsCount_one": "{{count}} clase",
+    "lessonsCount_other": "{{count}} clases",
+    "title": "Plan del curso",
+    "subtitle": "El agente lee los materiales, ordena los temas y asigna una clase a cada día lectivo.",
+    "build": "Crear el plan",
+    "rebuild": "Rehacer el plan",
+    "approve": "Aprobar el plan",
+    "confirmRebuild": "Se reemplazarán el plan actual y tus cambios. ¿Continuar?",
+    "needDocuments": "Sube al menos un documento para crear el plan.",
+    "waitDocuments": "Los documentos aún se procesan; en breve podrás crear el plan.",
+    "progressStructure": "El agente está leyendo los materiales y diseñando módulos...",
+    "progressLessons": "Planificando clases: {{done}} / {{total}}",
+    "progressHint": "Puede tardar unos minutos. Puedes cerrar la página; la planificación continúa.",
+    "failed": "La planificación falló."
+  },
+  "teacherPlan": {
     "title": "Mi plan y mis límites",
     "free": "Plan gratuito: crear y gestionar grupos no te cuesta nada, dentro de los límites de abajo.",
     "school": "Plan escolar / piloto: tu clase aprende sin pases de estudiante, hasta {{max}} estudiantes por clase.",
