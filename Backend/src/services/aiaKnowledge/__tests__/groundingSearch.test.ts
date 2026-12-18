@@ -13,7 +13,7 @@ const search = jest.mocked(searchKnowledge);
 
 function hit(file: string, chunk: string, over: Partial<SearchHit> = {}, content = `text of ${chunk}`): SearchHit {
   return {
-    entry: { chunkId: chunk, documentId: `row-${chunk}`, sourceFilename: file, title: file, folderId: null, folderSlug: null, resourceType: 'MANUAL_UPLOAD', toolKey: null, content, stems: new Set<string>(), embedding: [] },
+    entry: { chunkId: chunk, documentId: `row-${chunk}`, sourceFilename: file, title: file, folderId: null, folderSlug: null, resourceType: 'MANUAL_UPLOAD', toolKey: null, content, stems: new Set<string>(), contextStems: new Set<string>(), embedding: [] },
     score: 0.6, keyword: 0.6, vector: null, relevant: true, ...over,
   };
 }
