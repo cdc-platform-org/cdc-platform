@@ -20,6 +20,7 @@ import MotionLayer from '@/src/components/layout/MotionLayer';
 import MobileTabBar from '@/src/components/layout/MobileTabBar';
 import { resolveLocale } from '@/src/utils/locale';
 import { SITE_URL } from '@/src/utils/seo';
+import { patchDomForTranslate } from '@/src/utils/patchDomForTranslate';
 import type { AppProps } from 'next/app';
 import '@fontsource/inter/latin-600.css';
 import '@fontsource/noto-sans-georgian/400.css';
@@ -27,6 +28,10 @@ import '@fontsource/noto-sans-georgian/500.css';
 import '@fontsource/noto-sans-georgian/600.css';
 import '@fontsource/noto-sans-georgian/700.css';
 import '@/styles/globals.css';
+
+// Runs once when the client bundle loads, before React hydrates, so a browser translator or extension that moved a
+// React-owned node cannot crash the page with NotFoundError. On the server there is no DOM and it does nothing.
+patchDomForTranslate();
 
 // Heading font — BPG ExtraSquare Mtavruli (public/fonts/), a Georgian
 // caps/banner display face from BPG-InfoTech. Verified before wiring in:
