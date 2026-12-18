@@ -150,7 +150,7 @@ export default function LessonSessionView({ initial, basic = false }: { initial:
 
   return (
     <>
-    <TheoryPanel sessionId={session.id} />
+    <TheoryPanel sessionId={session.id} lessonTitle={session.lesson.title} />
     <div role="tablist" aria-label={t('learn.view.label')} className="lg:hidden mb-3 grid grid-cols-2 gap-1 rounded-xl border border-cdc-border bg-cdc-surface p-1">
       {(['chat', 'tasks'] as const).map((p) => (
         <button key={p} type="button" role="tab" aria-selected={pane === p} onClick={() => setPane(p)}
