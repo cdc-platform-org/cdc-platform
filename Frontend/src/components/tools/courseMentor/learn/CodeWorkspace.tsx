@@ -5,6 +5,9 @@
  * HTML/CSS/JavaScript run in the same sandboxed iframe as the Code Studio (courses/codeStudio/previewDoc.ts); other languages
  * (Python, Java, SQL...) have no browser runner, so there the mentor reads the code (the Run button is replaced by a note).
  * "Check my code" calls onSubmit with the code + the output of the last run (codeWorkspaceLib.buildAnswer).
+ * Also the lesson's practice editor (TheoryPanel.tsx): no onSubmit / taskPanel (nothing is graded) and `live`: once the student
+ * pressed Run, the HTML result follows the code a moment after typing stops, as in the Code Studio (FrontendLab.tsx).
+ * Never before that first Run: the sample there is model-written, so it does not execute just because the page was opened.
  */
 import { KeyboardEvent, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'next-i18next';
@@ -18,17 +21,22 @@ interface Props {
   starter: string;
   language?: string;
   readOnly: boolean;
-  busy: boolean;
-  submitLabel: string;
-  onSubmit: (answer: string) => void;
+  busy?: boolean;
+  /** Without onSubmit (practice editor) there is no check button. */
+  submitLabel?: string;
+  onSubmit?: (answer: string) => void;
   /** The task text, shown beside the editor when maximized and in the "task" tab on small screens. */
-  taskPanel: ReactNode;
+  taskPanel?: ReactNode;
+  /** HTML mode: after the first "Run", re-render the result a moment after typing stops instead of only on "Run". */
+  live?: boolean;
 }
+
+const LIVE_DELAY_MS = 500; // same pause as the Code Studio's live result
 
 type Pane = 'task' | 'editor' | 'output';
 const COLORS = { log: 'text-slate-200', info: 'text-sky-300', warn: 'text-amber-300', error: 'text-rose-300' } as const;
 
-export default function CodeWorkspace({ code, onChange, starter, language, readOnly, busy, submitLabel, onSubmit, taskPanel }: Props) {
+export default function CodeWorkspace({ code, onChange, starter, language, readOnly, busy = false, submitLabel, onSubmit, taskPanel, live = false }: Props) {
   const { t } = useTranslation('courseMentor');
   const [open, setOpen] = useState(true);
   const [max, setMax] = useState(false);
@@ -37,15 +45,34 @@ export default function CodeWorkspace({ code, onChange, starter, language, readO
   const [lines, setLines] = useState<ConsoleLine[]>([]);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const mode = useMemo(() => runModeOf(language, code), [language, code]);
+  // Live mode starts with the student's first Run; lastRun = the code now in the preview (no second render of the same code).
+  const [armed, setArmed] = useState(false);
+  const lastRun = useRef<string | null>(null);
 
   const runCode = useCallback(() => {
     if (!mode) return;
     const token = newRunToken();
     const p = previewParts(mode, code);
+    lastRun.current = code;
     setLines([]);
     setRun({ token, doc: buildPreviewDoc(p.html, p.css, p.js, token) });
     setPane('output');
+    setArmed(true);
   }, [mode, code]);
+
+  // Live HTML result after the first Run: re-rendered after each pause in typing. The pane is left alone (no jump on phones).
+  useEffect(() => {
+    if (!live || !armed || mode !== 'html' || code === lastRun.current) return undefined;
+    const timer = window.setTimeout(() => {
+      if (code === lastRun.current) return; // Run was pressed during the pause: that run already shows this code
+      const p = previewParts('html', code);
+      const token = newRunToken();
+      lastRun.current = code;
+      setLines([]);
+      setRun({ token, doc: buildPreviewDoc(p.html, p.css, p.js, token) });
+    }, LIVE_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [live, armed, mode, code]);
 
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
@@ -85,11 +112,11 @@ export default function CodeWorkspace({ code, onChange, starter, language, readO
     );
   }
 
-  const tabs: Pane[] = max ? ['task', 'editor', 'output'] : ['editor', 'output'];
+  const tabs: Pane[] = max && taskPanel ? ['task', 'editor', 'output'] : ['editor', 'output'];
   const tabLabel = (p: Pane) => t(`learn.code.tab.${p}`);
   const show = (p: Pane) => (pane === p ? 'flex' : 'hidden');
   // lg+: editor | output side by side (the task docks left only when maximized); below lg: one pane at a time.
-  const grid = max ? 'lg:grid lg:grid-cols-[320px_1fr_1fr]' : 'lg:grid lg:grid-cols-2';
+  const grid = max && taskPanel ? 'lg:grid lg:grid-cols-[320px_1fr_1fr]' : 'lg:grid lg:grid-cols-2';
 
   const editor = (
     <div className={`${show('editor')} lg:flex flex-col min-h-0 bg-[#0d1117] p-2`}>
@@ -163,7 +190,7 @@ export default function CodeWorkspace({ code, onChange, starter, language, readO
           {!max && (
             <button type="button" onClick={() => setOpen(false)} className="rounded-lg border-none bg-slate-800 px-2.5 py-1.5 font-semibold text-slate-300 cursor-pointer">{t('learn.code.close')}</button>
           )}
-          {!readOnly && (
+          {!readOnly && onSubmit && (
             <button type="button" onClick={() => onSubmit(buildAnswer(code, lines))} disabled={busy || !code.trim()}
               className="inline-flex items-center gap-1.5 rounded-lg border-none bg-emerald-600 px-3.5 py-1.5 font-bold text-white cursor-pointer disabled:opacity-50">
               {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <Send className="h-3.5 w-3.5" aria-hidden />}{submitLabel}
@@ -172,7 +199,7 @@ export default function CodeWorkspace({ code, onChange, starter, language, readO
         </div>
       </div>
       <div className={`${grid} flex-1 min-h-0 flex flex-col`}>
-        {max && <div className={`${show('task')} lg:block overflow-y-auto bg-cdc-bg p-4 lg:border-r lg:border-slate-800`}>{taskPanel}</div>}
+        {max && taskPanel && <div className={`${show('task')} lg:block overflow-y-auto bg-cdc-bg p-4 lg:border-r lg:border-slate-800`}>{taskPanel}</div>}
         {editor}
         {output}
       </div>
