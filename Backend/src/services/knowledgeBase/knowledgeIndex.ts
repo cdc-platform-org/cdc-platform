@@ -7,6 +7,9 @@
  * PUBLISHED + AI_ONLY documents (trainer material shared by consent); only the course assistant reads it. One entry per retrieval
  * chunk (cdc_knowledge_chunks); a published document that has no chunk rows yet (older uploads, before the first
  * reindex) is cut into chunks in memory, so keyword search keeps working without a backfill.
+ * Each entry also carries the word stems of its CONTEXT (document title + folder path, chunkContext.ts), which the keyword
+ * arm matches with half weight (contextual BM25), and its vector as a Float32Array: half the memory of a number[]
+ * (1536 dimensions = 6 KB instead of 12 KB per chunk), and cosine needs no more precision than that.
  * Verified install pages: a tool key maps to its officialInstallUrl only when the link is https on an allow-listed
  * host AND was verified and not found broken since (see knowledgeCurator/freshness.ts).
  * The index is cached for a minute; ONE shared load serves every caller that arrives on a cold cache, and every
@@ -16,6 +19,7 @@
 import type { KnowledgeResourceType } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { isOfficialUrlForTool } from '../knowledgeCurator/sourceRegistry';
+import { contextWords } from './chunkContext';
 import { splitIntoChunks } from './chunking';
 import { stemSet } from './textTerms';
 
@@ -31,8 +35,10 @@ export interface IndexEntry {
   toolKey: string | null;
   content: string;
   stems: ReadonlySet<string>;
+  /** Stems of the chunk's context (document title + folder names) that the chunk text itself does not contain. */
+  contextStems: ReadonlySet<string>;
   /** Empty when the chunk is not embedded yet. */
-  embedding: readonly number[];
+  embedding: ArrayLike<number>;
 }
 
 export interface KnowledgeIndex {
@@ -79,7 +85,7 @@ async function loadIndex(): Promise<KnowledgeIndex> {
         content: true,
         title: true,
         folderId: true,
-        folder: { select: { slug: true } },
+        folder: { select: { slug: true, nameKa: true, nameEn: true, parent: { select: { nameKa: true, nameEn: true } } } },
         resourceType: true,
         toolKey: true,
         officialInstallUrl: true,
@@ -102,7 +108,7 @@ async function loadIndex(): Promise<KnowledgeIndex> {
     .flatMap((doc) =>
       splitIntoChunks(doc.content).map((content) => ({
         chunkId: null, documentId: doc.id, sourceFilename: doc.sourceFilename, title: '', folderId: doc.folderId, folderSlug: null,
-        resourceType: doc.resourceType, toolKey: null, content, stems: stemSet(content), embedding: [],
+        resourceType: doc.resourceType, toolKey: null, content, stems: stemSet(content), contextStems: new Set<string>(), embedding: [],
       }))
     );
 
@@ -112,6 +118,11 @@ async function loadIndex(): Promise<KnowledgeIndex> {
   const entries: IndexEntry[] = [];
   const installs: Array<{ toolKey: string; url: string; verifiedAt: Date }> = [];
   for (const doc of documents) {
+    const context = stemSet(contextWords(doc));
+    const withContext = (content: string) => {
+      const stems = stemSet(content);
+      return { content, stems, contextStems: new Set([...context].filter((stem) => !stems.has(stem))) };
+    };
     const base = {
       documentId: doc.id,
       sourceFilename: doc.sourceFilename,
@@ -123,9 +134,9 @@ async function loadIndex(): Promise<KnowledgeIndex> {
     };
     const stored = chunksOf.get(doc.id);
     if (stored && stored.length > 0) {
-      for (const chunk of stored) entries.push({ ...base, chunkId: chunk.id, content: chunk.content, stems: stemSet(chunk.content), embedding: chunk.embedding });
+      for (const chunk of stored) entries.push({ ...base, chunkId: chunk.id, ...withContext(chunk.content), embedding: Float32Array.from(chunk.embedding) });
     } else {
-      for (const content of splitIntoChunks(doc.content)) entries.push({ ...base, chunkId: null, content, stems: stemSet(content), embedding: [] });
+      for (const content of splitIntoChunks(doc.content)) entries.push({ ...base, chunkId: null, ...withContext(content), embedding: [] });
     }
     const linkOk = doc.verifiedAt !== null && !(doc.freshnessCheckedAt && doc.freshnessCheckedAt > doc.verifiedAt);
     if (doc.toolKey && doc.officialInstallUrl && linkOk && doc.verifiedAt && isOfficialUrlForTool(doc.toolKey, doc.officialInstallUrl)) {

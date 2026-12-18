@@ -70,7 +70,7 @@ describe('search finds the design studio', () => {
   const other = HUB_DEFAULT_ENTRIES.find((e) => e.id === 'aia-hub/tools/audio-studio')!;
   const entry = (e: typeof studio): IndexEntry => {
     const content = renderHubContent(e.category, e.input);
-    return { chunkId: e.id, documentId: e.id, sourceFilename: e.id, title: e.input.title, folderId: null, folderSlug: 'aia-tools', resourceType: 'AI_TOOL', toolKey: null, content, stems: stemSet(content), embedding: [] };
+    return { chunkId: e.id, documentId: e.id, sourceFilename: e.id, title: e.input.title, folderId: null, folderSlug: 'aia-tools', resourceType: 'AI_TOOL', toolKey: null, content, stems: stemSet(content), contextStems: new Set<string>(), embedding: [] };
   };
 
   it.each(['გრაფიკული დიზაინი', 'ლოგოს დიზაინი', 'Photoshop', 'logo design'])('for "%s"', (query) => {
