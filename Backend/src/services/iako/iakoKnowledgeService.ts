@@ -1,23 +1,27 @@
 /**
  * Service (Iako assistant).
  * Exports: uploadKnowledgeDocument, listKnowledgeSources, deleteKnowledgeSource, retrieveKnowledge.
+ * An uploaded file is also offered to Aia's knowledge base for review (aiaRagIngestion, best effort, after the upload
+ * succeeded); deleting the file here deletes that copy.
  */
 import { prisma } from '../../lib/prisma';
 import { parseDocumentToMarkdown, chunkMarkdown, DocumentParseError } from '../ai/documentParserService';
 import { redactIakoSecrets } from './iakoSecretSafety';
+import { removeAutoIngested } from '../aiaRagIngestion/ingest';
+import { iakoSourceKey, queueIakoKnowledgeSync } from '../aiaRagIngestion/sources';
 
 export { DocumentParseError };
 
 // Same parse -> chunk -> replace-by-filename pipeline as
 // routes/adminKnowledge.ts's site-wide assistant upload, just scoped to one
 // IakoAssistantProfile's knowledge base instead of the global one.
-export async function uploadKnowledgeDocument(profileId: string, file: { buffer: Buffer; mimetype: string; originalname: string }) {
+export async function uploadKnowledgeDocument(profileId: string, file: { buffer: Buffer; mimetype: string; originalname: string }, uploadedById?: string) {
   const markdown = await parseDocumentToMarkdown(file.buffer, file.mimetype, file.originalname);
   if (markdown.length > 1_000_000) throw new DocumentParseError('This document exceeds the 1 million character knowledge limit.');
   if (redactIakoSecrets(markdown).redacted || redactIakoSecrets(file.originalname).redacted) throw new DocumentParseError('Possible credentials found. Remove secrets from this document before uploading it.');
   const chunks = chunkMarkdown(markdown).flatMap((chunk) => chunk.match(/[\s\S]{1,4000}/g) ?? []);
   const sourceFilename = file.originalname.replace(/^.*[\\/]/, '').slice(0, 255);
-  return prisma.$transaction(async (tx) => {
+  const rows = await prisma.$transaction(async (tx) => {
     // Serialize replacements with the same profile to avoid duplicate chunks.
     await tx.$queryRaw`SELECT id FROM iako_assistant_profiles WHERE id = ${profileId} FOR UPDATE`;
     await tx.iakoKnowledgeDocument.deleteMany({ where: { profileId, sourceFilename } });
@@ -27,6 +31,9 @@ export async function uploadKnowledgeDocument(profileId: string, file: { buffer:
       }))
     );
   });
+  // Not awaited and never throws: the assistant's knowledge is saved whatever happens to the knowledge-base copy.
+  if (uploadedById) void queueIakoKnowledgeSync({ profileId, sourceFilename, uploadedById, text: markdown });
+  return rows;
 }
 
 export async function listKnowledgeSources(profileId: string) {
@@ -43,7 +50,11 @@ export async function listKnowledgeSources(profileId: string) {
 }
 
 export async function deleteKnowledgeSource(profileId: string, sourceFilename: string) {
-  return prisma.iakoKnowledgeDocument.deleteMany({ where: { profileId, sourceFilename } });
+  const result = await prisma.iakoKnowledgeDocument.deleteMany({ where: { profileId, sourceFilename } });
+  if (result.count > 0) {
+    await removeAutoIngested(iakoSourceKey(profileId, sourceFilename)).catch((err) => console.error('[iako] knowledge-base copy not removed:', err instanceof Error ? err.message : err));
+  }
+  return result;
 }
 
 const STOPWORDS = new Set(['the', 'a', 'an', 'is', 'are', 'was', 'were', 'to', 'of', 'in', 'on', 'for', 'and', 'or', 'i', 'you', 'it', 'this', 'that', 'do', 'does', 'how', 'what', 'can']);

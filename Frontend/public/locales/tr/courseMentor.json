@@ -145,6 +145,25 @@
     "hard": "zor"
   },
   "plan": {
+    "summaryTitle": "Ajanın özeti",
+    "notesTitle": "Öğretmen için notlar",
+    "module": "Modül {{n}}",
+    "lessonsCount_one": "{{count}} ders",
+    "lessonsCount_other": "{{count}} ders",
+    "title": "Kurs planı",
+    "subtitle": "Ajan materyalleri okur, konuları sıralar ve her ders gününe bir ders atar.",
+    "build": "Planı oluştur",
+    "rebuild": "Planı yeniden oluştur",
+    "approve": "Planı onayla",
+    "confirmRebuild": "Mevcut plan ve düzenlemeleriniz değiştirilecek. Devam edilsin mi?",
+    "needDocuments": "Planı oluşturmak için en az bir belge yükleyin.",
+    "waitDocuments": "Belgeler hâlâ işleniyor; birazdan planı oluşturabilirsiniz.",
+    "progressStructure": "Ajan materyalleri okuyor ve modülleri tasarlıyor...",
+    "progressLessons": "Dersler planlanıyor: {{done}} / {{total}}",
+    "progressHint": "Bu birkaç dakika sürebilir. Sayfayı kapatabilirsiniz; planlama devam eder.",
+    "failed": "Planlama başarısız oldu."
+  },
+  "teacherPlan": {
     "title": "Planım ve limitlerim",
     "free": "Ücretsiz plan: grup oluşturmak ve yönetmek, aşağıdaki limitler içinde size hiçbir şeye mal olmaz.",
     "school": "Okul / pilot planı: sınıfın öğrenci pasları olmadan öğrenir, sınıf başına en fazla {{max}} öğrenci.",
