@@ -118,6 +118,7 @@ test('a hostile very long heading / bullet line is handled fast (no regex backtr
 test('plainInline strips marks but keeps identifiers and long text is cut', () => {
   assert.equal(plainInline('**Bold** and _italic_ and `code`:'), 'Bold and italic and code');
   assert.equal(plainInline('`__init__` მეთოდი'), '__init__ მეთოდი');
+  assert.equal(plainInline('~~ძველი~~ ახალი წესი'), 'ძველი ახალი წესი'); // GFM strikethrough (remark-gfm)
   assert.equal(plainInline('`__name__ == "__main__"` და **მთავარი**'), '__name__ == "__main__" და მთავარი');
   assert.equal(plainInline('snake_case_name stays'), 'snake_case_name stays');
   assert.equal(plainInline('x'.repeat(300)).length, 140);

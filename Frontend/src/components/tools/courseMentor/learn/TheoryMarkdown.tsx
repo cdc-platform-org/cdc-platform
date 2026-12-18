@@ -3,12 +3,15 @@
  * accented "##" headings, "###" sub-headings, soft dividers for "---", inline code as small badges and fenced code as a
  * dark bordered block with a Copy button (and "Try in editor" for HTML/CSS/JS, which opens it in the practice editor).
  * The old `prose` classes did nothing: the Tailwind typography plugin is not installed, so headings looked like body text.
+ * GitHub-flavoured Markdown (remark-gfm) is on because the theory prompt asks for tables (Backend tutorPrompts.ts buildTheoryPrompt):
+ * without it a table printed as raw "| a | b |" lines. It also gives ~~strikethrough~~, task lists and bare-URL links.
  * react-markdown escapes raw HTML, so model-written text never becomes markup. Pure parsing helpers: theoryLib.ts.
  */
 import { ReactNode, memo, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'next-i18next';
 import ReactMarkdown from 'react-markdown';
 import type { Components } from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { Check, Copy, Play } from 'lucide-react';
 import { TheoryCode, practiceCodeOf } from './theoryLib';
 
@@ -66,6 +69,9 @@ export function CodeBlock({ block, onTry }: { block: TheoryCode; onTry?: (block:
   );
 }
 
+// Module-level, so react-markdown gets the same plugin list on every render.
+const REMARK_PLUGINS = [remarkGfm];
+
 function makeComponents(onTry?: (block: TheoryCode) => void): Components {
   const heading = (props: { children?: ReactNode }) => (
     <h2 className="mt-8 first:mt-0 mb-3 flex items-start gap-2.5 text-lg md:text-xl font-extrabold leading-snug text-cdc-ink">
@@ -94,6 +100,17 @@ function makeComponents(onTry?: (block: TheoryCode) => void): Components {
       <code className="rounded-md border border-cdc-primary/20 bg-cdc-primary-soft px-1.5 py-0.5 font-mono text-[0.85em] font-semibold text-cdc-primary-ink [overflow-wrap:anywhere]">{children}</code>
     ),
     pre: ({ node }) => <CodeBlock block={fencedCode(node as unknown as HastNode | undefined)} onTry={onTry} />,
+    // Tables (GFM): a bordered card that scrolls sideways on phones instead of stretching the page. `style` carries the column alignment.
+    table: ({ children }) => (
+      <div className="my-4 max-w-full overflow-x-auto rounded-xl border border-cdc-border">
+        <table className="w-full border-collapse text-sm [overflow-wrap:normal]">{children}</table>
+      </div>
+    ),
+    thead: ({ children }) => <thead className="bg-cdc-primary-soft text-cdc-primary-ink">{children}</thead>,
+    tr: ({ children }) => <tr className="border-b border-cdc-border last:border-b-0 even:bg-cdc-bg">{children}</tr>,
+    th: ({ children, style }) => <th style={style} className="px-3 py-2 text-left font-extrabold">{children}</th>,
+    td: ({ children, style }) => <td style={style} className="px-3 py-2 align-top text-cdc-ink">{children}</td>,
+    del: ({ children }) => <del className="text-cdc-muted">{children}</del>,
   };
 }
 
@@ -104,7 +121,7 @@ function TheoryMarkdown({ markdown, onTry }: { markdown: string; onTry?: (block:
   return (
     <div className="min-w-0 text-[15px] [overflow-wrap:anywhere]">
       {/* No images: a model-written ![](https://...) would load a third-party URL (tracking pixel) when the theory opens. */}
-      <ReactMarkdown components={components} disallowedElements={['img']}>{markdown}</ReactMarkdown>
+      <ReactMarkdown remarkPlugins={REMARK_PLUGINS} components={components} disallowedElements={['img']}>{markdown}</ReactMarkdown>
     </div>
   );
 }
