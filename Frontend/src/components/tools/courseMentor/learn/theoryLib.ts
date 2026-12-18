@@ -83,7 +83,7 @@ export function plainInline(text: string): string {
       ? part.replace(/^`+|`+$/g, '')
       : part
         .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
-        .replace(/(\*\*|__)(.+?)\1/g, '$2')
+        .replace(/(\*\*|__|~~)(.+?)\1/g, '$2')
         // No lookbehind: browserslist still lists Safari 12, which cannot even parse one (the whole chunk would fail).
         .replace(/(^|[^\w*])[*_](\S(?:.*?\S)?)[*_](?=$|[^\w*])/g, '$1$2')))
     .join('')
