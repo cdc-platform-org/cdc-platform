@@ -12,7 +12,7 @@ import { ToolCatalogContent, ToolCatalogEntry } from '../../types/siteContent';
 import { cardCatalogEntry, isHiddenAdminOnly, overrideText, overrideList, resolveToolCoverUrl } from '../../utils/toolCatalog';
 import { highlightRank } from '../../data/productCategories';
 import { IMIAKO_OFFER_VARS } from '@/src/config/aiToolOffer';
-import { QR_PROMO_LABEL, isQrPromoActive } from '../../services/qrBillingService';
+import { QR_FREE_BASE_LABEL, QR_PROMO_DEFAULT_ENDS_AT, isQrPromoActive, qrPromoLabel } from '../../services/qrBillingService';
 
 const STORE_TOOLS = [
   { id: 'ai-agents', href: '/dashboard/ai-tools', icon: Sparkles, accent: 'from-violet-500 to-cyan-600' },
@@ -100,10 +100,11 @@ export function useStoreTools(lang: 'ka' | 'en', viewerIsAdmin: boolean): { tool
       'qr-generator': {
         title: ka ? 'LEGO QR გენერატორი' : 'LEGO QR Generator',
         desc: ka ? 'შექმენი წვრილი LEGO სტილის QR კოდი ნებისმიერი ბმულისთვის და გადმოწერე PNG ან SVG ფორმატში.' : 'Create a micro-LEGO style QR code for any link and download it as PNG or SVG.',
-        badge: qrPromo ? QR_PROMO_LABEL[ka ? 'ka' : 'en'] : ka ? '5 კოდი უფასო' : '5 codes free',
-        features: qrPromo
-          ? (ka ? ['2027 წლის 31 მარტამდე QR კოდები უფასოა (დღეში 50 კოდამდე)', 'შექმნილი კოდები სამუდამოდ რჩება', 'PNG და SVG გადმოწერა', 'ფერები და შეცდომის კორექციის დონე'] : ['QR codes are free until March 31, 2027 (up to 50 codes a day)', 'Every code you make stays valid forever', 'PNG and SVG download', 'Colours and error-correction level'])
-          : ka ? ['პირველი 5 უვადო QR კოდი უფასოა ყველა ანგარიშზე', '29 ₾ / თვე (დღეში 50 კოდამდე) ან 249 ₾ / წელი — შექმნილი კოდები სამუდამოდ რჩება', 'PNG და SVG გადმოწერა', 'ფერები და შეცდომის კორექციის დონე'] : ['Your first 5 lifetime QR codes are free', '29 GEL / month (up to 50 codes a day) or 249 GEL / year — every code you make stays valid forever', 'PNG and SVG download', 'Colours and error-correction level'],
+        // Freemium (services/qrPromo.ts): link and photo codes are always free; the promo badge is built from the default cutoff.
+        badge: qrPromo ? qrPromoLabel(QR_PROMO_DEFAULT_ENDS_AT, ka ? 'ka' : 'en') : QR_FREE_BASE_LABEL[ka ? 'ka' : 'en'],
+        features: ka
+          ? ['ბმულისა და ფოტოების QR კოდები ყოველთვის უფასოა (დღეში 50 კოდამდე)', 'ფოტოები დასკანერებისას პირდაპირ ბრაუზერში იხსნება', 'Premium (29 ₾ / თვე ან 249 ₾ / წელი): CDC ღილაკის გარეშე, ვიდეო, მეტი საცავი', 'PNG და SVG გადმოწერა']
+          : ['Link and photo QR codes are always free (up to 50 codes a day)', 'Scanned photos open right in the browser', 'Premium (29 GEL / month or 249 GEL / year): no CDC button, video, more storage', 'PNG and SVG download'],
       },
       proctoring: { title: t('proctoringTitle'), desc: t('proctoringDesc'), badge: t('proctoringBadge') },
       'childrens-book': {
@@ -119,8 +120,8 @@ export function useStoreTools(lang: 'ka' | 'en', viewerIsAdmin: boolean): { tool
       const cms: ToolCatalogEntry | undefined = cardCatalogEntry(catalog?.tools, tool.id);
       if (cms?.status === 'DISABLED' || isHiddenAdminOnly(catalog?.tools, tool.id, viewerIsAdmin)) return;
       const d = defaults[tool.id];
-      // During the QR promo its badge and features come from the code, so an older CMS text ("5 codes free", plan prices) cannot hide it.
-      const promoCard = tool.id === 'qr-generator' && qrPromo;
+      // The QR card's badge and features come from the code (freemium rules, promo), so an older CMS text ("5 codes free") cannot contradict them.
+      const promoCard = tool.id === 'qr-generator';
       list.push({
         ...tool,
         title: overrideText(d.title, ka ? cms?.titleKa : cms?.titleEn),

@@ -192,7 +192,7 @@ describe('promo: every code free until 31 March 2027', () => {
     expect(realPromo.isQrPromoActive(new Date('2026-12-19T12:00:00+04:00'))).toBe(true);
     expect(realPromo.isQrPromoActive(new Date('2027-03-31T23:59:59+04:00'))).toBe(true);
     expect(realPromo.isQrPromoActive(new Date('2027-04-01T00:00:00+04:00'))).toBe(false);
-    expect(realPromo.QR_PROMO_ENDS_AT.toISOString()).toBe('2027-03-31T20:00:00.000Z');
+    expect(realPromo.qrPromoEndsAt().toISOString()).toBe('2027-03-31T20:00:00.000Z');
   });
 
   it('gives more than 5 codes without a plan, keeps the 5 free codes and the free upload tier, and says so in the status', async () => {
@@ -236,5 +236,68 @@ describe('promo: every code free until 31 March 2027', () => {
     jest.mocked(isQrPromoActive).mockReturnValue(true);
     expect((await call('consume', user)).body).toMatchObject({ allowed: true, reason: 'PLAN' });
     expect((await call('status', user, 'GET')).body.daily).toMatchObject({ used: 1 });
+  });
+});
+
+describe('freemium: link and photo codes stay free after the promo, a document spends the free codes', () => {
+  it('after the cutoff, link / photo / Photos -> PDF codes are free past 5 (source BASE) and do not touch the free codes', async () => {
+    const user = await createUser();
+    for (const kind of ['link', 'image', 'pdf', 'link', 'image', 'pdf', 'link']) {
+      expect((await call('consume', user, 'POST', { kind })).body).toMatchObject({ allowed: true, reason: 'BASE' });
+    }
+    const status = (await call('status', user, 'GET')).body;
+    expect(status.freeCodes).toMatchObject({ used: 0, remaining: QR_FREE_CODES });
+    expect(status.daily).toMatchObject({ used: 7, remaining: QR_PLAN_DAILY_LIMIT - 7 });
+    expect(await prisma.qrCodeIssue.count({ where: { userId: user.id, source: 'BASE' } })).toBe(7);
+  });
+
+  it('after the cutoff, a document (or a page that sends no kind) spends the 5 free codes, then 402; link codes still work', async () => {
+    const user = await createUser();
+    for (let i = 0; i < QR_FREE_CODES; i += 1) {
+      expect((await call('consume', user, 'POST', { kind: 'document' })).body).toMatchObject({ allowed: true, reason: 'FREE_QUOTA' });
+    }
+    expect((await call('consume', user, 'POST', { kind: 'document' })).status).toBe(402);
+    expect((await call('consume', user)).status).toBe(402);
+    expect((await call('consume', user, 'POST', { kind: 'pdf' })).body).toMatchObject({ allowed: true, reason: 'BASE' });
+  });
+
+  it('during the promo a document is free too (PROMO), a link is BASE, and both share the 50-a-day limit', async () => {
+    jest.mocked(isQrPromoActive).mockReturnValue(true);
+    const user = await createUser();
+    expect((await call('consume', user, 'POST', { kind: 'document' })).body).toMatchObject({ allowed: true, reason: 'PROMO' });
+    expect((await call('consume', user, 'POST', { kind: 'link' })).body).toMatchObject({ allowed: true, reason: 'BASE' });
+    await prisma.qrCodeIssue.createMany({ data: Array.from({ length: QR_PLAN_DAILY_LIMIT - 2 }, (_, i) => ({ userId: user.id, source: i % 2 ? 'PROMO' : 'BASE' })) });
+    expect((await call('consume', user, 'POST', { kind: 'image' })).status).toBe(429);
+    expect((await call('consume', user, 'POST', { kind: 'document' })).status).toBe(429);
+  });
+
+  it('a plan account spends plan codes whatever the kind', async () => {
+    const user = await createUser();
+    await buy(user, 'monthly');
+    expect((await call('consume', user, 'POST', { kind: 'link' })).body).toMatchObject({ allowed: true, reason: 'PLAN' });
+  });
+
+  it('refuses an unknown kind or extra fields with 400', async () => {
+    const user = await createUser();
+    expect((await call('consume', user, 'POST', { kind: 'pizza' })).status).toBe(400);
+    expect((await call('consume', user, 'POST', { kind: 'link', free: true })).status).toBe(400);
+    expect(await prisma.qrCodeIssue.count({ where: { userId: user.id } })).toBe(0);
+  });
+});
+
+describe('GET /api/payments/qr-code/promo (public)', () => {
+  it('answers without sign-in with the switch and the cutoff, which follows LEGO_QR_PROMO_UNTIL', async () => {
+    jest.mocked(isQrPromoActive).mockReturnValue(true);
+    const res = await fetch(`${baseUrl}/api/payments/qr-code/promo`);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ active: true, endsAt: '2027-03-31T20:00:00.000Z' });
+    const saved = process.env.LEGO_QR_PROMO_UNTIL;
+    process.env.LEGO_QR_PROMO_UNTIL = '2027-05-01T00:00:00+04:00';
+    try {
+      jest.mocked(isQrPromoActive).mockReturnValue(false);
+      expect(await (await fetch(`${baseUrl}/api/payments/qr-code/promo`)).json()).toEqual({ active: false, endsAt: '2027-04-30T20:00:00.000Z' });
+    } finally {
+      if (saved === undefined) delete process.env.LEGO_QR_PROMO_UNTIL; else process.env.LEGO_QR_PROMO_UNTIL = saved;
+    }
   });
 });

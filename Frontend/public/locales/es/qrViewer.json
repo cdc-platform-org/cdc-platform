@@ -1,0 +1,12 @@
+{
+  "pageTitle": "Fotos",
+  "loading": "Cargando fotos…",
+  "downloadPdf": "Descargar PDF",
+  "pageAlt": "Foto {{n}} de {{total}}",
+  "cta": "Crea tu propio QR",
+  "ctaAria": "Crea tu propio código QR LEGO en CDC",
+  "notFound": "No se encontraron las fotos o se han eliminado.",
+  "limit": "Se agotó el límite de tráfico mensual del propietario de este código QR. Las fotos volverán a abrirse a principios del próximo mes.",
+  "error": "No se pudieron cargar las fotos. Comprueba tu conexión e inténtalo de nuevo.",
+  "retry": "Reintentar"
+}

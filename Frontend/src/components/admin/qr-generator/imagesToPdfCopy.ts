@@ -24,7 +24,10 @@ export interface ImagesToPdfCopy {
   building: string;
   done: (pages: number) => string;
   viewPdf: string;
+  viewPhotos: string;
+  /** Older backend without the photo page: the code holds the PDF link. */
   linkNote: string;
+  viewerNote: string;
   stale: string;
   skippedType: (names: string) => string;
   skippedSize: (names: string, maxMb: number) => string;
@@ -67,7 +70,9 @@ export const IMAGES_TO_PDF_COPY: Record<'ka' | 'en', ImagesToPdfCopy> = {
     building: 'PDF იქმნება…',
     done: (pages) => `PDF მზადაა: ${pages} გვერდი. QR კოდი უკვე ჩანს გადახედვაში.`,
     viewPdf: 'PDF-ის ნახვა / ჩამოტვირთვა',
+    viewPhotos: 'ფოტოების გვერდის ნახვა',
     linkNote: 'QR კოდში PDF-ის მოკლე ბმულია: დასკანერებისას PDF პირდაპირ ტელეფონის ბრაუზერში გაიხსნება.',
+    viewerNote: 'QR კოდში ფოტოების გვერდის ბმულია: დასკანერებისას ფოტოები მაშინვე ტელეფონის ბრაუზერში გაიხსნება, ფაილის ჩამოტვირთვის გარეშე. PDF იქვე, დამატებით ღილაკად რჩება.',
     stale: 'ფოტოები შეიცვალა. QR კოდის განსაახლებლად PDF ხელახლა შექმენით.',
     skippedType: (names) => `გამოტოვებულია (დაშვებულია მხოლოდ JPG, PNG ან WebP): ${names}`,
     skippedSize: (names, maxMb) => `გამოტოვებულია (${maxMb} MB-ზე დიდია): ${names}`,
@@ -108,7 +113,9 @@ export const IMAGES_TO_PDF_COPY: Record<'ka' | 'en', ImagesToPdfCopy> = {
     building: 'Creating the PDF…',
     done: (pages) => `Your PDF is ready: ${pages} ${plural(pages, 'page', 'pages')}. The QR code is already in the preview.`,
     viewPdf: 'View / download PDF',
+    viewPhotos: 'Open the photo page',
     linkNote: 'The QR code holds a short link to the PDF: scanning it opens the PDF right in the phone browser.',
+    viewerNote: 'The QR code holds the link to the photo page: scanning it shows the photos right away in the phone browser, with no file download. The PDF stays there as an extra button.',
     stale: 'The photos have changed. Create the PDF again to update the QR code.',
     skippedType: (names) => `Skipped (only JPG, PNG or WebP are allowed): ${names}`,
     skippedSize: (names, maxMb) => `Skipped (larger than ${maxMb} MB): ${names}`,

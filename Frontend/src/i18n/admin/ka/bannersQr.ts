@@ -70,7 +70,7 @@ export const KA_BANNERS_QR: Record<string, string> = {
   "Your logo": "თქვენი ლოგო",
   "The logo stays in your browser.": "ლოგო რჩება თქვენს ბრაუზერში.",
   "Only PNG, JPG, WebP or SVG logos are allowed.": "დაშვებულია მხოლოდ PNG, JPG, WebP ან SVG ლოგო.",
-  "The logo exceeds 2 MB.": "ლოგო 2 MB-ზე დიდია.",
+  "The logo exceeds 10 MB.": "ლოგო 10 MB-ზე დიდია.",
   "The logo could not be read.": "ლოგოს წაკითხვა ვერ მოხერხდა.",
   "With a centre logo use level Q or H (H is recommended).": "ლოგოს შემთხვევაში გამოიყენეთ დონე Q ან H (რეკომენდებულია H).",
   "The emblem needs level H.": "ემბლემისთვის საჭიროა დონე H.",

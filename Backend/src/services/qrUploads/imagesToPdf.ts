@@ -1,6 +1,6 @@
 /**
  * Service (qrUploads). Photos -> PDF for the QR generator: turns uploaded photos into one PDF, one photo per page, in the order given.
- * Exports: buildPdfFromImages, cleanPdfTitle, PdfImageError, PDF_IMAGE_MAX_EDGE_PX, acquirePdfBuildSlot.
+ * Exports: buildPdfWithPages, buildPdfFromImages, cleanPdfTitle, PdfImageError, PDF_IMAGE_MAX_EDGE_PX, acquirePdfBuildSlot.
  * HTTP, tier limits (how many photos), storage and the QR short link: routes/qrUploads.ts (POST /api/qr-uploads/images-to-pdf).
  *
  * Every photo is decoded and re-encoded here, never embedded as uploaded: that turns it to the right way up (EXIF orientation), drops
@@ -10,6 +10,8 @@
  * Memory: one decoded photo can be large even from a small file (an interlaced 16-bit PNG, a lossless WebP), so the pixel count is capped,
  * each decode has a time limit, and the whole process runs at most PDF_MAX_PARALLEL_BUILDS builds at once (acquirePdfBuildSlot; the
  * route takes a slot before it reads the upload, so waiting requests do not hold their photos in memory either).
+ * buildPdfWithPages also hands back the cleaned page JPEGs: the route stores them as the photo viewer's pages (qrViewer.ts), so the
+ * QR opens the photos in the browser and the PDF is only a secondary download.
  */
 import sharp from 'sharp';
 import { PDFDocument } from 'pdf-lib';
@@ -96,22 +98,33 @@ async function toPageJpeg(buffer: Buffer, index: number): Promise<{ jpeg: Buffer
   }
 }
 
+/** One cleaned page: upright, no metadata, white instead of transparency, long edge at most PDF_IMAGE_MAX_EDGE_PX. */
+export type PdfPageImage = { jpeg: Buffer; width: number; height: number };
+
 /**
- * One page per photo, in the given order. Photos are processed one at a time so memory stays at one decoded photo, not thirty.
- * Throws PdfImageError (with the photo's index) when a photo cannot be decoded.
+ * One page per photo, in the given order, plus the page JPEGs (same order). Photos are decoded one at a time so memory stays at one
+ * decoded photo, not thirty (the compressed JPEGs are kept). Throws PdfImageError (with the photo's index) when a photo cannot be decoded.
  */
-export async function buildPdfFromImages(images: Buffer[], options: { title?: string | null } = {}): Promise<Buffer> {
+export async function buildPdfWithPages(images: Buffer[], options: { title?: string | null } = {}): Promise<{ pdf: Buffer; pages: PdfPageImage[] }> {
   const pdf = await PDFDocument.create();
   pdf.setTitle(options.title || 'CDC PDF', { showInWindowTitleBar: true });
   pdf.setCreator('CDC QR generator');
   pdf.setProducer('CDC');
+  const pages: PdfPageImage[] = [];
   for (let i = 0; i < images.length; i++) {
-    const { jpeg, width, height } = await toPageJpeg(images[i], i);
+    const page = await toPageJpeg(images[i], i);
+    pages.push(page);
+    const { jpeg, width, height } = page;
     const scale = PAGE_LONG_EDGE_PT / Math.max(width, height);
     const pageWidth = Math.round(width * scale * 100) / 100;
     const pageHeight = Math.round(height * scale * 100) / 100;
     const embedded = await pdf.embedJpg(jpeg);
     pdf.addPage([pageWidth, pageHeight]).drawImage(embedded, { x: 0, y: 0, width: pageWidth, height: pageHeight });
   }
-  return Buffer.from(await pdf.save({ useObjectStreams: true }));
+  return { pdf: Buffer.from(await pdf.save({ useObjectStreams: true })), pages };
+}
+
+/** The PDF alone (see buildPdfWithPages). */
+export async function buildPdfFromImages(images: Buffer[], options: { title?: string | null } = {}): Promise<Buffer> {
+  return (await buildPdfWithPages(images, options)).pdf;
 }

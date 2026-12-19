@@ -8748,6 +8748,15 @@ model QrUpload {
   createdAt DateTime  @default(now())
   deletedAt DateTime?
   deletedBy String?
+  // Photo viewer (services/qrUploads/qrViewer.ts, Frontend pages/qr/[id].tsx). Photos -> PDF keeps its pages as ordered web
+  // images next to the PDF: [{ url, bytes, width, height }]; null for every other upload. pageImageBytes = their sum (counts
+  // against the storage quota and is the traffic of one viewer open). title = the optional PDF title, shown on the viewer.
+  title          String?
+  pageImages     Json?
+  pageImageBytes Int     @default(0)
+  // The owner removed the CDC corner button from the viewer. Only honoured while the owner has a paid QR entitlement
+  // (services/qrUploads/qrBranding.ts): when the plan ends, the button comes back.
+  brandingRemoved Boolean @default(false)
 
   @@index([userId, deletedAt])
   @@index([sha256])
@@ -8771,7 +8780,7 @@ model QrTrafficMonth {
 model QrCodeIssue {
   id        String   @id @default(uuid())
   userId    String
-  source    String // FREE | PLAN | PROMO (promo until 2027-03-31, services/payments/qrPromo.ts)
+  source    String // FREE | PLAN | PROMO (promo until LEGO_QR_PROMO_UNTIL, services/payments/qrPromo.ts) | BASE (link / photo codes, always free)
   createdAt DateTime @default(now())
 
   @@index([userId, source, createdAt])

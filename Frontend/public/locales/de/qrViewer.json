@@ -1,0 +1,12 @@
+{
+  "pageTitle": "Fotos",
+  "loading": "Fotos werden geladen…",
+  "downloadPdf": "PDF herunterladen",
+  "pageAlt": "Foto {{n}} von {{total}}",
+  "cta": "Eigenen QR erstellen",
+  "ctaAria": "Erstelle deinen eigenen LEGO-QR-Code bei CDC",
+  "notFound": "Die Fotos wurden nicht gefunden oder entfernt.",
+  "limit": "Das monatliche Datenvolumen des Besitzers dieses QR-Codes ist aufgebraucht. Die Fotos sind ab Anfang des nächsten Monats wieder verfügbar.",
+  "error": "Die Fotos konnten nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
+  "retry": "Erneut versuchen"
+}

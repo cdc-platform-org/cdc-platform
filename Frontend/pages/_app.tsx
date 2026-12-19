@@ -91,8 +91,9 @@ function App({ Component, pageProps }: AppProps) {
   const isAdminRoute = router.pathname.startsWith('/admin');
   // Public NFC business card (pages/c/[secretToken].tsx): the URL is a secret, so this route gets none of the site chrome
   // (banners, tab bar, floating buttons, consent/auth dialogs) and, above all, no SiteTracker - the page-view tracker
-  // would store the secret token in the analytics table. Only the fonts are kept.
-  const isBareRoute = router.pathname.startsWith('/c/');
+  // would store the secret token in the analytics table. Only the fonts are kept. The LEGO QR photo page (pages/qr/[id].tsx) is bare
+  // for the same reasons: an unlisted link from a printed code, shown as a clean full-screen photo viewer.
+  const isBareRoute = router.pathname.startsWith('/c/') || router.pathname.startsWith('/qr/');
   // Standalone product apps on their own domain (pages/dxf, served as "/" on dxf.cdc.org.ge by middleware.ts) bring
   // their own header/footer and SEO tags: no CDC tab bar, floating buttons, beta banner or CDC WebSite schema.
   // The Aia site (pages/aia, "/" on aia.cdc.org.ge) is one of them.
