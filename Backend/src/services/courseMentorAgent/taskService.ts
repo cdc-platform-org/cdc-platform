@@ -9,6 +9,8 @@
  * rubric; images (design work) are passed to the model as vision input.
  * BASIC pass (seats/): the class shares one practice set and one homework set per lesson (seats/basicTasks.ts), and AI grading
  * of open answers stops at the tier's monthly count; later answers are kept for the teacher to check.
+ * Every answer is stored through attemptHistory.saveAnswer: an append-only attempt row + the latest-answer columns + topic mastery
+ * in one transaction, so a resubmission never erases the earlier (wrong) answer.
  */
 import { z } from 'zod';
 import { Prisma } from '@prisma/client';
@@ -30,7 +32,8 @@ import { readSubmissionFile } from './submissionContent';
 import { publicTask, type TaskAnswerKey } from './taskView';
 import { requireSeat } from './seats/seatAccess';
 import { basicGradesThisMonth, sharedTaskSet, StoredTask } from './seats/basicTasks';
-import { cleanTopic, recordTopicAttempt } from './topicMastery';
+import { cleanTopic, snapTopic } from './topicMastery';
+import { saveAnswer } from './attemptHistory';
 
 export const TASKS_PER_REQUEST = 4;
 export const TEST_QUESTIONS = 10;
@@ -116,7 +119,7 @@ export async function generateTasks(studentId: string, sessionId: string, opts: 
         4000,
         { userId: studentId, kind: 'TASK' }
       );
-      return toStoredTasks(draft.tasks, { fallbackTopic: ctx.topics[0] ?? ctx.title });
+      return toStoredTasks(draft.tasks, { fallbackTopic: ctx.topics[0] ?? ctx.title, lessonTopics: ctx.topics });
     });
     return createTasks(sessionId, { homework: opts.homework, remedial: false }, rows);
   }
@@ -139,14 +142,14 @@ export async function generateTasks(studentId: string, sessionId: string, opts: 
     { userId: studentId, kind: 'TASK' }
   );
 
-  return createTasks(sessionId, { homework: opts.homework, remedial: false }, toStoredTasks(draft.tasks, { test: isTest, fallbackTopic: ctx.topics[0] ?? ctx.title }));
+  return createTasks(sessionId, { homework: opts.homework, remedial: false }, toStoredTasks(draft.tasks, { test: isTest, fallbackTopic: ctx.topics[0] ?? ctx.title, lessonTopics: ctx.topics }));
 }
 
 // Model output -> the rows we store. A quiz without valid options/answer can't be auto-graded: it is graded as text; every task is tagged
-// with its topic (the weak-spot tracker and the teacher analytics group by it).
+// with its topic (the weak-spot tracker and the teacher analytics group by it), snapped to the lesson topic it names (snapTopic).
 export function toStoredTasks(
   drafts: z.infer<typeof generatedTaskSchema>[],
-  opts: { fallbackTopic: string; topic?: string; test?: boolean }
+  opts: { fallbackTopic: string; topic?: string; test?: boolean; lessonTopics?: string[] }
 ): StoredTask[] {
   return drafts.map((t) => {
     const isQuiz = t.type === 'QUIZ' && t.options && t.options.length >= 2 && t.correctOption !== undefined && t.correctOption < t.options.length;
@@ -157,14 +160,14 @@ export function toStoredTasks(
     return {
       type: isQuiz ? 'QUIZ' : t.type === 'QUIZ' ? 'SHORT_ANSWER' : t.type,
       difficulty: t.difficulty,
-      topic: opts.topic ?? cleanTopic(t.topic, opts.fallbackTopic),
+      topic: opts.topic ?? snapTopic(t.topic, opts.lessonTopics ?? [], opts.fallbackTopic),
       content: content as unknown as Prisma.InputJsonValue,
       answerKey: answerKey as unknown as Prisma.InputJsonValue,
     };
   });
 }
 
-async function createTasks(sessionId: string, flags: { homework: boolean; remedial: boolean }, rows: StoredTask[]) {
+async function createTasks(sessionId: string, flags: { homework: boolean; remedial: boolean; retryOfTaskId?: string | null }, rows: StoredTask[]) {
   const created = [];
   for (const row of rows) {
     created.push(
@@ -174,6 +177,7 @@ async function createTasks(sessionId: string, flags: { homework: boolean; remedi
           type: row.type as TaskTypeKey,
           isHomework: flags.homework,
           isRemedial: flags.remedial,
+          retryOfTaskId: flags.retryOfTaskId ?? null,
           topic: row.topic ?? null,
           difficulty: row.difficulty,
           content: row.content,
@@ -189,12 +193,12 @@ async function createTasks(sessionId: string, flags: { homework: boolean; remedi
 export async function storeGeneratedTasks(
   sessionId: string,
   drafts: z.infer<typeof generatedTaskSchema>[],
-  opts: { homework: boolean; remedial: boolean; fallbackTopic: string; topic?: string; test?: boolean }
+  opts: { homework: boolean; remedial: boolean; fallbackTopic: string; topic?: string; test?: boolean; retryOfTaskId?: string | null }
 ) {
   // A weak-spot round is quick auto-gradable practice: files, code and projects are not allowed there.
   const accepted = opts.remedial ? drafts.filter((d) => d.type === 'QUIZ' || d.type === 'SHORT_ANSWER') : drafts;
   if (opts.remedial && accepted.length === 0) throw new CourseMentorError(502, 'The practice could not be prepared. Please try again.', 'REMEDIAL_FAILED');
-  return createTasks(sessionId, { homework: opts.homework, remedial: opts.remedial }, toStoredTasks(accepted, opts));
+  return createTasks(sessionId, { homework: opts.homework, remedial: opts.remedial, retryOfTaskId: opts.retryOfTaskId }, toStoredTasks(accepted, opts));
 }
 
 export async function submitTask(
@@ -208,7 +212,8 @@ export async function submitTask(
   if (task.gradedAt && task.type === 'QUIZ') throw new CourseMentorError(409, 'This question is already answered.', 'ALREADY_ANSWERED');
   // BASIC: each open answer is graded once, so the 20 AI grades a month mean 20 gradings (re-grading is the Mentor pass).
   if (task.gradedAt && session.seat.tier === 'BASIC') throw new CourseMentorError(409, 'This answer is already graded. Re-grading comes with the Mentor pass.', 'BASIC_REGRADE');
-  if (!task.isHomework && session.status === 'COMPLETED') throw new CourseMentorError(409, 'This lesson is finished.', 'LESSON_DONE');
+  // Reinforcement questions (isRemedial) stay answerable after the lesson ended: the weak-topic queue practises old lessons.
+  if (!task.isHomework && !task.isRemedial && session.status === 'COMPLETED') throw new CourseMentorError(409, 'This lesson is finished.', 'LESSON_DONE');
 
   const content = task.content as unknown as TaskContent;
   const key = task.answerKey as unknown as AnswerKey;
@@ -256,7 +261,11 @@ export async function submitTask(
     if (!correct) mistakes = [content.title];
   } else if (keepForTeacher) {
     // BASIC: this month's AI checks are used up. The answer is kept (with its file) for the teacher; no AI is called.
-    const kept = await prisma.mentorTask.update({ where: { id: taskId }, data: { answer: answer || null, attachment, submittedAt: new Date(), score: null, feedback: null, gradedAt: null } });
+    // It still goes into the history (score null), so the teacher sees it and a later graded retry does not replace it.
+    const { task: kept } = await saveAnswer({
+      taskId, enrollmentId: task.session.enrollmentId, lessonId: task.session.lessonId, topic: cleanTopic(task.topic, task.session.lesson.title),
+      isRemedial: task.isRemedial, answer: answer || null, attachment, score: null, feedback: null, mistakes: [], gradedBy: 'NONE', answerOnce: false,
+    });
     return publicTask(kept);
   } else {
     const prompt = buildGradingPrompt({
@@ -282,35 +291,25 @@ export async function submitTask(
     mistakes = graded.mistakes;
   }
 
-  const topic = cleanTopic(task.topic, task.session.lesson.title);
-
-  // A quiz question is answered once. The "already answered" check at the top is a plain read, so parallel submits of
-  // different options all passed it and each got graded (a free guess per option, and one weak-spot attempt each). The
-  // claim is therefore atomic: only the request that flips gradedAt from null wins; the others get the same 409 (QA block 3).
-  if (isQuizCheck) {
-    const claim = await prisma.mentorTask.updateMany({
-      where: { id: taskId, gradedAt: null },
-      data: { answer: answer || null, attachment, score, feedback, submittedAt: new Date(), gradedAt: new Date(), answerKey: { ...key, lastMistakes: mistakes } as unknown as Prisma.InputJsonValue },
-    });
-    if (claim.count === 0) throw new CourseMentorError(409, 'This question is already answered.', 'ALREADY_ANSWERED');
-    const weakSpot = await recordTopicAttempt(task.session.enrollmentId, topic, score);
-    return { ...publicTask(await prisma.mentorTask.findUniqueOrThrow({ where: { id: taskId } })), weakSpot };
-  }
-
-  // Weak-spot tracking: one row per (student, topic); the browser uses the status to open the follow-up practice.
-  const weakSpot = await recordTopicAttempt(task.session.enrollmentId, topic, score);
-
-  const updated = await prisma.mentorTask.update({
-    where: { id: taskId },
-    data: {
-      answer: answer || null,
-      attachment,
-      score,
-      feedback,
-      submittedAt: new Date(),
-      gradedAt: new Date(),
-      answerKey: { ...key, lastMistakes: mistakes } as unknown as Prisma.InputJsonValue,
-    },
+  // One transaction (attemptHistory.ts): the next attempt row, the task's latest-answer columns and the topic mastery.
+  // A quiz question is answered once: the "already answered" check at the top is a plain read, so parallel submits of different
+  // options all passed it; saveAnswer locks the task row and only the first one counts, the others get the same 409 (QA block 3).
+  const { task: updated, weakSpot } = await saveAnswer({
+    taskId,
+    enrollmentId: task.session.enrollmentId,
+    lessonId: task.session.lessonId,
+    topic: cleanTopic(task.topic, task.session.lesson.title),
+    isRemedial: task.isRemedial,
+    answer: answer || null,
+    attachment,
+    score,
+    feedback,
+    mistakes,
+    gradedBy: isQuizCheck ? 'AUTO_QUIZ' : 'AI',
+    answerKey: { ...key, lastMistakes: mistakes } as unknown as Prisma.InputJsonValue,
+    // BASIC grades an open answer once: the plain check above can be passed by two parallel submits, the row lock cannot.
+    answerOnce: isQuizCheck || session.seat.tier === 'BASIC',
   });
+  // The browser uses weakSpot (topic + status) to open the follow-up practice and to show "added to your reinforcement list".
   return { ...publicTask(updated), weakSpot };
 }

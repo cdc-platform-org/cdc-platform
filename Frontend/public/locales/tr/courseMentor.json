@@ -317,6 +317,56 @@
       "notJoinedTitle": "Bu kursa henüz katılmadınız",
       "notJoinedBody": "Bu kurs listenizde yok. Kurslarınıza dönün veya öğretmeninizin koduyla bir sınıfa katılın.",
       "myCourses": "Kurslarım"
+    },
+    "reinforce": {
+      "title": "Pekiştirilecek konular",
+      "subtitle": "Hata yaptığın konular burada saklanır. Kısa açıklamayı oku ve art arda iki kez doğru cevap verene kadar alıştırma yap.",
+      "empty": "Henüz pekiştirilecek bir konu yok. Böyle devam et!",
+      "practice": "Alıştırma yap",
+      "preparing": "Alıştırma hazırlanıyor…",
+      "nextRound": "Bir tur daha",
+      "needPass": "Alıştırma için aktif bir paket gerekir.",
+      "scores": "İlk deneme: {{first}} → şimdi: {{now}}",
+      "fromLesson": "Ders {{n}}: {{title}}",
+      "firstFailed": "İlk hata: {{date}}",
+      "missedTitle": "Nerede hata yaptın:",
+      "masteredCheer": "Harika! \"{{topic}}\" konusunu öğrendin.",
+      "progressTitle": "İlerlemem",
+      "teacherProgressTitle": "Konuya göre ilerleme: ilk deneme ve şimdi",
+      "reviewTitle": "Kısa tekrar: {{topic}}",
+      "first": "İlk deneme",
+      "now": "Şimdi",
+      "points": "{{value}} puan",
+      "history": "Tüm cevaplar sırayla",
+      "summary": {
+        "weak": "Alıştırma gerekiyor: {{count}}",
+        "practicing": "Gelişiyor: {{count}}",
+        "mastered": "Öğrenildi: {{count}}",
+        "strong": "Güçlü yanlar: {{count}}"
+      },
+      "averages": "Zor konularda ortalama: ilk deneme {{first}} → şimdi {{now}}",
+      "noStruggles": "Şimdiye kadar zor bir konu yok.",
+      "strengthsTitle": "Güçlü yanlar",
+      "errors": {
+        "REVIEW_DAILY_LIMIT": "Bugün bu konuda yeterince alıştırma yaptın. Yarın devam et.",
+        "REMEDIAL_LIMIT": "Bu derste bu konuda yeterince alıştırma yaptın. Öğretmeninden yardım iste.",
+        "NO_LESSON": "Bu konu için henüz alıştırma hazırlanamıyor.",
+        "NOT_WEAK": "Bu konuyu zaten öğrendin.",
+        "ROUND_IN_PROGRESS": "Alıştırman zaten hazırlanıyor. Biraz sonra tekrar dene."
+      },
+      "attemptN": "Deneme {{n}}",
+      "kind": {
+        "INITIAL": "İlk cevap",
+        "RESUBMIT": "Yeniden gönderildi",
+        "VARIATION": "Aynı konuda yeni soru"
+      },
+      "notGraded": "Öğretmenin kontrol edecek",
+      "showAttempts": "Önceki denemeleri göster",
+      "hideAttempts": "Önceki denemeleri gizle",
+      "noEarlierAttempts": "Henüz başka deneme yok.",
+      "addedChip": "Pekiştirilecek konulara eklendi: {{topic}}",
+      "bannerHint": "Bu konular kurs sayfasında \"Pekiştirilecek konular\" bölümünde saklanır. Orada istediğin zaman alıştırma yapabilirsin.",
+      "allAttempts": "Tüm denemeler ({{count}})"
     }
   },
   "reports": {

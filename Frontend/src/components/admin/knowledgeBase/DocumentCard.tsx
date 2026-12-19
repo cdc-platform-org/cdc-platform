@@ -3,12 +3,15 @@
 // documents, and the actions - verify ("Publish + Reindex"), back to pending, change folder, move to the trash, make INTERNAL /
 // PUBLIC; in the trash: restore, or delete for good (the server refuses that for a document outside the trash). A tool / link /
 // media entry of Aia's hub (aia-hub/...) changes its folder in its own tab, so the folder select is not offered for it.
+// A replaced version carries a version badge; in the trash the card says why it is there (trashedReason), since when, which
+// version replaced it and when its source was last checked. The origin of a note distilled from a video is admin-only metadata:
+// shown as a domain, never as a link to open.
 // Nothing here talks to the server: KnowledgeLibrary.tsx passes the actions in and shows their result.
 import { useState } from 'react';
 import { ArchiveRestore, CheckCircle2, Clock3, ExternalLink, Globe2, Lock, RefreshCw, Save, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react';
 import type { KnowledgeDocument, KnowledgeDocumentPatch, KnowledgeFolder } from '../../../services/adminKnowledgeService';
 import { adminLocale } from '../../../i18n/admin';
-import { STATUS_LABEL, TYPE_LABEL, VISIBILITY_LABEL, embeddingText, linkBadge, orderFolders } from './knowledgeLibraryLabels';
+import { STATUS_LABEL, TYPE_LABEL, VISIBILITY_LABEL, embeddingText, isVideoPlatformUrl, linkBadge, orderFolders, trashInfoLines, versionBadge } from './knowledgeLibraryLabels';
 
 interface Props {
   doc: KnowledgeDocument;
@@ -32,6 +35,9 @@ export default function DocumentCard({ doc, folders, busy, onPatch, onDelete, on
   const fromAgent = doc.createdBy === 'CURATOR_AGENT';
   const inTrash = doc.status === 'ARCHIVED';
   const hubEntry = doc.sourceFilename.startsWith('aia-hub/');
+  const version = versionBadge(doc.version);
+  const trashInfo = trashInfoLines(doc, adminLocale());
+  const videoOrigin = isVideoPlatformUrl(doc.sourceUrl);
 
   return (
     <li data-testid="knowledge-doc" data-status={doc.status} data-visibility={doc.visibility} className={`rounded-xl border p-4 ${isDraft ? 'border-amber-300 bg-amber-50/40' : inTrash ? 'border-gray-200 bg-gray-50' : 'border-gray-200 bg-white'}`}>
@@ -46,6 +52,7 @@ export default function DocumentCard({ doc, folders, busy, onPatch, onDelete, on
               {VISIBILITY_LABEL[doc.visibility]}
             </span>
             <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-indigo-700">{TYPE_LABEL[doc.resourceType]}</span>
+            {version && <span data-testid="doc-version" className="rounded bg-teal-50 px-1.5 py-0.5 text-teal-700">{version}</span>}
             {fromAgent && <span className="rounded bg-violet-100 px-1.5 py-0.5 text-violet-800">კურატორი აგენტი</span>}
             {doc.folderNameKa && <span className="rounded bg-gray-100 px-1.5 py-0.5 text-gray-600">{doc.folderNameKa}</span>}
           </div>
@@ -55,7 +62,8 @@ export default function DocumentCard({ doc, folders, busy, onPatch, onDelete, on
         </p>
       </div>
 
-      {(doc.sourceDomain || doc.officialInstallUrl || badge.tone) && (
+      {/* A note distilled from a video has no domain or link badge: the admin still sees that its origin is kept, unlinked. */}
+      {(doc.sourceDomain || doc.officialInstallUrl || badge.tone || videoOrigin) && (
         <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
           {badge.tone && (
             <span data-testid="link-badge" data-state={doc.linkState} className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-medium ${TONE[badge.tone]}`}>
@@ -70,7 +78,8 @@ export default function DocumentCard({ doc, folders, busy, onPatch, onDelete, on
               ოფიციალური საინსტალაციო ბმული{doc.toolKey ? ` (${doc.toolKey})` : ''}
             </a>
           )}
-          {doc.sourceUrl && doc.sourceUrl !== doc.officialInstallUrl && (
+          {videoOrigin && <span className="rounded-full bg-gray-100 px-2.5 py-1 text-gray-500">ორიგინალი მხოლოდ ადმინისთვის · ბმული არ ქვეყნდება</span>}
+          {doc.sourceUrl && !videoOrigin && doc.sourceUrl !== doc.officialInstallUrl && (
             <a href={doc.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2.5 py-1 text-gray-700 hover:bg-gray-200">
               <ExternalLink className="h-3 w-3" aria-hidden="true" />
               ოფიციალური დოკუმენტაცია
@@ -92,6 +101,12 @@ export default function DocumentCard({ doc, folders, busy, onPatch, onDelete, on
             <button type="button" onClick={() => setText(null)} className={`${BTN} border-gray-200 text-gray-600 hover:bg-gray-50`}>გაუქმება</button>
           </div>
         </div>
+      )}
+
+      {trashInfo.length > 0 && (
+        <ul data-testid="trash-info" className="mt-3 space-y-0.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs text-gray-600">
+          {trashInfo.map((line) => <li key={line}>{line}</li>)}
+        </ul>
       )}
 
       <p className="mt-2 text-[11px] text-gray-400">{embeddingText(doc.chunks)}</p>

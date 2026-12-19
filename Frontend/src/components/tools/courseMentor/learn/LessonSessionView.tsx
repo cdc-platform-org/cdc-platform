@@ -3,6 +3,8 @@
  * lesson" step. Desktop: tasks get the wider column (3/5) and a focus switch that hides the chat so a task or the code editor can use
  * the whole width; phones/tablets: a Chat | Tasks switch instead of one long scroll. The "finish lesson" step that shows the mentor's evaluation. On a BASIC pass the chat is a short daily trial and the lesson ends
  * without an AI evaluation (Backend lessonRunner.ts); pass / limit errors show translated text (mentorErrorKey).
+ * Weak-spot loop: wrong answers open a micro-review card (MicroReviewCard) + fresh questions; the weak topics banner is seeded
+ * from the server; the course-wide queue lives in reinforcement/ReinforcementPanel.tsx.
  */
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'next-i18next';
@@ -14,6 +16,7 @@ import {
 } from '../../../../services/courseMentorService';
 import TaskCard from './TaskCard';
 import TheoryPanel from './TheoryPanel';
+import MicroReviewCard from './reinforcement/MicroReviewCard';
 import CreditMeter from '../../../aiCredits/CreditMeter';
 import { useAiCredits } from '../../../aiCredits/useAiCredits';
 import { MONTHLY_CREDITS } from '../../../aiCredits/aiCreditCosts';
@@ -30,7 +33,9 @@ export default function LessonSessionView({ initial, basic = false }: { initial:
   const [text, setText] = useState('');
   const [busy, setBusy] = useState<'chat' | 'tasks' | 'test' | 'homework' | 'finish' | null>(null);
   // Adaptive weak-spot loop: topic -> where the student stands now; remedialBusy = the topic being prepared.
-  const [weak, setWeak] = useState<Record<string, MasteryStatus>>({});
+  // Seeded from the server (session.weakTopics), so the banner survives a reload; reviews = the latest micro-review per topic.
+  const [weak, setWeak] = useState<Record<string, MasteryStatus>>(() => Object.fromEntries((initial.weakTopics ?? []).map((w) => [w.topic, w.status])));
+  const [reviews, setReviews] = useState<Record<string, string>>({});
   const [remedialBusy, setRemedialBusy] = useState<string | null>(null);
   // Latest tasks / weak map for async callbacks: two answers or a finished remedial round must never overwrite each other with a stale snapshot.
   const tasksRef = useRef(session.tasks);
@@ -128,6 +133,8 @@ export default function LessonSessionView({ initial, basic = false }: { initial:
     setRemedialBusy(topic);
     try {
       const r = await requestRemedial(session.id, topic);
+      const review = r.remediation?.explanation ?? r.explanation;
+      if (review) setReviews((m) => ({ ...m, [topic]: review }));
       const knownIds = new Set(tasksRef.current.map((x) => x.id));
       tasksRef.current = [...tasksRef.current, ...r.tasks.filter((x) => !knownIds.has(x.id))];
       setSession((s) => {
@@ -246,9 +253,12 @@ export default function LessonSessionView({ initial, basic = false }: { initial:
             <ul className="list-disc pl-5">
               {Object.entries(weak).map(([topic, status]) => <li key={topic}><MentorInline text={topic} />: <strong>{t(`learn.weakStatus.${status}`)}</strong></li>)}
             </ul>
+            <p className="text-xs opacity-80">{t('learn.reinforce.bannerHint')}</p>
           </div>
         )}
-        {classTasks.length > 0 && <ul className="space-y-3">{classTasks.map((task) => <TaskCard key={task.id} task={task} disabled={done} onUpdated={onTaskUpdated} />)}</ul>}
+        {Object.entries(reviews).map(([topic, explanation]) => <MicroReviewCard key={topic} topic={topic} status={weak[topic]} explanation={explanation} />)}
+        {/* Reinforcement questions stay answerable after the lesson ended (Backend submitTask allows isRemedial). */}
+        {classTasks.length > 0 && <ul className="space-y-3">{classTasks.map((task) => <TaskCard key={task.id} task={task} disabled={done && !task.isRemedial} onUpdated={onTaskUpdated} />)}</ul>}
         {homework.length > 0 && (
           <>
             <h3 className="font-extrabold text-cdc-ink pt-2">{t('learn.homework')}</h3>

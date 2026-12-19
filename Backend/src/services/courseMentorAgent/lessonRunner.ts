@@ -26,6 +26,7 @@ import { assertLessonPassed, assertLinkedCourseAccess, lessonPassBar, markCatalo
 import { isGuardedCourse } from '../courseProctoring/policy';
 import { assertLessonNotPaused } from '../courseProctoring/eventLog';
 import { publicTask } from './taskView';
+import { cleanTopic, masteryStatus } from './topicMastery';
 import { requireSeat, Seat } from './seats/seatAccess';
 import { loadStudentContext } from '../courseAgent/studentContext';
 import { aiaAssessmentBlock, matchAssignmentTypes, storedAssessment } from '../learning/lessonAssessment';
@@ -156,7 +157,14 @@ export async function getLessonSession(studentId: string, sessionId: string) {
       },
     },
   });
-  return { ...s, tasks: s.tasks.map(publicTask), lesson: { ...s.lesson, date: s.lesson.date.toISOString().slice(0, 10) } };
+  // Where the learner stands on the topics this lesson touched and ever got wrong: the lesson's weak-spot banner is rebuilt from
+  // this after a reload (it used to live only in the browser's memory and vanished).
+  const topics = [...new Set(s.tasks.map((t) => cleanTopic(t.topic, s.lesson.title)))];
+  const weakRows = topics.length
+    ? await prisma.mentorTopicMastery.findMany({ where: { enrollmentId: s.enrollmentId, topic: { in: topics }, failures: { gt: 0 } }, select: { topic: true, failures: true, streak: true } })
+    : [];
+  const weakTopics = weakRows.map((m) => ({ topic: m.topic, status: masteryStatus(m) }));
+  return { ...s, tasks: s.tasks.map(publicTask), weakTopics, lesson: { ...s.lesson, date: s.lesson.date.toISOString().slice(0, 10) } };
 }
 
 export async function startLessonSession(studentId: string, courseId: string, lessonId: string, locale: string) {

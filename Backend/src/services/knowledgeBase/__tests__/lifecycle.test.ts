@@ -82,13 +82,16 @@ describe('hub entries (tools / links / media) follow the same rules', () => {
     await expect(updateDocument(id, { folderId: '00000000-0000-4000-8000-000000000000' })).rejects.toMatchObject({ code: 'HUB_ENTRY' });
 
     await setHubEntryStage(id, 'PENDING');
-    const moved = await moveHubEntry(id, 'media');
-    expect(moved).toMatch(/^aia-hub\/media\//);
+    // An external page is never a media entry (CDC's own media only, mediaPolicy.ts) - it moves to tools instead.
+    await expect(moveHubEntry(id, 'media')).rejects.toMatchObject({ code: 'THIRD_PARTY_MEDIA' });
+    const moved = await moveHubEntry(id, 'tools');
+    expect(moved).toMatch(/^aia-hub\/tools\//);
     expect(await prisma.cdcKnowledgeDocument.count({ where: { sourceFilename: id } })).toBe(0);
-    const entry = (await listHubEntries('media')).find((e) => e.id === moved);
-    expect(entry).toMatchObject({ stage: 'PENDING', title: input.title, url: input.url, mediaKind: 'video' });
+    const entry = (await listHubEntries('tools')).find((e) => e.id === moved);
+    expect(entry).toMatchObject({ stage: 'PENDING', title: input.title, url: input.url });
 
     await setHubEntryStage(moved, 'TRASH');
+    expect(await prisma.cdcKnowledgeDocument.findFirstOrThrow({ where: { sourceFilename: moved } })).toMatchObject({ status: 'ARCHIVED', trashedReason: 'ადმინისტრატორმა გადაიტანა ურნაში' });
     await deleteHubEntry(moved);
     expect(await prisma.cdcKnowledgeDocument.count({ where: { sourceFilename: moved } })).toBe(0);
   });

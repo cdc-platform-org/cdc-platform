@@ -8,6 +8,8 @@ import { prisma } from '../../../lib/prisma';
 import { createUser } from '../../../test/factories';
 import { ingestDocument, ingestText, processDocument } from '../../courseMentorAgent/documentIngestion';
 import { purgeDocument } from '../../materialRights/purge';
+import { TRASH_REASON } from '../../knowledgeBase/canonical';
+import { updateDocument } from '../../knowledgeBase/documents';
 import { deleteKnowledgeSource, uploadKnowledgeDocument } from '../../iako/iakoKnowledgeService';
 import { clearKnowledgeIndex, getKnowledgeIndex } from '../../knowledgeBase/knowledgeIndex';
 import { updateDocument } from '../../knowledgeBase/documents';
@@ -125,8 +127,47 @@ describe('ingestIntoAiaRag', () => {
     await ingestIntoAiaRag(m);
     const outcome = await ingestIntoAiaRag({ ...m, text: designText(5) });
     expect(outcome).toMatchObject({ status: 'replaced', replaced: [autoName(designText(4))] });
-    const names = new Set((await docsOf(m.sourceKey)).map((row) => row.sourceFilename));
-    expect([...names]).toEqual([autoName(designText(5))]);
+    const state = new Map((await docsOf(m.sourceKey)).map((row) => [row.sourceFilename, row]));
+    expect(state.get(autoName(designText(4)))).toMatchObject({ status: 'ARCHIVED', trashedReason: TRASH_REASON.SUPERSEDED, version: 1 });
+    expect(state.get(autoName(designText(5)))).toMatchObject({ status: 'DRAFT', version: 2 });
+
+    // the teacher goes back to the first text: a superseded copy does not block it
+    expect(await ingestIntoAiaRag({ ...m, text: designText(4) })).toMatchObject({ status: 'replaced', replaced: [autoName(designText(5))] });
+    const active = (await docsOf(m.sourceKey)).filter((row) => row.status !== 'ARCHIVED');
+    expect(new Set(active.map((row) => row.sourceFilename))).toEqual(new Set([autoName(designText(4))]));
+
+    // deleting the original removes every version for good, the trashed ones too
+    expect(await removeAutoIngested(m.sourceKey)).toBeGreaterThan(0);
+    expect(await docsOf(m.sourceKey)).toHaveLength(0);
+  });
+
+  it('a VERIFIED copy keeps serving until the new version is verified, and the same new text twice changes nothing', async () => {
+    const m = material({ text: designText(30) });
+    await ingestIntoAiaRag(m);
+    await updateDocument(autoName(m.text), { status: 'PUBLISHED' });
+    const next = { ...m, text: designText(31) };
+    expect(await ingestIntoAiaRag(next)).toMatchObject({ status: 'replaced', replaced: [autoName(m.text)] });
+    expect(await ingestIntoAiaRag(next)).toMatchObject({ status: 'skipped', reason: 'DUPLICATE' });
+    const statusOf = async (text: string) => (await docsOf(m.sourceKey)).find((row) => row.sourceFilename === autoName(text))?.status;
+    expect([await statusOf(m.text), await statusOf(next.text)]).toEqual(['PUBLISHED', 'DRAFT']);
+    await updateDocument(autoName(next.text), { status: 'PUBLISHED' });
+    expect([await statusOf(m.text), await statusOf(next.text)]).toEqual(['ARCHIVED', 'PUBLISHED']);
+  });
+
+  it('a copy written before versions existed is replaced too (its key was made from its own name)', async () => {
+    const m = material({ text: designText(32) });
+    await ingestIntoAiaRag(m);
+    await prisma.cdcKnowledgeDocument.updateMany({ where: { originDocumentId: m.sourceKey }, data: { canonicalKey: `file:${autoName(m.text)}` } });
+    expect(await ingestIntoAiaRag({ ...m, text: designText(33) })).toMatchObject({ status: 'replaced', replaced: [autoName(m.text)] });
+  });
+
+  it('an original whose new text another course already holds: its own outdated copy goes to the trash', async () => {
+    const other = material({ text: designText(34) });
+    await ingestIntoAiaRag(other);
+    const m = material({ text: designText(35) });
+    await ingestIntoAiaRag(m);
+    expect(await ingestIntoAiaRag({ ...m, text: other.text })).toMatchObject({ status: 'skipped', reason: 'DUPLICATE' });
+    expect((await docsOf(m.sourceKey))[0]).toMatchObject({ status: 'ARCHIVED', trashedReason: TRASH_REASON.SUPERSEDED });
   });
 
   it('leaves a copy an admin moved to the trash in the trash', async () => {

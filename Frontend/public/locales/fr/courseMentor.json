@@ -317,6 +317,56 @@
       "notJoinedTitle": "Vous n'avez pas encore rejoint ce cours",
       "notJoinedBody": "Ce cours ne figure pas dans votre liste. Revenez à vos cours ou rejoignez une classe avec le code de votre enseignant.",
       "myCourses": "Mes cours"
+    },
+    "reinforce": {
+      "title": "Points à consolider",
+      "subtitle": "Les sujets sur lesquels tu t'es trompé sont gardés ici. Lis la courte explication et entraîne-toi jusqu'à répondre juste deux fois de suite.",
+      "empty": "Rien à consolider pour l'instant. Continue comme ça !",
+      "practice": "S'entraîner",
+      "preparing": "Préparation de l'exercice…",
+      "nextRound": "Encore une série",
+      "needPass": "Il faut un pass actif pour s'entraîner.",
+      "scores": "Premier essai : {{first}} → maintenant : {{now}}",
+      "fromLesson": "Leçon {{n}} : {{title}}",
+      "firstFailed": "Première erreur : {{date}}",
+      "missedTitle": "Où tu t'es trompé :",
+      "masteredCheer": "Bravo ! Tu maîtrises maintenant « {{topic}} ».",
+      "progressTitle": "Mes progrès",
+      "teacherProgressTitle": "Progrès par sujet : premier essai et maintenant",
+      "reviewTitle": "Révision rapide : {{topic}}",
+      "first": "Premier essai",
+      "now": "Maintenant",
+      "points": "{{value}} points",
+      "history": "Toutes les réponses dans l'ordre",
+      "summary": {
+        "weak": "À travailler : {{count}}",
+        "practicing": "En progrès : {{count}}",
+        "mastered": "Maîtrisé : {{count}}",
+        "strong": "Points forts : {{count}}"
+      },
+      "averages": "Moyenne sur les sujets difficiles : premier essai {{first}} → maintenant {{now}}",
+      "noStruggles": "Aucun sujet difficile pour l'instant.",
+      "strengthsTitle": "Points forts",
+      "errors": {
+        "REVIEW_DAILY_LIMIT": "Tu t'es assez entraîné sur ce sujet aujourd'hui. Reprends demain.",
+        "REMEDIAL_LIMIT": "Tu t'es assez entraîné sur ce sujet dans cette leçon. Demande de l'aide à ton enseignant.",
+        "NO_LESSON": "Impossible de préparer un exercice pour ce sujet pour l'instant.",
+        "NOT_WEAK": "Tu maîtrises déjà ce sujet.",
+        "ROUND_IN_PROGRESS": "Ton exercice est déjà en préparation. Réessaie dans un instant."
+      },
+      "attemptN": "Essai {{n}}",
+      "kind": {
+        "INITIAL": "Première réponse",
+        "RESUBMIT": "Renvoyée",
+        "VARIATION": "Nouvelle question sur le même sujet"
+      },
+      "notGraded": "Ton enseignant va la corriger",
+      "showAttempts": "Voir les essais précédents",
+      "hideAttempts": "Masquer les essais précédents",
+      "noEarlierAttempts": "Pas encore d'autre essai.",
+      "addedChip": "Ajouté aux points à consolider : {{topic}}",
+      "bannerHint": "Ces sujets sont enregistrés dans « Points à consolider », sur la page du cours. Tu peux t'y entraîner à tout moment.",
+      "allAttempts": "Tous les essais ({{count}})"
     }
   },
   "reports": {

@@ -3,6 +3,7 @@
 // another category (its folder), verify / send back to pending / move to the trash, restore, and - only in the trash and only
 // after a confirmation - delete for good (the server refuses it anywhere else). Data: services/adminAiaHubService.ts
 // (Backend routes/admin/adminAiaHub.ts). A VERIFIED entry is in the knowledge base, so Aia finds it for courses and learners.
+// The media tab takes CDC's own media only, and no tab takes a third-party video link (the server refuses both, mediaPolicy.ts).
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { ArchiveRestore, CheckCircle2, Clock3, ExternalLink, Image as ImageIcon, Link2, Pencil, Plus, Trash2, Video, Wrench } from 'lucide-react';
 import { at } from '../../../i18n/admin';
@@ -21,8 +22,9 @@ const EMPTY: HubEntryInput = { title: '', url: '', description: '', topics: '', 
 
 const HINTS: Record<HubCategory, { intro: string; urlPlaceholder: string }> = {
   tools: { intro: 'Platform workspaces Aia offers learners instead of an external program: name, address, what it is for and which topics it fits.', urlPlaceholder: '/dashboard/tools/design-studio?mode=vector&tour=1' },
-  links: { intro: 'Learning and work links Aia may point learners to.', urlPlaceholder: 'https://… or /courses/…' },
-  media: { intro: 'Videos and photos attached to Aia: tutorials, examples, illustrations.', urlPlaceholder: 'https://… (video or image address)' },
+  links: { intro: 'Learning and work links Aia may point learners to. Links to video platforms (YouTube, Vimeo, TikTok…) are not accepted.', urlPlaceholder: 'https://… or /courses/…' },
+  // CDC's own media only (Backend services/knowledgeBase/mediaPolicy.ts): no video, thumbnail or video link of another site.
+  media: { intro: "CDC's own videos and photos only: lessons, examples and illustrations on the platform. Another site's video is never shown - paste its transcript under Knowledge sources and its content becomes a note.", urlPlaceholder: '/… or https://cdc.org.ge/… (video or image on CDC)' },
 };
 const CATEGORY_LABEL: Record<HubCategory, string> = { tools: 'Tools', links: 'Links', media: 'Videos and photos' };
 

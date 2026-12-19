@@ -3,11 +3,13 @@
  * Endpoints:
  *   GET /                                       - PUBLIC (no auth): only documents with status PUBLISHED and visibility PUBLIC
  *   GET /sources
- *   POST /upload                                - optional form fields folderId and visibility (PUBLIC | INTERNAL)
+ *   POST /upload                                - optional form fields folderId and visibility (PUBLIC | INTERNAL); versioned:
+ *                                                 same text = 200 DUPLICATE, new text = new version (old one to the trash)
  *   DELETE /sources/:filename                   - delete for good: only a document in the trash (ARCHIVED), else 409 NOT_IN_TRASH
  *   GET /gaps?status=OPEN|ADDED|DISMISSED|ALL   - "resources to add": topics Aia found no material for (+ whether the base covers them now)
  *   PATCH /gaps/:id                             - mark a topic added / dismissed / open again
  *   ...everything of routes/admin/adminKnowledgeLibrary.ts (folders, documents, reindex, curator), mounted after the admin guard
+ *   ...everything of routes/admin/adminKnowledgeIngestion.ts (bulk import, folder discovery, transcript distillation), same guard
  *   /hub/...                                   - Aia's tools, links and media (routes/admin/adminAiaHub.ts), after the admin guard
  * The gaps come from services/aiaKnowledge (the check Aia runs before showing a new course);
  * uploading, deleting or publishing a document resets the knowledge index at once.
@@ -19,7 +21,8 @@ import { authenticate, requireAdminRole } from '../../middleware/auth';
 import { parseDocumentToMarkdown, chunkMarkdown, DocumentParseError } from '../../services/ai/documentParserService';
 import { logAdminAction } from '../../services/account/auditLogService';
 import { listKnowledgeGaps, setKnowledgeGapStatus } from '../../services/aiaKnowledge';
-import { DEFAULT_FOLDER_SLUG, EMBED_BATCH_LIMIT, KnowledgeLibraryError, createDocumentRows, embedPendingChunks, folderIdBySlug, indexDocument, purgeDocument } from '../../services/knowledgeBase';
+import { DEFAULT_FOLDER_SLUG, EMBED_BATCH_LIMIT, KnowledgeLibraryError, embedPendingChunks, folderIdBySlug, indexDocument, purgeDocument, updateDocument, writeVersionedDocument } from '../../services/knowledgeBase';
+import knowledgeIngestionRouter from './adminKnowledgeIngestion';
 import { gapListQuerySchema, gapUpdateSchema } from '../../schemas/aiaKnowledgeGapSchemas';
 import knowledgeLibraryRouter from './adminKnowledgeLibrary';
 import aiaHubRouter from './adminAiaHub';
@@ -52,6 +55,7 @@ router.get('/', async (req: Request, res: Response) => {
 
 router.use(authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'));
 router.use(knowledgeLibraryRouter);
+router.use(knowledgeIngestionRouter);
 router.use('/hub', aiaHubRouter);
 
 // Grouped by source file, one row per uploaded document — the admin UI's
@@ -78,10 +82,9 @@ router.get('/sources', async (req: Request, res: Response) => {
   res.json({ data: Array.from(bySource.values()) });
 });
 
-// Upload (or re-sync, by uploading the same filename again) — parses the
-// buffer to Markdown, chunks it, and replaces any existing chunks for that
-// filename in one transaction so a re-sync never leaves stale + fresh
-// chunks mixed together.
+// Upload (or re-sync, by uploading the same filename again) — parses the buffer to Markdown, chunks it and writes it as the next
+// version of that file in one transaction: a re-sync never leaves stale + fresh chunks mixed together, and the replaced text stays
+// restorable in the trash instead of being overwritten.
 router.post(
   '/upload',
   (req: Request, res: Response, next) => {
@@ -115,25 +118,54 @@ router.post(
     if (folderField && !(await prisma.knowledgeFolder.findUnique({ where: { id: folderField }, select: { id: true } }))) return res.status(400).json({ message: 'No such folder.' });
     const existing = await prisma.cdcKnowledgeDocument.findFirst({ where: { sourceFilename }, orderBy: { chunkIndex: 'asc' } });
 
-    const status = existing?.status ?? 'PUBLISHED';
+    // Uploading again is an admin's explicit act: a file that sits in the trash comes back as VERIFIED (a new version).
+    const status = existing && existing.status !== 'ARCHIVED' ? existing.status : 'PUBLISHED';
     const visibility = visibilityField ?? existing?.visibility ?? 'PUBLIC';
-    await createDocumentRows({
-      sourceFilename,
-      chunks,
-      folderId: folderField ?? existing?.folderId ?? (await folderIdBySlug(DEFAULT_FOLDER_SLUG)),
-      status,
-      visibility,
-      resourceType: existing?.resourceType ?? 'MANUAL_UPLOAD',
-      createdBy: existing?.createdBy ?? 'ADMIN',
-      title: existing?.title ?? null,
-      toolKey: existing?.toolKey ?? null,
-      sourceUrl: existing?.sourceUrl ?? null,
-      officialInstallUrl: existing?.officialInstallUrl ?? null,
-      sourceDomain: existing?.sourceDomain ?? null,
-      verifiedAt: existing?.verifiedAt ?? null,
-      freshnessCheckedAt: existing?.freshnessCheckedAt ?? null,
-      sourceGapId: existing?.sourceGapId ?? null,
-    }); // clears the knowledge index: Aia's next check sees the new passages at once
+    // Versioned (services/knowledgeBase/versioning.ts): the same text again changes nothing and makes no second set of vectors; a
+    // new text becomes the next version under the same name, and the previous one moves to the trash ("ჩანაცვლდა განახლებული ვერსიით").
+    let written: Awaited<ReturnType<typeof writeVersionedDocument>>;
+    try {
+      written = await writeVersionedDocument(
+        {
+          sourceFilename,
+          canonicalKey: existing?.canonicalKey ?? `file:${sourceFilename}`,
+          chunks,
+          folderId: folderField ?? existing?.folderId ?? (await folderIdBySlug(DEFAULT_FOLDER_SLUG)),
+          status,
+          visibility,
+          resourceType: existing?.resourceType ?? 'MANUAL_UPLOAD',
+          createdBy: existing?.createdBy ?? 'ADMIN',
+          title: existing?.title ?? null,
+          toolKey: existing?.toolKey ?? null,
+          sourceUrl: existing?.sourceUrl ?? null,
+          officialInstallUrl: existing?.officialInstallUrl ?? null,
+          sourceDomain: existing?.sourceDomain ?? null,
+          verifiedAt: existing?.verifiedAt ?? null,
+          freshnessCheckedAt: existing?.freshnessCheckedAt ?? null,
+          sourceGapId: existing?.sourceGapId ?? null,
+        },
+        { index: false } // chunked below without waiting for the embeddings
+      );
+    } catch (err) {
+      if (err instanceof KnowledgeLibraryError) return res.status(err.status).json({ message: err.message, code: err.code });
+      throw err;
+    }
+    if (written.outcome === 'DUPLICATE') {
+      // Same text: no new version. A visibility or folder chosen for THIS file still applies (that was always part of a re-sync);
+      // the answer reports what the document really is, never just what was asked.
+      let actual = { status: written.status, visibility: written.visibility };
+      const change = written.sourceFilename === sourceFilename ? { ...(visibilityField && visibilityField !== written.visibility ? { visibility: visibilityField } : {}), ...(folderField && folderField !== existing?.folderId ? { folderId: folderField } : {}) } : {};
+      if (Object.keys(change).length > 0) {
+        try {
+          const updated = await updateDocument(sourceFilename, change);
+          actual = { status: updated.status, visibility: updated.visibility };
+        } catch (err) {
+          if (err instanceof KnowledgeLibraryError) return res.status(err.status).json({ message: err.message, code: err.code });
+          throw err;
+        }
+      }
+      return res.status(200).json({ data: { sourceFilename: written.sourceFilename, totalChunks: chunks.length, ...actual, outcome: 'DUPLICATE', version: written.version } });
+    }
 
     // A public document is searchable: cut it into chunks now; the embeddings are filled in right after the answer.
     if (status === 'PUBLISHED' && visibility === 'PUBLIC') {
@@ -146,10 +178,10 @@ router.post(
       targetType: 'CdcKnowledgeDocument',
       targetId: sourceFilename,
       performedById: req.user!.id,
-      metadata: { status, visibility },
+      metadata: { status, visibility, version: written.version, trashed: written.trashed },
     });
 
-    res.status(201).json({ data: { sourceFilename, totalChunks: chunks.length, status, visibility } });
+    res.status(201).json({ data: { sourceFilename, totalChunks: chunks.length, status, visibility, outcome: written.outcome, version: written.version, trashed: written.trashed } });
   }
 );
 

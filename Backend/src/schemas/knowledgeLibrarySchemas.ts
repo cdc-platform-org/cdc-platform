@@ -25,6 +25,7 @@ export const folderUpdateSchema = z
     parentId: z.string().uuid().nullable().optional(),
     description: z.string().trim().max(300).nullable().optional(),
     sortOrder: z.number().int().min(0).max(999).optional(),
+    stalenessDays: z.number().int().min(1).max(3650).nullable().optional(),
   })
   .strict();
 
@@ -62,3 +63,31 @@ export const curatorRunSchema = z
   .refine((body) => body.gapId || body.topic, { message: 'Give a gapId or a topic.' });
 
 export const freshnessSchema = z.object({ force: z.boolean().optional() }).strict();
+
+// ---- ingestion (routes/admin/adminKnowledgeIngestion.ts) ---------------------------------------------------------------------
+// One bad item never fails the whole import: the shape is checked here, folders, addresses and texts per item in the service
+// (knowledgeCurator/bulkImport.ts). Unknown fields of an item are dropped (a pasted list may carry extra notes).
+const bulkItemSchema = z.object({
+  title: z.string().trim().min(2).max(160),
+  folderId: z.string().uuid().optional(),
+  folderSlug: z.string().trim().min(1).max(60).optional(),
+  content: z.string().max(60_000).optional(),
+  originUrl: z.string().trim().max(500).optional(),
+  topic: z.string().trim().max(160).optional(),
+  resourceType: z.enum(['OFFICIAL_INSTALL', 'OFFICIAL_DOCS', 'TUTORIAL', 'AI_TOOL', 'MANUAL_UPLOAD']).optional(),
+  stage: z.enum(['VERIFIED', 'PENDING']).optional(),
+});
+
+export const bulkImportSchema = z.object({ items: z.array(bulkItemSchema).min(1).max(50) }).strict();
+
+export const discoverSchema = z.object({ folderId: z.string().uuid() }).strict();
+
+export const distillSchema = z
+  .object({
+    title: z.string().trim().min(2).max(140),
+    text: z.string().trim().min(200).max(60_000),
+    kind: z.enum(['transcript', 'diagram']),
+    folderId: z.string().uuid(),
+    originUrl: z.string().trim().max(500).optional(),
+  })
+  .strict();
