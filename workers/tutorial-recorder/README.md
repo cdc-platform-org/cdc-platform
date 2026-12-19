@@ -33,7 +33,7 @@ The session is a made-up demo user that exists only in that throwaway browser. A
 
 | Name | Where | What |
 |---|---|---|
-| `TUTORIAL_RECORDER_BACKEND_URL` | env | platform API origin, e.g. `https://api.cdc.org.ge` |
+| `TUTORIAL_RECORDER_BACKEND_URL` | env | platform API origin: `https://cdc-api-prod-ffd3e9cma2a4a3f9.westeurope-01.azurewebsites.net` |
 | `TUTORIAL_SITE_URL` | env | site to record, default `https://www.cdc.org.ge` |
 | `TUTORIAL_RECORDER_WORKER_KEY` | secret | ≥ 32 random characters; the same value is set on the backend |
 | `GEMINI_API_KEY` | secret | Georgian narration (`gemini-2.5-pro-preview-tts`) |
@@ -52,7 +52,13 @@ node workers/tutorial-recorder/build-context.mjs D:/tmp/recorder-context
 az acr build -r cdcplatformacr -t tutorial-recorder:<sha> -f D:/tmp/recorder-context/workers/tutorial-recorder/Dockerfile D:/tmp/recorder-context
 ```
 
-Creating the job, its secrets and the backend's role: `provision.ps1` next to this file. Run it only with the owner's go-ahead, since it creates billable resources.
+Creating or updating the job, its secrets and the backend's role: `provision.ps1` next to this file. Run it only with the owner's
+go-ahead, since it creates billable resources and restarts the API. `-SecretsFromBackend` copies the Gemini and Azure Speech keys from
+the backend's app settings without printing them; every run makes a new worker key on both sides.
+
+```powershell
+./workers/tutorial-recorder/provision.ps1 -ImageTag (git rev-parse --short=12 HEAD) -SecretsFromBackend
+```
 
 Local run against a local site and a local or fake backend. Playwright, Frontend sources and the backend env file come from the checkout:
 
