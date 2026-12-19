@@ -1,7 +1,11 @@
 // Shared voice selection for browser-only readers and cloud speech. Georgian is spoken by Gemini TTS only (owner rule 2026-12-19):
 // it goes to the API's POST /tts/read-aloud (Backend/src/routes/tts.ts), never to the Azure proxy /api/tts or a browser voice.
+// Both cloud endpoints are for signed-in readers and get the same Bearer token. Which one a piece goes to is decided per piece by
+// georgianVoicePolicy.cloudSpeechRoute (both servers check per piece): a Georgian piece goes to Gemini also inside an English
+// narration, any other piece to the Azure proxy with the English voice also inside a Georgian one.
 import { API_BASE_URL } from '../services/apiClient';
 import { getAuthToken } from './authStorage';
+import { browserReadablePrefix, cloudSpeechRoute, geminiRequestText } from './georgianVoicePolicy';
 
 export function pickNaturalVoice(voices: SpeechSynthesisVoice[], locale: string): SpeechSynthesisVoice | null {
   const primary = locale.split('-')[0].toLowerCase();
@@ -21,16 +25,20 @@ export function cloudVoiceFor(locale: string): string | null {
 }
 
 /**
- * One piece of cloud speech. Georgian: Gemini on the API at normal speed (the player changes the speed with playbackRate, pitch kept),
- * so every listener of the same text hits the server's audio cache. Other languages: the Azure proxy with the asked speed.
+ * One piece of cloud speech. A Georgian piece: Gemini on the API at normal speed (the player changes the speed with playbackRate,
+ * pitch kept), so every listener of the same text hits the server's audio cache. Any other piece: the Azure proxy with the asked
+ * speed, in the locale's voice, or the English one for a non-Georgian piece of a Georgian narration (the proxy refuses 'gemini').
+ * Both are signed-in only (paid calls with limits); a signed-out reader gets 401, shown as "sign in to listen" (English first tries
+ * a matching browser voice, see VIPAudioNarrator's reportFallbackFailure).
  */
 export function fetchCloudSpeech(text: string, locale: string, speed = 1, signal?: AbortSignal): Promise<Response> {
-  if (isGeorgian(locale)) {
-    // Signed-in only (paid calls with a daily cap on the API); a signed-out reader gets 401, shown as "sign in to listen".
-    const token = getAuthToken();
-    return fetch(`${API_BASE_URL}/tts/read-aloud`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ text }), signal });
+  const token = getAuthToken();
+  const headers = { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) };
+  if (cloudSpeechRoute(text) === 'gemini') {
+    return fetch(`${API_BASE_URL}/tts/read-aloud`, { method: 'POST', headers, body: JSON.stringify({ text: geminiRequestText(text) }), signal });
   }
-  return fetch('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, voice: cloudVoiceFor(locale), speed }), signal });
+  const voice = cloudVoiceFor(locale);
+  return fetch('/api/tts', { method: 'POST', headers, body: JSON.stringify({ text, voice: voice === 'gemini' ? cloudVoiceFor('en-US') : voice, speed }), signal });
 }
 
 export function splitSpeechText(text: string, limit = 1500): string[] {
@@ -86,7 +94,8 @@ export async function speakNaturally(text: string, locale: string, speed = 1, op
       const audio = new Audio(activeUrl);
       activeAudio = audio;
       audio.preservesPitch = true;
-      if (isGeorgian(locale)) audio.playbackRate = speed;
+      // Gemini audio comes at normal speed (see fetchCloudSpeech); Azure audio is already synthesized at the asked speed.
+      if (cloudSpeechRoute(chunks[index]) === 'gemini') audio.playbackRate = speed;
       await new Promise<void>((resolve, reject) => {
         const abort = () => resolve();
         current.signal.addEventListener('abort', abort, { once: true });
@@ -104,14 +113,16 @@ export async function speakNaturally(text: string, locale: string, speed = 1, op
     if (current.signal.aborted) return;
     if (activeUrl) URL.revokeObjectURL(activeUrl);
     activeUrl = null;
-    // Georgian never falls back to a browser voice: only Gemini speaks it.
+    // Georgian never falls back to a browser voice: only Gemini speaks it. In another language the browser voice reads on only up to
+    // the next Georgian piece, then reports the failure.
     const nativeVoice = !isGeorgian(locale) && 'speechSynthesis' in window ? pickNaturalVoice(window.speechSynthesis.getVoices(), locale) : null;
-    if (!nativeVoice) { options.onError?.(); return; }
-    const utterance = new SpeechSynthesisUtterance(chunks.slice(index).join(' '));
+    const readable = browserReadablePrefix(chunks.slice(index));
+    if (!nativeVoice || !readable.text) { options.onError?.(); return; }
+    const utterance = new SpeechSynthesisUtterance(readable.text);
     utterance.lang = locale;
     utterance.voice = nativeVoice;
     utterance.rate = speed;
-    utterance.onend = () => options.onEnd?.();
+    utterance.onend = () => (readable.stoppedEarly ? options.onError?.() : options.onEnd?.());
     utterance.onerror = () => options.onError?.();
     window.speechSynthesis.speak(utterance);
   }

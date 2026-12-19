@@ -7,6 +7,7 @@ import { Bot, Sparkles, Send, X, RotateCcw, ChevronLeft } from 'lucide-react';
 import { askCourseTutor, TutorChatTurn } from '../../services/courseService';
 import { SupportedLocale } from '../../utils/locale';
 import VIPAudioNarrator from '../ui/VIPAudioNarrator';
+import { speechLangForText } from '../../utils/georgianVoicePolicy';
 
 interface CourseTutorPanelProps {
   courseId: string;
@@ -237,7 +238,8 @@ export default function CourseTutorPanel({ courseId, lessonId, courseTitle, less
                 <div className="mt-2 flex justify-end">
                   <VIPAudioNarrator
                     text={m.content}
-                    speechLang={lang === 'ka' ? 'ka-GE' : 'en-US'}
+                    // From the answer itself: the tutor may answer in Georgian on an /en page (or in English on /ka).
+                    speechLang={speechLangForText(m.content, lang)}
                     lang={lang}
                     stripMarkdown
                     compact

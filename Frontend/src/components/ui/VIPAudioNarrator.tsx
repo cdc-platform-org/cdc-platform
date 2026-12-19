@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { Play, Pause, Sparkles } from 'lucide-react';
 import { cloudVoiceFor, fetchCloudSpeech, pickNaturalVoice as pickVoice, splitSpeechText as splitForTts } from '../../utils/naturalSpeech';
 import { normalizeTextForSpeech } from '../../utils/speechSsml';
-import { browserFallbackVoice, browserVoiceAllowed } from '../../utils/georgianVoicePolicy';
+import { browserFallbackVoice, browserReadablePrefix, browserVoiceAllowed, cloudSpeechRoute } from '../../utils/georgianVoicePolicy';
 
 // Reusable narration button: Georgian is spoken by Gemini TTS (POST /tts/read-aloud on the API, never Azure or a browser voice),
 // English by the Azure neural voice; other languages use a matching browser voice (utils/naturalSpeech.ts picks the endpoint).
@@ -114,6 +114,10 @@ export default function VIPAudioNarrator({
   // configured/the key is bad" (an operator problem) apart from a plain
   // transient failure, per the explicit ask.
   const [fallbackFailure, setFallbackFailure] = useState<'not_configured' | 'unauthorized' | 'error' | null>(null);
+  // The provider of the piece that failed (pieces are routed one by one: a Georgian narration's English piece goes to Azure).
+  const [failedProvider, setFailedProvider] = useState<'Gemini' | 'Azure'>('Azure');
+  // Why cloud speech failed when a browser voice took over, for the message shown if that voice later stops before a Georgian piece.
+  const takeoverReasonRef = useRef<'not_configured' | 'unauthorized' | 'error'>('error');
   const cleanTextRef = useRef('');
   // Non-null while narrating via the /api/tts (Azure Speech) fallback
   // instead of native speechSynthesis — toggle()/handleRateChange() branch
@@ -200,16 +204,25 @@ export default function VIPAudioNarrator({
   }, [supported, text, speechLang]);
 
   const reportFallbackFailure = useCallback((reason: 'not_configured' | 'unauthorized' | 'error') => {
-    // Cloud availability must not remove an installed, matching voice, except for Georgian, which no browser voice may read.
+    // Cloud availability must not remove an installed, matching voice, except for Georgian, which no browser voice may read: not a
+    // Georgian narration, and in another narration not past its next Georgian piece (Edge's English "Online" voices are Azure).
     const voice = supported ? browserFallbackVoice(speechLang, () => window.speechSynthesis.getVoices(), pickVoice) : null;
-    if (voice && fallbackActiveRef.current) {
-      const remaining = fallbackChunksRef.current.slice(fallbackIndexRef.current).join(' ');
+    const readable = browserReadablePrefix(fallbackChunksRef.current.slice(fallbackIndexRef.current));
+    if (voice && fallbackActiveRef.current && readable.text) {
+      takeoverReasonRef.current = reason;
       stopFallbackAudio();
-      const utterance = new SpeechSynthesisUtterance(remaining);
+      const utterance = new SpeechSynthesisUtterance(readable.text);
       utterance.lang = speechLang;
       utterance.voice = voice;
       utterance.rate = rateRef.current;
-      utterance.onend = () => { setPlaying(false); setPaused(false); setProgress(1); };
+      utterance.onend = () => {
+        setPlaying(false);
+        setPaused(false);
+        if (!readable.stoppedEarly) { setProgress(1); return; }
+        // Georgian pieces were left unread: say why instead of ending as if the narration were complete.
+        setFallbackFailure(reason);
+        setTimeout(() => setFallbackFailure(null), 4000);
+      };
       utterance.onerror = () => { setPlaying(false); setPaused(false); };
       window.speechSynthesis.speak(utterance);
       setPlaying(true);
@@ -254,6 +267,7 @@ export default function VIPAudioNarrator({
 
     if (generation !== playbackGenerationRef.current) return;
     if (!response.ok) {
+      setFailedProvider(cloudSpeechRoute(chunks[index]) === 'gemini' ? 'Gemini' : 'Azure');
       if (response.status === 501) reportFallbackFailure('not_configured');
       else if (response.status === 401 || response.status === 403) reportFallbackFailure('unauthorized');
       else reportFallbackFailure('error');
@@ -421,16 +435,22 @@ export default function VIPAudioNarrator({
 
       if (!supported || !browserVoiceAllowed(speechLang)) return;
       window.speechSynthesis.cancel();
-      const remainder = fullText.slice(targetCharIndex);
-      if (!remainder.trim()) {
+      // Same rule as reportFallbackFailure: seeking a browser voice forward never lets it read past the next Georgian piece.
+      const readable = browserReadablePrefix(splitForTts(fullText.slice(targetCharIndex)));
+      const showStoppedEarly = () => {
+        setFallbackFailure(takeoverReasonRef.current);
+        setTimeout(() => setFallbackFailure(null), 4000);
+      };
+      if (!readable.text) {
         setPlaying(false);
         setPaused(false);
-        setProgress(1);
+        if (readable.stoppedEarly) showStoppedEarly();
+        else setProgress(1);
         return;
       }
 
       fallbackActiveRef.current = false;
-      const utterance = new SpeechSynthesisUtterance(remainder);
+      const utterance = new SpeechSynthesisUtterance(readable.text);
       utterance.lang = speechLang;
       utterance.rate = rate;
       getVoicesAsync().then((voices) => {
@@ -444,7 +464,8 @@ export default function VIPAudioNarrator({
       utterance.onend = () => {
         setPlaying(false);
         setPaused(false);
-        setProgress(1);
+        if (readable.stoppedEarly) showStoppedEarly();
+        else setProgress(1);
       };
       utterance.onerror = () => {
         setPlaying(false);
@@ -579,17 +600,17 @@ export default function VIPAudioNarrator({
   // `progress` the rest of the time.
   const displayFraction = dragFraction ?? progress;
   const estimatedDuration = estimateDurationSeconds(cleanTextRef.current || text, rate);
-  // 'not_configured'/'unauthorized' mean /api/tts itself is unusable
-  // (AZURE_SPEECH_KEY/REGION missing, or a bad key returning 401/403) — an
-  // operator problem, distinct from 'error' (a plain transient failure:
-  // network blip, Azure outage, or no engine at all for a non-Georgian
-  // narration with no native voice — see speak()'s `!supported` branch).
-  // The provider that is missing follows the language being read: Georgian = Gemini, English = Azure.
-  const provider = speechLang.toLowerCase().startsWith('ka') ? 'Gemini' : 'Azure';
+  // 'unauthorized' (401/403) means the reader is signed out: both cloud endpoints (Gemini /tts/read-aloud and the Azure proxy
+  // /api/tts) are signed-in only. English reaches this only when no matching browser voice could take over (reportFallbackFailure).
+  // 'not_configured' (501) means the provider is unusable (key missing, or Azure refused the key) — an operator problem, distinct
+  // from 'error' (a plain transient failure: network blip, outage, a rate limit, or no engine at all for a non-Georgian narration
+  // with no native voice — see speak()'s `!supported` branch).
+  // The provider that is missing is the one of the piece that failed (see playFallbackChunk), not the narration's language.
+  const provider = failedProvider;
   const unavailableMessage =
-    fallbackFailure === 'unauthorized' && provider === 'Gemini'
+    fallbackFailure === 'unauthorized'
       ? lang === 'ka' ? 'ხმოვანი წაკითხვისთვის შედით ანგარიშზე' : 'Sign in to listen to the narration'
-      : fallbackFailure === 'not_configured' || fallbackFailure === 'unauthorized'
+      : fallbackFailure === 'not_configured'
       ? lang === 'ka'
         ? `ხმოვანი წაკითხვებისთვის საჭიროა ${provider} API გასაღები`
         : `Audio narration requires a ${provider} API key to be configured`

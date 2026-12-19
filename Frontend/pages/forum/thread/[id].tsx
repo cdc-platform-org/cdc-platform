@@ -21,6 +21,7 @@ import {
 } from '../../../src/services/forumService';
 import { resolveLocale } from '@/src/utils/locale';
 import VIPAudioNarrator from '../../../src/components/ui/VIPAudioNarrator';
+import { speechLangForText } from '../../../src/utils/georgianVoicePolicy';
 
 const COMMENTS_PAGE_SIZE = 20;
 
@@ -161,7 +162,11 @@ function ThreadDetailContent() {
           <div className="mt-2.5">
             <VIPAudioNarrator
               text={thread.content}
-              speechLang={lang === 'ka' ? 'ka-GE' : 'en-US'}
+              // From the post itself, not the page: a Georgian thread opened on /en is still read by Gemini, never Azure's Jenny.
+              speechLang={speechLangForText(thread.content, lang)}
+              // The spoken text only (links and code out), the same text speechLangForText measured: otherwise a Georgian post with a
+              // long link is sent to Gemini as written and the API refuses it (under 20% Georgian letters as written).
+              stripMarkdown
               lang={lang}
               label={lang === 'ka' ? 'სტატიის მოსმენა (Audio Reader)' : 'Listen to Article (Audio Reader)'}
             />

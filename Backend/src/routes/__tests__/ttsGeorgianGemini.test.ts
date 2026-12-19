@@ -16,7 +16,8 @@ const geminiSynth = jest.fn(async () => ({ wav: Buffer.from('RIFF-ka'), cached: 
 const geminiWav = jest.fn(async (_p: Record<string, unknown>) => Buffer.from('RIFF-long'));
 const transcode = jest.fn(async (_wav: Buffer, _opts: Record<string, unknown>) => Buffer.from('ka-mp3'));
 
-jest.mock('../../middleware/auth', () => ({ authenticate: (req: { user?: unknown }, _res: unknown, next: () => void) => { req.user = { id: 'u1' }; next(); } }));
+// The signed-in user is u1 unless a test names another one in x-test-user (per-user read-aloud share).
+jest.mock('../../middleware/auth', () => ({ authenticate: (req: { user?: unknown; headers: Record<string, unknown> }, _res: unknown, next: () => void) => { req.user = { id: (req.headers['x-test-user'] as string | undefined) ?? 'u1' }; next(); } }));
 jest.mock('../../services/marketplace/digitalToolAccessService', () => ({ requireDigitalToolAccess: () => (_req: unknown, _res: unknown, next: () => void) => next() }));
 jest.mock('../../middleware/rateLimit', () => ({ rateLimit: () => (_req: unknown, _res: unknown, next: () => void) => next() }));
 jest.mock('../../services/ai/azureSpeechService', () => ({
@@ -37,7 +38,7 @@ jest.mock('../../services/ai/geminiSpeech', () => ({
   transcodeWav: (...a: unknown[]) => (transcode as (...x: unknown[]) => unknown)(...a),
 }));
 
-import ttsRouter, { GEORGIAN_STUDIO_GEMINI_MS, MAX_GEORGIAN_STUDIO_TEXT, MIN_GEORGIAN_SHARE, createDailyCallBudget, georgianShare } from '../tts';
+import ttsRouter, { GEORGIAN_STUDIO_GEMINI_MS, MAX_GEORGIAN_STUDIO_TEXT, MIN_GEORGIAN_SHARE, READ_ALOUD_USER_DAILY_CALLS, createDailyCallBudget, createPerUserDailyCap, georgianShare } from '../tts';
 import { GEMINI_TTS_LIVE_MODEL } from '../../services/ai/geminiTtsVoices';
 import { GEMINI_PIECE_LIMIT } from '../../services/ai/geminiSpeech';
 
@@ -146,6 +147,77 @@ describe('POST /read-aloud: a failed Gemini call does not use up the day', () =>
       expect(refused.status).toBe(429);
       expect(((await refused.json()) as { message: string }).message).toMatch(/today's limit/);
     } finally {
+      await new Promise<void>((resolve) => fresh.close(() => resolve()));
+    }
+  });
+});
+
+describe('createPerUserDailyCap (one user\'s share of the read-aloud day)', () => {
+  it('is off by default, so nothing changes until READ_ALOUD_USER_DAILY_CALLS is set', () => {
+    expect(READ_ALOUD_USER_DAILY_CALLS).toBe(0);
+    const off = createPerUserDailyCap(0);
+    for (let i = 0; i < 100; i++) { off.reserve('u1'); off.release('u1', true); }
+    expect(off.snapshot('u1')).toMatchObject({ used: 0, inFlight: 0 });
+  });
+
+  it('caps each user separately, counts only calls that returned audio, holds running calls, and starts again each day', () => {
+    let day = '2026-12-19';
+    const cap = createPerUserDailyCap(2, () => day);
+    cap.reserve('u1');
+    cap.release('u1', false); // Gemini failed: the user keeps the share
+    cap.reserve('u1');
+    cap.reserve('u1');
+    expect(() => cap.reserve('u1')).toThrow(expect.objectContaining({ status: 429, message: expect.stringMatching(/still being prepared/) }));
+    cap.release('u1', true);
+    cap.release('u1', true);
+    expect(() => cap.reserve('u1')).toThrow(/today's Georgian read-aloud/);
+    expect(() => cap.reserve('u2')).not.toThrow(); // another reader still has a full share
+    day = '2026-12-20';
+    expect(() => cap.reserve('u1')).not.toThrow();
+    expect(cap.snapshot('u1')).toMatchObject({ day: '2026-12-20', used: 0, inFlight: 1 });
+  });
+});
+
+describe('POST /read-aloud per-user share', () => {
+  it('refuses a user past the share without spending a global slot, so other readers still get the day', async () => {
+    const previous = { day: process.env.READ_ALOUD_DAILY_CALLS, user: process.env.READ_ALOUD_USER_DAILY_CALLS };
+    process.env.READ_ALOUD_DAILY_CALLS = '2';
+    process.env.READ_ALOUD_USER_DAILY_CALLS = '1';
+    let router: express.Router | undefined;
+    jest.isolateModules(() => {
+      require('express-async-errors');
+      router = require('../tts').default;
+    });
+    for (const [key, value] of [['READ_ALOUD_DAILY_CALLS', previous.day], ['READ_ALOUD_USER_DAILY_CALLS', previous.user]] as const) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+
+    const app = express();
+    app.use(express.json());
+    app.use('/api/tts', router!);
+    const fresh = await new Promise<Server>((resolve) => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
+    const url = `http://127.0.0.1:${(fresh.address() as AddressInfo).port}/api/tts/read-aloud`;
+    const send = (user: string, text: string) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-test-user': user }, body: JSON.stringify({ text }) });
+    geminiSynth.mockImplementation((async (p: { onCacheMiss?: () => void; text: string }) => {
+      if (p.text === 'ქეში') return { wav: Buffer.from('RIFF'), cached: true };
+      p.onCacheMiss?.();
+      return { wav: Buffer.from('RIFF'), cached: false };
+    }) as never);
+    try {
+      expect((await send('u1', 'პირველი ტექსტი')).status).toBe(200);
+      const own = await send('u1', 'მეორე ტექსტი');
+      expect(own.status).toBe(429);
+      expect(((await own.json()) as { message: string }).message).toMatch(/today's Georgian read-aloud/);
+      expect((await send('u1', 'ქეში')).status).toBe(200); // cached audio is free
+      // The refused call gave its global slot back: the second of the 2 global calls still goes to another reader.
+      expect((await send('u2', 'მესამე ტექსტი')).status).toBe(200);
+      const global = await send('u3', 'მეოთხე ტექსტი');
+      expect(global.status).toBe(429);
+      expect(((await global.json()) as { message: string }).message).toMatch(/reached today's limit/);
+    } finally {
+      geminiSynth.mockReset();
+      geminiSynth.mockImplementation(async () => ({ wav: Buffer.from('RIFF-ka'), cached: false }));
       await new Promise<void>((resolve) => fresh.close(() => resolve()));
     }
   });
