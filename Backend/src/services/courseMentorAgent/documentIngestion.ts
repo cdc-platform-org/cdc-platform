@@ -9,7 +9,8 @@
  * The HTTP request returns right after the row is created; the teacher's
  * page polls the document status.
  * The three upload entry points (ingestDocument / ingestUrl / ingestText) also hand a READY text to Aia's knowledge base
- * (aiaRagIngestion, staff uploads only, PENDING review); direct processDocument callers (the ready-made course agent, the
+ * (aiaRagIngestion: useful material only, PENDING review; Course Mentor from every approved teacher, a catalog course's
+ * trainer material from staff only); direct processDocument callers (the ready-made course agent, the
  * Startup English seed) do not, because their text already comes from that knowledge base.
  */
 import { prisma } from '../../lib/prisma';

@@ -9,7 +9,7 @@ import { prisma } from '../../lib/prisma';
 import { getStorage } from '../storage';
 import { PRODUCT_FILE_MARKER_SCHEME } from '../storage/azureBlobAdapter';
 import { clearRetrievalCache } from '../courseMentorAgent/retrieval';
-import { revokeSharing } from './sharing';
+import { removeCopy, revokeSharing } from './sharing';
 
 /** Deletes the stored original unless another document row still points at the same object (older uploads shared names). */
 export async function deleteOriginalFile(storageUrl: string | null): Promise<void> {
@@ -33,6 +33,9 @@ export async function purgeDocument(mentorCourseId: string, documentId: string, 
       if (err.code === 'P2025') return null; // deleted by a parallel request
       throw err;
     });
+  // Again, now that the original is gone: an automatic copy (aiaRagIngestion) may have been written since revokeSharing. One
+  // written after this line sees that the original no longer exists and removes itself.
+  await removeCopy(documentId);
   clearRetrievalCache(mentorCourseId);
   await deleteOriginalFile(deleted?.storageUrl ?? null);
   return true;

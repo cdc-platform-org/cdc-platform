@@ -19,6 +19,6 @@ export { privacyPolicy } from './privacy';
 export { termsAndConditions } from './terms';
 export { refundPolicy } from './refund';
 
-export const lastUpdated = '2026-12-10';
+export const lastUpdated = '2026-12-19';
 
 export type FullLocale = 'ka' | 'en' | 'de' | 'es' | 'fr' | 'uk' | 'tr' | 'hy' | 'az';
