@@ -3,14 +3,15 @@
  * (explain -> two examples -> "remember", plus the one question that follows), then deterministic code assembles the plan and
  * checks length and shape (learning/lessonBlueprint.ts). A block that fails validation is asked for again once; a lesson that
  * is still too short gets one extra block; one that is still wrong throws, so nothing short is ever rendered or published. Texts a little over
- * their character limit are cut to fit (fitText.ts) rather than failing the lesson; a near-miss on the video minimum passes (lessonBlueprint.ts).
+ * their character limit are cut to fit, and a slide with more than 4 bullets is joined down to 4 (fitText.ts), rather than failing the lesson;
+ * a near-miss on the video minimum passes (lessonBlueprint.ts).
  * The render and the job queue live in lessonInteractive.ts. Lesson text is admin/instructor content: fenced as DATA in every prompt.
  */
 import { ZodError, z } from 'zod';
 import { callTextModel, isAiAgentConfigured } from '../ai/aiAgentService';
-import { LANGUAGE_NAMES, MAX_SLIDES, SLIDE_ROLES, TEXT_LIMITS, TutorialLanguage, TutorialPlan, TutorialSlide, checkpointSchema, planSchema, slideSchema } from './plan';
+import { LANGUAGE_NAMES, MAX_BULLETS, MAX_SLIDES, SLIDE_ROLES, TEXT_LIMITS, TutorialLanguage, TutorialPlan, TutorialSlide, checkpointSchema, planSchema, slideSchema } from './plan';
 import { spokenRules, spokenTextIssue } from './spokenText';
-import { fitBlockAnswer, fitOutlineAnswer } from './fitText';
+import { fitBlockAnswer, fitOutlineAnswer, stripLinks } from './fitText';
 import { MAX_VIDEO_MINUTES, MIN_LESSON_MINUTES, MINUTES_PER_QUESTION, ShapeIssue, TARGET_VIDEO_MINUTES, charsPerMinute, checkLessonShape, isUnderVideoTarget, videoMinutes } from '../learning/lessonBlueprint';
 
 export interface LessonFacts { course: string; section: string; title: string; notes: string; assignment: string }
@@ -23,8 +24,8 @@ const MAX_EXTRA_BLOCKS = 1;
 const MIN_LENGTH_SHARE = 0.8;
 const MAX_ATTEMPTS = 3; // stray foreign letters came back twice in a row in a live run, so one retry is not enough
 const ROLE_ORDER = ['explain', 'example', 'example', 'remember'];
-
-export const stripLinks = (s: string) => s.replace(/(?:https?:\/\/|www\.)\S+|\S+@\S+\.\S+/gi, '').replace(/[ \t]{2,}/g, ' ').trim();
+// One under the schema cap (plan.ts MAX_BULLETS): models overshoot a count by one, and fitBullets joins whatever still goes over.
+const PROMPT_BULLETS = MAX_BULLETS - 1;
 
 const outlineSchema = z.object({
   intro: z.string().trim().min(40).max(900),
@@ -111,7 +112,8 @@ function blockPrompt(facts: LessonFacts, language: TutorialLanguage, block: Outl
     `<outline>${JSON.stringify({ alreadyTaught: done.map((b) => ({ title: b.title, keyPoint: b.keyPoint })), thisBlock: block })}</outline>`,
     ...languageRules(language),
     `Exactly ${BLOCK_SLIDES} slides, with role in this order: "explain" (teach the idea step by step), "example" (a concrete worked example), "example" (a DIFFERENT situation, not a repeat), "remember" (restate thisBlock.keyPoint in new words and say why it matters; kind "callout").`,
-    `Each narration is about ${chars} characters (never under ${Math.round(chars * 0.85)}, never over ${TEXT_LIMITS.narration}). Do not repeat what alreadyTaught covered. Each slide: heading "title" under 8 words, 0-3 "bullets" under 12 words each.`,
+    `Each narration is about ${chars} characters (never under ${Math.round(chars * 0.85)}, never over ${TEXT_LIMITS.narration}). Do not repeat what alreadyTaught covered. Each slide: heading "title" under 8 words, 0-${PROMPT_BULLETS} "bullets" under 12 words each.`,
+    `Bullets are a short on-screen summary, never more than ${PROMPT_BULLETS} bullets on any slide, "example" slides included: do not make one bullet per step, code line or word; say every step in the narration and sum them up in at most ${PROMPT_BULLETS} bullets.`,
     `The question checks the thisBlock skill by applying it (not by recalling a definition): "question" under ${TEXT_LIMITS.question} characters, 3 different options each under ${TEXT_LIMITS.option} characters, "correctIndex" 0-based and varied, "praiseText" one warm sentence, "explanationText" one or two sentences saying which answer is right and why.`,
     'JSON shape: {"slides":[{"role":"explain|example|remember","kind":"bullets|steps|callout","title":"...","bullets":["..."],"narration":"..."}],"checkpoint":{"question":"...","options":["...","...","..."],"correctIndex":0,"praiseText":"...","explanationText":"..."}}',
     'Answer with JSON only.',
@@ -147,8 +149,9 @@ export async function draftFullLessonPlan(facts: LessonFacts, language: Tutorial
   const addBlock = async (block: OutlineBlock, blockChars: number) => {
     const result = await askJson(blockPrompt(facts, language, block, done, blockChars), (v, last) => {
       const raw = blockSchema.parse(fitBlockAnswer(v, last));
-      // Links are removed and the result checked HERE, inside the retry: an option or bullet that was only a link/e-mail becomes empty, and that
+      // Links are removed and the result checked HERE, inside the retry: an option that was only a link/e-mail becomes empty, and that
       // must ask the model again instead of failing the whole lesson afterwards (afterSlide is a placeholder; the real index is set below).
+      // A link-only bullet never gets here: fitText removes links before it joins bullets, and drops the empty one.
       const parsed = {
         slides: raw.slides.map((s) => slideSchema.parse(cleanSlide(s.role === 'remember' ? { ...s, kind: 'callout' } : s))),
         checkpoint: checkpointSchema.parse({ ...raw.checkpoint, afterSlide: 0, question: stripLinks(raw.checkpoint.question), options: raw.checkpoint.options.map(stripLinks), praiseText: stripLinks(raw.checkpoint.praiseText), explanationText: stripLinks(raw.checkpoint.explanationText) }),

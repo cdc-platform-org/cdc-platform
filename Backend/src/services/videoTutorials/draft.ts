@@ -9,11 +9,10 @@
  */
 import { callTextModel, isAiAgentConfigured } from '../ai/aiAgentService';
 import type { TutorialItemFacts } from './items';
-import { LANGUAGE_NAMES, TutorialLanguage, TutorialPlan, planSchema } from './plan';
+import { LANGUAGE_NAMES, MAX_BULLETS, TutorialLanguage, TutorialPlan, planSchema } from './plan';
+import { fitPlanBullets, stripLinks } from './fitText';
 
 export interface DraftResult { plan: TutorialPlan; source: 'ai' | 'template' }
-
-const stripLinks = (s: string) => s.replace(/(?:https?:\/\/|www\.)\S+|\S+@\S+\.\S+/gi, '').replace(/[ \t]{2,}/g, ' ').trim();
 
 const PHRASES: Partial<Record<TutorialLanguage, { hello: (t: string) => string; features: string; price: (p: string) => string; closing: string; takeaways: string; steps: string }>> = {
   ka: {
@@ -79,9 +78,13 @@ function sanitize(plan: TutorialPlan): TutorialPlan {
   };
 }
 
-async function askModel(prompt: string): Promise<TutorialPlan> {
-  const raw = await callTextModel(prompt, 0.5, undefined, { maxOutputTokens: 4500, timeoutMs: 70_000 });
-  return sanitize(planSchema.parse(parseJson(raw)));
+/**
+ * `fitBulletLists`: a NEW plan with more than 4 bullets on a slide is joined down (fitText.ts) instead of being thrown away for the template.
+ * A translation is not: its bullet count must match the base plan, and joining could hide that the model split or merged bullets.
+ */
+async function askModel(prompt: string, fitBulletLists: boolean): Promise<TutorialPlan> {
+  const raw = parseJson(await callTextModel(prompt, 0.5, undefined, { maxOutputTokens: 4500, timeoutMs: 70_000 }));
+  return sanitize(planSchema.parse(fitBulletLists ? fitPlanBullets(raw) : raw));
 }
 
 /** A new plan from the item facts, written in `language`. */
@@ -95,14 +98,14 @@ export async function generatePlan(item: TutorialItemFacts, language: TutorialLa
     `<facts>${facts}</facts>`,
     `Write everything (titles, bullets, narration, questions, answers, feedback) in natural ${LANGUAGE_NAMES[language].english}.`,
     'Slides: 5 to 7. The first is kind "title" (the item name), then "callout" (what it is), "bullets" (key takeaways, 3-4 short bullets),',
-    '"steps" (2-4 numbered steps or how to start; price here if given) and an optional closing "callout". bullets: at most 4, each under 90 characters.',
+    `"steps" (2-4 numbered steps or how to start; price here if given) and an optional closing "callout". bullets: never more than ${MAX_BULLETS} on any slide (say the rest in the narration), each under 90 characters.`,
     'narration: 2-4 short spoken sentences per slide, about 90-160 words in total; no stage directions, markdown, links, e-mail addresses or phone numbers.',
     'Use only facts given above; invent no numbers or features.',
     SHAPE,
     'Answer with JSON only.',
   ].join('\n');
   try {
-    return { plan: await askModel(prompt), source: 'ai' };
+    return { plan: await askModel(prompt, true), source: 'ai' };
   } catch (err) {
     console.error(`[videoTutorials] ${language} plan draft failed, using the template: ${err instanceof Error ? err.message : err}`);
     return fallback;
@@ -129,7 +132,7 @@ export async function translatePlan(base: TutorialPlan, language: TutorialLangua
     'Answer with JSON only.',
   ].join('\n');
   try {
-    const t = await askModel(prompt);
+    const t = await askModel(prompt, false);
     const sameShape =
       t.slides.length === base.slides.length && t.slides.every((s, i) => s.bullets.length === base.slides[i].bullets.length);
     if (!sameShape) throw new Error('the translation changed the structure');

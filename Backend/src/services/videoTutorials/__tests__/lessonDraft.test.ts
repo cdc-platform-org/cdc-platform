@@ -1,7 +1,7 @@
 // The block-by-block drafter: the model only writes text; code decides roles, question positions, length and whether to retry.
 import { callTextModel } from '../../ai/aiAgentService';
 import { draftFullLessonPlan, findForeignScript, targetNarrationChars } from '../lessonDraft';
-import { TEXT_LIMITS } from '../plan';
+import { MAX_BULLETS, TEXT_LIMITS, planSchema } from '../plan';
 
 jest.mock('../../ai/aiAgentService', () => ({ callTextModel: jest.fn(), isAiAgentConfigured: () => true }));
 const ask = callTextModel as jest.Mock;
@@ -133,6 +133,43 @@ describe('draftFullLessonPlan', () => {
     expect(ask).toHaveBeenCalledTimes(6);
     expect(ask.mock.calls[2][0]).toContain('Your previous answer was rejected');
     expect(plan.checkpoints[0].options).toEqual(['a', 'b', 'c']);
+  });
+
+  // Live failure: "slides.1.bullets: Too big: expected array to have <=4 items" on all three tries threw the lesson away.
+  it('fits an example slide with more than 4 bullets without asking again, and the whole plan passes', async () => {
+    const steps = JSON.stringify(['ნაბიჯი 1', 'ნაბიჯი 2', 'ნაბიჯი 3', 'ნაბიჯი 4', 'ნაბიჯი 5', 'ნაბიჯი 6']);
+    const crowded = (json: string) => {
+      const parsed = JSON.parse(json);
+      parsed.slides[1].bullets = JSON.parse(steps);
+      return JSON.stringify(parsed);
+    };
+    ask.mockResolvedValueOnce(outline);
+    for (let i = 0; i < 4; i++) ask.mockResolvedValueOnce(crowded(block(700)));
+    const plan = await draftFullLessonPlan(facts, 'ka', 10);
+    expect(ask).toHaveBeenCalledTimes(5);
+    expect(plan.slides.every((sl) => sl.bullets.length <= MAX_BULLETS)).toBe(true);
+    expect(plan.slides[2].bullets.join(' ')).toContain('ნაბიჯი 6');
+    expect(planSchema.safeParse(plan).success).toBe(true);
+  });
+
+  it('asks a block again when its bullets cannot be joined without losing some, then accepts the fixed answer', async () => {
+    const long = JSON.stringify([1, 2, 3, 4, 5, 6].map((n) => `${n} ${'ბ'.repeat(58)}`));
+    const parsed = JSON.parse(block(700));
+    parsed.slides[1].bullets = JSON.parse(long);
+    ask.mockResolvedValueOnce(outline);
+    ask.mockResolvedValueOnce(JSON.stringify(parsed));
+    for (let i = 0; i < 4; i++) ask.mockResolvedValueOnce(block(700));
+    const plan = await draftFullLessonPlan(facts, 'ka', 10);
+    expect(ask).toHaveBeenCalledTimes(6);
+    expect(ask.mock.calls[2][0]).toMatch(/slide 2 has more bullets than fit on screen/);
+    expect(plan.slides[2].bullets).toEqual(['b']);
+  });
+
+  it('tells the model the bullet cap in the block prompt', async () => {
+    ask.mockResolvedValueOnce(outline);
+    for (let i = 0; i < 4; i++) ask.mockResolvedValueOnce(block(700));
+    await draftFullLessonPlan(facts, 'ka', 10);
+    expect(ask.mock.calls[1][0]).toMatch(/never more than 3 bullets/);
   });
 
   it('never cuts a too-long answer option before the final try, and refuses options made identical by a cut', async () => {

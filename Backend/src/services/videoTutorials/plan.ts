@@ -30,6 +30,8 @@ export const SLIDE_ROLES = ['explain', 'example', 'remember'] as const;
 export const SLIDE_KINDS = ['title', 'bullets', 'steps', 'callout'] as const;
 export const MAX_SLIDES = 24; // a full lesson is ~16 slides; the short tool walkthroughs stay well under this
 export const MAX_CHECKPOINTS = 8;
+/** Bullets one slide may carry. A model answer with more is joined down to this (fitText.ts fitBullets) rather than rejected. */
+export const MAX_BULLETS = 4;
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 
@@ -40,7 +42,7 @@ export const slideSchema = z.object({
   kind: z.enum(SLIDE_KINDS),
   role: z.enum(SLIDE_ROLES).optional(),
   title: text(TEXT_LIMITS.title),
-  bullets: z.array(text(TEXT_LIMITS.bullet)).max(4).default([]),
+  bullets: z.array(text(TEXT_LIMITS.bullet)).max(MAX_BULLETS).default([]),
   narration: text(TEXT_LIMITS.narration),
 });
 

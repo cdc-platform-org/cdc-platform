@@ -56,6 +56,23 @@ it('uses a valid AI storyboard', async () => {
   expect(result.map((s) => s.heading)).toEqual(['H1', 'H2', 'H3', 'H4']);
 });
 
+// More than 4 bullets used to fail the schema and silently replace the whole AI script with the template slides.
+it('keeps an AI storyboard whose slide has more than 4 bullets, joined down to 4', async () => {
+  const bullets = ['Hook the room', 'Name the pain', 'Show the fix', 'Prove it', 'Ask for the meeting', 'Follow up'];
+  ai.mockResolvedValueOnce(JSON.stringify({ slides: [1, 2, 3, 4].map((n) => ({ visualLayout: 'clean-bullets', badge: 'B', heading: `H${n}`, bullets, narration: 'Spoken words that are long enough.', imagePrompt: 'a desk' })) }));
+  const result = await planStoryboard(input);
+  expect(result.map((s) => s.heading)).toEqual(['H1', 'H2', 'H3', 'H4']);
+  expect(result[1].bullets).toHaveLength(4);
+  expect(result[1].bullets.join('; ')).toBe(bullets.join('; '));
+});
+
+it('removes contacts before joining bullets, so a domain does not fuse two bullets into one', async () => {
+  const bullets = ['Visit acme.com', 'Ask the team', 'Check', 'Save', 'Close'];
+  ai.mockResolvedValueOnce(JSON.stringify({ slides: [1, 2, 3].map((n) => ({ visualLayout: 'clean-bullets', badge: 'B', heading: `H${n}`, bullets, narration: 'Spoken words that are long enough.' })) }));
+  const result = await planStoryboard(input);
+  expect(result[1].bullets).toEqual(['Visit', 'Ask the team', 'Check; Save', 'Close']);
+});
+
 it('puts example lines on their own slide, and keeps them when that slide is not possible', () => {
   const line = 'We grew from 200 to 900 users in 3 months, without ads.';
   const result = assignLayouts([slide({ example: [line] }), slide({ example: [line] }), slide({ example: [`${line} See www.acme.com`] })], '');
