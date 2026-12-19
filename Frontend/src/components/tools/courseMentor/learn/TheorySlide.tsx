@@ -6,7 +6,7 @@
  */
 import { useTranslation } from 'next-i18next';
 import { CheckCircle2, Code2, Lightbulb, Presentation } from 'lucide-react';
-import type { TheoryOutline } from './theoryLib';
+import { plainInline, type TheoryOutline } from './theoryLib';
 
 const PREVIEW_LINES = 9;
 
@@ -25,7 +25,7 @@ export default function TheorySlide({ title, outline }: { title: string; outline
         <p className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.14em] text-white/80">
           <Presentation className="h-3.5 w-3.5" aria-hidden />{t('learn.theory.slideLabel')}
         </p>
-        <p className="mt-1 text-lg md:text-xl font-extrabold leading-snug">{title}</p>
+        <p className="mt-1 text-lg md:text-xl font-extrabold leading-snug">{plainInline(title)}</p>
         {outline.sections.length > 1 && (
           <ol className="mt-3 flex flex-wrap gap-1.5 p-0 list-none">
             {outline.sections.map((s, i) => (

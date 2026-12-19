@@ -9,6 +9,7 @@ import { BarChart3, Loader2, RefreshCw, XCircle, CheckCircle2 } from 'lucide-rea
 import AiSummaryCard from './AiSummaryCard';
 import ImprovementsPanel from './ImprovementsPanel';
 import { CourseAnalytics, getCourseAnalytics, getClassSummary, apiErrorMessage } from '../../../services/courseMentorService';
+import { MentorInline, MentorMarkdown } from './MentorMarkdown';
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
@@ -73,7 +74,7 @@ export default function AnalyticsPanel({ courseId }: { courseId: string }) {
                   <li key={s.topic} className="rounded-xl border border-cdc-border bg-cdc-bg p-3">
                     <div className="flex items-center gap-2">
                       <span className="w-6 text-sm font-extrabold text-cdc-muted">{i + 1}</span>
-                      <span className="flex-1 min-w-0 font-semibold text-cdc-ink break-words">{s.topic}</span>
+                      <span className="flex-1 min-w-0 font-semibold text-cdc-ink break-words"><MentorInline text={s.topic} /></span>
                       <span className="text-sm font-extrabold text-red-600">{s.wrongRate}%</span>
                     </div>
                     <div className="mt-2 h-1.5 rounded-full bg-cdc-border overflow-hidden"><div className="h-full bg-red-500" style={{ width: `${s.wrongRate}%` }} /></div>
@@ -108,7 +109,7 @@ export default function AnalyticsPanel({ courseId }: { courseId: string }) {
                         {s.weakTopics.length === 0 ? <span className="text-cdc-muted">—</span> : (
                           <ul className="flex flex-wrap gap-1">
                             {s.weakTopics.map((w) => (
-                              <li key={w.topic} className={`rounded-md px-2 py-0.5 text-[11px] font-bold ${w.status === 'WEAK' ? 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300' : 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300'}`}>{w.topic}</li>
+                              <li key={w.topic} className={`rounded-md px-2 py-0.5 text-[11px] font-bold ${w.status === 'WEAK' ? 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300' : 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300'}`}><MentorInline text={w.topic} /></li>
                             ))}
                           </ul>
                         )}
@@ -126,10 +127,10 @@ export default function AnalyticsPanel({ courseId }: { courseId: string }) {
               <ul className="space-y-2">
                 {data.wrongAnswers.map((w, i) => (
                   <li key={`${w.enrollmentId}-${w.gradedAt}-${i}`} className="rounded-xl border border-cdc-border p-3 text-sm space-y-1">
-                    <p className="text-xs text-cdc-muted">{w.student} · {w.lesson} · {w.topic}{w.remedial ? ` · ${t('learn.remedialBadge')}` : ''}</p>
-                    <p className="font-semibold text-cdc-ink">{w.question}</p>
-                    <p className="flex gap-1.5 text-red-700 dark:text-red-300"><XCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden /><span><strong>{t('analytics.studentAnswered')}:</strong> {w.studentAnswer || '—'}</span></p>
-                    <p className="flex gap-1.5 text-emerald-700 dark:text-emerald-300"><CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden /><span><strong>{t('analytics.correctWas')}:</strong> {w.correctAnswer || '—'}</span></p>
+                    <p className="text-xs text-cdc-muted">{w.student} · <MentorInline text={w.lesson} /> · <MentorInline text={w.topic} />{w.remedial ? ` · ${t('learn.remedialBadge')}` : ''}</p>
+                    <p className="font-semibold text-cdc-ink"><MentorInline text={w.question} /></p>
+                    <p className="flex gap-1.5 text-red-700 dark:text-red-300"><XCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden /><span><strong>{t('analytics.studentAnswered')}:</strong> {w.studentAnswer ? <MentorInline text={w.studentAnswer} /> : '—'}</span></p>
+                    <p className="flex gap-1.5 text-emerald-700 dark:text-emerald-300"><CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden /><span className="min-w-0 flex-1"><strong>{t('analytics.correctWas')}:</strong> {w.correctAnswer ? <MentorMarkdown text={w.correctAnswer} className="mt-0.5" /> : '—'}</span></p>
                   </li>
                 ))}
               </ul>

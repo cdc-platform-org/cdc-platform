@@ -25,6 +25,8 @@ describe('diagnose', () => {
   it('matches a topic to a lesson title when no topics list has it, and skips topics no lesson owns', () => {
     expect(diagnose([stat('loops')], lessons, new Map()).map((w) => w.lessonId)).toEqual(['l1']);
     expect(diagnose([stat('nothing')], lessons, new Map())).toEqual([]);
+    // A task topic written with `code` marks still belongs to the lesson topic written without them.
+    expect(diagnose([stat('`for` loop')], lessons, new Map()).map((w) => w.lessonId)).toEqual(['l1']);
   });
   it('caps the lessons per run', () => {
     const many = Array.from({ length: 9 }, (_, i) => ({ id: `m${i}`, title: `L${i}`, topics: [`t${i}`] }));

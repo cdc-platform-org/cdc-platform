@@ -90,8 +90,12 @@ describe('writing-quality rules in course mentor prompts', () => {
   it('tells JSON prompts how line breaks and one-line fields must look', () => {
     const json = writingRules('ka', 'json');
     expect(json).toContain('the JSON escape \\n; never escape it twice');
-    expect(json).toContain('One-line fields (title, topic, options');
+    expect(json).toContain('One-line fields (title, options, optionNotes');
     expect(writingRules('ka', 'markdown')).not.toContain('JSON escape');
+  });
+
+  it('keeps topics plain: they are matching keys, so no backticks are asked for there', () => {
+    expect(writingRules('ka', 'json')).toContain('"topic" / "topics" are matching keys');
   });
 
   it('falls back to the Georgian rules for an unknown locale, like languageName() does', () => {

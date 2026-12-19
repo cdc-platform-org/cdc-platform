@@ -7,7 +7,7 @@
  */
 import { useState } from 'react';
 import { useTranslation } from 'next-i18next';
-import ReactMarkdown from 'react-markdown';
+import { MentorInline, MentorMarkdown } from '../MentorMarkdown';
 import { CheckCircle2, XCircle, Loader2, Send, Paperclip, Home, Info, Target } from 'lucide-react';
 import { MentorTask, GradedTask, submitMentorTask, apiErrorMessage } from '../../../../services/courseMentorService';
 import { inputClass } from '../CourseForm';
@@ -72,8 +72,8 @@ export default function TaskCard({ task, disabled, onUpdated }: { task: MentorTa
 
   const taskText = (
     <>
-      <h4 className="font-bold text-cdc-ink">{task.content.title}</h4>
-      <div className="prose prose-sm max-w-none text-cdc-ink dark:prose-invert"><ReactMarkdown>{task.content.instructions}</ReactMarkdown></div>
+      <h4 className="font-bold text-cdc-ink"><MentorInline text={task.content.title} /></h4>
+      <MentorMarkdown text={task.content.instructions} className="text-cdc-ink" />
     </>
   );
   const workspace = isCodingTask(task.type);
@@ -99,7 +99,7 @@ export default function TaskCard({ task, disabled, onUpdated }: { task: MentorTa
           {task.content.options.map((o, i) => (
             <label key={i} className={`flex items-start gap-2 rounded-lg border p-2.5 text-sm cursor-pointer ${optionClass(i)}`}>
               <input type="radio" name={`q-${task.id}`} checked={choice === i} disabled={locked} onChange={() => setChoice(i)} className="mt-0.5" />
-              <span className="flex-1">{o}</span>
+              <span className="flex-1"><MentorInline text={o} /></span>
               {review?.correctOption === i && <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" aria-label={t('learn.correctAnswer')} />}
               {review && !review.correct && review.chosenOption === i && <XCircle className="w-4 h-4 shrink-0 text-red-600" aria-label={t('learn.yourAnswer')} />}
             </label>
@@ -134,14 +134,14 @@ export default function TaskCard({ task, disabled, onUpdated }: { task: MentorTa
         <div role="status" className={`rounded-lg border p-3 text-sm ${review.correct ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-200' : 'border-red-300 bg-red-50 text-red-800 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-200'}`}>
           <p className="font-bold">{review.correct ? t('learn.answerCorrect') : t('learn.answerWrong')}</p>
           {!review.correct && task.content.options?.[review.correctOption] && (
-            <p className="mt-1">{t('learn.correctAnswer')}: <strong>{task.content.options[review.correctOption]}</strong></p>
+            <p className="mt-1">{t('learn.correctAnswer')}: <strong><MentorInline text={task.content.options[review.correctOption]} /></strong></p>
           )}
         </div>
       )}
       {task.feedback && (
         <div className="rounded-lg bg-cdc-surface border border-cdc-border p-3 text-sm text-cdc-ink">
           <p className="font-bold mb-1">{review ? t('learn.explanation') : t('learn.feedback')}</p>
-          <div className="prose prose-sm max-w-none dark:prose-invert"><ReactMarkdown>{task.feedback}</ReactMarkdown></div>
+          <MentorMarkdown text={task.feedback} />
           {review && <p className="mt-2 text-xs text-cdc-muted">{t('learn.explanationFree')}</p>}
         </div>
       )}

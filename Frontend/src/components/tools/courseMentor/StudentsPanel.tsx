@@ -8,7 +8,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'next-i18next';
-import ReactMarkdown from 'react-markdown';
+import { MentorInline, MentorInlineList, MentorMarkdown } from './MentorMarkdown';
 import AiSummaryCard from './AiSummaryCard';
 import { Users, Loader2, RefreshCw, ChevronDown, Paperclip, X, AlertTriangle, Home, Unlock } from 'lucide-react';
 import {
@@ -62,7 +62,7 @@ function StudentReportView({ courseId, enrollmentId, onClose }: { courseId: stri
                 <button type="button" onClick={() => setOpenSession(open ? null : s.id)} aria-expanded={open}
                   className="w-full flex items-center gap-3 p-3 text-left bg-transparent border-none cursor-pointer">
                   <span className="w-8 text-sm font-extrabold text-cdc-muted">{s.lesson.position}</span>
-                  <span className="flex-1 min-w-0 text-sm font-semibold text-cdc-ink truncate">{s.lesson.title}</span>
+                  <span className="flex-1 min-w-0 text-sm font-semibold text-cdc-ink truncate"><MentorInline text={s.lesson.title} /></span>
                   <span className="text-xs text-cdc-muted">{s.status === 'COMPLETED' ? t('learn.statusDone') : t('learn.statusActive')}</span>
                   <span className={`w-12 text-right text-sm font-extrabold ${scoreTone(s.score)}`}>{s.score !== null ? Math.round(s.score) : '—'}</span>
                   <ChevronDown className={`w-4 h-4 text-cdc-muted transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
@@ -73,10 +73,10 @@ function StudentReportView({ courseId, enrollmentId, onClose }: { courseId: stri
                     {s.evaluation ? (
                       <div className="rounded-lg bg-cdc-bg border border-cdc-border p-3 space-y-1">
                         <p className="font-bold">{t('reports.evaluation')}</p>
-                        <p>{s.evaluation.summary}</p>
-                        {s.evaluation.strengths?.length > 0 && <p><span className="font-bold">{t('learn.strengths')}:</span> {s.evaluation.strengths.join('; ')}</p>}
-                        {s.evaluation.struggles?.length > 0 && <p><span className="font-bold">{t('learn.struggles')}:</span> {s.evaluation.struggles.join('; ')}</p>}
-                        {s.evaluation.nextSteps?.length > 0 && <p><span className="font-bold">{t('learn.nextSteps')}:</span> {s.evaluation.nextSteps.join('; ')}</p>}
+                        <MentorMarkdown text={s.evaluation.summary} />
+                        {s.evaluation.strengths?.length > 0 && <p><span className="font-bold">{t('learn.strengths')}:</span> <MentorInlineList items={s.evaluation.strengths} /></p>}
+                        {s.evaluation.struggles?.length > 0 && <p><span className="font-bold">{t('learn.struggles')}:</span> <MentorInlineList items={s.evaluation.struggles} /></p>}
+                        {s.evaluation.nextSteps?.length > 0 && <p><span className="font-bold">{t('learn.nextSteps')}:</span> <MentorInlineList items={s.evaluation.nextSteps} /></p>}
                       </div>
                     ) : (
                       <p className="text-xs text-cdc-muted">{t('reports.notFinished')}</p>
@@ -89,13 +89,15 @@ function StudentReportView({ courseId, enrollmentId, onClose }: { courseId: stri
                             <div className="flex flex-wrap items-center gap-2">
                               {task.isHomework && <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 dark:text-amber-300"><Home className="w-3 h-3" aria-hidden />{t('learn.homework')}</span>}
                               <span className="text-[11px] font-bold text-cdc-primary-ink">{t(`practiceType.${task.type}`, task.type)}</span>
-                              <span className="flex-1 text-sm font-semibold truncate">{task.content.title}</span>
+                              <span className="flex-1 text-sm font-semibold truncate"><MentorInline text={task.content.title} /></span>
                               <span className={`text-sm font-extrabold ${scoreTone(task.score)}`}>{task.score !== null ? `${Math.round(task.score)}/100` : task.submittedAt ? t('pass.awaitingTeacher') : t('reports.notSubmitted')}</span>
                             </div>
                             {task.answer && (
                               <details>
                                 <summary className="cursor-pointer text-xs text-cdc-muted">{t('reports.studentAnswer')}</summary>
-                                <pre className="whitespace-pre-wrap text-xs bg-cdc-bg rounded p-2 mt-1 max-h-60 overflow-auto">{task.type === 'QUIZ' && task.content.options ? task.content.options[Number(task.answer)] ?? task.answer : task.answer}</pre>
+                                {task.type === 'QUIZ' && task.content.options?.[Number(task.answer)] !== undefined
+                                  ? <p className="text-xs bg-cdc-bg rounded p-2 mt-1"><MentorInline text={task.content.options[Number(task.answer)]} /></p>
+                                  : <pre className="whitespace-pre-wrap text-xs bg-cdc-bg rounded p-2 mt-1 max-h-60 overflow-auto">{task.answer}</pre>}
                               </details>
                             )}
                             {task.attachment && (
@@ -106,7 +108,7 @@ function StudentReportView({ courseId, enrollmentId, onClose }: { courseId: stri
                             {task.feedback && (
                               <details>
                                 <summary className="cursor-pointer text-xs text-cdc-muted">{t('learn.feedback')}</summary>
-                                <div className="prose prose-sm max-w-none dark:prose-invert text-xs mt-1"><ReactMarkdown>{task.feedback}</ReactMarkdown></div>
+                                <MentorMarkdown text={task.feedback} className="mt-1 [&>div]:text-xs" />
                               </details>
                             )}
                           </div>

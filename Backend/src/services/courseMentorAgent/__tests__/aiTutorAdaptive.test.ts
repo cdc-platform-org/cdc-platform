@@ -56,6 +56,7 @@ describe('topic mastery', () => {
     expect(cleanTopic('  SUM \n and AVERAGE ', 'x')).toBe('SUM and AVERAGE');
     expect(cleanTopic('', 'Lesson 1')).toBe('Lesson 1');
     expect(cleanTopic(undefined, '')).toBe('general');
+    expect(cleanTopic('`HTML`-ის  სტრუქტურა', 'x')).toBe('HTML-ის სტრუქტურა');
   });
 });
 

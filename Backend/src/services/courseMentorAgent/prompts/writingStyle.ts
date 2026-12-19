@@ -24,7 +24,8 @@ export function markdownRules(format: WritingFormat): string {
   if (format === 'markdown') return common;
   return `${common}
 - Inside JSON string values a line break is the JSON escape \\n; never escape it twice (no literal backslash-n in the text).
-- Multi-line fields (instructions, modelAnswer, feedback, explanation, summary, description) may use the Markdown above. One-line fields (title, topic, options, optionNotes, rubric items, strengths, mistakes, list items) are a single plain sentence or phrase: no headings, lists, bold or code fences; single backticks only around code.`;
+- Multi-line fields (instructions, modelAnswer, feedback, explanation, summary, courseSummary, homework description) may use the Markdown above. One-line fields (title, options, optionNotes, rubric items, objectives, flow steps, practice-idea descriptions, deliverable, realWorldExample, strengths, mistakes, other list items) are a single plain sentence or phrase: no headings, lists, bold or code fences; single backticks only around code.
+- "topic" / "topics" are matching keys: plain words exactly as the lesson lists them, never with backticks or any Markdown.`;
 }
 
 export function georgianStyleRules(): string {
@@ -34,7 +35,7 @@ export function georgianStyleRules(): string {
 - Correct case endings and agreement (ბრუნვა, რიცხვი, ზმნის პირი და სერია), correct postpositions and verb forms, natural Georgian word order. Prefer active verbs to bureaucratic noun phrases.
 - No English or Russian calques and no officialese. Prefer, for example: ${calques}. Never open with filler such as: ${KA_FILLERS.map((f) => `"${f}"`).join(', ')}.
 - Use established Georgian terms where they exist (ცვლადი, ფუნქცია, ელემენტი, ატრიბუტი, ციკლი, პირობა); do not transliterate English words into Georgian letters when a Georgian word exists, and do not mix Latin letters into Georgian words.
-- Technical terms, names of technologies, tags, commands and code keep their exact original form inside inline code backticks, and the Georgian case suffix follows the closing backtick with a hyphen: \`HTML\`-ის, \`CSS\`-ით, \`DOM\`-ში, \`<!DOCTYPE html>\`-ით, \`<div>\`-ს. Never transliterate them (not "ჰტმლ") and never put the suffix inside the backticks.
+- Technical terms, names of technologies, tags, commands and code keep their exact original form inside inline code backticks, and the Georgian case suffix follows the closing backtick with a hyphen: \`HTML\`-ის, \`CSS\`-ით, \`DOM\`-ში, \`<!DOCTYPE html>\`-ით, \`<div>\`-ს. Never transliterate them (not "ჰტმლ") and never put the suffix inside the backticks. (Topic names are the one exception: no backticks, see above.)
 - Georgian punctuation: quotation marks „ასე“, a comma before "რომ" and "რადგან" in subordinate clauses, no space before a comma or full stop.
 - Before answering, re-read your Georgian once and fix any wrong case ending, agreement, word order or typo.`;
 }
