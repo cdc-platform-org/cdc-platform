@@ -1,7 +1,8 @@
 /**
  * LEGO QR freemium helpers without a browser: the 10 MB centre-logo limit and its 1024 px scaling (src/components/admin/qr-generator/qrLogo.ts),
  * the promo cutoff before / after 31 March and the badge text built from it (src/services/qrPromo.ts), and the photo page's
- * translations in all 9 languages (public/locales/<lang>/qrViewer.json). The server-side rules have their own jest tests (Backend
+ * translations in all 9 languages (public/locales/<lang>/qrViewer.json), and the QR id kept across the BOG redirect so a paid CDC-button
+ * removal reaches the code that asked for it (qrBrandingAfterPlan.ts). The server-side rules have their own jest tests (Backend
  * qrPromo.test.ts, qrCodeCheckout.test.ts, qrViewer.test.ts); this checks what the page shows matches them.
  */
 import fs from 'node:fs';
@@ -9,6 +10,9 @@ import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { LOGO_MAX_BYTES, LOGO_MAX_SIDE, logoCanvasSize, validateLogoFile } from '../../src/components/admin/qr-generator/qrLogo';
 import { QR_PROMO_DEFAULT_ENDS_AT, isQrPromoActive, qrPromoLabel } from '../../src/services/qrPromo';
+import {
+  BRANDING_AFTER_PLAN_KEY, BRANDING_AFTER_PLAN_TTL_MS, clearBrandingAfterPlan, pendingBrandingAfterPlan, rememberBrandingAfterPlan,
+} from '../../src/components/admin/qr-generator/qrBrandingAfterPlan';
 
 const MB = 1024 * 1024;
 
@@ -66,6 +70,38 @@ test.describe('photo page translations', () => {
         expect(value.trim(), `${lang}.${key}`).not.toBe('');
         expect((value.match(/\{\{\w+\}\}/g) ?? []).sort(), `${lang}.${key}`).toEqual((en[key].match(/\{\{\w+\}\}/g) ?? []).sort());
       }
+    }
+  });
+});
+
+test.describe('CDC-button removal paid through the plan dialog: the QR id survives the BOG redirect', () => {
+  const memoryStore = () => {
+    const m = new Map<string, string>();
+    return { m, getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v); }, removeItem: (k: string) => { m.delete(k); } };
+  };
+  const now = Date.parse('2026-12-19T12:00:00Z');
+
+  test('the id kept before the redirect is read back after it, and cleared once applied', () => {
+    const store = memoryStore();
+    rememberBrandingAfterPlan(store, 'Ab3dE5gH9k', now);
+    expect(pendingBrandingAfterPlan(store, now + 60_000)).toBe('Ab3dE5gH9k');
+    clearBrandingAfterPlan(store);
+    expect(pendingBrandingAfterPlan(store, now + 60_000)).toBeNull();
+  });
+
+  test('an abandoned payment expires after 24 h; a malformed id or entry is never used and is cleared', () => {
+    const store = memoryStore();
+    rememberBrandingAfterPlan(store, 'Ab3dE5gH9k', now);
+    expect(pendingBrandingAfterPlan(store, now + BRANDING_AFTER_PLAN_TTL_MS - 1)).toBe('Ab3dE5gH9k');
+    expect(pendingBrandingAfterPlan(store, now + BRANDING_AFTER_PLAN_TTL_MS)).toBeNull();
+    expect(store.m.has(BRANDING_AFTER_PLAN_KEY)).toBe(false);
+
+    rememberBrandingAfterPlan(store, '../admin', now);
+    expect(store.m.has(BRANDING_AFTER_PLAN_KEY)).toBe(false);
+    for (const raw of ['not json', JSON.stringify({ publicId: '../x', at: now }), JSON.stringify({ publicId: 'Ab3dE5gH9k' }), JSON.stringify({ publicId: 'Ab3dE5gH9k', at: now + 5_000 })]) {
+      store.setItem(BRANDING_AFTER_PLAN_KEY, raw);
+      expect(pendingBrandingAfterPlan(store, now)).toBeNull();
+      expect(store.m.has(BRANDING_AFTER_PLAN_KEY)).toBe(false);
     }
   });
 });

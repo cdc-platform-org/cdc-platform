@@ -9,14 +9,16 @@
 // default in both and can be switched on. Fifth source, Photos -> PDF (ImagesToPdfPanel.tsx): several photos become one PDF on the server,
 // free = 5 photos (more opens the plan dialog), plan/admin = 30. The panel stays mounted while another tab is open, so switching tabs keeps
 // the picked photos. A photo and Photos -> PDF put the photo page link (<site>/qr/<id>, pages/qr/[id].tsx) into the code, not the file:
-// a phone opens the photos at once. That page shows a CDC corner button unless a paying owner removed it (QrBrandingToggle.tsx).
+// a phone opens the photos at once. That page shows a CDC corner button unless a paying owner removed it (QrBrandingToggle.tsx; a removal
+// paid for through the plan dialog is finished after the BOG redirect, qrBrandingAfterPlan.ts).
 // Freemium (Backend qrCodeAccess.ts): each export tells the server the code's kind; link and photo codes are always free.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Check, Copy, Crown, Download, FileText, Film, ImagePlus, Images, Link2, Loader2, Upload } from 'lucide-react';
 import MicroLegoQrRenderer from './MicroLegoQrRenderer';
 import ImagesToPdfPanel, { type ImagesToPdfLimits } from './ImagesToPdfPanel';
 import { LOGO_ACCEPT, LOGO_MAX_MB, prepareLogoFile, validateLogoFile } from './qrLogo';
-import QrBrandingToggle from './QrBrandingToggle';
+import QrBrandingToggle, { useBrandingAfterPlan } from './QrBrandingToggle';
+import { browserKeyStore, rememberBrandingAfterPlan } from './qrBrandingAfterPlan';
 import { QR_UPLOAD_LIMITS, uploadQrFile, validateQrFile, type QrPdfResult, type QrUploadKind, type QrUploadResult } from '../../../services/qrUploadService';
 import {
   analyzeContrast, buildMicroLegoQr, copyText, downloadBlob, effectiveEc, isHex, serializeSvg, svgToPngBlob, validateQrUrl,
@@ -80,6 +82,9 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
   const refreshBilling = () => getQrBillingStatus().then(setBilling).catch(() => setBillingFailed(true));
   // Paying (plan or admin): no Premium marks. The admin page never charges. The server decides every paid action anyway.
   const premium = !isPublic || Boolean(billing?.isAdmin || billing?.plan.active);
+  // The photo QR whose CDC-button removal opened the plan dialog: kept across the BOG redirect (qrBrandingAfterPlan.ts), applied on return.
+  const brandingPending = useRef<string | null>(null);
+  const brandingAfterPlanNote = useBrandingAfterPlan(billing, isPublic, lang);
   useEffect(() => {
     if (isPublic) void refreshBilling();
   }, [isPublic]);
@@ -194,7 +199,7 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
       removed={viewerNow.brandingRemoved}
       premium={premium}
       onChange={(removed) => setViewer((v) => ({ ...v, [source]: { ...viewerNow, brandingRemoved: removed } }))}
-      onPremiumRequired={() => { setPaywall('branding'); if (isPublic) void refreshBilling(); }}
+      onPremiumRequired={() => { brandingPending.current = viewerNow.publicId; setPaywall('branding'); if (isPublic) void refreshBilling(); }}
     />
   );
   const bgPreview = style.transparentBg ? 'repeating-conic-gradient(#334155 0% 25%, #1e293b 0% 50%) 50% / 20px 20px' : undefined;
@@ -346,6 +351,7 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
           {exportError && <p role="alert" className="mt-3 text-sm text-red-300">{exportError}</p>}
 
           {isPublic && <QrBillingBanner status={billing} locale={locale === 'ka' ? 'ka' : 'en'} />}
+          {brandingAfterPlanNote && <p role="status" className="mt-3 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200" data-testid="qr-branding-after-plan">{brandingAfterPlanNote}</p>}
           {paywall && (
             <QrPaywall
               reason={paywall}
@@ -354,7 +360,12 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
               onClose={() => setPaywall(false)}
               onPick={async (plan) => {
                 setCheckoutBusy(plan);
-                try { window.location.href = await startQrCheckout(plan, locale); }
+                try {
+                  const redirectUrl = await startQrCheckout(plan, locale);
+                  const store = browserKeyStore();
+                  if (paywall === 'branding' && brandingPending.current && store) rememberBrandingAfterPlan(store, brandingPending.current);
+                  window.location.href = redirectUrl;
+                }
                 catch { setExportError(locale === 'ka' ? 'გადახდის დაწყება ვერ მოხერხდა.' : 'Could not start the payment.'); setPaywall(false); }
                 finally { setCheckoutBusy(null); }
               }}

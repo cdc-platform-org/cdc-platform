@@ -3,9 +3,44 @@
 // during the free promo. The switch always asks the server (Backend routes/qrUploads.ts PATCH /:publicId/branding, which checks the
 // paid entitlement): a 402 opens the plan dialog (onPremiumRequired -> QrPaywall reason 'branding'), so a stale billing status can
 // never unlock it and a fresh payment works at once. Showing the button again is always allowed. Texts: ka / en, like QrPlanPanel.tsx.
-import { useState } from 'react';
+// useBrandingAfterPlan (below) finishes a removal that was paid for through the plan dialog (qrBrandingAfterPlan.ts says why).
+import { useEffect, useRef, useState } from 'react';
+import { isAxiosError } from 'axios';
 import { Crown, Loader2 } from 'lucide-react';
-import { setQrBranding } from '../../../services/qrBillingService';
+import { setQrBranding, type QrBillingStatus } from '../../../services/qrBillingService';
+import { browserKeyStore, clearBrandingAfterPlan, pendingBrandingAfterPlan } from './qrBrandingAfterPlan';
+
+const AFTER_PLAN_NOTE = {
+  ka: 'გადახდა მიღებულია: CDC ღილაკი შენი ფოტოების გვერდიდან მოიხსნა.',
+  en: 'Payment received: the CDC button is removed from your photo page.',
+} as const;
+
+/**
+ * After the BOG checkout: once the billing status shows a paying account (plan or admin), sends the removal for the QR kept by
+ * rememberBrandingAfterPlan, once. Returns the note to show, or null. 'premium' (the payment is not active yet) keeps the id for the
+ * next status; a 404 (deleted or not this owner's) drops it; a network error keeps it.
+ */
+export function useBrandingAfterPlan(billing: QrBillingStatus | null, enabled: boolean, lang: 'ka' | 'en'): string | null {
+  const [done, setDone] = useState(false);
+  const sending = useRef(false);
+  const paying = Boolean(billing?.isAdmin || billing?.plan.active);
+  useEffect(() => {
+    if (!enabled || !paying || sending.current) return;
+    const store = browserKeyStore();
+    const publicId = store && pendingBrandingAfterPlan(store);
+    if (!store || !publicId) return;
+    sending.current = true;
+    setQrBranding(publicId, true)
+      .then((result) => {
+        if (result === 'ok') { clearBrandingAfterPlan(store); setDone(true); } else sending.current = false;
+      })
+      .catch((err) => {
+        if (isAxiosError(err) && err.response?.status === 404) clearBrandingAfterPlan(store);
+        sending.current = false;
+      });
+  }, [enabled, paying]);
+  return done ? AFTER_PLAN_NOTE[lang] : null;
+}
 
 const T = {
   ka: {

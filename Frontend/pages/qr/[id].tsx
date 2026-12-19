@@ -1,10 +1,11 @@
 // /qr/<publicId> - the public photo page inside a LEGO QR code made from a photo or from Photos -> PDF (Backend services/qrUploads/qrViewer.ts).
 // A phone that scans the code lands here and sees the photos at once, instead of a raw PDF that mobile browsers offer to download.
 // UNLISTED and noindex (the link is only in the printed code). _app.tsx renders this route "bare": no site chrome, banners or page-view
-// tracker (the id must not land in analytics). The shell is static (rendered once per id and cached); the photos are fetched by the
-// visitor's browser so the owner's traffic count sees the visitor (services/qrViewerService.ts). UI: src/components/qrViewer/QrPhotoViewer.tsx.
+// tracker (the id must not land in analytics). The shell is rendered per request (getServerSideProps, no ISR: a random id must never become
+// a stored page) and the CDN may keep it 5 minutes per URL, since it holds nothing per id. The photos are fetched by the visitor's browser,
+// so the owner's traffic count sees the visitor (services/qrViewerService.ts). UI: src/components/qrViewer/QrPhotoViewer.tsx.
 import { useCallback, useEffect, useState } from 'react';
-import type { GetStaticPaths, GetStaticProps } from 'next';
+import type { GetServerSideProps } from 'next';
 import Head from 'next/head';
 import { useTranslation } from 'next-i18next';
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
@@ -40,11 +41,14 @@ export default function QrViewerPage({ publicId }: { publicId: string }) {
   );
 }
 
-// No ids at build time; each one is rendered on its first visit and cached (the shell is the same for every id).
-export const getStaticPaths: GetStaticPaths = async () => ({ paths: [], fallback: 'blocking' });
-
-export const getStaticProps: GetStaticProps = async ({ params, locale }) => {
+// Per request, like pages/c/[secretToken].tsx. Before, fallback: 'blocking' without revalidate stored every regex-valid id anyone typed
+// as a permanent ISR page (unbounded cache writes without sign-in). The short public s-maxage only spares the function for a burst of
+// scans of one printed code; the photo data itself is never cached (the API answers no-store).
+export const getServerSideProps: GetServerSideProps<{ publicId: string }> = async ({ params, res, locale }) => {
+  res.setHeader('X-Robots-Tag', ROBOTS);
+  res.setHeader('Referrer-Policy', 'no-referrer');
   const publicId = params?.id;
   if (!isQrViewerId(publicId)) return { notFound: true };
+  res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
   return { props: { publicId, ...(await serverSideTranslations(locale ?? 'ka', ['qrViewer'])) } };
 };
