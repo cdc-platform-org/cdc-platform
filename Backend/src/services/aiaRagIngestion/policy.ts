@@ -1,10 +1,12 @@
 /**
  * Aia RAG auto-ingestion - the pure rules (no I/O): which tools may feed the knowledge base, how a text is cleaned,
  * fingerprinted, classified into a subject folder and cut into knowledge-base rows.
- * Exports: SOURCE_TOOLS, SourceTool, TOOL_LABELS, AUTO_PREFIX, MIN_TEXT_CHARS, MAX_TEXT_CHARS, ROW_CHARS, SUBJECT_SLUGS,
- *          SubjectSlug, normalizeForHash, contentHash, autoSourceFilename, isAutoSourceFilename, redactPersonalData,
- *          prepareText, classifySubject, sourceFolderSlug, packRows.
- * The writer (ingest.ts) and the folder routing (folders.ts) use these; tests cover them without a database.
+ * Exports: SOURCE_TOOLS, SourceTool, TOOL_LABELS, TEACHER_SOURCE_TOOLS, TEACHER_TERMS_BASIS, AUTO_PREFIX, MIN_TEXT_CHARS,
+ *          MAX_TEXT_CHARS, ROW_CHARS, SUBJECT_SLUGS, SubjectSlug, normalizeForHash, contentHash, autoSourceFilename,
+ *          isAutoSourceFilename, REDACTED, redactPersonalData, countPersonalData, prepareText, classifySubject,
+ *          sourceFolderSlug, packRows.
+ * The writer (ingest.ts), the folder routing (folders.ts) and the usefulness filter (quality.ts) use these; tests cover
+ * them without a database.
  *
  * Why the fingerprint is the document name: a knowledge-base document is "all rows of one sourceFilename", so
  * `aia-auto/<sha256>` makes "is this exact material already there?" one indexed lookup and needs no new column.
@@ -24,6 +26,16 @@ export const TOOL_LABELS: Record<SourceTool, { ka: string; en: string }> = {
   'teacher-toolkit': { ka: 'ტრენერის მასალა', en: 'Trainer material' },
   'iako-profile': { ka: 'IAKO ასისტენტი', en: 'IAKO assistant' },
 };
+
+// Where a teacher who is not staff feeds the knowledge base too (owner's decision 2026-12-18, site Terms section 6 of
+// 2026-12-19). NOT the trainer's catalog-course material (teacher-toolkit): its upload form and the Terms promise that it
+// stays in that course unless the trainer opts in (materialRights/sharing.ts), so it keeps that consent path.
+export const TEACHER_SOURCE_TOOLS: readonly SourceTool[] = ['course-mentor'];
+/**
+ * Stored as originConsentId on a non-staff teacher's copy: the basis it was copied under. It also reuses the lock of a
+ * consent copy (knowledgeBase/documents.ts updateDocument): an admin can publish it, but not make it PUBLIC or edit its text.
+ */
+export const TEACHER_TERMS_BASIS = 'site-terms:2026-12-19';
 
 export const AUTO_PREFIX = 'aia-auto/';
 /** Shorter than this is a heading or a stray line, not material worth reviewing. */
@@ -48,23 +60,43 @@ export const isAutoSourceFilename = (name: string) => name.startsWith(AUTO_PREFI
 // Contact details and Georgian personal numbers are removed. Line breaks are kept: the chunker cuts on paragraphs.
 // Plain digit runs are left alone on purpose (years, prices, formulas are teaching content). The number borders allow
 // sentence punctuation ("599123456, ...") but not a decimal part ("3.599123456").
-const EMAIL = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.\p{L}{2,}/gu;
+//
+// An upload can hold 3M characters and this runs on the API's event loop, so every pattern must stay linear: a "+" run that
+// can start at any of its own characters is quadratic (one 10k-character "word" took seconds). Hence the lookbehinds.
+const EMAIL = /(?<![\p{L}\p{N}._%+-])[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.\p{L}{2,}/gu;
 const PHONE_INTL = /\+\d{1,3}[ .-]?\(?\d{1,4}\)?(?:[ .-]?\d{2,4}){2,4}/g;
 const NOT_AFTER_NUMBER = '(?<!\\d|\\d[.,])';
 const NOT_BEFORE_NUMBER = '(?!\\d|[.,]\\d)';
-const GE_MOBILE = new RegExp(`${NOT_AFTER_NUMBER}5\\d{2}(?:[ .-]?\\d{2}){3}${NOT_BEFORE_NUMBER}`, 'g');
-const PERSONAL_NUMBER = new RegExp(`${NOT_AFTER_NUMBER}\\d{11}${NOT_BEFORE_NUMBER}`, 'g');
-const REDACTED = '[…]';
+// Any grouping of a Georgian mobile ("599 12 34 56", "599 123 456", "995599123456"), but not a round sum ("500 000 000") or a
+// row of round numbers ("500 600 700", font weights).
+const GE_MOBILE = new RegExp(`${NOT_AFTER_NUMBER}(?:995[ .-]?)?(?!\\d{3}000000|\\d{2}0[ .]\\d{2}0[ .]\\d{2}0)5\\d{2}(?:[ .-]?\\d){6}${NOT_BEFORE_NUMBER}`, 'g');
+const PERSONAL_NUMBER = new RegExp(`${NOT_AFTER_NUMBER}(?:\\d{11}|\\d{3}[ -]\\d{3}[ -]\\d{5})${NOT_BEFORE_NUMBER}`, 'g');
+export const REDACTED = '[…]';
+
+// EMAIL twice: of two addresses glued together ("a@x.ge-b@y.ge") the second starts a run only once the first is removed.
+const PERSONAL_DATA = [EMAIL, EMAIL, PHONE_INTL, GE_MOBILE, PERSONAL_NUMBER];
 
 export function redactPersonalData(text: string): string {
-  return text.replace(EMAIL, REDACTED).replace(PHONE_INTL, REDACTED).replace(GE_MOBILE, REDACTED).replace(PERSONAL_NUMBER, REDACTED);
+  return PERSONAL_DATA.reduce((rest, pattern) => rest.replace(pattern, REDACTED), text);
+}
+
+/** How many contact details / personal numbers a text holds (quality.ts: a contact list or class register is not material). */
+export function countPersonalData(text: string): number {
+  let rest = text;
+  let count = 0;
+  // In the same order as redactPersonalData, each match removed before the next pattern: "+995 599 ..." counts once, not twice.
+  for (const pattern of PERSONAL_DATA) {
+    count += rest.match(pattern)?.length ?? 0;
+    rest = rest.replace(pattern, REDACTED);
+  }
+  return count;
 }
 
 /** The text as it is stored: secrets and personal data removed, blank-line runs collapsed. The hash is taken of this. */
 export function prepareText(raw: string): string {
   return redactPersonalData(redactIakoSecrets(raw).text)
     .replace(/\r\n?/g, '\n')
-    .replace(/[ \t]+\n/g, '\n')
+    .replace(/(?<![ \t])[ \t]+\n/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 }

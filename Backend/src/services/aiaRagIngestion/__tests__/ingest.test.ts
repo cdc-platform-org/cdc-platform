@@ -1,7 +1,8 @@
 // Aia RAG auto-ingestion against the test database: the PENDING + AI_ONLY copy, sha256 deduplication, folder routing and
-// reuse, replacement of an outdated copy, the staff-only and consent rules, fault tolerance, and the real hooks (Course
-// Mentor uploads, the knowledge-base-fed pipeline that must NOT be copied back, IAKO assistant files) including removal
-// when the original is deleted. Embeddings are switched off: no AI provider is called.
+// reuse, replacement of an outdated copy, who may feed it (staff everywhere, approved teachers from Course Mentor only,
+// their copy locked AI_ONLY), the usefulness filter, consent copies, fault tolerance, and the real hooks (Course Mentor
+// uploads, the knowledge-base-fed pipeline that must NOT be copied back, trainer material, IAKO assistant files) including
+// removal when the original is deleted. Embeddings are switched off: no AI provider is called.
 import { randomUUID } from 'crypto';
 import { prisma } from '../../../lib/prisma';
 import { createUser } from '../../../test/factories';
@@ -11,9 +12,10 @@ import { TRASH_REASON } from '../../knowledgeBase/canonical';
 import { updateDocument } from '../../knowledgeBase/documents';
 import { deleteKnowledgeSource, uploadKnowledgeDocument } from '../../iako/iakoKnowledgeService';
 import { clearKnowledgeIndex, getKnowledgeIndex } from '../../knowledgeBase/knowledgeIndex';
+import { updateDocument } from '../../knowledgeBase/documents';
 import { ingestIntoAiaRag, queueAiaRagIngestion, removeAutoIngested, type AiaRagMaterial } from '../ingest';
 import { iakoSourceKey } from '../sources';
-import { contentHash, prepareText, sourceFolderSlug } from '../policy';
+import { contentHash, prepareText, sourceFolderSlug, TEACHER_TERMS_BASIS } from '../policy';
 
 jest.mock('../../courseMentorAgent/embeddings', () => ({ isEmbeddingConfigured: () => false, embedTexts: jest.fn(async () => []) }));
 // The original file is optional (storeOriginal tolerates a failure); no blob account is reached from a test.
@@ -26,11 +28,13 @@ const keys: string[] = [];
 let staff = '';
 let trainer = '';
 let banned = '';
+let pending = '';
 
+// Real lessons are longer than the usefulness filter's minimum (quality.MIN_WORDS = 60); these are about 75 words each.
 const designText = (n: number) =>
-  `ლოგოს დიზაინი ${RUN}-${n}. Photoshop-ში და Illustrator-ში ვქმნით ლოგოს: ჯერ ესკიზი, მერე ვექტორული ფორმა.\n\nტიპოგრაფია და ბრენდინგი: შრიფტი უნდა ემთხვეოდეს ბრენდის ხასიათს. დიზაინის ბოლოს ვამოწმებთ ლოგოს პატარა ზომაზეც.`;
+  `ლოგოს დიზაინი ${RUN}-${n}. Photoshop-ში და Illustrator-ში ვქმნით ლოგოს: ჯერ ესკიზი, მერე ვექტორული ფორმა.\n\nტიპოგრაფია და ბრენდინგი: შრიფტი უნდა ემთხვეოდეს ბრენდის ხასიათს. დიზაინის ბოლოს ვამოწმებთ ლოგოს პატარა ზომაზეც.\n\nფერების არჩევა: ჯერ ვირჩევთ ერთ ძირითად ფერს და ორ დამხმარეს, შემდეგ ვამოწმებთ კონტრასტს თეთრ და მუქ ფონზე. კარგი ლოგო ერთ ფერშიც იკითხება, ამიტომ ბოლოს შავ-თეთრ ვერსიასაც ვამზადებთ.\n\nდავალება: შექმენით სამი ესკიზი თქვენი ბრენდისთვის, აირჩიეთ საუკეთესო და ახსენით, რატომ შეარჩიეთ ეს შრიფტი და ეს ფერები. ნამუშევარი ატვირთეთ PNG და SVG ფორმატში.`;
 const webText = (n: number) =>
-  `Lesson ${RUN}-${n}. HTML gives the page its structure, CSS its look and JavaScript its behaviour.\n\nWe build a small React app, keep it on GitHub and call an API with fetch. Every function is tested before the next step.`;
+  `Lesson ${RUN}-${n}. HTML gives the page its structure, CSS its look and JavaScript its behaviour.\n\nWe build a small React app, keep it on GitHub and call an API with fetch. Every function is tested before the next step.\n\nFirst we sketch the layout on paper and name every section of the page. Then we write the HTML without any styling, check it in the browser and only after that add the CSS for colours, spacing and the mobile layout.\n\nHomework: add a contact form with two fields, validate it in JavaScript and push the result to your repository with a clear commit message.`;
 
 function material(overrides: Partial<AiaRagMaterial> = {}): AiaRagMaterial {
   const sourceKey = overrides.sourceKey ?? randomUUID();
@@ -63,7 +67,8 @@ beforeAll(async () => {
   staff = (await createUser({ role: 'SuperAdmin', adminRole: 'SUPER_ADMIN' })).id;
   trainer = (await createUser({ role: 'Mentor' })).id;
   banned = (await createUser({ role: 'SuperAdmin', adminRole: 'MANAGER', isBanned: true })).id;
-  users.push(staff, trainer, banned);
+  pending = (await createUser({ role: 'Mentor', status: 'PENDING_APPROVAL' })).id;
+  users.push(staff, trainer, banned, pending);
   containers.push(['course-mentor', `container-${RUN}`], ['course-mentor', `container-b-${RUN}`]);
 });
 
@@ -78,6 +83,7 @@ afterAll(async () => {
 
 afterEach(() => {
   delete process.env.AIA_RAG_AUTO_INGEST;
+  delete process.env.AIA_RAG_TEACHER_INGEST;
 });
 
 describe('ingestIntoAiaRag', () => {
@@ -172,10 +178,66 @@ describe('ingestIntoAiaRag', () => {
     expect((await docsOf(m.sourceKey)).every((row) => row.status === 'ARCHIVED')).toBe(true);
   });
 
-  it('takes material only from staff: a trainer (consent path instead) or a banned admin adds nothing', async () => {
-    for (const uploadedById of [trainer, banned, randomUUID()]) {
-      const m = material({ uploadedById, text: designText(7) });
+  it("takes an approved teacher's Course Mentor material too, locked to AI-only (the site Terms basis)", async () => {
+    const m = material({ uploadedById: trainer, text: designText(7) });
+    expect(await ingestIntoAiaRag(m)).toMatchObject({ status: 'created' });
+    const [row] = await docsOf(m.sourceKey);
+    expect(row).toMatchObject({ status: 'DRAFT', visibility: 'AI_ONLY', originConsentId: TEACHER_TERMS_BASIS });
+    // No audit row in the teacher's name: it would block the deletion of their account.
+    expect(await prisma.auditLog.count({ where: { performedById: trainer } })).toBe(0);
+
+    // An admin may publish it for course assistants, but never make it public or rewrite the teacher's text.
+    await expect(updateDocument(row.sourceFilename, { visibility: 'PUBLIC' })).rejects.toMatchObject({ status: 409 });
+    await updateDocument(row.sourceFilename, { status: 'PUBLISHED' });
+    clearKnowledgeIndex();
+    const index = await getKnowledgeIndex();
+    expect(index.entries.some((entry) => entry.sourceFilename === row.sourceFilename)).toBe(false);
+    expect(index.assistantEntries.some((entry) => entry.sourceFilename === row.sourceFilename)).toBe(true);
+
+    // The teacher's own copy is replaced when the original comes back with a new text (it is not mistaken for a consent copy).
+    expect(await ingestIntoAiaRag({ ...m, text: designText(12) })).toMatchObject({ status: 'replaced' });
+  });
+
+  it("keeps a non-staff trainer's catalog-course material and IAKO files out (their own consent path / admin only)", async () => {
+    for (const sourceTool of ['teacher-toolkit', 'iako-profile'] as const) {
+      const m = material({ uploadedById: trainer, sourceTool, text: designText(13) });
       expect(await ingestIntoAiaRag(m)).toEqual({ status: 'skipped', reason: 'NOT_STAFF' });
+      expect(await docsOf(m.sourceKey)).toHaveLength(0);
+    }
+  });
+
+  it('adds nothing from a banned, unapproved or missing account, and nothing from teachers when switched off', async () => {
+    for (const uploadedById of [banned, pending, randomUUID()]) {
+      const m = material({ uploadedById, text: designText(14) });
+      expect(await ingestIntoAiaRag(m)).toEqual({ status: 'skipped', reason: 'ACCOUNT_INACTIVE' });
+      expect(await docsOf(m.sourceKey)).toHaveLength(0);
+    }
+    const unverified = (await createUser({ role: 'Mentor', emailVerifiedAt: null })).id;
+    const leaving = (await createUser({ role: 'Mentor', deletionRequestedAt: new Date() })).id;
+    users.push(unverified, leaving);
+    expect(await ingestIntoAiaRag(material({ uploadedById: unverified, text: designText(14) }))).toEqual({ status: 'skipped', reason: 'EMAIL_UNVERIFIED' });
+    expect(await ingestIntoAiaRag(material({ uploadedById: leaving, text: designText(14) }))).toEqual({ status: 'skipped', reason: 'ACCOUNT_INACTIVE' });
+    process.env.AIA_RAG_TEACHER_INGEST = 'false';
+    expect(await ingestIntoAiaRag(material({ uploadedById: trainer, text: designText(15) }))).toEqual({ status: 'skipped', reason: 'TEACHER_INGEST_OFF' });
+    expect(await ingestIntoAiaRag(material({ text: designText(15) }))).toMatchObject({ status: 'created' }); // staff are not affected
+  });
+
+  it('keeps a syllabus but not the register in its appendix', async () => {
+    const students = ['გიორგი ბერიძე', 'ნინო კაპანაძე', 'ანა გელაშვილი', 'ლუკა მაისურაძე', 'მარიამ ჯაფარიძე', 'დათო ხუციშვილი', 'ელენე წიკლაური', 'საბა ლომიძე', 'თამარ ბაქრაძე'];
+    const weeks = Array.from({ length: 40 }, (_, i) => `კვირა ${i + 1}: ვსწავლობთ ახალ თემას, ვარჩევთ მაგალითს და ვაკეთებთ პრაქტიკულ დავალებას ჯგუფში.`);
+    const m = material({ uploadedById: trainer, text: [designText(16), ...weeks, 'შედეგები', ...students.map((name, i) => `${i + 1} | ${name} | ${51 + ((i * 17) % 50)} | ${60 + i}`)].join('\n') });
+    expect(await ingestIntoAiaRag(m)).toMatchObject({ status: 'created' });
+    const stored = (await docsOf(m.sourceKey)).map((row) => row.content).join('\n');
+    expect(stored).toContain('კვირა 40');
+    for (const name of students) expect(stored).not.toContain(name);
+  });
+
+  it('drops what is not teaching material: a grade sheet, a contact list, a stray line', async () => {
+    const gradeSheet = [`ნიშნები ${RUN}`, ...['გიორგი ბერიძე', 'ნინო კაპანაძე', 'ანა გელაშვილი', 'ლუკა მაისურაძე', 'მარიამ ჯაფარიძე', 'დათო ხუციშვილი', 'ელენე წიკლაური', 'საბა ლომიძე', 'თამარ ბაქრაძე', 'ნიკა ჩხეიძე', 'სალომე ქავთარაძე', 'ირაკლი გოგია', 'ქეთი ნოზაძე', 'ზურა ტაბატაძე', 'ლიკა სამხარაძე', 'გიგა ცერცვაძე', 'ია მელაძე', 'ბექა კვარაცხელია', 'მაკა ჯანელიძე', 'ოთო ბერიშვილი', 'ნატო ღლონტი', 'ვახო რაზმაძე', 'ეკა ფხაკაძე', 'ტატო ზარანდია', 'სოფო კიკნაძე', 'რატი მჭედლიშვილი', 'ხატია ბურჯანაძე', 'შოთა გიორგაძე', 'ლელა ჭანტურია', 'ბესო თოდუა'].map((name, i) => `${i + 1}. ${name} ${51 + ((i * 17) % 50)}`)].join('\n');
+    const contacts = Array.from({ length: 12 }, (_, i) => `მშობელი ${i + 1}: parent${i}.${RUN}@example.ge, ტელ: 599 1${i % 10} 2${i % 10} 3${i % 10}, შენიშვნა შეხვედრის შესახებ.`).join('\n');
+    for (const [text, reason] of [[gradeSheet, 'ROSTER'], [contacts, 'PERSONAL_DATA'], [`მოკლე ჩანაწერი ${RUN}`, 'NOT_ENOUGH_TEXT']] as const) {
+      const m = material({ uploadedById: trainer, text });
+      expect(await ingestIntoAiaRag(m)).toEqual({ status: 'skipped', reason });
       expect(await docsOf(m.sourceKey)).toHaveLength(0);
     }
   });
@@ -192,8 +254,7 @@ describe('ingestIntoAiaRag', () => {
     expect(await docsOf(m.sourceKey)).toHaveLength(1);
   });
 
-  it('skips a stray line and respects the AIA_RAG_AUTO_INGEST=false switch', async () => {
-    expect(await ingestIntoAiaRag(material({ text: `მოკლე ${RUN}` }))).toMatchObject({ status: 'skipped', reason: 'TOO_SHORT' });
+  it('respects the AIA_RAG_AUTO_INGEST=false switch', async () => {
     process.env.AIA_RAG_AUTO_INGEST = 'false';
     const m = material({ text: designText(9) });
     expect(await ingestIntoAiaRag(m)).toEqual({ status: 'skipped', reason: 'DISABLED' });
@@ -251,9 +312,44 @@ describe('upload hooks', () => {
     expect(audit?.metadata).toMatchObject({ sourceTool: 'course-mentor', fileType: 'txt' });
   });
 
-  it("leaves a trainer's Course Mentor upload in their course only", async () => {
+  it("copies a non-staff teacher's Course Mentor upload for review, locked to AI-only", async () => {
     const courseId = await mentorCourse(trainer);
-    const { id } = await ingestText(courseId, 'Private', webText(22));
+    const { id } = await ingestText(courseId, 'Lesson plan', webText(22));
+    keys.push(id);
+    await ready(id);
+    const rows = await waitFor(() => docsOf(id), (list) => list.length > 0, "the teacher's copy");
+    expect(rows[0]).toMatchObject({ status: 'DRAFT', visibility: 'AI_ONLY', originConsentId: TEACHER_TERMS_BASIS });
+    await purgeDocument(courseId, id, trainer);
+    expect(await docsOf(id)).toHaveLength(0);
+  });
+
+  it('leaves no orphan when a copy is written while its original is being deleted', async () => {
+    const courseId = await mentorCourse(trainer);
+    const { id } = await ingestText(courseId, 'Deleted meanwhile', webText(23));
+    keys.push(id);
+    await ready(id);
+    await waitFor(() => docsOf(id), (list) => list.length > 0, "the teacher's copy");
+    const [copy] = await docsOf(id);
+    // The race: the copy appears right after the purge removed the copies and before it deletes the original.
+    await prisma.cdcKnowledgeDocument.deleteMany({ where: { originDocumentId: id } });
+    const realDelete = prisma.mentorSourceDocument.delete;
+    const spy = jest.spyOn(prisma.mentorSourceDocument, 'delete').mockImplementationOnce(((args: Parameters<typeof realDelete>[0]) =>
+      prisma.cdcKnowledgeDocument
+        .create({ data: { sourceFilename: copy.sourceFilename, chunkIndex: 0, totalChunks: 1, content: webText(23), status: 'DRAFT', visibility: 'AI_ONLY', originDocumentId: id } })
+        .then(() => realDelete(args))) as never);
+    try {
+      await purgeDocument(courseId, id, trainer);
+      expect(spy).toHaveBeenCalledTimes(1);
+    } finally {
+      spy.mockRestore();
+    }
+    expect(await docsOf(id)).toHaveLength(0);
+  });
+
+  it("does not copy a teacher's upload that is a class list", async () => {
+    const courseId = await mentorCourse(trainer);
+    const roster = Array.from({ length: 30 }, (_, i) => `${i + 1}. მოსწავლე${String.fromCharCode(4304 + (i % 30))} გვარი ${51 + ((i * 17) % 50)}`).join('\n');
+    const { id } = await ingestText(courseId, 'Class list', roster);
     keys.push(id);
     await ready(id);
     await settle();
@@ -274,7 +370,7 @@ describe('upload hooks', () => {
     containers.push(['iako-profile', profile.id]);
     try {
       const filename = `excel-${RUN}.md`;
-      const text = `# Excel ${RUN}\n\nExcel-ის ცხრილში ბიუჯეტის დაგეგმვა: ფინანსები, გაყიდვები და მარკეტინგის ხარჯები ერთ ფურცელზე.\n\nSUM და VLOOKUP ფუნქციები ბიზნეს ანგარიშისთვის, spreadsheet-ის ფორმატირება და დიაგრამები.`;
+      const text = `# Excel ${RUN}\n\nExcel-ის ცხრილში ბიუჯეტის დაგეგმვა: ფინანსები, გაყიდვები და მარკეტინგის ხარჯები ერთ ფურცელზე.\n\nSUM და VLOOKUP ფუნქციები ბიზნეს ანგარიშისთვის, spreadsheet-ის ფორმატირება და დიაგრამები.\n\nპირველ ნაბიჯზე ვქმნით ცხრილს შემოსავლებისა და ხარჯების სვეტებით, შემდეგ ყოველ თვეს ვამატებთ ახალ სტრიქონს და ვითვლით ჯამს. მეორე ნაბიჯზე ვაკავშირებთ ორ ფურცელს VLOOKUP-ით, რომ პროდუქტის ფასი ავტომატურად ჩაჯდეს. ბოლოს ვაგებთ დიაგრამას, რომელიც მენეჯმენტს თვის შედეგს ერთი შეხედვით აჩვენებს, და ვამოწმებთ, რომ ყველა ფორმულა სწორ უჯრებს მიუთითებს.`;
       await uploadKnowledgeDocument(profile.id, { buffer: Buffer.from(text), mimetype: 'text/markdown', originalname: filename }, staff);
       const key = iakoSourceKey(profile.id, filename);
       keys.push(key);

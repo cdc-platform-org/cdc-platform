@@ -1,6 +1,6 @@
 /**
  * Trainer material - opt-in sharing: the consent record and the SHARED_FOUNDATIONAL copy made under it.
- * Exports: grantSharing, revokeSharing, syncSharedCopy, sharedDocumentIds.
+ * Exports: grantSharing, revokeSharing, removeCopy, syncSharedCopy, sharedDocumentIds.
  *
  * The copy is a DRAFT + AI_ONLY knowledge document: an admin reviews it before any other course can use it, and it is
  * never listed to visitors (knowledgeBase keeps visibility PUBLIC for that). Withdrawing deletes the copy at once.
@@ -19,7 +19,8 @@ const copyName = (documentId: string) => `trainer-share/${documentId}`;
 const activeConsent = (documentId: string) =>
   prisma.materialConsent.findFirst({ where: { documentId, purpose: SHARE_PURPOSE, revokedAt: null }, orderBy: { grantedAt: 'desc' } });
 
-async function removeCopy(documentId: string): Promise<void> {
+/** Every knowledge-base copy of this original: the consent copy and an automatic one (aiaRagIngestion). */
+export async function removeCopy(documentId: string): Promise<void> {
   const { count } = await prisma.cdcKnowledgeDocument.deleteMany({ where: { originDocumentId: documentId } });
   if (count > 0) clearKnowledgeIndex();
 }
