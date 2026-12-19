@@ -2,7 +2,7 @@
  * Express router mounted at `/api/admin/video-tutorials` (see server.ts). SUPER_ADMIN / MANAGER only.
  * Endpoints:
  *   GET  /languages            the site languages a tutorial can be made in (all nine locales)
- *   GET  /voice-status         Azure Neural availability + the voice per language (the admin page warns when it is not Azure)
+ *   GET  /voice-status         what speaks each language: Georgian = Gemini TTS (model, voice), the rest = Azure Neural; the badge warns when one is blocked
  *   GET  /items?q=             AI tools + store products to choose from, with the languages that already have a video
  *   GET  /items/:key           facts of one item + its saved videos (key is "tool:<slug>", "product:<id>" or "custom:<id>")
  *   POST /custom, PUT /custom/:id, DELETE /custom/:id   custom walkthroughs (general platform guides): { titleKa, titleEn, descriptionKa, descriptionEn }
@@ -34,8 +34,7 @@ import { LANGUAGE_NAMES, TUTORIAL_LANGUAGES, isTutorialLanguage, planSchema } fr
 import { generatePlan, templatePlan, translatePlan } from '../../services/videoTutorials/draft';
 import { MAX_CAPTIONS, slideCaptions } from '../../services/videoTutorials/render';
 import { CUSTOM_ID, customKey, deleteCustomItem, saveCustomItem } from '../../services/videoTutorials/customItems';
-import { defaultEngineFor, isEdgeFallbackAllowed } from '../../services/learning/lessonNarration';
-import { isTtsConfigured } from '../../services/ai/azureSpeechService';
+import { narrationVoiceStatus } from '../../services/learning/lessonNarration';
 import { AZURE_TTS_OUTPUT_FORMAT } from '../../services/ai/speechSsml';
 import { NARRATION_VOICES } from '../../services/ai/speechVoices';
 import { RECORDING_MAX_MB, recordingUpload, storeRecording } from '../../services/videoTutorials/recordingFiles';
@@ -55,18 +54,14 @@ router.get('/languages', (_req: Request, res: Response) => {
   res.json({ data: TUTORIAL_LANGUAGES.map((code) => ({ code, ...LANGUAGE_NAMES[code] })) });
 });
 
-// Which voice speaks each language, and whether the flagship Azure Neural voices (48 kHz) are available at all. Without an Azure Speech key every
-// render uses the free Edge voices (24 kHz, lower quality): the admin page shows this as a warning before anyone renders.
+// Which engine really speaks each language on the next render (the admin voice badge): Georgian is always Gemini TTS ('blocked' without
+// its key, never Azure); the other languages use the Azure Neural voices (48 kHz), the free Edge voices when allowed, or are 'blocked'.
 router.get('/voice-status', (_req: Request, res: Response) => {
-  const azure = isTtsConfigured();
+  const status = narrationVoiceStatus(TUTORIAL_LANGUAGES);
   res.json({
     data: {
-      azureConfigured: azure,
-      // 'azure' = flagship Azure Neural voices; 'edge' = the free fallback is allowed and will be used; 'blocked' = no Azure and the fallback is not allowed (renders fail).
-      engine: azure ? 'azure' : isEdgeFallbackAllowed() ? 'edge' : 'blocked',
-      format: azure ? AZURE_TTS_OUTPUT_FORMAT : 'edge 24 kHz',
-      // Which engine speaks each language by default: Georgian = Gemini TTS (when its key is set), the rest = Azure Neural.
-      engines: Object.fromEntries(TUTORIAL_LANGUAGES.map((code) => [code, defaultEngineFor(code)])),
+      ...status,
+      format: status.azureConfigured ? AZURE_TTS_OUTPUT_FORMAT : 'edge 24 kHz',
       voices: TUTORIAL_LANGUAGES.map((code) => ({ code, voice: NARRATION_VOICES[code].voice, fallbackVoice: NARRATION_VOICES[code].fallbackVoice ?? null })),
     },
   });

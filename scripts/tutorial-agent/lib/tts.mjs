@@ -22,6 +22,10 @@ const hasEdge = () => spawnSync(edgeCommand(), ['--help'], { windowsHide: true }
 export const GEMINI_LANGUAGES = ['ka'];
 
 export function pickProvider(env, requested = 'auto', langCode) {
+  // Owner rule (2026-12-19): Georgian is never voiced by Azure, Edge or Windows, also not on request. 'silent' (no voice) stays for dry runs.
+  if (GEMINI_LANGUAGES.includes(langCode) && !['auto', 'gemini', 'silent'].includes(requested)) {
+    throw new Error(`Georgian narration uses Gemini TTS only; --tts ${requested} is not allowed for "${langCode}" (use auto, gemini or silent).`);
+  }
   if (requested !== 'auto') {
     if (requested === 'gemini' && !env.GEMINI_API_KEY) throw new Error('--tts gemini needs GEMINI_API_KEY (environment or the backend env file).');
     if (requested === 'edge' && !hasEdge()) throw new Error('--tts edge needs edge-tts installed (see README).');
@@ -29,7 +33,7 @@ export function pickProvider(env, requested = 'auto', langCode) {
   }
   if (GEMINI_LANGUAGES.includes(langCode)) {
     if (env.GEMINI_API_KEY) return 'gemini';
-    throw new Error('No GEMINI_API_KEY: Georgian narration uses Gemini TTS. Set the key, or choose another engine on purpose with --tts azure|edge|windows|silent.');
+    throw new Error('No GEMINI_API_KEY: Georgian narration uses Gemini TTS only (no Azure fallback). Set the key, or render without a voice with --tts silent.');
   }
   if (env.AZURE_SPEECH_KEY && env.AZURE_SPEECH_REGION) return 'azure';
   throw new Error('No Azure Speech credentials (AZURE_SPEECH_KEY and AZURE_SPEECH_REGION). Set them for the native Azure Neural voices, or choose a lower-quality engine on purpose with --tts edge|windows|silent.');

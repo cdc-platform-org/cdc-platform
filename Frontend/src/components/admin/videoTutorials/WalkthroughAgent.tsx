@@ -186,9 +186,14 @@ export default function WalkthroughAgent() {
           <p className="text-sm text-gray-500 mt-1">აირჩიე AI ინსტრუმენტი ან პროდუქტი — აგენტი მოამზადებს სლაიდებს და გახმოვანებას საიტის ნებისმიერ ენაზე (ქვიზების გარეშე — ისინი მხოლოდ კურსის გაკვეთილებშია). შეასწორე და დააგენერირე 1080p ვიდეო თითო ენაზე სუბტიტრებით.</p>
         </div>
 
+        {voiceStatus && voiceStatus.gemini && !voiceStatus.gemini.configured && (
+          <div role="alert" className="bg-red-50 border border-red-300 text-red-800 text-sm rounded-lg px-4 py-3" data-testid="gemini-voice-warning">
+            <b>ქართული რენდერი დაბლოკილია:</b> ქართული მხოლოდ Gemini TTS-ით ხმოვანდება (Azure-ზე გადართვა არ ხდება), სერვერზე კი GEMINI_API_KEY არ არის.
+          </div>
+        )}
         {voiceStatus && voiceStatus.engine !== 'azure' && (
           <div role="alert" className="bg-amber-50 border border-amber-300 text-amber-900 text-sm rounded-lg px-4 py-3" data-testid="azure-voice-warning">
-            <b>{voiceStatus.engine === 'blocked' ? 'რენდერი დაბლოკილია:' : 'გაფრთხილება:'}</b> Azure Speech არ არის მიერთებული{voiceStatus.engine === 'blocked' ? ' — რობოტული Edge ხმით ვიდეო არ გამოქვეყნდება.' : ' — ვიდეოები გახმოვანდება უფასო Edge ხმებით (24 kHz), რომლებიც გაცილებით დაბალი ხარისხისაა.'} პრემიუმ 48 kHz Azure Neural ხმებისთვის სერვერზე უნდა იყოს AZURE_SPEECH_KEY და AZURE_SPEECH_REGION.
+            <b>{voiceStatus.engine === 'blocked' ? 'რენდერი დაბლოკილია (ქართულის გარდა):' : 'გაფრთხილება (ქართულის გარდა):'}</b> Azure Speech არ არის მიერთებული{voiceStatus.engine === 'blocked' ? ' — რობოტული Edge ხმით ვიდეო არ გამოქვეყნდება.' : ' — ვიდეოები გახმოვანდება უფასო Edge ხმებით (24 kHz), რომლებიც გაცილებით დაბალი ხარისხისაა.'} პრემიუმ 48 kHz Azure Neural ხმებისთვის სერვერზე უნდა იყოს AZURE_SPEECH_KEY და AZURE_SPEECH_REGION.
           </div>
         )}
 

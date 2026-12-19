@@ -1,5 +1,5 @@
 // /admin/tutorials — ONE place for video guides ("ვიდეო გზამკვლევი" / Video Walkthroughs). Tab 1 is the AI walkthrough agent (AI tools, store products and
-// custom platform guides: AI script, slide editor, 9-language 48 kHz Azure Neural voice-over, burned-in subtitles, music, cover PNG; no quiz). Rendered
+// custom platform guides: AI script, slide editor, 9-language voice-over: Georgian Gemini TTS, the rest 48 kHz Azure Neural, burned-in subtitles, music, cover PNG; no quiz). Rendered
 // videos go live (under the site background music of DefaultMusicPanel unless they carry their own) on the public /tutorials page, /tutorials/<key> and the tool/product pages by themselves. Tab 2 keeps the older hand-added YouTube/Vimeo/Loom
 // link guides (they feed the homepage "how it works" button and the /tutorials category sections). The old /admin/video-tutorials URL redirects here (next.config.mjs).
 import { useState } from 'react';

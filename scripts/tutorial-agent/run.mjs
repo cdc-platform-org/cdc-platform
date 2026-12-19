@@ -30,7 +30,7 @@ const HELP = `node scripts/tutorial-agent/run.mjs --tool <slug> [options]
   --llm                  use the configured model: rewrite narration, or draft a tool that has no steps
   --allow-writes         token/login only: let the recording send non-GET API calls (blocked by default)
   --lang <code|a,b|all>  ka en de es fr uk tr hy az; default en. Narration: tools/<slug>.json "i18n" or the model (--llm not needed)
-  --tts auto|azure|gemini|windows|edge|silent   auto = Gemini TTS for Georgian, Azure Neural for the rest (stops without credentials); the others only when named
+  --tts auto|azure|gemini|windows|edge|silent   auto = Gemini TTS for Georgian (only Gemini or silent allowed for it), Azure Neural for the rest (stops without credentials); the others only when named
   --voice <name>         override the voice (default: the language's Azure Neural voice; Gemini: Aoede, Kore, Sulafat, Charon)
   --auth auto|demo|token|login|none     --auth-cookie <token>
   --remote-demo          allow --auth demo on a live https site (all /api stubbed, non-GET requests and trackers blocked)

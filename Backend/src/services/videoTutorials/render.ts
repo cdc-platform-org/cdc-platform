@@ -1,6 +1,6 @@
 /**
- * Renders ONE tutorial video (one language) from its plan: 1920x1080 slides (slideSvg.ts), a picture per spoken caption line, the voice-over (lessonNarration.ts: Azure Speech,
- * Edge voice as fallback), an .srt with the exact caption timing.
+ * Renders ONE tutorial video (one language) from its plan: 1920x1080 slides (slideSvg.ts), a picture per spoken caption line, the voice-over (lessonNarration.ts: Georgian always
+ * Gemini TTS; other languages Azure Speech, Edge voice as fallback), an .srt with the exact caption timing.
  * Captions are burned in by drawing them into the slide picture (sharp/SVG, same Georgian-capable font as lesson videos), so the
  * ffmpeg build needs no subtitle filter. Each line is spoken and shown on its own, so timing comes from the measured audio length.
  * Orchestration, queue and storage: jobs.ts.
@@ -59,7 +59,7 @@ export async function renderTutorialVideo(params: {
   /** Where to copy the first frame (the title slide) as a PNG cover/thumbnail; skipped when omitted. */
   outCover?: string;
   onProgress?: Progress;
-  /** Speak with this Gemini TTS voice (lesson videos) instead of the Azure Neural voice of the language (tool walkthroughs). */
+  /** Speak with this Gemini TTS voice (lesson videos) instead of the language's default voice (Georgian: Gemini TTS Aoede; others: Azure Neural). */
   voice?: NarrationVoiceId;
   /** Caption-line limit; tool walkthroughs keep MAX_CAPTIONS, lesson videos pass MAX_LESSON_CAPTIONS. */
   maxCaptions?: number;
