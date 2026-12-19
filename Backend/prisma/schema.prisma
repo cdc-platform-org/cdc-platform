@@ -8771,7 +8771,7 @@ model QrTrafficMonth {
 model QrCodeIssue {
   id        String   @id @default(uuid())
   userId    String
-  source    String // FREE | PLAN
+  source    String // FREE | PLAN | PROMO (promo until 2027-03-31, services/payments/qrPromo.ts)
   createdAt DateTime @default(now())
 
   @@index([userId, source, createdAt])

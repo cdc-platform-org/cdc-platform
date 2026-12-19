@@ -6,6 +6,7 @@
 import fs from 'fs';
 import path from 'path';
 import { QR_TIER_LIMITS } from '../../services/qrUploads/qrLimits';
+import { QR_PROMO_ENDS_AT } from '../../services/payments/qrPromo';
 
 const frontend = path.resolve(__dirname, '../../../../Frontend');
 const read = (file: string) => fs.readFileSync(path.join(frontend, file), 'utf8');
@@ -47,6 +48,17 @@ describe('public QR tool billing (frontend source)', () => {
     expect(backend).toContain('priceTetri: 24900');
     expect(service).toContain('QR_PRICE_MONTHLY_GEL = 29');
     expect(service).toContain('QR_PRICE_ANNUAL_GEL = 249');
+  });
+
+  it('the promo end date and its badge match the backend, on the tool page, the in-tool banner and the store card', () => {
+    const service = read('src/services/qrBillingService.ts');
+    const frontendEnd = service.match(/QR_PROMO_ENDS_AT = '([^']+)'/)?.[1];
+    expect(frontendEnd).toBeDefined();
+    expect(Date.parse(frontendEnd!)).toBe(QR_PROMO_ENDS_AT.getTime());
+    expect(service).toContain("QR_PROMO_LABEL = { ka: 'უფასო 31 მარტამდე', en: 'Free until March 31' }");
+    expect(read('pages/tools/qr-generator.tsx')).toMatch(/data-testid="qr-promo-badge"><ToolChip[^>]*>\{QR_PROMO_LABEL\[lang\]\}/);
+    expect(panel()).toContain('QR_PROMO_LABEL.ka');
+    expect(read('src/components/marketplace/useStoreTools.ts')).toContain('QR_PROMO_LABEL[');
   });
 });
 

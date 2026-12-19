@@ -8,8 +8,12 @@
  * (bogCallback only marks it COMPLETED), and a refunded payment stops counting because its status changes. Several payments stack:
  * a renewal bought before expiry starts when the previous one ends. Every issued code is one qr_code_issues row (free quota,
  * daily limit). HTTP: routes/payments/qrCodeCheckout.ts.
+ *
+ * Launch promo (qrPromo.ts): until 31 March 2027 an account without a plan gets every code free (source PROMO, within the daily
+ * limit) and keeps its 5 free codes for after the promo. An active plan still spends plan codes, so paid behaviour does not change.
  */
 import { prisma } from '../../lib/prisma';
+import { QR_PROMO_ENDS_AT, isQrPromoActive } from './qrPromo';
 
 export const QR_FREE_CODES = 5;
 export const QR_PLAN_DAILY_LIMIT = 50;
@@ -57,31 +61,40 @@ export interface QrAccessStatus {
   isAdmin: boolean;
   free: { limit: number; used: number; remaining: number };
   plan: QrPlanState;
+  /** Codes of the path the next code takes: PLAN rows while a plan is active, else PROMO rows during the promo. */
   daily: { limit: number; used: number; remaining: number };
+  promo: { active: boolean; endsAt: Date };
 }
 
 export async function getQrAccessStatus(userId: string, now = new Date()): Promise<QrAccessStatus> {
-  const [isAdmin, plan, freeUsed, dayUsed] = await Promise.all([
+  const dayStart = new Date(now.getTime() - DAY_MS);
+  const [isAdmin, plan, freeUsed, planDayUsed, promoDayUsed] = await Promise.all([
     isPlatformAdmin(userId),
     activeQrPlan(userId, now),
     prisma.qrCodeIssue.count({ where: { userId, source: 'FREE' } }),
-    prisma.qrCodeIssue.count({ where: { userId, source: 'PLAN', createdAt: { gte: new Date(now.getTime() - DAY_MS) } } }),
+    prisma.qrCodeIssue.count({ where: { userId, source: 'PLAN', createdAt: { gte: dayStart } } }),
+    prisma.qrCodeIssue.count({ where: { userId, source: 'PROMO', createdAt: { gte: dayStart } } }),
   ]);
+  const promoActive = isQrPromoActive(now);
+  const dayUsed = !plan.active && promoActive ? promoDayUsed : planDayUsed;
   return {
     isAdmin,
     free: { limit: QR_FREE_CODES, used: freeUsed, remaining: Math.max(0, QR_FREE_CODES - freeUsed) },
     plan,
     daily: { limit: QR_PLAN_DAILY_LIMIT, used: dayUsed, remaining: Math.max(0, QR_PLAN_DAILY_LIMIT - dayUsed) },
+    // A copy, so no caller can move the shared cutoff by mutating the Date it got.
+    promo: { active: promoActive, endsAt: new Date(QR_PROMO_ENDS_AT.getTime()) },
   };
 }
 
 export type QrIssueResult =
-  | { allowed: true; reason: 'ADMIN' | 'PLAN' | 'FREE_QUOTA' }
+  | { allowed: true; reason: 'ADMIN' | 'PLAN' | 'PROMO' | 'FREE_QUOTA' }
   | { allowed: false; code: 'PAYMENT_REQUIRED' | 'DAILY_LIMIT' };
 
 /**
- * Spends one code: an active plan first (within the daily limit), else one of the free codes, else payment is required. Checking
- * and recording happen under a per-user advisory lock, so two parallel requests cannot both take the last free code or the 50th.
+ * Spends one code: an active plan first, else a promo code while the promo runs (both within the daily limit), else one of the
+ * free codes, else payment is required. Checking and recording happen under a per-user advisory lock, so two parallel requests
+ * cannot both take the last free code or the 50th.
  */
 export async function issueQrCode(userId: string, now = new Date()): Promise<QrIssueResult> {
   if (await isPlatformAdmin(userId)) return { allowed: true, reason: 'ADMIN' };
@@ -93,6 +106,12 @@ export async function issueQrCode(userId: string, now = new Date()): Promise<QrI
       if (used >= QR_PLAN_DAILY_LIMIT) return { allowed: false, code: 'DAILY_LIMIT' } as const;
       await tx.qrCodeIssue.create({ data: { userId, source: 'PLAN' } });
       return { allowed: true, reason: 'PLAN' } as const;
+    }
+    if (isQrPromoActive(now)) {
+      const used = await tx.qrCodeIssue.count({ where: { userId, source: 'PROMO', createdAt: { gte: new Date(now.getTime() - DAY_MS) } } });
+      if (used >= QR_PLAN_DAILY_LIMIT) return { allowed: false, code: 'DAILY_LIMIT' } as const;
+      await tx.qrCodeIssue.create({ data: { userId, source: 'PROMO' } });
+      return { allowed: true, reason: 'PROMO' } as const;
     }
     const freeUsed = await tx.qrCodeIssue.count({ where: { userId, source: 'FREE' } });
     if (freeUsed >= QR_FREE_CODES) return { allowed: false, code: 'PAYMENT_REQUIRED' } as const;
