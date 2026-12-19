@@ -12,7 +12,6 @@ import { TRASH_REASON } from '../../knowledgeBase/canonical';
 import { updateDocument } from '../../knowledgeBase/documents';
 import { deleteKnowledgeSource, uploadKnowledgeDocument } from '../../iako/iakoKnowledgeService';
 import { clearKnowledgeIndex, getKnowledgeIndex } from '../../knowledgeBase/knowledgeIndex';
-import { updateDocument } from '../../knowledgeBase/documents';
 import { ingestIntoAiaRag, queueAiaRagIngestion, removeAutoIngested, type AiaRagMaterial } from '../ingest';
 import { iakoSourceKey } from '../sources';
 import { contentHash, prepareText, sourceFolderSlug, TEACHER_TERMS_BASIS } from '../policy';
