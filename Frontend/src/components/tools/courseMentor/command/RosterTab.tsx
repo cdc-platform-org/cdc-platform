@@ -8,6 +8,7 @@ import { useTranslation } from 'next-i18next';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { CourseRollup } from './useMentorCommandData';
 import { masteryTone } from './masteryTone';
+import { MentorInline } from '../MentorMarkdown';
 
 export default function RosterTab({ courses }: { courses: CourseRollup[] }) {
   const { t } = useTranslation('courseMentor');
@@ -53,7 +54,7 @@ export default function RosterTab({ courses }: { courses: CourseRollup[] }) {
                           {a && a.weakTopics.length > 0 ? (
                             <ul className="flex flex-wrap gap-2">
                               {a.weakTopics.map((w) => (
-                                <li key={w.topic} className="rounded-lg bg-amber-100 text-amber-800 px-2 py-1 text-xs font-semibold">{w.topic} · {t(`command.topicStatus.${w.status}`)}</li>
+                                <li key={w.topic} className="rounded-lg bg-amber-100 text-amber-800 px-2 py-1 text-xs font-semibold"><MentorInline text={w.topic} /> · {t(`command.topicStatus.${w.status}`)}</li>
                               ))}
                             </ul>
                           ) : <p className="text-cdc-muted">{t('command.roster.noWeak')}</p>}

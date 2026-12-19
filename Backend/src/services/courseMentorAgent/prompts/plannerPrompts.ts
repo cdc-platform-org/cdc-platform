@@ -11,6 +11,7 @@
  */
 import { CourseBrief } from '../types';
 import { describeTaskTypes } from '../taskTypes';
+import { writingRules } from './writingStyle';
 
 export const LOCALE_NAMES: Record<string, string> = {
   ka: 'Georgian', en: 'English', de: 'German', es: 'Spanish', fr: 'French',
@@ -88,7 +89,7 @@ Design the course as an ordered list of modules (the order students will learn t
 - "weight" = relative share of class time (a big, hard module gets a bigger number). Plan for about ${Math.max(4, Math.min(30, Math.round(brief.totalLessons / 8)))} modules.
 - Put a final capstone/project module at the end when the calendar allows.
 - For each module list the source sections it uses: document number + heading texts copied exactly from the table of contents.
-Write every human-readable text in ${languageName(brief.teachingLocale)} (keep technical terms and code in their original form).
+Write every human-readable text in ${languageName(brief.teachingLocale)} (keep technical terms and code in their original form).${writingRules(brief.teachingLocale, 'json')}
 
 Return ONLY JSON:
 {"courseSummary": string, "notesForTeacher": string[], "modules": [{"title": string, "summary": string, "weight": number, "sources": [{"document": number, "headings": string[]}], "skills": string[]}]}`;
@@ -152,7 +153,7 @@ run by an AI mentor: short explanation with examples -> guided practice -> indep
 - realWorldExample = where a practitioner of this field uses this in real life or work.
 - homework is done on the platform and must produce something checkable (code, answers, a file).
 - sourceHeadings = section names from the excerpts that the lesson teaches.
-Write every human-readable text in ${languageName(brief.teachingLocale)} (keep technical terms and code in their original form).
+Write every human-readable text in ${languageName(brief.teachingLocale)} (keep technical terms and code in their original form).${writingRules(brief.teachingLocale, 'json')}
 
 Return ONLY JSON:
 {"lessons": [{"kind": "LEARN"|"PRACTICE"|"REVIEW"|"PROJECT"|"ASSESSMENT", "title": string, "summary": string, "objectives": string[], "topics": string[],

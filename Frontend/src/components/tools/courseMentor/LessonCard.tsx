@@ -8,6 +8,7 @@ import { useTranslation } from 'next-i18next';
 import { ChevronDown, Pencil, Loader2, Save, Briefcase, ClipboardList, Home, Clock } from 'lucide-react';
 import { MentorLesson, MentorLessonKind, updateLesson, apiErrorMessage } from '../../../services/courseMentorService';
 import { inputClass } from './CourseForm';
+import { MentorInline, MentorMarkdown } from './MentorMarkdown';
 
 export const KIND_TONE: Record<MentorLessonKind, string> = {
   LEARN: 'bg-cdc-primary-soft text-cdc-primary-ink',
@@ -65,7 +66,7 @@ export default function LessonCard({ courseId, lesson, dateLabel, onSaved }: Pro
         <span className="w-10 shrink-0 text-center text-sm font-extrabold text-cdc-muted">{lesson.position}</span>
         <span className="w-24 shrink-0 text-xs text-cdc-muted">{dateLabel}</span>
         <span className={`hidden sm:inline-block shrink-0 rounded-md px-2 py-0.5 text-[11px] font-bold ${KIND_TONE[lesson.kind]}`}>{t(`kind.${lesson.kind}`)}</span>
-        <span className="flex-1 min-w-0 text-sm font-semibold text-cdc-ink truncate">{lesson.title}</span>
+        <span className="flex-1 min-w-0 text-sm font-semibold text-cdc-ink truncate"><MentorInline text={lesson.title} /></span>
         {lesson.teacherEdited && <Pencil className="w-3.5 h-3.5 text-cdc-muted shrink-0" aria-label={t('lesson.edited')} />}
         <ChevronDown className={`w-4 h-4 text-cdc-muted shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
       </button>
@@ -94,16 +95,16 @@ export default function LessonCard({ courseId, lesson, dateLabel, onSaved }: Pro
             </div>
           ) : (
             <>
-              <p className="text-cdc-muted leading-relaxed">{lesson.plan.summary}</p>
+              <MentorMarkdown text={lesson.plan.summary} className="text-cdc-muted" />
               <div>
                 <h4 className="font-bold mb-1">{t('lesson.objectives')}</h4>
-                <ul className="list-disc pl-5 space-y-0.5">{lesson.objectives.map((o, i) => <li key={i}>{o}</li>)}</ul>
+                <ul className="list-disc pl-5 space-y-0.5">{lesson.objectives.map((o, i) => <li key={i}><MentorInline text={o} /></li>)}</ul>
               </div>
               <div>
                 <h4 className="font-bold mb-1 inline-flex items-center gap-1.5"><Clock className="w-4 h-4" aria-hidden />{t('lesson.flow')}</h4>
                 <ol className="space-y-0.5">
                   {lesson.plan.flow.map((f, i) => (
-                    <li key={i} className="flex gap-2"><span className="w-14 shrink-0 text-cdc-muted">{t('lesson.minutes', { count: f.minutes })}</span><span>{f.step}</span></li>
+                    <li key={i} className="flex gap-2"><span className="w-14 shrink-0 text-cdc-muted">{t('lesson.minutes', { count: f.minutes })}</span><span><MentorInline text={f.step} /></span></li>
                   ))}
                 </ol>
               </div>
@@ -111,12 +112,12 @@ export default function LessonCard({ courseId, lesson, dateLabel, onSaved }: Pro
                 <h4 className="font-bold mb-1 inline-flex items-center gap-1.5"><ClipboardList className="w-4 h-4" aria-hidden />{t('lesson.practice')}</h4>
                 <ul className="space-y-1">
                   {lesson.plan.practiceIdeas.map((p, i) => (
-                    <li key={i}><span className="font-semibold">{t(`practiceType.${p.type}`, p.type)}</span> · <span className="text-cdc-muted">{t(`difficulty.${p.difficulty}`)}</span> — {p.description}</li>
+                    <li key={i}><span className="font-semibold">{t(`practiceType.${p.type}`, p.type)}</span> · <span className="text-cdc-muted">{t(`difficulty.${p.difficulty}`)}</span> — <MentorInline text={p.description} /></li>
                   ))}
                 </ul>
               </div>
-              <p className="inline-flex items-start gap-1.5"><Briefcase className="w-4 h-4 mt-0.5 shrink-0" aria-hidden /><span><span className="font-bold">{t('lesson.realWorld')}:</span> {lesson.plan.realWorldExample}</span></p>
-              <p className="inline-flex items-start gap-1.5"><Home className="w-4 h-4 mt-0.5 shrink-0" aria-hidden /><span><span className="font-bold">{t('lesson.homework')}:</span> {lesson.plan.homework.description} <span className="text-cdc-muted">({lesson.plan.homework.deliverable})</span></span></p>
+              <p className="inline-flex items-start gap-1.5"><Briefcase className="w-4 h-4 mt-0.5 shrink-0" aria-hidden /><span><span className="font-bold">{t('lesson.realWorld')}:</span> <MentorInline text={lesson.plan.realWorldExample} /></span></p>
+              <p className="inline-flex items-start gap-1.5"><Home className="w-4 h-4 mt-0.5 shrink-0" aria-hidden /><span className="min-w-0 flex-1"><span className="font-bold">{t('lesson.homework')}:</span> <MentorMarkdown text={lesson.plan.homework.description} className="mt-0.5" /> <span className="text-cdc-muted">(<MentorInline text={lesson.plan.homework.deliverable} />)</span></span></p>
               {lesson.plan.sourceHeadings.length > 0 && (
                 <p className="text-xs text-cdc-muted">{t('lesson.sources')}: {lesson.plan.sourceHeadings.join(' · ')}</p>
               )}

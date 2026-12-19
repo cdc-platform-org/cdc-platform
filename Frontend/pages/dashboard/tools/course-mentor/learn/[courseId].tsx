@@ -20,6 +20,7 @@ import ToolShell, { ToolPageHeader, ToolChip } from '../../../../../src/componen
 import ToolUsageRules from '../../../../../src/components/tools/ToolUsageRules';
 import LessonSessionView from '../../../../../src/components/tools/courseMentor/learn/LessonSessionView';
 import { KIND_TONE } from '../../../../../src/components/tools/courseMentor/LessonCard';
+import { MentorInline } from '../../../../../src/components/tools/courseMentor/MentorMarkdown';
 import ExplanationLanguageSwitch from '../../../../../src/components/courseAgent/ExplanationLanguageSwitch';
 import FocusGuardShell from '../../../../../src/components/courseProctoring/FocusGuardShell';
 import { AgentLocale, LOCALE_NATIVE_NAMES, getPreferredExplanationLocale, setPreferredExplanationLocale, setSessionLocale } from '../../../../../src/services/courseAgentService';
@@ -126,7 +127,7 @@ function StudentCourseView({ courseId }: { courseId: string }) {
           )}
           {course.modules.map((m) => (
             <div key={m.id} className="mb-3">
-              <p className="px-2 py-1 text-xs font-extrabold text-cdc-muted uppercase">{t('plan.module', { n: m.position })}: {m.title}</p>
+              <p className="px-2 py-1 text-xs font-extrabold text-cdc-muted uppercase">{t('plan.module', { n: m.position })}: <MentorInline text={m.title} /></p>
               <ul>
                 {course.lessons.filter((l) => l.moduleId === m.id).map((l) => (
                   <li key={l.id}>
@@ -137,7 +138,7 @@ function StudentCourseView({ courseId }: { courseId: string }) {
                         : l.status === 'IN_PROGRESS' ? <PlayCircle className="w-4 h-4 shrink-0 text-cdc-primary" aria-label={t('learn.statusActive')} />
                         : l.locked ? <Lock className="w-4 h-4 shrink-0 text-cdc-muted" aria-label={t('learn.lockedLesson', { date: l.date })} />
                         : <Circle className="w-4 h-4 shrink-0 text-cdc-muted" aria-hidden />}
-                      <span className="flex-1 truncate">{l.position}. {l.title}</span>
+                      <span className="flex-1 truncate">{l.position}. <MentorInline text={l.title} /></span>
                       {l.score !== null && <span className="text-xs text-cdc-muted">{Math.round(l.score)}</span>}
                     </button>
                   </li>
@@ -154,8 +155,8 @@ function StudentCourseView({ courseId }: { courseId: string }) {
                 <span className={`rounded-md px-2 py-0.5 text-[11px] font-bold ${KIND_TONE[lesson.kind]}`}>{t(`kind.${lesson.kind}`)}</span>
                 <span className="text-xs text-cdc-muted">{lesson.date}</span>
               </div>
-              <h2 className="text-lg font-extrabold text-cdc-ink">{lesson.position}. {lesson.title}</h2>
-              <ul className="list-disc pl-5 text-sm text-cdc-muted mt-2">{lesson.objectives.map((o, i) => <li key={i}>{o}</li>)}</ul>
+              <h2 className="text-lg font-extrabold text-cdc-ink">{lesson.position}. <MentorInline text={lesson.title} /></h2>
+              <ul className="list-disc pl-5 text-sm text-cdc-muted mt-2">{lesson.objectives.map((o, i) => <li key={i}><MentorInline text={o} /></li>)}</ul>
               {!session && lesson.locked && lesson.status === 'NOT_STARTED' && (
                 <p role="status" className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-amber-700 dark:text-amber-300"><Lock className="w-4 h-4" aria-hidden />{t('learn.lockedHint', { date: lesson.date })}</p>
               )}

@@ -8,6 +8,7 @@ import { useTranslation } from 'next-i18next';
 import { Unlock } from 'lucide-react';
 import { CourseRollup } from './useMentorCommandData';
 import { unlockLessons, apiErrorMessage } from '../../../../services/courseMentorService';
+import { MentorInline } from '../MentorMarkdown';
 
 export default function WeakTopicsTab({ courses, onChanged }: { courses: CourseRollup[]; onChanged: () => void }) {
   const { t } = useTranslation('courseMentor');
@@ -58,7 +59,7 @@ export default function WeakTopicsTab({ courses, onChanged }: { courses: CourseR
               <ul className="space-y-2.5 mb-4">
                 {a.topStruggling.slice(0, 8).map((w) => (
                   <li key={w.topic}>
-                    <div className="flex justify-between text-sm"><span className="font-semibold text-cdc-ink">{w.topic}</span><span className="text-cdc-muted">{Math.round(w.wrongRate * 100)}% · {t('command.weak.stillWeak', { count: w.stillWeak })}</span></div>
+                    <div className="flex justify-between text-sm"><span className="font-semibold text-cdc-ink"><MentorInline text={w.topic} /></span><span className="text-cdc-muted">{Math.round(w.wrongRate * 100)}% · {t('command.weak.stillWeak', { count: w.stillWeak })}</span></div>
                     <div className="h-2 rounded-full bg-cdc-bg overflow-hidden"><div className="h-full bg-amber-500" style={{ width: `${Math.min(100, Math.round(w.wrongRate * 100))}%` }} /></div>
                   </li>
                 ))}
