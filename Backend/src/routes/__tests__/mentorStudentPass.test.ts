@@ -24,6 +24,8 @@ import { AI_TOOL_PAYMENT_NOTE } from '../../config/aiToolSubscriptions';
 import { joinCourseByCode } from '../../services/courseMentorAgent/enrollmentService';
 import { startLessonSession, sendStudentMessage, finishLessonSession } from '../../services/courseMentorAgent/lessonRunner';
 import { generateTasks, submitTask } from '../../services/courseMentorAgent/taskService';
+import { getMyMastery } from '../../services/courseMentorAgent/reinforcementService';
+import { practiceWeakTopic } from '../../services/courseMentorAgent/remedialService';
 import { MENTOR_TIER_LIMITS, FREE_TEACHER_LIMITS, TEACHER_COHORT_MAX_STUDENTS } from '../../config/courseMentorPricing';
 import { CourseMentorError } from '../../services/courseMentorAgent/types';
 
@@ -245,6 +247,38 @@ test('QA block 3: a quiz question is answered once — parallel submits of diffe
   expect(rejected).toHaveLength(3);
   for (const r of rejected) expect(r.reason).toMatchObject({ status: 409, code: 'ALREADY_ANSWERED' });
   expect(await prisma.mentorTask.count({ where: { id: task.id, gradedAt: { not: null } } })).toBe(1);
+  // the one counted answer is in the history exactly once
+  expect(await prisma.mentorTaskAttempt.count({ where: { taskId: task.id } })).toBe(1);
+});
+
+test('weak-points loop: a resubmitted open answer keeps the wrong first answer (before vs after) and the queue shows the topic', async () => {
+  const teacher = await user();
+  const student = await user();
+  const { course, lesson } = await mentorCourse(teacher.id);
+  await enroll(course.id, student.id);
+  await buyPass(student, 'MENTOR');
+  mockJson.mockResolvedValueOnce({ tasks: [{ type: 'SHORT_ANSWER', difficulty: 'easy', title: 'Explain x', instructions: 'Why is x=2?', modelAnswer: 'Because 2x+1=5', rubric: ['solves for x'] }] });
+  const session = await startLessonSession(student.id, course.id, lesson.id, 'ka');
+  const [task] = await generateTasks(student.id, session.id, { homework: false });
+  mockJson.mockResolvedValueOnce({ score: 40, feedback: 'Not solved', strengths: [], mistakes: ['did not isolate x'] });
+  const first = await submitTask(student.id, task.id, { answer: 'x is 3' });
+  expect(first).toMatchObject({ weakSpot: { status: 'WEAK' } });
+  mockJson.mockResolvedValueOnce({ score: 95, feedback: 'Correct', strengths: ['clear'], mistakes: [] });
+  await submitTask(student.id, task.id, { answer: 'x is 2 because 2x=4' });
+
+  const attempts = await prisma.mentorTaskAttempt.findMany({ where: { taskId: task.id }, orderBy: { attemptNo: 'asc' } });
+  expect(attempts.map((a) => [a.attemptNo, a.kind, a.score, a.answer])).toEqual([[1, 'INITIAL', 40, 'x is 3'], [2, 'RESUBMIT', 95, 'x is 2 because 2x=4']]);
+  expect(attempts[0].mistakes).toEqual(['did not isolate x']);
+  expect(await prisma.mentorTask.findUniqueOrThrow({ where: { id: task.id } })).toMatchObject({ score: 95, answer: 'x is 2 because 2x=4' });
+
+  const view = await getMyMastery(student.id, course.id);
+  const topic = view.topics.find((t) => t.topic === attempts[0].topic)!;
+  expect(topic).toMatchObject({ status: 'PRACTICING', everWeak: true, firstScore: 40, currentScore: 68, sourceLesson: { id: lesson.id }, missed: ['Explain x'] });
+  expect(topic.history.map((h) => h.score)).toEqual([40, 95]);
+  // another student cannot read or practise this row
+  const other = await user();
+  await expect(getMyMastery(other.id, course.id)).rejects.toMatchObject({ code: 'NOT_ENROLLED' });
+  await expect(practiceWeakTopic(other.id, course.id, topic.id)).rejects.toMatchObject({ status: 404 });
 });
 
 test('tier daily caps and the monthly AI ceiling apply to mentor-course calls only when a tier is passed', async () => {

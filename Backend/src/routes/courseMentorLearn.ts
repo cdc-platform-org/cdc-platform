@@ -14,7 +14,10 @@
  *   POST /sessions/:sessionId/remedial           { topic }
  *   POST /sessions/:sessionId/finish
  *   POST /tasks/:taskId/submit                   multipart: answer?, file?
- *   GET  /pass                                   my mentor passes + prices (checkout: routes/payments/mentorPassCheckout.ts)
+ *   GET  /tasks/:taskId/attempts                 my earlier answers to one task (before vs after)
+ *   GET  /courses/:courseId/mastery              my reinforcement queue + before/after progress (reinforcementService.ts)
+ *   POST /courses/:courseId/mastery/:masteryId/practice   micro-review + fresh questions on one weak topic (also after the lesson)
+ *   GET  /pass                                  my mentor passes + prices (checkout: routes/payments/mentorPassCheckout.ts)
  * Learning needs a seat (services/courseMentorAgent/seats/seatAccess.ts): the teacher's school / pilot access, or the student's own
  * BASIC / MENTOR pass; without one the AI endpoints answer 402 PASS_REQUIRED.
  */
@@ -36,6 +39,9 @@ import {
   submitTask,
   getLessonTheory,
   generateRemedial,
+  practiceWeakTopic,
+  getMyMastery,
+  listMyTaskAttempts,
 } from '../services/courseMentorAgent';
 import { SUBMISSION_EXTENSIONS } from '../services/courseMentorAgent/submissionContent';
 import { activeMentorPasses } from '../services/courseMentorAgent/seats/passService';
@@ -138,6 +144,20 @@ router.post('/sessions/:sessionId/theory', chatRateLimit, handle(async (req, res
 router.post('/sessions/:sessionId/remedial', chatRateLimit, handle(async (req, res) => {
   const { topic } = z.object({ topic: z.string().trim().min(1).max(200) }).parse(req.body);
   res.json(await generateRemedial(req.user!.id, req.params.sessionId, topic));
+}));
+
+// Weak-points & mastery loop: the queue + progress of one course, and practice on one weak topic from the queue (by its row id,
+// never by a topic string from the browser).
+router.get('/courses/:courseId/mastery', handle(async (req, res) => {
+  res.json(await getMyMastery(req.user!.id, req.params.courseId));
+}));
+
+router.post('/courses/:courseId/mastery/:masteryId/practice', chatRateLimit, handle(async (req, res) => {
+  res.json(await practiceWeakTopic(req.user!.id, req.params.courseId, req.params.masteryId));
+}));
+
+router.get('/tasks/:taskId/attempts', handle(async (req, res) => {
+  res.json({ attempts: await listMyTaskAttempts(req.user!.id, req.params.taskId) });
 }));
 
 router.post('/sessions/:sessionId/finish', handle(async (req, res) => {

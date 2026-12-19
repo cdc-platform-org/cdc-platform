@@ -317,6 +317,56 @@
       "notJoinedTitle": "Sie sind diesem Kurs noch nicht beigetreten",
       "notJoinedBody": "Dieser Kurs ist nicht in Ihrer Liste. Kehren Sie zu Ihren Kursen zurück oder treten Sie mit dem Code Ihrer Lehrkraft einer Klasse bei.",
       "myCourses": "Meine Kurse"
+    },
+    "reinforce": {
+      "title": "Themen zum Festigen",
+      "subtitle": "Hier stehen die Themen, bei denen du Fehler gemacht hast. Lies die kurze Erklärung und übe, bis du zweimal hintereinander richtig antwortest.",
+      "empty": "Noch nichts zu festigen. Weiter so!",
+      "practice": "Üben",
+      "preparing": "Übung wird vorbereitet…",
+      "nextRound": "Noch eine Runde",
+      "needPass": "Zum Üben brauchst du einen aktiven Pass.",
+      "scores": "Erster Versuch: {{first}} → jetzt: {{now}}",
+      "fromLesson": "Lektion {{n}}: {{title}}",
+      "firstFailed": "Erster Fehler: {{date}}",
+      "missedTitle": "Wo du falsch lagst:",
+      "masteredCheer": "Super! Du beherrschst jetzt „{{topic}}“.",
+      "progressTitle": "Mein Fortschritt",
+      "teacherProgressTitle": "Fortschritt nach Thema: erster Versuch und jetzt",
+      "reviewTitle": "Kurze Wiederholung: {{topic}}",
+      "first": "Erster Versuch",
+      "now": "Jetzt",
+      "points": "{{value}} Punkte",
+      "history": "Alle Antworten der Reihe nach",
+      "summary": {
+        "weak": "Braucht Übung: {{count}}",
+        "practicing": "Wird besser: {{count}}",
+        "mastered": "Gemeistert: {{count}}",
+        "strong": "Stärken: {{count}}"
+      },
+      "averages": "Durchschnitt bei schwierigen Themen: erster Versuch {{first}} → jetzt {{now}}",
+      "noStruggles": "Bisher keine schwierigen Themen.",
+      "strengthsTitle": "Stärken",
+      "errors": {
+        "REVIEW_DAILY_LIMIT": "Für heute hast du dieses Thema genug geübt. Mach morgen weiter.",
+        "REMEDIAL_LIMIT": "In dieser Lektion hast du dieses Thema genug geübt. Frag deine Lehrkraft um Hilfe.",
+        "NO_LESSON": "Für dieses Thema kann noch keine Übung vorbereitet werden.",
+        "NOT_WEAK": "Dieses Thema beherrschst du bereits.",
+        "ROUND_IN_PROGRESS": "Deine Übung wird schon vorbereitet. Versuch es gleich noch einmal."
+      },
+      "attemptN": "Versuch {{n}}",
+      "kind": {
+        "INITIAL": "Erste Antwort",
+        "RESUBMIT": "Erneut abgegeben",
+        "VARIATION": "Neue Frage zum selben Thema"
+      },
+      "notGraded": "Deine Lehrkraft prüft es",
+      "showAttempts": "Frühere Versuche zeigen",
+      "hideAttempts": "Frühere Versuche ausblenden",
+      "noEarlierAttempts": "Noch keine weiteren Versuche.",
+      "addedChip": "Zu den Themen zum Festigen hinzugefügt: {{topic}}",
+      "bannerHint": "Diese Themen sind auf der Kursseite unter „Themen zum Festigen“ gespeichert. Dort kannst du sie jederzeit üben.",
+      "allAttempts": "Alle Versuche ({{count}})"
     }
   },
   "reports": {

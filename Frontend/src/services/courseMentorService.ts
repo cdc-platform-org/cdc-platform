@@ -5,6 +5,7 @@
  */
 import apiClient from './apiClient';
 import type { MentorPassTier, MentorSeat } from './mentorPassService';
+import type { MasteryView, TaskAttempt } from './courseMentorMasteryService';
 
 export type MentorCourseStatus = 'DRAFT' | 'PLANNING' | 'PLAN_READY' | 'ACTIVE' | 'PLAN_FAILED' | 'ARCHIVED';
 export type MentorDocumentStatus = 'PROCESSING' | 'READY' | 'FAILED';
@@ -249,7 +250,7 @@ export interface MentorTask {
 export type MasteryStatus = 'WEAK' | 'PRACTICING' | 'MASTERED';
 
 // submitMentorTask answers with the graded task plus how the student now stands on its topic.
-export type GradedTask = MentorTask & { weakSpot?: { topic: string; status: MasteryStatus; streak: number } };
+export type GradedTask = MentorTask & { weakSpot?: { topic: string; status: MasteryStatus; streak: number; masteryId?: string } };
 
 export interface LessonEvaluation {
   summary: string;
@@ -268,6 +269,8 @@ export interface LessonSession {
   lesson: { id: string; position: number; title: string; kind: MentorLessonKind; objectives: string[]; date: string };
   messages: { id: string; role: 'student' | 'mentor'; content: string; createdAt: string }[];
   tasks: MentorTask[];
+  // Topics of this lesson the learner ever got wrong, with where they stand now (rebuilds the weak-spot banner after a reload).
+  weakTopics?: { topic: string; status: MasteryStatus }[];
 }
 
 export async function joinMentorCourse(code: string): Promise<{ courseId: string; title: string }> {
@@ -303,9 +306,17 @@ export async function fetchLessonTheory(sessionId: string): Promise<{ theory: st
   return (await apiClient.post<{ theory: string; words: number }>(`${LEARN}/sessions/${sessionId}/theory`, {}, { timeout: 180_000 })).data;
 }
 
-// Adaptive weak-spot practice: explanation (posted to the chat) + fresh questions on the topic.
-export async function requestRemedial(sessionId: string, topic: string): Promise<{ explanation: string | null; tasks: MentorTask[]; status: MasteryStatus }> {
-  return (await apiClient.post<{ explanation: string | null; tasks: MentorTask[]; status: MasteryStatus }>(`${LEARN}/sessions/${sessionId}/remedial`, { topic }, { timeout: 120_000 })).data;
+// Adaptive weak-spot practice: micro-review (also posted to the chat) + fresh questions on the topic.
+// explanation is set only for a NEW round; remediation is the stored micro-review (also for an unanswered round handed back).
+export interface RemedialRound {
+  explanation: string | null;
+  remediation: { id: string; explanation: string; createdAt: string } | null;
+  tasks: MentorTask[];
+  status: MasteryStatus;
+  sessionId: string;
+}
+export async function requestRemedial(sessionId: string, topic: string): Promise<RemedialRound> {
+  return (await apiClient.post<RemedialRound>(`${LEARN}/sessions/${sessionId}/remedial`, { topic }, { timeout: 120_000 })).data;
 }
 
 export async function submitMentorTask(taskId: string, answer: string, file?: File): Promise<GradedTask> {
@@ -362,7 +373,8 @@ export interface StudentReportSession {
   completedAt: string | null;
   messageCount: number;
   lesson: { position: number; title: string; date: string; kind: MentorLessonKind };
-  tasks: (Omit<MentorTask, 'gradedAt'> & { attachment: boolean | null })[];
+  // attempts: every answer to the task, oldest first, only when there was more than one (the row itself is the latest).
+  tasks: (Omit<MentorTask, 'gradedAt'> & { attachment: boolean | null; attempts?: TaskAttempt[] })[];
 }
 
 export interface StudentReport {
@@ -370,6 +382,8 @@ export interface StudentReport {
   joinedAt: string;
   student: { name: string; email: string };
   sessions: StudentReportSession[];
+  // Weak-points loop: before/after per topic (same view the student sees on the course page).
+  mastery?: MasteryView;
 }
 
 export async function getClassOverview(courseId: string): Promise<ClassOverview> {

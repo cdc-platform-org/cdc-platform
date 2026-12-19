@@ -317,6 +317,56 @@
       "notJoinedTitle": "Aún no te has unido a este curso",
       "notJoinedBody": "Este curso no está en tu lista. Vuelve a tus cursos o únete a una clase con el código de tu docente.",
       "myCourses": "Mis cursos"
+    },
+    "reinforce": {
+      "title": "Temas para reforzar",
+      "subtitle": "Aquí se guardan los temas en los que te equivocaste. Lee la explicación breve y practica hasta responder bien dos veces seguidas.",
+      "empty": "Todavía no hay nada que reforzar. ¡Sigue así!",
+      "practice": "Practicar",
+      "preparing": "Preparando la práctica…",
+      "nextRound": "Una ronda más",
+      "needPass": "Para practicar necesitas un pase activo.",
+      "scores": "Primer intento: {{first}} → ahora: {{now}}",
+      "fromLesson": "Lección {{n}}: {{title}}",
+      "firstFailed": "Primer error: {{date}}",
+      "missedTitle": "Dónde te equivocaste:",
+      "masteredCheer": "¡Muy bien! Ya dominas «{{topic}}».",
+      "progressTitle": "Mi progreso",
+      "teacherProgressTitle": "Progreso por tema: primer intento y ahora",
+      "reviewTitle": "Repaso rápido: {{topic}}",
+      "first": "Primer intento",
+      "now": "Ahora",
+      "points": "{{value}} puntos",
+      "history": "Todas las respuestas en orden",
+      "summary": {
+        "weak": "Necesita práctica: {{count}}",
+        "practicing": "Mejorando: {{count}}",
+        "mastered": "Dominado: {{count}}",
+        "strong": "Puntos fuertes: {{count}}"
+      },
+      "averages": "Media en los temas difíciles: primer intento {{first}} → ahora {{now}}",
+      "noStruggles": "De momento no hay temas difíciles.",
+      "strengthsTitle": "Puntos fuertes",
+      "errors": {
+        "REVIEW_DAILY_LIMIT": "Por hoy ya has practicado bastante este tema. Sigue mañana.",
+        "REMEDIAL_LIMIT": "En esta lección ya has practicado bastante este tema. Pide ayuda a tu profesor.",
+        "NO_LESSON": "Todavía no se puede preparar práctica para este tema.",
+        "NOT_WEAK": "Ya dominas este tema.",
+        "ROUND_IN_PROGRESS": "Tu práctica ya se está preparando. Vuelve a intentarlo en un momento."
+      },
+      "attemptN": "Intento {{n}}",
+      "kind": {
+        "INITIAL": "Primera respuesta",
+        "RESUBMIT": "Enviada de nuevo",
+        "VARIATION": "Pregunta nueva sobre el mismo tema"
+      },
+      "notGraded": "Tu profesor la revisará",
+      "showAttempts": "Ver intentos anteriores",
+      "hideAttempts": "Ocultar intentos anteriores",
+      "noEarlierAttempts": "Todavía no hay otros intentos.",
+      "addedChip": "Añadido a temas para reforzar: {{topic}}",
+      "bannerHint": "Estos temas se guardan en «Temas para reforzar», en la página del curso. Allí puedes practicarlos cuando quieras.",
+      "allAttempts": "Todos los intentos ({{count}})"
     }
   },
   "reports": {

@@ -317,6 +317,56 @@
       "notJoinedTitle": "You haven't joined this course yet",
       "notJoinedBody": "This course isn't in your list. Go back to your courses or join a class with your teacher's code.",
       "myCourses": "My courses"
+    },
+    "reinforce": {
+      "title": "Topics to reinforce",
+      "subtitle": "Topics you got wrong are kept here. Read the short explanation and practise until you answer correctly twice in a row.",
+      "empty": "Nothing to reinforce yet. Keep it up!",
+      "practice": "Practise",
+      "preparing": "Preparing practice…",
+      "nextRound": "One more round",
+      "needPass": "Practice needs an active pass.",
+      "scores": "First try: {{first}} → now: {{now}}",
+      "fromLesson": "Lesson {{n}}: {{title}}",
+      "firstFailed": "First mistake: {{date}}",
+      "missedTitle": "Where you went wrong:",
+      "masteredCheer": "Well done! You have mastered \"{{topic}}\".",
+      "progressTitle": "My progress",
+      "teacherProgressTitle": "Progress by topic: first try vs now",
+      "reviewTitle": "Quick review: {{topic}}",
+      "first": "First try",
+      "now": "Now",
+      "points": "{{value}} points",
+      "history": "Every answer in order",
+      "summary": {
+        "weak": "Needs practice: {{count}}",
+        "practicing": "Getting better: {{count}}",
+        "mastered": "Mastered: {{count}}",
+        "strong": "Strengths: {{count}}"
+      },
+      "averages": "Average on difficult topics: first try {{first}} → now {{now}}",
+      "noStruggles": "No difficult topics so far.",
+      "strengthsTitle": "Strengths",
+      "errors": {
+        "REVIEW_DAILY_LIMIT": "That is enough practice on this topic for today. Come back tomorrow.",
+        "REMEDIAL_LIMIT": "That is enough practice on this topic in this lesson. Ask your teacher for help.",
+        "NO_LESSON": "Practice for this topic cannot be prepared yet.",
+        "NOT_WEAK": "You have already mastered this topic.",
+        "ROUND_IN_PROGRESS": "Your practice is already being prepared. Try again in a moment."
+      },
+      "attemptN": "Attempt {{n}}",
+      "kind": {
+        "INITIAL": "First answer",
+        "RESUBMIT": "Resubmitted",
+        "VARIATION": "New question on the same topic"
+      },
+      "notGraded": "Your teacher will check it",
+      "showAttempts": "Show earlier attempts",
+      "hideAttempts": "Hide earlier attempts",
+      "noEarlierAttempts": "No other attempts yet.",
+      "addedChip": "Added to topics to reinforce: {{topic}}",
+      "bannerHint": "These topics are saved under \"Topics to reinforce\" on the course page, where you can practise them any time.",
+      "allAttempts": "All attempts ({{count}})"
     }
   },
   "reports": {

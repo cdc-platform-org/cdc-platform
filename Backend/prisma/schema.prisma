@@ -7039,6 +7039,8 @@ model MentorEnrollment {
   unlockedThrough Int                 @default(0)
   sessions  MentorLessonSession[]
   topicMastery MentorTopicMastery[]
+  taskAttempts MentorTaskAttempt[]
+  remediations MentorRemediation[]
 
   @@unique([courseId, studentId])
   @@index([studentId])
@@ -7122,10 +7124,66 @@ model MentorTask {
   topic       String?
   // True for follow-up practice generated because the student was weak on `topic`.
   isRemedial  Boolean             @default(false)
+  // Remedial question written because of this earlier wrong answer: pairs the "after" question with the "before" one.
+  retryOfTaskId String?
   createdAt   DateTime            @default(now())
+  // Every answer ever given to this task (the columns above only hold the latest one).
+  attempts    MentorTaskAttempt[]
 
   @@index([sessionId])
   @@map("mentor_tasks")
+}
+
+// Append-only history of answers (weak-points & mastery loop, services/courseMentorAgent/attemptHistory.ts). A row is written
+// in the same transaction as the task's latest-answer columns and the topic mastery, and is never updated or deleted by the app,
+// so a wrong first answer stays visible next to the later retries ("before vs after") for the student and the teacher.
+model MentorTaskAttempt {
+  id           String           @id @default(uuid())
+  taskId       String
+  task         MentorTask       @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  // Denormalised from task -> session -> enrollment: the progress views read by student + topic without joins.
+  enrollmentId String
+  enrollment   MentorEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  // 1 = the first answer to this task.
+  attemptNo    Int
+  topic        String
+  // INITIAL (first answer) | RESUBMIT (same open task again) | VARIATION (a remedial question on a weak topic).
+  kind         String
+  answer       String?          @db.Text
+  attachment   String?
+  // null = kept for the teacher without a grade (BASIC monthly AI checks used up).
+  score        Float?
+  feedback     String?          @db.Text
+  // What the grader said was missing (grader's words, never the learner's text).
+  mistakes     String[]
+  // AUTO_QUIZ | AI | NONE
+  gradedBy     String
+  createdAt    DateTime         @default(now())
+
+  @@unique([taskId, attemptNo])
+  @@index([enrollmentId, topic, createdAt])
+  @@map("mentor_task_attempts")
+}
+
+// One micro-review shown to a learner on a weak topic: why the answers were wrong, the rule, an example (remedialService.ts).
+// Kept as its own row (not only as a chat message) so the reinforcement queue can show it again and the teacher can read it.
+model MentorRemediation {
+  id                String           @id @default(uuid())
+  enrollmentId      String
+  enrollment        MentorEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  topic             String
+  // The lesson session the practice questions belong to.
+  sessionId         String
+  triggeredByTaskId String?
+  // LESSON = inside the open lesson; REVIEW = from the reinforcement queue after the lesson ended (counts against the daily cap).
+  mode              String           @default("LESSON")
+  locale            String
+  explanation       String           @db.Text
+  practiceTaskIds   String[]
+  createdAt         DateTime         @default(now())
+
+  @@index([enrollmentId, topic, createdAt])
+  @@map("mentor_remediations")
 }
 
 // Per student and topic: how the graded answers went. Drives the adaptive weak-spot loop (remedial practice until mastered)
@@ -7186,6 +7244,15 @@ model MentorTopicMastery {
   // Consecutive graded answers at or above the mastery bar (0 = the latest answer was below it).
   streak       Int              @default(0)
   lastScore    Float?
+  // "Before": the first graded score on this topic.
+  firstScore     Float?
+  bestScore      Float?
+  // When the topic first went under the bar (= joined the reinforcement queue) and in which lesson; the queue practises there.
+  firstFailedAt  DateTime?
+  sourceLessonId String?
+  // When a topic that had been failed became MASTERED; kept if it is failed again later.
+  masteredAt     DateTime?
+  lastAttemptAt  DateTime?
   updatedAt    DateTime         @updatedAt
 
   @@unique([enrollmentId, topic])
