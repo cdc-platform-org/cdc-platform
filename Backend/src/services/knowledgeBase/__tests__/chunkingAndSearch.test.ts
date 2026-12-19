@@ -48,7 +48,7 @@ describe('cosine', () => {
 });
 
 function entry(content: string, over: Partial<IndexEntry> = {}): IndexEntry {
-  return { chunkId: 'c', documentId: content, sourceFilename: `${content.slice(0, 8)}.md`, title: content.slice(0, 20), folderId: null, folderSlug: null, resourceType: 'MANUAL_UPLOAD', toolKey: null, content, stems: stemSet(content), embedding: [], ...over };
+  return { chunkId: 'c', documentId: content, sourceFilename: `${content.slice(0, 8)}.md`, title: content.slice(0, 20), folderId: null, folderSlug: null, resourceType: 'MANUAL_UPLOAD', toolKey: null, content, stems: stemSet(content), contextStems: new Set<string>(), embedding: [], ...over };
 }
 const rank = (entries: IndexEntry[], query: string, vector: number[] | null = null, options = {}) => rankEntries(entries, { terms: topicTerms(query), vector }, options);
 

@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 // @ts-expect-error TS5097: Node's built-in type stripping needs the explicit .ts extension.
-import { firstPracticeSample, normalizeTheory, plainInline, practiceCodeOf, theoryOutline } from '../theoryLib.ts';
+import { firstPracticeSample, inlineMentorText, normalizeMentorText, normalizeTheory, plainInline, practiceCodeOf, theoryOutline } from '../theoryLib.ts';
 
 // The shape the Backend prompt asks for (courseMentorAgent/prompts/tutorPrompts.ts buildTheoryPrompt), on an HTML lesson.
 const PAGE = [
@@ -118,6 +118,7 @@ test('a hostile very long heading / bullet line is handled fast (no regex backtr
 test('plainInline strips marks but keeps identifiers and long text is cut', () => {
   assert.equal(plainInline('**Bold** and _italic_ and `code`:'), 'Bold and italic and code');
   assert.equal(plainInline('`__init__` მეთოდი'), '__init__ მეთოდი');
+  assert.equal(plainInline('~~ძველი~~ ახალი წესი'), 'ძველი ახალი წესი'); // GFM strikethrough (remark-gfm)
   assert.equal(plainInline('`__name__ == "__main__"` და **მთავარი**'), '__name__ == "__main__" და მთავარი');
   assert.equal(plainInline('snake_case_name stays'), 'snake_case_name stays');
   assert.equal(plainInline('x'.repeat(300)).length, 140);
@@ -136,4 +137,32 @@ test('practice editor samples: HTML first, CSS wrapped in <style>, JS runs, othe
   assert.equal(firstPracticeSample([{ lang: 'css', code: 'p{}' }])?.language, 'html');
   assert.equal(firstPracticeSample([{ lang: 'python', code: 'x' }]), null);
   assert.equal(firstPracticeSample([]), null);
+});
+
+test('other mentor fields: a short JSON-escaped text gets its line breaks back, code keeps a literal "\\n"', () => {
+  assert.equal(normalizeMentorText('**შეცდომა**\\n- პირველი\\n- მეორე'), '**შეცდომა**\n- პირველი\n- მეორე');
+  assert.equal(normalizeMentorText('გამოიყენე `"a\\nb"` სტრიქონი'), 'გამოიყენე `"a\\nb"` სტრიქონი');
+  assert.equal(normalizeMentorText('პირველი\r\nმეორე'), 'პირველი\nმეორე');
+  assert.equal(normalizeMentorText('```markdown\n## სათაური\nტექსტი\n```'), '## სათაური\nტექსტი');
+  assert.equal(normalizeMentorText('ჩვეულებრივი ტექსტი'), 'ჩვეულებრივი ტექსტი');
+});
+
+test('mentor fields: a single literal "\\n" in prose stays, a bare fenced "# comment" stays code', () => {
+  assert.equal(normalizeMentorText('რას დაბეჭდავს print("a\\nb")?'), 'რას დაბეჭდავს print("a\\nb")?');
+  assert.equal(normalizeMentorText('C:\\new\\file.txt'), 'C:\\new\\file.txt');
+  assert.equal(normalizeMentorText('პასუხი:\\n- ერთი'), 'პასუხი:\n- ერთი');
+  const fenced = '```\n# გამოასწორე ასე\nprint(x)\n```';
+  assert.equal(normalizeMentorText(fenced), fenced);
+  assert.equal(normalizeMentorText('```\n## სათაური\nტექსტი\n```'), '## სათაური\nტექსტი');
+});
+
+test('one-line fields: quiz operators stay as written, code marks render, stray "##" and line breaks go', () => {
+  for (const option of ['>', '>=', '*', '-', '+', 'x*y*z', '__init__', '1.', '# comment']) {
+    assert.deepEqual(inlineMentorText(option), { text: option, markdown: false });
+  }
+  assert.deepEqual(inlineMentorText('`HTML`-ის სტრუქტურა'), { text: '`HTML`-ის სტრუქტურა', markdown: true });
+  assert.deepEqual(inlineMentorText('## **მთავარი** იდეა'), { text: '**მთავარი** იდეა', markdown: true });
+  assert.deepEqual(inlineMentorText('> `a` b'), { text: '\\> `a` b', markdown: true });
+  assert.deepEqual(inlineMentorText('1. `x` y'), { text: '1\\. `x` y', markdown: true });
+  assert.deepEqual(inlineMentorText('პირველი\n\nმეორე'), { text: 'პირველი მეორე', markdown: false });
 });

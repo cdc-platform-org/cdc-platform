@@ -4,7 +4,11 @@
  *
  * A document row (up to ~4000 characters) is cut into retrieval chunks (chunking.ts, cdc_knowledge_chunks) and each
  * chunk gets an Azure OpenAI embedding (AZURE_OPENAI_EMBEDDING_DEPLOYMENT, courseMentorAgent/embeddings.ts; stored as
- * Float[] - the project has no pgvector). Only PUBLISHED + PUBLIC documents are ever embedded: a draft costs nothing
+ * Float[] - the project has no pgvector, see docs/AIA_RAG_RETRIEVAL.md). What is embedded is the chunk WITH its context line
+ * (document title + folder path, chunkContext.ts - contextual retrieval); the stored chunk text stays the author's words.
+ * embeddingModel holds the deployment AND the context version (embeddingTag): a vector made by another deployment or an
+ * older context version counts as pending and is re-embedded, while it keeps serving searches until then.
+ * Only PUBLISHED + PUBLIC documents are ever embedded: a draft costs nothing
  * until an admin publishes it. Everything is best effort: when the embedding deployment is not configured or fails, the
  * chunks stay without vectors and keyword search keeps finding them; "reindex" can be run again at any time. One call
  * embeds at most EMBED_BATCH_LIMIT chunks, so a backfill is a few calls, never one unbounded bill.
@@ -12,6 +16,7 @@
 import { prisma } from '../../lib/prisma';
 import { AZURE_OPENAI_EMBEDDING_DEPLOYMENT } from '../../utils/env';
 import { embedTexts, isEmbeddingConfigured } from '../courseMentorAgent/embeddings';
+import { chunkContext, contextualEmbeddingInput, embeddingTag } from './chunkContext';
 import { estimateTokens, splitIntoChunks } from './chunking';
 import { clearKnowledgeIndex } from './knowledgeIndex';
 
@@ -42,11 +47,18 @@ export async function rebuildChunks(sourceFilename: string): Promise<number> {
 
 /** Embeds up to `limit` chunks that have no vector yet (optionally only those of one document). */
 export async function embedPendingChunks(limit: number = EMBED_BATCH_LIMIT, sourceFilename?: string): Promise<EmbedResult> {
-  // "Pending" = no vector yet OR a vector from another embedding deployment (its length differs from the query's, so it could never be compared).
-  const pending = { OR: [{ embedding: { isEmpty: true } }, { embeddingModel: { not: AZURE_OPENAI_EMBEDDING_DEPLOYMENT } }] };
+  // "Pending" = no vector yet, OR a vector from another embedding deployment (its length may differ from the query's) or from an older
+  // context version (chunkContext.ts). `not` never matches NULL in SQL, so a vector with no tag is listed on its own.
+  const tag = embeddingTag(AZURE_OPENAI_EMBEDDING_DEPLOYMENT);
+  const pending = { OR: [{ embedding: { isEmpty: true } }, { embeddingModel: null }, { embeddingModel: { not: tag } }] };
   const where = { ...pending, document: { ...PUBLIC_PUBLISHED, ...(sourceFilename ? { sourceFilename } : {}) } };
   if (!isEmbeddingConfigured()) return { embedded: 0, remaining: await prisma.cdcKnowledgeChunk.count({ where }), configured: false, failed: false };
-  const rows = await prisma.cdcKnowledgeChunk.findMany({ where, select: { id: true, content: true }, orderBy: [{ documentId: 'asc' }, { chunkIndex: 'asc' }], take: Math.max(1, Math.min(limit, EMBED_BATCH_LIMIT)) });
+  const rows = await prisma.cdcKnowledgeChunk.findMany({
+    where,
+    select: { id: true, content: true, document: { select: { title: true, sourceFilename: true, folder: { select: { nameKa: true, nameEn: true, parent: { select: { nameKa: true, nameEn: true } } } } } } },
+    orderBy: [{ documentId: 'asc' }, { chunkIndex: 'asc' }],
+    take: Math.max(1, Math.min(limit, EMBED_BATCH_LIMIT)),
+  });
   let embedded = 0;
   let failed = false;
   // Saved after EVERY sub-batch: a failure late in a 300-chunk run keeps the vectors already paid for. The write is conditional (still pending),
@@ -54,9 +66,9 @@ export async function embedPendingChunks(limit: number = EMBED_BATCH_LIMIT, sour
   for (let from = 0; from < rows.length; from += EMBED_SAVE_BATCH) {
     const part = rows.slice(from, from + EMBED_SAVE_BATCH);
     try {
-      const vectors = await embedTexts(part.map((row) => row.content));
+      const vectors = await embedTexts(part.map((row) => contextualEmbeddingInput(chunkContext(row.document), row.content)));
       if (vectors.length !== part.length) throw new Error('The embedding service returned a different number of vectors than texts.');
-      await Promise.all(part.map((row, i) => prisma.cdcKnowledgeChunk.updateMany({ where: { id: row.id, ...pending }, data: { embedding: vectors[i], embeddingModel: AZURE_OPENAI_EMBEDDING_DEPLOYMENT } })));
+      await Promise.all(part.map((row, i) => prisma.cdcKnowledgeChunk.updateMany({ where: { id: row.id, ...pending }, data: { embedding: vectors[i], embeddingModel: tag } })));
       embedded += part.length;
     } catch (err) {
       failed = true;

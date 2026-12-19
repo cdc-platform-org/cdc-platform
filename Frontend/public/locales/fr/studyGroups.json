@@ -1,0 +1,113 @@
+{
+  "section": {
+    "eyebrow": "Nouveau · Groupes d'étude",
+    "title": "Créez un groupe d'étude et gérez-le avec l'aide d'Aia",
+    "subtitle": "Aia explique la matière clairement, corrige les devoirs et vous montre ce que chaque apprenant réussit et où il a besoin d'aide.",
+    "points": {
+      "progress": "La progression de chaque élève, séparément : notes, réponses et points faibles",
+      "plan": "Aia construit les leçons à partir de votre support, et vous les validez",
+      "free": "Vos 2 premiers groupes sont gratuits — jusqu'à 30 élèves chacun"
+    },
+    "create": "Créer un groupe",
+    "haveCode": "J'ai un code de classe",
+    "whoTitle": "Qui êtes-vous ?",
+    "whoHint": "Choisissez votre rôle pour voir ce que cet outil vous apporte et par où commencer."
+  },
+  "roles": {
+    "teacher": {
+      "label": "Enseignant / Formateur",
+      "hint": "Créez un groupe et suivez la progression de chaque élève"
+    },
+    "student": {
+      "label": "Élève / Étudiant",
+      "hint": "Rejoignez un groupe avec le code de votre enseignant"
+    },
+    "parent": {
+      "label": "Parent",
+      "hint": "Suivez l'apprentissage et la progression de votre enfant"
+    },
+    "self": {
+      "label": "Autodidacte",
+      "hint": "Apprenez en autonomie, avec Aia"
+    }
+  },
+  "dialog": {
+    "label": "Groupe d'étude avec Aia",
+    "close": "Fermer",
+    "back": "Retour",
+    "roleTitle": "Qui êtes-vous ?",
+    "roleIntro": "Choisissez votre rôle et nous vous proposerons l'étape suivante adaptée.",
+    "next": "Suivant : règles du groupe",
+    "signInNote": "Pour continuer, connectez-vous à votre compte CDC ou créez-en un.",
+    "authMessage": "Connectez-vous pour créer ou rejoindre un groupe"
+  },
+  "teacher": {
+    "title": "Pour les enseignants et les formateurs",
+    "intro": "Aia vous aide à préparer les leçons et à animer votre groupe, et vous voyez précisément qui a besoin de quoi.",
+    "benefits": {
+      "progressTitle": "Progression individuelle",
+      "progressText": "Les leçons terminées, les notes et les réponses de chaque élève, une par une.",
+      "skillsTitle": "Points forts et points faibles",
+      "skillsText": "Les rapports montrent les thèmes sur lesquels un élève bute et ce qu'il maîtrise ; sur les points faibles, Aia lui propose des exercices supplémentaires.",
+      "aiTitle": "L'IA pour les leçons et la gestion du groupe",
+      "aiText": "À partir de votre support, Aia construit le plan d'études, explique les thèmes, corrige les devoirs et rédige même une synthèse du groupe."
+    }
+  },
+  "parent": {
+    "title": "Pour les parents",
+    "intro": "Cet outil vous aide à suivre l'apprentissage de votre enfant : vous voyez ce qu'il réussit, où il a des difficultés et comment il progresse au fil du temps.",
+    "benefits": {
+      "progressTitle": "La progression au même endroit",
+      "progressText": "Leçons terminées, notes aux tests et devoirs, réunis dans un seul rapport.",
+      "skillsTitle": "Points forts et points faibles",
+      "skillsText": "Vous voyez quels thèmes votre enfant maîtrise et lesquels il doit revoir.",
+      "growthTitle": "Progrès dans le temps",
+      "growthText": "Sur les points faibles, Aia propose des exercices supplémentaires à votre enfant, et vous voyez l'évolution des résultats."
+    },
+    "howTitle": "Comment cela fonctionne aujourd'hui",
+    "howNote": "Il n'existe pas encore de compte parent distinct. Vous suivez la progression de votre enfant dans un groupe d'étude familial que vous animez vous-même :",
+    "how": {
+      "step1": "Créez un groupe et importez le support de cours (par exemple, des chapitres du manuel).",
+      "step2": "Relisez le plan proposé par Aia et validez-le.",
+      "step3": "Créez un compte élève distinct pour votre enfant (pour un enfant de moins de 18 ans, c'est le parent qui le crée) et saisissez-y le code du groupe.",
+      "step4": "Sa progression et ses points faibles apparaissent dans le rapport du groupe."
+    }
+  },
+  "rules": {
+    "title": "Règles du groupe",
+    "intro": "Avant de créer un groupe, lisez les règles principales :",
+    "material": "N'importez que des supports que vous avez le droit d'utiliser. Ils servent uniquement à l'enseignement de votre groupe, y compris par l'intermédiaire de prestataires de services d'IA.",
+    "approval": "Aia rédige le plan d'études, mais les élèves ne peuvent rejoindre le groupe qu'après votre validation.",
+    "privacy": "Le responsable du groupe voit les réponses, les notes et le rapport de chaque élève ; les autres élèves du groupe, non. N'importez pas de données personnelles d'autrui sans son consentement.",
+    "free": "Vos 2 premiers groupes sont gratuits, avec jusqu'à 30 élèves chacun. Dans un groupe gratuit, les élèves apprennent avec la formule Basique une fois leur adresse e-mail confirmée ; pour un mentor IA personnel, ils peuvent acheter un pass de 30 jours.",
+    "minors": "Pour un élève de moins de 18 ans, le compte est créé par un parent ou un représentant légal, et l'enfant apprend avec son consentement et sous sa surveillance.",
+    "termsNote": "Texte intégral :",
+    "terms": "Conditions Générales",
+    "agree": "J'ai lu et j'accepte les règles ci-dessus ainsi que les Conditions Générales de la plateforme.",
+    "createTeacher": "Créer un groupe",
+    "createParent": "Créer un groupe familial"
+  },
+  "student": {
+    "title": "Pour les élèves et les étudiants",
+    "intro": "Vous rejoignez un groupe avec le code que vous donne votre enseignant (ou votre parent).",
+    "rulesTitle": "Comment on apprend dans un groupe",
+    "rules": {
+      "account": "Il faut un compte CDC pour rejoindre un groupe. Pour apprendre gratuitement dans un groupe gratuit, confirmez votre adresse e-mail.",
+      "schedule": "Les leçons s'ouvrent selon le calendrier du groupe ; votre enseignant peut en ouvrir certaines plus tôt.",
+      "aia": "Aia vous explique chaque thème, vous pose des questions et vous donne des exercices ; sur les points faibles, vous vous entraînez davantage.",
+      "honest": "Faites les exercices vous-même : le responsable du groupe voit vos réponses, vos notes et votre progression.",
+      "limits": "Un groupe accueille jusqu'à 30 élèves. Si vous avez moins de 18 ans, votre compte doit être créé par un parent ou un représentant légal, et vous apprenez avec son consentement et sous sa surveillance."
+    },
+    "codeLabel": "Code de classe",
+    "join": "Rejoindre le groupe",
+    "joining": "Connexion au groupe…",
+    "myGroups": "Mes groupes",
+    "errors": {
+      "badCode": "Aucun groupe ne correspond à ce code. Vérifiez-le et réessayez.",
+      "notActive": "Ce groupe n'est pas encore ouvert. Réessayez plus tard ou demandez à votre enseignant.",
+      "full": "Ce groupe est complet. Adressez-vous à votre enseignant.",
+      "tooMany": "Trop de tentatives. Réessayez dans quelques minutes.",
+      "generic": "Impossible de rejoindre le groupe. Veuillez réessayer."
+    }
+  }
+}

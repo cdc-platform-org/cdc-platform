@@ -53,12 +53,13 @@ describe('public QR tool billing (frontend source)', () => {
 describe('QR upload and traffic limits (frontend copy = backend rules)', () => {
   const MB = 1024 * 1024;
   const GB = 1024 * MB;
-  it('QR_UPLOAD_TIERS in qrBillingService.ts mirrors QR_TIER_LIMITS', () => {
+  it('QR_UPLOAD_TIERS in qrBillingService.ts mirrors QR_TIER_LIMITS (incl. photos per PDF)', () => {
     const service = read('src/services/qrBillingService.ts');
     for (const tier of ['free', 'plan'] as const) {
       const l = QR_TIER_LIMITS[tier];
       const maxMb = Object.entries(l.maxMb).map(([k, v]) => `${k}: ${v}`).join(', ');
-      expect(service).toContain(`${tier}: { maxMb: { ${maxMb} }, storageMb: ${l.quotaBytes / MB}, trafficGb: ${l.trafficBytesPerMonth! / GB} }`);
+      const pdf = `pdfImages: { maxImages: ${l.pdfImages.maxImages}, maxTotalMb: ${l.pdfImages.maxTotalMb} }`;
+      expect(service).toContain(`${tier}: { maxMb: { ${maxMb} }, storageMb: ${l.quotaBytes / MB}, trafficGb: ${l.trafficBytesPerMonth! / GB}, ${pdf} }`);
     }
   });
 

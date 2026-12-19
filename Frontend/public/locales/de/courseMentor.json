@@ -145,6 +145,25 @@
     "hard": "schwer"
   },
   "plan": {
+    "summaryTitle": "Überblick des Agenten",
+    "notesTitle": "Hinweise für die Lehrkraft",
+    "module": "Modul {{n}}",
+    "lessonsCount_one": "{{count}} Stunde",
+    "lessonsCount_other": "{{count}} Stunden",
+    "title": "Kursplan",
+    "subtitle": "Der Agent liest die Materialien, ordnet die Themen und weist jedem Unterrichtstag eine Stunde zu.",
+    "build": "Plan erstellen",
+    "rebuild": "Plan neu erstellen",
+    "approve": "Plan freigeben",
+    "confirmRebuild": "Der aktuelle Plan und Ihre Änderungen werden ersetzt. Fortfahren?",
+    "needDocuments": "Laden Sie mindestens ein Dokument hoch, um den Plan zu erstellen.",
+    "waitDocuments": "Die Dokumente werden noch verarbeitet; gleich können Sie den Plan erstellen.",
+    "progressStructure": "Der Agent liest die Materialien und entwirft Module...",
+    "progressLessons": "Stunden werden geplant: {{done}} / {{total}}",
+    "progressHint": "Das kann einige Minuten dauern. Sie können die Seite schließen; die Planung läuft weiter.",
+    "failed": "Planung fehlgeschlagen."
+  },
+  "teacherPlan": {
     "title": "Mein Plan und meine Limits",
     "free": "Gratis-Plan: Gruppen erstellen und verwalten kostet dich nichts, innerhalb der Limits unten.",
     "school": "Schul-/Pilotplan: Deine Klasse lernt ohne Lernenden-Pässe, bis zu {{max}} Lernende pro Klasse.",

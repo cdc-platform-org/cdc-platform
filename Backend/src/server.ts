@@ -329,7 +329,12 @@ app.use('/api/course-mentor/courses', express.json({ limit: '3mb' }));
 app.use(/^\/api\/personal-courses\/lessons\/[^/]+\/code-submission\/?$/, express.json({ limit: '600kb' }));
 app.use(express.json({ verify: (req, _res, buf) => { (req as express.Request).rawBody = buf; } }));
 registerCmo(app);
-app.use('/uploads', express.static(path.join(__dirname, '..', 'public', 'uploads')));
+// Local fallback store (no Bunny). A PDF opens in the browser (a QR made by Photos -> PDF, routes/qrUploads.ts) and is never sniffed as anything else.
+app.use('/uploads', express.static(path.join(__dirname, '..', 'public', 'uploads'), {
+  setHeaders: (res, filePath) => {
+    if (filePath.toLowerCase().endsWith('.pdf')) res.set({ 'Content-Disposition': 'inline', 'X-Content-Type-Options': 'nosniff' });
+  },
+}));
 
 app.use('/api/auth', authRoutes);
 app.use('/api/courses', createLearningRatingsRouter('course'));

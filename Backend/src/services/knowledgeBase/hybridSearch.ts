@@ -1,24 +1,31 @@
 /**
  * Knowledge base - hybrid search: keywords + vector similarity + folder filter.
- * Exports: VECTOR_COVER_THRESHOLD, cosine, embedQuery, rankEntries, searchKnowledge, SearchHit, SearchOptions, SearchResult.
+ * Exports: VECTOR_COVER_THRESHOLD, CONTEXT_WEIGHT, cosine, idf, queryWeights, embedQuery, rankEntries, searchKnowledge, SearchHit, SearchOptions, SearchResult.
  *
- * Two arms over the entries of the public index (knowledgeIndex.ts, PUBLISHED + PUBLIC only):
- *  - keywords: the share of the query's key words (word stems, Georgian endings stripped) a chunk contains;
- *  - vectors: cosine similarity between the query's Azure OpenAI embedding and the chunk's, which is what lets a
- *    question in any of the nine languages find Georgian or English material.
- * A chunk with a vector scores 0.6 * normalised cosine + 0.4 * keyword share; a chunk without one scores its keyword
- * share alone. When the embedding service is not configured or fails, every chunk is scored by keywords only
+ * Two arms over the entries of the public index (knowledgeIndex.ts, PUBLISHED + PUBLIC only), both CONTEXTUAL - a chunk is
+ * searched together with its document title and folder path (chunkContext.ts, Anthropic's "contextual retrieval"):
+ *  - keywords: BM25 over word stems (Georgian endings stripped), with binary term frequency (k1 = 0: chunks are capped
+ *    at 1,400 characters, so repeating a word says little) and divided by the query's total IDF, so it stays a 0..1 share
+ *    in which a rare word of the query counts more than a common one. A query word found only in the chunk's context
+ *    (title / folder) counts CONTEXT_WEIGHT;
+ *  - vectors: cosine similarity between the query's Azure OpenAI embedding and the chunk's (embedded WITH its context),
+ *    which is what lets a question in any of the nine languages find Georgian or English material.
+ * A chunk with a vector scores 0.6 * normalised cosine + 0.4 * keyword; a chunk without one scores its keyword alone
+ * (a convex combination of normalised scores - it keeps the 0..1 scale that minScore and the callers' thresholds use).
+ * Postgres full-text search is not used for the keyword arm: it has no Georgian dictionary, our stemmer does. When the embedding service is not configured or fails, every chunk is scored by keywords only
  * (`mode: 'keyword'`) - search never breaks because of the vectors. `folderIds` / `folderSlugs` limit the search to
  * folders. Query embeddings are cached for a few minutes so a chat does not pay for the same question twice.
  */
 import { embedTexts, isEmbeddingConfigured } from '../courseMentorAgent/embeddings';
 import { IndexEntry, getKnowledgeIndex } from './knowledgeIndex';
-import { passageMatches, topicTerms } from './textTerms';
+import { requiredTerms, topicTerms } from './textTerms';
 
 /** Cosine similarity at which a chunk counts as being "about" the query even without a shared word. */
 export const VECTOR_COVER_THRESHOLD = 0.42;
 const VECTOR_WEIGHT = 0.6;
 const KEYWORD_WEIGHT = 0.4;
+/** Weight of a query word that the chunk's context (title / folder) holds but its text does not. */
+export const CONTEXT_WEIGHT = 0.5;
 const EMBED_TIMEOUT_MS = 8_000;
 const QUERY_CACHE_TTL_MS = 5 * 60_000;
 const QUERY_CACHE_MAX = 200;
@@ -26,11 +33,14 @@ const QUERY_CACHE_MAX = 200;
 export interface SearchHit {
   entry: IndexEntry;
   score: number;
-  /** Share of the query's key words the chunk contains (0..1). */
+  /** IDF-weighted share of the query's key words the chunk (or, at CONTEXT_WEIGHT, its context) contains (0..1). */
   keyword: number;
   /** Cosine similarity, or null when the chunk or the query has no vector. */
   vector: number | null;
-  /** The chunk is about the query: a keyword match by the topic rule, or a vector at or above VECTOR_COVER_THRESHOLD. */
+  /**
+   * The chunk is about the query: a keyword match by the topic rule (requiredTerms, context words included but at least one
+   * word in the chunk text itself), or a vector at or above VECTOR_COVER_THRESHOLD.
+   */
   relevant: boolean;
 }
 
@@ -51,7 +61,7 @@ export interface SearchResult {
   mode: 'hybrid' | 'keyword';
 }
 
-export function cosine(a: readonly number[], b: readonly number[]): number {
+export function cosine(a: ArrayLike<number>, b: ArrayLike<number>): number {
   if (a.length === 0 || a.length !== b.length) return 0;
   let dot = 0;
   let na = 0;
@@ -87,19 +97,57 @@ export async function embedQuery(text: string): Promise<number[] | null> {
   }
 }
 
+/** BM25's IDF (the Lucene form, never negative) of a word that `df` of `n` chunks contain (a df below 1 is read as 1). */
+export function idf(df: number, n: number): number {
+  const d = Math.max(1, df);
+  return Math.log(1 + (Math.max(n, d) - d + 0.5) / (d + 0.5));
+}
+
+/**
+ * The weight of each query word: its IDF over the searched chunks. A word NO chunk contains (a typo, a word in another
+ * language) says nothing about which chunk is better, yet its IDF would be the highest of all and push every chunk under
+ * minScore ("Figma Grafikdesign" would score a Figma chunk ~0.2). It still counts as missing from every chunk, but with
+ * the average weight of the query's known words - so that chunk scores 0.5, exactly the plain share it had before.
+ */
+export function queryWeights(docFrequencies: readonly number[], n: number): number[] {
+  const known = docFrequencies.filter((df) => df > 0).map((df) => idf(df, n));
+  const fallback = known.length > 0 ? known.reduce((sum, w) => sum + w, 0) / known.length : 1;
+  return docFrequencies.map((df) => (df > 0 ? idf(df, n) : fallback));
+}
+
 /** Pure ranking over entries (tested without a database). */
-export function rankEntries(entries: readonly IndexEntry[], query: { terms: readonly string[]; vector: readonly number[] | null }, options: SearchOptions = {}): SearchHit[] {
+export function rankEntries(entries: readonly IndexEntry[], query: { terms: readonly string[]; vector: ArrayLike<number> | null }, options: SearchOptions = {}): SearchHit[] {
   const { topK = 5, folderIds, folderSlugs, minScore = 0.25 } = options;
+  const candidates = entries.filter(
+    (entry) =>
+      !(folderIds?.length && !(entry.folderId && folderIds.includes(entry.folderId))) &&
+      !(folderSlugs?.length && !(entry.folderSlug && folderSlugs.includes(entry.folderSlug)))
+  );
+  // IDF over the searched chunks; a word counts as present in a chunk when its text or its context holds it.
+  const weights = queryWeights(query.terms.map((term) => candidates.filter((entry) => entry.stems.has(term) || entry.contextStems.has(term)).length), candidates.length);
+  const totalWeight = weights.reduce((sum, w) => sum + w, 0);
+  const needed = requiredTerms(query.terms.length);
   const hits: SearchHit[] = [];
-  for (const entry of entries) {
-    if (folderIds?.length && !(entry.folderId && folderIds.includes(entry.folderId))) continue;
-    if (folderSlugs?.length && !(entry.folderSlug && folderSlugs.includes(entry.folderSlug))) continue;
-    const matched = query.terms.filter((term) => entry.stems.has(term)).length;
-    const keyword = query.terms.length > 0 ? matched / query.terms.length : 0;
+  for (const entry of candidates) {
+    let inText = 0;
+    let inContext = 0;
+    let weighted = 0;
+    query.terms.forEach((term, i) => {
+      if (entry.stems.has(term)) {
+        inText++;
+        weighted += weights[i];
+      } else if (entry.contextStems.has(term)) {
+        inContext++;
+        weighted += CONTEXT_WEIGHT * weights[i];
+      }
+    });
+    const keyword = totalWeight > 0 ? weighted / totalWeight : 0;
     // A vector made by another embedding deployment (different length) cannot be compared: treat the chunk as keyword-only, not as "cosine 0".
     const vector = query.vector && entry.embedding.length === query.vector.length ? cosine(query.vector, entry.embedding) : null;
     const score = vector === null ? keyword : VECTOR_WEIGHT * Math.min(1, Math.max(0, (vector - 0.15) / 0.5)) + KEYWORD_WEIGHT * keyword;
-    const relevant = passageMatches(query.terms, entry.stems) || (vector !== null && vector >= VECTOR_COVER_THRESHOLD);
+    // Context words help a chunk pass the topic rule, but a chunk whose own text holds none of the query's words is never "about" it by keywords.
+    const keywordMatch = query.terms.length > 0 && inText > 0 && inText + inContext >= needed;
+    const relevant = keywordMatch || (vector !== null && vector >= VECTOR_COVER_THRESHOLD);
     if (options.relevantOnly ? relevant : score >= minScore || relevant) hits.push({ entry, score, keyword, vector, relevant });
   }
   return hits.sort((a, b) => b.score - a.score).slice(0, topK);

@@ -1,0 +1,113 @@
+{
+  "section": {
+    "eyebrow": "Neu · Lerngruppen",
+    "title": "Erstelle eine Lerngruppe und leite sie mit Aias Hilfe",
+    "subtitle": "Aia erklärt den Stoff verständlich, prüft Aufgaben und zeigt dir, was jeder Lernende gut kann und wo er Hilfe braucht.",
+    "points": {
+      "progress": "Der Fortschritt jedes einzelnen Lernenden: Punkte, Antworten und schwache Themen",
+      "plan": "Aia erstellt die Lektionen aus deinem Material, und du gibst sie frei",
+      "free": "Deine ersten 2 Gruppen sind kostenlos — mit bis zu 30 Lernenden pro Gruppe"
+    },
+    "create": "Gruppe erstellen",
+    "haveCode": "Ich habe einen Klassencode",
+    "whoTitle": "Wer bist du?",
+    "whoHint": "Wähle deine Rolle und sieh, wie dir dieses Tool hilft und wo du anfängst."
+  },
+  "roles": {
+    "teacher": {
+      "label": "Lehrkraft / Trainer",
+      "hint": "Erstelle eine Gruppe und verfolge den Fortschritt jedes Lernenden"
+    },
+    "student": {
+      "label": "Schüler / Student",
+      "hint": "Tritt einer Gruppe mit dem Code deiner Lehrkraft bei"
+    },
+    "parent": {
+      "label": "Elternteil",
+      "hint": "Verfolge das Lernen und den Fortschritt deines Kindes"
+    },
+    "self": {
+      "label": "Selbstlerner",
+      "hint": "Lerne selbstständig, mit Aia"
+    }
+  },
+  "dialog": {
+    "label": "Lerngruppe mit Aia",
+    "close": "Schließen",
+    "back": "Zurück",
+    "roleTitle": "Wer bist du?",
+    "roleIntro": "Wähle deine Rolle, dann schlagen wir dir den passenden nächsten Schritt vor.",
+    "next": "Weiter: Gruppenregeln",
+    "signInNote": "Melde dich zum Fortfahren bei deinem CDC-Konto an oder erstelle eines.",
+    "authMessage": "Melde dich an, um eine Gruppe zu erstellen oder ihr beizutreten"
+  },
+  "teacher": {
+    "title": "Für Lehrkräfte und Trainer",
+    "intro": "Aia hilft dir, Lektionen vorzubereiten und deine Gruppe zu leiten, und du siehst genau, wer was braucht.",
+    "benefits": {
+      "progressTitle": "Individueller Fortschritt",
+      "progressText": "Abgeschlossene Lektionen, Punkte und Antworten jedes Lernenden, einzeln aufgeschlüsselt.",
+      "skillsTitle": "Stärken und Schwächen",
+      "skillsText": "Berichte zeigen, mit welchen Themen ein Lernender kämpft und was er beherrscht; zu schwachen Themen gibt Aia zusätzliche Übungen.",
+      "aiTitle": "KI-Hilfe bei Lektionen und Gruppenleitung",
+      "aiText": "Aus deinem Material erstellt Aia den Lernplan, erklärt Themen, prüft Aufgaben und entwirft sogar eine Zusammenfassung der Gruppe."
+    }
+  },
+  "parent": {
+    "title": "Für Eltern",
+    "intro": "Mit diesem Tool verfolgst du das Lernen deines Kindes: Du siehst, was ihm gut gelingt, wo es Schwierigkeiten hat und wie es sich mit der Zeit verbessert.",
+    "benefits": {
+      "progressTitle": "Fortschritt an einem Ort",
+      "progressText": "Abgeschlossene Lektionen, Testergebnisse und Aufgaben in einem Bericht.",
+      "skillsTitle": "Stärken und Schwächen",
+      "skillsText": "Du siehst, welche Themen dein Kind beherrscht und welche es wiederholen sollte.",
+      "growthTitle": "Verbesserung über die Zeit",
+      "growthText": "Zu schwachen Themen gibt Aia deinem Kind zusätzliche Übungen, und du siehst, wie sich die Ergebnisse verändern."
+    },
+    "howTitle": "So funktioniert es heute",
+    "howNote": "Ein eigenes Elternkonto gibt es noch nicht. Den Fortschritt deines Kindes siehst du in einer Familien-Lerngruppe, die du selbst leitest:",
+    "how": {
+      "step1": "Erstelle eine Gruppe und lade das Lernmaterial hoch (zum Beispiel Kapitel aus dem Schulbuch).",
+      "step2": "Prüfe den Plan, den Aia entwirft, und gib ihn frei.",
+      "step3": "Lege für dein Kind ein eigenes Schülerkonto an (für Kinder unter 18 legen die Eltern es an) und gib dort den Gruppencode ein.",
+      "step4": "Sein Fortschritt und seine schwachen Themen erscheinen im Gruppenbericht."
+    }
+  },
+  "rules": {
+    "title": "Gruppenregeln",
+    "intro": "Bevor du eine Gruppe erstellst, lies die wichtigsten Regeln:",
+    "material": "Lade nur Material hoch, das du verwenden darfst. Es wird nur für den Unterricht deiner Gruppe genutzt, auch über KI-Dienstleister.",
+    "approval": "Aia entwirft den Lernplan, aber Lernende können der Gruppe erst beitreten, nachdem du ihn freigegeben hast.",
+    "privacy": "Die Gruppenleitung sieht die Antworten, Punkte und den Bericht jedes Lernenden; andere Lernende der Gruppe sehen sie nicht. Lade keine personenbezogenen Daten anderer ohne deren Einwilligung hoch.",
+    "free": "Deine ersten 2 Gruppen sind kostenlos, mit bis zu 30 Lernenden pro Gruppe. In einer kostenlosen Gruppe lernen Lernende im Basis-Tarif, sobald sie ihre E-Mail-Adresse bestätigt haben; für einen persönlichen KI-Mentor können sie einen 30-Tage-Pass kaufen.",
+    "minors": "Für Lernende unter 18 legt ein Elternteil oder gesetzlicher Vertreter das Konto an; das Kind lernt mit dessen Einwilligung und unter dessen Aufsicht.",
+    "termsNote": "Vollständiger Text:",
+    "terms": "Allgemeine Geschäftsbedingungen",
+    "agree": "Ich habe die obigen Regeln und die Allgemeinen Geschäftsbedingungen der Plattform gelesen und stimme ihnen zu.",
+    "createTeacher": "Gruppe erstellen",
+    "createParent": "Familiengruppe erstellen"
+  },
+  "student": {
+    "title": "Für Schüler und Studierende",
+    "intro": "Du trittst einer Gruppe mit dem Code bei, den du von deiner Lehrkraft (oder deinen Eltern) bekommst.",
+    "rulesTitle": "So lernst du in einer Gruppe",
+    "rules": {
+      "account": "Für den Beitritt brauchst du ein CDC-Konto. Um in einer kostenlosen Gruppe kostenlos zu lernen, bestätige deine E-Mail-Adresse.",
+      "schedule": "Lektionen werden nach dem Plan der Gruppe freigeschaltet; deine Lehrkraft kann manche früher öffnen.",
+      "aia": "Aia erklärt jedes Thema, stellt dir Fragen und gibt dir Aufgaben; zu schwachen Themen übst du zusätzlich.",
+      "honest": "Löse die Aufgaben selbst: Die Gruppenleitung sieht deine Antworten, Punkte und deinen Fortschritt.",
+      "limits": "Eine Gruppe hat Platz für bis zu 30 Lernende. Wenn du unter 18 bist, muss ein Elternteil oder gesetzlicher Vertreter dein Konto anlegen, und du lernst mit dessen Einwilligung und unter dessen Aufsicht."
+    },
+    "codeLabel": "Klassencode",
+    "join": "Der Gruppe beitreten",
+    "joining": "Beitritt läuft…",
+    "myGroups": "Meine Gruppen",
+    "errors": {
+      "badCode": "Mit diesem Code wurde keine Gruppe gefunden. Prüfe den Code und versuche es erneut.",
+      "notActive": "Diese Gruppe ist noch nicht geöffnet. Versuche es später erneut oder frag deine Lehrkraft.",
+      "full": "Diese Gruppe ist voll. Bitte wende dich an deine Lehrkraft.",
+      "tooMany": "Zu viele Versuche. Bitte versuche es in ein paar Minuten erneut.",
+      "generic": "Der Beitritt zur Gruppe ist fehlgeschlagen. Bitte versuche es erneut."
+    }
+  }
+}

@@ -145,6 +145,25 @@
     "hard": "çətin"
   },
   "plan": {
+    "summaryTitle": "Agentin icmalı",
+    "notesTitle": "Müəllim üçün qeydlər",
+    "module": "Modul {{n}}",
+    "lessonsCount_one": "{{count}} dərs",
+    "lessonsCount_other": "{{count}} dərs",
+    "title": "Kurs planı",
+    "subtitle": "Agent materialları oxuyur, mövzuları sıralayır və hər dərs gününə bir dərs təyin edir.",
+    "build": "Planı tərtib et",
+    "rebuild": "Planı yenidən tərtib et",
+    "approve": "Planı təsdiqlə",
+    "confirmRebuild": "Mövcud plan və düzəlişləriniz əvəz olunacaq. Davam edilsin?",
+    "needDocuments": "Plan üçün ən azı bir sənəd yükləyin.",
+    "waitDocuments": "Sənədlər hələ emal olunur; bir azdan planı tərtib edə bilərsiniz.",
+    "progressStructure": "Agent materialları oxuyur və modulları qurur...",
+    "progressLessons": "Dərslər planlaşdırılır: {{done}} / {{total}}",
+    "progressHint": "Bu bir neçə dəqiqə çəkə bilər. Səhifəni bağlaya bilərsiniz; planlaşdırma davam edəcək.",
+    "failed": "Planlaşdırma alınmadı."
+  },
+  "teacherPlan": {
     "title": "Mənim planım və limitlərim",
     "free": "Pulsuz plan: qrup yaratmaq və idarə etmək aşağıdakı limitlər daxilində sizə heç nəyə başa gəlmir.",
     "school": "Məktəb / pilot planı: sinfiniz tələbə pasları olmadan oxuyur, bir sinifdə ən çox {{max}} tələbə.",

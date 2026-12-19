@@ -145,6 +145,25 @@
     "hard": "hard"
   },
   "plan": {
+    "summaryTitle": "Agent's overview",
+    "notesTitle": "Notes for the teacher",
+    "module": "Module {{n}}",
+    "lessonsCount_one": "{{count}} lesson",
+    "lessonsCount_other": "{{count}} lessons",
+    "title": "Course plan",
+    "subtitle": "The agent reads the materials, orders the topics and assigns a lesson to every class day.",
+    "build": "Build the plan",
+    "rebuild": "Rebuild the plan",
+    "approve": "Approve plan",
+    "confirmRebuild": "The current plan and your edits will be replaced. Continue?",
+    "needDocuments": "Upload at least one document to build the plan.",
+    "waitDocuments": "Documents are still being processed; you can build the plan in a moment.",
+    "progressStructure": "The agent is reading the materials and designing modules...",
+    "progressLessons": "Planning lessons: {{done}} / {{total}}",
+    "progressHint": "This can take a few minutes. You can close the page; planning continues.",
+    "failed": "Planning failed."
+  },
+  "teacherPlan": {
     "title": "My plan and limits",
     "free": "Free plan: creating and managing groups costs you nothing, within the limits below.",
     "school": "School / pilot plan: your class learns without student passes, up to {{max}} students per class.",

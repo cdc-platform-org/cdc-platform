@@ -8,6 +8,9 @@
  * headings -> outline -> embeddings (when configured) -> READY.
  * The HTTP request returns right after the row is created; the teacher's
  * page polls the document status.
+ * The three upload entry points (ingestDocument / ingestUrl / ingestText) also hand a READY text to Aia's knowledge base
+ * (aiaRagIngestion, staff uploads only, PENDING review); direct processDocument callers (the ready-made course agent, the
+ * Startup English seed) do not, because their text already comes from that knowledge base.
  */
 import { prisma } from '../../lib/prisma';
 import { extractTextFromFile, SUPPORTED_FILE_EXTENSIONS } from './sources/fileExtractors';
@@ -20,6 +23,7 @@ import { clearRetrievalCache } from './retrieval';
 import { reserveOcrPages } from './seats/teacherQuota';
 import { deleteOriginalFile } from '../materialRights/purge';
 import { syncSharedCopy } from '../materialRights/sharing';
+import { queueMentorDocumentSync } from '../aiaRagIngestion/sources';
 
 export const SUPPORTED_UPLOAD_EXTENSIONS = SUPPORTED_FILE_EXTENSIONS;
 export const MAX_UPLOAD_BYTES = 40 * 1024 * 1024;
@@ -44,7 +48,7 @@ export async function ingestDocument(
   // Fire-and-forget: the request must not wait for a 600-page book.
   // processDocument records its own failure on the row.
   setImmediate(() => {
-    processDocument(doc.id, courseId, { kind: 'file', ...file }).catch((err) =>
+    processDocument(doc.id, courseId, { kind: 'file', ...file }, { syncToAia: true }).catch((err) =>
       console.error('[courseMentor/ingest] unexpected failure', doc.id, err)
     );
   });
@@ -57,7 +61,7 @@ export async function ingestUrl(courseId: string, url: string, locale: string): 
     select: { id: true },
   });
   setImmediate(() => {
-    processDocument(doc.id, courseId, { kind: 'url', url, locale }).catch((err) =>
+    processDocument(doc.id, courseId, { kind: 'url', url, locale }, { syncToAia: true }).catch((err) =>
       console.error('[courseMentor/ingest] unexpected failure', doc.id, err)
     );
   });
@@ -71,7 +75,7 @@ export async function ingestText(courseId: string, title: string, text: string):
     select: { id: true },
   });
   setImmediate(() => {
-    processDocument(doc.id, courseId, { kind: 'text', text }).catch((err) => console.error('[courseMentor/ingest] unexpected failure', doc.id, err));
+    processDocument(doc.id, courseId, { kind: 'text', text }, { syncToAia: true }).catch((err) => console.error('[courseMentor/ingest] unexpected failure', doc.id, err));
   });
   return doc;
 }
@@ -81,7 +85,7 @@ type SourceInput =
   | { kind: 'url'; url: string; locale: string }
   | { kind: 'text'; text: string };
 
-export async function processDocument(documentId: string, courseId: string, source: SourceInput): Promise<void> {
+export async function processDocument(documentId: string, courseId: string, source: SourceInput, options: { syncToAia?: boolean } = {}): Promise<void> {
   try {
     let storageUrl: string | null = null;
     let raw: string;
@@ -147,8 +151,9 @@ export async function processDocument(documentId: string, courseId: string, sour
       });
     }
 
-    await prisma.mentorSourceDocument.update({
+    const saved = await prisma.mentorSourceDocument.update({
       where: { id: documentId },
+      select: { filename: true },
       data: {
         status: 'READY',
         storageUrl,
@@ -164,6 +169,8 @@ export async function processDocument(documentId: string, courseId: string, sour
     clearRetrievalCache(courseId);
     // A consent given while the document was still being read: the shared copy is made now.
     await syncSharedCopy(documentId).catch((err) => console.error('[courseMentor/ingest] shared copy failed', documentId, err));
+    // Not awaited: the knowledge-base copy is best effort and must never fail or slow down the teacher's upload.
+    if (options.syncToAia) void queueMentorDocumentSync({ documentId, mentorCourseId: courseId, kind: source.kind, title: saved.filename, text });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     console.error('[courseMentor/ingest] failed', documentId, message);

@@ -44,6 +44,7 @@ import CoursesSection from '../src/components/home/CoursesSection';
 import LiveTrainingsSection from '../src/components/home/LiveTrainingsSection';
 import ToolsShowcaseSection from '../src/components/home/ToolsShowcaseSection';
 import AiTutorSection from '../src/components/home/AiTutorSection';
+import StudyGroupSection from '../src/components/home/studyGroups';
 import LatestAdditionsSection from '../src/components/home/LatestAdditionsSection';
 import BlogSection from '../src/components/home/BlogSection';
 import FaqSection from '../src/components/home/FaqSection';
@@ -485,6 +486,9 @@ export default function Home() {
 
       <HeroSection courses={courses} coursesLoading={coursesLoading} t={t} cms={cms} translate={translate} promoVideo={promoVideo} setShowPromoVideo={setShowPromoVideo} />
 
+      {/* Featured: create a study group and run it with Aia — "Who are you?" (teacher / student / parent / self-learner) onboarding (namespace studyGroups). */}
+      <StudyGroupSection />
+
       {/* Why this is not another video course: four pillars + the practical-lessons line (namespace aiaHome, same copy on every locale). */}
       <LatestAdditionsSection courses={courses} coursesLoading={coursesLoading} contentLang={contentLang} darkMode={darkMode} />
 
@@ -539,5 +543,5 @@ export default function Home() {
 }
 
 export const getStaticProps: GetStaticProps = async ({ locale }) => ({
-  props: { ...(await serverSideTranslations(locale ?? 'ka', ['home', 'courses', 'cdcIntro', 'aiaLanding', 'aiaHome'])) },
+  props: { ...(await serverSideTranslations(locale ?? 'ka', ['home', 'courses', 'cdcIntro', 'aiaLanding', 'aiaHome', 'studyGroups'])) },
 });

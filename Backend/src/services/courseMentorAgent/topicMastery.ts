@@ -34,7 +34,9 @@ export function nextMastery(prev: MasteryCounters | null, score: number): Master
 
 // Normalises a model- or lesson-supplied topic tag into a short stable key.
 export function cleanTopic(raw: string | null | undefined, fallback: string): string {
-  const t = (raw ?? '').replace(/\s+/g, ' ').trim().slice(0, 120);
+  // Backticks are dropped: the prompts ask for `HTML`-style code marks in prose, and a topic written once with and once without
+  // them must stay ONE mastery key (prompts/writingStyle.ts keeps topics plain; this is the guard if a model adds them anyway).
+  const t = (raw ?? '').replace(/`/g, '').replace(/\s+/g, ' ').trim().slice(0, 120);
   return t || fallback.replace(/\s+/g, ' ').trim().slice(0, 120) || 'general';
 }
 

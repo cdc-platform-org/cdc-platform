@@ -29,7 +29,8 @@ export interface TopicStat { topic: string; attempts: number; wrong: number; wro
 export interface LessonRef { id: string; title: string; topics: string[] }
 export interface WeakLesson { lessonId: string; title: string; topics: TopicStat[]; confusedChats: number; wrongRate: number }
 
-const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
+// Backticks ignored, like topicMastery.cleanTopic: a lesson topic and a task topic match with or without `code` marks.
+const norm = (s: string) => s.toLowerCase().replace(/`/g, '').replace(/\s+/g, ' ').trim();
 
 /** A topic is weak when it has enough answers AND enough students are affected AND the wrong rate is high. */
 export function isWeak(t: TopicStat): boolean {

@@ -3,12 +3,16 @@
  * accented "##" headings, "###" sub-headings, soft dividers for "---", inline code as small badges and fenced code as a
  * dark bordered block with a Copy button (and "Try in editor" for HTML/CSS/JS, which opens it in the practice editor).
  * The old `prose` classes did nothing: the Tailwind typography plugin is not installed, so headings looked like body text.
+ * GitHub-flavoured Markdown (remark-gfm) is on because the theory prompt asks for tables (Backend tutorPrompts.ts buildTheoryPrompt):
+ * without it a table printed as raw "| a | b |" lines. It also gives ~~strikethrough~~, task lists and bare-URL links.
+ * The same renderer, in compact mode, shows every other Course Mentor text (MentorMarkdown.tsx).
  * react-markdown escapes raw HTML, so model-written text never becomes markup. Pure parsing helpers: theoryLib.ts.
  */
 import { ReactNode, memo, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'next-i18next';
 import ReactMarkdown from 'react-markdown';
 import type { Components } from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { Check, Copy, Play } from 'lucide-react';
 import { TheoryCode, practiceCodeOf } from './theoryLib';
 
@@ -66,7 +70,33 @@ export function CodeBlock({ block, onTry }: { block: TheoryCode; onTry?: (block:
   );
 }
 
-function makeComponents(onTry?: (block: TheoryCode) => void): Components {
+// Module-level, so react-markdown gets the same plugin list on every render.
+const REMARK_PLUGINS = [remarkGfm];
+
+function makeComponents(onTry?: (block: TheoryCode) => void, compact = false): Components {
+  if (compact) return { ...pageComponents(onTry), ...COMPACT };
+  return pageComponents(onTry);
+}
+
+// Compact mode (MentorMarkdown.tsx: chat bubbles, task cards, feedback, evaluations, plan summaries): smaller headings and
+// spacing, and text colour inherited, so a green or red result box keeps its own colour. Code blocks stay the page's.
+const COMPACT: Components = {
+  h1: ({ children }) => <p className="mt-3 first:mt-0 mb-1.5 text-[15px] font-extrabold leading-snug">{children}</p>,
+  h2: ({ children }) => <p className="mt-3 first:mt-0 mb-1.5 text-[15px] font-extrabold leading-snug">{children}</p>,
+  h3: ({ children }) => <p className="mt-2.5 first:mt-0 mb-1 font-bold">{children}</p>,
+  h4: ({ children }) => <p className="mt-2 first:mt-0 mb-1 font-bold">{children}</p>,
+  p: ({ children }) => <p className="my-2 first:mt-0 last:mb-0 leading-relaxed">{children}</p>,
+  strong: ({ children }) => <strong className="font-bold">{children}</strong>,
+  ul: ({ children }) => <ul className="my-2 list-disc space-y-1 pl-5 marker:text-cdc-primary">{children}</ul>,
+  ol: ({ children }) => <ol className="my-2 list-decimal space-y-1 pl-5 marker:font-bold marker:text-cdc-primary">{children}</ol>,
+  li: ({ children }) => <li className="leading-relaxed">{children}</li>,
+  hr: () => <hr className="my-3 h-px border-0 bg-cdc-border" />,
+  // No clickable links: these texts are model output that a learner can steer (the lesson chat feeds the evaluation the teacher
+  // reads), so "[submitted work](https://phish.example)" would become a disguised link. The words stay, the link does not.
+  a: ({ children }) => <span className="font-semibold">{children}</span>,
+};
+
+function pageComponents(onTry?: (block: TheoryCode) => void): Components {
   const heading = (props: { children?: ReactNode }) => (
     <h2 className="mt-8 first:mt-0 mb-3 flex items-start gap-2.5 text-lg md:text-xl font-extrabold leading-snug text-cdc-ink">
       <span className="mt-1 h-5 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-cdc-primary to-cyan-400" aria-hidden />
@@ -94,17 +124,28 @@ function makeComponents(onTry?: (block: TheoryCode) => void): Components {
       <code className="rounded-md border border-cdc-primary/20 bg-cdc-primary-soft px-1.5 py-0.5 font-mono text-[0.85em] font-semibold text-cdc-primary-ink [overflow-wrap:anywhere]">{children}</code>
     ),
     pre: ({ node }) => <CodeBlock block={fencedCode(node as unknown as HastNode | undefined)} onTry={onTry} />,
+    // Tables (GFM): a bordered card that scrolls sideways on phones instead of stretching the page. `style` carries the column alignment.
+    table: ({ children }) => (
+      <div className="my-4 max-w-full overflow-x-auto rounded-xl border border-cdc-border">
+        <table className="w-full border-collapse text-sm [overflow-wrap:normal]">{children}</table>
+      </div>
+    ),
+    thead: ({ children }) => <thead className="bg-cdc-primary-soft text-cdc-primary-ink">{children}</thead>,
+    tr: ({ children }) => <tr className="border-b border-cdc-border last:border-b-0 even:bg-cdc-bg">{children}</tr>,
+    th: ({ children, style }) => <th style={style} className="px-3 py-2 text-left font-extrabold">{children}</th>,
+    td: ({ children, style }) => <td style={style} className="px-3 py-2 align-top text-cdc-ink">{children}</td>,
+    del: ({ children }) => <del className="text-cdc-muted">{children}</del>,
   };
 }
 
 /** onTry should be stable (useCallback): a new function re-creates the components and re-mounts every code block. Memoised:
  *  typing in the practice editor re-renders TheoryPanel, and the long page should not be parsed again on every key. */
-function TheoryMarkdown({ markdown, onTry }: { markdown: string; onTry?: (block: TheoryCode) => void }) {
-  const components = useMemo(() => makeComponents(onTry), [onTry]);
+function TheoryMarkdown({ markdown, onTry, compact = false }: { markdown: string; onTry?: (block: TheoryCode) => void; compact?: boolean }) {
+  const components = useMemo(() => makeComponents(onTry, compact), [onTry, compact]);
   return (
-    <div className="min-w-0 text-[15px] [overflow-wrap:anywhere]">
+    <div className={`min-w-0 [overflow-wrap:anywhere] ${compact ? 'text-sm' : 'text-[15px]'}`}>
       {/* No images: a model-written ![](https://...) would load a third-party URL (tracking pixel) when the theory opens. */}
-      <ReactMarkdown components={components} disallowedElements={['img']}>{markdown}</ReactMarkdown>
+      <ReactMarkdown remarkPlugins={REMARK_PLUGINS} components={components} disallowedElements={['img']}>{markdown}</ReactMarkdown>
     </div>
   );
 }

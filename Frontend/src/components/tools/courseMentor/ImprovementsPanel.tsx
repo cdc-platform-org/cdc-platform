@@ -7,13 +7,14 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'next-i18next';
 import { Check, Loader2, Wand2, X } from 'lucide-react';
 import { ImprovementProposal, apiErrorMessage, decideImprovement, listImprovements, runImprovementAnalysis } from '../../../services/courseMentorService';
+import { MentorInline, MentorMarkdown } from './MentorMarkdown';
 
 function Side({ label, data }: { label: string; data: Record<string, string[]> | undefined }) {
   const lines = Object.values(data ?? {}).flat();
   return (
     <div className="flex-1 min-w-[200px] rounded-lg bg-cdc-surface border border-cdc-border p-2">
       <p className="text-[11px] font-bold uppercase text-cdc-muted">{label}</p>
-      {lines.length === 0 ? <p className="text-xs text-cdc-muted">—</p> : <ul className="mt-1 list-disc pl-4 space-y-0.5 text-xs text-cdc-ink">{lines.map((l, i) => <li key={i}>{l}</li>)}</ul>}
+      {lines.length === 0 ? <p className="text-xs text-cdc-muted">—</p> : <ul className="mt-1 list-disc pl-4 space-y-0.5 text-xs text-cdc-ink">{lines.map((l, i) => <li key={i}><MentorInline text={l} /></li>)}</ul>}
     </div>
   );
 }
@@ -68,10 +69,10 @@ export default function ImprovementsPanel({ courseId, onApplied }: { courseId: s
       <ul className="space-y-3">
         {items.map((p) => (
           <li key={p.id} className="rounded-xl border border-cdc-border bg-cdc-surface p-3 space-y-2">
-            <p className="text-xs text-cdc-muted">{p.lessonPosition}. {p.lessonTitle} · {p.topic}</p>
+            <p className="text-xs text-cdc-muted">{p.lessonPosition}. <MentorInline text={p.lessonTitle} /> · <MentorInline text={p.topic} /></p>
             <p className="font-bold text-cdc-ink">{t(`improvements.kind.${p.kind}`)}</p>
             <p className="text-xs text-cdc-muted">{t('improvements.evidence', { wrong: p.evidence.wrong, answers: p.evidence.answers, students: p.evidence.studentsAffected, chats: p.evidence.confusedChats })}</p>
-            <p className="text-sm text-cdc-ink">{p.rationale}</p>
+            <MentorMarkdown text={p.rationale} className="text-cdc-ink" />
             {p.preview && (
               <div className="flex flex-wrap gap-2">
                 <Side label={t('improvements.before')} data={p.preview.before} />

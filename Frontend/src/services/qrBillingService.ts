@@ -10,10 +10,13 @@ export const QR_PRICE_MONTHLY_GEL = 29;
 export const QR_PRICE_ANNUAL_GEL = 249;
 // Upload and traffic limits per tier (Backend services/qrUploads/qrLimits.ts; a backend test keeps them equal). Shown on the tool page
 // and in the paywall; the live numbers for the signed-in account come with the status answer (uploads / traffic).
+// pdfImages = Photos -> PDF: photos per PDF and the whole upload in MB.
 export const QR_UPLOAD_TIERS = {
-  free: { maxMb: { image: 10, document: 10 }, storageMb: 20, trafficGb: 2 },
-  plan: { maxMb: { image: 10, document: 25, video: 50 }, storageMb: 200, trafficGb: 20 },
+  free: { maxMb: { image: 10, document: 10 }, storageMb: 20, trafficGb: 2, pdfImages: { maxImages: 5, maxTotalMb: 40 } },
+  plan: { maxMb: { image: 10, document: 25, video: 50 }, storageMb: 200, trafficGb: 20, pdfImages: { maxImages: 30, maxTotalMb: 80 } },
 } as const;
+
+export interface QrPdfImageLimits { maxImages: number; maxTotalMb: number }
 
 export type QrPlanKey = 'monthly' | 'annual';
 
@@ -23,7 +26,7 @@ export interface QrBillingStatus {
   plan: { active: boolean; planKey: QrPlanKey | null; expiresAt: string | null };
   daily: { limit: number; used: number; remaining: number };
   // Missing only while an older backend is live.
-  uploads?: { tier: 'free' | 'plan' | 'admin'; maxMb: Partial<Record<'image' | 'document' | 'video', number>>; quotaBytes: number; usedBytes: number };
+  uploads?: { tier: 'free' | 'plan' | 'admin'; maxMb: Partial<Record<'image' | 'document' | 'video', number>>; quotaBytes: number; usedBytes: number; pdfImages?: QrPdfImageLimits };
   traffic?: { limitBytes: number | null; usedBytes: number };
 }
 

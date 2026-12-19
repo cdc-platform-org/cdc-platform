@@ -1,0 +1,113 @@
+{
+  "section": {
+    "eyebrow": "Nuevo · Grupos de estudio",
+    "title": "Crea un grupo de estudio y gestiónalo con la ayuda de Aia",
+    "subtitle": "Aia explica la materia con claridad, revisa las tareas y te muestra qué hace bien cada estudiante y dónde necesita ayuda.",
+    "points": {
+      "progress": "El progreso de cada estudiante por separado: puntuaciones, respuestas y temas débiles",
+      "plan": "Aia prepara las lecciones a partir de tu material, y tú las apruebas",
+      "free": "Tus 2 primeros grupos son gratis — hasta 30 estudiantes en cada uno"
+    },
+    "create": "Crear un grupo",
+    "haveCode": "Tengo un código de clase",
+    "whoTitle": "¿Quién eres?",
+    "whoHint": "Elige tu rol para ver cómo te ayuda esta herramienta y por dónde empezar."
+  },
+  "roles": {
+    "teacher": {
+      "label": "Profesor / Formador",
+      "hint": "Crea un grupo y sigue el progreso de cada estudiante"
+    },
+    "student": {
+      "label": "Alumno / Estudiante",
+      "hint": "Únete a un grupo con el código de tu profesor"
+    },
+    "parent": {
+      "label": "Madre o padre",
+      "hint": "Sigue el aprendizaje y el progreso de tu hijo"
+    },
+    "self": {
+      "label": "Autodidacta",
+      "hint": "Aprende por tu cuenta, con Aia"
+    }
+  },
+  "dialog": {
+    "label": "Grupo de estudio con Aia",
+    "close": "Cerrar",
+    "back": "Atrás",
+    "roleTitle": "¿Quién eres?",
+    "roleIntro": "Elige tu rol y te propondremos el siguiente paso adecuado.",
+    "next": "Siguiente: normas del grupo",
+    "signInNote": "Para continuar, inicia sesión en tu cuenta de CDC o crea una.",
+    "authMessage": "Inicia sesión para crear un grupo o unirte a uno"
+  },
+  "teacher": {
+    "title": "Para profesores y formadores",
+    "intro": "Aia te ayuda a preparar las lecciones y a gestionar tu grupo, y tú ves exactamente quién necesita qué.",
+    "benefits": {
+      "progressTitle": "Progreso individual",
+      "progressText": "Las lecciones completadas, las puntuaciones y las respuestas de cada estudiante, una a una.",
+      "skillsTitle": "Puntos fuertes y débiles",
+      "skillsText": "Los informes muestran en qué temas tiene dificultades cada estudiante y qué domina; en los temas débiles, Aia le da práctica adicional.",
+      "aiTitle": "Ayuda de IA con las lecciones y la gestión del grupo",
+      "aiText": "A partir de tu material, Aia elabora el plan de estudio, explica los temas, revisa las tareas e incluso redacta un resumen del grupo."
+    }
+  },
+  "parent": {
+    "title": "Para madres y padres",
+    "intro": "Esta herramienta te ayuda a seguir el aprendizaje de tu hijo: verás qué hace bien, dónde tiene dificultades y cómo mejora con el tiempo.",
+    "benefits": {
+      "progressTitle": "El progreso en un solo lugar",
+      "progressText": "Lecciones completadas, puntuaciones de los tests y tareas, reunidas en un informe.",
+      "skillsTitle": "Puntos fuertes y débiles",
+      "skillsText": "Ves qué temas domina tu hijo y cuáles necesita repasar.",
+      "growthTitle": "Mejora con el tiempo",
+      "growthText": "En los temas débiles, Aia le da a tu hijo práctica adicional, y tú ves cómo cambian los resultados."
+    },
+    "howTitle": "Cómo funciona hoy",
+    "howNote": "Todavía no existe una cuenta específica para madres y padres. Sigues el progreso de tu hijo en un grupo de estudio familiar que diriges tú:",
+    "how": {
+      "step1": "Crea un grupo y sube el material de estudio (por ejemplo, capítulos del libro de texto).",
+      "step2": "Revisa el plan que prepara Aia y apruébalo.",
+      "step3": "Crea una cuenta de estudiante aparte para tu hijo (si es menor de 18 años, la crean su madre o su padre) e introduce allí el código del grupo.",
+      "step4": "Su progreso y sus temas débiles aparecen en el informe del grupo."
+    }
+  },
+  "rules": {
+    "title": "Normas del grupo",
+    "intro": "Antes de crear un grupo, lee las normas principales:",
+    "material": "Sube solo material que tengas derecho a usar. Se utiliza únicamente para enseñar a tu grupo, también a través de proveedores de servicios de IA.",
+    "approval": "Aia elabora el plan de estudio, pero los estudiantes solo pueden unirse al grupo después de que tú lo apruebes.",
+    "privacy": "Quien dirige el grupo ve las respuestas, las puntuaciones y el informe de cada estudiante; los demás estudiantes del grupo no. No subas datos personales de nadie sin su consentimiento.",
+    "free": "Tus 2 primeros grupos son gratis, con hasta 30 estudiantes cada uno. En un grupo gratuito, los estudiantes aprenden con el plan Básico una vez que confirman su correo electrónico; para tener un mentor de IA personal pueden comprar un pase de 30 días.",
+    "minors": "Para los estudiantes menores de 18 años, la cuenta la crea su madre, su padre o su tutor legal, y aprenden con su consentimiento y bajo su supervisión.",
+    "termsNote": "Texto completo:",
+    "terms": "Términos y Condiciones",
+    "agree": "He leído y acepto las normas anteriores y los Términos y Condiciones de la plataforma.",
+    "createTeacher": "Crear un grupo",
+    "createParent": "Crear un grupo familiar"
+  },
+  "student": {
+    "title": "Para alumnos y estudiantes",
+    "intro": "Te unes a un grupo con el código que te da tu profesor (o tu madre o padre).",
+    "rulesTitle": "Cómo se aprende en un grupo",
+    "rules": {
+      "account": "Necesitas una cuenta de CDC para unirte a un grupo. Para aprender gratis en un grupo gratuito, confirma tu correo electrónico.",
+      "schedule": "Las lecciones se abren según el calendario del grupo; tu profesor puede abrir algunas antes.",
+      "aia": "Aia te explica cada tema, te hace preguntas y te pone tareas; en los temas débiles practicas más.",
+      "honest": "Haz las tareas tú mismo: quien dirige el grupo ve tus respuestas, tus puntuaciones y tu progreso.",
+      "limits": "En un grupo caben hasta 30 estudiantes. Si tienes menos de 18 años, tu cuenta la debe crear tu madre, tu padre o tu tutor legal, y aprendes con su consentimiento y bajo su supervisión."
+    },
+    "codeLabel": "Código de clase",
+    "join": "Unirme al grupo",
+    "joining": "Uniéndote…",
+    "myGroups": "Mis grupos",
+    "errors": {
+      "badCode": "No se ha encontrado ningún grupo con este código. Revísalo e inténtalo de nuevo.",
+      "notActive": "Este grupo aún no está abierto. Inténtalo más tarde o pregunta a tu profesor.",
+      "full": "Este grupo está completo. Habla con tu profesor.",
+      "tooMany": "Demasiados intentos. Inténtalo de nuevo dentro de unos minutos.",
+      "generic": "No ha sido posible unirte al grupo. Inténtalo de nuevo."
+    }
+  }
+}
