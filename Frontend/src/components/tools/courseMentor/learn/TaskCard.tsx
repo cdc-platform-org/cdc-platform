@@ -3,12 +3,15 @@
  * shows the instructions, takes the answer (option, text, code or a file),
  * submits it and shows the score + feedback from the mentor. An answered quiz
  * marks the right / chosen option and shows the stored explanation (0 AI cost). An answer sent but not graded (BASIC pass
- * over its monthly AI grades) shows "waiting for the teacher".
+ * over its monthly AI grades) shows "waiting for the teacher". A wrong graded answer shows that its topic joined the
+ * reinforcement list (reinforcement/ReinforcementPanel.tsx); open answers show their earlier attempts (TaskAttemptsToggle).
  */
 import { useState } from 'react';
 import { useTranslation } from 'next-i18next';
 import ReactMarkdown from 'react-markdown';
-import { CheckCircle2, XCircle, Loader2, Send, Paperclip, Home, Info, Target } from 'lucide-react';
+import { CheckCircle2, XCircle, Loader2, Send, Paperclip, Home, Info, Target, Bookmark } from 'lucide-react';
+import TaskAttemptsToggle from './reinforcement/TaskAttemptsToggle';
+import { joinedQueue } from './reinforcement/masteryLib';
 import { MentorTask, GradedTask, submitMentorTask, apiErrorMessage } from '../../../../services/courseMentorService';
 import { inputClass } from '../CourseForm';
 import CodeWorkspace from './CodeWorkspace';
@@ -145,6 +148,13 @@ export default function TaskCard({ task, disabled, onUpdated }: { task: MentorTa
           {review && <p className="mt-2 text-xs text-cdc-muted">{t('learn.explanationFree')}</p>}
         </div>
       )}
+      {joinedQueue(task.score, (task as GradedTask).weakSpot) && (
+        <p role="status" className="inline-flex items-center gap-1.5 rounded-lg bg-violet-50 dark:bg-violet-500/10 px-2.5 py-1.5 text-xs font-bold text-violet-800 dark:text-violet-200">
+          <Bookmark className="w-3.5 h-3.5" aria-hidden />{t('learn.reinforce.addedChip', { topic: (task as GradedTask).weakSpot!.topic })}
+        </p>
+      )}
+      {/* Open answers can be resubmitted: every earlier answer stays in the history (before vs after). */}
+      {task.submittedAt && task.type !== 'QUIZ' && <TaskAttemptsToggle taskId={task.id} />}
       {!graded && task.submittedAt && task.type !== 'QUIZ' && (
         <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 dark:border-amber-500/40 dark:bg-amber-500/10 p-3 text-sm text-amber-900 dark:text-amber-100">{t('pass.keptForTeacher')}</p>
       )}

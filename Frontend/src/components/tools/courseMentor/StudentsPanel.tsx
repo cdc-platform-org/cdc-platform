@@ -5,6 +5,7 @@
  * and the mentor's evaluation, every task with the student's answer,
  * score, feedback and uploaded file. Data: teacherReports.ts (Backend). The "pass" column shows each student's own pass
  * (BASIC / MENTOR, end date), or a note that the teacher's plan covers the whole class.
+ * Weak-points loop: every earlier answer of a resubmitted task, and before vs after per topic (learn/reinforcement/MasteryBars).
  */
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'next-i18next';
@@ -14,6 +15,8 @@ import { Users, Loader2, RefreshCw, ChevronDown, Paperclip, X, AlertTriangle, Ho
 import {
   ClassOverview, StudentReport, UnlockRequest, getClassOverview, getStudentReport, getStudentSummary, getTaskAttachmentUrl, unlockLessons, setOpenAheadDays, apiErrorMessage,
 } from '../../../services/courseMentorService';
+import MasteryBars from './learn/reinforcement/MasteryBars';
+import { AttemptList } from './learn/reinforcement/TaskAttemptsToggle';
 
 function scoreTone(score: number | null): string {
   if (score === null) return 'text-cdc-muted';
@@ -109,6 +112,12 @@ function StudentReportView({ courseId, enrollmentId, onClose }: { courseId: stri
                                 <div className="prose prose-sm max-w-none dark:prose-invert text-xs mt-1"><ReactMarkdown>{task.feedback}</ReactMarkdown></div>
                               </details>
                             )}
+                            {task.attempts && task.attempts.length > 1 && (
+                              <details>
+                                <summary className="cursor-pointer text-xs text-cdc-muted">{t('learn.reinforce.allAttempts', { count: task.attempts.length })}</summary>
+                                <div className="mt-1"><AttemptList attempts={task.attempts} /></div>
+                              </details>
+                            )}
                           </div>
                         ))}
                       </div>
@@ -119,6 +128,13 @@ function StudentReportView({ courseId, enrollmentId, onClose }: { courseId: stri
             );
           })}
         </ul>
+      )}
+      {/* Weak-points loop: before vs after per topic (the same view the student has on the course page). */}
+      {report?.mastery && report.mastery.topics.length > 0 && (
+        <div className="rounded-xl border border-cdc-border bg-cdc-surface p-3 mt-3">
+          <p className="font-extrabold text-sm text-cdc-ink mb-2">{t('learn.reinforce.teacherProgressTitle')}</p>
+          <MasteryBars view={report.mastery} />
+        </div>
       )}
     </div>
   );

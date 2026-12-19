@@ -19,7 +19,9 @@
  *   taskService.ts         practice tasks, 10-question tests, homework; grading
  *   lessonTheory.ts        long-form theory page per lesson (cached)
  *   topicMastery.ts        weak-spot counters per student and topic
- *   remedialService.ts     adaptive follow-up practice on a weak topic
+ *   remedialService.ts     adaptive follow-up practice on a weak topic (in the lesson or from the queue)
+ *   attemptHistory.ts      append-only answer history: every attempt kept (before vs after)
+ *   reinforcementService.ts weak-topic queue + before/after progress (student course page + teacher student report)
  *   lessonAccess.ts        calendar lock + teacher unlock (group / one student)
  *   teacherAnalytics.ts    teacher dashboard: completion, quiz scores, wrong answers, top struggling topics
  *   sources/               every file format, links (web, Google, YouTube), OCR
@@ -49,7 +51,9 @@ export { joinCourseByCode, listMyCourses, getMyCourse } from './enrollmentServic
 export { startLessonSession, getLessonSession, sendStudentMessage, finishLessonSession } from './lessonRunner';
 export { generateTasks, submitTask } from './taskService';
 export { getLessonTheory } from './lessonTheory';
-export { generateRemedial } from './remedialService';
+export { generateRemedial, practiceWeakTopic } from './remedialService';
+export { getMyMastery } from './reinforcementService';
+export { listMyTaskAttempts } from './attemptHistory';
 export { getCourseAnalytics } from './teacherAnalytics';
 export { getClassSummary, getStudentSummary } from './analyticsSummary';
 export { runImprovementAnalysis, listImprovements, applyImprovement, rejectImprovement } from './improvementAgent';

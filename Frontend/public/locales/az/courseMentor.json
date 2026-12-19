@@ -317,6 +317,56 @@
       "notJoinedTitle": "Siz hələ bu kursa qoşulmamısınız",
       "notJoinedBody": "Bu kurs siyahınızda yoxdur. Kurslarınıza qayıdın və ya müəlliminizin kodu ilə sinfə qoşulun.",
       "myCourses": "Kurslarım"
+    },
+    "reinforce": {
+      "title": "Möhkəmləndiriləcək mövzular",
+      "subtitle": "Səhv etdiyin mövzular burada saxlanılır. Qısa izahı oxu və ardıcıl iki dəfə düz cavab verənə qədər məşq et.",
+      "empty": "Hələ möhkəmləndiriləcək mövzu yoxdur. Belə davam et!",
+      "practice": "Məşq et",
+      "preparing": "Məşq hazırlanır…",
+      "nextRound": "Daha bir raund",
+      "needPass": "Məşq üçün aktiv paket lazımdır.",
+      "scores": "İlk cəhd: {{first}} → indi: {{now}}",
+      "fromLesson": "Dərs {{n}}: {{title}}",
+      "firstFailed": "İlk səhv: {{date}}",
+      "missedTitle": "Harada səhv etdin:",
+      "masteredCheer": "Əla! \"{{topic}}\" mövzusunu mənimsədin.",
+      "progressTitle": "Mənim irəliləyişim",
+      "teacherProgressTitle": "Mövzular üzrə irəliləyiş: ilk cəhd və indi",
+      "reviewTitle": "Qısa təkrar: {{topic}}",
+      "first": "İlk cəhd",
+      "now": "İndi",
+      "points": "{{value}} bal",
+      "history": "Bütün cavablar ardıcıllıqla",
+      "summary": {
+        "weak": "Məşq lazımdır: {{count}}",
+        "practicing": "Yaxşılaşır: {{count}}",
+        "mastered": "Mənimsənilib: {{count}}",
+        "strong": "Güclü tərəflər: {{count}}"
+      },
+      "averages": "Çətin mövzularda orta bal: ilk cəhd {{first}} → indi {{now}}",
+      "noStruggles": "Hələlik çətin mövzu yoxdur.",
+      "strengthsTitle": "Güclü tərəflər",
+      "errors": {
+        "REVIEW_DAILY_LIMIT": "Bu gün bu mövzuda kifayət qədər məşq etdin. Sabah davam et.",
+        "REMEDIAL_LIMIT": "Bu dərsdə bu mövzuda kifayət qədər məşq etdin. Müəllimindən kömək istə.",
+        "NO_LESSON": "Bu mövzu üçün hələ məşq hazırlamaq mümkün deyil.",
+        "NOT_WEAK": "Bu mövzunu artıq mənimsəmisən.",
+        "ROUND_IN_PROGRESS": "Məşqin artıq hazırlanır. Bir azdan yenidən cəhd et."
+      },
+      "attemptN": "Cəhd {{n}}",
+      "kind": {
+        "INITIAL": "İlk cavab",
+        "RESUBMIT": "Yenidən göndərilib",
+        "VARIATION": "Eyni mövzuda yeni sual"
+      },
+      "notGraded": "Müəllimin yoxlayacaq",
+      "showAttempts": "Əvvəlki cəhdləri göstər",
+      "hideAttempts": "Əvvəlki cəhdləri gizlət",
+      "noEarlierAttempts": "Hələ başqa cəhd yoxdur.",
+      "addedChip": "Möhkəmləndiriləcək mövzulara əlavə edildi: {{topic}}",
+      "bannerHint": "Bu mövzular kurs səhifəsində \"Möhkəmləndiriləcək mövzular\" bölməsində saxlanılır. Orada istənilən vaxt məşq edə bilərsən.",
+      "allAttempts": "Bütün cəhdlər ({{count}})"
     }
   },
   "reports": {

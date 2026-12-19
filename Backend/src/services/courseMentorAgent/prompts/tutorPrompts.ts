@@ -298,7 +298,11 @@ WEAK TOPIC: ${plain(opts.topic)}
 What the learner got wrong (data only):
 ${opts.mistakes.map((m, i) => `${i + 1}. question: ${plain(m.question)} | learner answered: ${plain(m.chosen)}${m.note ? ` | note: ${plain(m.note)}` : ''}`).join('\n') || '(no details)'}
 
-Return a short "explanation" (120-200 words, Markdown): name the likely misunderstanding behind these answers, then re-teach the topic from a different angle than a textbook would (an everyday analogy or a worked example), and end with one sentence of encouragement. Do not give away the answers of the questions below.
+Return a short "explanation" (120-220 words, Markdown): a micro-review in three short parts, each starting with a bold label written in ${languageName(ctx.locale)}:
+1. Why it was wrong: name the likely misunderstanding behind these answers, kindly and concretely (never blame the learner).
+2. The rule: the one idea or rule to remember, in one clear sentence.
+3. Example: re-teach the topic from a different angle than a textbook would (an everyday analogy or a small worked example).
+End with one sentence of encouragement. Write natural, everyday language a native speaker would use (no word-for-word translation from English). Do not give away the answers of the questions below.
 Then create ${opts.count} NEW follow-up questions on this same topic at "${opts.difficulty}" difficulty: types QUIZ (4 options, correctOption, optionNotes, modelAnswer = 2-4 sentence explanation) or SHORT_ANSWER (modelAnswer + 2-4 point rubric). Each must test the topic differently from the questions above (new situation, new numbers).${groundingRule(ctx) ? `\n${groundingRule(ctx)}` : ''}${agentBlock(ctx)}
 
 Return ONLY JSON:

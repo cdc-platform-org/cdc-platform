@@ -7,8 +7,11 @@
  * gpt-4o), tasks with the student's answers, scores and feedback, and
  * uploaded files (served through short-lived signed URLs). Every function
  * checks that the course belongs to the calling teacher. No AI calls here.
+ * The student report also carries the weak-points history: earlier answers of each task (mentor_task_attempts) and the
+ * before/after mastery view (reinforcementService.ts), so the teacher sees a wrong first answer next to the later retries.
  */
 import { prisma } from '../../lib/prisma';
+import { masteryViewForEnrollment } from './reinforcementService';
 import { getStorage } from '../storage';
 import { PRODUCT_FILE_MARKER_SCHEME } from '../storage/azureBlobAdapter';
 import { assertTeacherOwnsCourse } from './courseService';
@@ -88,7 +91,12 @@ export async function getStudentReport(teacherId: string, courseId: string, enro
           _count: { select: { messages: true } },
           tasks: {
             orderBy: { createdAt: 'asc' },
-            select: { id: true, type: true, isHomework: true, difficulty: true, content: true, answer: true, attachment: true, score: true, feedback: true, submittedAt: true },
+            select: {
+              id: true, type: true, isHomework: true, difficulty: true, content: true, answer: true, attachment: true, score: true, feedback: true, submittedAt: true,
+              topic: true, isRemedial: true,
+              // Earlier answers only matter when there is more than one; the latest one is the task row itself.
+              attempts: { orderBy: { attemptNo: 'asc' }, select: { attemptNo: true, kind: true, answer: true, score: true, feedback: true, createdAt: true } },
+            },
           },
         },
       },
@@ -102,8 +110,13 @@ export async function getStudentReport(teacherId: string, courseId: string, enro
       lesson: { ...s.lesson, date: isoDate(s.lesson.date) },
       messageCount: s._count.messages,
       // The teacher gets a download link, never the raw storage marker.
-      tasks: s.tasks.map((t) => ({ ...t, attachment: t.attachment ? true : null })),
+      tasks: s.tasks.map((t) => ({
+        ...t,
+        attachment: t.attachment ? true : null,
+        attempts: t.attempts.length > 1 ? t.attempts.map((a) => ({ ...a, answer: a.answer ? a.answer.slice(0, 2000) : null })) : [],
+      })),
     })),
+    mastery: await masteryViewForEnrollment(enrollment.id, courseId),
   };
 }
 

@@ -19,6 +19,7 @@ import SEOHead from '../../../../../src/components/seo/SEOHead';
 import ToolShell, { ToolPageHeader, ToolChip } from '../../../../../src/components/tools/ToolShell';
 import ToolUsageRules from '../../../../../src/components/tools/ToolUsageRules';
 import LessonSessionView from '../../../../../src/components/tools/courseMentor/learn/LessonSessionView';
+import ReinforcementPanel from '../../../../../src/components/tools/courseMentor/learn/reinforcement/ReinforcementPanel';
 import { KIND_TONE } from '../../../../../src/components/tools/courseMentor/LessonCard';
 import ExplanationLanguageSwitch from '../../../../../src/components/courseAgent/ExplanationLanguageSwitch';
 import FocusGuardShell from '../../../../../src/components/courseProctoring/FocusGuardShell';
@@ -185,6 +186,8 @@ function StudentCourseView({ courseId }: { courseId: string }) {
               />
             </div>
           )}
+          {/* Weak-topic queue + before/after progress across all lessons (remounts, so re-reads, whenever a lesson is closed). */}
+          {!session && <ReinforcementPanel courseId={courseId} canPractice={!!course.seat} />}
           {session && <LessonSessionView initial={session} basic={course.seat?.tier === 'BASIC'} />}
           {!lesson && <p className="text-sm text-cdc-muted">{t('learn.allDone')}</p>}
         </div>
