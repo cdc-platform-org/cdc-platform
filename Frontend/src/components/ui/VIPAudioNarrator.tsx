@@ -2,9 +2,12 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { Play, Pause, Sparkles } from 'lucide-react';
 import { cloudVoiceFor, fetchCloudSpeech, pickNaturalVoice as pickVoice, splitSpeechText as splitForTts } from '../../utils/naturalSpeech';
 import { normalizeTextForSpeech } from '../../utils/speechSsml';
+import { browserFallbackVoice, browserVoiceAllowed } from '../../utils/georgianVoicePolicy';
 
 // Reusable narration button: Georgian is spoken by Gemini TTS (POST /tts/read-aloud on the API, never Azure or a browser voice),
 // English by the Azure neural voice; other languages use a matching browser voice (utils/naturalSpeech.ts picks the endpoint).
+// When Gemini fails (401, 429, 501, network) Georgian shows the failure or the sign-in hint and stops: every browser-voice path below
+// asks utils/georgianVoicePolicy.ts first, because Edge's Georgian browser voice is Azure ka-GE-EkaNeural.
 // Used on: course lesson notes (conspectus), community forum threads, and
 // as a per-message speaker button in CourseTutorPanel's AI replies.
 //
@@ -197,8 +200,8 @@ export default function VIPAudioNarrator({
   }, [supported, text, speechLang]);
 
   const reportFallbackFailure = useCallback((reason: 'not_configured' | 'unauthorized' | 'error') => {
-    // Cloud availability must not remove an installed, matching voice.
-    const voice = supported ? pickVoice(window.speechSynthesis.getVoices(), speechLang) : null;
+    // Cloud availability must not remove an installed, matching voice, except for Georgian, which no browser voice may read.
+    const voice = supported ? browserFallbackVoice(speechLang, () => window.speechSynthesis.getVoices(), pickVoice) : null;
     if (voice && fallbackActiveRef.current) {
       const remaining = fallbackChunksRef.current.slice(fallbackIndexRef.current).join(' ');
       stopFallbackAudio();
@@ -213,6 +216,9 @@ export default function VIPAudioNarrator({
       setPaused(false);
       return;
     }
+    // Nothing is playing at this point (the chunk failed to load or to play); dropping the cloud state as well means the next press
+    // starts the narration over cleanly instead of resuming a half-failed queue.
+    stopFallbackAudio();
     setPlaying(false);
     setPaused(false);
     setFallbackFailure(reason);
@@ -325,7 +331,7 @@ export default function VIPAudioNarrator({
         return;
       }
       const generation = playbackGenerationRef.current;
-      const voice = supported ? pickVoice(await getVoicesAsync(), speechLang) : null;
+      const voice = supported && browserVoiceAllowed(speechLang) ? pickVoice(await getVoicesAsync(), speechLang) : null;
       if (generation !== playbackGenerationRef.current) return;
 
       // Never read a language using an unrelated default voice.
@@ -413,7 +419,7 @@ export default function VIPAudioNarrator({
         return;
       }
 
-      if (!supported) return;
+      if (!supported || !browserVoiceAllowed(speechLang)) return;
       window.speechSynthesis.cancel();
       const remainder = fullText.slice(targetCharIndex);
       if (!remainder.trim()) {

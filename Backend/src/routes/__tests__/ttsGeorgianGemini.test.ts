@@ -31,12 +31,15 @@ jest.mock('../../services/ai/geminiTtsService', () => ({
   synthesizeGeminiSpeech: (...a: unknown[]) => (geminiSynth as (...x: unknown[]) => unknown)(...a),
 }));
 jest.mock('../../services/ai/geminiSpeech', () => ({
+  // The real GEMINI_PIECE_LIMIT: routes/tts.ts takes its Georgian Media Studio cap from it.
+  ...jest.requireActual('../../services/ai/geminiSpeech'),
   geminiSpeechWav: (...a: unknown[]) => (geminiWav as (...x: unknown[]) => unknown)(...a),
   transcodeWav: (...a: unknown[]) => (transcode as (...x: unknown[]) => unknown)(...a),
 }));
 
-import ttsRouter from '../tts';
+import ttsRouter, { GEORGIAN_STUDIO_GEMINI_MS, MAX_GEORGIAN_STUDIO_TEXT, MIN_GEORGIAN_SHARE, createDailyCallBudget, georgianShare } from '../tts';
 import { GEMINI_TTS_LIVE_MODEL } from '../../services/ai/geminiTtsVoices';
+import { GEMINI_PIECE_LIMIT } from '../../services/ai/geminiSpeech';
 
 let server: Server;
 let base: string;
@@ -69,6 +72,82 @@ describe('POST /read-aloud (Georgian read-aloud, public)', () => {
     geminiReady = false;
     expect((await post('/read-aloud', { text: 'გამარჯობა' })).status).toBe(501);
     expect(geminiSynth).not.toHaveBeenCalled();
+  });
+
+  it('speaks a Georgian chunk full of English terms and code, but still refuses barely-Georgian text', async () => {
+    // A tutor answer about React: about a third of its letters are Georgian. The old 50% rule answered 400 here.
+    const mixed = 'ფუნქცია useState აბრუნებს state-ს და setState ფუნქციას: const [count, setCount] = useState(0);';
+    expect(georgianShare(mixed)).toBeGreaterThanOrEqual(MIN_GEORGIAN_SHARE);
+    expect(georgianShare(mixed)).toBeLessThan(0.5);
+    expect((await post('/read-aloud', { text: mixed })).status).toBe(200);
+    // One Georgian word in an English paragraph is not a Georgian text: the endpoint stays no free TTS for other languages.
+    const english = 'Please read this whole English paragraph aloud for me, და thanks a lot for doing it.';
+    expect(georgianShare(english)).toBeLessThan(MIN_GEORGIAN_SHARE);
+    expect((await post('/read-aloud', { text: english })).status).toBe(400);
+  });
+});
+
+describe('createDailyCallBudget (read-aloud budget: per instance, in memory)', () => {
+  it('counts only calls that returned audio, holds running calls, and starts again each day', () => {
+    let day = '2026-12-19';
+    const budget = createDailyCallBudget(2, () => day);
+    budget.reserve();
+    budget.release(false); // the Gemini call failed: the day keeps its budget
+    expect(budget.snapshot()).toMatchObject({ used: 0, inFlight: 0 });
+    budget.reserve();
+    budget.reserve(); // two calls running at once hold the whole day: "busy", not "tomorrow", since they may still fail
+    expect(() => budget.reserve()).toThrow(expect.objectContaining({ status: 429, message: expect.stringMatching(/busy right now/) }));
+    budget.release(true);
+    budget.release(true);
+    expect(budget.snapshot()).toMatchObject({ used: 2, inFlight: 0 });
+    expect(() => budget.reserve()).toThrow(/today's limit/);
+    day = '2026-12-20';
+    expect(() => budget.reserve()).not.toThrow();
+    expect(budget.snapshot()).toMatchObject({ day: '2026-12-20', used: 0, inFlight: 1 });
+  });
+});
+
+describe('POST /read-aloud: a failed Gemini call does not use up the day', () => {
+  it('with a cap of 2, a failed call is free, while a call that returned audio counts even if ffmpeg fails after it', async () => {
+    const previous = process.env.READ_ALOUD_DAILY_CALLS;
+    process.env.READ_ALOUD_DAILY_CALLS = '2';
+    let router: express.Router | undefined;
+    let FreshGeminiTtsError: typeof import('../../services/ai/geminiTtsService').GeminiTtsError | undefined;
+    // A fresh copy of the route reads the cap of 1 and starts with an empty budget; its error class is the one it checks against.
+    jest.isolateModules(() => {
+      // The fresh copy of express needs the async-error patch too, or a thrown ffmpeg error would leave the request hanging.
+      require('express-async-errors');
+      router = require('../tts').default;
+      FreshGeminiTtsError = require('../../services/ai/geminiTtsService').GeminiTtsError;
+    });
+    if (previous === undefined) delete process.env.READ_ALOUD_DAILY_CALLS;
+    else process.env.READ_ALOUD_DAILY_CALLS = previous;
+
+    const app = express();
+    app.use(express.json());
+    app.use('/api/tts', router!);
+    const fresh = await new Promise<Server>((resolve) => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
+    const url = `http://127.0.0.1:${(fresh.address() as AddressInfo).port}/api/tts/read-aloud`;
+    const send = (text: string) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) });
+    try {
+      geminiSynth.mockImplementationOnce((async (p: { onCacheMiss?: () => void }) => {
+        p.onCacheMiss?.();
+        throw new FreshGeminiTtsError!('Gemini TTS failed after 3 attempts (timed out).', 503);
+      }) as never);
+      expect((await send('პირველი ტექსტი')).status).toBe(503);
+      geminiSynth.mockImplementation((async (p: { onCacheMiss?: () => void }) => {
+        p.onCacheMiss?.();
+        return { wav: Buffer.from('RIFF'), cached: false };
+      }) as never);
+      expect((await send('მეორე ტექსტი')).status).toBe(200);
+      transcode.mockImplementationOnce(async () => { throw new Error('ffmpeg could not convert the speech (exit 1)'); });
+      expect((await send('მესამე ტექსტი')).status).toBe(500);
+      const refused = await send('მეოთხე ტექსტი');
+      expect(refused.status).toBe(429);
+      expect(((await refused.json()) as { message: string }).message).toMatch(/today's limit/);
+    } finally {
+      await new Promise<void>((resolve) => fresh.close(() => resolve()));
+    }
   });
 });
 
@@ -124,5 +203,21 @@ describe('Media Studio', () => {
     geminiReady = false;
     expect((await post('/synthesize', { text: 'ტექსტი', voiceShortName: 'gemini-Aoede', voiceLocale: 'ka-GE' })).status).toBe(501);
     expect(geminiWav).not.toHaveBeenCalled();
+  });
+
+  it('caps Georgian narration at one Gemini piece, so a request is one Pro call and not three in a row', async () => {
+    expect(MAX_GEORGIAN_STUDIO_TEXT).toBe(GEMINI_PIECE_LIMIT);
+    const over = await post('/synthesize', { text: 'ა'.repeat(MAX_GEORGIAN_STUDIO_TEXT + 1), voiceShortName: 'gemini-Aoede', voiceLocale: 'ka-GE' });
+    expect(over.status).toBe(400);
+    expect(((await over.json()) as { message: string }).message).toContain(String(MAX_GEORGIAN_STUDIO_TEXT));
+    expect(geminiWav).not.toHaveBeenCalled();
+    const before = Date.now();
+    expect((await post('/synthesize', { text: 'ა'.repeat(MAX_GEORGIAN_STUDIO_TEXT), voiceShortName: 'gemini-Aoede', voiceLocale: 'ka-GE' })).status).toBe(200);
+    expect(geminiWav).toHaveBeenCalledTimes(1);
+    // The model call's retries are bounded so the answer comes before the client's 180 s timeout.
+    const { deadlineAt } = geminiWav.mock.calls[0][0] as { deadlineAt: number };
+    expect(GEORGIAN_STUDIO_GEMINI_MS).toBeLessThan(180_000);
+    expect(deadlineAt).toBeGreaterThanOrEqual(before + GEORGIAN_STUDIO_GEMINI_MS);
+    expect(deadlineAt).toBeLessThanOrEqual(Date.now() + GEORGIAN_STUDIO_GEMINI_MS);
   });
 });
