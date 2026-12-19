@@ -36,7 +36,8 @@ export interface TutorialItemFacts {
   features: Record<'ka' | 'en', string[]>;
   pricing: Record<'ka' | 'en', string>;
 }
-export interface VoiceReport { engine: 'azure' | 'edge'; voice: string; fallbackVoice: boolean }
+/** Which engine and voice really spoke a video: mirrors Backend services/learning/lessonNarration.ts VoiceReport (Georgian = 'gemini'). */
+export interface VoiceReport { engine: 'gemini' | 'azure' | 'edge'; voice: string; fallbackVoice: boolean }
 export interface LanguageResult { source?: 'screen-recording'; voice?: VoiceReport; mp4Url: string; coverUrl?: string; srt: string; seconds: number; renderedAt: string; plan?: TutorialPlan; slideTimings?: { start: number; end: number }[]; music?: { url: string; volume: number } }
 export type ItemRecord = { title: string; musicName?: string } & Partial<Record<TutorialLanguage, LanguageResult>>;
 export interface TutorialJob {
