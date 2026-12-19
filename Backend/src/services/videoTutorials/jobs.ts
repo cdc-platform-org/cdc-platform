@@ -22,7 +22,8 @@ const MAX_JOBS_KEPT = 30;
 export interface LanguageResult { mp4Url: string; /** First slide as an image, for a thumbnail/cover. */ coverUrl?: string; srt: string; seconds: number; renderedAt: string; plan?: TutorialPlan; slideTimings?: SlideTiming[];
   /** Background music kept OUT of the MP4 (the player mixes it, so listeners can mute it); only when music was uploaded. */
   music?: { url: string; volume: number };
-  /** Engine and voice that really spoke (shown as a warning in the admin when it is not the flagship Azure voice). */
+  /** Engine and voice that really spoke: Gemini TTS for Georgian (never Azure), Azure Neural 48 kHz for the rest. The admin warns only on a
+   * downgrade (the free Edge fallback, or Azure's sibling voice instead of the flagship one); a Gemini-spoken video is no warning. */
   voice?: VoiceReport;
   /** 'screen-recording' = a real screen capture made with scripts/tutorial-agent and uploaded by the admin; absent = slides rendered here. */
   source?: 'screen-recording' }
