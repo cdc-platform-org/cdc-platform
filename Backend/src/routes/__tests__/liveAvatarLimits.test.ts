@@ -15,6 +15,9 @@ import { errorHandler } from '../../middleware/errorHandler';
 import { LANGUAGE_TEACHER_LIMITS } from '../../config/languageTeacher';
 import { AzureSpeechError, synthesizeSpeech } from '../../services/ai/azureSpeechService';
 import { recognizeShortAudio } from '../../services/ai/azureSttService';
+import { geminiSpeechWav, transcodeWav } from '../../services/ai/geminiSpeech';
+import { GEMINI_TTS_LIVE_MODEL } from '../../services/ai/geminiTtsVoices';
+import { PRICING_USD } from '../../config/languageTeacher';
 import { createAvatarSession } from '../../services/liveAvatar/simliSession';
 import { getDailyRow, getUsageSnapshot, recordUsage } from '../../services/liveAvatar/usageLedger';
 import { usageDayKey } from '../../services/liveAvatar/usageCost';
@@ -30,12 +33,23 @@ jest.mock('../../services/ai/azureSpeechService', () => ({
   isTtsConfigured: () => true,
   synthesizeSpeech: jest.fn(async () => Buffer.from([1, 2, 3, 4])),
 }));
+let geminiReady = true;
+jest.mock('../../services/ai/geminiTtsService', () => ({
+  ...jest.requireActual('../../services/ai/geminiTtsService'),
+  isGeminiTtsConfigured: () => geminiReady,
+}));
+jest.mock('../../services/ai/geminiSpeech', () => ({
+  geminiSpeechWav: jest.fn(async () => Buffer.from('RIFFwav')),
+  transcodeWav: jest.fn(async () => Buffer.from([9, 9, 9, 9])),
+}));
 jest.mock('../../services/ai/azureSttService', () => ({
   ...jest.requireActual('../../services/ai/azureSttService'),
   recognizeShortAudio: jest.fn(async () => ({ text: 'guten tag' })),
 }));
 
 const tts = jest.mocked(synthesizeSpeech);
+const geminiWav = jest.mocked(geminiSpeechWav);
+const transcode = jest.mocked(transcodeWav);
 const stt = jest.mocked(recognizeShortAudio);
 const simli = jest.mocked(createAvatarSession);
 
@@ -142,6 +156,31 @@ describe('access', () => {
     users.push(student.id);
     expect((await call(student, 'GET', '/api/live-avatar/config')).status).toBe(403);
     expect((await call(student, 'POST', '/api/live-avatar/speech', { text: 'hi', lang: 'en' })).status).toBe(403);
+  });
+});
+
+describe('POST /speech — Georgian is Gemini TTS only', () => {
+  beforeEach(() => { geminiReady = true; geminiWav.mockClear(); transcode.mockClear(); });
+
+  it('speaks ka with the live Gemini model as 16 kHz PCM, never Azure, and bills it at the Gemini rate', async () => {
+    const user = await admin();
+    const res = await call(user, 'POST', '/api/live-avatar/speech', { text: 'გამარჯობა', lang: 'ka', speed: 'slow' });
+    expect(res.status).toBe(200);
+    expect(tts).not.toHaveBeenCalled();
+    expect(geminiWav.mock.calls[0][0]).toMatchObject({ text: 'გამარჯობა', model: GEMINI_TTS_LIVE_MODEL });
+    expect(transcode.mock.calls[0][1]).toMatchObject({ to: 'pcm16k' });
+    expect(transcode.mock.calls[0][1].tempo).toBeLessThan(1);
+    const chars = (await getUsageSnapshot(user.id)).usage.ttsChars;
+    expect(chars).toBe(Math.ceil((9 * PRICING_USD.speech.geminiTtsPerMillionChars) / PRICING_USD.speech.ttsPerMillionChars));
+  });
+
+  it('answers 501 for ka without a Gemini key instead of falling back to Azure', async () => {
+    geminiReady = false;
+    const user = await admin();
+    const res = await call(user, 'POST', '/api/live-avatar/speech', { text: 'გამარჯობა', lang: 'ka' });
+    expect(res.status).toBe(501);
+    expect(tts).not.toHaveBeenCalled();
+    expect(geminiWav).not.toHaveBeenCalled();
   });
 });
 

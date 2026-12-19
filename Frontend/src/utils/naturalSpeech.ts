@@ -1,4 +1,8 @@
-// Shared voice selection for browser-only readers and cloud fallback.
+// Shared voice selection for browser-only readers and cloud speech. Georgian is spoken by Gemini TTS only (owner rule 2026-12-19):
+// it goes to the API's POST /tts/read-aloud (Backend/src/routes/tts.ts), never to the Azure proxy /api/tts or a browser voice.
+import { API_BASE_URL } from '../services/apiClient';
+import { getAuthToken } from './authStorage';
+
 export function pickNaturalVoice(voices: SpeechSynthesisVoice[], locale: string): SpeechSynthesisVoice | null {
   const primary = locale.split('-')[0].toLowerCase();
   const candidates = voices.filter((voice) => voice.lang.toLowerCase().split(/[-_]/)[0] === primary);
@@ -8,9 +12,25 @@ export function pickNaturalVoice(voices: SpeechSynthesisVoice[], locale: string)
   return candidates.sort((a, b) => score(b) - score(a))[0] ?? null;
 }
 
+const isGeorgian = (locale: string) => locale.split('-')[0].toLowerCase() === 'ka';
+
+/** The cloud voice of a language, or null when it has none ('gemini' = Georgian via Gemini TTS; the others are Azure voice names). */
 export function cloudVoiceFor(locale: string): string | null {
   const language = locale.split('-')[0].toLowerCase();
-  return language === 'ka' ? 'ka-GE-EkaNeural' : language === 'en' ? 'en-US-JennyNeural' : null;
+  return language === 'ka' ? 'gemini' : language === 'en' ? 'en-US-JennyNeural' : null;
+}
+
+/**
+ * One piece of cloud speech. Georgian: Gemini on the API at normal speed (the player changes the speed with playbackRate, pitch kept),
+ * so every listener of the same text hits the server's audio cache. Other languages: the Azure proxy with the asked speed.
+ */
+export function fetchCloudSpeech(text: string, locale: string, speed = 1, signal?: AbortSignal): Promise<Response> {
+  if (isGeorgian(locale)) {
+    // Signed-in only (paid calls with a daily cap on the API); a signed-out reader gets 401, shown as "sign in to listen".
+    const token = getAuthToken();
+    return fetch(`${API_BASE_URL}/tts/read-aloud`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ text }), signal });
+  }
+  return fetch('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, voice: cloudVoiceFor(locale), speed }), signal });
 }
 
 export function splitSpeechText(text: string, limit = 1500): string[] {
@@ -58,7 +78,7 @@ export async function speakNaturally(text: string, locale: string, speed = 1, op
   try {
     if (!voice) throw new Error('No cloud voice for this language.');
     for (; index < chunks.length; index += 1) {
-      const response = await fetch('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: chunks[index], voice, speed }), signal: current.signal });
+      const response = await fetchCloudSpeech(chunks[index], locale, speed, current.signal);
       if (!response.ok) throw new Error('Cloud speech unavailable.');
       const blob = await response.blob();
       if (current.signal.aborted) return;
@@ -66,6 +86,7 @@ export async function speakNaturally(text: string, locale: string, speed = 1, op
       const audio = new Audio(activeUrl);
       activeAudio = audio;
       audio.preservesPitch = true;
+      if (isGeorgian(locale)) audio.playbackRate = speed;
       await new Promise<void>((resolve, reject) => {
         const abort = () => resolve();
         current.signal.addEventListener('abort', abort, { once: true });
@@ -83,7 +104,8 @@ export async function speakNaturally(text: string, locale: string, speed = 1, op
     if (current.signal.aborted) return;
     if (activeUrl) URL.revokeObjectURL(activeUrl);
     activeUrl = null;
-    const nativeVoice = 'speechSynthesis' in window ? pickNaturalVoice(window.speechSynthesis.getVoices(), locale) : null;
+    // Georgian never falls back to a browser voice: only Gemini speaks it.
+    const nativeVoice = !isGeorgian(locale) && 'speechSynthesis' in window ? pickNaturalVoice(window.speechSynthesis.getVoices(), locale) : null;
     if (!nativeVoice) { options.onError?.(); return; }
     const utterance = new SpeechSynthesisUtterance(chunks.slice(index).join(' '));
     utterance.lang = locale;

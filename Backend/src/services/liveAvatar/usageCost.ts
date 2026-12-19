@@ -62,6 +62,14 @@ export function ttsBillableChars(text: string): number {
   return n;
 }
 
+/**
+ * Ledger characters for a Gemini TTS line: the ledger prices every TTS character at the Azure rate, so Gemini characters are scaled up to
+ * cost the same money (and to use up the daily character budget at the same speed as the cost).
+ */
+export function geminiTtsLedgerChars(text: string): number {
+  return Math.ceil((ttsBillableChars(text) * PRICING_USD.speech.geminiTtsPerMillionChars) / PRICING_USD.speech.ttsPerMillionChars);
+}
+
 export const ttsCostMicro = (chars: number): number => ceilMicro(chars * PRICING_USD.speech.ttsPerMillionChars);
 export const sttCostMicro = (seconds: number): number => ceilMicro((seconds * PRICING_USD.speech.sttPerHour * MICRO_PER_USD) / 3600);
 export const videoCostMicro = (seconds: number): number => ceilMicro((seconds * PRICING_USD.simli.perMinute * MICRO_PER_USD) / 60);

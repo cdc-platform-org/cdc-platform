@@ -1,6 +1,9 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { AZURE_TTS_OUTPUT_FORMAT, buildSsml, normalizeTextForSpeech } from '../../src/utils/speechSsml';
 
+// Georgian is NOT served here (owner rule 2026-12-19: Georgian speech is Gemini TTS only): src/utils/naturalSpeech.ts sends it to the
+// API's POST /tts/read-aloud, and this proxy refuses Georgian voices so nothing Georgian can reach Azure. History below.
+//
 // Server-side proxy for Georgian and English neural narration
 // (src/components/ui/VIPAudioNarrator.tsx), backed by Azure Cognitive
 // Services Speech's real, documented TTS REST API — replaces an earlier
@@ -18,11 +21,11 @@ import { AZURE_TTS_OUTPUT_FORMAT, buildSsml, normalizeTextForSpeech } from '../.
 const MAX_TEXT_LENGTH = 3000; // well within Azure's documented per-request SSML limit
 // Includes the premium voice of every site locale (mirrors Backend/src/services/ai/speechVoices.ts).
 const ALLOWED_VOICES = new Set([
-  'ka-GE-EkaNeural', 'ka-GE-GiorgiNeural', 'en-US-AvaMultilingualNeural', 'en-US-JennyNeural', 'en-US-AriaNeural', 'en-US-GuyNeural',
+  'en-US-AvaMultilingualNeural', 'en-US-JennyNeural', 'en-US-AriaNeural', 'en-US-GuyNeural',
   'de-DE-SeraphinaMultilingualNeural', 'de-DE-KatjaNeural', 'es-ES-ElviraNeural', 'fr-FR-VivienneMultilingualNeural', 'fr-FR-DeniseNeural',
   'uk-UA-PolinaNeural', 'tr-TR-EmelNeural', 'hy-AM-AnahitNeural', 'az-AZ-BanuNeural',
 ]);
-const DEFAULT_VOICE = 'ka-GE-EkaNeural';
+const DEFAULT_VOICE = 'en-US-JennyNeural';
 
 // `text` narrated here can originate from user-generated content (forum
 // posts, AI chat replies) — buildSsml escapes it so it can't break out of
@@ -44,7 +47,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   // Allowlisted rather than escaped — this value also fills the SSML
   // `name`/`xml:lang` attributes (not just element text), so only known-
   // safe literals are accepted rather than trying to sanitize an attribute.
-  const effectiveVoice = typeof voice === 'string' && ALLOWED_VOICES.has(voice) ? voice : DEFAULT_VOICE;
+  if (typeof voice !== 'string' || /^ka(-|$)/i.test(voice) || voice === 'gemini') {
+    return res.status(400).json({ error: 'Georgian read-aloud uses Gemini TTS: POST /tts/read-aloud on the API.' });
+  }
+  const effectiveVoice = ALLOWED_VOICES.has(voice) ? voice : DEFAULT_VOICE;
   const lang = effectiveVoice.split('-').slice(0, 2).join('-'); // 'ka-GE-EkaNeural' -> 'ka-GE'
 
   const azureKey = process.env.AZURE_SPEECH_KEY;

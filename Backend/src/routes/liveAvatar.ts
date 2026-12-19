@@ -22,7 +22,10 @@ import { parseWav, recognizeShortAudio, toCanonicalWav } from '../services/ai/az
 import { AVATAR_MAX_IDLE_SECONDS, AVATAR_MAX_SESSION_SECONDS, createAvatarSession, isSimliConfigured } from '../services/liveAvatar/simliSession';
 import { respondWithKnownError } from '../services/liveAvatar/httpErrors';
 import { assertUnderCostCap, getUsageSnapshot, recordUsage, reserveTtsChars } from '../services/liveAvatar/usageLedger';
-import { ttsBillableChars } from '../services/liveAvatar/usageCost';
+import { geminiTtsLedgerChars, ttsBillableChars } from '../services/liveAvatar/usageCost';
+import { isGeminiTtsConfigured } from '../services/ai/geminiTtsService';
+import { geminiSpeechWav, transcodeWav } from '../services/ai/geminiSpeech';
+import { GEMINI_TTS_LIVE_MODEL } from '../services/ai/geminiTtsVoices';
 import { discardVideoSession, endVideoSession, heartbeatVideoSession, settleStaleSessions, startVideoSession } from '../services/liveAvatar/videoSessions';
 import { LANGUAGE_TEACHER_LIMITS as LIMITS, getSpeechVoice, getTargetLanguage, voiceLocale } from '../config/languageTeacher';
 import { attemptIdSchema, endSessionSchema, speechSchema, sttQuerySchema } from '../schemas/languageTeacherSchemas';
@@ -47,6 +50,7 @@ router.get('/config', ...guard, async (req: Request, res: Response) => {
   res.json({
     data: {
       videoAvailable: isSimliConfigured(),
+      // Azure Speech: it also gates the microphone (STT). Georgian TTS is Gemini, checked per request in POST /speech.
       speechAvailable: isTtsConfigured(),
       maxIdleSeconds: AVATAR_MAX_IDLE_SECONDS,
       maxSessionSeconds: AVATAR_MAX_SESSION_SECONDS,
@@ -101,21 +105,28 @@ router.post('/session/:id/end', ...guard, heartbeatRateLimit, async (req: Reques
 });
 
 router.post('/speech', ...guard, speechRateLimit, async (req: Request, res: Response) => {
-  if (!isTtsConfigured()) {
-    return res.status(501).json({ message: 'Text-to-speech is not configured yet (AZURE_SPEECH_KEY/AZURE_SPEECH_REGION).' });
-  }
   const parsed = speechSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
-
   const { text, lang, speed } = parsed.data;
-  const voiceShortName = getSpeechVoice(lang) as string; // lang was validated against the registry
+  // Georgian is spoken by Gemini TTS only (owner rule 2026-12-19), never by the Azure voice, also when Gemini is missing.
+  const gemini = lang === 'ka';
+  if (gemini ? !isGeminiTtsConfigured() : !isTtsConfigured()) {
+    return res.status(501).json({ message: gemini ? 'Georgian speech uses Gemini TTS only, and it is not configured yet (GEMINI_API_KEY).' : 'Text-to-speech is not configured yet (AZURE_SPEECH_KEY/AZURE_SPEECH_REGION).' });
+  }
+
   const tempo = speed === 'slow' ? getTargetLanguage(lang)?.slowSpeed ?? DEFAULT_SLOW_SPEED : 1;
   try {
-    // Reserve the characters (and refuse past the daily TTS limit / cost cap) BEFORE paying Azure.
-    const release = await reserveTtsChars(req.user!.id, ttsBillableChars(text));
+    // Reserve the characters (and refuse past the daily TTS limit / cost cap) BEFORE paying the provider.
+    const release = await reserveTtsChars(req.user!.id, gemini ? geminiTtsLedgerChars(text) : ttsBillableChars(text));
     let pcm: Buffer;
     try {
-      pcm = await synthesizeSpeech({ text, voiceShortName, voiceLocale: voiceLocale(voiceShortName), speed: tempo, outputFormat: AVATAR_PCM_FORMAT });
+      if (gemini) {
+        // The live model (Flash-Lite by default) answers fast enough for a conversation; ffmpeg makes Simli's 16 kHz PCM and the slow tempo.
+        pcm = await transcodeWav(await geminiSpeechWav({ text, blockKey: 'live-avatar', model: GEMINI_TTS_LIVE_MODEL }), { to: 'pcm16k', tempo });
+      } else {
+        const voiceShortName = getSpeechVoice(lang) as string; // lang was validated against the registry
+        pcm = await synthesizeSpeech({ text, voiceShortName, voiceLocale: voiceLocale(voiceShortName), speed: tempo, outputFormat: AVATAR_PCM_FORMAT });
+      }
     } catch (err) {
       await release().catch(() => undefined);
       throw err;

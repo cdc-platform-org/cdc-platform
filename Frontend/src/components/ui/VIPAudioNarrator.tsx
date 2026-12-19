@@ -1,10 +1,10 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { Play, Pause, Sparkles } from 'lucide-react';
-import { cloudVoiceFor, pickNaturalVoice as pickVoice, splitSpeechText as splitForTts } from '../../utils/naturalSpeech';
+import { cloudVoiceFor, fetchCloudSpeech, pickNaturalVoice as pickVoice, splitSpeechText as splitForTts } from '../../utils/naturalSpeech';
 import { normalizeTextForSpeech } from '../../utils/speechSsml';
 
-// Reusable narration button: Azure neural voices for Georgian/English,
-// with a matching browser voice when cloud speech is unavailable.
+// Reusable narration button: Georgian is spoken by Gemini TTS (POST /tts/read-aloud on the API, never Azure or a browser voice),
+// English by the Azure neural voice; other languages use a matching browser voice (utils/naturalSpeech.ts picks the endpoint).
 // Used on: course lesson notes (conspectus), community forum threads, and
 // as a per-message speaker button in CourseTutorPanel's AI replies.
 //
@@ -239,8 +239,7 @@ export default function VIPAudioNarrator({
 
     let response: Response;
     try {
-      const voice = cloudVoiceFor(speechLang);
-      response = await fetch('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: chunks[index], voice, speed: 1 }) });
+      response = await fetchCloudSpeech(chunks[index], speechLang, 1);
     } catch {
       if (generation !== playbackGenerationRef.current) return;
       reportFallbackFailure('error');
@@ -579,11 +578,15 @@ export default function VIPAudioNarrator({
   // operator problem, distinct from 'error' (a plain transient failure:
   // network blip, Azure outage, or no engine at all for a non-Georgian
   // narration with no native voice — see speak()'s `!supported` branch).
+  // The provider that is missing follows the language being read: Georgian = Gemini, English = Azure.
+  const provider = speechLang.toLowerCase().startsWith('ka') ? 'Gemini' : 'Azure';
   const unavailableMessage =
-    fallbackFailure === 'not_configured' || fallbackFailure === 'unauthorized'
+    fallbackFailure === 'unauthorized' && provider === 'Gemini'
+      ? lang === 'ka' ? 'ხმოვანი წაკითხვისთვის შედით ანგარიშზე' : 'Sign in to listen to the narration'
+      : fallbackFailure === 'not_configured' || fallbackFailure === 'unauthorized'
       ? lang === 'ka'
-        ? 'ხმოვანი წაკითხვებისთვის საჭიროა Azure API გასაღები'
-        : 'Audio narration requires an Azure API key to be configured'
+        ? `ხმოვანი წაკითხვებისთვის საჭიროა ${provider} API გასაღები`
+        : `Audio narration requires a ${provider} API key to be configured`
       : lang === 'ka'
         ? 'ხმოვანი წაკითხვა დროებით მიუწვდომელია'
         : 'Audio narration is temporarily unavailable';

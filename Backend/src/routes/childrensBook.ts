@@ -91,6 +91,7 @@ import { getStyleSample } from '../services/childrensBook/bookStyleSamples';
 import { calculateAudioPrice, calculateTotalBookPrice, canGenerateNarration, narrationLanguageForBook } from '../services/childrensBook/bookNarrationService';
 import { getBookNarrationProvider } from '../services/childrensBook/bookNarrationProviders';
 import { AzureSpeechError } from '../services/ai/azureSpeechService';
+import { GeminiTtsError } from '../services/ai/geminiTtsService';
 import { isIllustrationStyle, illustrationStylePromptLine } from '../services/childrensBook/bookIllustrationStyles';
 import { isBookFontId, DEFAULT_BOOK_FONT } from '../services/childrensBook/bookFonts';
 import { claimNarrationRefresh, staleNarrationPages } from '../services/childrensBook/bookFinishedEditService';
@@ -1259,7 +1260,7 @@ async function narrateAndSavePage(
 }
 
 function narrationFailureResponse(res: Response, err: unknown, pageNumber: number) {
-  if (err instanceof AzureSpeechError) return res.status(err.status).json({ message: err.message });
+  if (err instanceof AzureSpeechError || err instanceof GeminiTtsError) return res.status(err.status).json({ message: err.message });
   return res.status(502).json({ message: `Narration for page ${pageNumber} could not be generated.` });
 }
 
