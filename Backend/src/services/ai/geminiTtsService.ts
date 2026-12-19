@@ -26,6 +26,8 @@ export const isGeminiTtsConfigured = (): boolean => !!GEMINI_API_KEY;
 export const MAX_GEMINI_TTS_TEXT = 1500;
 const REQUEST_TIMEOUT_MS = 90_000;
 const ATTEMPTS = 3;
+/** Under a caller's deadline no attempt starts with less time than this: a narration line cannot come back sooner anyway. */
+const MIN_ATTEMPT_MS = 10_000;
 const CACHE_FOLDER = 'tts-cache';
 const PCM_RATE = 24_000;
 
@@ -104,9 +106,19 @@ async function readCache(file: string): Promise<Buffer | null> {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function callGemini(text: string, voice: NarrationVoiceId, language: string, model: string): Promise<{ audio: Buffer; mimeType: string }> {
-  let lastError = 'no audio returned';
+/**
+ * Up to ATTEMPTS tries of REQUEST_TIMEOUT_MS each. `deadlineAt` (epoch ms) is for callers that answer an HTTP request (Media Studio in
+ * routes/tts.ts): three 90 s tries would outlast the client's and App Service's timeouts, so each try gets at most the time left and
+ * none starts, and no pause is taken, when less than MIN_ATTEMPT_MS would remain. Without it (lesson renders) nothing changes.
+ */
+async function callGemini(text: string, voice: NarrationVoiceId, language: string, model: string, deadlineAt?: number): Promise<{ audio: Buffer; mimeType: string }> {
+  let lastError = 'no time was left before the request deadline';
+  let made = 0;
+  const timeLeft = () => (deadlineAt === undefined ? Infinity : deadlineAt - Date.now());
   for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
+    const timeoutMs = Math.min(REQUEST_TIMEOUT_MS, timeLeft());
+    if (timeoutMs < MIN_ATTEMPT_MS) break;
+    made = attempt;
     try {
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: 'POST',
@@ -115,7 +127,7 @@ async function callGemini(text: string, voice: NarrationVoiceId, language: strin
           contents: [{ parts: [{ text: narrationStylePrompt(language) + text }] }],
           generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } },
         }),
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        signal: AbortSignal.timeout(timeoutMs),
       });
       if (res.ok) {
         const json = (await res.json()) as { candidates?: { content?: { parts?: { inlineData?: { data?: string; mimeType?: string } }[] } }[] };
@@ -136,16 +148,21 @@ async function callGemini(text: string, voice: NarrationVoiceId, language: strin
       if (err instanceof GeminiTtsError) throw err;
       lastError = err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError') ? 'timed out' : 'network error';
     }
-    if (attempt < ATTEMPTS) await sleep(1500 * attempt);
+    if (attempt < ATTEMPTS) {
+      const pause = 1500 * attempt;
+      if (timeLeft() - pause < MIN_ATTEMPT_MS) break;
+      await sleep(pause);
+    }
   }
-  throw new GeminiTtsError(`Gemini TTS failed after ${ATTEMPTS} attempts (${lastError}).`, 503);
+  throw new GeminiTtsError(`Gemini TTS failed after ${made} attempt${made === 1 ? '' : 's'} (${lastError}).`, 503);
 }
 
 /**
  * WAV bytes for `text` spoken by `voice`; `blockKey` names the lesson block (slide) the text belongs to. `cached` says no model call was made.
  * `model` (default GEMINI_TTS_MODEL) must come from the allowlist in geminiTtsVoices.ts: it goes into the request URL.
+ * `deadlineAt` (epoch ms) bounds the model call's retries for a caller that answers an HTTP request (see callGemini).
  */
-export async function synthesizeGeminiSpeech(params: { text: string; voice: string; blockKey: string; language: string; model?: string; onCacheMiss?: () => void }): Promise<{ wav: Buffer; cached: boolean }> {
+export async function synthesizeGeminiSpeech(params: { text: string; voice: string; blockKey: string; language: string; model?: string; onCacheMiss?: () => void; deadlineAt?: number }): Promise<{ wav: Buffer; cached: boolean }> {
   if (!isGeminiTtsConfigured()) throw new GeminiTtsError('Gemini TTS is not configured (GEMINI_API_KEY is missing).', 501);
   const voice = narrationVoiceSchema.safeParse(params.voice);
   if (!voice.success) throw new GeminiTtsError('Unsupported narration voice.', 400);
@@ -161,7 +178,7 @@ export async function synthesizeGeminiSpeech(params: { text: string; voice: stri
 
   // Runs before the paid call only: a caller's budget check throws here to refuse, while cached audio is still served.
   params.onCacheMiss?.();
-  const answer = await callGemini(text, voice.data, params.language, model);
+  const answer = await callGemini(text, voice.data, params.language, model, params.deadlineAt);
   const wav = audioToWav(answer.audio, answer.mimeType);
   // A failed store only costs a regeneration next time; it must not fail the render.
   await uploadImage({ buffer: wav, mimetype: 'audio/wav', folderName: CACHE_FOLDER, filename: file }).catch((err) =>

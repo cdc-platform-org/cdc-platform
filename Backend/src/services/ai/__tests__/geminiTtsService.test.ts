@@ -131,3 +131,26 @@ describe('model, audio format and quota errors', () => {
     expect(r.wav.equals(wav)).toBe(true);
   });
 });
+
+describe('deadline for callers that answer an HTTP request (Media Studio)', () => {
+  afterEach(() => jest.restoreAllMocks());
+  const geminiCalls = (f: jest.SpyInstance) => f.mock.calls.filter((c) => String(c[0]).includes('generativelanguage'));
+
+  it('makes no model call when the deadline leaves no time for one', async () => {
+    const f = jest.spyOn(global, 'fetch').mockImplementation((async (url: string) => (String(url).includes('generativelanguage') ? geminiOk() : miss())) as never);
+    const run = synthesizeGeminiSpeech({ text: 'დრო', voice: 'Aoede', blockKey: 'media-studio', language: 'ka', deadlineAt: Date.now() + 5_000 });
+    await expect(run).rejects.toMatchObject({ status: 503, message: expect.stringMatching(/deadline/) });
+    expect(geminiCalls(f)).toHaveLength(0);
+  });
+
+  it('stops retrying (and does not pause) once another try would not fit before the deadline', async () => {
+    // 11 s: the first try fits (>= 10 s), but after its 1.5 s pause fewer than 10 s would be left for a second one.
+    const f = jest.spyOn(global, 'fetch').mockImplementation((async (url: string) =>
+      String(url).includes('generativelanguage') ? { ok: false, status: 503, json: async () => ({}) } : miss()) as never);
+    const started = Date.now();
+    const run = synthesizeGeminiSpeech({ text: 'ხელახლა', voice: 'Aoede', blockKey: 'media-studio', language: 'ka', deadlineAt: Date.now() + 11_000 });
+    await expect(run).rejects.toMatchObject({ status: 503, message: expect.stringMatching(/after 1 attempt \(HTTP 503\)/) });
+    expect(geminiCalls(f)).toHaveLength(1);
+    expect(Date.now() - started).toBeLessThan(1_000);
+  });
+});

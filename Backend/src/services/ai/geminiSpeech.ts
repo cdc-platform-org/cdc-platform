@@ -11,14 +11,21 @@ import ffmpegStatic from 'ffmpeg-static';
 import { DEFAULT_NARRATION_VOICE } from './geminiTtsVoices';
 import { GeminiTtsError, MAX_GEMINI_TTS_TEXT, pcmToWav, synthesizeGeminiSpeech } from './geminiTtsService';
 
+/** The longest piece splitForGemini makes by default, a margin under MAX_GEMINI_TTS_TEXT: a text this long is one Gemini call. */
+export const GEMINI_PIECE_LIMIT = MAX_GEMINI_TTS_TEXT - 50;
+
 /** Splits at sentence ends (then spaces) into pieces of at most `limit` characters, keeping every word in order. */
-export function splitForGemini(text: string, limit = MAX_GEMINI_TTS_TEXT - 50): string[] {
+export function splitForGemini(text: string, limit = GEMINI_PIECE_LIMIT): string[] {
   const clean = text.replace(/\s+/g, ' ').trim();
   if (clean.length <= limit) return clean ? [clean] : [];
-  const sentences = clean.match(/[^.!?։…]+[.!?։…]*\s*/g) ?? [clean];
+  // The second alternative takes a run of end marks with no words in front of it (a leading "…", a lone ". " between sentences):
+  // match() skips what no alternative matches, so without it those marks were silently dropped from long texts.
+  const sentences = clean.match(/[^.!?։…]+[.!?։…]*\s*|[.!?։…]+\s*/g) ?? [clean];
   const parts: string[] = [];
   let current = '';
-  const push = () => { if (current.trim()) parts.push(current.trim()); current = ''; };
+  // A piece with no letter or digit (only end marks left over at the end of the text) has nothing to say: sending it alone would cost
+  // a paid call that may come back without audio and fail the whole line.
+  const push = () => { if (/[\p{L}\p{N}]/u.test(current)) parts.push(current.trim()); current = ''; };
   for (let sentence of sentences) {
     if ((current + sentence).length > limit) push();
     while (sentence.length > limit) {
@@ -63,14 +70,17 @@ export function joinWavs(wavs: Buffer[]): Buffer {
   return pcmToWav(Buffer.concat(infos.map((w) => w.data)), first.rate, first.channels, first.bits);
 }
 
-/** Georgian `text` of any length as one WAV, spoken by `voice` (default Aoede) with `model` (default GEMINI_TTS_MODEL). */
-export async function geminiSpeechWav(params: { text: string; voice?: string; blockKey: string; model?: string }): Promise<Buffer> {
+/**
+ * Georgian `text` of any length as one WAV, spoken by `voice` (default Aoede) with `model` (default GEMINI_TTS_MODEL). `deadlineAt`
+ * (epoch ms) bounds the model calls' retries for a caller that answers an HTTP request (geminiTtsService.ts callGemini).
+ */
+export async function geminiSpeechWav(params: { text: string; voice?: string; blockKey: string; model?: string; deadlineAt?: number }): Promise<Buffer> {
   const pieces = splitForGemini(params.text);
   if (!pieces.length) throw new GeminiTtsError('There is no readable text to narrate.', 400);
   const wavs: Buffer[] = [];
   // One at a time: the per-minute quota is shared with lesson renders, and the order of the pieces is the order of the speech.
   for (const text of pieces) {
-    wavs.push((await synthesizeGeminiSpeech({ text, voice: params.voice ?? DEFAULT_NARRATION_VOICE, blockKey: params.blockKey, language: 'ka', model: params.model })).wav);
+    wavs.push((await synthesizeGeminiSpeech({ text, voice: params.voice ?? DEFAULT_NARRATION_VOICE, blockKey: params.blockKey, language: 'ka', model: params.model, deadlineAt: params.deadlineAt })).wav);
   }
   return wavs.length === 1 ? wavs[0] : joinWavs(wavs);
 }

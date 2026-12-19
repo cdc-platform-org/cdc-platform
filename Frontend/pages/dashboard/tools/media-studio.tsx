@@ -52,8 +52,9 @@ import ToolShell, { ToolPageHeader, ToolTabs } from '../../../src/components/too
 // plain constant rather than fetched, same "just a constant" posture as
 // productService.ts's own pricing-rule mirrors.
 const MAX_TTS_CHARS = 8000;
-// Georgian is narrated by Gemini TTS (several calls in one request on the API: Backend/src/routes/tts.ts MAX_GEORGIAN_STUDIO_TEXT).
-const MAX_TTS_CHARS_KA = 3000;
+// Georgian is narrated by Gemini TTS in one call per request, so it stays inside the request timeouts: mirrors
+// Backend/src/routes/tts.ts MAX_GEORGIAN_STUDIO_TEXT (= geminiSpeech.ts GEMINI_PIECE_LIMIT).
+const MAX_TTS_CHARS_KA = 1450;
 
 // Maps this site's own locale codes to a BCP-47 voice locale, purely to pick
 // a sensible default voice for whichever language the visitor is already

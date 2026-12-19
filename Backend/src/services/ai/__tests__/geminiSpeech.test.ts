@@ -8,7 +8,7 @@ jest.mock('../geminiTtsService', () => {
 });
 
 import { pcmToWav } from '../geminiTtsService';
-import { geminiSpeechWav, joinWavs, splitForGemini, transcodeWav } from '../geminiSpeech';
+import { GEMINI_PIECE_LIMIT, geminiSpeechWav, joinWavs, splitForGemini, transcodeWav } from '../geminiSpeech';
 import { GEMINI_TTS_LIVE_MODEL } from '../geminiTtsVoices';
 
 const tone = (ms: number, rate = 24000) => {
@@ -33,6 +33,29 @@ describe('splitForGemini', () => {
     const parts = splitForGemini(`${'ბ'.repeat(30)} `.repeat(40), 200);
     expect(parts.every((p) => p.length <= 200)).toBe(true);
   });
+
+  it('keeps end marks that have no words in front of them (a leading "…", a lone ". ") on long text', () => {
+    const body = Array.from({ length: 12 }, (_, i) => `წინადადება ${'ა'.repeat(30)} ${i}.`).join(' . ');
+    const text = `…${body} !`;
+    const parts = splitForGemini(text, 200);
+    expect(parts.length).toBeGreaterThan(1);
+    expect(parts[0].startsWith('…')).toBe(true);
+    // Every character survives: the pieces read back as the whole text.
+    expect(parts.join(' ').replace(/\s+/g, ' ')).toBe(text.replace(/\s+/g, ' ').trim());
+  });
+
+  it('keeps a text of GEMINI_PIECE_LIMIT characters in one piece (Media Studio caps Georgian there: one Gemini call per request)', () => {
+    const text = Array.from({ length: 200 }, (_, i) => `სიტყვა${i}.`).join(' ').slice(0, GEMINI_PIECE_LIMIT);
+    expect(text.length).toBe(GEMINI_PIECE_LIMIT);
+    expect(splitForGemini(text)).toHaveLength(1);
+    expect(splitForGemini(`${text} ა`).length).toBeGreaterThan(1);
+  });
+
+  it('never makes a piece of end marks alone (it would be a paid call with nothing to say)', () => {
+    // 1451 characters: the trailing ". ." lands past the limit, and its second "." would otherwise be a piece of its own.
+    const parts = splitForGemini(`${'ა'.repeat(1448)}. .`);
+    expect(parts).toEqual([`${'ა'.repeat(1448)}.`]);
+  });
 });
 
 describe('joinWavs', () => {
@@ -52,9 +75,10 @@ describe('geminiSpeechWav', () => {
   it('sends each piece to the cached Gemini call with the model and voice, in order', async () => {
     synth.mockImplementation(async () => ({ wav: tone(100), cached: false }));
     const text = Array.from({ length: 40 }, () => `${'ა'.repeat(60)}.`).join(' ');
-    const wav = await geminiSpeechWav({ text, voice: 'Aoede', blockKey: 'read-aloud', model: GEMINI_TTS_LIVE_MODEL });
+    const deadlineAt = Date.now() + 60_000;
+    const wav = await geminiSpeechWav({ text, voice: 'Aoede', blockKey: 'read-aloud', model: GEMINI_TTS_LIVE_MODEL, deadlineAt });
     expect(synth.mock.calls.length).toBeGreaterThan(1);
-    for (const [p] of synth.mock.calls) expect(p).toMatchObject({ voice: 'Aoede', language: 'ka', blockKey: 'read-aloud', model: GEMINI_TTS_LIVE_MODEL });
+    for (const [p] of synth.mock.calls) expect(p).toMatchObject({ voice: 'Aoede', language: 'ka', blockKey: 'read-aloud', model: GEMINI_TTS_LIVE_MODEL, deadlineAt });
     expect(wav.readUInt32LE(40)).toBe(synth.mock.calls.length * 2 * 2400);
   });
 });
