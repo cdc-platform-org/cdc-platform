@@ -32,9 +32,9 @@ export interface SynthesizeSpeechPayload {
 // Returns a playable/downloadable Blob directly — the backend streams raw
 // MP3 bytes rather than a JSON envelope (see routes/tts.ts's Content-Type).
 export async function synthesizeSpeech(payload: SynthesizeSpeechPayload): Promise<Blob> {
-  // Backend's own Azure fetch is bounded at 60s — see synthesize's comment
-  // in getTtsVoices() above for why the client stays a bit above that.
-  const response = await apiClient.post('/tts/synthesize', payload, { responseType: 'blob', timeout: 70 * 1000 });
+  // Azure answers within 60 s; Georgian goes through Gemini TTS in up to three calls in a row (Pro takes several seconds each), so the
+  // client waits longer than the old 70 s.
+  const response = await apiClient.post('/tts/synthesize', payload, { responseType: 'blob', timeout: 180 * 1000 });
   return response.data;
 }
 

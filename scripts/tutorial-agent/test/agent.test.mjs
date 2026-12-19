@@ -111,7 +111,10 @@ test('Georgian narrates with Gemini TTS, every other language with Azure (credit
   assert.equal(pickProvider(both, 'auto', 'ka'), 'gemini');
   for (const code of ['en', 'de', 'es', 'fr', 'uk', 'tr', 'hy', 'az']) assert.equal(pickProvider(both, 'auto', code), 'azure');
   assert.throws(() => pickProvider({ AZURE_SPEECH_KEY: 'k', AZURE_SPEECH_REGION: 'westeurope' }, 'auto', 'ka'), /GEMINI_API_KEY/);
-  assert.equal(pickProvider({}, 'azure', 'ka'), 'azure'); // an explicit --tts always wins
+  // Georgian is Gemini only: an explicit --tts azure/edge/windows is refused for it (silent = no voice at all, still allowed for dry runs).
+  for (const other of ['azure', 'edge', 'windows']) assert.throws(() => pickProvider(both, other, 'ka'), /Georgian narration uses Gemini TTS only/);
+  assert.equal(pickProvider({}, 'silent', 'ka'), 'silent');
+  assert.equal(pickProvider(both, 'azure', 'en'), 'azure'); // other languages: an explicit --tts still wins
   assert.throws(() => pickProvider({}, 'gemini', 'en'), /GEMINI_API_KEY/);
 });
 

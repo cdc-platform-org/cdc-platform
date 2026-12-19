@@ -1,22 +1,40 @@
 /**
- * The instructor's voice for AI lesson videos and tutorial videos: Azure AI Speech Neural voices (SSML pacing, 48 kHz) when
- * AZURE_SPEECH_KEY is set; the free Microsoft Edge neural voices only when it is not. Loudness and tone are mastered once over the whole lesson in lessonVideoRender.ts.
+ * The instructor's voice for AI lesson videos and tutorial videos. Georgian is always Gemini TTS (geminiTtsService.ts) and never falls back
+ * to another engine. Every other language uses Azure AI Speech Neural voices (SSML pacing, 48 kHz) when AZURE_SPEECH_KEY is set, and the
+ * free Microsoft Edge neural voices only when it is not. Loudness and tone are mastered once over the whole lesson in lessonVideoRender.ts.
  */
 import fs from 'fs';
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 import { isTtsConfigured, synthesizeSpeech } from '../ai/azureSpeechService';
 import { isGeminiTtsConfigured, synthesizeGeminiSpeech } from '../ai/geminiTtsService';
-import { DEFAULT_NARRATION_VOICE } from '../ai/geminiTtsVoices';
+import { DEFAULT_NARRATION_VOICE, GEMINI_TTS_MODEL } from '../ai/geminiTtsVoices';
 import { escapeSsml, normalizeTextForSpeech } from '../ai/speechSsml';
 import { NARRATION_VOICES, NarrationVoice } from '../ai/speechVoices';
 
 export type VideoLanguage = 'en' | 'ka';
 
+/** Languages spoken only by Gemini TTS: never Azure or Edge, also without a Gemini key (the render stops instead). Owner rule, 2026-12-19. */
+export const GEMINI_ONLY_LANGUAGES: readonly string[] = ['ka'];
 /**
  * Which engine speaks a language when nobody picked a voice: Georgian by Gemini TTS (the natural Georgian voice, its default voice, audio cached by text),
- * every other language by Azure Neural, to spare Gemini credits. Without a Gemini key Georgian stays on Azure, as before.
+ * every other language by Azure Neural, to spare Gemini credits.
  */
-export const defaultEngineFor = (language: string): 'gemini' | 'azure' => (language === 'ka' && isGeminiTtsConfigured() ? 'gemini' : 'azure');
+export const defaultEngineFor = (language: string): 'gemini' | 'azure' => (GEMINI_ONLY_LANGUAGES.includes(language) ? 'gemini' : 'azure');
+export type VoiceEngineState = 'gemini' | 'azure' | 'edge' | 'blocked';
+/**
+ * What really speaks each language on the next render, for the admin voice badge (GET /admin/video-tutorials/voice-status).
+ * Georgian is 'gemini', or 'blocked' without a Gemini key (never 'azure'). The other languages are 'azure', the allowed free
+ * 'edge' fallback, or 'blocked'. `engine` is the state of those other languages, kept for older clients of the endpoint.
+ */
+export function narrationVoiceStatus(languages: readonly string[]) {
+  const azure = isTtsConfigured();
+  const other: VoiceEngineState = azure ? 'azure' : isEdgeFallbackAllowed() ? 'edge' : 'blocked';
+  const geminiReady = isGeminiTtsConfigured();
+  const engines: Record<string, VoiceEngineState> = Object.fromEntries(
+    languages.map((code) => [code, defaultEngineFor(code) === 'gemini' ? (geminiReady ? 'gemini' : 'blocked') : other]));
+  return { azureConfigured: azure, engine: other, engines, gemini: { configured: geminiReady, model: GEMINI_TTS_MODEL, voice: DEFAULT_NARRATION_VOICE, languages: [...GEMINI_ONLY_LANGUAGES] } };
+}
+
 /** Every site language the tutorial videos (services/videoTutorials) can be spoken in; lesson videos stay on VideoLanguage. */
 export type NarrationLanguage = VideoLanguage | 'de' | 'es' | 'fr' | 'uk' | 'tr' | 'hy' | 'az';
 
@@ -60,12 +78,14 @@ export const isEdgeFallbackAllowed = (): boolean => process.env.TTS_ALLOW_EDGE_F
 /**
  * Writes the narration audio and says which engine spoke it; `report` (optional) collects the voice that spoke. With `gemini` the line is
  * spoken by Gemini TTS in that voice (WAV, cached by voice + block + text); a failure surfaces and never falls back to another engine,
- * so a video is never published in a voice the learner did not pick. Without it: Azure Neural (MP3), as before.
+ * so a video is never published in a voice the learner did not pick. Without it (only languages other than Georgian): Azure Neural (MP3).
  */
 export async function synthesizeNarration(text: string, language: NarrationLanguage, outMp3: string, report?: { current?: VoiceReport }, gemini?: { voice: string; blockKey: string }): Promise<'gemini' | 'azure' | 'edge'> {
   // An explicit choice (the learner's voice picker) wins; otherwise the per-language default above applies. A Gemini failure surfaces, never a silent engine switch.
   gemini ??= defaultEngineFor(language) === 'gemini' ? { voice: DEFAULT_NARRATION_VOICE, blockKey: 'default' } : undefined;
   if (gemini) {
+    // Checked here, not only inside the Gemini service, so the message names the rule: Georgian never drops to the Azure voice.
+    if (!isGeminiTtsConfigured()) throw new Error('Georgian narration uses Gemini TTS only (no Azure fallback), and GEMINI_API_KEY is not set on the server.');
     const { wav } = await synthesizeGeminiSpeech({ text, voice: gemini.voice, blockKey: gemini.blockKey, language });
     await fs.promises.writeFile(outMp3, wav);
     if (report) report.current = { engine: 'gemini', voice: gemini.voice, fallbackVoice: false };

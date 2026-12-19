@@ -21,7 +21,8 @@ export interface StudioSettingsView {
 
 const DEFAULTS = { dailyCapUsd: 50, monthlyCapUsd: 400, projectCapEnUsd: 15, projectCapKaUsd: 30 };
 // Owner decision 4: Georgian TTS starts on Azure; the adapter stays swappable.
-const DEFAULT_PROVIDERS = { tts: { ka: 'azure', en: 'azure' } };
+// ka is always Gemini (bookNarrationProviders.ts routes Georgian pages there); an old stored 'azure' is shown as what really runs.
+const DEFAULT_PROVIDERS = { tts: { ka: 'gemini', en: 'azure' } };
 
 function normalizeModules(raw: unknown): StudioSettingsView['modules'] {
   const source = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
@@ -39,7 +40,7 @@ function normalizeProviders(raw: unknown): StudioSettingsView['providers'] {
   const tts = (raw as { tts?: { ka?: unknown; en?: unknown } } | null)?.tts;
   return {
     tts: {
-      ka: typeof tts?.ka === 'string' && tts.ka ? tts.ka : DEFAULT_PROVIDERS.tts.ka,
+      ka: DEFAULT_PROVIDERS.tts.ka,
       en: typeof tts?.en === 'string' && tts.en ? tts.en : DEFAULT_PROVIDERS.tts.en,
     },
   };

@@ -76,7 +76,7 @@ describe('book studio admin API', () => {
     expect(json.data.settings).toMatchObject({ dailyCapUsd: 50, monthlyCapUsd: 400, projectCapEnUsd: 15, projectCapKaUsd: 30 });
     expect(json.data.settings.modules['book-engine'].enabled).toBe(true);
     expect(json.data.settings.modules.film.enabled).toBe(false);
-    expect(json.data.settings.providers.tts).toEqual({ ka: 'azure', en: 'azure' });
+    expect(json.data.settings.providers.tts).toEqual({ ka: 'gemini', en: 'azure' });
     expect(json.data.modules.map((m: { key: string }) => m.key)).toEqual(['book-engine', 'marketing', 'audio', 'film']);
   });
 
@@ -102,6 +102,8 @@ describe('book studio admin API', () => {
     expect((await call('PUT', '/settings', manager, { dailyCapUsd: 500 })).status).toBe(403);
     expect((await call('PUT', '/settings', superAdmin, { dailyCapUsd: -1 })).status).toBe(400);
     expect((await call('PUT', '/settings', superAdmin, { providers: { tts: { ka: '../evil' } } })).status).toBe(400);
+    // Georgian is Gemini only: switching it to Azure is refused.
+    expect((await call('PUT', '/settings', superAdmin, { providers: { tts: { ka: 'azure' } } })).status).toBe(400);
     const ok = await call('PUT', '/settings', superAdmin, { dailyCapUsd: 75, modules: { marketing: { enabled: true } } });
     expect(ok.status).toBe(200);
     expect(ok.json.data.dailyCapUsd).toBe(75);

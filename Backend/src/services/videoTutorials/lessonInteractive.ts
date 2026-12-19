@@ -1,7 +1,7 @@
 /**
  * "Video lesson with AIA quiz checkpoints" for one course lesson, in one of the nine languages: drafts a full lesson (slides + voice-over + the quiz
  * checkpoints, block by block: lessonDraft.ts) from the lesson's own title and notes, renders them with the same renderer as the tool walkthroughs
- * (render.ts: 48 kHz Azure Neural voice, burned-in subtitles), stores the MP4 and puts the result at Lesson.generatedContent.interactive[language]
+ * (render.ts: Gemini TTS voice for Georgian, 48 kHz Azure Neural for other languages, burned-in subtitles), stores the MP4 and puts the result at Lesson.generatedContent.interactive[language]
  * (JSON, no migration). The learner page plays it with InteractiveVideoPlayer (seek-lock, review round, onComplete -> lesson done).
  * Tool/product walkthroughs have NO quiz; this file is the LMS-only path. Lesson text is admin/instructor content, sent to the model as quoted DATA.
  * One render at a time on the server (ffmpeg); job state is in memory like videoTutorials/jobs.ts.
@@ -119,7 +119,7 @@ async function run(job: LessonVideoJob): Promise<void> {
     else plan = await draftOrReuse(job, facts, practiceMinutes);
     const { seconds, timings } = await renderTutorialVideo({
       plan, language: job.language, music: null, outMp4: out, outCover: cover,
-      // Gemini TTS is the lesson narrator; without its key the render keeps the Azure voice of the language (as before).
+      // Gemini TTS is the lesson narrator. Without its key, other languages keep their Azure voice, while Georgian fails (it is never voiced by Azure).
       voice: isGeminiTtsConfigured() ? job.voice : undefined,
       maxCaptions: MAX_LESSON_CAPTIONS,
       onProgress: (done, total) => { job.done = done; job.total = total; },

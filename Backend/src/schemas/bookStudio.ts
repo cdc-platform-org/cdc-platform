@@ -7,6 +7,8 @@ import { KDP_TRIMS } from '../services/bookStudio/kdp/kdpSpecs';
 import { STUDIO_MODULE_KEYS } from '../services/bookStudio/modules';
 
 export const TTS_PROVIDERS = ['azure', 'elevenlabs'] as const;
+// Georgian is narrated by Gemini TTS only (owner rule 2026-12-19): no other value is accepted for ka.
+export const KA_TTS_PROVIDERS = ['gemini'] as const;
 const usd = z.number().min(0).max(5000);
 
 export const studioSettingsUpdateSchema = z.object({
@@ -16,7 +18,7 @@ export const studioSettingsUpdateSchema = z.object({
   projectCapKaUsd: usd.optional(),
   modules: z.record(z.string(), z.object({ enabled: z.boolean().optional(), capUsd: usd.optional() })).optional(),
   // Allow-list, not free text: a later phase maps this value to an adapter, so it must never be arbitrary input.
-  providers: z.object({ tts: z.object({ ka: z.enum(TTS_PROVIDERS).optional(), en: z.enum(TTS_PROVIDERS).optional() }).optional() }).optional(),
+  providers: z.object({ tts: z.object({ ka: z.enum(KA_TTS_PROVIDERS).optional(), en: z.enum(TTS_PROVIDERS).optional() }).optional() }).optional(),
 });
 
 const trimKeys = Object.keys(KDP_TRIMS) as [keyof typeof KDP_TRIMS, ...Array<keyof typeof KDP_TRIMS>];

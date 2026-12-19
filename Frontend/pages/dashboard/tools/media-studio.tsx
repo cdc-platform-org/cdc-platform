@@ -52,6 +52,8 @@ import ToolShell, { ToolPageHeader, ToolTabs } from '../../../src/components/too
 // plain constant rather than fetched, same "just a constant" posture as
 // productService.ts's own pricing-rule mirrors.
 const MAX_TTS_CHARS = 8000;
+// Georgian is narrated by Gemini TTS (several calls in one request on the API: Backend/src/routes/tts.ts MAX_GEORGIAN_STUDIO_TEXT).
+const MAX_TTS_CHARS_KA = 3000;
 
 // Maps this site's own locale codes to a BCP-47 voice locale, purely to pick
 // a sensible default voice for whichever language the visitor is already
@@ -377,6 +379,7 @@ function MediaStudioContent() {
   );
 
   const selectedVoice = voices?.find((v) => v.shortName === voiceShortName) ?? null;
+  const maxChars = selectedVoice?.locale === 'ka-GE' ? MAX_TTS_CHARS_KA : MAX_TTS_CHARS;
   const selectedText = text.slice(selection.start, selection.end);
 
   const handleTextSelect = (e: SyntheticEvent<HTMLTextAreaElement>) => {
@@ -555,14 +558,14 @@ function MediaStudioContent() {
                 <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 mb-2">{t('ttsTextareaLabel')}</label>
                 <textarea
                   value={text}
-                  onChange={(e) => setText(e.target.value.slice(0, MAX_TTS_CHARS))}
+                  onChange={(e) => setText(e.target.value.slice(0, maxChars))}
                   onSelect={handleTextSelect}
                   placeholder={t('ttsTextareaPlaceholder') as string}
                   rows={8}
                   className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500"
                 />
                 <p className="text-[11px] text-slate-400 mt-1 text-right">
-                  {text.length} / {MAX_TTS_CHARS} {t('ttsCharsCount')}
+                  {text.length} / {maxChars} {t('ttsCharsCount')}
                 </p>
 
                 <div className="grid sm:grid-cols-3 gap-4 mt-4">

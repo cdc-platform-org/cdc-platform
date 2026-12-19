@@ -9,7 +9,7 @@ import crypto from 'crypto';
 import { BACKEND_URL, BUNNY_CDN_URL, GEMINI_API_KEY } from '../../utils/env';
 import { isBunnyStorageConfigured } from '../integrations/bunnyStorage';
 import { uploadImage } from '../integrations/imageStorage';
-import { GEMINI_TTS_MODEL, NARRATION_STYLE_VERSION, NarrationVoiceId, narrationStylePrompt, narrationVoiceSchema } from './geminiTtsVoices';
+import { GEMINI_TTS_MODEL, GEMINI_TTS_MODELS, NARRATION_STYLE_VERSION, NarrationVoiceId, narrationStylePrompt, narrationVoiceSchema } from './geminiTtsVoices';
 
 export class GeminiTtsError extends Error {
   status: number;
@@ -79,10 +79,10 @@ export function describeQuota(body: unknown): { daily: boolean; message: string 
 }
 
 /** Storage file name for one caption: the hash covers everything that changes the sound (model, style, voice, block, text). */
-export function ttsCacheFile(params: { text: string; voice: NarrationVoiceId; blockKey: string; language: string }): string {
+export function ttsCacheFile(params: { text: string; voice: NarrationVoiceId; blockKey: string; language: string; model?: string }): string {
   const hash = crypto
     .createHash('sha256')
-    .update([GEMINI_TTS_MODEL, NARRATION_STYLE_VERSION, params.language === 'ka' ? 'ka' : 'x', params.voice, params.blockKey, params.text].join('\u0000'))
+    .update([params.model ?? GEMINI_TTS_MODEL, NARRATION_STYLE_VERSION, params.language === 'ka' ? 'ka' : 'x', params.voice, params.blockKey, params.text].join('\u0000'))
     .digest('hex')
     .slice(0, 40);
   return `${params.voice}-${hash}.wav`;
@@ -104,11 +104,11 @@ async function readCache(file: string): Promise<Buffer | null> {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function callGemini(text: string, voice: NarrationVoiceId, language: string): Promise<{ audio: Buffer; mimeType: string }> {
+async function callGemini(text: string, voice: NarrationVoiceId, language: string, model: string): Promise<{ audio: Buffer; mimeType: string }> {
   let lastError = 'no audio returned';
   for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
     try {
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_TTS_MODEL}:generateContent`, {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
         body: JSON.stringify({
@@ -141,8 +141,11 @@ async function callGemini(text: string, voice: NarrationVoiceId, language: strin
   throw new GeminiTtsError(`Gemini TTS failed after ${ATTEMPTS} attempts (${lastError}).`, 503);
 }
 
-/** WAV bytes for `text` spoken by `voice`; `blockKey` names the lesson block (slide) the text belongs to. `cached` says no model call was made. */
-export async function synthesizeGeminiSpeech(params: { text: string; voice: string; blockKey: string; language: string }): Promise<{ wav: Buffer; cached: boolean }> {
+/**
+ * WAV bytes for `text` spoken by `voice`; `blockKey` names the lesson block (slide) the text belongs to. `cached` says no model call was made.
+ * `model` (default GEMINI_TTS_MODEL) must come from the allowlist in geminiTtsVoices.ts: it goes into the request URL.
+ */
+export async function synthesizeGeminiSpeech(params: { text: string; voice: string; blockKey: string; language: string; model?: string; onCacheMiss?: () => void }): Promise<{ wav: Buffer; cached: boolean }> {
   if (!isGeminiTtsConfigured()) throw new GeminiTtsError('Gemini TTS is not configured (GEMINI_API_KEY is missing).', 501);
   const voice = narrationVoiceSchema.safeParse(params.voice);
   if (!voice.success) throw new GeminiTtsError('Unsupported narration voice.', 400);
@@ -150,11 +153,15 @@ export async function synthesizeGeminiSpeech(params: { text: string; voice: stri
   if (!text) throw new GeminiTtsError('There is no readable text to narrate.', 400);
   if (text.length > MAX_GEMINI_TTS_TEXT) throw new GeminiTtsError(`Text is too long for one narration line (max ${MAX_GEMINI_TTS_TEXT} characters).`, 400);
 
-  const file = ttsCacheFile({ text, voice: voice.data, blockKey: params.blockKey, language: params.language });
+  const model = params.model ?? GEMINI_TTS_MODEL;
+  if (!(GEMINI_TTS_MODELS as readonly string[]).includes(model)) throw new GeminiTtsError('Unsupported Gemini TTS model.', 400);
+  const file = ttsCacheFile({ text, voice: voice.data, blockKey: params.blockKey, language: params.language, model });
   const hit = await readCache(file);
   if (hit) return { wav: hit, cached: true };
 
-  const answer = await callGemini(text, voice.data, params.language);
+  // Runs before the paid call only: a caller's budget check throws here to refuse, while cached audio is still served.
+  params.onCacheMiss?.();
+  const answer = await callGemini(text, voice.data, params.language, model);
   const wav = audioToWav(answer.audio, answer.mimeType);
   // A failed store only costs a regeneration next time; it must not fail the render.
   await uploadImage({ buffer: wav, mimetype: 'audio/wav', folderName: CACHE_FOLDER, filename: file }).catch((err) =>

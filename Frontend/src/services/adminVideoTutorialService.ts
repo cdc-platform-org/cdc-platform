@@ -73,9 +73,22 @@ export async function createCustomItem(input: { titleKa: string; titleEn: string
   return { ...data.data, languages: [] };
 }
 
-export interface VoiceStatus { azureConfigured: boolean; engine: 'azure' | 'edge' | 'blocked'; format: string; voices: { code: TutorialLanguage; voice: string; fallbackVoice: string | null }[] }
+export type VoiceEngineState = 'gemini' | 'azure' | 'edge' | 'blocked';
+/**
+ * What speaks each language on the next render. Georgian is always Gemini TTS (`gemini`: model + voice; 'blocked' without its key, never Azure);
+ * `engine` is the state of the other languages (Azure Neural 48 kHz, the free Edge fallback, or blocked).
+ */
+export interface VoiceStatus {
+  azureConfigured: boolean;
+  engine: 'azure' | 'edge' | 'blocked';
+  engines?: Partial<Record<TutorialLanguage, VoiceEngineState>>;
+  /** Absent on a backend older than the Gemini-only rule. */
+  gemini?: { configured: boolean; model: string; voice: string; languages: string[] };
+  format: string;
+  voices: { code: TutorialLanguage; voice: string; fallbackVoice: string | null }[];
+}
 
-/** Whether the flagship Azure Neural voices are available; null when the check itself failed (no warning is shown then). */
+/** What speaks each language (Gemini TTS for Georgian, Azure Neural for the rest); null when the check itself failed (no warning is shown then). */
 export async function getVoiceStatus(): Promise<VoiceStatus | null> {
   try {
     const { data } = await apiClient.get<{ data: VoiceStatus }>('/admin/video-tutorials/voice-status');

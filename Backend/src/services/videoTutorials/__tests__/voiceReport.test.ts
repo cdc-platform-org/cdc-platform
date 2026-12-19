@@ -12,7 +12,8 @@ jest.mock('msedge-tts', () => {
   const stream = (async function* () { yield Buffer.from('edge'); })();
   return { OUTPUT_FORMAT: { AUDIO_24KHZ_96KBITRATE_MONO_MP3: 'x' }, MsEdgeTTS: class { setMetadata() { return Promise.resolve(); } toStream() { return { audioStream: stream }; } close() {} } };
 });
-import { NARRATION, VoiceReport, defaultEngineFor, isEdgeFallbackAllowed, synthesizeNarration } from '../../learning/lessonNarration';
+import { NARRATION, VoiceReport, defaultEngineFor, isEdgeFallbackAllowed, narrationVoiceStatus, synthesizeNarration } from '../../learning/lessonNarration';
+import { DEFAULT_NARRATION_VOICE, GEMINI_TTS_MODEL } from '../../ai/geminiTtsVoices';
 import { NARRATION_VOICES, SITE_LOCALES } from '../../ai/speechVoices';
 import { AZURE_TTS_OUTPUT_FORMAT } from '../../ai/speechSsml';
 
@@ -41,14 +42,22 @@ describe('synthesizeNarration voice report', () => {
     expect(geminiSpeak).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps Georgian on Azure when no Gemini key is set, and an explicit voice always wins', async () => {
+  it('never speaks Georgian with Azure: without a Gemini key the line fails instead of falling back', async () => {
     synth.mockImplementation(async (p: { onVoice: (v: string) => void; voiceShortName: string }) => { p.onVoice(p.voiceShortName); return Buffer.from('a'); });
-    expect(defaultEngineFor('ka')).toBe('azure');
-    expect(await synthesizeNarration('გამარჯობა.', 'ka', out)).toBe('azure');
+    expect(defaultEngineFor('ka')).toBe('gemini');
+    await expect(synthesizeNarration('გამარჯობა.', 'ka', out)).rejects.toThrow(/Georgian narration uses Gemini TTS only.*GEMINI_API_KEY/);
+    expect(synth).not.toHaveBeenCalled();
+    expect(geminiSpeak).not.toHaveBeenCalled();
+  });
+
+  it('speaks Georgian with Gemini even when Azure is missing, and an explicit voice always wins', async () => {
+    azure = false;
     gemini = true;
     geminiSpeak.mockResolvedValue({ wav: Buffer.from('wav'), cached: true });
+    expect(await synthesizeNarration('გამარჯობა.', 'ka', out)).toBe('gemini');
     expect(await synthesizeNarration('Hello.', 'en', out, undefined, { voice: 'Kore', blockKey: 'slide0' })).toBe('gemini');
     expect(geminiSpeak).toHaveBeenCalledWith(expect.objectContaining({ voice: 'Kore' }));
+    expect(synth).not.toHaveBeenCalled();
   });
 
   it('flags the sibling voice and keeps the flag for the rest of the video', async () => {
@@ -67,7 +76,7 @@ describe('synthesizeNarration voice report', () => {
     delete process.env.TTS_ALLOW_EDGE_FALLBACK;
     try {
       expect(isEdgeFallbackAllowed()).toBe(false);
-      await expect(synthesizeNarration('Hello.', 'ka', out)).rejects.toThrow(/Azure Speech is not configured/);
+      await expect(synthesizeNarration('Hello.', 'en', out)).rejects.toThrow(/Azure Speech is not configured/);
       process.env.TTS_ALLOW_EDGE_FALLBACK = 'true';
       expect(isEdgeFallbackAllowed()).toBe(true);
     } finally {
@@ -81,6 +90,27 @@ describe('synthesizeNarration voice report', () => {
     const report: { current?: VoiceReport } = {};
     expect(await synthesizeNarration('Hello.', 'en', out, report)).toBe('edge');
     expect(report.current).toMatchObject({ engine: 'edge', fallbackVoice: false });
+  });
+});
+
+describe('narrationVoiceStatus (the admin voice badge)', () => {
+  beforeEach(() => { azure = true; gemini = true; });
+
+  it('says Georgian is Gemini TTS (model + voice) and the other languages Azure Neural', () => {
+    const st = narrationVoiceStatus(['ka', 'en', 'de']);
+    expect(st.gemini).toEqual({ configured: true, model: GEMINI_TTS_MODEL, voice: DEFAULT_NARRATION_VOICE, languages: ['ka'] });
+    expect(st.engines).toEqual({ ka: 'gemini', en: 'azure', de: 'azure' });
+    expect(st.engine).toBe('azure');
+  });
+
+  it('marks Georgian blocked without a Gemini key (never "azure"), independent of the Azure state', () => {
+    gemini = false;
+    expect(narrationVoiceStatus(['ka', 'en']).engines).toEqual({ ka: 'blocked', en: 'azure' });
+    azure = false;
+    gemini = true;
+    const st = narrationVoiceStatus(['ka', 'en']);
+    expect(st.engines.ka).toBe('gemini');
+    expect(['edge', 'blocked']).toContain(st.engines.en);
   });
 });
 

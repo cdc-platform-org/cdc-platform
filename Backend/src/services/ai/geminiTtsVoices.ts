@@ -15,14 +15,22 @@ import { z } from 'zod';
  */
 export const GEMINI_TTS_MODELS = ['gemini-2.5-pro-preview-tts', 'gemini-2.5-flash-preview-tts', 'gemini-3.1-flash-tts-preview', 'gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts'] as const;
 export const DEFAULT_GEMINI_TTS_MODEL = 'gemini-2.5-pro-preview-tts';
-export function resolveGeminiTtsModel(value: string | undefined): string {
+export function resolveGeminiTtsModel(value: string | undefined, fallback: string = DEFAULT_GEMINI_TTS_MODEL): string {
   const name = (value ?? '').trim();
-  if (!name) return DEFAULT_GEMINI_TTS_MODEL;
+  if (!name) return fallback;
   if ((GEMINI_TTS_MODELS as readonly string[]).includes(name)) return name;
-  console.warn(`[geminiTts] GEMINI_TTS_MODEL is not a known TTS model; using ${DEFAULT_GEMINI_TTS_MODEL}.`);
-  return DEFAULT_GEMINI_TTS_MODEL;
+  console.warn(`[geminiTts] "${name.slice(0, 60)}" is not a known Gemini TTS model; using ${fallback}.`);
+  return fallback;
 }
 export const GEMINI_TTS_MODEL = resolveGeminiTtsModel(process.env.GEMINI_TTS_MODEL);
+/**
+ * The live avatar (routes/liveAvatar.ts) and the site read-aloud (routes/tts.ts) wait for each line while someone listens. Default:
+ * 2.5 Flash, the same family as Pro (same Georgian, same prompt handling) with its own Tier 1 daily quota, so conversations do not use
+ * up the lesson narration quota of Pro. NOT a 3.8 model: on 2026-12-19 gemini-3.8-flash-lite-tts turned a 75-character Georgian line into
+ * 26 s of audio (Pro: 5.9 s), i.e. it reads the style instruction aloud. GEMINI_TTS_LIVE_MODEL switches it (same allowlist).
+ */
+export const DEFAULT_GEMINI_TTS_LIVE_MODEL = 'gemini-2.5-flash-preview-tts';
+export const GEMINI_TTS_LIVE_MODEL = resolveGeminiTtsModel(process.env.GEMINI_TTS_LIVE_MODEL, DEFAULT_GEMINI_TTS_LIVE_MODEL);
 
 export const NARRATION_VOICE_IDS = ['Aoede', 'Kore', 'Sulafat', 'Charon'] as const;
 export type NarrationVoiceId = (typeof NARRATION_VOICE_IDS)[number];
