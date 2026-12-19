@@ -8,7 +8,8 @@
  */
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'next-i18next';
-import ReactMarkdown from 'react-markdown';
+import { MentorInline, MentorInlineList, MentorMarkdown } from '../MentorMarkdown';
+import { plainInline } from './theoryLib';
 import { Bot, Send, Loader2, ListChecks, Home, Flag, Award, ClipboardCheck, Target, MessageSquare, Maximize2, Minimize2 } from 'lucide-react';
 import {
   LessonSession, MentorTask, GradedTask, MasteryStatus, sendMentorMessage, requestTasks, requestRemedial, finishLesson, apiErrorMessage,
@@ -175,7 +176,7 @@ export default function LessonSessionView({ initial, basic = false }: { initial:
             <div key={m.id} className={m.role === 'student' ? 'flex justify-end' : 'flex gap-2'}>
               {m.role === 'mentor' && <Bot className="w-6 h-6 shrink-0 text-cdc-primary mt-1" aria-hidden />}
               <div className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm ${m.role === 'student' ? 'bg-cdc-primary text-white' : 'bg-cdc-bg text-cdc-ink border border-cdc-border'}`}>
-                {m.role === 'mentor' ? <div className="prose prose-sm max-w-none dark:prose-invert"><ReactMarkdown>{m.content}</ReactMarkdown></div> : <p className="whitespace-pre-wrap">{m.content}</p>}
+                {m.role === 'mentor' ? <MentorMarkdown text={m.content} /> : <p className="whitespace-pre-wrap">{m.content}</p>}
               </div>
             </div>
           ))}
@@ -207,10 +208,10 @@ export default function LessonSessionView({ initial, basic = false }: { initial:
         {done && session.evaluation && (
           <div className="rounded-2xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 p-4 text-sm text-emerald-950 dark:text-emerald-100 space-y-2">
             <p className="inline-flex items-center gap-2 font-extrabold"><Award className="w-5 h-5" aria-hidden />{t('learn.lessonDone')}{session.score !== null && ` · ${Math.round(session.score)}/100`}</p>
-            <p>{session.evaluation.summary}</p>
-            {session.evaluation.strengths.length > 0 && <p><span className="font-bold">{t('learn.strengths')}:</span> {session.evaluation.strengths.join('; ')}</p>}
-            {session.evaluation.struggles.length > 0 && <p><span className="font-bold">{t('learn.struggles')}:</span> {session.evaluation.struggles.join('; ')}</p>}
-            {session.evaluation.nextSteps.length > 0 && <p><span className="font-bold">{t('learn.nextSteps')}:</span> {session.evaluation.nextSteps.join('; ')}</p>}
+            <MentorMarkdown text={session.evaluation.summary} />
+            {session.evaluation.strengths.length > 0 && <p><span className="font-bold">{t('learn.strengths')}:</span> <MentorInlineList items={session.evaluation.strengths} /></p>}
+            {session.evaluation.struggles.length > 0 && <p><span className="font-bold">{t('learn.struggles')}:</span> <MentorInlineList items={session.evaluation.struggles} /></p>}
+            {session.evaluation.nextSteps.length > 0 && <p><span className="font-bold">{t('learn.nextSteps')}:</span> <MentorInlineList items={session.evaluation.nextSteps} /></p>}
           </div>
         )}
 
@@ -248,9 +249,9 @@ export default function LessonSessionView({ initial, basic = false }: { initial:
         {(remedialBusy || Object.keys(weak).length > 0) && (
           <div className="rounded-xl border border-violet-200 dark:border-violet-500/30 bg-violet-50 dark:bg-violet-500/10 p-3 text-sm text-violet-900 dark:text-violet-100 space-y-1" role="status">
             <p className="inline-flex items-center gap-2 font-extrabold"><Target className="w-4 h-4" aria-hidden />{t('learn.weakTitle')}</p>
-            {remedialBusy && <p className="inline-flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" aria-hidden />{t('learn.weakGenerating', { topic: remedialBusy })}</p>}
+            {remedialBusy && <p className="inline-flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" aria-hidden />{t('learn.weakGenerating', { topic: plainInline(remedialBusy) })}</p>}
             <ul className="list-disc pl-5">
-              {Object.entries(weak).map(([topic, status]) => <li key={topic}>{topic}: <strong>{t(`learn.weakStatus.${status}`)}</strong></li>)}
+              {Object.entries(weak).map(([topic, status]) => <li key={topic}><MentorInline text={topic} />: <strong>{t(`learn.weakStatus.${status}`)}</strong></li>)}
             </ul>
             <p className="text-xs opacity-80">{t('learn.reinforce.bannerHint')}</p>
           </div>

@@ -9,6 +9,7 @@ import { useTranslation } from 'next-i18next';
 import { History, Loader2 } from 'lucide-react';
 import { TaskAttempt, getTaskAttempts } from '../../../../../services/courseMentorMasteryService';
 import { apiErrorMessage } from '../../../../../services/courseMentorService';
+import { MentorMarkdown } from '../../MentorMarkdown';
 import { MASTERY_BAR } from './masteryLib';
 
 export function AttemptList({ attempts }: { attempts: TaskAttempt[] }) {
@@ -27,7 +28,7 @@ export function AttemptList({ attempts }: { attempts: TaskAttempt[] }) {
             </span>
           </div>
           {a.answer && <p className="whitespace-pre-wrap text-cdc-ink line-clamp-6">{a.answer}</p>}
-          {a.feedback && <p className="mt-1 text-cdc-muted line-clamp-4">{a.feedback}</p>}
+          {a.feedback && <MentorMarkdown text={a.feedback} className="mt-1 text-cdc-muted" />}
         </li>
       ))}
     </ol>

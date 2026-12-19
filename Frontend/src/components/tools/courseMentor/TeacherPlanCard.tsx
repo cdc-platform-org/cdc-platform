@@ -1,13 +1,14 @@
 /**
  * Teacher plan card of the Cohort Manager & AI Assistant (/dashboard/tools/course-mentor): says whether the teacher pays anything
- * (free plan within safe limits, or a school / pilot plan), that the 29 GEL fee is PER LEARNER, where the free limits are spent
+ * (free plan within safe limits, or a school / pilot plan), where the free limits are spent
  * (courses, plan generations, OCR pages), how to save OCR pages and where to ask for more.
+ * The per-learner fee is not repeated here: learners see it where they pay (learn/MentorPassCard.tsx).
  * Data: mentorPassService.getTeacherQuota (Backend seats/teacherQuota.ts). Limits themselves live in Backend config/courseMentorPricing.ts.
  */
 import Link from 'next/link';
 import { useTranslation } from 'next-i18next';
-import { BookOpen, FileText, Layers, Lightbulb, MessageCircle, Users } from 'lucide-react';
-import { formatGel, TeacherQuota } from '../../../services/mentorPassService';
+import { BookOpen, FileText, Layers, Lightbulb, MessageCircle } from 'lucide-react';
+import { TeacherQuota } from '../../../services/mentorPassService';
 
 function Meter({ icon: Icon, label, used, limit }: { icon: typeof BookOpen; label: string; used: number; limit: number }) {
   const { t } = useTranslation('courseMentor');
@@ -29,7 +30,6 @@ function Meter({ icon: Icon, label, used, limit }: { icon: typeof BookOpen; labe
 
 export default function TeacherPlanCard({ quota }: { quota: TeacherQuota }) {
   const { t } = useTranslation('courseMentor');
-  const price = formatGel(quota.learnerPriceMinor);
   const tips = t('teacherPlan.saveOcrTips', { returnObjects: true }) as unknown;
   const tipList = Array.isArray(tips) ? (tips as string[]) : [];
   const status = !quota.unlimited ? t('teacherPlan.free') : quota.cohortLimit !== null ? t('teacherPlan.school', { max: quota.cohortLimit }) : t('quota.unlimited');
@@ -37,9 +37,6 @@ export default function TeacherPlanCard({ quota }: { quota: TeacherQuota }) {
     <section className="rounded-2xl border border-cdc-border bg-cdc-surface p-4 md:p-5 mb-6" aria-labelledby="teacher-plan-title">
       <h2 id="teacher-plan-title" className="text-base font-extrabold text-cdc-ink">{t('teacherPlan.title')}</h2>
       <p className="mt-1 text-sm text-cdc-ink">{status}</p>
-      <p className="mt-2 inline-flex items-start gap-2 rounded-xl bg-cdc-primary-soft px-3 py-2 text-sm font-semibold text-cdc-ink">
-        <Users className="w-4 h-4 mt-0.5 shrink-0 text-cdc-primary" aria-hidden />{t('teacherPlan.perLearner', { price })}
-      </p>
       {!quota.unlimited && quota.freeGroups && (
         <p className="mt-2 text-sm text-cdc-ink">{t('teacherPlan.freeGroups', { groups: quota.freeGroups.groups, max: quota.freeGroups.maxStudents })}</p>
       )}

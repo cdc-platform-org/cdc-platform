@@ -329,7 +329,12 @@ app.use('/api/course-mentor/courses', express.json({ limit: '3mb' }));
 app.use(/^\/api\/personal-courses\/lessons\/[^/]+\/code-submission\/?$/, express.json({ limit: '600kb' }));
 app.use(express.json({ verify: (req, _res, buf) => { (req as express.Request).rawBody = buf; } }));
 registerCmo(app);
-app.use('/uploads', express.static(path.join(__dirname, '..', 'public', 'uploads')));
+// Local fallback store (no Bunny). A PDF opens in the browser (a QR made by Photos -> PDF, routes/qrUploads.ts) and is never sniffed as anything else.
+app.use('/uploads', express.static(path.join(__dirname, '..', 'public', 'uploads'), {
+  setHeaders: (res, filePath) => {
+    if (filePath.toLowerCase().endsWith('.pdf')) res.set({ 'Content-Disposition': 'inline', 'X-Content-Type-Options': 'nosniff' });
+  },
+}));
 
 app.use('/api/auth', authRoutes);
 app.use('/api/courses', createLearningRatingsRouter('course'));
@@ -608,6 +613,8 @@ import { runWeeklyAutoPlan } from './services/marketingPlanner';
 import { sweepScheduledGiftCards } from './services/payments/giftCardService';
 import { purgeOldAnalyticsEvents } from './services/analytics/retention';
 import { purgeExpiredEvidence } from './services/examEvidence';
+import { checkFreshness } from './services/knowledgeCurator';
+import { trashDisallowedHubEntries } from './services/knowledgeBase';
 
 // Gift cards scheduled for a later date (e.g. a birthday) are emailed by
 // this sweep; deliverGiftCard's atomic claim makes overlapping runs safe.
@@ -687,6 +694,19 @@ scheduleJob('marketingPlannerWeekly', '23 * * * *', async () => {
 // refreshCourseKnowledge keeps two instances from refreshing the same course.
 scheduleJob('courseKnowledgeRefresh', '41 * * * *', async () => {
   await runDueRefreshes();
+});
+
+// Knowledge base freshness (services/knowledgeCurator/freshness.ts): once a day the due sources of the 7-day cycle are re-checked -
+// a source that is gone (404/410 twice) or a folder's outdated material goes to the trash, a changed llms.txt / .md source gets a
+// new PENDING version. External schedulers: POST /api/cron/knowledge-freshness.
+// The media rule on Aia's hub entries (CDC's own media only, no third-party video links) once at start: the exact first-party hosts
+// come from this instance's environment. Idempotent, so every instance may run it.
+trashDisallowedHubEntries()
+  .then((trashed) => trashed.length && console.log(`[knowledge] media policy: ${trashed.length} hub entr(ies) moved to the trash`))
+  .catch((err) => console.error('[knowledge] media policy sweep failed:', err instanceof Error ? err.message : err));
+scheduleJob('knowledgeFreshness', '37 4 * * *', async () => {
+  const result = await checkFreshness();
+  if (result.checked || result.trashed.length || result.updated.length) console.log('[knowledge-freshness]', { checked: result.checked, broken: result.broken.length, trashed: result.trashed.length, updated: result.updated.length });
 });
 
 scheduleJob('autoApproveOverdueGigs', '0 * * * *', async () => {

@@ -1,6 +1,6 @@
 /**
  * Pure helpers of the lesson theory page (TheoryPanel.tsx), kept apart so they can be unit-tested:
- *   - normalizeTheory: repairs the stored Markdown shapes that made react-markdown print raw "##" / "---" as text,
+ *   - normalizeTheory / normalizeMentorText: repair the stored Markdown shapes that made react-markdown print raw "##" / "---" as text,
  *   - theoryOutline: the headings, summary bullets and code samples behind the "lesson at a glance" slide (TheorySlide.tsx),
  *   - practiceCodeOf: which theory code samples can be opened in the practice code editor (HTML/CSS/JS run in the browser).
  * The theory itself is written by Backend services/courseMentorAgent/lessonTheory.ts (Markdown, "##" sections, "###" concepts).
@@ -34,7 +34,7 @@ const MAX_HEADING_LINE = 300;
  *  - the whole page wrapped in one ```markdown fence (rendered as a single code block),
  *  - every line indented by 4+ spaces (CommonMark reads the whole page as an indented code block).
  */
-export function normalizeTheory(raw: string): string {
+export function normalizeTheory(raw: string, bareFenceHeading = 1): string {
   let text = raw.replace(/\r\n?/g, '\n');
   const real = (text.match(/\n/g) ?? []).length;
   const escaped = (text.match(/\\n/g) ?? []).length;
@@ -44,12 +44,41 @@ export function normalizeTheory(raw: string): string {
     text = text.replace(/\\(r\\n|[nt"\\])/g, (_m, c: string) => (c === 't' ? '  ' : c === '"' || c === '\\' ? c : '\n'));
   }
   const wrapped = /^\s*(`{3,}|~{3,})[ \t]*(markdown|md)?[ \t]*\n([\s\S]*)\n[ \t]*\1\s*$/i.exec(text);
-  if (wrapped && (wrapped[2] || /^\s*#{1,6}\s/.test(wrapped[3])) && looksWrappedWhole(wrapped[3])) text = wrapped[3];
+  if (wrapped && (wrapped[2] || new RegExp(`^\\s*#{${bareFenceHeading},6}\\s`).test(wrapped[3])) && looksWrappedWhole(wrapped[3])) text = wrapped[3];
   const lines = text.split('\n');
   const indents = lines.filter((l) => l.trim()).map((l) => /^[ \t]*/.exec(l)![0].replace(/\t/g, '    ').length);
   const common = indents.length ? Math.min(...indents) : 0;
   if (common >= 4) text = lines.map((l) => l.replace(/^[ \t]*/, (lead) => lead.replace(/\t/g, '    ').slice(common))).join('\n');
   return text.trim();
+}
+
+/**
+ * The same repair for every other Course Mentor text field (task text, feedback, mentor replies, evaluation, plan summaries:
+ * MentorMarkdown.tsx). A short field has too few escapes for normalizeTheory's ">= 3" rule, so one with no real line break and
+ * no code gets its escapes turned into line breaks too, but only when they are clearly escapes (two or more, or one next to a
+ * Markdown mark): a single "\n" in prose can be meant literally (`print("a\nb")` written without backticks, a Windows path).
+ * A bare ``` fence around the whole field is only unwrapped when it holds a "##" section: a fenced "# comment" is code.
+ */
+export function normalizeMentorText(raw: string): string {
+  const text = raw.replace(/\r\n?/g, '\n');
+  const escapes = (text.match(/\\n/g) ?? []).length;
+  const clearlyEscaped = escapes >= 2 || /\\n(?:\\n|[-#*>]|\d+\.)/.test(text);
+  if (!text.includes('\n') && !text.includes('`') && clearlyEscaped) return normalizeTheory(text.replace(/\\r\\n|\\n/g, '\n'), 2);
+  return normalizeTheory(text, 2);
+}
+
+/**
+ * A one-line field (title, quiz option, objective, topic...) for MentorInline: stray "##" heading marks dropped (a single "#" is
+ * kept: "# comment" can be a code answer), line breaks folded into spaces. `markdown` is false unless the text has inline code or
+ * bold, so a quiz option such as ">=", "*", "-", "x*y*z" or __init__"
+ * is shown exactly as written instead of being parsed as a quote, a list or emphasis. When it is Markdown, a leading block
+ * mark is escaped for the same reason.
+ */
+export function inlineMentorText(raw: string): { text: string; markdown: boolean } {
+  const text = normalizeMentorText(raw).replace(/^[ \t]*#{2,6}[ \t]+/gm, '').replace(/[ \t]*\n+[ \t]*/g, ' ').trim();
+  const markdown = /`|\*\*/.test(text);
+  if (!markdown) return { text, markdown };
+  return { text: text.replace(/^>/, '\\>').replace(/^([+*-])(?=\s|$)/, '\\$1').replace(/^(\d{1,9})([.)])(?=\s|$)/, '$1\\$2'), markdown };
 }
 
 /**

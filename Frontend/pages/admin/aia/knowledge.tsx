@@ -12,6 +12,7 @@ import AdminGuard from '../../../src/components/admin/AdminGuard';
 import AdminLayout from '../../../src/components/admin/AdminLayout';
 import HubEntriesPanel from '../../../src/components/admin/aiaHub/HubEntriesPanel';
 import PlatformAgentsPanel from '../../../src/components/admin/aiaHub/PlatformAgentsPanel';
+import KnowledgeIngestionPanel from '../../../src/components/admin/knowledgeBase/KnowledgeIngestionPanel';
 import KnowledgeLibrary from '../../../src/components/admin/knowledgeBase/KnowledgeLibrary';
 import KnowledgeUpload from '../../../src/components/admin/knowledgeBase/KnowledgeUpload';
 import CuratorTopicRun from '../../../src/components/admin/knowledgeGaps/CuratorTopicRun';
@@ -88,6 +89,7 @@ function AiaKnowledgeCentre() {
               }}
             />
             <KnowledgeGapsPanel onCurated={refresh} />
+            <KnowledgeIngestionPanel refreshKey={refreshKey} onChanged={refresh} onOpenDrafts={() => setViewRequest((prev) => ({ key: 'DRAFT', n: (prev?.n ?? 0) + 1 }))} />
             <KnowledgeUpload folderId={folderId} refreshKey={refreshKey} onUploaded={refresh} />
             <KnowledgeLibrary refreshKey={refreshKey} onFolderChange={setFolderId} viewRequest={viewRequest} />
           </div>

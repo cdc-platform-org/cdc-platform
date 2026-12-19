@@ -1,8 +1,9 @@
 // "უახლესი წყაროების მოძიება (AI აგენტი)" at the top of the Aia knowledge centre's sources tab (/admin/aia/knowledge): the admin gives a
-// topic, a folder and a material type (text / official docs / photo / video link); the curator agent reads only official, allow-listed
-// sources, checks every link for real and writes what it finds as PENDING drafts; only pages from the eight official web-development sites are VERIFIED by the agent itself. Text drafts wait in the
-// library's PENDING tab, photo / video drafts in the "Videos and photos" tab; there the admin reads the source link and the link check,
-// edits, verifies with one click or trashes. Topics Aia herself missed are curated from KnowledgeGapsPanel.tsx just below.
+// topic, a folder and a material type (text / official docs); the curator agent reads only official, allow-listed sources, checks
+// every link for real and writes what it finds as PENDING drafts; only pages from the eight official web-development sites are
+// VERIFIED by the agent itself. Drafts wait in the library's PENDING tab. Photos and videos of other sites are never collected
+// (owner rule 2026-12-18): what a video teaches is distilled into a note in KnowledgeIngestionPanel.tsx just below.
+// Topics Aia herself missed are curated from KnowledgeGapsPanel.tsx.
 // API: services/adminKnowledgeService.ts runKnowledgeCurator (Backend routes/admin/adminKnowledgeLibrary.ts, autoVerify).
 import { FormEvent, useEffect, useState } from 'react';
 import { Loader2, Sparkles } from 'lucide-react';
@@ -18,8 +19,6 @@ interface Props {
 const MATERIALS: { value: CuratorMaterialType; label: string }[] = [
   { value: 'TEXT', label: 'ტექსტი / სახელმძღვანელო' },
   { value: 'DOCS', label: 'ოფიციალური დოკუმენტაცია' },
-  { value: 'PHOTO', label: 'ფოტო (ბმული)' },
-  { value: 'VIDEO', label: 'ვიდეო ფრაგმენტი / ბმული' },
 ];
 
 function errorText(err: unknown): string {
@@ -36,7 +35,6 @@ export default function CuratorTopicRun({ onCurated, onOpenDrafts }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<CuratorRunResult | null>(null);
-  const isMedia = material === 'PHOTO' || material === 'VIDEO';
 
   useEffect(() => {
     getKnowledgeFolders().then(setFolders).catch(() => setFolders([]));
@@ -50,7 +48,7 @@ export default function CuratorTopicRun({ onCurated, onOpenDrafts }: Props) {
     setError(null);
     setResult(null);
     try {
-      const r = await runKnowledgeCurator({ topic: clean, materialType: material, ...(folderId && !isMedia ? { folderId } : {}) });
+      const r = await runKnowledgeCurator({ topic: clean, materialType: material, ...(folderId ? { folderId } : {}) });
       setResult(r);
       if (r.created.length > 0) onCurated?.();
     } catch (err) {
@@ -83,9 +81,9 @@ export default function CuratorTopicRun({ onCurated, onOpenDrafts }: Props) {
             <option key={m.value} value={m.value}>{m.label}</option>
           ))}
         </select>
-        <select value={isMedia ? '' : folderId} onChange={(e) => setFolderId(e.target.value)} disabled={isMedia} aria-label="საქაღალდე" data-testid="curator-folder" className="rounded-lg border border-slate-300 px-2 py-2 text-sm focus:border-violet-500 focus:outline-none disabled:bg-slate-100 disabled:text-slate-400">
-          <option value="">{isMedia ? 'მედია-საქაღალდე (ავტომატური)' : 'საქაღალდე: ავტომატურად'}</option>
-          {!isMedia && folders.map((f) => (
+        <select value={folderId} onChange={(e) => setFolderId(e.target.value)} aria-label="საქაღალდე" data-testid="curator-folder" className="rounded-lg border border-slate-300 px-2 py-2 text-sm focus:border-violet-500 focus:outline-none">
+          <option value="">საქაღალდე: ავტომატურად</option>
+          {folders.filter((f) => !f.slug.startsWith('aia-')).map((f) => (
             <option key={f.id} value={f.id}>{f.nameKa}</option>
           ))}
         </select>
@@ -94,7 +92,7 @@ export default function CuratorTopicRun({ onCurated, onOpenDrafts }: Props) {
           {busy ? 'აგენტი ეძებს…' : 'მოძებნე'}
         </button>
       </form>
-      {isMedia && <p className="mt-2 text-[11px] text-slate-500">ფოტო და ვიდეო ბმულებს აგენტი ძიების სერვისით პოულობს (თუ ჩართულია); დრაფტი „ვიდეო და ფოტო“ ჩანართში გამოჩნდება.</p>}
+      <p className="mt-2 text-[11px] text-slate-500">სხვა საიტების ვიდეო და ფოტო არ გროვდება და არ ქვეყნდება. ვიდეოს შინაარსისთვის ჩასვით მისი ტრანსკრიპტი ქვემოთ, ფორმაში „ტრანსკრიპტიდან ცოდნის შექმნა“.</p>
       {error && <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">{error}</p>}
       {result && (
         <div role="status" className="mt-3 space-y-1 rounded-lg bg-white px-3 py-2 text-xs text-slate-700">

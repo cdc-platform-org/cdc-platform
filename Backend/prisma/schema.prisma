@@ -5144,6 +5144,23 @@ model CdcKnowledgeDocument {
   // such a copy stays AI_ONLY and is deleted when the consent is withdrawn or the original is deleted.
   originDocumentId    String?
   originConsentId     String?
+  // Lifecycle of versions (services/knowledgeBase/versioning.ts). canonicalKey = what the document IS across versions
+  // ("url:<normalized source>", "topic:<folder>/<slug>", "file:<name>"); contentHash = sha256 of its normalized text (an identical
+  // re-upload is skipped); a newer version of the same key moves this one to the trash with trashedReason and supersededById (the
+  // id of the new version's first row). originContentHash = sha256 of the SOURCE page at the last ingest / check
+  // (knowledgeCurator/freshness.ts: a changed llms.txt / .md source becomes a new version). sourceUrl is that origin: admin-only,
+  // never part of what Aia or a visitor receives. reviewedAt = last time the content was confirmed (verified or edited): the
+  // folder staleness TTL (knowledge_folders.stalenessDays) counts from it. lastCheckStatus = the HTTP answer of the source page at
+  // the last freshness check: "gone" (404/410) must be the answer twice in a row before a derived note goes to the trash.
+  canonicalKey        String?
+  contentHash         String?
+  version             Int                   @default(1)
+  supersededById      String?
+  trashedReason       String?
+  trashedAt           DateTime?
+  originContentHash   String?
+  reviewedAt          DateTime?
+  lastCheckStatus     Int?
   chunks              CdcKnowledgeChunk[]
 
   @@index([sourceFilename])
@@ -5151,6 +5168,8 @@ model CdcKnowledgeDocument {
   @@index([folderId])
   @@index([sourceGapId])
   @@index([originDocumentId])
+  @@index([canonicalKey])
+  @@index([contentHash])
   @@map("cdc_knowledge_documents")
 }
 
@@ -5185,6 +5204,9 @@ model KnowledgeFolder {
   children    KnowledgeFolder[]      @relation("KnowledgeFolderTree")
   description String?
   sortOrder   Int                    @default(0)
+  // Optional staleness TTL: a document of this folder not confirmed (reviewedAt, else createdAt) for this many days is moved to
+  // the trash as "მოძველებული მასალა" by the freshness check. null = never.
+  stalenessDays Int?
   createdAt   DateTime               @default(now())
   updatedAt   DateTime               @updatedAt
   documents   CdcKnowledgeDocument[]

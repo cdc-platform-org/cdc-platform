@@ -13,12 +13,20 @@ export async function getKnowledgeSources(): Promise<KnowledgeSource[]> {
 }
 
 // `folderId` and `visibility` are optional: a re-upload of an existing file keeps what that document already has.
-export async function uploadKnowledgeSource(file: File, options: { folderId?: string; visibility?: KnowledgeVisibility } = {}): Promise<{ sourceFilename: string; totalChunks: number }> {
+/** Versioned on the server: the same text again is DUPLICATE (nothing changes), a new text is the next version (the old one to the trash). */
+export interface UploadResult {
+  sourceFilename: string;
+  totalChunks: number;
+  outcome?: 'CREATED' | 'NEW_VERSION' | 'DUPLICATE';
+  version?: number;
+}
+
+export async function uploadKnowledgeSource(file: File, options: { folderId?: string; visibility?: KnowledgeVisibility } = {}): Promise<UploadResult> {
   const formData = new FormData();
   if (options.folderId) formData.append('folderId', options.folderId); // text fields BEFORE the file, as multer reads them in order
   if (options.visibility) formData.append('visibility', options.visibility);
   formData.append('file', file);
-  const response = await apiClient.post<{ data: { sourceFilename: string; totalChunks: number } }>(
+  const response = await apiClient.post<{ data: UploadResult }>(
     '/admin/knowledge/upload',
     formData
   );
@@ -85,6 +93,8 @@ export interface KnowledgeFolder {
   parentId: string | null;
   description: string | null;
   sortOrder: number;
+  /** Documents not confirmed for this many days go to the trash as outdated; null = never. */
+  stalenessDays: number | null;
   counts: { published: number; draft: number; archived: number; internal: number };
 }
 
@@ -114,6 +124,17 @@ export interface KnowledgeDocument {
   editable: boolean;
   chunks: { total: number; embedded: number };
   updatedAt: string;
+  /** Identity across versions ("url:..." / "topic:..." / "file:..."). */
+  canonicalKey: string | null;
+  version: number;
+  /** The newer version that replaced this one (set when it went to the trash as superseded). */
+  supersededBy: { sourceFilename: string; title: string; version: number } | null;
+  /** Why it is in the trash (Georgian, shown as is), and since when. */
+  trashedReason: string | null;
+  trashedAt: string | null;
+  /** The last link / freshness check (= freshnessCheckedAt). */
+  lastCheckedAt: string | null;
+  reviewedAt: string | null;
 }
 
 export interface KnowledgeDocumentFilter {
@@ -159,9 +180,50 @@ export interface FreshnessResult {
   checked: number;
   ok: number;
   broken: Array<{ sourceFilename: string; url: string; reason: string }>;
-  /** Agent entries the run moved to the trash (their links failed twice in a row). */
+  /** Documents the run moved to the trash (dead link, superseded, outdated). */
   trashed?: string[];
+  trashedDetails?: Array<{ sourceFilename: string; reason: string }>;
+  /** New versions written because the source changed (they wait as PENDING). */
+  updated?: Array<{ sourceFilename: string; version: number; stage: 'VERIFIED' | 'PENDING' }>;
+  changedNotUpdated?: string[];
   notDue: number;
+}
+
+export type VersionOutcomeKind = 'CREATED' | 'NEW_VERSION' | 'DUPLICATE';
+
+export interface BulkImportItem {
+  title: string;
+  folderId?: string;
+  folderSlug?: string;
+  content?: string;
+  originUrl?: string;
+  topic?: string;
+  resourceType?: KnowledgeResourceType;
+  stage?: 'VERIFIED' | 'PENDING';
+}
+
+export interface BulkImportResult {
+  results: Array<{ index: number; title: string; outcome: VersionOutcomeKind | 'FAILED'; sourceFilename?: string; version?: number; stage?: 'VERIFIED' | 'PENDING'; reason?: string }>;
+  created: number;
+  duplicates: number;
+  failed: number;
+}
+
+export interface DiscoveryResult {
+  folder: { id: string; slug: string; nameKa: string };
+  created: Array<{ sourceFilename: string; title: string; source: string; stage: 'PENDING' }>;
+  skipped: Array<{ source: string; reason: string }>;
+  failed: Array<{ source: string; reason: string }>;
+  pagesFetched: number;
+  maxPages: number;
+}
+
+export interface DistillResult {
+  outcome: VersionOutcomeKind;
+  sourceFilename: string;
+  version: number;
+  title: string;
+  trashed: string[];
 }
 
 export interface ReindexResult {
@@ -182,7 +244,7 @@ export async function createKnowledgeFolder(input: { nameKa: string; nameEn?: st
   return (await apiClient.post<{ data: KnowledgeFolder }>(`${KNOWLEDGE}/folders`, input)).data.data;
 }
 
-export async function updateKnowledgeFolder(id: string, patch: { nameKa?: string; nameEn?: string; description?: string | null }): Promise<void> {
+export async function updateKnowledgeFolder(id: string, patch: { nameKa?: string; nameEn?: string; description?: string | null; stalenessDays?: number | null }): Promise<void> {
   await apiClient.patch(`${KNOWLEDGE}/folders/${encodeURIComponent(id)}`, patch);
 }
 
@@ -211,4 +273,17 @@ export async function runKnowledgeCurator(target: { gapId: string } | { topic: s
 
 export async function checkKnowledgeFreshness(force = true): Promise<FreshnessResult> {
   return (await apiClient.post<{ data: FreshnessResult }>(`${KNOWLEDGE}/curator/freshness`, { force }, { timeout: 120_000 })).data.data;
+}
+
+// Ingestion (Backend routes/admin/adminKnowledgeIngestion.ts): a page fetch + model call can take a while, hence the long timeouts.
+export async function bulkImportKnowledge(items: BulkImportItem[]): Promise<BulkImportResult> {
+  return (await apiClient.post<{ data: BulkImportResult }>(`${KNOWLEDGE}/bulk-import`, { items }, { timeout: 150_000 })).data.data;
+}
+
+export async function discoverKnowledgeForFolder(folderId: string): Promise<DiscoveryResult> {
+  return (await apiClient.post<{ data: DiscoveryResult }>(`${KNOWLEDGE}/discover`, { folderId }, { timeout: 150_000 })).data.data;
+}
+
+export async function distillKnowledgeText(input: { title: string; text: string; kind: 'transcript' | 'diagram'; folderId: string; originUrl?: string }): Promise<DistillResult> {
+  return (await apiClient.post<{ data: DistillResult }>(`${KNOWLEDGE}/distill`, input, { timeout: 120_000 })).data.data;
 }

@@ -7,13 +7,14 @@ import { useState } from 'react';
 import { useTranslation } from 'next-i18next';
 import { Loader2, Sparkles } from 'lucide-react';
 import { AnalyticsSummary, apiErrorMessage } from '../../../services/courseMentorService';
+import { MentorInline } from './MentorMarkdown';
 
 function List({ title, items }: { title: string; items: string[] }) {
   if (items.length === 0) return null;
   return (
     <div>
       <h4 className="text-sm font-extrabold text-cdc-ink mb-1">{title}</h4>
-      <ul className="list-disc pl-5 space-y-1 text-sm text-cdc-ink">{items.map((x, i) => <li key={i}>{x}</li>)}</ul>
+      <ul className="list-disc pl-5 space-y-1 text-sm text-cdc-ink">{items.map((x, i) => <li key={i}><MentorInline text={x} /></li>)}</ul>
     </div>
   );
 }
@@ -49,7 +50,7 @@ export default function AiSummaryCard({ title, load }: { title: string; load: ()
       {error && <p role="alert" className="text-sm font-semibold text-red-600">{error}</p>}
       {summary && (
         <div className="space-y-3">
-          <p className="text-sm font-semibold text-cdc-ink">{summary.headline}</p>
+          <p className="text-sm font-semibold text-cdc-ink"><MentorInline text={summary.headline} /></p>
           <List title={t('aiSummary.strengths')} items={summary.strengths} />
           <List title={t('aiSummary.struggles')} items={summary.struggles} />
           <List title={t('aiSummary.actions')} items={summary.actions} />

@@ -6,6 +6,7 @@
  */
 import { useTranslation } from 'next-i18next';
 import type { MasteryView, MasteryTopic } from '../../../../../services/courseMentorMasteryService';
+import { MentorInline } from '../../MentorMarkdown';
 import { MASTERY_BAR, STATUS_TONE, barPercent, scoreDelta } from './masteryLib';
 
 function Bar({ label, score, tone }: { label: string; score: number | null; tone: string }) {
@@ -26,7 +27,7 @@ function TopicRow({ topic }: { topic: MasteryTopic }) {
   return (
     <li className="rounded-xl border border-cdc-border p-3">
       <div className="flex flex-wrap items-center gap-2 mb-2">
-        <span className="font-bold text-sm text-cdc-ink">{topic.topic}</span>
+        <span className="font-bold text-sm text-cdc-ink"><MentorInline text={topic.topic} /></span>
         <span className={`rounded-md px-2 py-0.5 text-[11px] font-bold ${STATUS_TONE[topic.status]}`}>{t(`learn.weakStatus.${topic.status}`)}</span>
         {delta !== null && delta !== 0 && (
           <span className={`text-xs font-bold ${delta > 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-700 dark:text-red-300'}`}>
@@ -72,7 +73,7 @@ export default function MasteryBars({ view }: { view: MasteryView }) {
         <div>
           <p className="text-xs font-extrabold text-cdc-muted uppercase mb-1">{t('learn.reinforce.strengthsTitle')}</p>
           <ul className="flex flex-wrap gap-1.5">
-            {strengths.map((x) => <li key={x.id} className="rounded-md bg-cdc-bg border border-cdc-border px-2 py-0.5 text-xs text-cdc-ink">{x.topic}</li>)}
+            {strengths.map((x) => <li key={x.id} className="rounded-md bg-cdc-bg border border-cdc-border px-2 py-0.5 text-xs text-cdc-ink"><MentorInline text={x.topic} /></li>)}
           </ul>
         </div>
       )}

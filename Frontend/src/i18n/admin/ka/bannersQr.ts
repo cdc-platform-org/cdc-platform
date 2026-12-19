@@ -78,6 +78,8 @@ export const KA_BANNERS_QR: Record<string, string> = {
   "QR code": "QR კოდი",
   "Enter a link and the QR code appears here.": "ჩაწერეთ ბმული და QR კოდი აქ გამოჩნდება.",
   "Upload a file and the QR code appears here.": "ატვირთეთ ფაილი და QR კოდი აქ გამოჩნდება.",
+  "Images → PDF": "ფოტოები → PDF",
+  "Create the PDF and the QR code appears here.": "შექმენით PDF და QR კოდი აქ გამოჩნდება.",
   "Contrast is too low. This code will probably not scan. Pick colours that differ more.": "კონტრასტი ძალიან დაბალია. ეს კოდი, სავარაუდოდ, არ დასკანირდება. აირჩიეთ უფრო განსხვავებული ფერები.",
   "Contrast is low. Some scanners may struggle. Pick colours that differ more.": "კონტრასტი დაბალია. ზოგმა სკანერმა შეიძლება ვერ წაიკითხოს. აირჩიეთ უფრო განსხვავებული ფერები.",
   "Transparent background: place the code on a surface that contrasts with the blocks.": "გამჭვირვალე ფონი: განათავსეთ კოდი ზედაპირზე, რომელიც ბლოკებისგან კარგად განსხვავდება.",

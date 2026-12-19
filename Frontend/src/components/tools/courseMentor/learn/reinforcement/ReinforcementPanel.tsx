@@ -14,6 +14,7 @@ import { MasteryTopic, MasteryView, getMyMastery, practiceWeakTopic } from '../.
 import { mentorErrorKey } from '../../../../../services/mentorPassService';
 import TaskCard from '../TaskCard';
 import MicroReviewCard from './MicroReviewCard';
+import { MentorInline } from '../../MentorMarkdown';
 import MasteryBars from './MasteryBars';
 import { STATUS_TONE, queueOf } from './masteryLib';
 
@@ -86,7 +87,7 @@ export default function ReinforcementPanel({ courseId, canPractice }: { courseId
           {shown.map((item) => (
             <li key={item.id} className="rounded-xl border border-cdc-border p-3">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-bold text-cdc-ink">{item.topic}</span>
+                <span className="font-bold text-cdc-ink"><MentorInline text={item.topic} /></span>
                 <span className={`rounded-md px-2 py-0.5 text-[11px] font-bold ${STATUS_TONE[item.status]}`}>{t(`learn.weakStatus.${item.status}`)}</span>
                 <span className="text-xs text-cdc-muted">{t('learn.reinforce.scores', { first: item.firstScore === null ? '—' : Math.round(item.firstScore), now: item.currentScore === null ? '—' : Math.round(item.currentScore) })}</span>
               </div>
@@ -97,7 +98,7 @@ export default function ReinforcementPanel({ courseId, canPractice }: { courseId
               {item.missed.length > 0 && (
                 <div className="mt-2 text-xs text-cdc-ink">
                   <span className="font-bold">{t('learn.reinforce.missedTitle')}</span>
-                  <ul className="list-disc pl-5">{item.missed.map((q, i) => <li key={i}>{q}</li>)}</ul>
+                  <ul className="list-disc pl-5">{item.missed.map((q, i) => <li key={i}><MentorInline text={q} /></li>)}</ul>
                 </div>
               )}
               {active?.masteryId !== item.id && (
