@@ -11,14 +11,19 @@
  * material "only to teach this course" (materialRights/terms.ts), so their material reaches the knowledge base only
  * through their own opt-in consent copy (materialRights/sharing.ts), never through this path.
  * Fingerprint: the document is named aia-auto/<sha256 of the cleaned text>, so the same material uploaded again (or to
- * a second course) is skipped instead of duplicated; when the SAME original is re-processed with a new text, its older
- * copy is replaced. A copy an admin moved to the trash stays there: the same text is not brought back.
+ * a second course) is skipped instead of duplicated. When the SAME original is re-processed with a new text, that is its next
+ * version (knowledgeBase/versioning.ts, canonicalKey "file:aia-auto/<sourceKey>"): the older copy goes to the trash as
+ * "ჩანაცვლდა განახლებული ვერსიით" - at once if it was PENDING, when the new one is verified if Aia was already using it.
+ * A copy an admin moved to the trash stays there: the same text is not brought back (a merely superseded one may return).
+ * Deleting the original removes every copy for good, the trashed versions too (removeAutoIngested).
  * Fault tolerance: queueAiaRagIngestion runs after the upload's response and never throws; a failure is logged only.
  */
 import { prisma } from '../../lib/prisma';
 import { logAdminAction } from '../account/auditLogService';
-import { createDocumentRows } from '../knowledgeBase/documents';
+import { TRASH_REASON } from '../knowledgeBase/canonical';
 import { clearKnowledgeIndex } from '../knowledgeBase/knowledgeIndex';
+import { trashDocument } from '../knowledgeBase/lifecycle';
+import { writeVersionedDocument } from '../knowledgeBase/versioning';
 import { ensureSourceFolder } from './folders';
 import {
   AUTO_PREFIX,
@@ -53,6 +58,7 @@ export interface AiaRagMaterial {
 export type SkipReason = 'DISABLED' | 'UNKNOWN_TOOL' | 'NOT_STAFF' | 'TOO_SHORT' | 'DUPLICATE' | 'SHARED_BY_CONSENT' | 'IN_PROGRESS' | 'SOURCE_GONE';
 
 export type IngestOutcome =
+  /** replaced = older versions now in the trash, or (if VERIFIED) serving until this one is verified. */
   | { status: 'created' | 'replaced'; sourceFilename: string; folderId: string | null; rows: number; replaced: string[] }
   | { status: 'skipped'; reason: SkipReason; sourceFilename?: string };
 
@@ -77,11 +83,21 @@ function capText(text: string): string {
   return border > MAX_TEXT_CHARS * 0.9 ? head.slice(0, border) : head;
 }
 
-async function deleteAutoDocuments(sourceFilenames: string[]): Promise<void> {
-  const names = sourceFilenames.filter(isAutoSourceFilename);
-  if (names.length === 0) return;
-  await prisma.cdcKnowledgeDocument.deleteMany({ where: { sourceFilename: { in: names } } }); // chunk rows cascade
-  clearKnowledgeIndex();
+/** The identity of one original's copies across versions. */
+const canonicalKeyOf = (sourceKey: string) => `file:${AUTO_PREFIX}${sourceKey}`;
+
+// The new text of this original already lives in ANOTHER original's document: this original's own older copies are outdated.
+// Its own versions (same key) are left to versioning.ts: a VERIFIED one may be serving while the new text waits for review.
+async function trashOutdated(sourceKey: string, holderName: string): Promise<void> {
+  const holder = await prisma.cdcKnowledgeDocument.findFirst({ where: { sourceFilename: holderName }, orderBy: { chunkIndex: 'asc' }, select: { id: true, canonicalKey: true, status: true } });
+  // (a text an admin put in the trash replaces nothing: the older copy stays)
+  if (!holder || holder.status === 'ARCHIVED' || holder.canonicalKey === canonicalKeyOf(sourceKey)) return;
+  const outdated = await prisma.cdcKnowledgeDocument.findMany({
+    where: { originDocumentId: sourceKey, originConsentId: null, status: { not: 'ARCHIVED' }, sourceFilename: { startsWith: AUTO_PREFIX, not: holderName } },
+    select: { sourceFilename: true },
+    distinct: ['sourceFilename'],
+  });
+  for (const { sourceFilename } of outdated) await trashDocument(sourceFilename, TRASH_REASON.SUPERSEDED, { supersededById: holder.id });
 }
 
 export async function ingestIntoAiaRag(material: AiaRagMaterial): Promise<IngestOutcome> {
@@ -99,23 +115,32 @@ export async function ingestIntoAiaRag(material: AiaRagMaterial): Promise<Ingest
     // Earlier copies of this same original: a consent copy means the trainer's own opt-in path already covers it.
     const earlier = await prisma.cdcKnowledgeDocument.findMany({
       where: { originDocumentId: material.sourceKey },
-      select: { sourceFilename: true, originConsentId: true },
+      select: { sourceFilename: true, originConsentId: true, canonicalKey: true },
       distinct: ['sourceFilename'],
     });
     if (earlier.some((doc) => doc.originConsentId)) return { status: 'skipped', reason: 'SHARED_BY_CONSENT', sourceFilename };
-    const stale = earlier.map((doc) => doc.sourceFilename).filter((name) => name !== sourceFilename && isAutoSourceFilename(name));
 
-    if (await prisma.cdcKnowledgeDocument.findFirst({ where: { sourceFilename }, select: { id: true } })) {
-      // This exact text is already there (from this original or another one). An older text of THIS original is now outdated.
-      await deleteAutoDocuments(stale);
+    // This exact text is already there (from this original or another one), or an admin put it in the trash: never added again.
+    // Only a copy that a newer version replaced may come back - the teacher returned to that text.
+    const holder = await prisma.cdcKnowledgeDocument.findFirst({ where: { sourceFilename }, select: { status: true, trashedReason: true } });
+    if (holder && !(holder.status === 'ARCHIVED' && holder.trashedReason === TRASH_REASON.SUPERSEDED)) {
+      await trashOutdated(material.sourceKey, sourceFilename);
       return { status: 'skipped', reason: 'DUPLICATE', sourceFilename };
+    }
+
+    // Copies written before versions existed carry a key made from their own name: bring them under this original's identity.
+    const canonicalKey = canonicalKeyOf(material.sourceKey);
+    if (earlier.some((doc) => isAutoSourceFilename(doc.sourceFilename) && doc.canonicalKey !== canonicalKey)) {
+      await prisma.cdcKnowledgeDocument.updateMany({ where: { originDocumentId: material.sourceKey, originConsentId: null, sourceFilename: { startsWith: AUTO_PREFIX } }, data: { canonicalKey } });
     }
 
     const subject = classifySubject({ courseTitle: material.courseTitle, materialTitle: material.materialTitle, text });
     const folderId = await ensureSourceFolder({ tool: material.sourceTool, containerId: material.containerId, containerTitle: material.courseTitle, subject });
-    const rows = await createDocumentRows({
+    const chunks = packRows(capText(text));
+    const written = await writeVersionedDocument({
       sourceFilename,
-      chunks: packRows(capText(text)),
+      canonicalKey,
+      chunks,
       folderId,
       status: 'DRAFT',
       visibility: 'AI_ONLY',
@@ -124,19 +149,24 @@ export async function ingestIntoAiaRag(material: AiaRagMaterial): Promise<Ingest
       title: clip(material.materialTitle, 160) || null,
       originDocumentId: material.sourceKey,
     });
+    if (written.outcome === 'DUPLICATE') {
+      // The same text under another name (an admin's own upload): one copy is enough.
+      await trashOutdated(material.sourceKey, written.sourceFilename);
+      return { status: 'skipped', reason: 'DUPLICATE', sourceFilename: written.sourceFilename };
+    }
     if (material.stillExists && !(await material.stillExists())) {
-      await deleteAutoDocuments([sourceFilename]);
+      await removeAutoIngested(material.sourceKey);
       return { status: 'skipped', reason: 'SOURCE_GONE', sourceFilename };
     }
-    await deleteAutoDocuments(stale);
+    const replaced = [...written.trashed, ...written.waiting];
     await logAdminAction({
       action: 'knowledge.auto-ingest',
       targetType: 'CdcKnowledgeDocument',
       targetId: sourceFilename,
       performedById: material.uploadedById,
-      metadata: { sourceTool: material.sourceTool, sourceKey: material.sourceKey, courseTitle: clip(material.courseTitle, 160), materialTitle: clip(material.materialTitle, 160), fileType: material.fileType, subject, folderId, rows, replaced: stale },
+      metadata: { sourceTool: material.sourceTool, sourceKey: material.sourceKey, courseTitle: clip(material.courseTitle, 160), materialTitle: clip(material.materialTitle, 160), fileType: material.fileType, subject, folderId, rows: chunks.length, version: written.version, replaced: written.trashed, servingUntilVerified: written.waiting },
     });
-    return { status: stale.length > 0 ? 'replaced' : 'created', sourceFilename, folderId, rows, replaced: stale };
+    return { status: replaced.length > 0 ? 'replaced' : 'created', sourceFilename, folderId, rows: chunks.length, replaced };
   } finally {
     inFlight.delete(hash);
   }
@@ -166,7 +196,7 @@ export function queueAiaRagIngestion(material: AiaRagMaterial | (() => Promise<A
   });
 }
 
-/** The original was deleted: its auto copies go too (consent copies are handled by materialRights/sharing.ts). */
+/** The original was deleted: its auto copies go too, every version for good, also those in the trash (consent copies are handled by materialRights/sharing.ts). */
 export async function removeAutoIngested(sourceKey: string): Promise<number> {
   const { count } = await prisma.cdcKnowledgeDocument.deleteMany({ where: { originDocumentId: sourceKey, sourceFilename: { startsWith: AUTO_PREFIX } } });
   if (count > 0) clearKnowledgeIndex();

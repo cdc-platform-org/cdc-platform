@@ -1,5 +1,6 @@
 // Knowledge library (admin -> AIA -> knowledge centre, sources tab): the words the admin sees and the small pure helpers behind the folder tree.
-// Plain Georgian strings like the rest of the library. Pure (no imports) so it runs under `node --test`.
+// Plain Georgian strings like the rest of the library. Pure (no imports) so it runs under `node --test`. Also the trash details
+// (reason, date, replacing version, last check) of the versioned library (Backend services/knowledgeBase/versioning.ts).
 export type DocStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
 export type DocVisibility = 'PUBLIC' | 'INTERNAL' | 'AI_ONLY';
 export type DocType = 'OFFICIAL_INSTALL' | 'OFFICIAL_DOCS' | 'TUTORIAL' | 'AI_TOOL' | 'MANUAL_UPLOAD';
@@ -100,4 +101,70 @@ export function linkBadge(state: LinkStateName, checkedAt: string | null, locale
 export function embeddingText(chunks: { total: number; embedded: number }): string {
   if (chunks.total === 0) return 'ინდექსი ჯერ არ არის';
   return chunks.embedded === chunks.total ? `ვექტორები: ${chunks.embedded}/${chunks.total}` : `ვექტორები: ${chunks.embedded}/${chunks.total} (დააჭირეთ „ინდექსის განახლებას“)`;
+}
+
+/** "ვერსია 3" for a document that replaced earlier versions; nothing for a first version. */
+export function versionBadge(version: number | null | undefined): string | null {
+  return version && version > 1 ? `ვერსია ${version}` : null;
+}
+
+export interface TrashInfoSource {
+  status: DocStatus;
+  trashedReason: string | null;
+  trashedAt: string | null;
+  lastCheckedAt: string | null;
+  supersededBy: { title: string; version: number } | null;
+}
+
+/** The lines the trash shows under a document: why it is there, since when, what replaced it, when its source was last checked. */
+export function trashInfoLines(doc: TrashInfoSource, locale = 'ka-GE'): string[] {
+  if (doc.status !== 'ARCHIVED') return [];
+  const date = (iso: string) => new Date(iso).toLocaleDateString(locale);
+  const lines = [`მიზეზი: ${doc.trashedReason?.trim() || 'მიზეზი მითითებული არ არის'}`];
+  if (doc.trashedAt) lines.push(`ურნაში გადავიდა: ${date(doc.trashedAt)}`);
+  if (doc.supersededBy) lines.push(`ჩაანაცვლა: „${doc.supersededBy.title}“ (ვერსია ${doc.supersededBy.version})`);
+  if (doc.lastCheckedAt) lines.push(`წყაროს ბოლო შემოწმება: ${date(doc.lastCheckedAt)}`);
+  return lines;
+}
+
+const VIDEO_HOSTS = ['youtube.com', 'youtu.be', 'youtube-nocookie.com', 'vimeo.com', 'tiktok.com', 'dailymotion.com', 'twitch.tv', 'rutube.ru', 'vk.com', 'fb.watch', 'loom.com', 'wistia.com'];
+
+/** A third-party video page: the admin sees only its domain as the note's origin, never a link to open or embed. */
+export function isVideoPlatformUrl(raw: string | null | undefined): boolean {
+  if (!raw) return false;
+  try {
+    const host = new URL(raw).hostname.toLowerCase().replace(/^www\.|^m\./, '');
+    return VIDEO_HOSTS.some((video) => host === video || host.endsWith(`.${video}`));
+  } catch {
+    return false;
+  }
+}
+
+export interface FreshnessSummaryInput {
+  checked: number;
+  broken: Array<{ sourceFilename: string }>;
+  trashed?: string[];
+  trashedDetails?: Array<{ sourceFilename: string; reason: string }>;
+  updated?: Array<{ sourceFilename: string; version: number }>;
+  changedNotUpdated?: string[];
+}
+
+/** The message after "შეამოწმე განახლებები": what was checked, what is broken, what went to the trash and why, what got a new version. */
+export function freshnessSummary(r: FreshnessSummaryInput): { tone: 'ok' | 'warn'; text: string } {
+  const parts = [r.checked === 0 ? 'შესამოწმებელი ბმულიანი დოკუმენტი არ არის.' : `შემოწმდა ${r.checked} დოკუმენტი.`];
+  const broken = [...new Set(r.broken.map((b) => b.sourceFilename))];
+  if (broken.length) parts.push(`გაფუჭებული ბმული: ${broken.join(', ')}.`);
+  else if (r.checked > 0) parts.push('ყველა ბმული მუშაობს.');
+  const trashed = r.trashedDetails ?? (r.trashed ?? []).map((sourceFilename) => ({ sourceFilename, reason: '' }));
+  if (trashed.length) parts.push(`ურნაში გადავიდა: ${trashed.map((t) => (t.reason ? `${t.sourceFilename} (${t.reason})` : t.sourceFilename)).join(', ')}.`);
+  if (r.updated?.length) parts.push(`წყარო შეიცვალა - ახალი ვერსია მოლოდინშია: ${r.updated.map((u) => `${u.sourceFilename} (ვერსია ${u.version})`).join(', ')}.`);
+  if (r.changedNotUpdated?.length) parts.push(`წყარო შეიცვალა, ახალი ვერსია შემდეგ შემოწმებაზე შეიქმნება: ${r.changedNotUpdated.join(', ')}.`);
+  return { tone: broken.length || trashed.length || r.changedNotUpdated?.length ? 'warn' : 'ok', text: parts.join(' ') };
+}
+
+/** The message after a file was uploaded again: same text, or a new version with the old one in the trash. */
+export function uploadOutcomeText(name: string, result: { outcome?: 'CREATED' | 'NEW_VERSION' | 'DUPLICATE'; version?: number }): string {
+  if (result.outcome === 'DUPLICATE') return `ტექსტი იგივეა - ახალი ვერსია არ შეიქმნა: ${name}.`;
+  if (result.outcome === 'NEW_VERSION') return `განახლდა: ${name} (ვერსია ${result.version ?? '?'}). წინა ვერსია ურნაშია - „ჩანაცვლდა განახლებული ვერსიით“.`;
+  return `აიტვირთა: ${name}.`;
 }

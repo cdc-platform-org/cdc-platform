@@ -24,7 +24,7 @@ import {
 } from '../../../services/adminKnowledgeService';
 import DocumentCard from './DocumentCard';
 import FolderTree from './FolderTree';
-import { TYPE_LABEL, VIEW_TABS, ViewKey, filterOfView, inView } from './knowledgeLibraryLabels';
+import { TYPE_LABEL, VIEW_TABS, ViewKey, filterOfView, freshnessSummary, inView, uploadOutcomeText } from './knowledgeLibraryLabels';
 
 interface Props {
   /** Bumped by the page when something outside changed the library (an upload, a curator run). */
@@ -144,8 +144,7 @@ export default function KnowledgeLibrary({ refreshKey, onFolderChange, viewReque
     setBusyDoc(doc.sourceFilename);
     setMessage(null);
     try {
-      await uploadKnowledgeSource(file);
-      setMessage({ tone: 'ok', text: `განახლდა: ${doc.sourceFilename}.` });
+      setMessage({ tone: 'ok', text: uploadOutcomeText(doc.sourceFilename, await uploadKnowledgeSource(file)) });
       await load();
     } catch (err) {
       setMessage({ tone: 'error', text: errorText(err, 'ატვირთვა ვერ მოხერხდა.') });
@@ -174,11 +173,7 @@ export default function KnowledgeLibrary({ refreshKey, onFolderChange, viewReque
     setBusyTool('freshness');
     setMessage(null);
     try {
-      const r = await checkKnowledgeFreshness(true);
-      const trashed = r.trashed?.length ? ` ურნაში გადავიდა (აგენტის, ორჯერ გაფუჭებული): ${r.trashed.join(', ')}.` : '';
-      setMessage(r.broken.length > 0
-        ? { tone: 'warn', text: `შემოწმდა ${r.checked} დოკუმენტი; გაფუჭებული ბმული: ${r.broken.map((b) => b.sourceFilename).join(', ')}.${trashed}` }
-        : { tone: 'ok', text: r.checked === 0 ? 'შესამოწმებელი ბმულიანი დოკუმენტი არ არის.' : `შემოწმდა ${r.checked} დოკუმენტი: ყველა ბმული მუშაობს.` });
+      setMessage(freshnessSummary(await checkKnowledgeFreshness(true)));
       await load();
     } catch (err) {
       setMessage({ tone: 'error', text: errorText(err, 'განახლებების შემოწმება ვერ მოხერხდა.') });

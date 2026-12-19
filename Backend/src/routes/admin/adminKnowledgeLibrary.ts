@@ -8,7 +8,8 @@
  *   POST  /reindex                  chunk published documents that have no chunks yet and embed one batch
  *   GET   /curator/status           what the curator can do right now (AI, embeddings, search layer, today's runs)
  *   POST  /curator/run              the curator agent drafts entries for a gap or a topic (rate limited, daily cap)
- *   POST  /curator/freshness        re-verify the links ("check for updates")
+ *   POST  /curator/freshness        re-check the sources ("check for updates"): dead links / changed sources / outdated -> trash or
+ *                                   new version; a forced run books a curator run (over the cap: links only, no model)
  * The public read endpoint (GET /api/admin/knowledge) stays in adminKnowledge.ts and sees only PUBLISHED + PUBLIC.
  * Thin: validation here, logic in services/knowledgeBase and services/knowledgeCurator.
  */
@@ -19,13 +20,14 @@ import { logAdminAction } from '../../services/account/auditLogService';
 import { isAzureOpenAiConfigured } from '../../services/ai/azureOpenAiService';
 import { isEmbeddingConfigured } from '../../services/courseMentorAgent/embeddings';
 import { KnowledgeLibraryError, createFolder, listDocuments, listFolders, reindexPublished, updateDocument, updateFolder } from '../../services/knowledgeBase';
-import { DEFAULT_MAX_PAGES, SOURCE_REGISTRY, checkFreshness, curateTopic, getSearchProvider } from '../../services/knowledgeCurator';
+import { DEFAULT_MAX_PAGES, SOURCE_REGISTRY, assertFreshnessIdle, checkFreshness, curateTopic, getSearchProvider } from '../../services/knowledgeCurator';
+import { CURATOR_DAILY_RUN_CAP, bookCuratorRun, curatorRunsToday } from '../../services/knowledgeCurator/runBudget';
 import { curatorRunSchema, documentListQuerySchema, documentPatchSchema, folderCreateSchema, folderUpdateSchema, freshnessSchema } from '../../schemas/knowledgeLibrarySchemas';
 
 const router = Router();
 
-/** Curator runs per day for the whole platform (each run is at most a few pages and model calls). */
-export const CURATOR_DAILY_RUN_CAP = 30;
+/** Curator runs per day for the whole platform (each run is at most a few pages and model calls); shared with ingestion runs. */
+export { CURATOR_DAILY_RUN_CAP };
 
 const curatorLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 6, message: 'Too many curator runs. Please wait a few minutes.', keyGenerator: (req) => req.user?.id ?? req.ip ?? 'unknown' });
 const reindexLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 10, message: 'Too many reindex requests. Please wait a few minutes.', keyGenerator: (req) => req.user?.id ?? req.ip ?? 'unknown' });
@@ -39,12 +41,7 @@ const handle = (fn: Handler) => (req: Request, res: Response, next: NextFunction
   });
 };
 
-const startOfToday = () => {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  return d;
-};
-const runsToday = () => prisma.auditLog.count({ where: { action: 'knowledge-curator.run', createdAt: { gte: startOfToday() } } });
+const runsToday = curatorRunsToday;
 
 router.get('/folders', handle(async (req, res) => res.json({ data: await listFolders() })));
 
@@ -116,10 +113,8 @@ router.post('/curator/run', curatorLimit, handle(async (req, res) => {
     topic = topic || gap.topic;
     moduleHints = Array.isArray(gap.moduleHints) ? gap.moduleHints.filter((hint): hint is string => typeof hint === 'string') : [];
   }
-  // The run is booked BEFORE it starts (a crash or a timeout still counts) and the cap is checked AFTER booking, on the count that includes this
-  // run: check-then-book would let several parallel requests all see "29 of 30 used" and all start.
-  await prisma.auditLog.create({ data: { action: 'knowledge-curator.run', targetType: 'AiaKnowledgeGap', targetId: gapId ?? 'topic', performedById: req.user!.id } });
-  if ((await runsToday()) > CURATOR_DAILY_RUN_CAP) return res.status(429).json({ message: 'The daily limit of curator runs is used up.', code: 'DAILY_CAP' });
+  // Booked before it starts, cap checked after booking (runBudget.ts explains why).
+  if (!(await bookCuratorRun(req.user!.id, 'AiaKnowledgeGap', gapId ?? 'topic'))) return res.status(429).json({ message: 'The daily limit of curator runs is used up.', code: 'DAILY_CAP' });
   // autoVerify: only pages from the eight official web-development sites (sourceRegistry.AUTO_VERIFY_HOSTS) are VERIFIED by the agent; all else waits as PENDING (owner rule 2026-12-09).
   const result = await curateTopic({ topic, moduleHints, gapId, materialType: parsed.data.materialType, folderId: parsed.data.folderId, autoVerify: true });
   await logAdminAction({ action: 'knowledge-curator.result', targetType: 'AiaKnowledgeGap', targetId: gapId ?? 'topic', performedById: req.user!.id, metadata: { materialType: parsed.data.materialType ?? 'ALL', created: result.created.length, skipped: result.skipped.length, failed: result.failed.length, pages: result.pagesFetched } });
@@ -129,8 +124,12 @@ router.post('/curator/run', curatorLimit, handle(async (req, res) => {
 router.post('/curator/freshness', curatorLimit, handle(async (req, res) => {
   const parsed = freshnessSchema.safeParse(req.body ?? {});
   if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
-  const result = await checkFreshness({ force: parsed.data.force });
-  await logAdminAction({ action: 'knowledge-curator.freshness', targetType: 'CdcKnowledgeDocument', targetId: 'all', performedById: req.user!.id, metadata: { checked: result.checked, broken: result.broken.length } });
+  // A forced run may distil changed sources again (model calls): it counts as a curator run. With the daily budget used up it still
+  // checks the links (plain HTTP, the admin's button keeps working) but distils nothing; changed sources are listed as not updated.
+  assertFreshnessIdle(); // a click while the daily job runs must not use up a run
+  const withinBudget = !parsed.data.force || (await bookCuratorRun(req.user!.id, 'CdcKnowledgeDocument', 'freshness'));
+  const result = await checkFreshness({ force: parsed.data.force }, withinBudget ? {} : { redistill: undefined });
+  await logAdminAction({ action: 'knowledge-curator.freshness', targetType: 'CdcKnowledgeDocument', targetId: 'all', performedById: req.user!.id, metadata: { checked: result.checked, broken: result.broken.length, trashed: result.trashed.length, updated: result.updated.length } });
   res.json({ data: result });
 }));
 

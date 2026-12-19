@@ -12,8 +12,10 @@
  *  4. the document is written as a DRAFT, visibility PUBLIC, createdBy CURATOR_AGENT - the status is fixed in this file
  *     and is not an input: an admin publishes it (documents.updateDocument). Only a caller that passes autoVerify can get an entry
  *     VERIFIED (lifecycle.isAgentAutonomyOn on), and only when every page came from sourceRegistry.AUTO_VERIFY_HOSTS.
- *  Photo / video runs (input.materialType) are handled by mediaDrafts.ts and end as PENDING media-hub entries. The links on it (sourceUrl,
- *     officialInstallUrl) are the pages THIS run fetched; the model never writes a link.
+ *  The links on it (sourceUrl, officialInstallUrl) are the pages THIS run fetched; the model never writes a link. Its identity across
+ *     versions is that docs page (canonicalKey "url:...", knowledgeBase/canonical.ts).
+ *  Photo / video runs (input.materialType) write nothing: third-party media are never collected (mediaDrafts.ts explains why and
+ *     points to the transcript -> note flow, distill.ts).
  * Limits: DEFAULT_MAX_PAGES pages per run (never more than HARD_MAX_PAGES), RUN_DEADLINE_MS in total, at most one model
  * call (two with a correction) per source group, no duplicates (same file name or already-known source URL).
  * Everything with a side effect or a network door is injectable (CuratorDeps), so the tests run without network or model.
@@ -23,6 +25,7 @@ import { prisma } from '../../lib/prisma';
 import { callTextModel } from '../ai/aiAgentService';
 import { isAzureOpenAiConfigured } from '../ai/azureOpenAiService';
 import { parseModelJson } from '../aiaDemo/prompts';
+import { canonicalKeyFor } from '../knowledgeBase/canonical';
 import { createDocumentRows } from '../knowledgeBase/documents';
 import { indexDocument } from '../knowledgeBase/embeddingIndex';
 import { isAgentAutonomyOn } from '../knowledgeBase/lifecycle';
@@ -277,6 +280,7 @@ export async function curateTopic(input: CuratorRunInput, deps: CuratorDeps = {}
       verifiedAt,
       freshnessCheckedAt: verifiedAt,
       sourceGapId: gapId,
+      canonicalKey: canonicalKeyFor({ originUrl: sourceUrl }),
     });
     if (autoVerify) await indexDocument(sourceFilename).catch((err) => console.error('[knowledgeCurator] indexing failed:', err instanceof Error ? err.message : err));
     for (const item of pages) knownUrls.add(normalizeSourceUrl(item.seed.url));

@@ -1,7 +1,7 @@
 /**
  * Knowledge base - Aia's knowledge hub entries: platform TOOLS (workspaces), LINKS and MEDIA (videos, photos).
  * Exports: HUB_CATEGORIES, HubCategory, HubEntry, HubEntryInput, validateHubInput, listHubEntries, createHubEntry, updateHubEntry,
- *          setHubEntryStage, moveHubEntry, deleteHubEntry, renderHubContent, parseHubContent.
+ *          setHubEntryStage, moveHubEntry, deleteHubEntry, renderHubContent, parseHubContent, trashDisallowedHubEntries.
  *
  * No new table: an entry is ONE row of cdc_knowledge_documents in a reserved folder (aia-tools / aia-links / aia-media,
  * created by the migration 20261208120000_aia_knowledge_hub and re-created here if missing). Its text is a fixed,
@@ -11,13 +11,17 @@
  * from the trash (purgeDocument). Always PUBLIC: hub entries are
  * introductory material about the platform, never paid content.
  * Documents ("knowledge sources") stay in the normal library (documents.ts); the admin hub page shows both.
+ * Media are CDC's OWN videos and photos only, and no entry may link a third-party video (mediaPolicy.ts, owner rule 2026-12-18):
+ * what such a video teaches is distilled into a knowledge note instead (knowledgeCurator/distill.ts).
  * Callers: routes/admin/adminAiaHub.ts.
  */
 import { randomBytes } from 'crypto';
 import type { KnowledgeResourceType } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { createDocumentRows } from './documents';
-import { KnowledgeStage, purgeDocument, stageOf, statusOfStage } from './lifecycle';
+import { TRASH_REASON } from './canonical';
+import { KnowledgeStage, purgeDocument, stageOf, statusOfStage, trashDocument } from './lifecycle';
+import { assertHubUrlAllowed, isSitePath } from './mediaPolicy';
 import { indexDocument } from './embeddingIndex';
 import { KnowledgeLibraryError } from './errors';
 import { slugify } from './folders';
@@ -96,10 +100,11 @@ export function validateHubInput(category: HubCategory, input: HubEntryInput): H
   const description = (input.description ?? '').trim();
   const topics = oneLine(input.topics ?? '');
   if (!title || title.length > MAX.title) throw new KnowledgeLibraryError('TITLE', `A title of 1-${MAX.title} characters is required.`);
-  // A site path (one leading slash, never "//host") or https: the address is shown to learners, so no javascript:, data: or http.
-  if (url.length > MAX.url || !(/^\/(?!\/)[^\s]*$/.test(url) || /^https:\/\/[^\s/]+[^\s]*$/i.test(url))) throw new KnowledgeLibraryError('URL', 'The address must be a site path (/...) or an https:// link.');
+  // A site path (one leading slash, never "//host" or "/\\host") or https: the address is shown to learners, so no javascript:, data: or http.
+  if (url.length > MAX.url || !(isSitePath(url) || /^https:\/\/[^\s/\\]+[^\s\\]*$/i.test(url))) throw new KnowledgeLibraryError('URL', 'The address must be a site path (/...) or an https:// link.');
   if (!description || description.length > MAX.description) throw new KnowledgeLibraryError('DESCRIPTION', `A description of 1-${MAX.description} characters is required.`);
   if (topics.length > MAX.topics) throw new KnowledgeLibraryError('TOPICS', `Topics are at most ${MAX.topics} characters.`);
+  assertHubUrlAllowed(`${ID_PREFIX}${category}/`, url); // media: first-party only; any category: never a third-party video
   const mediaKind = category === 'media' ? (input.mediaKind === 'image' ? 'image' : 'video') : undefined;
   return { title, url, description, topics, mediaKind, stage: input.stage };
 }
@@ -178,8 +183,17 @@ export async function updateHubEntry(id: string, input: HubEntryInput): Promise<
 
 export async function setHubEntryStage(id: string, stage: KnowledgeStage): Promise<void> {
   categoryOf(id);
-  const { count } = await prisma.cdcKnowledgeDocument.updateMany({ where: { sourceFilename: id }, data: { status: statusOfStage(stage) } });
-  if (count === 0) throw new KnowledgeLibraryError('NOT_FOUND', 'No such hub entry.', 404);
+  const head = await prisma.cdcKnowledgeDocument.findFirst({ where: { sourceFilename: id }, select: { status: true, sourceUrl: true } });
+  if (!head) throw new KnowledgeLibraryError('NOT_FOUND', 'No such hub entry.', 404);
+  if (stage === 'TRASH') {
+    if (head.status !== 'ARCHIVED') await trashDocument(id, TRASH_REASON.ADMIN);
+    return;
+  }
+  assertHubUrlAllowed(id, head.sourceUrl); // a third-party video / photo stays in the trash
+  await prisma.cdcKnowledgeDocument.updateMany({
+    where: { sourceFilename: id },
+    data: { status: statusOfStage(stage), ...(head.status === 'ARCHIVED' ? { trashedReason: null, trashedAt: null, supersededById: null } : {}), ...(stage === 'VERIFIED' && head.status !== 'PUBLISHED' ? { reviewedAt: new Date() } : {}) },
+  });
   clearKnowledgeIndex();
   if (stage === 'VERIFIED') await indexDocument(id).catch((err) => console.error('[knowledgeBase/hub] indexing failed:', err instanceof Error ? err.message : err));
 }
@@ -189,6 +203,30 @@ export async function setHubEntryStage(id: string, stage: KnowledgeStage): Promi
  * category, so this writes the entry under a new id (same fields, same stage, the new category's template) and then removes the
  * old rows - a rename done by an admin, not a deletion of knowledge.
  */
+/**
+ * Moves to the trash every active hub entry the media policy forbids (a media entry that is not CDC's own, a link to a video
+ * platform), with the reason "მესამე მხარის ვიდეო ან ფოტო საიტზე არ ქვეყნდება". The migration could only catch the obvious ones in
+ * SQL; the platform's own CDN / storage hosts come from the environment, so the exact rule runs here: at server start and at every
+ * freshness run. Idempotent; returns the names trashed.
+ */
+export async function trashDisallowedHubEntries(): Promise<string[]> {
+  const entries = await prisma.cdcKnowledgeDocument.findMany({
+    where: { sourceFilename: { startsWith: ID_PREFIX }, chunkIndex: 0, status: { not: 'ARCHIVED' }, sourceUrl: { not: null } },
+    select: { sourceFilename: true, sourceUrl: true },
+  });
+  const trashed: string[] = [];
+  for (const entry of entries) {
+    try {
+      assertHubUrlAllowed(entry.sourceFilename, entry.sourceUrl);
+    } catch (err) {
+      if (!(err instanceof KnowledgeLibraryError)) throw err;
+      await trashDocument(entry.sourceFilename, TRASH_REASON.THIRD_PARTY_MEDIA);
+      trashed.push(entry.sourceFilename);
+    }
+  }
+  return trashed;
+}
+
 export async function moveHubEntry(id: string, category: HubCategory): Promise<string> {
   const from = categoryOf(id);
   if (from === category) return id;

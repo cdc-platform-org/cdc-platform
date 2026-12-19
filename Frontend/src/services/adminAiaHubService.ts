@@ -1,5 +1,6 @@
 // API client of Aia's knowledge hub (admin): tools, links and media Aia knows about.
 // Backend: routes/admin/adminAiaHub.ts at /api/admin/knowledge/hub (SUPER_ADMIN / MANAGER). Documents use adminKnowledgeService.
+import { at } from '../i18n/admin';
 import apiClient from './apiClient';
 
 export type HubCategory = 'tools' | 'links' | 'media';
@@ -60,7 +61,14 @@ export async function deleteHubEntry(id: string): Promise<void> {
 }
 
 /** The server's message for a rejected change (400 / 422), or null. */
+// The media rules (Backend services/knowledgeBase/mediaPolicy.ts) answer with a code: shown in the admin's language.
+const MEDIA_RULE_MESSAGES: Record<string, string> = {
+  THIRD_PARTY_MEDIA: "Only CDC's own videos and photos can be added here (a site path or a file on CDC's storage).",
+  THIRD_PARTY_VIDEO: 'A video of another site is never linked. Paste its transcript under Knowledge sources instead.',
+};
+
 export function hubErrorMessage(err: unknown): string | null {
-  const data = (err as { response?: { data?: { message?: unknown } } })?.response?.data;
+  const data = (err as { response?: { data?: { message?: unknown; code?: unknown } } })?.response?.data;
+  if (typeof data?.code === 'string' && MEDIA_RULE_MESSAGES[data.code]) return at(MEDIA_RULE_MESSAGES[data.code]);
   return typeof data?.message === 'string' ? data.message : null;
 }

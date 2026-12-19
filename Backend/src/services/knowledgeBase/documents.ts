@@ -14,6 +14,10 @@
  *    the search index at once, so Aia and the chat see the change immediately.
  * Text can be edited by hand only for a single-row document (the curator's notes and short entries); a multi-row upload
  * is re-uploaded instead.
+ * Versions (canonical.ts, versioning.ts): every write records the document's identity (canonicalKey, default "file:<name>"), the
+ * fingerprint of its text (contentHash) and its version. Moving to the trash records why and drops the vectors; leaving the trash
+ * clears that; verifying a document retires its older versions (lifecycle.retireOlderVersions). The admin view shows all of it,
+ * including which version replaced a trashed one. sourceUrl (the origin) is admin-only: nothing here is served to learners.
  */
 import { KnowledgeCreator, KnowledgeDocStatus, KnowledgeResourceType, KnowledgeVisibility, Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
@@ -21,10 +25,13 @@ import { TOOL_KEYS } from '../aiaDemo/canvas';
 import { isOfficialUrlForTool } from '../knowledgeCurator/sourceRegistry';
 import { domainOf } from '../knowledgeCurator/urlGuard';
 import { LinkValidator, validateOfficialLink } from '../knowledgeCurator/linkValidator';
+import { TRASH_REASON, contentHashOf } from './canonical';
 import { indexDocument } from './embeddingIndex';
 import { KnowledgeLibraryError } from './errors';
 import { DEFAULT_FOLDER_SLUG, folderIdBySlug } from './folders';
 import { clearKnowledgeIndex } from './knowledgeIndex';
+import { lockCanonicalKey, retireOlderVersions } from './lifecycle';
+import { assertHubUrlAllowed } from './mediaPolicy';
 
 export const MAX_EDITABLE_CHARS = 6000;
 const LIST_LIMIT = 300;
@@ -58,6 +65,15 @@ export interface DocumentView {
   editable: boolean;
   chunks: { total: number; embedded: number };
   updatedAt: Date;
+  canonicalKey: string | null;
+  version: number;
+  /** The new version that replaced this one (trash only), or null. */
+  supersededBy: { sourceFilename: string; title: string; version: number } | null;
+  trashedReason: string | null;
+  trashedAt: Date | null;
+  /** Last freshness check of the source (= freshnessCheckedAt). */
+  lastCheckedAt: Date | null;
+  reviewedAt: Date | null;
 }
 
 export interface DocumentFilter {
@@ -98,6 +114,52 @@ export interface NewDocument {
   sourceGapId?: string | null;
   originDocumentId?: string | null;
   originConsentId?: string | null;
+  /** Identity across versions (canonical.canonicalKeyFor); default "file:<sourceFilename>". */
+  canonicalKey?: string | null;
+  version?: number;
+  /** sha256 of the source page the text was made from (freshness compares it). */
+  originContentHash?: string | null;
+  /** Default: now for a VERIFIED document, else null. */
+  reviewedAt?: Date | null;
+}
+
+/** The rows of one document (every row carries the same metadata; contentHash covers ALL rows). Used here and by versioning.ts. */
+export function documentRowsData(doc: NewDocument, chunks: string[], folderId: string | null): Prisma.CdcKnowledgeDocumentCreateManyInput[] {
+  const contentHash = contentHashOf(chunks);
+  const reviewedAt = doc.reviewedAt !== undefined ? doc.reviewedAt : doc.status === 'PUBLISHED' ? new Date() : null;
+  return chunks.map((content, chunkIndex) => ({
+    sourceFilename: doc.sourceFilename,
+    chunkIndex,
+    totalChunks: chunks.length,
+    content,
+    folderId,
+    status: doc.status,
+    visibility: doc.visibility,
+    resourceType: doc.resourceType,
+    createdBy: doc.createdBy,
+    title: doc.title ?? null,
+    toolKey: doc.toolKey ?? null,
+    sourceUrl: doc.sourceUrl ?? null,
+    officialInstallUrl: doc.officialInstallUrl ?? null,
+    sourceDomain: doc.sourceDomain ?? null,
+    verifiedAt: doc.verifiedAt ?? null,
+    freshnessCheckedAt: doc.freshnessCheckedAt ?? null,
+    sourceGapId: doc.sourceGapId ?? null,
+    originDocumentId: doc.originDocumentId ?? null,
+    originConsentId: doc.originConsentId ?? null,
+    canonicalKey: doc.canonicalKey ?? `file:${doc.sourceFilename}`,
+    contentHash,
+    version: doc.version ?? 1,
+    originContentHash: doc.originContentHash ?? null,
+    reviewedAt,
+  }));
+}
+
+/** Trimmed, non-empty parts; throws EMPTY when nothing is left. */
+export function cleanChunks(chunks: readonly string[]): string[] {
+  const clean = chunks.map((chunk) => chunk.trim()).filter(Boolean);
+  if (clean.length === 0) throw new KnowledgeLibraryError('EMPTY', 'The document has no text.');
+  return clean;
 }
 
 export function linkStateOf(doc: { sourceUrl: string | null; officialInstallUrl: string | null; verifiedAt: Date | null; freshnessCheckedAt: Date | null }): LinkState {
@@ -153,6 +215,10 @@ export async function listDocuments(filter: DocumentFilter = {}): Promise<Docume
   ]);
   const totalOf = new Map(allChunks.map((item) => [item.documentId, item._count._all]));
   const embeddedOf = new Map(embeddedChunks.map((item) => [item.documentId, item._count._all]));
+  // "Replaced by": supersededById is the id of the new version's first row (ids survive the rename of a later version).
+  const successorIds = [...new Set(files.map(([, list]) => list[0].supersededById).filter((id): id is string => !!id))];
+  const successors = successorIds.length ? await prisma.cdcKnowledgeDocument.findMany({ where: { id: { in: successorIds } }, select: { id: true, sourceFilename: true, title: true, version: true } }) : [];
+  const successorOf = new Map(successors.map((row) => [row.id, { sourceFilename: row.sourceFilename, title: row.title ?? row.sourceFilename, version: row.version }]));
 
   return files.map(([sourceFilename, list]) => {
     const sorted = [...list].sort((a, b) => a.chunkIndex - b.chunkIndex);
@@ -182,40 +248,27 @@ export async function listDocuments(filter: DocumentFilter = {}): Promise<Docume
       editable: sorted.length === 1 && head.content.length <= MAX_EDITABLE_CHARS,
       chunks: { total: sorted.reduce((sum, row) => sum + (totalOf.get(row.id) ?? 0), 0), embedded: sorted.reduce((sum, row) => sum + (embeddedOf.get(row.id) ?? 0), 0) },
       updatedAt: sorted.reduce((latest, row) => (row.updatedAt > latest ? row.updatedAt : latest), head.updatedAt),
+      canonicalKey: head.canonicalKey,
+      version: head.version,
+      supersededBy: head.supersededById ? successorOf.get(head.supersededById) ?? null : null,
+      trashedReason: head.trashedReason,
+      trashedAt: head.trashedAt,
+      lastCheckedAt: head.freshnessCheckedAt,
+      reviewedAt: head.reviewedAt,
     };
   });
 }
 
-/** Writes (or re-syncs, replacing the rows of the same file name) one document. Returns the number of rows. */
+/**
+ * Writes (or re-syncs, replacing the rows of the same file name) one document. Returns the number of rows. This is the
+ * in-place write; a write that should keep the older text as a version in the trash goes through versioning.writeVersionedDocument.
+ */
 export async function createDocumentRows(doc: NewDocument): Promise<number> {
-  const chunks = doc.chunks.map((chunk) => chunk.trim()).filter(Boolean);
-  if (chunks.length === 0) throw new KnowledgeLibraryError('EMPTY', 'The document has no text.');
+  const chunks = cleanChunks(doc.chunks);
   const folderId = doc.folderId === undefined ? await folderIdBySlug(DEFAULT_FOLDER_SLUG) : doc.folderId;
   await prisma.$transaction([
     prisma.cdcKnowledgeDocument.deleteMany({ where: { sourceFilename: doc.sourceFilename } }),
-    prisma.cdcKnowledgeDocument.createMany({
-      data: chunks.map((content, chunkIndex) => ({
-        sourceFilename: doc.sourceFilename,
-        chunkIndex,
-        totalChunks: chunks.length,
-        content,
-        folderId,
-        status: doc.status,
-        visibility: doc.visibility,
-        resourceType: doc.resourceType,
-        createdBy: doc.createdBy,
-        title: doc.title ?? null,
-        toolKey: doc.toolKey ?? null,
-        sourceUrl: doc.sourceUrl ?? null,
-        officialInstallUrl: doc.officialInstallUrl ?? null,
-        sourceDomain: doc.sourceDomain ?? null,
-        verifiedAt: doc.verifiedAt ?? null,
-        freshnessCheckedAt: doc.freshnessCheckedAt ?? null,
-        sourceGapId: doc.sourceGapId ?? null,
-        originDocumentId: doc.originDocumentId ?? null,
-        originConsentId: doc.originConsentId ?? null,
-      })),
-    }),
+    prisma.cdcKnowledgeDocument.createMany({ data: documentRowsData(doc, chunks, folderId) }),
   ]);
   clearKnowledgeIndex();
   return chunks.length;
@@ -255,7 +308,9 @@ export async function updateDocument(
     data.toolKey = patch.toolKey;
   }
 
-  // A link the admin types is verified live before it is saved.
+  // A link the admin types is verified live before it is saved. A new source address starts a new "gone twice" count
+  // (freshness.ts): the old address's 404 says nothing about the new one.
+  if (patch.sourceUrl !== undefined && (patch.sourceUrl?.trim() || null) !== head.sourceUrl) data.lastCheckStatus = null;
   const nextLinks: Record<'sourceUrl' | 'officialInstallUrl', string | null> = { sourceUrl: head.sourceUrl, officialInstallUrl: head.officialInstallUrl };
   let stamp: Date | null = null;
   const checkedFields = new Set<string>();
@@ -315,16 +370,38 @@ export async function updateDocument(
     if (!verifiedAt) throw new KnowledgeLibraryError('NOT_VERIFIED', 'The links of this draft were never verified, so it cannot be published.');
     if (checkedAt && checkedAt > verifiedAt) throw new KnowledgeLibraryError('LINK_BROKEN', 'A link of this document answered with an error at the last check; fix or replace it first.');
   }
-  if (patch.status !== undefined) data.status = patch.status;
+  // A third-party video / photo hub entry stays in the trash: it may never become visible again (mediaPolicy.ts).
+  if (nextStatus !== 'ARCHIVED' && head.status === 'ARCHIVED') assertHubUrlAllowed(sourceFilename, head.sourceUrl);
+  const now = new Date();
+  if (patch.status !== undefined && patch.status !== head.status) {
+    data.status = patch.status;
+    if (patch.status === 'ARCHIVED') Object.assign(data, { trashedReason: TRASH_REASON.ADMIN, trashedAt: now });
+    else Object.assign(data, { trashedReason: null, trashedAt: null, supersededById: null }); // also when a refresh trashed it meanwhile
+    if (patch.status === 'PUBLISHED') data.reviewedAt = now;
+  }
+  if (contentChanged) data.reviewedAt = now;
 
+  const ids = rows.map((row) => row.id);
+  const becameVerified = nextStatus === 'PUBLISHED' && head.status !== 'PUBLISHED';
   await prisma.$transaction(async (tx) => {
-    if (Object.keys(data).length > 0) await tx.cdcKnowledgeDocument.updateMany({ where: { sourceFilename }, data });
-    if (contentChanged && patch.content !== undefined) await tx.cdcKnowledgeDocument.update({ where: { id: head.id }, data: { content: patch.content.trim() } });
+    // Under the same lock as a new version (versioning.ts), and by id: a refresh that lands meanwhile renames THESE rows and writes
+    // its draft under the name - the admin's verify must still apply to what the admin read, never to the unreviewed draft.
+    if (head.canonicalKey && (becameVerified || data.status !== undefined)) await lockCanonicalKey(tx, head.canonicalKey);
+    if (Object.keys(data).length > 0) await tx.cdcKnowledgeDocument.updateMany({ where: { id: { in: ids } }, data });
+    if (contentChanged && patch.content !== undefined) await tx.cdcKnowledgeDocument.update({ where: { id: head.id }, data: { content: patch.content.trim(), contentHash: contentHashOf([patch.content.trim()]) } });
+    // In the trash a document keeps no retrieval chunks: its vectors can never be found (a restore re-chunks it below).
+    if (nextStatus === 'ARCHIVED' && head.status !== 'ARCHIVED') await tx.cdcKnowledgeChunk.deleteMany({ where: { documentId: { in: ids } } });
+    // Verified now: in the same locked transaction its other versions (same canonicalKey) go to the trash (lifecycle.ts).
+    if (becameVerified) await retireOlderVersions(head.id, { db: tx });
   });
   clearKnowledgeIndex();
+  // The name may have moved to a newer version meanwhile ("<name>~v<n>" is then this one): index what was really changed.
+  sourceFilename = (await prisma.cdcKnowledgeDocument.findUnique({ where: { id: head.id }, select: { sourceFilename: true } }))?.sourceFilename ?? sourceFilename;
 
-  // Public + published documents are searched: re-chunk and embed them after a publish, a text edit or a visibility change.
+  // Public + published documents are searched: re-chunk and embed them after a publish, a text edit or a visibility change - and
+  // after a new title or folder, because each chunk is embedded together with its document title and folder path.
   const becamePublic = nextStatus === 'PUBLISHED' && nextVisibility === 'PUBLIC' && (head.status !== 'PUBLISHED' || head.visibility !== 'PUBLIC');
-  const indexing = nextStatus === 'PUBLISHED' && nextVisibility === 'PUBLIC' && (becamePublic || contentChanged) ? await indexDocument(sourceFilename) : null;
+  const titleOrFolderChanged = (data.title !== undefined && data.title !== head.title) || (data.folderId !== undefined && data.folderId !== head.folderId);
+  const indexing = nextStatus === 'PUBLISHED' && nextVisibility === 'PUBLIC' && (becamePublic || contentChanged || titleOrFolderChanged) ? await indexDocument(sourceFilename) : null;
   return { sourceFilename, status: nextStatus, visibility: nextVisibility, indexing };
 }
