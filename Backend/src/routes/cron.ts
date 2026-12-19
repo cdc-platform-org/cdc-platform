@@ -20,6 +20,7 @@
  *   POST /sweep-mentor-pass-reminders
  *   POST /refresh-course-knowledge
  *   POST /send-update-notifications
+ *   POST /knowledge-freshness          re-check knowledge sources: dead links / changed sources / stale folders -> trash or new version
  */
 import { Router, Request, Response } from 'express';
 import crypto from 'crypto';
@@ -42,6 +43,8 @@ import { runDueRefreshes } from '../services/courseKnowledge';
 import { sweepUpdateNotifications } from '../services/updateNotifications';
 import { IngestBusyError, runIngest, startIngestRun } from '../services/officeTutor/ingest';
 import { purgeExpiredEvidence } from '../services/examEvidence';
+import { checkFreshness } from '../services/knowledgeCurator';
+import { KnowledgeLibraryError } from '../services/knowledgeBase';
 const router = Router();
 const expectedSecretBuffer = Buffer.from(CRON_SECRET);
 
@@ -216,6 +219,17 @@ router.post('/sweep-mentor-pass-reminders', requireCronSecret, async (_req: Requ
 router.post('/refresh-course-knowledge', requireCronSecret, async (_req: Request, res: Response) => {
   const results = await runDueRefreshes();
   res.json({ message: `${results.length} course(s) processed.`, results });
+});
+
+// Knowledge base freshness (services/knowledgeCurator/freshness.ts): the due links of the 7-day cycle, at most 40 per call.
+router.post('/knowledge-freshness', requireCronSecret, async (_req: Request, res: Response) => {
+  try {
+    const result = await checkFreshness();
+    res.json({ message: `${result.checked} source(s) checked.`, checked: result.checked, broken: result.broken.length, trashed: result.trashed.length, updated: result.updated.length });
+  } catch (err) {
+    if (err instanceof KnowledgeLibraryError) return res.status(err.status).json({ message: err.message, code: err.code });
+    throw err;
+  }
 });
 
 // Monthly Office Tutor knowledge refresh (services/officeTutor/ingest.ts). NOT scheduled anywhere yet:

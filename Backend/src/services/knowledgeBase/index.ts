@@ -12,7 +12,10 @@
  *   folders.ts         the folder tree
  *   documents.ts       list / create / edit / publish / delete a document
  *   hubEntries.ts      Aia hub entries: tools, links, media (one row each in reserved folders)
- *   lifecycle.ts       VERIFIED / PENDING / TRASH and who may move a document (hard delete: admin, from the trash only)
+ *   lifecycle.ts       VERIFIED / PENDING / TRASH and who may move a document (hard delete: admin, from the trash only); trash with a reason
+ *   canonical.ts       a document's identity across versions (canonicalKey), its content fingerprint (sha256), Georgian trash reasons
+ *   versioning.ts      write a new version: identical text = no-op, new text = new version, the old one to the trash
+ *   mediaPolicy.ts     media tab = CDC's own media only; no third-party video address anywhere
  * Callers: routes/admin/adminKnowledge.ts + adminKnowledgeLibrary.ts, services/aiaKnowledge (coverage + grounding),
  * services/knowledgeCurator (drafts).
  */
@@ -23,11 +26,15 @@ export type { SearchHit, SearchOptions, SearchResult } from './hybridSearch';
 export { embedPendingChunks, indexDocument, rebuildChunks, reindexPublished, EMBED_BATCH_LIMIT } from './embeddingIndex';
 export { createFolder, listFolders, updateFolder, folderIdBySlug, DEFAULT_FOLDER_SLUG } from './folders';
 export type { FolderNode } from './folders';
-export { createDocumentRows, deleteDocument, listDocuments, updateDocument, linkStateOf, MAX_EDITABLE_CHARS } from './documents';
+export { cleanChunks, createDocumentRows, deleteDocument, documentRowsData, listDocuments, updateDocument, linkStateOf, MAX_EDITABLE_CHARS } from './documents';
 export type { DocumentFilter, DocumentPatch, DocumentView, LinkState, NewDocument } from './documents';
 export { KnowledgeLibraryError } from './errors';
 export { splitIntoChunks } from './chunking';
-export { HUB_CATEGORIES, createHubEntry, deleteHubEntry, listHubEntries, moveHubEntry, parseHubContent, renderHubContent, setHubEntryStage, updateHubEntry } from './hubEntries';
+export { HUB_CATEGORIES, createHubEntry, deleteHubEntry, listHubEntries, moveHubEntry, parseHubContent, renderHubContent, setHubEntryStage, trashDisallowedHubEntries, updateHubEntry } from './hubEntries';
 export type { HubCategory, HubEntry, HubEntryInput, MediaKind } from './hubEntries';
-export { KNOWLEDGE_STAGE, isAgentAutonomyOn, purgeDocument, stageOf, statusOfStage } from './lifecycle';
+export { KNOWLEDGE_STAGE, isAgentAutonomyOn, purgeDocument, retireOlderVersions, stageOf, statusOfStage, trashDocument } from './lifecycle';
 export type { KnowledgeStage } from './lifecycle';
+export { TRASH_REASON, canonicalKeyFor, contentHashOf, isTextSourceUrl, normalizeForHash, sha256Hex, topicSlug, versionedName } from './canonical';
+export { writeVersionedDocument } from './versioning';
+export type { VersionOutcome, VersionedDocument } from './versioning';
+export { assertHubUrlAllowed, isSitePath, firstPartyMediaHosts, isFirstPartyMediaUrl, isThirdPartyVideoUrl, mentionsVideoPlatform } from './mediaPolicy';

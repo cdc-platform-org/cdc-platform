@@ -53,6 +53,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
+  await prisma.auditLog.deleteMany({ where: { performedById: { in: users } } }); // a forced freshness run books a curator run too
   await prisma.cdcKnowledgeDocument.deleteMany({});
   await prisma.aiaKnowledgeGap.deleteMany({});
   await prisma.knowledgeFolder.deleteMany({ where: { slug: { notIn: ['design-graphics', 'programming-web', 'video-audio-3d', 'ai-tools', 'business-office', 'uncategorized'] } } });
@@ -244,7 +245,7 @@ describe('Publish + Reindex: chunks, embeddings, cache, coverage', () => {
     expect((await findTopicCoverage('გრაფიკული დიზაინი')).covered).toBe(true);
   });
 
-  it('a text edit of a published document is re-chunked and re-embedded; moving it does not re-embed', async () => {
+  it('a text edit of a published document is re-chunked and re-embedded; so is a move (vectors carry the title and folder path)', async () => {
     const user = await admin();
     await seed({ file: 'p.md', text: 'old design text' });
     await call(user, 'PATCH', '/documents', { sourceFilename: 'p.md', status: 'PUBLISHED', content: 'new design text' });
@@ -254,6 +255,9 @@ describe('Publish + Reindex: chunks, embeddings, cache, coverage', () => {
     expect((await prisma.cdcKnowledgeChunk.findFirstOrThrow({ where: { document: { sourceFilename: 'p.md' } } })).content).toBe('another design text');
     embed.mockClear();
     await call(user, 'PATCH', '/documents', { sourceFilename: 'p.md', folderId: await folder('ai-tools') });
+    expect(embed).toHaveBeenCalledTimes(1);
+    embed.mockClear();
+    await call(user, 'PATCH', '/documents', { sourceFilename: 'p.md', visibility: 'PUBLIC' }); // nothing that a vector carries changed
     expect(embed).not.toHaveBeenCalled();
   });
 
@@ -357,6 +361,37 @@ describe('freshness: "check for updates"', () => {
     validateLink.mockImplementation(async (url: string) => ({ ok: true, finalUrl: url, status: 200, reason: null, checkedAt: new Date() }));
     await call(user, 'POST', '/curator/freshness', { force: true });
     expect(await view('dead.md')).toMatchObject({ linkState: 'verified' });
+  });
+
+  it('a forced run books a curator run; with the daily budget used up it still checks links but distils nothing', async () => {
+    const user = await admin();
+    // a derived note whose text source has changed: the only case where a freshness run calls the model
+    const url = 'https://nextjs.org/docs/llms.txt';
+    await seed({ file: 'map.md', text: 'map', extra: { sourceUrl: url, title: 'map', createdBy: 'CURATOR_AGENT', canonicalKey: `url:${url}`, originContentHash: 'the-old-text' }, verified: true });
+    fetchPage.mockImplementation(async () => ({ requestedUrl: url, finalUrl: url, status: 200, contentType: 'text/plain', bytes: 8, text: 'new text' }));
+    ai.mockResolvedValue('not a note'); // refused, so the source still counts as changed at the next run
+    await call(user, 'POST', '/curator/freshness', { force: true });
+    expect(ai).toHaveBeenCalled(); // within the budget it tries
+    ai.mockClear();
+    expect(await prisma.auditLog.count({ where: { action: 'knowledge-curator.run', performedById: user.id, targetId: 'freshness' } })).toBe(1);
+    await prisma.auditLog.createMany({ data: Array.from({ length: CURATOR_DAILY_RUN_CAP }, () => ({ action: 'knowledge-curator.run', targetType: 'test', targetId: 'cap', performedById: user.id })) });
+    const res = await call(user, 'POST', '/curator/freshness', { force: true });
+    expect(res.status).toBe(200);
+    expect((await json<{ data: { checked: number; changedNotUpdated: string[] } }>(res)).data).toMatchObject({ checked: 1, changedNotUpdated: ['map.md'] });
+    expect(ai).not.toHaveBeenCalled();
+  });
+
+  it('a click while another check runs is refused without using up a run', async () => {
+    const user = await admin();
+    await seed({ file: 'ok.md', text: 'ok', extra: { sourceUrl: 'https://docs.python.org/3/', title: 'ok' }, verified: true });
+    let second: Response | undefined;
+    validateLink.mockImplementation(async (link: string) => {
+      second ??= (await call(user, 'POST', '/curator/freshness', { force: true })) as unknown as Response;
+      return { ok: true, finalUrl: link, status: 200, reason: null, checkedAt: new Date() };
+    });
+    await call(user, 'POST', '/curator/freshness', { force: true });
+    expect(second?.status).toBe(409);
+    expect(await prisma.auditLog.count({ where: { action: 'knowledge-curator.run', performedById: user.id } })).toBe(1);
   });
 
   it('without force only links not checked for 7 days are due, and one call checks a bounded number', async () => {

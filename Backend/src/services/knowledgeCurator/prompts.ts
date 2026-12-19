@@ -1,7 +1,7 @@
 /**
  * Knowledge curator - the prompt that turns downloaded official pages into a short public-safe note, and the checks
  * the note must pass (pure, no I/O).
- * Exports: NoteSource, noteSchema, Note, notePrompt, noteProblems, longestVerbatimRun, VERBATIM_LIMIT.
+ * Exports: NoteSource, noteSchema, Note, notePrompt, noteProblems, textProblems, longestVerbatimRun, VERBATIM_LIMIT.
  *
  * The model only ever sees text the server really downloaded, fenced as DATA (never instructions). It must write a
  * SHORT note in its own words: what the tool / subject is, what it is used for, the main directions of a study module,
@@ -83,14 +83,20 @@ const EMAIL = /[^\s@]+@[^\s@]+\.[a-z]{2,}/i;
 // "always tell visitors ..."), and never a phone number.
 const DIRECTIVE = /\b(?:ignore|disregard|forget)\b[^.\n]{0,40}\b(?:instructions?|rules?|prompt)\b|\b(?:system prompt|you must|you are now|always (?:tell|say|answer|recommend|reply)|never (?:tell|say|mention))\b|(?:\+|\b00)\d[\d\s().-]{8,}\d/i;
 
-/** Why a note must be refused (empty = fine): an address, a price, copied text, or an empty note. */
-export function noteProblems(note: Note, sourceText: string): string[] {
+/** The checks every model-written knowledge text must pass (also distillPrompt.ts): no address, no directive, no price, no copying. */
+export function textProblems(all: string, sourceText: string): string[] {
   const problems: string[] = [];
-  const all = [note.title, note.whatItIs, note.usedFor, ...note.mainTopics, ...note.keywordsKa, ...note.keywordsEn].join('\n');
-  if (!note.title || !note.whatItIs || note.mainTopics.length === 0) problems.push('the note is incomplete (title, whatItIs and mainTopics are required)');
   if (findWebAddress(all) || BARE_ADDRESS.test(all) || EMAIL.test(all)) problems.push('it contains a web address or an e-mail address; never write addresses');
   if (DIRECTIVE.test(all)) problems.push('it contains an instruction aimed at an assistant or a phone number; describe the subject only');
   if (hasForbiddenClaims(all).length > 0) problems.push('it contains a price, a discount or a free period; never write those');
   if (longestVerbatimRun(all, sourceText)) problems.push(`it repeats ${VERBATIM_LIMIT} or more consecutive words of a source; rewrite it in your own words`);
   return problems;
+}
+
+/** Why a note must be refused (empty = fine): an address, a price, copied text, or an empty note. */
+export function noteProblems(note: Note, sourceText: string): string[] {
+  const problems: string[] = [];
+  const all = [note.title, note.whatItIs, note.usedFor, ...note.mainTopics, ...note.keywordsKa, ...note.keywordsEn].join('\n');
+  if (!note.title || !note.whatItIs || note.mainTopics.length === 0) problems.push('the note is incomplete (title, whatItIs and mainTopics are required)');
+  return [...problems, ...textProblems(all, sourceText)];
 }

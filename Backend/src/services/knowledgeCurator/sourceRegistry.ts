@@ -159,6 +159,38 @@ export const SOURCE_REGISTRY: readonly RegistryEntry[] = [
   { key: 'cambridge-english', name: 'Cambridge English - business English', folderSlug: 'business-office', domains: ['www.cambridgeenglish.org', 'cambridgeenglish.org'],
     keywords: ['business', 'ბიზნეს', 'english', 'ინგლისური', 'cefr', 'level', 'levels', 'linguaskill', 'presentation', 'presentations', 'negotiation', 'მოლაპარაკება'],
     seeds: [{ url: 'https://www.cambridgeenglish.org/exams-and-tests/qualifications/business/', type: 'OFFICIAL_DOCS' }] },
+
+  // ---- official llms.txt / Markdown documentation and engineering guides (2026-12-18, owner request) --------------------------
+  // Read first by folder discovery ("მოიძიე და შეავსე საქაღალდე", discovery.ts): plain text / Markdown without page chrome distils
+  // cleanly, and its text is fingerprinted by the freshness check (a changed source = a new version). Every URL was checked to
+  // answer 200 on 2026-12-18; the seeds name the FINAL host (redirects are re-checked against the allow-list on every hop).
+  { key: 'claude-docs', name: 'Claude (Anthropic) developer documentation', folderSlug: 'ai-tools', domains: ['platform.claude.com'],
+    keywords: ['claude', 'anthropic', 'llm', 'ai', 'prompt', 'პრომპტი', 'agent', 'agents', 'აგენტი', 'tools', 'embeddings', 'rag'],
+    seeds: [{ url: 'https://platform.claude.com/docs/en/build-with-claude/overview.md', type: 'AI_TOOL' }, { url: 'https://platform.claude.com/llms.txt', type: 'OFFICIAL_DOCS' }] },
+  { key: 'anthropic-engineering', name: 'Anthropic engineering guides (RAG, context engineering)', folderSlug: 'ai-tools', domains: ['www.anthropic.com'],
+    keywords: ['rag', 'retrieval', 'contextual', 'context', 'engineering', 'agents', 'აგენტები', 'anthropic', 'claude', 'ai'],
+    seeds: [{ url: 'https://www.anthropic.com/research/contextual-retrieval', type: 'TUTORIAL' }, { url: 'https://www.anthropic.com/research/effective-context-engineering-for-ai-agents', type: 'TUTORIAL' }] },
+  { key: 'gemini-docs', name: 'Gemini API documentation (embeddings, file search)', folderSlug: 'ai-tools', domains: ['aistudio.google.com'],
+    keywords: ['gemini', 'google', 'embeddings', 'rag', 'file', 'search', 'ai', 'ხელოვნური', 'ინტელექტი'],
+    seeds: [{ url: 'https://aistudio.google.com/llms.txt', type: 'OFFICIAL_DOCS' }, { url: 'https://aistudio.google.com/docs/embeddings', type: 'AI_TOOL' }, { url: 'https://aistudio.google.com/docs/file-search', type: 'AI_TOOL' }] },
+  { key: 'nextjs-docs-md', name: 'Next.js documentation (Markdown)', folderSlug: 'programming-web', domains: ['nextjs.org'],
+    keywords: ['next', 'nextjs', 'next.js', 'react', 'fullstack', 'full-stack', 'web', 'ვებ', 'routing', 'installation'],
+    seeds: [{ url: 'https://nextjs.org/docs/app/getting-started/installation.md', type: 'OFFICIAL_DOCS' }, { url: 'https://nextjs.org/docs/llms.txt', type: 'OFFICIAL_DOCS' }] },
+  { key: 'react-llms', name: 'React documentation map', folderSlug: 'programming-web', domains: ['react.dev'],
+    keywords: ['react', 'რეაქტი', 'component', 'კომპონენტი', 'hooks', 'jsx', 'frontend'],
+    seeds: [{ url: 'https://react.dev/llms.txt', type: 'OFFICIAL_DOCS' }] },
+  { key: 'prisma-docs-md', name: 'Prisma ORM documentation (Markdown)', folderSlug: 'programming-web', domains: ['www.prisma.io'],
+    keywords: ['prisma', 'orm', 'postgres', 'postgresql', 'pgvector', 'database', 'ბაზა', 'schema', 'migrations', 'typescript'],
+    seeds: [{ url: 'https://www.prisma.io/docs/orm/overview/introduction/what-is-prisma.md', type: 'OFFICIAL_DOCS' }, { url: 'https://www.prisma.io/docs/llms.txt', type: 'OFFICIAL_DOCS' }] },
+  { key: 'figma-basics', name: 'Figma basics (Figma Help)', folderSlug: 'design-graphics', domains: ['help.figma.com'],
+    keywords: ['figma', 'ფიგმა', 'ui', 'ux', 'design', 'დიზაინი', 'prototype', 'პროტოტიპი'],
+    seeds: [{ url: 'https://help.figma.com/hc/en-us/articles/14563969806359-What-is-Figma', type: 'TUTORIAL' }] },
+  { key: 'blender-manual-basics', name: 'Blender manual - getting started', folderSlug: 'video-audio-3d', domains: ['docs.blender.org'],
+    keywords: ['blender', 'ბლენდერი', '3d', 'modeling', 'მოდელირება', 'animation', 'ანიმაცია', 'rendering'],
+    seeds: [{ url: 'https://docs.blender.org/manual/en/latest/getting_started/about/index.html', type: 'OFFICIAL_DOCS' }] },
+  { key: 'google-search-central', name: 'Google Search Central (SEO)', folderSlug: 'business-office', domains: ['developers.google.com'],
+    keywords: ['seo', 'google', 'search', 'საძიებო', 'ოპტიმიზაცია', 'marketing', 'მარკეტინგი', 'website', 'ვებსაიტი'],
+    seeds: [{ url: 'https://developers.google.com/search/docs/fundamentals/seo-starter-guide', type: 'TUTORIAL' }] },
 ];
 
 /** Every host the curator may fetch from or that an officialInstallUrl may point to. */

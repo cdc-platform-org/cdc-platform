@@ -332,31 +332,22 @@ describe('admin discovery run: material type, folder, media', () => {
     expect(docs.fetcher.mock.calls.map((c) => c[0])).toEqual(expect.arrayContaining(['https://docs.python.org/3/tutorial/index.html']));
   });
 
-  it('PHOTO / VIDEO without a search layer writes nothing and says why', async () => {
-    const { d, fetcher, model } = deps();
-    const result = await curateTopic({ topic: 'Python programming', materialType: 'VIDEO', autoVerify: true }, d);
-    expect(result.created).toHaveLength(0);
-    expect(result.skipped[0].reason).toMatch(/search layer/);
-    expect(fetcher).not.toHaveBeenCalled();
-    expect(model).not.toHaveBeenCalled();
-  });
-
-  it('VIDEO: only allow-listed links whose check passes become PENDING media entries, capped per run', async () => {
-    const search: SearchProvider = { name: 'brave', search: jest.fn(async () => [
-      { url: 'https://evil.example.com/v', title: 'x' },
-      { url: 'https://docs.python.org/3/a', title: 'a' },
-      { url: 'https://docs.python.org/3/broken', title: 'b' },
-      { url: 'https://docs.python.org/3/c', title: 'c' },
-      { url: 'https://docs.python.org/3/d', title: 'd' },
-      { url: 'https://docs.python.org/3/e', title: 'e' },
-    ]) };
-    const validateLink = jest.fn(async (url: string) => (url.endsWith('broken') ? { ok: false, finalUrl: null, status: 404, reason: 'HTTP_ERROR: 404', checkedAt: new Date() } : { ok: true, finalUrl: url, status: 200, reason: null, checkedAt: new Date() }));
+  it('PHOTO / VIDEO never collects third-party media: no search, no fetch, no model, no entry - it points to the transcript flow', async () => {
+    // Owner rule 2026-12-18: another site's video, thumbnail or video link is never published; its content is distilled instead.
+    const search: SearchProvider = { name: 'brave', search: jest.fn(async () => [{ url: 'https://docs.python.org/3/a', title: 'a' }]) };
+    const validateLink = jest.fn();
     const createEntry = jest.fn(async () => 'aia-hub/media/x-1');
-    const { d } = deps({ search, media: { validateLink, createEntry } });
-    const result = await curateTopic({ topic: 'Python programming', materialType: 'VIDEO', autoVerify: true }, d);
-    expect(validateLink).not.toHaveBeenCalledWith('https://evil.example.com/v');
-    expect(result.failed.map((f) => f.source)).toContain('https://docs.python.org/3/broken');
-    expect(createEntry).toHaveBeenCalledTimes(3);
-    for (const call of createEntry.mock.calls as unknown as Array<[string, { stage: string; mediaKind: string }]>) expect(call[1]).toMatchObject({ stage: 'PENDING', mediaKind: 'video' });
+    for (const materialType of ['VIDEO', 'PHOTO'] as const) {
+      const { d, fetcher, model } = deps({ search, media: { validateLink, createEntry } });
+      const result = await curateTopic({ topic: 'Python programming', materialType, autoVerify: true }, d);
+      expect(result.created).toHaveLength(0);
+      expect(result.skipped[0].reason).toMatch(/ტრანსკრიპტი/);
+      expect(fetcher).not.toHaveBeenCalled();
+      expect(model).not.toHaveBeenCalled();
+    }
+    expect(search.search).not.toHaveBeenCalled();
+    expect(validateLink).not.toHaveBeenCalled();
+    expect(createEntry).not.toHaveBeenCalled();
+    expect(await prisma.cdcKnowledgeDocument.count({ where: { sourceFilename: { startsWith: 'aia-hub/media/' }, status: { not: 'ARCHIVED' } } })).toBe(0);
   });
 });

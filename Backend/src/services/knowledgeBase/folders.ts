@@ -22,6 +22,8 @@ export interface FolderNode {
   parentId: string | null;
   description: string | null;
   sortOrder: number;
+  /** Documents not confirmed for this many days go to the trash as "მოძველებული მასალა" (knowledgeCurator/freshness.ts); null = never. */
+  stalenessDays: number | null;
   counts: { published: number; draft: number; archived: number; internal: number };
 }
 
@@ -66,6 +68,7 @@ export async function listFolders(): Promise<FolderNode[]> {
     parentId: folder.parentId,
     description: folder.description,
     sortOrder: folder.sortOrder,
+    stalenessDays: folder.stalenessDays,
     counts: counts.get(folder.id) ?? { published: 0, draft: 0, archived: 0, internal: 0 },
   }));
 }
@@ -89,13 +92,13 @@ export async function createFolder(input: { nameKa: string; nameEn?: string; par
     data: { slug: await uniqueSlug(slugify(nameEn)), nameKa, nameEn, parentId: input.parentId ?? null, description: input.description ? clip(input.description, 300) : null, sortOrder: Math.min((maxOrder._max.sortOrder ?? 0) + 10, 890) },
   });
   clearKnowledgeIndex();
-  return { id: folder.id, slug: folder.slug, nameKa: folder.nameKa, nameEn: folder.nameEn, parentId: folder.parentId, description: folder.description, sortOrder: folder.sortOrder, counts: { published: 0, draft: 0, archived: 0, internal: 0 } };
+  return { id: folder.id, slug: folder.slug, nameKa: folder.nameKa, nameEn: folder.nameEn, parentId: folder.parentId, description: folder.description, sortOrder: folder.sortOrder, stalenessDays: folder.stalenessDays, counts: { published: 0, draft: 0, archived: 0, internal: 0 } };
 }
 
-export async function updateFolder(id: string, patch: { nameKa?: string; nameEn?: string; description?: string | null; sortOrder?: number; parentId?: string | null }): Promise<void> {
+export async function updateFolder(id: string, patch: { nameKa?: string; nameEn?: string; description?: string | null; sortOrder?: number; parentId?: string | null; stalenessDays?: number | null }): Promise<void> {
   const folder = await prisma.knowledgeFolder.findUnique({ where: { id }, select: { id: true, slug: true } });
   if (!folder) throw new KnowledgeLibraryError('NOT_FOUND', 'No such folder.', 404);
-  const data: { nameKa?: string; nameEn?: string; description?: string | null; sortOrder?: number; parentId?: string | null } = {};
+  const data: { nameKa?: string; nameEn?: string; description?: string | null; sortOrder?: number; parentId?: string | null; stalenessDays?: number | null } = {};
   if (patch.nameKa !== undefined) {
     data.nameKa = clip(patch.nameKa, 80);
     if (!data.nameKa) throw new KnowledgeLibraryError('NAME_REQUIRED', 'A folder needs a name.');
@@ -103,6 +106,11 @@ export async function updateFolder(id: string, patch: { nameKa?: string; nameEn?
   if (patch.nameEn !== undefined) data.nameEn = clip(patch.nameEn, 80) || undefined;
   if (patch.description !== undefined) data.description = patch.description ? clip(patch.description, 300) : null;
   if (patch.sortOrder !== undefined) data.sortOrder = Math.max(0, Math.min(999, Math.round(patch.sortOrder)));
+  if (patch.stalenessDays !== undefined) {
+    // Aia's hub folders are never aged (their entries are checked by link, not by age).
+    if (folder.slug.startsWith('aia-') && patch.stalenessDays !== null) throw new KnowledgeLibraryError('HUB_FOLDER', 'Aia\'s hub folders do not age.');
+    data.stalenessDays = patch.stalenessDays === null ? null : Math.max(1, Math.min(3650, Math.round(patch.stalenessDays)));
+  }
   if (patch.parentId !== undefined) {
     if (patch.parentId === id) throw new KnowledgeLibraryError('CYCLE', 'A folder cannot be its own parent.');
     if (patch.parentId) {

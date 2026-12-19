@@ -16,7 +16,7 @@
 export { curateTopic, DEFAULT_MAX_PAGES, HARD_MAX_PAGES, RUN_DEADLINE_MS } from './curatorAgent';
 export type { CuratorDeps, CuratorRunInput, CuratorRunResult, MaterialType } from './curatorAgent';
 export { MAX_MEDIA_PER_RUN } from './mediaDrafts';
-export { checkFreshness, FRESHNESS_CYCLE_DAYS, MAX_CHECKS_PER_RUN } from './freshness';
+export { assertFreshnessIdle, checkFreshness, FRESHNESS_CYCLE_DAYS, MAX_CHECKS_PER_RUN } from './freshness';
 export type { FreshnessResult } from './freshness';
 export { validateOfficialLink } from './linkValidator';
 export type { LinkCheck, LinkValidator } from './linkValidator';
