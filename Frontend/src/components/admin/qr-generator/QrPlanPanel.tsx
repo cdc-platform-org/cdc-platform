@@ -1,7 +1,8 @@
 // Billing UI of the public LEGO QR tool: the free-code counter ("უფასო კოდები: X / 5") with the plan line, and the paywall dialog that
 // offers the monthly (29 GEL) and annual (249 GEL) plans once the 5 free codes are used. Rules and prices come from the server
 // (services/qrBillingService.ts); this file only shows them. Also the upload allowance line (stored MB and this month's traffic) and the
-// plan's upload limits in the paywall, which also opens when a free account picks the video tab (reason 'video').
+// plan's upload limits in the paywall, which also opens when a free account picks the video tab (reason 'video') or wants more than 5
+// photos in one PDF (reason 'pdf', from ImagesToPdfPanel.tsx).
 import { Check, Loader2, X } from 'lucide-react';
 import { QR_FREE_CODES, QR_PLAN_DAILY_LIMIT, QR_PRICE_ANNUAL_GEL, QR_PRICE_MONTHLY_GEL, QR_UPLOAD_TIERS, QrBillingStatus, QrPlanKey } from '../../../services/qrBillingService';
 
@@ -27,10 +28,12 @@ const T = {
     pay: 'გადახდა',
     close: 'დახურვა',
     daily: `დღევანდელი ლიმიტი (${QR_PLAN_DAILY_LIMIT} კოდი) ამოიწურა. სცადე ხვალ.`,
-    planLimits: `ფოტო ${P.maxMb.image} MB · დოკუმენტი ${P.maxMb.document} MB · ვიდეო ${P.maxMb.video} MB · ${P.storageMb} MB საცავი · ${P.trafficGb} GB ტრაფიკი თვეში`,
+    planLimits: `ფოტო ${P.maxMb.image} MB · დოკუმენტი ${P.maxMb.document} MB · ვიდეო ${P.maxMb.video} MB · ${P.pdfImages.maxImages} ფოტო ერთ PDF-ში · ${P.storageMb} MB საცავი · ${P.trafficGb} GB ტრაფიკი თვეში`,
     videoTitle: 'ვიდეოს ატვირთვა ფასიან გეგმაშია',
     videoBody: `უფასოდ შეგიძლია ატვირთო ფოტო ან დოკუმენტი ${F.maxMb.document} MB-მდე (ჯამში ${F.storageMb} MB). ვიდეოსთვის აირჩიე გეგმა.`,
     videoLocked: `ვიდეოს ატვირთვა (${P.maxMb.video} MB-მდე) ფასიან გეგმაშია.`,
+    pdfTitle: `${F.pdfImages.maxImages}-ზე მეტი ფოტო ერთ PDF-ში ფასიან გეგმაშია`,
+    pdfBody: `უფასოდ ერთ PDF-ში ${F.pdfImages.maxImages} ფოტომდე შეგიძლია გააერთიანო. გეგმით — ${P.pdfImages.maxImages}-მდე. ამას ემატება ვიდეოს ატვირთვა და მეტი საცავი.`,
     choosePlan: 'გეგმის არჩევა',
     usage: (stored: string, quota: string, used: string, cap: string | null) => `საცავი: ${stored} / ${quota} MB${cap ? ` · ტრაფიკი ამ თვეში: ${used} / ${cap} GB` : ''}`,
   },
@@ -47,10 +50,12 @@ const T = {
     pay: 'Pay',
     close: 'Close',
     daily: `Today's limit (${QR_PLAN_DAILY_LIMIT} codes) is used. Try again tomorrow.`,
-    planLimits: `Photo ${P.maxMb.image} MB · document ${P.maxMb.document} MB · video ${P.maxMb.video} MB · ${P.storageMb} MB storage · ${P.trafficGb} GB traffic a month`,
+    planLimits: `Photo ${P.maxMb.image} MB · document ${P.maxMb.document} MB · video ${P.maxMb.video} MB · ${P.pdfImages.maxImages} photos per PDF · ${P.storageMb} MB storage · ${P.trafficGb} GB traffic a month`,
     videoTitle: 'Video upload is part of the paid plan',
     videoBody: `Free accounts can upload a photo or a document up to ${F.maxMb.document} MB (${F.storageMb} MB in total). Choose a plan for video.`,
     videoLocked: `Video upload (up to ${P.maxMb.video} MB) is part of the paid plan.`,
+    pdfTitle: `More than ${F.pdfImages.maxImages} photos in one PDF is part of the paid plan`,
+    pdfBody: `Free accounts can combine up to ${F.pdfImages.maxImages} photos into one PDF. A plan allows up to ${P.pdfImages.maxImages}, plus video uploads and more storage.`,
     choosePlan: 'Choose a plan',
     usage: (stored: string, quota: string, used: string, cap: string | null) => `Storage: ${stored} / ${quota} MB${cap ? ` · traffic this month: ${used} / ${cap} GB` : ''}`,
   },
@@ -95,9 +100,10 @@ export function QrBillingBanner({ status, locale }: { status: QrBillingStatus | 
   );
 }
 
-export function QrPaywall({ locale, busy, onPick, onClose, reason = 'codes' }: { locale: Locale; busy: QrPlanKey | null; onPick: (plan: QrPlanKey) => void; onClose: () => void; reason?: 'codes' | 'video' }) {
+export function QrPaywall({ locale, busy, onPick, onClose, reason = 'codes' }: { locale: Locale; busy: QrPlanKey | null; onPick: (plan: QrPlanKey) => void; onClose: () => void; reason?: 'codes' | 'video' | 'pdf' }) {
   const t = T[locale];
-  const title = reason === 'video' ? t.videoTitle : t.title;
+  const title = reason === 'video' ? t.videoTitle : reason === 'pdf' ? t.pdfTitle : t.title;
+  const body = reason === 'video' ? t.videoBody : reason === 'pdf' ? t.pdfBody : t.body;
   const plans: { key: QrPlanKey; price: string; perks: string; badge?: string }[] = [
     { key: 'monthly', price: t.monthly, perks: t.monthlyPerks },
     { key: 'annual', price: t.annual, perks: t.annualPerks, badge: locale === 'ka' ? '≈ 20.75 ₾ / თვე' : '≈ 20.75 GEL / month' },
@@ -108,7 +114,7 @@ export function QrPaywall({ locale, busy, onPick, onClose, reason = 'codes' }: {
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="text-lg font-bold">{title}</h2>
-            <p className="mt-1 text-sm text-slate-300">{reason === 'video' ? t.videoBody : t.body}</p>
+            <p className="mt-1 text-sm text-slate-300">{body}</p>
           </div>
           <button type="button" onClick={onClose} aria-label={t.close} className="rounded p-1 text-slate-400 hover:text-white"><X className="h-5 w-5" /></button>
         </div>

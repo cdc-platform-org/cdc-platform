@@ -1,5 +1,5 @@
-// File uploads for the QR generator (Backend: routes/qrUploads.ts, POST /api/qr-uploads/:kind). Returns the counted short link
-// (/q/<id>) that becomes the QR code. Sizes below are the plan's; a free account's lower limits come from the billing status
+// File uploads for the QR generator (Backend: routes/qrUploads.ts, POST /api/qr-uploads/:kind, and POST /api/qr-uploads/images-to-pdf
+// for Photos -> PDF). Returns the counted short link (/q/<id>) that becomes the QR code. Sizes below are the plan's; a free account's lower limits come from the billing status
 // (qrBillingService.ts) and are passed in as maxMb. The server re-checks size and real file bytes, so this is only the quick, friendly first check.
 import apiClient from './apiClient';
 
@@ -36,4 +36,23 @@ export async function uploadQrFile(file: File, kind: QrUploadKind, onProgress?: 
     onUploadProgress: (e) => { if (onProgress && e.total) onProgress(Math.min(100, Math.round((e.loaded / e.total) * 100))); },
   });
   return data.data.url;
+}
+
+export interface QrPdfResult { url: string; pages: number; sizeBytes: number }
+
+/**
+ * Photos -> PDF: sends the photos in page order (and the optional title); the server builds the PDF, stores it and answers with the
+ * short link. Errors keep the server's structured body (code: PLAN_LIMIT_IMAGES, TOO_MANY_IMAGES, INVALID_IMAGE + index, ...) on
+ * error.response.data for the caller to show.
+ */
+export async function createQrPdfFromImages(images: { blob: Blob; name: string }[], title: string, onProgress?: (percent: number) => void): Promise<QrPdfResult> {
+  const form = new FormData();
+  if (title.trim()) form.append('title', title.trim());
+  for (const image of images) form.append('images', image.blob, image.name);
+  const { data } = await apiClient.post<{ data: QrPdfResult }>('/qr-uploads/images-to-pdf', form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 5 * 60 * 1000,
+    onUploadProgress: (e) => { if (onProgress && e.total) onProgress(Math.min(100, Math.round((e.loaded / e.total) * 100))); },
+  });
+  return data.data;
 }

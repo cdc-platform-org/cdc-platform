@@ -29,7 +29,7 @@ router.get('/qr-code/status', authenticate, async (req: Request, res: Response) 
     daily: s.daily,
     plans: plansForClient(),
     // Upload and traffic limits of the account's tier (services/qrUploads/qrLimits.ts), shown next to the uploader.
-    uploads: { tier, maxMb: limits.maxMb, quotaBytes: limits.quotaBytes, usedBytes: storedBytes },
+    uploads: { tier, maxMb: limits.maxMb, quotaBytes: limits.quotaBytes, usedBytes: storedBytes, pdfImages: limits.pdfImages },
     traffic: { limitBytes: limits.trafficBytesPerMonth, usedBytes: trafficBytes },
   });
 });
