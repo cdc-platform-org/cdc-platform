@@ -4,6 +4,7 @@
  *   GET  /voices        Media Studio voice list: Azure voices for every language except Georgian, which offers the Gemini voices
  *   POST /synthesize    Media Studio narration (MP3). Georgian -> Gemini TTS, the rest -> Azure Speech
  *   POST /read-aloud    Georgian read-aloud for signed-in users (blog, forum, course tutor, SmartReader): Gemini TTS, MP3, cached, daily cap
+ *                       (global, plus an optional per-user share: READ_ALOUD_USER_DAILY_CALLS)
  * Owner rule (2026-12-19): Georgian is spoken by Gemini TTS only, never Azure, also when Gemini is missing (501 then).
  * The Gemini calls and the cache live in services/ai/geminiTtsService.ts and geminiSpeech.ts; non-Georgian read-aloud stays on the
  * Next proxy Frontend/pages/api/tts.ts.
@@ -144,6 +145,62 @@ export function createDailyCallBudget(limit: number, today: () => string = () =>
 const readAloudBudget = createDailyCallBudget(READ_ALOUD_DAILY_CALLS);
 
 /**
+ * One user's share of the day (READ_ALOUD_USER_DAILY_CALLS, default 0 = off): uncached calls one user may start per server day, so a
+ * single account cannot use up the shared READ_ALOUD_DAILY_CALLS for every other reader. Bursts are already capped per user by
+ * readAloudRateLimit above (30 requests in 10 minutes, cached ones included), so this only adds the daily share.
+ * Off by default because it can refuse a legitimate heavy reader: 1500 characters are one call, so a cap of 20 (half the default
+ * global 40) is about three long articles of audio nobody has listened to before. Set it once one account draining the day is seen.
+ * Same limits as the global budget: per App Service instance, in memory, counted only when Gemini returned audio; and a second
+ * account gets a second share (sign-up abuse is not stopped here).
+ */
+export const READ_ALOUD_USER_DAILY_CALLS = Math.max(0, Number(process.env.READ_ALOUD_USER_DAILY_CALLS ?? 0) || 0);
+
+export function createPerUserDailyCap(limit: number, today: () => string = () => new Date().toISOString().slice(0, 10)) {
+  let day = '';
+  const users = new Map<string, { used: number; inFlight: number }>();
+  const rollOver = () => {
+    const current = today();
+    if (day === current) return;
+    day = current;
+    // A new day starts at 0 for everyone; users with a call still running keep their entry so its release finds it.
+    for (const [id, user] of users) {
+      if (user.inFlight) user.used = 0;
+      else users.delete(id);
+    }
+  };
+  const entry = (userId: string) => {
+    let user = users.get(userId);
+    if (!user) users.set(userId, (user = { used: 0, inFlight: 0 }));
+    return user;
+  };
+  return {
+    /** Before a paid call: 429 once this user's finished plus running calls reach the limit, otherwise holds one slot. 0 = off. */
+    reserve(userId: string): void {
+      if (limit <= 0) return;
+      rollOver();
+      const user = entry(userId);
+      if (user.used + user.inFlight >= limit) {
+        throw user.used >= limit
+          ? new GeminiTtsError('You have used today\'s Georgian read-aloud. Please try again tomorrow.', 429)
+          : new GeminiTtsError('Your other Georgian read-aloud is still being prepared. Please try again in a minute.', 429);
+      }
+      user.inFlight += 1;
+    },
+    /** After the call: frees the slot, and counts it against this user's day only when Gemini returned audio. */
+    release(userId: string, succeeded: boolean): void {
+      if (limit <= 0) return;
+      const user = users.get(userId);
+      if (user) user.inFlight = Math.max(0, user.inFlight - 1);
+      if (!succeeded) return;
+      rollOver();
+      entry(userId).used += 1;
+    },
+    snapshot: (userId: string) => ({ day, ...(users.get(userId) ?? { used: 0, inFlight: 0 }) }),
+  };
+}
+const readAloudUserCap = createPerUserDailyCap(READ_ALOUD_USER_DAILY_CALLS);
+
+/**
  * Share of Georgian letters among all letters. Narration chunks of lessons and tutor answers carry English terms and code, so a
  * Georgian chunk can be mostly Latin letters; 0.2 still refuses an English text with a Georgian word slipped in, which keeps this
  * endpoint from being free TTS for other languages (it is also behind login, a per-user rate limit and the daily budget).
@@ -158,12 +215,20 @@ router.post('/read-aloud', authenticate, readAloudRateLimit, async (req: Request
   const parsed = readAloudSchema.safeParse(req.body);
   if (!parsed.success || georgianShare(parsed.data.text) < MIN_GEORGIAN_SHARE) return res.status(400).json({ message: `Send a Georgian text of 1-${MAX_GEMINI_TTS_TEXT} characters.` });
   if (!isGeminiTtsConfigured()) return res.status(501).json({ message: GEMINI_ONLY_MESSAGE });
+  const userId = req.user!.id;
   let reserved = false;
   let succeeded = false;
   try {
     // Called only on a cache miss, right before the paid call: cached audio is still served once the day's budget is used up.
+    // The user's share is checked after the global slot is held, and a refusal there gives that slot back uncounted.
     const onCacheMiss = () => {
       readAloudBudget.reserve();
+      try {
+        readAloudUserCap.reserve(userId);
+      } catch (err) {
+        readAloudBudget.release(false);
+        throw err;
+      }
       reserved = true;
     };
     // The live (fast) model: a reader is waiting for the first piece to start playing. MP3 keeps the response small.
@@ -178,7 +243,10 @@ router.post('/read-aloud', authenticate, readAloudRateLimit, async (req: Request
     throw err;
   } finally {
     // Gemini answered with audio = one call of the day, even if ffmpeg fails afterwards; a failed call frees its slot uncounted.
-    if (reserved) readAloudBudget.release(succeeded);
+    if (reserved) {
+      readAloudBudget.release(succeeded);
+      readAloudUserCap.release(userId, succeeded);
+    }
   }
 });
 

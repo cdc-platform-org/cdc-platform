@@ -56,14 +56,19 @@ async function callApi(body: unknown, method = 'POST') {
     send(value: unknown) { payload = value; return res; },
     setHeader(key: string, value: unknown) { headers[key] = value; return res; },
   };
-  await handler({ method, body, query: method === 'GET' ? body : {} } as NextApiRequest, res as unknown as NextApiResponse);
+  // The proxy is signed-in only (lib/ttsProxyGuards.ts): every call carries a token that withSession() below answers for the API.
+  await handler({ method, body, query: {}, headers: { authorization: 'Bearer e2e-session', 'x-forwarded-for': '192.0.2.10' }, socket: {} } as unknown as NextApiRequest, res as unknown as NextApiResponse);
   return { status, payload, headers };
 }
+
+// The API's GET /auth/me accepts the test token; every other request goes to `azure`.
+const withSession = (azure: typeof fetch): typeof fetch => (async (url, options) =>
+  String(url).endsWith('/auth/me') ? new Response(JSON.stringify({ user: { id: 'e2e-user' } }), { status: 200 }) : azure(url, options)) as typeof fetch;
 
 test('the TTS proxy uses the English neural voice, natural paragraphs and synthesis-time speed', async () => {
   process.env.AZURE_SPEECH_KEY = 'test-only'; process.env.AZURE_SPEECH_REGION = 'test-only';
   let ssml = '';
-  globalThis.fetch = async (_url, options) => { ssml = String(options?.body); return new Response(new Uint8Array([73, 68, 51])); };
+  globalThis.fetch = withSession(async (_url, options) => { ssml = String(options?.body); return new Response(new Uint8Array([73, 68, 51])); });
   const result = await callApi({ text: 'First paragraph.\n\nSecond paragraph.', voice: 'en-US-JennyNeural', speed: 0.8 });
   expect(result.status).toBe(200);
   expect(ssml).toContain('name="en-US-JennyNeural"');
@@ -74,8 +79,8 @@ test('the TTS proxy uses the English neural voice, natural paragraphs and synthe
 
 test('the proxy rejects invalid speed and oversized text instead of silently truncating narration', async () => {
   process.env.AZURE_SPEECH_KEY = 'test-only'; process.env.AZURE_SPEECH_REGION = 'test-only';
-  globalThis.fetch = async () => { throw new Error('Must not call Azure'); };
-  expect((await callApi({ text: 'Hello', speed: 0 })).status).toBe(400);
+  globalThis.fetch = withSession(async () => { throw new Error('Must not call Azure'); });
+  expect((await callApi({ text: 'Hello', voice: 'en-US-JennyNeural', speed: 0 })).status).toBe(400);
   expect((await callApi({ text: 'x'.repeat(3001) })).status).toBe(400);
   expect((await callApi({}, 'DELETE')).status).toBe(405);
 });
