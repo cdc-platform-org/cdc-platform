@@ -12,6 +12,7 @@ import { ToolCatalogContent, ToolCatalogEntry } from '../../types/siteContent';
 import { cardCatalogEntry, isHiddenAdminOnly, overrideText, overrideList, resolveToolCoverUrl } from '../../utils/toolCatalog';
 import { highlightRank } from '../../data/productCategories';
 import { IMIAKO_OFFER_VARS } from '@/src/config/aiToolOffer';
+import { QR_PROMO_LABEL, isQrPromoActive } from '../../services/qrBillingService';
 
 const STORE_TOOLS = [
   { id: 'ai-agents', href: '/dashboard/ai-tools', icon: Sparkles, accent: 'from-violet-500 to-cyan-600' },
@@ -25,7 +26,7 @@ const STORE_TOOLS = [
   { id: 'smart-reader', href: '/dashboard/tools/smart-reader', icon: BookOpen, accent: 'from-cyan-500 to-emerald-600' },
   // Free, runs entirely in the browser (no access state, no backend): see pages/dashboard/tools/audio-studio.tsx.
   { id: 'audio-studio', href: '/dashboard/tools/audio-studio', icon: AudioLines, accent: 'from-pink-500 to-purple-600' },
-  // Opens the tool page, where billing lives (5 free codes per account, then 29 GEL / month or 249 GEL / year): the public face of the admin QR generator, see pages/tools/qr-generator.tsx.
+  // Opens the tool page, where billing lives (5 free codes per account, then 29 GEL / month or 249 GEL / year; every code free until 31 March 2027): the public face of the admin QR generator, see pages/tools/qr-generator.tsx.
   { id: 'qr-generator', href: '/tools/qr-generator', icon: QrCode, accent: 'from-cyan-500 to-violet-600' },
   // Self-service practice version, distinct from the Business-gated
   // candidate-screening system at /dashboard/ai-tools.
@@ -72,6 +73,7 @@ export function useStoreTools(lang: 'ka' | 'en', viewerIsAdmin: boolean): { tool
 
   const tools = useMemo(() => {
     const ka = lang === 'ka';
+    const qrPromo = isQrPromoActive();
     const defaults: Record<ToolId, { title: string; desc: string; badge: string; features?: string[] }> = {
       'ai-agents': { title: ka ? 'AI აგენტები' : 'AI Agents', desc: ka ? 'კონტენტი, ანალიზი და AI ასისტენტი' : 'Content, analysis and AI assistance', badge: 'AI' },
       'chatbot-builder': { title: ka ? 'AI ჩატბოტის კონსტრუქტორი' : 'AI Chatbot Builder', desc: ka ? 'შექმენი და მართე საკუთარი ჩატბოტი' : 'Build and manage your own chatbot', badge: 'AI' },
@@ -98,8 +100,10 @@ export function useStoreTools(lang: 'ka' | 'en', viewerIsAdmin: boolean): { tool
       'qr-generator': {
         title: ka ? 'LEGO QR გენერატორი' : 'LEGO QR Generator',
         desc: ka ? 'შექმენი წვრილი LEGO სტილის QR კოდი ნებისმიერი ბმულისთვის და გადმოწერე PNG ან SVG ფორმატში.' : 'Create a micro-LEGO style QR code for any link and download it as PNG or SVG.',
-        badge: ka ? '5 კოდი უფასო' : '5 codes free',
-        features: ka ? ['პირველი 5 უვადო QR კოდი უფასოა ყველა ანგარიშზე', '29 ₾ / თვე (დღეში 50 კოდამდე) ან 249 ₾ / წელი — შექმნილი კოდები სამუდამოდ რჩება', 'PNG და SVG გადმოწერა', 'ფერები და შეცდომის კორექციის დონე'] : ['Your first 5 lifetime QR codes are free', '29 GEL / month (up to 50 codes a day) or 249 GEL / year — every code you make stays valid forever', 'PNG and SVG download', 'Colours and error-correction level'],
+        badge: qrPromo ? QR_PROMO_LABEL[ka ? 'ka' : 'en'] : ka ? '5 კოდი უფასო' : '5 codes free',
+        features: qrPromo
+          ? (ka ? ['2027 წლის 31 მარტამდე QR კოდები უფასოა (დღეში 50 კოდამდე)', 'შექმნილი კოდები სამუდამოდ რჩება', 'PNG და SVG გადმოწერა', 'ფერები და შეცდომის კორექციის დონე'] : ['QR codes are free until March 31, 2027 (up to 50 codes a day)', 'Every code you make stays valid forever', 'PNG and SVG download', 'Colours and error-correction level'])
+          : ka ? ['პირველი 5 უვადო QR კოდი უფასოა ყველა ანგარიშზე', '29 ₾ / თვე (დღეში 50 კოდამდე) ან 249 ₾ / წელი — შექმნილი კოდები სამუდამოდ რჩება', 'PNG და SVG გადმოწერა', 'ფერები და შეცდომის კორექციის დონე'] : ['Your first 5 lifetime QR codes are free', '29 GEL / month (up to 50 codes a day) or 249 GEL / year — every code you make stays valid forever', 'PNG and SVG download', 'Colours and error-correction level'],
       },
       proctoring: { title: t('proctoringTitle'), desc: t('proctoringDesc'), badge: t('proctoringBadge') },
       'childrens-book': {
@@ -115,12 +119,14 @@ export function useStoreTools(lang: 'ka' | 'en', viewerIsAdmin: boolean): { tool
       const cms: ToolCatalogEntry | undefined = cardCatalogEntry(catalog?.tools, tool.id);
       if (cms?.status === 'DISABLED' || isHiddenAdminOnly(catalog?.tools, tool.id, viewerIsAdmin)) return;
       const d = defaults[tool.id];
+      // During the QR promo its badge and features come from the code, so an older CMS text ("5 codes free", plan prices) cannot hide it.
+      const promoCard = tool.id === 'qr-generator' && qrPromo;
       list.push({
         ...tool,
         title: overrideText(d.title, ka ? cms?.titleKa : cms?.titleEn),
         desc: overrideText(d.desc, ka ? cms?.descriptionKa : cms?.descriptionEn),
-        badge: overrideText(d.badge, ka ? cms?.badgeKa : cms?.badgeEn),
-        features: overrideList(d.features ?? [], ka ? cms?.featuresKa : cms?.featuresEn),
+        badge: promoCard ? d.badge : overrideText(d.badge, ka ? cms?.badgeKa : cms?.badgeEn),
+        features: promoCard ? d.features ?? [] : overrideList(d.features ?? [], ka ? cms?.featuresKa : cms?.featuresEn),
         imageUrl: resolveToolCoverUrl(cms, lang),
         comingSoon: cms?.status === 'COMING_SOON',
         free: FREE_STORE_TOOLS.has(tool.id),

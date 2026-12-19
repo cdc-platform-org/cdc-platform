@@ -1,10 +1,11 @@
-// Billing UI of the public LEGO QR tool: the free-code counter ("უფასო კოდები: X / 5") with the plan line, and the paywall dialog that
+// Billing UI of the public LEGO QR tool: the free-code counter ("უფასო კოდები: X / 5") with the plan line (during the promo until
+// 31 March 2027: "უფასო 31 მარტამდე" with today's codes left, no prices), and the paywall dialog that
 // offers the monthly (29 GEL) and annual (249 GEL) plans once the 5 free codes are used. Rules and prices come from the server
 // (services/qrBillingService.ts); this file only shows them. Also the upload allowance line (stored MB and this month's traffic) and the
 // plan's upload limits in the paywall, which also opens when a free account picks the video tab (reason 'video') or wants more than 5
 // photos in one PDF (reason 'pdf', from ImagesToPdfPanel.tsx).
 import { Check, Loader2, X } from 'lucide-react';
-import { QR_FREE_CODES, QR_PLAN_DAILY_LIMIT, QR_PRICE_ANNUAL_GEL, QR_PRICE_MONTHLY_GEL, QR_UPLOAD_TIERS, QrBillingStatus, QrPlanKey } from '../../../services/qrBillingService';
+import { QR_FREE_CODES, QR_PLAN_DAILY_LIMIT, QR_PRICE_ANNUAL_GEL, QR_PRICE_MONTHLY_GEL, QR_PROMO_LABEL, QR_UPLOAD_TIERS, QrBillingStatus, QrPlanKey } from '../../../services/qrBillingService';
 
 const P = QR_UPLOAD_TIERS.plan;
 const F = QR_UPLOAD_TIERS.free;
@@ -19,6 +20,7 @@ const T = {
     free: (used: number) => `უფასო კოდები: ${Math.max(0, QR_FREE_CODES - used)} / ${QR_FREE_CODES}`,
     freeEmpty: `უფასო კოდები: 0 / ${QR_FREE_CODES} — აირჩიე გეგმა`,
     plan: (key: QrPlanKey, until: string) => `${key === 'annual' ? 'წლიური' : 'თვიური'} გეგმა აქტიურია ${until}-მდე • დღეს დარჩა ${'{n}'} კოდი`,
+    promo: (left: number) => `${QR_PROMO_LABEL.ka} • დღეს დარჩა ${left} კოდი`,
     monthly: `${QR_PRICE_MONTHLY_GEL} ₾ / თვე`,
     annual: `${QR_PRICE_ANNUAL_GEL} ₾ / წელი`,
     title: 'უფასო კოდები ამოიწურა',
@@ -41,6 +43,7 @@ const T = {
     free: (used: number) => `Free codes: ${Math.max(0, QR_FREE_CODES - used)} / ${QR_FREE_CODES}`,
     freeEmpty: `Free codes: 0 / ${QR_FREE_CODES} — choose a plan`,
     plan: (key: QrPlanKey, until: string) => `${key === 'annual' ? 'Annual' : 'Monthly'} plan active until ${until} • {n} codes left today`,
+    promo: (left: number) => `${QR_PROMO_LABEL.en} • ${left} codes left today`,
     monthly: `${QR_PRICE_MONTHLY_GEL} GEL / month`,
     annual: `${QR_PRICE_ANNUAL_GEL} GEL / year`,
     title: 'Your free codes are used up',
@@ -89,13 +92,16 @@ export function QrVideoLocked({ locale, onChoosePlan }: { locale: Locale; onChoo
 export function QrBillingBanner({ status, locale }: { status: QrBillingStatus | null; locale: Locale }) {
   if (!status || status.isAdmin) return null;
   const t = T[locale];
+  // The server's promo flag: an account with a plan keeps its plan line, the promo only replaces the free-code counter and prices.
+  const promo = !status.plan.active && Boolean(status.promo?.active);
   const text = status.plan.active && status.plan.planKey
     ? t.plan(status.plan.planKey, new Date(status.plan.expiresAt!).toLocaleDateString(locale === 'ka' ? 'ka-GE' : 'en-GB')).replace('{n}', String(status.daily.remaining))
+    : promo ? t.promo(status.daily.remaining)
     : status.freeCodes.remaining > 0 ? t.free(status.freeCodes.used) : t.freeEmpty;
   return (
     <p className="mt-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200" data-testid="qr-billing">
       {text}
-      {!status.plan.active && <span className="ml-1 text-emerald-300/80">• {t.monthly} · {t.annual}</span>}
+      {!status.plan.active && !promo && <span className="ml-1 text-emerald-300/80">• {t.monthly} · {t.annual}</span>}
     </p>
   );
 }

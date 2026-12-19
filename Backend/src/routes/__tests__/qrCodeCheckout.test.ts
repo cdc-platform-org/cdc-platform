@@ -12,16 +12,24 @@ import { applyBogPaymentResult } from '../payments/bogCallback';
 import { errorHandler } from '../../middleware/errorHandler';
 import { createBogOrder } from '../../services/payments/bogPaymentService';
 import { QR_FREE_CODES, QR_PLAN_DAILY_LIMIT, activeQrPlan } from '../../services/payments/qrCodeAccess';
+import { isQrPromoActive } from '../../services/payments/qrPromo';
 
 // ============================================================
 // LEGO QR generator billing: 5 free codes per account, then the monthly (29 GEL) or annual (249 GEL) plan with 50 codes per
-// rolling day. createBogOrder is mocked: no real BOG order is ever placed.
+// rolling day; until 31 March 2027 every code is free (promo). createBogOrder is mocked: no real BOG order is ever placed.
+// The promo switch is mocked too, so the rules after the promo are tested today; the real date boundary has its own test.
 // ============================================================
 
 jest.mock('../../services/payments/bogPaymentService', () => ({
   ...jest.requireActual('../../services/payments/bogPaymentService'),
   createBogOrder: jest.fn(),
 }));
+
+jest.mock('../../services/payments/qrPromo', () => ({
+  ...jest.requireActual('../../services/payments/qrPromo'),
+  isQrPromoActive: jest.fn(),
+}));
+const realPromo = jest.requireActual<typeof import('../../services/payments/qrPromo')>('../../services/payments/qrPromo');
 
 type User = Awaited<ReturnType<typeof createUser>>;
 let server: Server;
@@ -42,6 +50,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  jest.mocked(isQrPromoActive).mockReturnValue(false);
   jest.mocked(createBogOrder).mockImplementation(async () => ({ bogOrderId: `order-${randomUUID()}`, redirectUrl: 'https://payments.example.test/bog' }));
 });
 
@@ -175,5 +184,57 @@ describe('a paid plan', () => {
     const annual = await createUser();
     await buy(annual, 'annual');
     expect((await activeQrPlan(annual.id, new Date(now.getTime() + 364 * 86_400_000))).planKey).toBe('annual');
+  });
+});
+
+describe('promo: every code free until 31 March 2027', () => {
+  it('runs through 31 March and ends at midnight, Tbilisi time', () => {
+    expect(realPromo.isQrPromoActive(new Date('2026-12-19T12:00:00+04:00'))).toBe(true);
+    expect(realPromo.isQrPromoActive(new Date('2027-03-31T23:59:59+04:00'))).toBe(true);
+    expect(realPromo.isQrPromoActive(new Date('2027-04-01T00:00:00+04:00'))).toBe(false);
+    expect(realPromo.QR_PROMO_ENDS_AT.toISOString()).toBe('2027-03-31T20:00:00.000Z');
+  });
+
+  it('gives more than 5 codes without a plan, keeps the 5 free codes and the free upload tier, and says so in the status', async () => {
+    jest.mocked(isQrPromoActive).mockReturnValue(true);
+    const user = await createUser();
+    for (let i = 0; i < QR_FREE_CODES + 2; i += 1) expect((await call('consume', user)).body).toMatchObject({ allowed: true, reason: 'PROMO' });
+    const status = (await call('status', user, 'GET')).body;
+    expect(status.promo).toEqual({ active: true, endsAt: '2027-03-31T20:00:00.000Z' });
+    expect(status.freeCodes).toMatchObject({ used: 0, remaining: QR_FREE_CODES });
+    expect(status.daily).toMatchObject({ used: QR_FREE_CODES + 2, remaining: QR_PLAN_DAILY_LIMIT - QR_FREE_CODES - 2 });
+    expect(status.uploads).toMatchObject({ tier: 'free' });
+    expect(await prisma.qrCodeIssue.count({ where: { userId: user.id, source: 'PROMO' } })).toBe(QR_FREE_CODES + 2);
+    expect(createBogOrder).not.toHaveBeenCalled();
+  });
+
+  it('keeps the 50-per-day limit during the promo, even in parallel', async () => {
+    jest.mocked(isQrPromoActive).mockReturnValue(true);
+    const user = await createUser();
+    const results = await Promise.all(Array.from({ length: QR_PLAN_DAILY_LIMIT + 5 }, () => call('consume', user)));
+    expect(results.filter((r) => r.status === 200)).toHaveLength(QR_PLAN_DAILY_LIMIT);
+    expect(results.filter((r) => r.status === 429)).toHaveLength(5);
+    // A day later the limit is open again (a rolling 24 h, not a cap for the whole promo).
+    await prisma.qrCodeIssue.updateMany({ where: { userId: user.id, source: 'PROMO' }, data: { createdAt: new Date(Date.now() - 25 * 3600 * 1000) } });
+    expect((await call('consume', user)).body).toMatchObject({ allowed: true, reason: 'PROMO' });
+    expect((await call('status', user, 'GET')).body.daily).toMatchObject({ used: 1, remaining: QR_PLAN_DAILY_LIMIT - 1 });
+  });
+
+  it('after the promo the account still has its 5 free codes, then needs a plan', async () => {
+    const user = await createUser();
+    jest.mocked(isQrPromoActive).mockReturnValue(true);
+    for (let i = 0; i < 3; i += 1) expect((await call('consume', user)).status).toBe(200);
+    jest.mocked(isQrPromoActive).mockReturnValue(false);
+    expect((await call('status', user, 'GET')).body.promo).toMatchObject({ active: false });
+    for (let i = 0; i < QR_FREE_CODES; i += 1) expect((await call('consume', user)).body).toMatchObject({ allowed: true, reason: 'FREE_QUOTA' });
+    expect((await call('consume', user)).status).toBe(402);
+  });
+
+  it('an account with a plan keeps spending plan codes during the promo', async () => {
+    const user = await createUser();
+    await buy(user, 'monthly');
+    jest.mocked(isQrPromoActive).mockReturnValue(true);
+    expect((await call('consume', user)).body).toMatchObject({ allowed: true, reason: 'PLAN' });
+    expect((await call('status', user, 'GET')).body.daily).toMatchObject({ used: 1 });
   });
 });

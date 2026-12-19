@@ -86,7 +86,7 @@ async function stubApi(context, answer) {
     }
     let body = { data: [] };
     if (pathname.endsWith('/auth/me')) body = { user: DEMO_USER };
-    else if (pathname.endsWith('/qr-code/status')) body = { isAdmin: false, freeCodes: { limit: 5, used: 1, remaining: 4 }, plan: { active: false, planKey: null, expiresAt: null }, daily: { limit: 50, used: 0, remaining: 50 } }; // qrBillingService.ts QrBillingStatus
+    else if (pathname.endsWith('/qr-code/status')) body = { isAdmin: false, freeCodes: { limit: 5, used: 1, remaining: 4 }, plan: { active: false, planKey: null, expiresAt: null }, daily: { limit: 50, used: 0, remaining: 50 }, promo: { active: Date.now() < Date.parse('2027-04-01T00:00:00+04:00'), endsAt: '2027-03-31T20:00:00.000Z' } }; // qrBillingService.ts QrBillingStatus (promo: Backend services/payments/qrPromo.ts)
     else if (pathname.includes('/site-content/')) body = { data: null };
     return route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(body) });
   });

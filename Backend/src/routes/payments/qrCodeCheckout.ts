@@ -1,7 +1,7 @@
 /**
  * LEGO QR generator billing: status (free codes left, plan, daily use), BOG checkout of a plan (monthly 29 GEL / annual 249 GEL)
- * and spending a code. Every account has 5 free codes; after that a plan is needed. Rules, prices and the atomic spend live in
- * services/payments/qrCodeAccess.ts. (`/consume` keeps its old path so an already open page keeps working.)
+ * and spending a code. Every account has 5 free codes; after that a plan is needed. Until 31 March 2027 every code is free (promo,
+ * services/payments/qrPromo.ts). Rules, prices and the atomic spend live in services/payments/qrCodeAccess.ts. (`/consume` keeps its old path so an already open page keeps working.)
  */
 import crypto from 'crypto';
 import { Router, Request, Response } from 'express';
@@ -27,6 +27,7 @@ router.get('/qr-code/status', authenticate, async (req: Request, res: Response) 
     freeCodes: s.free,
     plan: { active: s.plan.active, planKey: s.plan.planKey, expiresAt: s.plan.expiresAt?.toISOString() ?? null },
     daily: s.daily,
+    promo: { active: s.promo.active, endsAt: s.promo.endsAt.toISOString() },
     plans: plansForClient(),
     // Upload and traffic limits of the account's tier (services/qrUploads/qrLimits.ts), shown next to the uploader.
     uploads: { tier, maxMb: limits.maxMb, quotaBytes: limits.quotaBytes, usedBytes: storedBytes, pdfImages: limits.pdfImages },
