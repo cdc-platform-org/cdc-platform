@@ -1,19 +1,19 @@
-// API client for LEGO QR billing: every account has 5 free permanent codes, then a plan is needed: monthly 29 GEL (up to 50 new codes a
-// day) or annual 249 GEL. Until 31 March 2027 every code is free (promo, Backend services/payments/qrPromo.ts). The server decides
-// everything (Backend services/payments/qrCodeAccess.ts); the prices and the promo date below are only the display fallback until the
-// status answer arrives (and for visitors who are not signed in), and a backend test keeps them equal to the server's.
+// API client for LEGO QR billing. Freemium: link and photo QR codes are always free (up to 50 a day; the photo page carries the CDC
+// corner button); until the promo cutoff every code is free (Backend services/payments/qrPromo.ts, env LEGO_QR_PROMO_UNTIL); after it an
+// uploaded document spends one of 5 free codes, then needs a plan: monthly 29 GEL or annual 249 GEL. Premium (= a plan) also removes the
+// CDC button (setQrBranding), adds video and more storage. The server decides everything (Backend services/payments/qrCodeAccess.ts,
+// services/qrUploads/qrBranding.ts); the prices below are only the display fallback until the status answer arrives, and a backend test
+// keeps them equal to the server's. Promo date and badge texts: qrPromo.ts.
 import { isAxiosError } from 'axios';
 import apiClient from './apiClient';
+import type { QrPromoState } from './qrPromo';
+
+export { QR_FREE_BASE_LABEL, QR_PREMIUM_LABEL, QR_PROMO_DEFAULT_ENDS_AT, isQrPromoActive, qrPromoLabel, type QrPromoState } from './qrPromo';
 
 export const QR_FREE_CODES = 5;
 export const QR_PLAN_DAILY_LIMIT = 50;
 export const QR_PRICE_MONTHLY_GEL = 29;
 export const QR_PRICE_ANNUAL_GEL = 249;
-// Launch promo: free through 31 March 2027, Tbilisi time (this is the first moment after it). The badge text lives next to the date.
-export const QR_PROMO_ENDS_AT = '2027-04-01T00:00:00+04:00';
-export const QR_PROMO_LABEL = { ka: 'უფასო 31 მარტამდე', en: 'Free until March 31' } as const;
-/** Client clock; only decides what the page shows. Spending a code is decided by the server. */
-export const isQrPromoActive = (now: number = Date.now()): boolean => now < Date.parse(QR_PROMO_ENDS_AT);
 // Upload and traffic limits per tier (Backend services/qrUploads/qrLimits.ts; a backend test keeps them equal). Shown on the tool page
 // and in the paywall; the live numbers for the signed-in account come with the status answer (uploads / traffic).
 // pdfImages = Photos -> PDF: photos per PDF and the whole upload in MB.
@@ -42,16 +42,39 @@ export async function getQrBillingStatus(): Promise<QrBillingStatus> {
   return data;
 }
 
+/** Public: whether the promo runs and its cutoff, for the tool page before sign-in (follows the server's env). */
+export async function getQrPromo(): Promise<QrPromoState> {
+  const { data } = await apiClient.get<QrPromoState>('/payments/qr-code/promo', { silent401: true });
+  return data;
+}
+
+/** What the code is made of: link and photo codes (image, pdf = Photos -> PDF) are always free; a document counts after the promo. */
+export type QrCodeKind = 'link' | 'image' | 'pdf' | 'document' | 'video';
+
 /** 'ok' = this code may be made (a free code or a plan code was spent); 'payment' = choose a plan first; 'daily' = 50 codes today already. */
 export type QrSpendResult = 'ok' | 'payment' | 'daily';
 
-export async function spendQrCode(): Promise<QrSpendResult> {
+export async function spendQrCode(kind: QrCodeKind): Promise<QrSpendResult> {
   try {
-    await apiClient.post('/payments/qr-code/consume');
+    await apiClient.post('/payments/qr-code/consume', { kind });
     return 'ok';
   } catch (err) {
     if (isAxiosError(err) && err.response?.status === 402) return 'payment';
     if (isAxiosError(err) && err.response?.status === 429) return 'daily';
+    throw err;
+  }
+}
+
+/**
+ * The owner's switch for the CDC corner button on the photo page of one QR. 'premium' = removing needs a plan (the server checks the
+ * paid entitlement, also during the promo); showing it again always works.
+ */
+export async function setQrBranding(publicId: string, removed: boolean): Promise<'ok' | 'premium'> {
+  try {
+    await apiClient.patch(`/qr-uploads/${encodeURIComponent(publicId)}/branding`, { removed });
+    return 'ok';
+  } catch (err) {
+    if (isAxiosError(err) && err.response?.status === 402) return 'premium';
     throw err;
   }
 }

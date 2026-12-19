@@ -6,7 +6,8 @@
 import fs from 'fs';
 import path from 'path';
 import { QR_TIER_LIMITS } from '../../services/qrUploads/qrLimits';
-import { QR_PROMO_ENDS_AT } from '../../services/payments/qrPromo';
+import { QR_PROMO_DEFAULT_ENDS_AT } from '../../services/payments/qrPromo';
+import { QR_BASE_KINDS } from '../../services/payments/qrCodeAccess';
 
 const frontend = path.resolve(__dirname, '../../../../Frontend');
 const read = (file: string) => fs.readFileSync(path.join(frontend, file), 'utf8');
@@ -15,7 +16,8 @@ const panel = () => read('src/components/admin/qr-generator/QrPlanPanel.tsx');
 
 describe('public QR tool billing (frontend source)', () => {
   it('has no mangled Georgian text', () => {
-    for (const source of [view(), panel(), read('pages/tools/qr-generator.tsx')]) {
+    const extra = ['src/services/qrPromo.ts', 'src/components/admin/qr-generator/QrBrandingToggle.tsx', 'src/components/admin/qr-generator/imagesToPdfCopy.ts'];
+    for (const source of [view(), panel(), read('pages/tools/qr-generator.tsx'), ...extra.map(read)]) {
       expect(source.match(/[\u0300-\u036F]/g)).toBeNull();
     }
   });
@@ -50,15 +52,45 @@ describe('public QR tool billing (frontend source)', () => {
     expect(service).toContain('QR_PRICE_ANNUAL_GEL = 249');
   });
 
-  it('the promo end date and its badge match the backend, on the tool page, the in-tool banner and the store card', () => {
-    const service = read('src/services/qrBillingService.ts');
-    const frontendEnd = service.match(/QR_PROMO_ENDS_AT = '([^']+)'/)?.[1];
+  it('the default promo date matches the backend; the badge text is built from the cutoff on the tool page, the banner and the store card', () => {
+    const promo = read('src/services/qrPromo.ts');
+    const frontendEnd = promo.match(/QR_PROMO_DEFAULT_ENDS_AT = '([^']+)'/)?.[1];
     expect(frontendEnd).toBeDefined();
-    expect(Date.parse(frontendEnd!)).toBe(QR_PROMO_ENDS_AT.getTime());
-    expect(service).toContain("QR_PROMO_LABEL = { ka: 'უფასო 31 მარტამდე', en: 'Free until March 31' }");
-    expect(read('pages/tools/qr-generator.tsx')).toMatch(/data-testid="qr-promo-badge"><ToolChip[^>]*>\{QR_PROMO_LABEL\[lang\]\}/);
-    expect(panel()).toContain('QR_PROMO_LABEL.ka');
-    expect(read('src/components/marketplace/useStoreTools.ts')).toContain('QR_PROMO_LABEL[');
+    expect(frontendEnd).toBe(QR_PROMO_DEFAULT_ENDS_AT);
+    expect(promo).toContain("'მარტამდე'");
+    expect(promo).toContain('ყველა QR კოდი უფასოა');
+    const page = read('pages/tools/qr-generator.tsx');
+    expect(page).toMatch(/data-testid="qr-promo-badge"><ToolChip[^>]*>\{promoLabel\}/);
+    // The page asks the server (env LEGO_QR_PROMO_UNTIL) after mount; the static HTML carries no promo badge.
+    expect(page).toContain('getQrPromo()');
+    expect(panel()).toContain('qrPromoLabel(status.promo?.endsAt');
+    expect(read('src/components/marketplace/useStoreTools.ts')).toContain('qrPromoLabel(');
+  });
+
+  it('link and photo codes are the free kinds on both sides, and every export says its kind', () => {
+    expect(QR_BASE_KINDS).toEqual(['link', 'image', 'pdf']);
+    expect(read('src/services/qrPromo.ts')).toContain("QR_FREE_BASE_LABEL: Record<QrLang, string> = { ka: 'ბმულისა და ფოტოების QR კოდები უფასოა'");
+    expect(view()).toContain("CODE_KIND: Record<Source, QrCodeKind> = { url: 'link', image: 'image', pdf: 'pdf', document: 'document', video: 'video' }");
+    expect(view()).toContain('spendQrCode(CODE_KIND[source])');
+  });
+
+  it('the photo page shows the CDC corner button only on the server\'s word, and the switch asks the server (402 opens the plan dialog)', () => {
+    const viewer = read('src/components/qrViewer/QrPhotoViewer.tsx');
+    expect(viewer).toContain('{data.showCdcButton && (');
+    expect(viewer).toContain('href="/tools/qr-generator"');
+    const toggle = read('src/components/admin/qr-generator/QrBrandingToggle.tsx');
+    expect(toggle).toContain("if (result === 'premium') onPremiumRequired();");
+    expect(view()).toContain("setPaywall('branding')");
+    expect(read('src/services/qrBillingService.ts')).toContain('err.response?.status === 402) return \'premium\'');
+  });
+
+  it('the centre logo takes files up to 10 MB and is scaled to 1024 px in the browser (no upload, no backend limit involved)', () => {
+    const logo = read('src/components/admin/qr-generator/qrLogo.ts');
+    expect(logo).toContain('LOGO_MAX_MB = 10;');
+    expect(logo).toContain('LOGO_MAX_BYTES = LOGO_MAX_MB * 1024 * 1024;');
+    expect(logo).toContain('LOGO_MAX_SIDE = 1024;');
+    expect(logo).not.toMatch(/apiClient|fetch\(/);
+    expect(view()).toContain('{LOGO_MAX_MB} MB');
   });
 });
 
@@ -75,9 +107,10 @@ describe('QR upload and traffic limits (frontend copy = backend rules)', () => {
     }
   });
 
-  it('the tool page shows the plan limits chip next to the price badge', () => {
+  it('the tool page shows the Premium chip with the prices, and the plan limits in the sign-in box', () => {
     const page = read('pages/tools/qr-generator.tsx');
-    expect(page).toMatch(/\{c\.plans\}<\/ToolChip><span data-testid="qr-plan-limits-chip"><ToolChip tone="neutral">\{c\.limits\}/);
+    expect(page).toMatch(/data-testid="qr-premium-chip"><ToolChip[^>]*>\{`\$\{QR_PREMIUM_LABEL\[lang\]\} • \$\{c\.plans\}`\}/);
+    expect(page).toContain('data-testid="qr-login-premium">{c.premium}');
     expect(page).toContain('GB ტრაფიკი თვეში');
   });
 });

@@ -1,0 +1,12 @@
+{
+  "pageTitle": "Fotolar",
+  "loading": "Fotolar yüklənir…",
+  "downloadPdf": "PDF-i endir",
+  "pageAlt": "Foto {{n}} / {{total}}",
+  "cta": "Öz QR kodunu yarat",
+  "ctaAria": "CDC-də öz LEGO QR kodunu yarat",
+  "notFound": "Fotolar tapılmadı və ya silinib.",
+  "limit": "Bu QR kodun sahibinin aylıq trafik limiti bitib. Fotolar növbəti ayın əvvəlindən yenidən açılacaq.",
+  "error": "Fotoları yükləmək alınmadı. Bağlantını yoxla və yenidən cəhd et.",
+  "retry": "Yenidən cəhd et"
+}

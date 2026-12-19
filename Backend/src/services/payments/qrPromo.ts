@@ -1,15 +1,38 @@
 /**
- * LEGO QR launch promo (owner decision 2026-12-19): every QR code is free through 31 March 2027, Tbilisi time. Promo codes are
- * recorded as qr_code_issues rows with source PROMO, so they never use up the 5 free codes (those stay for after the promo), and
- * they keep the 50-per-rolling-day limit as an abuse guard. Upload and traffic limits do not change: a free account still has the
- * free tier (services/qrUploads/qrLimits.ts). The rules that use this live in qrCodeAccess.ts; the frontend shows the badge from
- * the same date (Frontend services/qrBillingService.ts; config/__tests__/qrFrontendSync.test.ts keeps them equal).
+ * LEGO QR launch promo (owner decisions 2026-12-19). Until the cutoff every QR code is free (source PROMO, 50 per rolling day as
+ * an abuse guard). After it the freemium rule in qrCodeAccess.ts applies by itself: the base codes (a link, a photo, Photos -> PDF,
+ * all opening with the CDC corner button) stay free for every registered user, an uploaded document goes back to the 5 free codes
+ * and then a plan. Removing the CDC corner button is never part of the promo (qrUploads/qrBranding.ts). Upload and traffic limits do
+ * not change either: a free account keeps the free tier (qrUploads/qrLimits.ts).
+ *
+ * The cutoff is env LEGO_QR_PROMO_UNTIL: the first moment AFTER the promo, an ISO date-time with its offset (so it does not depend
+ * on the server's time zone), default 1 April 2027 00:00 Tbilisi time (UTC+4, no daylight saving) = free through 31 March. It is
+ * read on every call, so the switch happens by the clock with no deploy. A malformed value is ignored (default + one warning),
+ * so a typo can never end the promo early or make it endless.
+ * The frontend shows the server's date (status / promo endpoints in routes/payments/qrCodeCheckout.ts) and falls back to the same
+ * default (Frontend services/qrBillingService.ts; config/__tests__/qrFrontendSync.test.ts keeps the defaults equal).
  * Its own module so route tests can switch the promo on and off without faking the clock.
  */
 
-/** First moment after the promo: 1 April 2027, 00:00 in Tbilisi (UTC+4, no daylight saving). */
-export const QR_PROMO_ENDS_AT = new Date('2027-04-01T00:00:00+04:00');
+export const QR_PROMO_DEFAULT_ENDS_AT = '2027-04-01T00:00:00+04:00';
+const ISO_WITH_OFFSET = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/;
+
+let warnedAbout: string | null = null;
+
+/** First moment after the promo (a fresh Date on every call, so no caller can move the shared cutoff by mutating it). */
+export function qrPromoEndsAt(): Date {
+  const raw = process.env.LEGO_QR_PROMO_UNTIL?.trim();
+  if (raw) {
+    const ms = ISO_WITH_OFFSET.test(raw) ? Date.parse(raw) : NaN;
+    if (Number.isFinite(ms)) return new Date(ms);
+    if (warnedAbout !== raw) {
+      warnedAbout = raw;
+      console.warn('[qrPromo] LEGO_QR_PROMO_UNTIL is not an ISO date-time with an offset (e.g. 2027-04-01T00:00:00+04:00); using the default.');
+    }
+  }
+  return new Date(QR_PROMO_DEFAULT_ENDS_AT);
+}
 
 export function isQrPromoActive(now: Date = new Date()): boolean {
-  return now.getTime() < QR_PROMO_ENDS_AT.getTime();
+  return now.getTime() < qrPromoEndsAt().getTime();
 }

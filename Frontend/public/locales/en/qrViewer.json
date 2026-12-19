@@ -1,0 +1,12 @@
+{
+  "pageTitle": "Photos",
+  "loading": "Loading photos…",
+  "downloadPdf": "Download PDF",
+  "pageAlt": "Photo {{n}} of {{total}}",
+  "cta": "Make your own QR",
+  "ctaAria": "Create your own LEGO QR code on CDC",
+  "notFound": "The photos were not found or have been removed.",
+  "limit": "The monthly traffic limit of this QR code's owner is used up. The photos open again from the start of next month.",
+  "error": "The photos could not be loaded. Check your connection and try again.",
+  "retry": "Try again"
+}

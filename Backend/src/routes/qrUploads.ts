@@ -1,14 +1,19 @@
 /**
  * Express router mounted at `/api/qr-uploads` (see server.ts). Any signed-in, not-banned user.
  * Endpoints:
- *   POST /images-to-pdf  multipart "images" (1..N photos, in page order) + optional "title"  -> 201 { data: { url, pages, sizeBytes } }
+ *   POST /images-to-pdf  multipart "images" (1..N photos, in page order) + optional "title"
+ *                        -> 201 { data: { url, viewerUrl, publicId, brandingRemoved, pages, sizeBytes } }
  *                        Photos -> PDF: N = 5 on the free tier (more = 403 PLAN_LIMIT_IMAGES), 30 with a plan or as admin (more = 400
  *                        TOO_MANY_IMAGES); each photo up to the tier's image size, the whole upload up to pdfImages.maxTotalMb.
- *                        The PDF is built by services/qrUploads/imagesToPdf.ts and stored like an uploaded document.
- *   POST /image          PNG / JPEG / WebP          -> { data: { url } }  (re-encoded to WebP by uploadImage; must decode)
+ *                        The PDF is built by services/qrUploads/imagesToPdf.ts and stored like an uploaded document, together with
+ *                        its pages as web images for the photo viewer (viewerUrl = <site>/qr/<publicId>, what the QR should hold).
+ *   POST /image          PNG / JPEG / WebP          -> { data: { url, viewerUrl, publicId, brandingRemoved } }  (re-encoded to WebP; must decode)
  *   POST /document       PDF / DOCX / PPTX / XLSX   -> { data: { url } }
  *   POST /video          MP4 / MOV / WebM           -> { data: { url } }  (plan or admin only: 402 PLAN_REQUIRED otherwise)
- *   (multipart field "file" for the three single-file endpoints)
+ *   (multipart field "file" for the three single-file endpoints; documents and videos get viewerUrl null)
+ *   PATCH /:publicId/branding  { removed: boolean } -> { data: { publicId, brandingRemoved } }  the owner's switch for the CDC corner
+ *                        button on the photo viewer; removing needs a paid QR plan (402 PREMIUM_REQUIRED, also during the promo),
+ *                        someone else's / unknown file = 404. Rules: services/qrUploads/qrBranding.ts.
  * Size and storage limits depend on the account's tier (services/qrUploads/qrLimits.ts): free = photo/document up to 10 MB, 20 MB
  * stored; plan/admin = photo 10, document 25, video 50 MB, 200 MB stored. Plus a daily limit (QR_DAILY_UPLOAD_LIMIT, default 50).
  * The returned url is the counted short link (/q/<publicId>, routes/qrFiles.ts), never the CDN url: the monthly traffic cap only
@@ -23,8 +28,10 @@ import { authenticate, requireNotBannedOrDeleted } from '../middleware/auth';
 import { rateLimit } from '../middleware/rateLimit';
 import { QR_TIER_LIMITS, qrTierOf, type QrUploadKind } from '../services/qrUploads/qrLimits';
 import { qrStoreRefusal, storeQrFile } from '../services/qrUploads/qrStore';
-import { acquirePdfBuildSlot, buildPdfFromImages, cleanPdfTitle, PdfImageError } from '../services/qrUploads/imagesToPdf';
+import { acquirePdfBuildSlot, buildPdfWithPages, cleanPdfTitle, PdfImageError, type PdfPageImage } from '../services/qrUploads/imagesToPdf';
+import { setQrBranding } from '../services/qrUploads/qrBranding';
 import { sniffDocumentMime, sniffImageMime, sniffVideoMime } from '../services/storage/mediaSniff';
+import { qrBrandingSchema } from '../schemas/qrSchemas';
 
 const router = Router();
 const MB = 1024 * 1024;
@@ -49,6 +56,20 @@ export const QR_UPLOAD_EXT: Record<string, string> = {
 const byUser = (req: Request) => req.user?.id ?? req.ip ?? 'unknown';
 
 router.use(authenticate, requireNotBannedOrDeleted);
+
+// Registered before the upload rate limit below: switching the CDC button does not use up uploads (it has its own limit).
+const brandingRateLimit = rateLimit({ windowMs: 60 * 60 * 1000, max: 120, message: 'Too many changes. Please try again later.', keyGenerator: byUser });
+router.patch('/:publicId/branding', brandingRateLimit, async (req: Request, res: Response) => {
+  const body = qrBrandingSchema.safeParse(req.body);
+  if (!body.success) return res.status(400).json({ message: 'Send { removed: true | false }.' });
+  const result = await setQrBranding(req.user!.id, req.params.publicId, body.data.removed);
+  if (result.ok) return res.json({ data: { publicId: req.params.publicId, brandingRemoved: result.brandingRemoved } });
+  if (result.code === 'PREMIUM_REQUIRED') {
+    return res.status(402).json({ code: 'PREMIUM_REQUIRED', message: 'Removing the CDC button is part of the paid plan.' });
+  }
+  return res.status(404).json({ message: 'QR file not found.' });
+});
+
 router.use(rateLimit({ windowMs: 60 * 60 * 1000, max: 30, message: 'Too many uploads. Please try again later.', keyGenerator: byUser }));
 
 // Photos -> PDF. Building holds every photo in memory and keeps sharp busy, so besides the hourly limit an account builds one PDF at a
@@ -132,9 +153,11 @@ router.post('/images-to-pdf', pdfRateLimit, async (req: Request, res: Response) 
     const invalid = files.findIndex((f) => !sniffImageMime(f.buffer));
     if (invalid !== -1) return res.status(400).json({ code: 'INVALID_IMAGE', index: invalid, message: QR_UPLOAD_KINDS.image.error });
 
+    const title = cleanPdfTitle(req.body?.title);
     let pdf: Buffer;
+    let pages: PdfPageImage[];
     try {
-      pdf = await buildPdfFromImages(files.map((f) => f.buffer), { title: cleanPdfTitle(req.body?.title) });
+      ({ pdf, pages } = await buildPdfWithPages(files.map((f) => f.buffer), { title }));
     } catch (e) {
       if (e instanceof PdfImageError) return res.status(400).json({ code: 'INVALID_IMAGE', index: e.index, message: QR_UPLOAD_KINDS.image.error });
       throw e;
@@ -143,9 +166,14 @@ router.post('/images-to-pdf', pdfRateLimit, async (req: Request, res: Response) 
     if (pdf.length > maxPdfMb * MB) {
       return res.status(413).json({ code: 'PDF_TOO_LARGE', maxMb: maxPdfMb, message: `The PDF would exceed ${maxPdfMb} MB. Use fewer photos.` });
     }
-    const stored = await storeQrFile({ userId, kind: 'document', buffer: pdf, mime: 'application/pdf', ext: 'pdf', quotaBytes: limits.quotaBytes });
+    // A paying account's QR starts without the CDC corner button (services/qrUploads/qrBranding.ts).
+    const stored = await storeQrFile({
+      userId, kind: 'document', buffer: pdf, mime: 'application/pdf', ext: 'pdf', quotaBytes: limits.quotaBytes,
+      pages: pages.map((p) => ({ buffer: p.jpeg, width: p.width, height: p.height })), title, brandingRemoved: tier !== 'free',
+    });
     if (!stored.ok) return res.status(stored.status).json(stored.body);
-    return res.status(201).json({ data: { url: stored.url, pages: files.length, sizeBytes: stored.sizeBytes } });
+    const { url, viewerUrl, publicId, brandingRemoved, sizeBytes } = stored;
+    return res.status(201).json({ data: { url, viewerUrl, publicId, brandingRemoved, pages: files.length, sizeBytes } });
   } finally {
     finish();
   }
@@ -156,7 +184,8 @@ router.post('/:kind', async (req: Request, res: Response) => {
   const spec = Object.prototype.hasOwnProperty.call(QR_UPLOAD_KINDS, kind) ? QR_UPLOAD_KINDS[kind] : null;
   if (!spec) return res.status(404).json({ message: 'Unknown upload type.' });
   const userId = req.user!.id;
-  const limits = QR_TIER_LIMITS[await qrTierOf(userId)];
+  const tier = await qrTierOf(userId);
+  const limits = QR_TIER_LIMITS[tier];
   const maxMb = limits.maxMb[kind];
   // Refused before the body is read, so a free account cannot even stream a video in.
   if (!maxMb) return res.status(402).json({ code: 'PLAN_REQUIRED', message: 'Video upload is part of the paid plan.' });
@@ -172,9 +201,9 @@ router.post('/:kind', async (req: Request, res: Response) => {
     if (kind === 'image') {
       try { await sharp(req.file.buffer, { failOn: 'error' }).metadata(); } catch { return res.status(400).json({ message: spec.error }); }
     }
-    const stored = await storeQrFile({ userId, kind, buffer: req.file.buffer, mime, ext: QR_UPLOAD_EXT[mime], quotaBytes: limits.quotaBytes });
+    const stored = await storeQrFile({ userId, kind, buffer: req.file.buffer, mime, ext: QR_UPLOAD_EXT[mime], quotaBytes: limits.quotaBytes, brandingRemoved: tier !== 'free' });
     if (!stored.ok) return res.status(stored.status).json(stored.body);
-    return res.status(201).json({ data: { url: stored.url } });
+    return res.status(201).json({ data: { url: stored.url, viewerUrl: stored.viewerUrl, publicId: stored.publicId, brandingRemoved: stored.brandingRemoved } });
   });
 });
 

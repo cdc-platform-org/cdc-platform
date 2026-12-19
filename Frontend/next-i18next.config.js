@@ -72,6 +72,7 @@ module.exports = {
     'personalCourses',
     'proctoredExam',
     'proposals',
+    'qrViewer',
     'learningPass',
     'toolAccess',
     'settings',

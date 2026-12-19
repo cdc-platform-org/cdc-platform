@@ -1,20 +1,25 @@
 // Admin -> Tools -> QR generator: a QR code in a micro-LEGO style (every module a tiny block with a stud; the three finder squares stay
 // solid and standard so every scanner reads it). Source: a link, or an uploaded photo / document / video whose public URL becomes the code.
-// Controls: error correction M / Q / H, size 512 / 1024 / 2048 px, colours, optional centre logo (the AIA emblem or an uploaded company logo, qrLogo.ts; needs level Q or H), PNG / SVG download,
+// Controls: error correction M / Q / H, size 512 / 1024 / 2048 px, colours, optional centre logo (the AIA emblem or an uploaded company logo up to 10 MB, scaled to 1024 px in the browser, qrLogo.ts; needs level Q or H), PNG / SVG download,
 // copy link and a live contrast warning. Drawing + export: qrExportUtils.ts, MicroLegoQrRenderer.tsx. Upload: services/qrUploadService.ts.
 // Two variants of the SAME component: 'admin' (admin language) and 'public' (the tool /tools/qr-generator for signed-in users: the page title
 // comes from the tool page; texts follow the site language, Georgian or English). Both offer link / photo / document / video; uploads go through
 // the per-user rate limited, byte-checked endpoint (Backend routes/qrUploads.ts), which answers with a counted short link. In the public tool a
 // free account gets smaller upload limits and no video (the billing status says which; QrPlanPanel.tsx shows them). The AIA emblem is off by
 // default in both and can be switched on. Fifth source, Photos -> PDF (ImagesToPdfPanel.tsx): several photos become one PDF on the server,
-// whose short link becomes the code; free = 5 photos (more opens the plan dialog), plan/admin = 30. The panel stays mounted while another
-// tab is open, so switching tabs keeps the picked photos.
+// free = 5 photos (more opens the plan dialog), plan/admin = 30. The panel stays mounted while another tab is open, so switching tabs keeps
+// the picked photos. A photo and Photos -> PDF put the photo page link (<site>/qr/<id>, pages/qr/[id].tsx) into the code, not the file:
+// a phone opens the photos at once. That page shows a CDC corner button unless a paying owner removed it (QrBrandingToggle.tsx; a removal
+// paid for through the plan dialog is finished after the BOG redirect, qrBrandingAfterPlan.ts).
+// Freemium (Backend qrCodeAccess.ts): each export tells the server the code's kind; link and photo codes are always free.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, Check, Copy, Download, FileText, Film, ImagePlus, Images, Link2, Loader2, Upload } from 'lucide-react';
+import { AlertTriangle, Check, Copy, Crown, Download, FileText, Film, ImagePlus, Images, Link2, Loader2, Upload } from 'lucide-react';
 import MicroLegoQrRenderer from './MicroLegoQrRenderer';
 import ImagesToPdfPanel, { type ImagesToPdfLimits } from './ImagesToPdfPanel';
-import { LOGO_ACCEPT, prepareLogoFile, validateLogoFile } from './qrLogo';
-import { QR_UPLOAD_LIMITS, uploadQrFile, validateQrFile, type QrUploadKind } from '../../../services/qrUploadService';
+import { LOGO_ACCEPT, LOGO_MAX_MB, prepareLogoFile, validateLogoFile } from './qrLogo';
+import QrBrandingToggle, { useBrandingAfterPlan } from './QrBrandingToggle';
+import { browserKeyStore, rememberBrandingAfterPlan } from './qrBrandingAfterPlan';
+import { QR_UPLOAD_LIMITS, uploadQrFile, validateQrFile, type QrPdfResult, type QrUploadKind, type QrUploadResult } from '../../../services/qrUploadService';
 import {
   analyzeContrast, buildMicroLegoQr, copyText, downloadBlob, effectiveEc, isHex, serializeSvg, svgToPngBlob, validateQrUrl,
   type EcLevel, type QrStyle,
@@ -22,10 +27,14 @@ import {
 import { useRouter } from 'next/router';
 import { at, useAdminLangValue } from '../../../i18n/admin';
 import { KA } from '../../../i18n/admin/ka';
-import { getQrBillingStatus, QR_UPLOAD_TIERS, QrBillingStatus, QrPlanKey, spendQrCode, startQrCheckout } from '../../../services/qrBillingService';
-import { QrBillingBanner, QrPaywall, QrUploadUsage, QrVideoLocked, qrDailyLimitText } from './QrPlanPanel';
+import { getQrBillingStatus, QR_UPLOAD_TIERS, QrBillingStatus, QrCodeKind, QrPlanKey, spendQrCode, startQrCheckout } from '../../../services/qrBillingService';
+import { QrBillingBanner, QrPaywall, QrUploadUsage, QrVideoLocked, qrDailyLimitText, type QrPaywallReason } from './QrPlanPanel';
 
 type Source = 'url' | QrUploadKind | 'pdf';
+const CODE_KIND: Record<Source, QrCodeKind> = { url: 'link', image: 'image', pdf: 'pdf', document: 'document', video: 'video' };
+/** The photo page of an upload (photo, Photos -> PDF): its id for the CDC-button switch and the switch's state. */
+type ViewerState = { publicId: string; brandingRemoved: boolean };
+const viewerOf = (r: QrUploadResult | null): ViewerState | null => (r?.viewerUrl && r.publicId ? { publicId: r.publicId, brandingRemoved: Boolean(r.brandingRemoved) } : null);
 const SIZES = [512, 1024, 2048] as const;
 const EC_LEVELS: EcLevel[] = ['M', 'Q', 'H'];
 
@@ -51,7 +60,10 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
   const lang: 'ka' | 'en' = (isPublic ? locale : adminLang) === 'ka' ? 'ka' : 'en';
   const [source, setSource] = useState<Source>('url');
   const [urlText, setUrlText] = useState('');
+  // What goes into the code per upload tab: the photo page link when the server gave one (photo, Photos -> PDF), else the file's short link.
   const [uploaded, setUploaded] = useState<Record<Exclude<Source, 'url'>, string>>({ image: '', document: '', video: '', pdf: '' });
+  const [viewer, setViewer] = useState<{ image: ViewerState | null; pdf: ViewerState | null }>({ image: null, pdf: null });
+  const [pdfResult, setPdfResult] = useState<QrPdfResult | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [ec, setEc] = useState<EcLevel>('H');
@@ -62,12 +74,17 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
   const [copied, setCopied] = useState(false);
   // Billing applies to the public tool only. The admin page is behind the admin gate and never charges.
   const [billing, setBilling] = useState<QrBillingStatus | null>(null);
-  const [paywall, setPaywall] = useState<false | 'codes' | 'video' | 'pdf'>(false);
+  const [paywall, setPaywall] = useState<false | QrPaywallReason>(false);
   const [checkoutBusy, setCheckoutBusy] = useState<QrPlanKey | null>(null);
   const [unlockedTargets, setUnlockedTargets] = useState<Record<string, true>>({});
   // billingFailed: the status could not be read; the Photos -> PDF panel then works with the free limits (the server decides anyway).
   const [billingFailed, setBillingFailed] = useState(false);
   const refreshBilling = () => getQrBillingStatus().then(setBilling).catch(() => setBillingFailed(true));
+  // Paying (plan or admin): no Premium marks. The admin page never charges. The server decides every paid action anyway.
+  const premium = !isPublic || Boolean(billing?.isAdmin || billing?.plan.active);
+  // The photo QR whose CDC-button removal opened the plan dialog: kept across the BOG redirect (qrBrandingAfterPlan.ts), applied on return.
+  const brandingPending = useRef<string | null>(null);
+  const brandingAfterPlanNote = useBrandingAfterPlan(billing, isPublic, lang);
   useEffect(() => {
     if (isPublic) void refreshBilling();
   }, [isPublic]);
@@ -107,8 +124,9 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
     setUploadError(null);
     setProgress(0);
     try {
-      const url = await uploadQrFile(file, kind, setProgress);
-      setUploaded((u) => ({ ...u, [kind]: url }));
+      const result = await uploadQrFile(file, kind, setProgress);
+      setUploaded((u) => ({ ...u, [kind]: result.viewerUrl || result.url }));
+      if (kind === 'image') setViewer((v) => ({ ...v, image: viewerOf(result) }));
       if (isPublic) void refreshBilling();
     } catch (e) {
       const response = (e as { response?: { status?: number; data?: { message?: string } } })?.response;
@@ -145,7 +163,7 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
       const blob = format === 'svg' ? new Blob([svg], { type: 'image/svg+xml' }) : await svgToPngBlob(svg, size);
       // One code (a free one or one of the plan's) unlocks this link in both formats until the page is closed.
       if (isPublic && !unlockedTargets[target]) {
-        const spent = await spendQrCode();
+        const spent = await spendQrCode(CODE_KIND[source]);
         if (spent === 'payment') { setPaywall('codes'); void refreshBilling(); return; }
         if (spent === 'daily') { setExportError(qrDailyLimitText(locale === 'ka' ? 'ka' : 'en')); return; }
         setUnlockedTargets((prev) => ({ ...prev, [target]: true }));
@@ -172,6 +190,18 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
     { id: 'pdf', label: tx('Images → PDF'), icon: Images },
   ];
   const uploading = progress !== null;
+  // The CDC-button switch of the current photo tab's upload (none for links, documents and videos: they have no photo page).
+  const viewerNow = source === 'image' || source === 'pdf' ? viewer[source] : null;
+  const brandingToggle = viewerNow && (
+    <QrBrandingToggle
+      lang={lang}
+      publicId={viewerNow.publicId}
+      removed={viewerNow.brandingRemoved}
+      premium={premium}
+      onChange={(removed) => setViewer((v) => ({ ...v, [source]: { ...viewerNow, brandingRemoved: removed } }))}
+      onPremiumRequired={() => { brandingPending.current = viewerNow.publicId; setPaywall('branding'); if (isPublic) void refreshBilling(); }}
+    />
+  );
   const bgPreview = style.transparentBg ? 'repeating-conic-gradient(#334155 0% 25%, #1e293b 0% 50%) 50% / 20px 20px' : undefined;
 
   return (
@@ -191,6 +221,7 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
                 <button key={id} role="tab" type="button" aria-selected={source === id} onClick={() => { setSource(id); setUploadError(null); }} data-testid={`qr-tab-${id}`}
                   className={`flex items-center justify-center gap-1.5 rounded-md px-2 py-2 text-sm font-bold ${id === 'pdf' ? 'col-span-2 sm:col-span-1' : ''} ${source === id ? 'bg-gradient-to-r from-cyan-500 to-violet-600 text-white' : 'text-slate-400 hover:text-white'}`}>
                   <Icon className="h-4 w-4" aria-hidden />{label}
+                  {id === 'video' && !premium && <Crown className="h-3.5 w-3.5 text-amber-300" aria-label="Premium" data-testid="qr-tab-video-premium" />}
                 </button>
               ))}
             </div>
@@ -219,6 +250,7 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
                 )}
                 {uploadError && <p role="alert" className="mt-2 text-sm text-red-300">{uploadError}</p>}
                 {uploaded[source] && !uploading && <p className="mt-2 break-all text-xs text-emerald-300" data-testid="qr-uploaded-url">{tx('Uploaded')}: {uploaded[source]}</p>}
+                {!uploading && brandingToggle}
                 {isPublic && <QrUploadUsage status={billing} locale={locale === 'ka' ? 'ka' : 'en'} />}
               </div>
             )}
@@ -228,11 +260,18 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
                 limits={pdfLimits}
                 isFree={pdfIsFree}
                 ready={!isPublic || billing !== null || billingFailed}
-                pdfUrl={uploaded.pdf}
-                onPdfChange={(url) => { setUploaded((u) => ({ ...u, pdf: url })); if (url && isPublic) void refreshBilling(); }}
+                result={pdfResult}
+                onResult={(result) => {
+                  setPdfResult(result);
+                  setUploaded((u) => ({ ...u, pdf: result ? result.viewerUrl || result.url : '' }));
+                  setViewer((v) => ({ ...v, pdf: viewerOf(result) }));
+                  if (result && isPublic) void refreshBilling();
+                }}
                 onChoosePlan={() => setPaywall('pdf')}
                 onPlanLimit={() => { if (isPublic) void refreshBilling(); }}
               />
+              {/* This block stays mounted (hidden) on other tabs: render the switch only here on the PDF tab, never twice. */}
+              {source === 'pdf' && brandingToggle}
               {isPublic && <QrUploadUsage status={billing} locale={locale === 'ka' ? 'ka' : 'en'} />}
             </div>
           </section>
@@ -266,7 +305,7 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
                 <button type="button" className={chip(false)} disabled={!style.logo} onClick={() => { setLogoError(null); setStyle((s) => ({ ...s, logo: false, logoImage: null })); }} data-testid="qr-logo-remove">{tx('Remove logo')}</button>
                 {style.logoImage && <img src={style.logoImage} alt={tx('Your logo')} className="ml-1 h-8 w-8 rounded bg-white object-contain p-0.5" />}
               </div>
-              <p className="mt-1.5 text-xs text-slate-500">PNG, JPG, WebP, SVG · {tx('max')} 2 MB · {tx('The logo stays in your browser.')}</p>
+              <p className="mt-1.5 text-xs text-slate-500">PNG, JPG, WebP, SVG · {tx('max')} {LOGO_MAX_MB} MB · {tx('The logo stays in your browser.')}</p>
               {logoError && <p role="alert" className="mt-1.5 text-sm text-red-300">{logoError}</p>}
             </div>
 
@@ -312,6 +351,7 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
           {exportError && <p role="alert" className="mt-3 text-sm text-red-300">{exportError}</p>}
 
           {isPublic && <QrBillingBanner status={billing} locale={locale === 'ka' ? 'ka' : 'en'} />}
+          {brandingAfterPlanNote && <p role="status" className="mt-3 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200" data-testid="qr-branding-after-plan">{brandingAfterPlanNote}</p>}
           {paywall && (
             <QrPaywall
               reason={paywall}
@@ -320,7 +360,12 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
               onClose={() => setPaywall(false)}
               onPick={async (plan) => {
                 setCheckoutBusy(plan);
-                try { window.location.href = await startQrCheckout(plan, locale); }
+                try {
+                  const redirectUrl = await startQrCheckout(plan, locale);
+                  const store = browserKeyStore();
+                  if (paywall === 'branding' && brandingPending.current && store) rememberBrandingAfterPlan(store, brandingPending.current);
+                  window.location.href = redirectUrl;
+                }
                 catch { setExportError(locale === 'ka' ? 'გადახდის დაწყება ვერ მოხერხდა.' : 'Could not start the payment.'); setPaywall(false); }
                 finally { setCheckoutBusy(null); }
               }}

@@ -1,12 +1,13 @@
 // Photos -> PDF tab of the QR generator (QrGeneratorView.tsx): pick photos (file picker or drag and drop), see them as numbered pages,
 // change the order (drag, or the arrow buttons on touch screens / keyboard), remove pages, give the PDF an optional title, and send
-// them. The server builds and stores the PDF and answers with its short link, which the parent puts into the QR preview.
+// them. The server builds and stores the PDF with its pages as web images and answers with the photo page link (<site>/qr/<id>), which
+// the parent puts into the QR preview: a scan opens the photos at once; the PDF stays a secondary download (its short link).
 // Limits come from the parent (billing status): free = 5 photos with an upgrade prompt above that (opens the plan dialog, QrPlanPanel.tsx),
 // plan/admin = 30. The server enforces the same (Backend routes/qrUploads.ts). Texts: imagesToPdfCopy.ts. Browser-side checks and
 // shrinking: qrPdfImages.ts. API: services/qrUploadService.ts.
 import { useEffect, useRef, useState, type DragEvent } from 'react';
-import { ChevronLeft, ChevronRight, ExternalLink, FileCheck2, ImagePlus, Loader2, Sparkles, Trash2, X } from 'lucide-react';
-import { createQrPdfFromImages } from '../../../services/qrUploadService';
+import { ChevronLeft, ChevronRight, Download, ExternalLink, FileCheck2, ImagePlus, Loader2, Sparkles, Trash2, X } from 'lucide-react';
+import { createQrPdfFromImages, type QrPdfResult } from '../../../services/qrUploadService';
 import { IMAGES_TO_PDF_COPY } from './imagesToPdfCopy';
 import { PDF_IMAGE_ACCEPT, PDF_PICK_MAX_MB, pdfImageProblem, pdfUploadName, shrinkForPdf, type PdfImageProblem } from './qrPdfImages';
 
@@ -19,9 +20,9 @@ interface Props {
   isFree: boolean;
   /** False while the account's tier is still loading: photos cannot be added yet, so a plan user is never capped at the free 5. */
   ready: boolean;
-  /** Short link of the PDF now in the QR preview ('' = none). */
-  pdfUrl: string;
-  onPdfChange: (url: string) => void;
+  /** The PDF (and photo page) now in the QR preview (null = none). */
+  result: QrPdfResult | null;
+  onResult: (result: QrPdfResult | null) => void;
   onChoosePlan: () => void;
   /** The server refused the count for the plan: the parent refreshes the billing status. */
   onPlanLimit: () => void;
@@ -37,7 +38,7 @@ let nextItemId = 1;
 const iconButton = 'inline-flex h-8 w-8 items-center justify-center rounded-md bg-slate-900/85 text-slate-100 hover:bg-violet-600 disabled:opacity-30 disabled:hover:bg-slate-900/85';
 const listNames = (names: string[]) => (names.length > 3 ? `${names.slice(0, 3).join(', ')} +${names.length - 3}` : names.join(', '));
 
-export default function ImagesToPdfPanel({ lang, limits, isFree, ready, pdfUrl, onPdfChange, onChoosePlan, onPlanLimit }: Props) {
+export default function ImagesToPdfPanel({ lang, limits, isFree, ready, result, onResult, onChoosePlan, onPlanLimit }: Props) {
   const t = IMAGES_TO_PDF_COPY[lang];
   const { maxImages, maxTotalMb, maxImageMb, planMaxImages } = limits;
   const [items, setItems] = useState<Item[]>([]);
@@ -51,7 +52,6 @@ export default function ImagesToPdfPanel({ lang, limits, isFree, ready, pdfUrl, 
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [badIndex, setBadIndex] = useState<number | null>(null);
-  const [pages, setPages] = useState(0);
   const [stale, setStale] = useState(false);
   const [dropActive, setDropActive] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -69,7 +69,7 @@ export default function ImagesToPdfPanel({ lang, limits, isFree, ready, pdfUrl, 
   const touched = () => {
     setError(null);
     setBadIndex(null);
-    if (pdfUrl) { onPdfChange(''); setStale(true); }
+    if (result) { onResult(null); setStale(true); }
   };
 
   const addFiles = (files: FileList | File[] | null) => {
@@ -146,10 +146,9 @@ export default function ImagesToPdfPanel({ lang, limits, isFree, ready, pdfUrl, 
       if (images.reduce((sum, img) => sum + img.blob.size, 0) > maxTotalMb * MB) { setError(t.totalTooLarge(maxTotalMb)); return; }
       setPhase('uploading');
       setProgress(0);
-      const result = await createQrPdfFromImages(images, title, (percent) => { setProgress(percent); if (percent >= 100) setPhase('building'); });
-      setPages(result.pages);
+      const made = await createQrPdfFromImages(images, title, (percent) => { setProgress(percent); if (percent >= 100) setPhase('building'); });
       setStale(false);
-      onPdfChange(result.url);
+      onResult(made);
     } catch (e) {
       showError(e);
     } finally {
@@ -247,14 +246,21 @@ export default function ImagesToPdfPanel({ lang, limits, isFree, ready, pdfUrl, 
         </div>
       )}
       {error && <p role="alert" className="text-sm text-red-300" data-testid="qr-pdf-error">{error}</p>}
-      {stale && !pdfUrl && !busy && <p className="text-xs text-amber-200">{t.stale}</p>}
-      {pdfUrl && (
+      {stale && !result && !busy && <p className="text-xs text-amber-200">{t.stale}</p>}
+      {result && (
         <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm text-emerald-100" data-testid="qr-pdf-done">
-          <p>{t.done(pages)}</p>
-          <a href={pdfUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1.5 font-bold text-cyan-200 underline-offset-2 hover:underline" data-testid="qr-pdf-view">
-            <ExternalLink className="h-4 w-4" aria-hidden />{t.viewPdf}
-          </a>
-          <p className="mt-2 text-xs text-emerald-200/80">{t.linkNote}</p>
+          <p>{t.done(result.pages)}</p>
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+            {result.viewerUrl && (
+              <a href={result.viewerUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-bold text-cyan-200 underline-offset-2 hover:underline" data-testid="qr-pdf-viewer">
+                <ExternalLink className="h-4 w-4" aria-hidden />{t.viewPhotos}
+              </a>
+            )}
+            <a href={result.url} target="_blank" rel="noopener noreferrer" className={`inline-flex items-center gap-1.5 underline-offset-2 hover:underline ${result.viewerUrl ? 'text-xs text-emerald-200/90' : 'font-bold text-cyan-200'}`} data-testid="qr-pdf-view">
+              <Download className="h-4 w-4" aria-hidden />{t.viewPdf}
+            </a>
+          </div>
+          <p className="mt-2 text-xs text-emerald-200/80">{result.viewerUrl ? t.viewerNote : t.linkNote}</p>
         </div>
       )}
     </div>
