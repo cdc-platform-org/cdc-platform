@@ -150,7 +150,8 @@ export async function draftFullLessonPlan(facts: LessonFacts, language: Tutorial
     const result = await askJson(blockPrompt(facts, language, block, done, blockChars), (v, last) => {
       const raw = blockSchema.parse(fitBlockAnswer(v, last));
       // Links are removed and the result checked HERE, inside the retry: an option that was only a link/e-mail becomes empty, and that
-      // must ask the model again instead of failing the whole lesson afterwards (a link-only bullet is already gone: fitText strips links first) (afterSlide is a placeholder; the real index is set below).
+      // must ask the model again instead of failing the whole lesson afterwards (afterSlide is a placeholder; the real index is set below).
+      // A link-only bullet never gets here: fitText removes links before it joins bullets, and drops the empty one.
       const parsed = {
         slides: raw.slides.map((s) => slideSchema.parse(cleanSlide(s.role === 'remember' ? { ...s, kind: 'callout' } : s))),
         checkpoint: checkpointSchema.parse({ ...raw.checkpoint, afterSlide: 0, question: stripLinks(raw.checkpoint.question), options: raw.checkpoint.options.map(stripLinks), praiseText: stripLinks(raw.checkpoint.praiseText), explanationText: stripLinks(raw.checkpoint.explanationText) }),

@@ -44,7 +44,7 @@ const draftSlide = z.object({
   heading: z.string().trim().min(1).max(140),
   // Joined down to 4 rather than rejected: one over-full slide used to replace the WHOLE AI script with the template slides. Contacts go
   // BEFORE the join: noContacts eats the "; " after a domain and would fuse two bullets into one.
-  bullets: z.preprocess((v) => fitBullets(v, MAX_BULLETS, 220, noContacts),z.array(z.string().trim().min(1).max(220)).max(MAX_BULLETS)).default([]),
+  bullets: z.preprocess((v) => fitBullets(v, MAX_BULLETS, 220, noContacts), z.array(z.string().trim().min(1).max(220)).max(MAX_BULLETS)).default([]),
   narration: z.string().trim().min(20).max(1200),
   imagePrompt: z.string().trim().max(400).optional().catch(undefined),
   stat: z.object({ value: z.string().trim().min(1).max(12), label: z.string().trim().min(1).max(90) }).optional().catch(undefined),
