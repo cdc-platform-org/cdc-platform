@@ -6,10 +6,13 @@
 // comes from the tool page; texts follow the site language, Georgian or English). Both offer link / photo / document / video; uploads go through
 // the per-user rate limited, byte-checked endpoint (Backend routes/qrUploads.ts), which answers with a counted short link. In the public tool a
 // free account gets smaller upload limits and no video (the billing status says which; QrPlanPanel.tsx shows them). The AIA emblem is off by
-// default in both and can be switched on.
+// default in both and can be switched on. Fifth source, Photos -> PDF (ImagesToPdfPanel.tsx): several photos become one PDF on the server,
+// whose short link becomes the code; free = 5 photos (more opens the plan dialog), plan/admin = 30. The panel stays mounted while another
+// tab is open, so switching tabs keeps the picked photos.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, Check, Copy, Download, FileText, Film, ImagePlus, Link2, Loader2, Upload } from 'lucide-react';
+import { AlertTriangle, Check, Copy, Download, FileText, Film, ImagePlus, Images, Link2, Loader2, Upload } from 'lucide-react';
 import MicroLegoQrRenderer from './MicroLegoQrRenderer';
+import ImagesToPdfPanel, { type ImagesToPdfLimits } from './ImagesToPdfPanel';
 import { LOGO_ACCEPT, prepareLogoFile, validateLogoFile } from './qrLogo';
 import { QR_UPLOAD_LIMITS, uploadQrFile, validateQrFile, type QrUploadKind } from '../../../services/qrUploadService';
 import {
@@ -17,12 +20,12 @@ import {
   type EcLevel, type QrStyle,
 } from './qrExportUtils';
 import { useRouter } from 'next/router';
-import { at } from '../../../i18n/admin';
+import { at, useAdminLangValue } from '../../../i18n/admin';
 import { KA } from '../../../i18n/admin/ka';
-import { getQrBillingStatus, QrBillingStatus, QrPlanKey, spendQrCode, startQrCheckout } from '../../../services/qrBillingService';
+import { getQrBillingStatus, QR_UPLOAD_TIERS, QrBillingStatus, QrPlanKey, spendQrCode, startQrCheckout } from '../../../services/qrBillingService';
 import { QrBillingBanner, QrPaywall, QrUploadUsage, QrVideoLocked, qrDailyLimitText } from './QrPlanPanel';
 
-type Source = 'url' | QrUploadKind;
+type Source = 'url' | QrUploadKind | 'pdf';
 const SIZES = [512, 1024, 2048] as const;
 const EC_LEVELS: EcLevel[] = ['M', 'Q', 'H'];
 
@@ -43,9 +46,12 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
   const { locale } = useRouter();
   // The admin panel has its own language switch (at()); the public tool follows the site language (Georgian dictionary, else the English source text).
   const tx = (text: string): string => (isPublic ? (locale === 'ka' ? KA[text] ?? text : text) : at(text));
+  // Same rule for the components with their own ka/en texts (the Photos -> PDF panel): site language in public, admin language in admin.
+  const adminLang = useAdminLangValue();
+  const lang: 'ka' | 'en' = (isPublic ? locale : adminLang) === 'ka' ? 'ka' : 'en';
   const [source, setSource] = useState<Source>('url');
   const [urlText, setUrlText] = useState('');
-  const [uploaded, setUploaded] = useState<Record<QrUploadKind, string>>({ image: '', document: '', video: '' });
+  const [uploaded, setUploaded] = useState<Record<Exclude<Source, 'url'>, string>>({ image: '', document: '', video: '', pdf: '' });
   const [progress, setProgress] = useState<number | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [ec, setEc] = useState<EcLevel>('H');
@@ -56,15 +62,24 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
   const [copied, setCopied] = useState(false);
   // Billing applies to the public tool only. The admin page is behind the admin gate and never charges.
   const [billing, setBilling] = useState<QrBillingStatus | null>(null);
-  const [paywall, setPaywall] = useState<false | 'codes' | 'video'>(false);
+  const [paywall, setPaywall] = useState<false | 'codes' | 'video' | 'pdf'>(false);
   const [checkoutBusy, setCheckoutBusy] = useState<QrPlanKey | null>(null);
   const [unlockedTargets, setUnlockedTargets] = useState<Record<string, true>>({});
-  const refreshBilling = () => getQrBillingStatus().then(setBilling).catch(() => {});
+  // billingFailed: the status could not be read; the Photos -> PDF panel then works with the free limits (the server decides anyway).
+  const [billingFailed, setBillingFailed] = useState(false);
+  const refreshBilling = () => getQrBillingStatus().then(setBilling).catch(() => setBillingFailed(true));
   useEffect(() => {
     if (isPublic) void refreshBilling();
   }, [isPublic]);
   // Largest file for a kind on this account; undefined = not allowed (a free account and video). The admin page and an older backend use the plan sizes.
   const maxMbFor = (kind: QrUploadKind): number | undefined => (isPublic && billing?.uploads ? billing.uploads.maxMb[kind] : QR_UPLOAD_LIMITS[kind].maxMb);
+  // Photos -> PDF: the account's tier from the billing status (free until it arrives); the admin page has the plan's limits.
+  const pdfIsFree = isPublic && (billing?.uploads?.tier ?? 'free') === 'free';
+  const pdfLimits: ImagesToPdfLimits = {
+    ...(isPublic ? billing?.uploads?.pdfImages ?? QR_UPLOAD_TIERS.free.pdfImages : QR_UPLOAD_TIERS.plan.pdfImages),
+    maxImageMb: maxMbFor('image') ?? QR_UPLOAD_LIMITS.image.maxMb,
+    planMaxImages: QR_UPLOAD_TIERS.plan.pdfImages.maxImages,
+  };
   const fileRef = useRef<HTMLInputElement>(null);
   const logoRef = useRef<HTMLInputElement>(null);
   const [logoError, setLogoError] = useState<string | null>(null);
@@ -83,7 +98,7 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
   const usedEc = effectiveEc(ec, style.logo);
 
   const upload = async (file: File | undefined) => {
-    if (!file || source === 'url') return;
+    if (!file || source === 'url' || source === 'pdf') return;
     const kind: QrUploadKind = source;
     const maxMb = maxMbFor(kind);
     if (!maxMb) { setPaywall('video'); return; }
@@ -154,6 +169,7 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
   const tabs: { id: Source; label: string; icon: typeof Link2 }[] = [
     { id: 'url', label: tx('Link'), icon: Link2 }, { id: 'image', label: tx('Photo'), icon: ImagePlus },
     { id: 'document', label: tx('Document'), icon: FileText }, { id: 'video', label: tx('Video'), icon: Film },
+    { id: 'pdf', label: tx('Images → PDF'), icon: Images },
   ];
   const uploading = progress !== null;
   const bgPreview = style.transparentBg ? 'repeating-conic-gradient(#334155 0% 25%, #1e293b 0% 50%) 50% / 20px 20px' : undefined;
@@ -170,10 +186,10 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
         <div className="space-y-5">
           <section className={panel} aria-label={tx('Source')}>
-            <div role="tablist" aria-label={tx('Source')} className="flex gap-1 rounded-lg bg-slate-950 p-1">
+            <div role="tablist" aria-label={tx('Source')} className="grid grid-cols-3 gap-1 rounded-lg bg-slate-950 p-1 sm:grid-cols-5">
               {tabs.map(({ id, label, icon: Icon }) => (
                 <button key={id} role="tab" type="button" aria-selected={source === id} onClick={() => { setSource(id); setUploadError(null); }} data-testid={`qr-tab-${id}`}
-                  className={`flex flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-bold ${source === id ? 'bg-gradient-to-r from-cyan-500 to-violet-600 text-white' : 'text-slate-400 hover:text-white'}`}>
+                  className={`flex items-center justify-center gap-1.5 rounded-md px-2 py-2 text-sm font-bold ${id === 'pdf' ? 'col-span-2 sm:col-span-1' : ''} ${source === id ? 'bg-gradient-to-r from-cyan-500 to-violet-600 text-white' : 'text-slate-400 hover:text-white'}`}>
                   <Icon className="h-4 w-4" aria-hidden />{label}
                 </button>
               ))}
@@ -185,7 +201,7 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
                 <input id="qr-url" className={field} value={urlText} onChange={(e) => setUrlText(e.target.value)} placeholder="https://aia.cdc.org.ge/en" inputMode="url" autoComplete="off" spellCheck={false} data-testid="qr-url" />
                 {urlError && <p role="alert" className="mt-2 text-sm text-red-300">{tx(urlError)}</p>}
               </div>
-            ) : !maxMbFor(source) ? (
+            ) : source === 'pdf' ? null : !maxMbFor(source) ? (
               <div className="mt-4"><QrVideoLocked locale={locale === 'ka' ? 'ka' : 'en'} onChoosePlan={() => setPaywall('video')} /></div>
             ) : (
               <div className="mt-4">
@@ -206,6 +222,19 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
                 {isPublic && <QrUploadUsage status={billing} locale={locale === 'ka' ? 'ka' : 'en'} />}
               </div>
             )}
+            <div hidden={source !== 'pdf'}>
+              <ImagesToPdfPanel
+                lang={lang}
+                limits={pdfLimits}
+                isFree={pdfIsFree}
+                ready={!isPublic || billing !== null || billingFailed}
+                pdfUrl={uploaded.pdf}
+                onPdfChange={(url) => { setUploaded((u) => ({ ...u, pdf: url })); if (url && isPublic) void refreshBilling(); }}
+                onChoosePlan={() => setPaywall('pdf')}
+                onPlanLimit={() => { if (isPublic) void refreshBilling(); }}
+              />
+              {isPublic && <QrUploadUsage status={billing} locale={locale === 'ka' ? 'ka' : 'en'} />}
+            </div>
           </section>
 
           <section className={panel} aria-label={tx('Style')}>
@@ -265,7 +294,7 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
               <MicroLegoQrRenderer root={built.build.root} label={tx('QR code')} />
             ) : (
               <div className="flex h-full items-center justify-center px-6 text-center text-sm text-slate-500">
-                {built.error ? <span role="alert" className="text-red-300">{tx(built.error)}</span> : source === 'url' ? tx('Enter a link and the QR code appears here.') : tx('Upload a file and the QR code appears here.')}
+                {built.error ? <span role="alert" className="text-red-300">{tx(built.error)}</span> : source === 'url' ? tx('Enter a link and the QR code appears here.') : source === 'pdf' ? tx('Create the PDF and the QR code appears here.') : tx('Upload a file and the QR code appears here.')}
               </div>
             )}
           </div>
