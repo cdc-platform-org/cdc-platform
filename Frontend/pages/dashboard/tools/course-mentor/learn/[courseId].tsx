@@ -6,6 +6,8 @@
  * Opens "today's" lesson (first due, unfinished) by default. Without a seat (no pass, no school / pilot cover) the pass card
  * (MentorPassCard) comes first and lessons stay closed. Without access at all (NOT_ENROLLED: an AI-led course with no enrollment /
  * pass / trial, or a course the learner never joined) EnrollRequiredCard replaces the page and links to where to enroll.
+ * Between lessons: the Mastery Drill gate ("გაიმეორე სუსტი თემები", then the group final exam card: learn/drill/WeakTopicsGate.tsx)
+ * above the weak-topic queue. The exam itself is the sibling page [courseId]/exam.tsx.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { GetServerSideProps } from 'next';
@@ -20,6 +22,7 @@ import ToolShell, { ToolPageHeader, ToolChip } from '../../../../../src/componen
 import ToolUsageRules from '../../../../../src/components/tools/ToolUsageRules';
 import LessonSessionView from '../../../../../src/components/tools/courseMentor/learn/LessonSessionView';
 import ReinforcementPanel from '../../../../../src/components/tools/courseMentor/learn/reinforcement/ReinforcementPanel';
+import WeakTopicsGate from '../../../../../src/components/tools/courseMentor/learn/drill/WeakTopicsGate';
 import { KIND_TONE } from '../../../../../src/components/tools/courseMentor/LessonCard';
 import { MentorInline } from '../../../../../src/components/tools/courseMentor/MentorMarkdown';
 import ExplanationLanguageSwitch from '../../../../../src/components/courseAgent/ExplanationLanguageSwitch';
@@ -188,6 +191,8 @@ function StudentCourseView({ courseId }: { courseId: string }) {
             </div>
           )}
           {/* Weak-topic queue + before/after progress across all lessons (remounts, so re-reads, whenever a lesson is closed). */}
+          {/* Drill + exam gate first (hidden while MENTOR_DRILL_ENABLED is off); the AI practice queue stays the fallback below. */}
+          {!session && <WeakTopicsGate courseId={courseId} canPractice={!!course.seat} />}
           {!session && <ReinforcementPanel courseId={courseId} canPractice={!!course.seat} />}
           {session && <LessonSessionView initial={session} basic={course.seat?.tier === 'BASIC'} />}
           {!lesson && <p className="text-sm text-cdc-muted">{t('learn.allDone')}</p>}

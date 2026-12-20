@@ -6,7 +6,8 @@
     "points": {
       "progress": "El progreso de cada estudiante por separado: puntuaciones, respuestas y temas débiles",
       "plan": "Aia prepara las lecciones a partir de tu material, y tú las apruebas",
-      "free": "Tus 2 primeros grupos son gratis — hasta 30 estudiantes en cada uno"
+      "free": "Tus 2 primeros grupos son gratis — hasta 30 estudiantes en cada uno",
+      "drill": "Aia practica cada tema débil hasta que quede claro; después, el examen final se hace con supervisión por IA (Focus Guard)"
     },
     "create": "Crear un grupo",
     "haveCode": "Tengo un código de clase",

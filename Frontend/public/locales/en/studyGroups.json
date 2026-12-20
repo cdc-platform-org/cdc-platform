@@ -6,7 +6,8 @@
     "points": {
       "progress": "Track each student separately: scores, answers and weak topics",
       "plan": "Aia builds the lessons from your material, and you approve them",
-      "free": "Your first 2 groups are free — up to 30 students each"
+      "free": "Your first 2 groups are free — up to 30 students each",
+      "drill": "Aia drills each weak topic until it sticks, then the final exam runs under AI proctoring (Focus Guard)"
     },
     "create": "Create a group",
     "haveCode": "I have a class code",

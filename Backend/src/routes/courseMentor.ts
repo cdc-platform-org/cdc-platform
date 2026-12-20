@@ -69,6 +69,7 @@ import {
   setOpenAheadDays,
   listLessonBank,
   setBankItemStatus,
+  listFinalExamResults,
 } from '../services/courseMentorAgent';
 
 const router = Router();
@@ -209,6 +210,11 @@ router.patch('/courses/:courseId/lessons/:lessonId', handle(async (req, res) => 
 // Mastery Drill bank of a lesson (every question with its key), and hiding / restoring one question.
 router.get('/courses/:courseId/lessons/:lessonId/question-bank', handle(async (req, res) => {
   res.json(await listLessonBank(req.user!.id, req.params.courseId, req.params.lessonId));
+}));
+
+// Group final exam: every attempt with its score and Focus Guard flags (the teacher reviews flagged ones).
+router.get('/courses/:courseId/final-exam/results', handle(async (req, res) => {
+  res.json(await listFinalExamResults(req.user!.id, req.params.courseId));
 }));
 
 router.patch('/courses/:courseId/question-bank/:itemId', handle(async (req, res) => {

@@ -25,6 +25,7 @@
  *   drillEngine.ts         Mastery Drill: next question, grading, Leitner boxes, exam gate (pure code, no model)
  *   drillBank*.ts          the shared question bank of a lesson: written once, checked by code; drillTeacher.ts = list / hide
  *   drillService.ts        the learner's drill: question, answer, "explain it differently" (cached), readiness
+ *   finalExam*.ts          group final exam from the banks, graded by code, under the Focus Guard (per-attempt log)
  *   lessonAccess.ts        calendar lock + teacher unlock (group / one student)
  *   teacherAnalytics.ts    teacher dashboard: completion, quiz scores, wrong answers, top struggling topics
  *   sources/               every file format, links (web, Google, YouTube), OCR
@@ -57,6 +58,17 @@ export { getLessonTheory } from './lessonTheory';
 export { generateRemedial, practiceWeakTopic } from './remedialService';
 export { getMyMastery } from './reinforcementService';
 export { getDrill, answerDrill, explainDifferently, getDrillReadiness, drillAnswerSchema } from './drillService';
+export {
+  getFinalExam,
+  startFinalExam,
+  getExamAttempt,
+  getExamGuard,
+  recordExamGuardEvent,
+  submitFinalExam,
+  examGuardEventSchema,
+  examSubmitSchema,
+  listFinalExamResults,
+} from './finalExamService';
 export { listLessonBank, setBankItemStatus } from './drillTeacher';
 export { listMyTaskAttempts } from './attemptHistory';
 export { getCourseAnalytics } from './teacherAnalytics';

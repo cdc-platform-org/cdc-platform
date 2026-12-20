@@ -1,9 +1,9 @@
 /**
- * Homepage featured block "Create a study group and run it with Aia" (the group tool, Course Mentor): headline, three
- * value points and a "Who are you?" picker. Teacher / parent / student open StudyGroupDialog on their step; the
- * self-learner tile links straight to Aia (aiaLink, same target as the hero). This file owns the dialog state, the
- * sign-in hand-off (AuthModal) and the join request; steps live in StudyGroupSteps.tsx, routes and code rules in
- * links.ts, roles in roles.ts.
+ * Homepage featured block "Create a study group and run it with Aia" (the group tool, Course Mentor): headline, four
+ * value points ('drill' = the Mastery Drill on weak topics, then the final exam under the Focus Guard) and a "Who are
+ * you?" picker. Teacher / parent / student open StudyGroupDialog on their step; the self-learner tile links straight
+ * to Aia (aiaLink, same target as the hero). This file owns the dialog state, the sign-in hand-off (AuthModal) and the
+ * join request; steps live in StudyGroupSteps.tsx, routes and code rules in links.ts, roles in roles.ts.
  * The About page keeps its own MentorSection (src/components/about/ecosystem) unchanged.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -22,7 +22,7 @@ import type { PendingIntent } from './links';
 import { ROLES } from './roles';
 import type { StudyGroupStep } from './roles';
 
-const POINTS = ['progress', 'plan', 'free'] as const;
+const POINTS = ['progress', 'plan', 'drill', 'free'] as const;
 /** sessionStorage, or null where it is missing or blocked (private mode, storage disabled). */
 const sessionStore = (): Storage | null => {
   try { return typeof window === 'undefined' ? null : window.sessionStorage; } catch { return null; }

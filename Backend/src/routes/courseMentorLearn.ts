@@ -47,6 +47,14 @@ import {
   explainDifferently,
   getDrillReadiness,
   drillAnswerSchema,
+  getFinalExam,
+  startFinalExam,
+  getExamAttempt,
+  getExamGuard,
+  recordExamGuardEvent,
+  submitFinalExam,
+  examGuardEventSchema,
+  examSubmitSchema,
 } from '../services/courseMentorAgent';
 import { SUBMISSION_EXTENSIONS } from '../services/courseMentorAgent/submissionContent';
 import { activeMentorPasses } from '../services/courseMentorAgent/seats/passService';
@@ -63,6 +71,9 @@ const byUser = (req: Request) => `u:${req.user!.id}`;
 const chatRateLimit = rateLimit({ windowMs: 60 * 1000, max: 12, keyGenerator: byUser, message: 'Too many messages. Please slow down a little.' });
 // The drill is database-only (no model), but a script must not hammer it: ~1 answer every 2 seconds is plenty for a person.
 const drillRateLimit = rateLimit({ windowMs: 60 * 1000, max: 40, keyGenerator: byUser, message: 'Too many answers. Please slow down a little.' });
+// Final exam: starting / sending a sheet is rare (own limiter, not shared with joining); guard reports come in bursts.
+const examRateLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 12, keyGenerator: byUser, message: 'Too many attempts. Please wait a few minutes.' });
+const examEventRateLimit = rateLimit({ windowMs: 60 * 1000, max: 60, keyGenerator: byUser, message: 'Too many reports.' });
 const joinRateLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 10, keyGenerator: byUser, message: 'Too many attempts. Please wait a few minutes.' });
 // Code guessing across many accounts from one IP stays bounded.
 const joinIpRateLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 200, message: 'Too many attempts. Please wait a few minutes.' });
@@ -181,6 +192,33 @@ router.post('/courses/:courseId/drill/explain', chatRateLimit, handle(async (req
 // The "repeat your weak topics" gate in front of the final exam.
 router.get('/courses/:courseId/drill/readiness', handle(async (req, res) => {
   res.json(await getDrillReadiness(req.user!.id, req.params.courseId));
+}));
+
+// Group final exam (same switch): questions from the lesson banks, graded by code, under the Focus Guard of the attempt.
+router.get('/courses/:courseId/final-exam', drillRateLimit, handle(async (req, res) => {
+  res.json(await getFinalExam(req.user!.id, req.params.courseId));
+}));
+
+router.post('/courses/:courseId/final-exam/start', examRateLimit, handle(async (req, res) => {
+  res.json(await startFinalExam(req.user!.id, req.params.courseId));
+}));
+
+router.get('/final-exam/:attemptId', handle(async (req, res) => {
+  res.json(await getExamAttempt(req.user!.id, req.params.attemptId));
+}));
+
+// Focus Guard of one attempt: the same { data: view } shape as /api/course-proctoring, so the browser hook is shared.
+router.get('/final-exam/:attemptId/guard', handle(async (req, res) => {
+  res.json({ data: await getExamGuard(req.user!.id, req.params.attemptId) });
+}));
+
+router.post('/final-exam/:attemptId/events', examEventRateLimit, handle(async (req, res) => {
+  const { eventType } = examGuardEventSchema.parse(req.body);
+  res.json({ data: await recordExamGuardEvent(req.user!.id, req.params.attemptId, eventType) });
+}));
+
+router.post('/final-exam/:attemptId/submit', examRateLimit, handle(async (req, res) => {
+  res.json(await submitFinalExam(req.user!.id, req.params.attemptId, examSubmitSchema.parse(req.body)));
 }));
 
 router.get('/tasks/:taskId/attempts', handle(async (req, res) => {
