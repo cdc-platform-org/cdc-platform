@@ -8,12 +8,39 @@
  * A daily limit (HTTP 429) becomes an AvatarApiError carrying the limit details,
  * the same as the other Aia clients (see liveAvatarService.ts), so the page can
  * fall back to text-only instead of failing.
+ *
+ * Effort tiers (auto / fast / deep, Backend services/ai/aiQuotaService.ts): every turn and module question sends
+ * the picked `tier`; an exhausted deep quota is not an error - the fast model answers and `effort.fallbackApplied`
+ * says so - and every answer carries the fresh tier list (`effortTiers`).
  */
 import apiClient from './apiClient';
 import { UsageSnapshot, toApiError } from './liveAvatarService';
 
 export type DemoScene = 'who' | 'design' | 'free';
 export type DemoPackage = 'payg7' | 'payg14' | 'monthly';
+
+/** AI effort tier: auto routes by the message, fast is the cheap model, deep the strong one (rolling-window quota). */
+export type EffortTier = 'auto' | 'fast' | 'deep';
+export const EFFORT_TIERS: EffortTier[] = ['auto', 'fast', 'deep'];
+
+export interface EffortTierStatus {
+  tier: EffortTier;
+  available: boolean;
+  /** null = not limited. */
+  remaining: number | null;
+  limit: number | null;
+  /** ISO time the next deep slot frees up; only while deep is used up. */
+  resetAt: string | null;
+}
+
+/** The tier that really answered one request. */
+export interface EffortMeta {
+  requestedTier: EffortTier;
+  usedTier: 'fast' | 'deep';
+  /** Deep was asked for, its quota is used up, and the fast model answered instead. */
+  fallbackApplied: boolean;
+  resetAt: string | null;
+}
 
 export interface DiagnosticItem {
   topic: string;
@@ -81,6 +108,8 @@ export interface DemoTurnResult {
   language: string;
   /** The platform knowledge base has no material on the topic and blocking is on: `say` explains it and the canvas has no modules. */
   knowledgeGap?: boolean;
+  /** The tier that answered; null when no model was called (scripted copy, prepared fallback). */
+  effort?: EffortMeta | null;
 }
 
 /** The nine site languages Aia can teach in (Backend config/languageTeacher/languages.ts), with their own names. */
@@ -101,6 +130,7 @@ export interface DemoConfig {
   aiAvailable: boolean;
   speechAvailable: boolean;
   usage: UsageSnapshot;
+  effortTiers?: EffortTierStatus[];
 }
 
 export async function getDemoConfig(): Promise<DemoConfig> {
@@ -108,9 +138,21 @@ export async function getDemoConfig(): Promise<DemoConfig> {
   return res.data.data;
 }
 
-export async function demoTurn(body: { message?: string; history: DemoLine[]; canvas: DemoCanvas | null; scene?: DemoScene; language: DemoLanguage }): Promise<{ data: DemoTurnResult; usage: UsageSnapshot }> {
+/** Only the tier list - re-read when a used-up deep window frees up. */
+export async function getEffortStatus(): Promise<EffortTierStatus[]> {
+  const res = await apiClient.get<{ data: { tiers: EffortTierStatus[] } }>('/aia-demo/effort');
+  return res.data.data.tiers;
+}
+
+export interface DemoTurnResponse {
+  data: DemoTurnResult;
+  usage: UsageSnapshot;
+  effortTiers?: EffortTierStatus[];
+}
+
+export async function demoTurn(body: { message?: string; history: DemoLine[]; canvas: DemoCanvas | null; scene?: DemoScene; language: DemoLanguage; tier?: EffortTier }): Promise<DemoTurnResponse> {
   try {
-    const res = await apiClient.post<{ data: DemoTurnResult; usage: UsageSnapshot }>('/aia-demo/turn', body);
+    const res = await apiClient.post<DemoTurnResponse>('/aia-demo/turn', body);
     return res.data;
   } catch (err) {
     return toApiError(err);
@@ -126,12 +168,20 @@ export interface ModuleQuestion {
   language: DemoLanguage;
   /** A module of the saved plan: the server keeps the question and the answer in that module's mini chat. */
   moduleId?: string;
+  tier?: EffortTier;
 }
 
-export async function askAboutModule(body: ModuleQuestion): Promise<{ answer: string; usage: UsageSnapshot }> {
+export interface ModuleAnswer {
+  answer: string;
+  usage: UsageSnapshot;
+  effort: EffortMeta | null;
+  effortTiers?: EffortTierStatus[];
+}
+
+export async function askAboutModule(body: ModuleQuestion): Promise<ModuleAnswer> {
   try {
-    const res = await apiClient.post<{ data: { answer: string }; usage: UsageSnapshot }>('/aia-demo/module-ask', body);
-    return { answer: res.data.data.answer, usage: res.data.usage };
+    const res = await apiClient.post<{ data: { answer: string; effort?: EffortMeta }; usage: UsageSnapshot; effortTiers?: EffortTierStatus[] }>('/aia-demo/module-ask', body);
+    return { answer: res.data.data.answer, usage: res.data.usage, effort: res.data.data.effort ?? null, effortTiers: res.data.effortTiers };
   } catch (err) {
     return toApiError(err);
   }

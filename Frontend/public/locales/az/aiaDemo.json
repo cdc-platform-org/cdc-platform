@@ -173,5 +173,15 @@
     "yes": "Bəli, yenidən başla",
     "no": "Planımı saxla",
     "replace": "Hesabınızda artıq saxlanılmış plan var. Bu yenisi ilə əvəz edilsin? Saxlanılmış plan arxivə köçürülür."
+  },
+  "effort": {
+    "label": "Sİ rejimi",
+    "auto": "Avto",
+    "fast": "Sürətli",
+    "deep": "Dərin analiz",
+    "resetsAt": "Limit bərpa olunacaq: {{time}}",
+    "fallback": "Dərin analiz limiti bitdi, cavab sürətli modellə verildi.",
+    "remaining": "Qalıb: {{remaining}}/{{limit}}",
+    "dismiss": "Bağla"
   }
 }

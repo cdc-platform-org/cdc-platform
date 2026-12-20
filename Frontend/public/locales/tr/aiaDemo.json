@@ -173,5 +173,15 @@
     "yes": "Evet, yeniden başla",
     "no": "Planımı koru",
     "replace": "Hesabınızda zaten kayıtlı bir plan var. Bu yenisiyle değiştirilsin mi? Kayıtlı plan arşive taşınır."
+  },
+  "effort": {
+    "label": "Yapay zekâ modu",
+    "auto": "Otomatik",
+    "fast": "Hızlı",
+    "deep": "Derin analiz",
+    "resetsAt": "Limit yenilenir: {{time}}",
+    "fallback": "Derin analiz limiti doldu; yanıt hızlı modelle verildi.",
+    "remaining": "Kalan: {{remaining}}/{{limit}}",
+    "dismiss": "Kapat"
   }
 }

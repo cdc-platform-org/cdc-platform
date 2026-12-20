@@ -173,5 +173,15 @@
     "yes": "Oui, recommencer",
     "no": "Garder mon plan",
     "replace": "Un plan enregistré existe déjà sur votre compte. Le remplacer par celui-ci ? Le plan enregistré passe aux archives."
+  },
+  "effort": {
+    "label": "Mode IA",
+    "auto": "Auto",
+    "fast": "Rapide",
+    "deep": "Analyse approfondie",
+    "resetsAt": "Limite rétablie : {{time}}",
+    "fallback": "Limite d'analyse approfondie atteinte : la réponse a utilisé le modèle rapide.",
+    "remaining": "Encore {{remaining}} sur {{limit}}",
+    "dismiss": "Fermer"
   }
 }

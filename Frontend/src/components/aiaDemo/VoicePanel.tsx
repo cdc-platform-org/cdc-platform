@@ -3,6 +3,7 @@
 // streaming subtitles (like synced lyrics), the three stage scenes as a short list, and a search-bar
 // style input with a big round microphone button. Nothing else - no admin banners, no cost bar
 // (usage sits behind the small icon in the top bar). The art is in ./art, the orb in ./VoiceOrb.
+// Above the input: the AI effort picker (Auto / fast / deep) and its one-time fallback pill (./EffortTierPicker).
 import { FormEvent, MutableRefObject, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'next-i18next';
 import { ArrowUp, Loader2, MessageCircle, Mic, Palette, Play, Sparkles, Square, X } from 'lucide-react';
@@ -11,7 +12,9 @@ import type { DemoLanguage, DemoLine, DemoScene } from '../../services/aiaDemoSe
 import AiaCover from './art/AiaCover';
 import EqBars from './art/EqBars';
 import VoiceOrb from './VoiceOrb';
+import EffortTierPicker, { EffortFallbackPill } from './EffortTierPicker';
 import type { DemoNotice, OrbState } from './useAiaDemo';
+import type { EffortTierState } from './useEffortTier';
 
 interface Props {
   phase: OrbState;
@@ -19,6 +22,7 @@ interface Props {
   lines: DemoLine[];
   lineLanguage: DemoLanguage;
   notice: DemoNotice | null;
+  effort: Pick<EffortTierState, 'tier' | 'statuses' | 'fallbackNotice' | 'select' | 'dismissFallback'>;
   onScene: (scene: DemoScene) => void;
   onSend: (text: string) => void;
   onMic: () => void;
@@ -58,7 +62,7 @@ function useStreamed(text: string): string {
   return shown;
 }
 
-export default function VoicePanel({ phase, levelRef, lines, lineLanguage, notice, onScene, onSend, onMic, onInterrupt }: Props) {
+export default function VoicePanel({ phase, levelRef, lines, lineLanguage, notice, effort, onScene, onSend, onMic, onInterrupt }: Props) {
   const { t } = useTranslation('aiaDemo');
   const [text, setText] = useState('');
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -166,6 +170,9 @@ export default function VoicePanel({ phase, levelRef, lines, lineLanguage, notic
             </button>
           ))}
         </div>
+
+        {effort.fallbackNotice && <EffortFallbackPill resetAt={effort.fallbackNotice.resetAt} onDismiss={effort.dismissFallback} />}
+        <EffortTierPicker tier={effort.tier} statuses={effort.statuses} onSelect={effort.select} />
 
         <form onSubmit={submit} className="flex w-full items-center gap-2 rounded-full border border-white/[0.1] bg-white/[0.07] p-1.5 transition focus-within:border-aia-cyan/50 focus-within:bg-white/[0.1]">
           <button
