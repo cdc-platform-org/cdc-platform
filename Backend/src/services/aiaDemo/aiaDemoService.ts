@@ -25,9 +25,15 @@
  * with AIA_REQUIRE_KNOWLEDGE=true the guest gets "the base is still being filled" instead of a
  * course (`knowledgeGap: true`, no modules). A course the student already has saved is a follow-up
  * and stays. Off by default; fails open (see knowledgeGate.ts).
+ *
+ * EFFORT TIER: every model call first picks auto / fast / deep (services/ai/aiQuotaService.ts, deterministic,
+ * no extra model call). Deep has a per-user rolling-window quota; past it the fast tier answers and the
+ * result's `effort` says so (`fallbackApplied`, `resetAt`) - never an error. A deep slot is taken only when a
+ * model call really happens (scripted turns cost nothing) and is given back when that call fails.
  */
 import { z } from 'zod';
 import { callTextModel } from '../ai/aiAgentService';
+import { EffortDecision, EffortMeta, EffortTier, resolveEffort } from '../ai/aiQuotaService';
 import { applyKnowledgeGate, retrieveGrounding } from '../aiaKnowledge';
 import { getKnowledgeIndex, officialInstallUrlFor } from '../knowledgeBase';
 import { LanguageTeacherError } from '../languageTeacher/exerciseSchemas';
@@ -48,6 +54,8 @@ export interface TurnInput {
   scene?: DemoScene;
   /** Teaching language (site locale code); validated by the route. */
   language: string;
+  /** AI effort tier the user picked; "auto" when absent. */
+  tier?: EffortTier;
 }
 
 export interface TurnResult {
@@ -63,6 +71,8 @@ export interface TurnResult {
   fallback: boolean;
   /** The knowledge base has no material on the topic and blocking is on: `say` explains it, the canvas has no modules. */
   knowledgeGap: boolean;
+  /** The tier that really answered (null: no model call - scripted copy or the prepared fallback). */
+  effort: EffortMeta | null;
 }
 
 const clip = (max: number) => z.string().transform((s) => s.replace(/\s+/g, ' ').trim().slice(0, max));
@@ -99,14 +109,15 @@ async function askMetered<T>(
   userId: string,
   build: (correction?: string) => string,
   check: (parsed: unknown) => Checked<T>,
-  maxOutputTokens: number
+  maxOutputTokens: number,
+  deployment?: string
 ): Promise<T> {
   return meteredLlm(userId, async (onUsage) => {
     let correction: string | undefined;
     for (let attempt = 1; attempt <= 2; attempt++) {
       let raw: string;
       try {
-        raw = await callTextModel(build(correction), 0.6, undefined, { maxOutputTokens, timeoutMs: 45_000, onUsage, azureOnly: true });
+        raw = await callTextModel(build(correction), 0.6, undefined, { maxOutputTokens, timeoutMs: 45_000, onUsage, azureOnly: true, deployment });
       } catch (err) {
         console.error('[aiaDemo] model call failed:', err instanceof Error ? err.message : err);
         throw new LanguageTeacherError('Aia cannot answer right now. Please try again in a moment.', 503);
@@ -126,6 +137,16 @@ async function askMetered<T>(
   });
 }
 
+// A failed model call delivered nothing: the deep slot goes back before the error moves on.
+async function withEffort<T>(effort: EffortDecision, work: (deployment: string | undefined) => Promise<T>): Promise<T> {
+  try {
+    return await work(effort.deployment);
+  } catch (err) {
+    await effort.release();
+    throw err;
+  }
+}
+
 function checkTurn(parsed: unknown): Checked<{ say: string; guestLine: string | null; canvas: Canvas }> {
   const result = turnReplySchema.safeParse(parsed);
   if (!result.success) return { ok: false, problem: 'it did not match the required JSON shape' };
@@ -141,6 +162,7 @@ const publicTurn = (say: string, canvas: Canvas, language: string, extra: Partia
   scripted: false,
   fallback: false,
   knowledgeGap: false,
+  effort: null,
   ...extra,
 });
 
@@ -178,13 +200,16 @@ export async function runTurn(userId: string, input: TurnInput): Promise<TurnRes
   const knowledge = scene === 'who' || scene === 'free' ? null : await retrieveGrounding([canvas?.profile?.goal ?? '', fixedGuestLine ?? (design ? DESIGN_GUEST_MESSAGE : message)].filter(Boolean));
 
   try {
-    const reply = await askMetered(userId, (correction) => architectPrompt({ history, message, canvas, language, scene: brief, correction, knowledge }), checkTurn, 2600);
+    const effort = await resolveEffort({ userId, requested: input.tier, message });
+    const reply = await withEffort(effort, (deployment) =>
+      askMetered(userId, (correction) => architectPrompt({ history, message, canvas, language, scene: brief, correction, knowledge }), checkTurn, 2600, deployment)
+    );
     // `guestLine` is only meaningful when a stage button asked for it.
     const guestLine = fixedGuestLine ?? (design ? reply.guestLine : null);
     // "Who is Aia" and "free dialogue" never change the course on stage, whatever the model returns for it.
     const keepCanvas = scene === 'who' || scene === 'free';
-    if (keepCanvas) return publicTurn(reply.say, input.canvas ?? emptyCanvas(), language, { guestLine });
-    return await gated(userId, reply.say, reply.canvas, language, { guestLine });
+    if (keepCanvas) return publicTurn(reply.say, input.canvas ?? emptyCanvas(), language, { guestLine, effort: effort.meta });
+    return await gated(userId, reply.say, reply.canvas, language, { guestLine, effort: effort.meta });
   } catch (err) {
     // Only a model failure on the design scene is covered; a daily limit (LimitError) still reaches the browser.
     if (design && err instanceof LanguageTeacherError) {
@@ -203,7 +228,7 @@ export interface ModuleQuestion {
   language: string;
 }
 
-export async function askModule(userId: string, input: ModuleQuestion): Promise<{ answer: string }> {
+export async function askModule(userId: string, input: ModuleQuestion, tier?: EffortTier): Promise<{ answer: string; effort: EffortMeta }> {
   const check = (parsed: unknown): Checked<{ answer: string }> => {
     const result = moduleReplySchema.safeParse(parsed);
     if (!result.success) return { ok: false, problem: 'it did not match the required JSON shape' };
@@ -211,5 +236,9 @@ export async function askModule(userId: string, input: ModuleQuestion): Promise<
     return problem ? { ok: false, problem } : { ok: true, value: result.data };
   };
   const knowledge = await retrieveGrounding([input.moduleTitle, input.goal ?? '', input.question].filter(Boolean));
-  return askMetered(userId, (correction) => `${moduleAskPrompt({ ...input, knowledge })}${correction ? `\n\nYour previous answer was rejected: ${correction}. Fix exactly that.` : ''}`, check, 500);
+  const effort = await resolveEffort({ userId, requested: tier, message: input.question });
+  const { answer } = await withEffort(effort, (deployment) =>
+    askMetered(userId, (correction) => `${moduleAskPrompt({ ...input, knowledge })}${correction ? `\n\nYour previous answer was rejected: ${correction}. Fix exactly that.` : ''}`, check, 500, deployment)
+  );
+  return { answer, effort: effort.meta };
 }

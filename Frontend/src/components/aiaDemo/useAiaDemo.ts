@@ -8,15 +8,18 @@
 // the demo: the text keeps working and the subtitles stay (textOnly), and the phase always
 // returns to "ready". The saved personal plan (restore on load, save after a turn, progress,
 // pause/resume, confirm-before-replace) lives in useAiaPlan.ts; this file wires it to the turns.
+// The AI effort tier (auto / fast / deep + the one-time fallback pill) lives in useEffortTier.ts; every
+// model request sends the current pick and hands the answer's `effort` back to it.
 // ============================================================
 import { useEffect, useRef, useState } from 'react';
 import { PcmPlayer, createPcmPlayer } from '../liveAvatar/pcmPlayer';
 import { WavRecording, startWavRecording } from '../languageTeacher/wavRecorder';
 import { UsageSnapshot, limitInfoFrom, recognizeSpeech, synthesizeAvatarSpeech } from '../../services/liveAvatarService';
-import { DemoCanvas, DemoLanguage, DemoLine, DemoModule, DemoScene, DemoTurnResult, EMPTY_CANVAS, askAboutModule, demoTurn, getDemoConfig } from '../../services/aiaDemoService';
+import { DemoCanvas, DemoLanguage, DemoLine, DemoModule, DemoScene, DemoTurnResponse, EMPTY_CANVAS, askAboutModule, demoTurn, getDemoConfig } from '../../services/aiaDemoService';
 import { SavedPlanView, getCurrentPlan } from '../../services/aiaPlanService';
 import { loudnessEnvelope } from './speechLevel';
 import { useAiaPlan } from './useAiaPlan';
+import { useEffortTier } from './useEffortTier';
 
 export type OrbState = 'ready' | 'listening' | 'thinking' | 'speaking';
 export type DemoNotice = 'micDenied' | 'noSpeech' | 'limit' | 'turnLimit' | 'voiceOff' | 'error' | 'saveFailed' | 'planChanged';
@@ -38,6 +41,8 @@ export function useAiaDemo() {
   const [voiceBroken, setVoiceBrokenState] = useState(false);
   /** Language of the latest Aia line: Georgian when the prepared fallback was shown in another teaching language. */
   const [lineLanguage, setLineLanguage] = useState<DemoLanguage>('ka');
+  /** The AI effort tier: the pick, the server's tier list and the one-time fallback pill. */
+  const effort = useEffortTier();
 
   // Mirrors of state for async code that must see the latest value, not the render it started in.
   const phaseRef = useRef<OrbState>('ready');
@@ -110,6 +115,7 @@ export function useAiaDemo() {
       .then((config) => {
         if (!alive) return;
         setUsage(config.usage);
+        effort.applyStatuses(config.effortTiers);
         if (!config.speechAvailable) {
           speechUnavailableRef.current = true;
           setSpeechUnavailable(true);
@@ -187,7 +193,7 @@ export function useAiaDemo() {
     }
   };
 
-  const applyTurn = async (call: () => Promise<{ data: DemoTurnResult; usage: UsageSnapshot }>) => {
+  const applyTurn = async (call: () => Promise<DemoTurnResponse>) => {
     const epoch = epochRef.current;
     setNotice(null);
     setPhase('thinking');
@@ -195,6 +201,7 @@ export function useAiaDemo() {
       const res = await call();
       if (epoch !== epochRef.current) return;
       setUsage(res.usage);
+      effort.applyEffort(res.data.effort, res.effortTiers);
       const turn = res.data;
       if (turn.guestLine) pushLine({ role: 'guest', text: turn.guestLine });
       pushLine({ role: 'aia', text: turn.say });
@@ -228,7 +235,7 @@ export function useAiaDemo() {
       setLines([]);
       setCanvas(EMPTY_CANVAS);
     }
-    return applyTurn(() => demoTurn({ scene, history: history(), canvas: scene === 'design' ? null : canvasRef.current, language: languageRef.current }));
+    return applyTurn(() => demoTurn({ scene, history: history(), canvas: scene === 'design' ? null : canvasRef.current, language: languageRef.current, tier: effort.tierRef.current }));
   };
 
   const send = (text: string) => {
@@ -236,7 +243,7 @@ export function useAiaDemo() {
     if (!message || !idle()) return Promise.resolve();
     const before = history();
     pushLine({ role: 'guest', text: message });
-    return applyTurn(() => demoTurn({ message, history: before, canvas: canvasRef.current, language: languageRef.current }));
+    return applyTurn(() => demoTurn({ message, history: before, canvas: canvasRef.current, language: languageRef.current, tier: effort.tierRef.current }));
   };
 
   async function stopListening(expected?: WavRecording) {
@@ -347,7 +354,12 @@ export function useAiaDemo() {
   };
 
   const refreshUsage = () => {
-    void getDemoConfig().then((config) => setUsage(config.usage)).catch(() => undefined);
+    void getDemoConfig()
+      .then((config) => {
+        setUsage(config.usage);
+        effort.applyStatuses(config.effortTiers);
+      })
+      .catch(() => undefined);
   };
 
   /** "Ask Aia" on a module card: a short written answer (one practice round). Throws on failure. */
@@ -361,8 +373,10 @@ export function useAiaDemo() {
       language: languageRef.current,
       // A module of the saved plan keeps its mini chat on the server.
       moduleId: plan.hasPlan() && module.status ? module.id : undefined,
+      tier: effort.tierRef.current,
     });
     setUsage(res.usage);
+    effort.applyEffort(res.effort, res.effortTiers);
     return res.answer;
   };
 
@@ -370,6 +384,7 @@ export function useAiaDemo() {
     phase, lines, canvas, usage, notice, fallbackUsed, levelRef, language, lineLanguage, soundOn,
     textOnly: !soundOn || speechUnavailable || voiceBroken, speechUnavailable,
     runScene, send, startListening, stopListening: () => stopListening(), interrupt, reset, refreshUsage, askModule, toggleSound,
+    effort,
     // the saved plan
     plan: plan.plan, pending: plan.pending, archiving: plan.archiving,
     requestLanguage, requestReset, requestNewDiagnostic, confirmPending, cancelPending: plan.cancel,

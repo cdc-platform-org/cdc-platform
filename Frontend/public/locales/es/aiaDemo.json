@@ -173,5 +173,15 @@
     "yes": "Sí, empezar de nuevo",
     "no": "Conservar mi plan",
     "replace": "Ya hay un plan guardado en su cuenta. ¿Reemplazarlo por este nuevo? El plan guardado pasa al archivo."
+  },
+  "effort": {
+    "label": "Modo de IA",
+    "auto": "Auto",
+    "fast": "Rápido",
+    "deep": "Análisis profundo",
+    "resetsAt": "El límite se restablece: {{time}}",
+    "fallback": "Se alcanzó el límite de análisis profundo; la respuesta usó el modelo rápido.",
+    "remaining": "Quedan {{remaining}} de {{limit}}",
+    "dismiss": "Cerrar"
   }
 }

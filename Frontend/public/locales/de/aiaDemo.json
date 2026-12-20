@@ -173,5 +173,15 @@
     "yes": "Ja, neu beginnen",
     "no": "Plan behalten",
     "replace": "Auf Ihrem Konto gibt es bereits einen gespeicherten Plan. Durch diesen neuen ersetzen? Der gespeicherte Plan wandert ins Archiv."
+  },
+  "effort": {
+    "label": "KI-Modus",
+    "auto": "Auto",
+    "fast": "Schnell",
+    "deep": "Tiefe Analyse",
+    "resetsAt": "Limit wieder verfügbar: {{time}}",
+    "fallback": "Das Limit für tiefe Analyse ist erreicht, daher hat das schnelle Modell geantwortet.",
+    "remaining": "Noch {{remaining}} von {{limit}}",
+    "dismiss": "Schließen"
   }
 }

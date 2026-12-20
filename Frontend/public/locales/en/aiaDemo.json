@@ -173,5 +173,15 @@
     "yes": "Yes, start new",
     "no": "Keep my plan",
     "replace": "A saved plan already exists on your account. Replace it with this new one? The saved plan moves to the archive."
+  },
+  "effort": {
+    "label": "AI mode",
+    "auto": "Auto",
+    "fast": "Fast",
+    "deep": "Deep analysis",
+    "resetsAt": "Limit resets {{time}}",
+    "fallback": "Deep analysis limit reached, so this answer used the fast model.",
+    "remaining": "{{remaining}} of {{limit}} left",
+    "dismiss": "Dismiss"
   }
 }

@@ -37,6 +37,7 @@ export default function AiaDemoStage() {
               lines={demo.lines}
               lineLanguage={demo.lineLanguage}
               notice={demo.notice}
+              effort={demo.effort}
               onScene={(scene) => void demo.runScene(scene)}
               onSend={(text) => void demo.send(text)}
               onMic={() => void (demo.phase === 'listening' ? demo.stopListening() : demo.startListening())}
