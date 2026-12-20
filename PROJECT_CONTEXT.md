@@ -48,13 +48,13 @@ This app's guest auth flow is an **in-place modal** (`AuthModalContext`), not a 
 
 `Backend/src/services/ai/aiAgentService.ts`'s `callTextModel()` is the single choke point every AI feature (blog drafts, product moderation, grant scouting, marketing copy, exam generation, etc.) goes through — no caller constructs its own model client.
 
-Fallback sequence, verified against the live implementation:
-1. `gemini-flash-latest`
-2. `gemini-flash-lite-latest`
-3. `gemini-3.5-flash`
-4. Azure OpenAI GPT-4o (`azureOpenAiService.ts`) — the "4th rung," tried only after all three Gemini models fail with a retryable error (503/429), or immediately if `GEMINI_API_KEY` isn't configured at all.
+Fallback sequence (re-checked against `aiAgentService.ts` and `utils/geminiModels.ts` on 2026-12-20):
+1. Azure OpenAI GPT-4o, primary region, then the secondary region — up to 3 attempts (`MAX_ATTEMPTS`); a malformed-JSON answer is retried, a 429 moves on at once.
+2. Gemini (`GEMINI_MODEL_FALLBACK_SEQUENCE`: `gemini-3.5-flash`, then `gemini-3.5-flash-lite`) — the cross-vendor rung, reached only when Azure is exhausted (or skipped for a Gemini file reference); up to 3 attempts per model on capacity errors. Inline images work on both vendors. `azureOnly` calls stop before Gemini.
 
-Each Gemini model gets up to 2 attempts with a delay between them before falling through to the next model; a non-retryable error (e.g. a malformed prompt) breaks out of the whole Gemini loop immediately rather than burning through all three models pointlessly. The Azure fallback covers text-only calls — vision/inline-image requests have no cross-vendor fallback (an explicit, documented scope boundary, not a silent gap).
+Every attempt that returned an answer was billed, also one rejected afterwards as bad JSON — one more reason to prefer structured output and cached results (below).
+
+**Cost principle — Deterministic-First / Minimal-AI** (mandatory since 2026-12-20, `docs/DETERMINISTIC_FIRST.md`): code, SQL, algorithms and stored banks decide scores, progress, mastery, gates, statuses and closed-answer grades; a model is called only for free text, unstructured questions, explanations on request and first drafts, which are stored and reused per lesson / course / language instead of being generated per learner. A PR that adds an AI call states why code cannot do it, its estimated cost, and who pays for it.
 
 ---
 

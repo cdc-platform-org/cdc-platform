@@ -82,7 +82,8 @@ Money is always stored as `Int` minor units (tetri / cents), never `Float`.
 │  ├─ public/locales/<lang>/<namespace>.json   Translations (ka is the default)
 │  └─ e2e/                  Playwright tests
 │
-├─ docs/                    Architecture + feature docs (this file; agent harness: AGENT_HARNESS.md)
+├─ docs/                    Architecture + feature docs (this file; agent harness: AGENT_HARNESS.md;
+│                           AI cost rule + audit: DETERMINISTIC_FIRST.md)
 ├─ scripts/deploy-prod.ps1  Manual production deploy (needs explicit approval)
 ├─ .claude/                 Claude Code harness: hooks (guard, stop-verify, session brief) + their
 │                           tests, reviewer agents, path-scoped rules, skills — see docs/AGENT_HARNESS.md
@@ -172,6 +173,11 @@ Money is always stored as `Int` minor units (tetri / cents), never `Float`.
 - **One PrismaClient.** Always import `prisma` from `Backend/src/lib/prisma.ts`.
 - **AI calls** go through `aiAgentService.callTextModel()` so the multi-vendor
   fallback applies.
+- **Deterministic-First / Minimal-AI** (mandatory, [`DETERMINISTIC_FIRST.md`](DETERMINISTIC_FIRST.md)):
+  code, SQL, algorithms and stored banks first; a cached answer next; a model call
+  last, bounded and justified with the "AI cost" block. Scores, progress, mastery,
+  gates and closed-answer grading never call a model. The same file keeps the
+  prioritised AI-cost audit (P1–P3).
 - **Translations:** user-visible text goes into `Frontend/public/locales/*/<ns>.json`;
   run `npm --workspace Frontend run check:locales` after adding keys.
 - **File header comment:** every non-trivial file starts with a short block
