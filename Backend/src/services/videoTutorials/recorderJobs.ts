@@ -1,13 +1,16 @@
 // Queue of screen recordings made by the tutorial recorder job (workers/tutorial-recorder, an Azure Container Apps Job).
 // An admin asks for one (routes/admin/adminTutorialRecorder.ts) -> 'queued'; the job claims it -> 'recording'; it uploads each
 // language and finishes -> 'review' (or 'failed'); the admin watches each language and publishes it as the item's video
-// (saveLanguageResult) or closes the job. Nothing is public before that. Stored in SiteContent (page below, kept out of the
-// public site-content route); the state changes are pure functions so they are tested without a database.
+// (saveLanguageResult) or closes the job. Nothing is public before that. A job made from /admin/tutorials carries a copy of the
+// scripts the admin saved (services/videoTutorials/agentScripts.ts): the recorder plays those words and clicks, with no model call.
+// Stored in SiteContent (page below, kept out of the public site-content route); the state changes are pure functions so they are
+// tested without a database.
 import crypto from 'crypto';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import type { TutorialLanguage } from './plan';
 import type { LanguageResult } from './jobs';
+import type { AgentStep } from '../../schemas/agentScriptSchemas';
 
 export const RECORDER_PAGE = 'video-tutorials-recorder';
 export type RecorderStatus = 'queued' | 'recording' | 'review' | 'failed' | 'closed';
@@ -18,6 +21,9 @@ export interface RecorderJob {
   title: string;
   storyboard: string;
   languages: TutorialLanguage[];
+  /** The approved script of each language, copied when the recording was asked for (later edits do not change it). Jobs queued
+   * before scripts existed have none; the recorder then uses the tool file as before. */
+  scripts?: Partial<Record<TutorialLanguage, AgentStep[]>>;
   status: RecorderStatus;
   createdAt: string;
   createdById: string;
@@ -51,10 +57,17 @@ export function expireStale(jobs: RecorderJob[], now: number): RecorderJob[] {
   });
 }
 
-/** The oldest queued job becomes 'recording'; null when nothing waits. One recording at a time: none is handed out while one runs. */
-export function claimNext(jobs: RecorderJob[], now: number): { jobs: RecorderJob[]; job: RecorderJob | null } {
+/** The recorder protocol that plays approved scripts (workers/tutorial-recorder sends it with its claim). */
+export const SCRIPT_PROTOCOL = 2;
+
+/** The oldest queued job becomes 'recording'; null when nothing waits. One recording at a time: none is handed out while one runs.
+ * A job with approved scripts goes only to a recorder that plays them (protocol 2): an older recorder image would ignore the
+ * admin's text and write its own, so such a job waits for the updated image instead. */
+export function claimNext(jobs: RecorderJob[], now: number, protocol = 1): { jobs: RecorderJob[]; job: RecorderJob | null } {
   if (jobs.some((j) => j.status === 'recording')) return { jobs, job: null };
-  const next = jobs.filter((j) => j.status === 'queued').sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0];
+  const next = jobs
+    .filter((j) => j.status === 'queued' && (protocol >= SCRIPT_PROTOCOL || !j.scripts))
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0];
   if (!next) return { jobs, job: null };
   const job = { ...next, status: 'recording' as const, claimedAt: new Date(now).toISOString() };
   return { jobs: jobs.map((j) => (j.id === job.id ? job : j)), job };

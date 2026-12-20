@@ -28,7 +28,7 @@ function hideFreeToolsFromCatalog(content: unknown): unknown {
   return { ...((content as object | null) ?? {}), tools: list };
 }
 
-const PRIVATE_PAGES = new Set([AIA_SETTINGS_PAGE, ADMIN_SIDEBAR_PAGE, 'video-tutorials-agent', 'video-tutorials-settings', 'video-tutorials-recorder']);
+const PRIVATE_PAGES = new Set([AIA_SETTINGS_PAGE, ADMIN_SIDEBAR_PAGE, 'video-tutorials-agent', 'video-tutorials-settings', 'video-tutorials-recorder', 'video-tutorials-recorder-scripts']);
 
 router.get('/:page', async (req: Request, res: Response) => {
   // Internal AIA limits, the admin menu and the video-walkthrough store (subtitles, scripts, music settings) are read through

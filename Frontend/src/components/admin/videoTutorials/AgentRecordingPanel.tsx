@@ -1,22 +1,22 @@
-// "Record with the agent" card of one item on /admin/tutorials: pick the click script and the languages, and the tutorial recorder job
-// (an Azure job running scripts/tutorial-agent on the live site, with every API call stubbed, so it changes nothing) makes a real screen
-// recording with cursor, slow scroll, Georgian Gemini voice and subtitles. Nothing is public until a language is watched here and
-// published; the site background music plays under the preview as it will for visitors. API: services/adminTutorialRecorderService.ts.
+// "Record with the agent" card of one item on /admin/tutorials, in two stages:
+//  1. the script (AgentScriptStage): per chosen language the clicks and the exact narration, prepared, read, edited and saved —
+//     nothing is recorded or voiced and no model writes text the admin has not seen;
+//  2. the recording: "ჩაწერე ამ სცენარით" saves what is still unsaved and asks the tutorial recorder job (an Azure job running
+//     scripts/tutorial-agent on the live site, with every API call stubbed, so it changes nothing) to record exactly those saved
+//     scripts: cursor, slow scroll, voice and subtitles, with no translation step. Nothing is public until a language is watched
+//     here and published (AgentJobCard); the site background music plays under the preview as it will for visitors.
+// API: services/adminTutorialRecorderService.ts.
 import { useCallback, useEffect, useState } from 'react';
-import { Bot, Loader2 } from 'lucide-react';
-import InteractiveVideoPlayer from '../../videoTutorials/InteractiveVideoPlayer';
+import { Bot, CheckCircle2, CircleDashed, Clapperboard, Loader2, PencilLine } from 'lucide-react';
 import { DefaultMusic, ItemRecord, LanguageInfo, TutorialLanguage, getDefaultMusic, getItem } from '../../../services/adminVideoTutorialService';
 import { AgentStoryboard, RecorderJob, closeRecording, getStoryboards, listRecordings, publishRecording, relaunchRecording, requestRecording } from '../../../services/adminTutorialRecorderService';
+import { useAgentScripts } from './useAgentScripts';
+import AgentScriptStage from './AgentScriptStage';
+import AgentJobCard from './AgentJobCard';
+import { scriptProblem } from './agentScriptRules';
 
 interface Props { itemKey: string; toolSlug?: string; title: string; languages: LanguageInfo[]; onPublished: (record: ItemRecord | null) => void }
 
-const STATUS: Record<RecorderJob['status'], string> = {
-  queued: 'რიგშია — აგენტი მალე დაიწყებს',
-  recording: 'იწერება… (ერთ ენას 1–3 წუთი სჭირდება)',
-  review: 'მზადაა — ნახე და გამოაქვეყნე',
-  failed: 'ვერ ჩაიწერა',
-  closed: 'დახურულია',
-};
 const errorText = (err: unknown, fallback: string) => (err as { response?: { data?: { message?: string } } })?.response?.data?.message || fallback;
 
 export default function AgentRecordingPanel({ itemKey, toolSlug, title, languages, onPublished }: Props) {
@@ -30,6 +30,7 @@ export default function AgentRecordingPanel({ itemKey, toolSlug, title, language
   const [music, setMusic] = useState<DefaultMusic | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const scripts = useAgentScripts(storyboard);
 
   useEffect(() => {
     getStoryboards().then((s) => {
@@ -61,6 +62,36 @@ export default function AgentRecordingPanel({ itemKey, toolSlug, title, language
   }, [running, reload]);
 
   const toggle = (code: TutorialLanguage) => setChosen((c) => (c.includes(code) ? c.filter((x) => x !== code) : [...c, code]));
+  const name = (code: TutorialLanguage) => languages.find((l) => l.code === code)?.native ?? code.toUpperCase();
+
+  // Stage 2 is possible once every chosen language has a script without problems (unsaved edits are saved on the way).
+  const readiness = chosen.map((code) => {
+    const draft = scripts.drafts[code];
+    const problem = draft ? scriptProblem(draft.steps) : null;
+    return { code, status: scripts.status(code), problem };
+  });
+  const ready = !!storyboard && chosen.length > 0 && readiness.every((r) => r.status !== 'none' && !r.problem);
+
+  const recordWithScript = async () => {
+    if (!ready) return;
+    setBusy(true); setMessage(null);
+    try {
+      const scriptVersions: Partial<Record<TutorialLanguage, string>> = {};
+      for (const code of chosen) {
+        const draft = scripts.drafts[code];
+        scriptVersions[code] = draft ? (await scripts.save(code, draft.steps)).savedAt : scripts.saved[code]!.savedAt;
+      }
+      const job = await requestRecording({ itemKey, storyboard, languages: chosen, scriptVersions });
+      setMessage(job.launch === 'started'
+        ? { ok: true, text: 'აგენტი ჩაირთო და ზუსტად შენახულ სცენარს ჩაწერს. ვიდეო აქ გამოჩნდება, როცა მზად იქნება.' }
+        : { ok: false, text: 'მოთხოვნა რიგშია, მაგრამ Azure-ის ჩამწერი ვერ ჩაირთო (ან ჯერ არ არის დაყენებული).' });
+      await reload();
+    } catch (err) {
+      setMessage({ ok: false, text: errorText(err, 'ჩაწერის მოთხოვნა ვერ გაიგზავნა.') });
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const relaunch = async (id: string) => {
     setBusy(true); setMessage(null);
@@ -70,22 +101,6 @@ export default function AgentRecordingPanel({ itemKey, toolSlug, title, language
       setMessage(launch === 'started' ? { ok: true, text: 'აგენტი ხელახლა ჩაირთო.' } : { ok: false, text: 'Azure-ის ჩამწერი ისევ ვერ ჩაირთო (ან ჯერ არ არის დაყენებული).' });
     } catch (err) {
       setMessage({ ok: false, text: errorText(err, 'ხელახლა ჩართვა ვერ მოხერხდა.') });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const start = async () => {
-    if (!storyboard || !chosen.length) return;
-    setBusy(true); setMessage(null);
-    try {
-      const job = await requestRecording({ itemKey, storyboard, languages: chosen });
-      setMessage(job.launch === 'started'
-        ? { ok: true, text: 'აგენტი ჩაირთო. ვიდეო აქ გამოჩნდება, როცა მზად იქნება.' }
-        : { ok: false, text: 'მოთხოვნა რიგშია, მაგრამ Azure-ის ჩამწერი ვერ ჩაირთო (ან ჯერ არ არის დაყენებული).' });
-      await reload();
-    } catch (err) {
-      setMessage({ ok: false, text: errorText(err, 'ჩაწერის მოთხოვნა ვერ გაიგზავნა.') });
     } finally {
       setBusy(false);
     }
@@ -104,17 +119,17 @@ export default function AgentRecordingPanel({ itemKey, toolSlug, title, language
     }
   };
 
-  const name = (code: TutorialLanguage) => languages.find((l) => l.code === code)?.native ?? code.toUpperCase();
   const visible = jobs.filter((j) => j.status !== 'closed').slice(0, 5);
+  const storyboardName = (slug: string) => storyboards.find((s) => s.slug === slug)?.name ?? slug;
 
   return (
     <section className="bg-white border border-gray-200 rounded-xl p-5 space-y-4" data-testid="agent-recording-panel">
       <h2 className="font-semibold text-gray-900 flex items-center gap-2"><Bot className="w-4 h-4" /> ეკრანის ჩაწერა აგენტით</h2>
-      <p className="text-sm text-gray-500">აგენტი ცოცხალ საიტს იწერს: კურსორი, ნელი სქროლი, აკრეფა, ქართული გახმოვანება და სუბტიტრები. საიტზე არაფერს ცვლის. ვიდეო საჯარო მხოლოდ შენი გამოქვეყნების შემდეგ ხდება.</p>
+      <p className="text-sm text-gray-500">ჯერ მოამზადე და შეამოწმე სცენარი: სად გადავიდეს აგენტი, რას დააკლიკოს და რა თქვას. ჩაწერა მხოლოდ შენახული სცენარით იწყება, ზუსტად იმ სიტყვებით. საიტზე არაფერს ცვლის, ვიდეო კი საჯარო მხოლოდ შენი გამოქვეყნების შემდეგ ხდება.</p>
       {!configured && <p className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">ჩამწერი (Azure job) ჯერ არ არის დაყენებული: მოთხოვნა რიგში ჩადგება და ჩაწერა დაიწყება მისი ჩართვის შემდეგ.</p>}
       <label className="block text-sm text-gray-700">
         სცენარი
-        <select value={storyboard} onChange={(e) => setStoryboard(e.target.value)} className="mt-1 block w-full max-w-md rounded-lg border border-gray-300 px-3 py-2 text-sm" data-testid="agent-storyboard">
+        <select value={storyboard} onChange={(e) => setStoryboard(e.target.value)} disabled={busy} className="mt-1 block w-full max-w-md rounded-lg border border-gray-300 px-3 py-2 text-sm" data-testid="agent-storyboard">
           <option value="">— აირჩიე —</option>
           {storyboards.map((s) => <option key={s.slug} value={s.slug}>{s.name}</option>)}
         </select>
@@ -126,56 +141,42 @@ export default function AgentRecordingPanel({ itemKey, toolSlug, title, language
           </label>
         ))}
       </div>
-      <div className="flex items-center gap-3 flex-wrap">
-        <button type="button" onClick={start} disabled={busy || open || !storyboard || !chosen.length} data-testid="agent-record"
-          className="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 disabled:opacity-50 inline-flex items-center gap-2">
-          {busy && <Loader2 className="w-4 h-4 animate-spin" />} ჩაწერე აგენტით
-        </button>
-        {open && <span className="text-sm text-gray-500">ამ ელემენტის ჩაწერა უკვე რიგშია ან მიმდინარეობს.</span>}
-        {message && <span className={`text-sm ${message.ok ? 'text-green-700' : 'text-red-600'}`}>{message.text}</span>}
-      </div>
+
+      {storyboard && (
+        <>
+          <div className="border border-gray-200 rounded-xl p-4 bg-gray-50 space-y-3">
+            <h3 className="text-sm font-semibold text-gray-900 flex items-center gap-2"><PencilLine className="w-4 h-4" /> ეტაპი 1 — სცენარი (ჩაწერამდე)</h3>
+            <AgentScriptStage scripts={scripts} chosen={chosen} languages={languages} disabled={busy} />
+          </div>
+
+          <div className="border border-gray-200 rounded-xl p-4 space-y-3">
+            <h3 className="text-sm font-semibold text-gray-900 flex items-center gap-2"><Clapperboard className="w-4 h-4" /> ეტაპი 2 — ჩაწერა დამტკიცებული სცენარით</h3>
+            <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+              {readiness.map((r) => (
+                <li key={r.code} className={`inline-flex items-center gap-1 ${r.status === 'none' || r.problem ? 'text-gray-500' : r.status === 'unsaved' ? 'text-amber-800' : 'text-emerald-700'}`}>
+                  {r.status === 'none' || r.problem ? <CircleDashed className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
+                  {name(r.code)}: {r.status === 'none' ? 'სცენარი არ არის' : r.problem ? 'შესასწორებელია' : r.status === 'unsaved' ? 'შეინახება ჩაწერისას' : 'მზადაა'}
+                </li>
+              ))}
+            </ul>
+            <div className="flex items-center gap-3 flex-wrap">
+              <button type="button" onClick={recordWithScript} disabled={busy || open || !ready} data-testid="agent-record"
+                className="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 disabled:opacity-50 inline-flex items-center gap-2">
+                {busy && <Loader2 className="w-4 h-4 animate-spin" />} ჩაწერე ამ სცენარით
+              </button>
+              {open && <span className="text-sm text-gray-500">ამ ელემენტის ჩაწერა უკვე რიგშია ან მიმდინარეობს.</span>}
+              {message && <span className={`text-sm ${message.ok ? 'text-green-700' : 'text-red-600'}`}>{message.text}</span>}
+            </div>
+          </div>
+        </>
+      )}
+      {!storyboard && message && <p className={`text-sm ${message.ok ? 'text-green-700' : 'text-red-600'}`}>{message.text}</p>}
 
       {visible.map((job) => (
-        <div key={job.id} className="border border-gray-200 rounded-lg p-4 space-y-3" data-testid="agent-job">
-          <div className="flex items-center justify-between gap-3 flex-wrap text-sm">
-            <span className="font-medium text-gray-800">
-              {storyboards.find((s) => s.slug === job.storyboard)?.name ?? job.storyboard} · {job.languages.map(name).join(', ')}
-            </span>
-            <span className={job.status === 'failed' ? 'text-red-600' : job.status === 'review' ? 'text-emerald-700' : 'text-indigo-700'}>
-              {(job.status === 'recording' || (job.status === 'queued' && job.launch === 'started')) && <Loader2 className="inline w-3 h-3 mr-1 animate-spin" />}{STATUS[job.status]}
-            </span>
-          </div>
-          {job.error && <p className="text-sm text-red-600">{job.error}</p>}
-          {(Object.keys(job.results) as TutorialLanguage[]).map((code) => {
-            const r = job.results[code]!;
-            return (
-              <div key={code} className="space-y-2">
-                <div className="text-sm text-gray-700">{name(code)} · {r.seconds} წმ</div>
-                <InteractiveVideoPlayer key={r.mp4Url} src={r.mp4Url} title={title} music={music?.enabled ? { url: music.url, volume: music.volume } : null} />
-                {r.publishedAt
-                  ? <p className="text-sm text-emerald-700">გამოქვეყნებულია ✓</p>
-                  : job.status === 'review' && (
-                    <button type="button" disabled={busy} onClick={() => act(() => publishRecording(job.id, code), `${name(code)} ვიდეო გამოქვეყნდა.`, true)}
-                      className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 disabled:opacity-50">
-                      გამოქვეყნება ({name(code)})
-                    </button>
-                  )}
-              </div>
-            );
-          })}
-          {job.status === 'queued' && job.launch !== 'started' && (
-            <p className="text-sm text-amber-800">ჩამწერი ვერ ჩაირთო — სცადე ხელახლა ან გააუქმე მოთხოვნა.</p>
-          )}
-          <div className="flex gap-4">
-            {job.status === 'queued' && (
-              <button type="button" disabled={busy} onClick={() => relaunch(job.id)} className="text-sm text-indigo-700 hover:underline disabled:opacity-50">ხელახლა ჩართვა</button>
-            )}
-            {job.status !== 'recording' && (
-              <button type="button" disabled={busy} onClick={() => act(() => closeRecording(job.id), job.status === 'queued' ? 'მოთხოვნა გაუქმდა.' : 'დაიხურა.')}
-                className="text-sm text-gray-500 hover:underline disabled:opacity-50">{job.status === 'queued' ? 'გაუქმება' : 'დახურვა'}</button>
-            )}
-          </div>
-        </div>
+        <AgentJobCard key={job.id} job={job} storyboardName={storyboardName(job.storyboard)} title={title} music={music} busy={busy} name={name}
+          onPublish={(code) => act(() => publishRecording(job.id, code), `${name(code)} ვიდეო გამოქვეყნდა.`, true)}
+          onRelaunch={() => relaunch(job.id)}
+          onClose={() => act(() => closeRecording(job.id), job.status === 'queued' ? 'მოთხოვნა გაუქმდა.' : 'დაიხურა.')} />
       ))}
     </section>
   );
