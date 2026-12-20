@@ -51,3 +51,9 @@
 - Path-scoped rules in `.claude/rules/` load when you touch payments, AI, Prisma, routes or translations.
 - Task size sets the ceremony: **micro** (one file, text) → do it, verify; **small** (1–3 files) → failing test first, then code; **feature** (several files or user-visible) → short plan in chat, `/verify`, critics before "done"; **architecture** (schema, payments, auth, infra — hard to reverse) → ask the owner first.
 - Before saying "done": `/verify`; for money, auth, uploads or AI also the `critic-correctness` / `critic-security` subagents (contract: `REVIEW.md`) and `refuter` on your own claims. Ship with `/ship` (feature branch → `azure` → PR link). `/reflect` proposes harness improvements.
+
+## Token-Saving Workflow (Code-Only Handoff)
+- Focus strictly on high-complexity work: root-cause analysis, multi-file code implementation, and writing unit tests.
+- **STOP immediately after writing/updating code files.**
+- Unless explicitly requested, DO NOT run full test suites, `tsc`, builds, Playwright/browser screenshots, `git commit`, `git push`, or PR creation — the user handles verification and Git operations manually via terminal.
+- End each task with a brief handoff block (max 5-8 lines): changed files + exact terminal commands for the user to verify and push.
