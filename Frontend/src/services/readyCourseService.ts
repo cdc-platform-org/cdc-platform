@@ -84,3 +84,14 @@ export const updateReadyCourseSettings = async (courseId: string, patch: { price
 export const setCourseDeliveryMode = async (courseId: string, deliveryMode: 'LIVE_WORKSHOP' | 'AI_AGENT_COURSE') => { await apiClient.patch(`${base}/${courseId}/delivery-mode`, { deliveryMode }); };
 export const getUpdatePreview = async (courseId: string) => (await apiClient.get<{ data: UpdatePreview }>(`${base}/${courseId}/update-preview`)).data.data;
 export const createUpdateDraft = async (courseId: string) => (await apiClient.post<{ data: { versionId: string; preview: UpdatePreview } }>(`${base}/${courseId}/update`)).data.data;
+
+/** Lessons of an agent-built course still at the old fixed 35:00 and the length each would get (VIDEO = its real AI video). */
+export interface DurationRecompute {
+  candidates: number;
+  changes: { lessonId: string; title: string; fromSeconds: number; toSeconds: number; source: 'VIDEO' | 'ESTIMATE' }[];
+  skipped: number;
+  applied: boolean;
+}
+/** dryRun = only the preview (the server's default); false writes it. A length set by hand since the preview is never overwritten. */
+export const recomputeLessonDurations = async (courseId: string, dryRun: boolean) =>
+  (await apiClient.post<{ data: DurationRecompute }>(`${base}/${courseId}/recompute-durations`, { dryRun })).data.data;

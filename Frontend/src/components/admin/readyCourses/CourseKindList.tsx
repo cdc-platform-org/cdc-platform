@@ -1,15 +1,17 @@
 // /admin/course-agent list: ready-made AI courses and live courses in two separate tabs (never mixed), with one-click
-// publish, rebuild of a failed build, "update with new knowledge" and moving a mis-filed course to the other list.
+// publish, rebuild of a failed build, "update with new knowledge", lesson lengths (old fixed 35:00 -> real lengths) and moving a
+// mis-filed course to the other list.
 // API: services/readyCourseService.ts -> Backend routes/admin/adminReadyCourses.ts.
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeftRight, Bot, CheckCircle2, Image as ImageIcon, Loader2, RefreshCw, Rocket, Settings2, TriangleAlert, Undo2 } from 'lucide-react';
+import { ArrowLeftRight, Bot, CheckCircle2, Clock, Image as ImageIcon, Loader2, RefreshCw, Rocket, Settings2, TriangleAlert, Undo2 } from 'lucide-react';
 import {
   apiError, listCoursesByKind, publishReadyCourse, rebuildReadyCourse, setCourseDeliveryMode, unpublishReadyCourse,
   type AdminKindCourse, type CourseKind,
 } from '../../../services/readyCourseService';
 import UpdatePanel from './UpdatePanel';
 import CourseImagesPanel from './CourseImagesPanel';
+import DurationRecomputePanel from './DurationRecomputePanel';
 
 const BLOCKER_TEXT: Record<string, string> = {
   MONTHLY_NOT_AVAILABLE: 'ყოველთვიური გადახდა ჯერ არ იყიდება (30-დღიანი განახლების გადახდა ცალკე ეტაპია). აირჩიე ერთჯერადი ან დაელოდე.',
@@ -31,6 +33,7 @@ export default function CourseKindList({ kind }: { kind: CourseKind }) {
   const [rowError, setRowError] = useState<Record<string, string>>({});
   const [openUpdate, setOpenUpdate] = useState<string | null>(null);
   const [openImages, setOpenImages] = useState<string | null>(null);
+  const [openDurations, setOpenDurations] = useState<string | null>(null);
 
   const load = useCallback(() => {
     listCoursesByKind(kind).then(setCourses).catch(() => setError('კურსები ვერ ჩაიტვირთა.'));
@@ -108,6 +111,11 @@ export default function CourseKindList({ kind }: { kind: CourseKind }) {
                   <CheckCircle2 className="h-3.5 w-3.5" /> განახლება ახალი ცოდნით
                 </button>
               )}
+              {c.agentBuilt && c.buildStatus === 'READY' && (
+                <button type="button" aria-expanded={openDurations === c.id} onClick={() => setOpenDurations(openDurations === c.id ? null : c.id)} className="inline-flex items-center gap-1 rounded-md border border-gray-300 px-3 py-1.5 text-gray-700">
+                  <Clock className="h-3.5 w-3.5" /> ხანგრძლივობები
+                </button>
+              )}
               <button type="button" aria-expanded={openImages === c.id} onClick={() => setOpenImages(openImages === c.id ? null : c.id)} className="inline-flex items-center gap-1 rounded-md border border-gray-300 px-3 py-1.5 text-gray-700">
                 <ImageIcon className="h-3.5 w-3.5" /> სურათები
               </button>
@@ -127,6 +135,7 @@ export default function CourseKindList({ kind }: { kind: CourseKind }) {
           </div>
           {openUpdate === c.id && <UpdatePanel courseId={c.id} onDone={load} />}
           {openImages === c.id && <CourseImagesPanel courseId={c.id} />}
+          {openDurations === c.id && <DurationRecomputePanel courseId={c.id} />}
         </li>
       ))}
     </ul>

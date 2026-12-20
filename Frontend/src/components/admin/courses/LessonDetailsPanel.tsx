@@ -1,6 +1,7 @@
 /**
- * The expandable "details" part of one lesson row in the curriculum editor: English title and assignment prompt,
- * resources, the assignment prompt and the AI conspectus (ka/en/ru). Opened from the row's ⋯ menu (LessonMoreMenu.tsx);
+ * The expandable "details" part of one lesson row in the curriculum editor: the length students see in the player (minutes;
+ * a rendered AI video overwrites it with its real length - Backend services/learning/lessonDuration.ts), English title and
+ * assignment prompt, resources, the assignment prompt and the AI conspectus (ka/en/ru). Opened from the row's ⋯ menu (LessonMoreMenu.tsx);
  * the row itself, its upload/AI/subtitle actions and delete live in LessonRow.tsx.
  */
 import { useState, useEffect } from 'react';
@@ -9,6 +10,7 @@ import { AdminLesson } from '../../../types/lms';
 import { updateLesson } from '../../../services/courseService';
 import { LessonGeneratedContent } from './LessonGeneratedContent';
 import { at } from '../../../i18n/admin';
+import { MAX_LESSON_MINUTES, minutesOf, secondsFromMinutes } from './lessonDurationInput';
 
 export function LessonDetailsPanel({ lesson, onChanged, hidden, togglingPreview, handleTogglePreview, regeneratingSubtitles, handleRegenerateSubtitles }: {
   lesson: AdminLesson;
@@ -32,6 +34,14 @@ export function LessonDetailsPanel({ lesson, onChanged, hidden, togglingPreview,
   const [conspectusEn, setConspectusEn] = useState(lesson.conspectusEn ?? '');
   const [conspectusRu, setConspectusRu] = useState(lesson.conspectusRu ?? '');
   const [savingConspectus, setSavingConspectus] = useState(false);
+  const [minutes, setMinutes] = useState(minutesOf(lesson.durationSeconds));
+  const [savingDuration, setSavingDuration] = useState(false);
+  const [durationError, setDurationError] = useState('');
+
+  // A video render or the course agent's recompute may change the length while this row stays mounted: follow the refetch.
+  useEffect(() => {
+    setMinutes(minutesOf(lesson.durationSeconds));
+  }, [lesson.durationSeconds]);
 
   // Unlike the other local-only form fields above, these two need to pick up
   // values written by SectionCard's "Translate" action (a sibling/parent
@@ -125,6 +135,24 @@ export function LessonDetailsPanel({ lesson, onChanged, hidden, togglingPreview,
     }
   };
 
+  const handleSaveDuration = async () => {
+    const seconds = secondsFromMinutes(minutes);
+    if (seconds === null) {
+      setDurationError(at("Enter whole minutes from 1 to 300."));
+      return;
+    }
+    setDurationError('');
+    setSavingDuration(true);
+    try {
+      await updateLesson(lesson.id, { durationSeconds: seconds });
+      onChanged();
+    } catch {
+      alert(at("Unable to save the duration."));
+    } finally {
+      setSavingDuration(false);
+    }
+  };
+
   const CONSPECTUS_VALUE: Record<'Ka' | 'En' | 'Ru', string> = { Ka: conspectusKa, En: conspectusEn, Ru: conspectusRu };
   const CONSPECTUS_SETTER: Record<'Ka' | 'En' | 'Ru', (v: string) => void> = { Ka: setConspectusKa, En: setConspectusEn, Ru: setConspectusRu };
 
@@ -134,6 +162,29 @@ export function LessonDetailsPanel({ lesson, onChanged, hidden, togglingPreview,
         <input type="checkbox" checked={lesson.isFreePreview} disabled={togglingPreview} onChange={handleTogglePreview} className="w-3.5 h-3.5" />
         {at("Free preview (watchable without purchasing, on the course landing page)")}
       </label>
+
+      <div>
+        <p className="text-xs font-medium text-gray-700 mb-1">{at("Duration (minutes)")}</p>
+        <div className="flex items-center gap-2">
+          <input
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={MAX_LESSON_MINUTES}
+            step={1}
+            value={minutes}
+            onChange={(e) => setMinutes(e.target.value)}
+            aria-label={at("Duration (minutes)")}
+            data-testid="lesson-duration-minutes"
+            className="w-24 text-xs rounded-lg border border-gray-300 dark:border-slate-700 dark:bg-slate-900/60 dark:text-white px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+          />
+          <button type="button" onClick={handleSaveDuration} disabled={savingDuration || minutes === minutesOf(lesson.durationSeconds)} className="text-xs font-medium text-white bg-indigo-600 px-3 py-1.5 rounded-lg hover:bg-indigo-700 disabled:opacity-60 shrink-0">
+            {savingDuration ? at("Saving…") : at("Save")}
+          </button>
+        </div>
+        {durationError && <p className="mt-1 text-xs text-red-600">{durationError}</p>}
+        <p className="mt-1 text-[11px] text-gray-500">{at("Shown to students in the course player. A rendered AI video replaces it with its real length.")}</p>
+      </div>
 
       <LessonGeneratedContent content={lesson.generatedContent} />
 
