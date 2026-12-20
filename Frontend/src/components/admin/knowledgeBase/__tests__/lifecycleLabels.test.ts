@@ -45,6 +45,13 @@ test('the freshness summary names broken links, trashed documents with their rea
   assert.equal(r.text, 'შემოწმდა 3 დოკუმენტი. გაფუჭებული ბმული: a.md. ურნაში გადავიდა: a.md (ბმული აღარ არის ხელმისაწვდომი (404)). წყარო შეიცვალა - ახალი ვერსია მოლოდინშია: b.md (ვერსია 2).');
 });
 
+test('with the problem queue the message only counts the problems (listed in their own block) and does not warn about them', () => {
+  const queued = freshnessSummary({ checked: 4, broken: [{ sourceFilename: 'a.md' }], issues: { open: 2 } });
+  assert.deepEqual(queued, { tone: 'ok', text: 'შემოწმდა 4 დოკუმენტი. პრობლემური მასალები: 2 - იხილეთ ქვემოთ და გადაწყვიტეთ, რა გადავიდეს ურნაში.' });
+  assert.equal(freshnessSummary({ checked: 4, broken: [], issues: { open: 0 } }).text, 'შემოწმდა 4 დოკუმენტი. პრობლემური მასალა არ მოიძებნა.');
+  assert.equal(freshnessSummary({ checked: 1, broken: [], issues: { open: 0 }, trashedDetails: [{ sourceFilename: 'v1.md', reason: 'ჩანაცვლდა განახლებული ვერსიით' }] }).tone, 'warn');
+});
+
 test('a re-upload says whether it was the same text or a new version', () => {
   assert.equal(uploadOutcomeText('plan.md', { outcome: 'DUPLICATE', version: 1 }), 'ტექსტი იგივეა - ახალი ვერსია არ შეიქმნა: plan.md.');
   assert.match(uploadOutcomeText('plan.md', { outcome: 'NEW_VERSION', version: 2 }), /ვერსია 2.*ჩანაცვლდა განახლებული ვერსიით/);

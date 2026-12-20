@@ -14,6 +14,8 @@
  * Two modes: `text` returns the readable text of the page, `status` only asks "does it answer 200?" and drops the body
  * (used for install links, which may point straight at a file). A 401 / 402 / 403 is reported as "needs a login or
  * blocks automated access": such pages are never used. The transport is injectable so tests need no network.
+ * `anyPublicHost` (status mode ONLY) drops the allow-list but keeps every other rule on every hop, public address included: the
+ * RAG hygiene (hygiene.ts) uses it to ask whether an admin's non-official link still answers, never to read the page.
  */
 import dns from 'dns';
 import http from 'http';
@@ -23,7 +25,7 @@ import { Readable, pipeline } from 'stream';
 import { guardedLookup } from '../courseMentorAgent/sources/urlSources';
 import { htmlToText } from '../courseMentorAgent/sources/fileExtractors';
 import { ALLOWED_DOMAINS } from './sourceRegistry';
-import { UrlGuardCode, UrlGuardError, parsePublicHttpsUrl } from './urlGuard';
+import { UrlGuardCode, UrlGuardError, parsePublicHttpsUrl, parsePublicHttpsUrlAnyHost } from './urlGuard';
 
 export const MAX_PAGE_BYTES = 1_500_000;
 export const FETCH_TIMEOUT_MS = 12_000;
@@ -54,6 +56,8 @@ export interface FetchedPage {
 export interface FetchOptions {
   mode: 'text' | 'status';
   allowedDomains?: readonly string[];
+  /** Any host (status mode only, refused otherwise): https, default port, no IP literal, public address - on every hop. */
+  anyPublicHost?: boolean;
   maxBytes?: number;
   timeoutMs?: number;
 }
@@ -129,14 +133,17 @@ export async function fetchPublicPage(rawUrl: string, options: FetchOptions, tra
   const allowed = options.allowedDomains ?? ALLOWED_DOMAINS;
   const maxBytes = options.maxBytes ?? MAX_PAGE_BYTES;
   const timeoutMs = options.timeoutMs ?? FETCH_TIMEOUT_MS;
+  const parse = (raw: string) => (options.anyPublicHost ? parsePublicHttpsUrlAnyHost(raw) : parsePublicHttpsUrl(raw, allowed));
   try {
-    let url = parsePublicHttpsUrl(rawUrl, allowed);
+    // A non-official page is only ever asked "are you there?": its text is never read into the knowledge base.
+    if (options.anyPublicHost && options.mode !== 'status') throw new CuratorFetchError('NOT_ALLOWED', 'Any-host fetches are status-only.');
+    let url = parse(rawUrl);
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
       const res = await transport(url, timeoutMs);
       const location = res.headers.location;
       if (REDIRECT_STATUS.has(res.status) && location) {
         res.body.resume();
-        url = parsePublicHttpsUrl(new URL(location, url).href, allowed); // every hop meets the same rules
+        url = parse(new URL(location, url).href); // every hop meets the same rules
         continue;
       }
       if ([401, 402, 403, 407].includes(res.status)) {

@@ -55,6 +55,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   await prisma.auditLog.deleteMany({ where: { performedById: { in: users } } }); // a forced freshness run books a curator run too
   await prisma.cdcKnowledgeDocument.deleteMany({});
+  await prisma.knowledgeIssue.deleteMany({});
   await prisma.aiaKnowledgeGap.deleteMany({});
   await prisma.knowledgeFolder.deleteMany({ where: { slug: { notIn: ['design-graphics', 'programming-web', 'video-audio-3d', 'ai-tools', 'business-office', 'uncategorized'] } } });
   clearKnowledgeIndex();
@@ -74,6 +75,7 @@ afterEach(() => {
 afterAll(async () => {
   if (server) await new Promise<void>((resolve) => server.close(() => resolve()));
   await prisma.cdcKnowledgeDocument.deleteMany({});
+  await prisma.knowledgeIssue.deleteMany({});
   await prisma.aiaKnowledgeGap.deleteMany({});
   await prisma.knowledgeFolder.deleteMany({ where: { slug: { notIn: ['design-graphics', 'programming-web', 'video-audio-3d', 'ai-tools', 'business-office', 'uncategorized'] } } });
   await prisma.auditLog.deleteMany({ where: { performedById: { in: users } } });
@@ -142,6 +144,7 @@ describe('admin API access', () => {
       ['GET', '/folders'], ['POST', '/folders', { nameKa: 'x' }], ['PATCH', '/folders/00000000-0000-4000-8000-000000000000', { nameKa: 'y' }],
       ['GET', '/documents'], ['PATCH', '/documents', { sourceFilename: 'a', status: 'PUBLISHED' }], ['POST', '/reindex', {}],
       ['GET', '/curator/status'], ['POST', '/curator/run', { topic: 'python' }], ['POST', '/curator/freshness', {}],
+      ['GET', '/issues'], ['POST', '/issues/trash', { ids: ['00000000-0000-4000-8000-000000000000'] }], ['POST', '/issues/00000000-0000-4000-8000-000000000000/ignore', {}],
     ];
     for (const [method, path, body] of calls) {
       expect((await call(null, method, path, body)).status).toBe(401);
@@ -402,6 +405,50 @@ describe('freshness: "check for updates"', () => {
     validateLink.mockResolvedValue({ ok: true, finalUrl: 'x', status: 200, reason: null, checkedAt: new Date() });
     const { data } = await json<{ data: { checked: number; notDue: number } }>(await call(user, 'POST', '/curator/freshness', {}));
     expect(data).toMatchObject({ checked: 1, notDue: 1 });
+  });
+});
+
+describe('the problem-materials queue ("პრობლემური მასალები")', () => {
+  it('a broken link found by "check for updates" is queued, not trashed; the admin trashes it and its vectors go with it', async () => {
+    const user = await admin();
+    await seed({ file: 'dead.md', text: 'dead', extra: { sourceUrl: 'https://help.figma.com/gone', title: 'Figma-ს ძველი გვერდი' }, verified: true });
+    const doc = await prisma.cdcKnowledgeDocument.findFirstOrThrow({ where: { sourceFilename: 'dead.md' } });
+    await prisma.cdcKnowledgeChunk.create({ data: { documentId: doc.id, chunkIndex: 0, content: 'dead', embedding: [0.1, 0.2, 0.3], tokenCount: 1 } });
+    validateLink.mockResolvedValue({ ok: false, finalUrl: null, status: 404, reason: 'HTTP_ERROR: HTTP 404', checkedAt: new Date() });
+
+    const run = await json<{ data: { trashed: string[]; issues: { open: number; brokenLinks: number } } }>(await call(user, 'POST', '/curator/freshness', { force: true }));
+    expect(run.data.trashed).toEqual([]);
+    expect(run.data.issues).toMatchObject({ open: 1, brokenLinks: 1 });
+
+    const list = await json<{ data: { total: number; items: Array<Record<string, unknown>> } }>(await call(user, 'GET', '/issues'));
+    expect(list.data.total).toBe(1);
+    expect(list.data.items[0]).toMatchObject({ sourceFilename: 'dead.md', title: 'Figma-ს ძველი გვერდი', issueType: 'BROKEN_LINK', reason: 'ბმული გატეხილია (404)', docStatus: 'PUBLISHED', folderPath: expect.any(String) });
+    expect((await prisma.cdcKnowledgeDocument.findFirstOrThrow({ where: { id: doc.id } })).status).toBe('PUBLISHED');
+
+    const res = await call(user, 'POST', '/issues/trash', { ids: [list.data.items[0].id] });
+    expect(res.status).toBe(200);
+    expect((await json<{ data: { trashed: Array<{ sourceFilename: string }> } }>(res)).data.trashed.map((t) => t.sourceFilename)).toEqual(['dead.md']);
+    expect(await prisma.cdcKnowledgeDocument.findFirstOrThrow({ where: { id: doc.id } })).toMatchObject({ status: 'ARCHIVED', trashedReason: 'პრობლემური მასალა (გატეხილი ბმული): ბმული გატეხილია (404)' });
+    expect(await prisma.cdcKnowledgeChunk.count({ where: { documentId: doc.id } })).toBe(0);
+    expect((await json<{ data: { total: number } }>(await call(user, 'GET', '/issues'))).data.total).toBe(0);
+    expect(await prisma.auditLog.count({ where: { action: 'knowledge-issue.trash', performedById: user.id } })).toBe(1);
+  });
+
+  it('ignore hides a problem; bad ids and bodies are refused', async () => {
+    const user = await admin();
+    await seed({ file: 'old.md', text: 'old', extra: { reviewedAt: new Date(Date.now() - 400 * 24 * 3600 * 1000) } });
+    validateLink.mockResolvedValue({ ok: true, finalUrl: 'x', status: 200, reason: null, checkedAt: new Date() });
+    await call(user, 'POST', '/curator/freshness', {});
+    const [item] = (await json<{ data: { items: Array<{ id: string; issueType: string }> } }>(await call(user, 'GET', '/issues'))).data.items;
+    expect(item.issueType).toBe('OUTDATED');
+    expect((await call(user, 'POST', `/issues/${item.id}/ignore`, {})).status).toBe(200);
+    expect((await json<{ data: { total: number } }>(await call(user, 'GET', '/issues'))).data.total).toBe(0);
+    expect((await call(user, 'POST', `/issues/${item.id}/ignore`, {})).status).toBe(404); // already ignored
+    expect((await call(user, 'POST', '/issues/not-a-uuid/ignore', {})).status).toBe(400);
+    for (const body of [{}, { ids: [] }, { ids: ['x'] }, { ids: Array.from({ length: 101 }, () => '00000000-0000-4000-8000-000000000000') }, { ids: [item.id], force: true }]) {
+      expect((await call(user, 'POST', '/issues/trash', body)).status).toBe(400);
+    }
+    expect((await prisma.cdcKnowledgeDocument.findFirstOrThrow({ where: { sourceFilename: 'old.md' } })).status).toBe('PUBLISHED');
   });
 });
 

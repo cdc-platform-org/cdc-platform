@@ -64,6 +64,10 @@ export const curatorRunSchema = z
 
 export const freshnessSchema = z.object({ force: z.boolean().optional() }).strict();
 
+// RAG hygiene queue (services/knowledgeBase/issues.ts): the admin trashes up to 100 chosen problems at once.
+export const issueTrashSchema = z.object({ ids: z.array(z.string().uuid()).min(1).max(100) }).strict();
+export const issueIdSchema = z.string().uuid();
+
 // ---- ingestion (routes/admin/adminKnowledgeIngestion.ts) ---------------------------------------------------------------------
 // One bad item never fails the whole import: the shape is checked here, folders, addresses and texts per item in the service
 // (knowledgeCurator/bulkImport.ts). Unknown fields of an item are dropped (a pasted list may carry extra notes).

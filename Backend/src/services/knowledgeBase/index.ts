@@ -18,6 +18,7 @@
  *   canonical.ts       a document's identity across versions (canonicalKey), its content fingerprint (sha256), Georgian trash reasons
  *   versioning.ts      write a new version: identical text = no-op, new text = new version, the old one to the trash
  *   mediaPolicy.ts     media tab = CDC's own media only; no third-party video address anywhere
+ *   issues.ts          the RAG hygiene queue (broken / outdated / duplicate): list, trash the chosen ones, ignore
  * Callers: routes/admin/adminKnowledge.ts + adminKnowledgeLibrary.ts, services/aiaKnowledge (coverage + grounding),
  * services/knowledgeCurator (drafts).
  */
@@ -39,5 +40,7 @@ export { KNOWLEDGE_STAGE, isAgentAutonomyOn, purgeDocument, retireOlderVersions,
 export type { KnowledgeStage } from './lifecycle';
 export { TRASH_REASON, canonicalKeyFor, contentHashOf, isTextSourceUrl, normalizeForHash, sha256Hex, topicSlug, versionedName } from './canonical';
 export { writeVersionedDocument } from './versioning';
+export { ISSUE_TYPE_LABEL, ignoreIssue, listIssues, trashIssues } from './issues';
+export type { IssueView } from './issues';
 export type { VersionOutcome, VersionedDocument } from './versioning';
 export { assertHubUrlAllowed, isSitePath, firstPartyMediaHosts, isFirstPartyMediaUrl, isThirdPartyVideoUrl, mentionsVideoPlatform } from './mediaPolicy';

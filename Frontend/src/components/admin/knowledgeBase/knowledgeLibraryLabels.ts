@@ -147,19 +147,27 @@ export interface FreshnessSummaryInput {
   trashedDetails?: Array<{ sourceFilename: string; reason: string }>;
   updated?: Array<{ sourceFilename: string; version: number }>;
   changedNotUpdated?: string[];
+  /** The hygiene queue after the run: broken / outdated / duplicate material is listed in the "problem materials" block, not here. */
+  issues?: { open: number } | null;
 }
 
-/** The message after "შეამოწმე განახლებები": what was checked, what is broken, what went to the trash and why, what got a new version. */
+/**
+ * The short message after "შეამოწმე განახლებები": what was checked, how many problems wait in the "პრობლემური მასალები" block,
+ * what went to the trash on its own (superseded versions, third-party media) and what got a new version. An older server without
+ * the queue (no `issues`) still gets the list of broken links.
+ */
 export function freshnessSummary(r: FreshnessSummaryInput): { tone: 'ok' | 'warn'; text: string } {
   const parts = [r.checked === 0 ? 'შესამოწმებელი ბმულიანი დოკუმენტი არ არის.' : `შემოწმდა ${r.checked} დოკუმენტი.`];
   const broken = [...new Set(r.broken.map((b) => b.sourceFilename))];
-  if (broken.length) parts.push(`გაფუჭებული ბმული: ${broken.join(', ')}.`);
+  if (r.issues) parts.push(r.issues.open > 0 ? `პრობლემური მასალები: ${r.issues.open} - იხილეთ ქვემოთ და გადაწყვიტეთ, რა გადავიდეს ურნაში.` : 'პრობლემური მასალა არ მოიძებნა.');
+  else if (broken.length) parts.push(`გაფუჭებული ბმული: ${broken.join(', ')}.`);
   else if (r.checked > 0) parts.push('ყველა ბმული მუშაობს.');
   const trashed = r.trashedDetails ?? (r.trashed ?? []).map((sourceFilename) => ({ sourceFilename, reason: '' }));
   if (trashed.length) parts.push(`ურნაში გადავიდა: ${trashed.map((t) => (t.reason ? `${t.sourceFilename} (${t.reason})` : t.sourceFilename)).join(', ')}.`);
   if (r.updated?.length) parts.push(`წყარო შეიცვალა - ახალი ვერსია მოლოდინშია: ${r.updated.map((u) => `${u.sourceFilename} (ვერსია ${u.version})`).join(', ')}.`);
   if (r.changedNotUpdated?.length) parts.push(`წყარო შეიცვალა, ახალი ვერსია შემდეგ შემოწმებაზე შეიქმნება: ${r.changedNotUpdated.join(', ')}.`);
-  return { tone: broken.length || trashed.length || r.changedNotUpdated?.length ? 'warn' : 'ok', text: parts.join(' ') };
+  // With the queue the problems have their own block below: only what happened without the admin (trash, pending versions) warns.
+  return { tone: (!r.issues && broken.length) || trashed.length || r.changedNotUpdated?.length ? 'warn' : 'ok', text: parts.join(' ') };
 }
 
 /** The message after a file was uploaded again: same text, or a new version with the old one in the trash. */

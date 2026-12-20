@@ -5161,6 +5161,9 @@ model CdcKnowledgeDocument {
   originContentHash   String?
   reviewedAt          DateTime?
   lastCheckStatus     Int?
+  // Last RAG-hygiene check of a link that is NOT on the official allow-list (knowledgeCurator/hygiene.ts): only "does it still
+  // answer?", never its text. Kept apart from verifiedAt, which means "verified official link" to Aia's retrieval.
+  linkHealthCheckedAt DateTime?
   chunks              CdcKnowledgeChunk[]
 
   @@index([sourceFilename])
@@ -5213,6 +5216,46 @@ model KnowledgeFolder {
 
   @@index([parentId])
   @@map("knowledge_folders")
+}
+
+// RAG hygiene queue (knowledgeCurator/hygiene.ts, knowledgeBase/issues.ts): a problem the freshness / hygiene check found on a
+// knowledge document. The agent only queues; an admin moves the document to the trash or ignores the problem. One row per
+// document (stable sourceFilename, no FK: a document is several chunk rows) and issue type. fingerprint = what exactly is wrong
+// (the broken URLs, the duplicate partner, the review date): an IGNORED issue reopens only when it changes. WATCH = a transient
+// link failure (5xx, timeout) seen once; it becomes OPEN at the second failure in a row. title / folderId are snapshots.
+model KnowledgeIssue {
+  id             String               @id @default(uuid())
+  sourceFilename String
+  issueType      KnowledgeIssueType
+  status         KnowledgeIssueStatus @default(OPEN)
+  title          String?
+  folderId       String?
+  reason         String
+  detail         Json?
+  fingerprint    String
+  occurrences    Int                  @default(1)
+  firstSeenAt    DateTime             @default(now())
+  checkedAt      DateTime             @default(now())
+  resolvedAt     DateTime?
+  resolvedById   String?
+  updatedAt      DateTime             @updatedAt
+
+  @@unique([sourceFilename, issueType])
+  @@index([status])
+  @@map("knowledge_issues")
+}
+
+enum KnowledgeIssueType {
+  BROKEN_LINK
+  OUTDATED
+  DUPLICATE
+}
+
+enum KnowledgeIssueStatus {
+  WATCH
+  OPEN
+  IGNORED
+  RESOLVED
 }
 
 enum KnowledgeDocStatus {

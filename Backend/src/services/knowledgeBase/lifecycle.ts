@@ -14,10 +14,11 @@
  *     web-development sites (sourceRegistry.AUTO_VERIFY_HOSTS: MDN, react.dev, nextjs.org, typescriptlang.org, nodejs.org,
  *     tailwindcss.com, web.dev, postgresql.org), each answering 200 just now, goes straight to VERIFIED when the caller opts in
  *     (input.autoVerify); anything else - any other host, a search result, photo / video - is PENDING for a human to check
- *     (curatorAgent.ts); it moves its OWN entries whose links failed two checks in a row to TRASH (freshness.ts).
- *     Both extra rights (verify, trash) are on by default (the owner's rule, 2026-12-08) and switched off with
- *     KNOWLEDGE_AGENT_AUTONOMY=false (then the agent only adds PENDING drafts). It never deletes: knowledgeCurator imports
- *     nothing that removes rows (checked by knowledgeBase/__tests__/lifecycle.test.ts).
+ *     (curatorAgent.ts). It no longer moves anything to TRASH on its own (owner rule 2026-12-20): broken, outdated and
+ *     duplicate material is queued as a problem (knowledgeCurator/hygiene.ts -> issues.ts) and an admin trashes or ignores it.
+ *     The extra rights (auto-verify, new versions of changed sources) are on by default (the owner's rule, 2026-12-08) and
+ *     switched off with KNOWLEDGE_AGENT_AUTONOMY=false (then the agent only adds PENDING drafts). It never deletes:
+ *     knowledgeCurator imports nothing that removes rows (checked by knowledgeBase/__tests__/lifecycle.test.ts).
  * Moving to the trash (trashDocument) always records WHY (canonical.TRASH_REASON, shown in the "ურნა" tab) and when, and drops the
  * document's retrieval chunks + vectors at once: nothing in the trash can be found by search, even before the index cache expires.
  * Restoring re-chunks it (documents.updateDocument).
@@ -36,7 +37,7 @@ const STATUS_OF: Record<KnowledgeStage, KnowledgeDocStatus> = { VERIFIED: 'PUBLI
 export const statusOfStage = (stage: KnowledgeStage): KnowledgeDocStatus => STATUS_OF[stage];
 export const stageOf = (status: KnowledgeDocStatus): KnowledgeStage => (status === 'PUBLISHED' ? 'VERIFIED' : status === 'DRAFT' ? 'PENDING' : 'TRASH');
 
-/** The agent's extra rights (verify registry-only entries, trash its own dead ones). On unless KNOWLEDGE_AGENT_AUTONOMY=false. */
+/** The agent's extra rights (verify registry-only entries, write new versions of changed sources). On unless KNOWLEDGE_AGENT_AUTONOMY=false. */
 export const isAgentAutonomyOn = () => process.env.KNOWLEDGE_AGENT_AUTONOMY?.trim().toLowerCase() !== 'false';
 
 const LOCK_PREFIX = 'knowledge-key:';

@@ -179,14 +179,42 @@ export interface CuratorRunResult {
 export interface FreshnessResult {
   checked: number;
   ok: number;
-  broken: Array<{ sourceFilename: string; url: string; reason: string }>;
-  /** Documents the run moved to the trash (dead link, superseded, outdated). */
+  broken: Array<{ sourceFilename: string; url: string; reason: string; status?: number | null }>;
+  /** Documents the run moved to the trash (superseded versions, third-party media); broken / outdated ones are only queued now. */
   trashed?: string[];
   trashedDetails?: Array<{ sourceFilename: string; reason: string }>;
   /** New versions written because the source changed (they wait as PENDING). */
   updated?: Array<{ sourceFilename: string; version: number; stage: 'VERIFIED' | 'PENDING' }>;
   changedNotUpdated?: string[];
   notDue: number;
+  /** The "problem materials" queue after the run (null when the hygiene step failed). */
+  issues?: KnowledgeIssueSummary | null;
+}
+
+// RAG hygiene queue (Backend services/knowledgeBase/issues.ts, knowledgeCurator/hygiene.ts): the agent only queues, an admin decides.
+export type KnowledgeIssueType = 'BROKEN_LINK' | 'OUTDATED' | 'DUPLICATE';
+
+export interface KnowledgeIssueSummary {
+  open: number;
+  externalChecked: number;
+  brokenLinks: number;
+  outdated: number;
+  duplicates: number;
+}
+
+export interface KnowledgeIssue {
+  id: string;
+  sourceFilename: string;
+  title: string;
+  folderId: string | null;
+  /** "Parent / Child" folder names, the reserved aia-tools / aia-links / aia-media included. */
+  folderPath: string | null;
+  issueType: KnowledgeIssueType;
+  reason: string;
+  docStatus: 'PUBLISHED' | 'DRAFT';
+  detail: unknown;
+  checkedAt: string;
+  firstSeenAt: string;
 }
 
 export type VersionOutcomeKind = 'CREATED' | 'NEW_VERSION' | 'DUPLICATE';
@@ -273,6 +301,19 @@ export async function runKnowledgeCurator(target: { gapId: string } | { topic: s
 
 export async function checkKnowledgeFreshness(force = true): Promise<FreshnessResult> {
   return (await apiClient.post<{ data: FreshnessResult }>(`${KNOWLEDGE}/curator/freshness`, { force }, { timeout: 120_000 })).data.data;
+}
+
+export async function getKnowledgeIssues(): Promise<{ total: number; items: KnowledgeIssue[] }> {
+  return (await apiClient.get<{ data: { total: number; items: KnowledgeIssue[] } }>(`${KNOWLEDGE}/issues`)).data.data;
+}
+
+/** Moves the chosen problems' documents to the trash; the server drops their vectors at once. */
+export async function trashKnowledgeIssues(ids: string[]): Promise<{ trashed: Array<{ sourceFilename: string; title: string | null }>; skipped: string[] }> {
+  return (await apiClient.post<{ data: { trashed: Array<{ sourceFilename: string; title: string | null }>; skipped: string[] } }>(`${KNOWLEDGE}/issues/trash`, { ids }, { timeout: 60_000 })).data.data;
+}
+
+export async function ignoreKnowledgeIssue(id: string): Promise<void> {
+  await apiClient.post(`${KNOWLEDGE}/issues/${encodeURIComponent(id)}/ignore`, {});
 }
 
 // Ingestion (Backend routes/admin/adminKnowledgeIngestion.ts): a page fetch + model call can take a while, hence the long timeouts.
