@@ -6,7 +6,8 @@
 import fs from 'fs';
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 import { isTtsConfigured, synthesizeSpeech } from '../ai/azureSpeechService';
-import { isGeminiTtsConfigured, synthesizeGeminiSpeech } from '../ai/geminiTtsService';
+import { LESSON_PIECE_LIMIT, geminiSpeechWithModels } from '../ai/geminiSpeech';
+import { isGeminiTtsConfigured } from '../ai/geminiTtsService';
 import { DEFAULT_NARRATION_VOICE, GEMINI_TTS_MODEL } from '../ai/geminiTtsVoices';
 import { escapeSsml, normalizeTextForSpeech } from '../ai/speechSsml';
 import { NARRATION_VOICES, NarrationVoice } from '../ai/speechVoices';
@@ -86,7 +87,9 @@ export async function synthesizeNarration(text: string, language: NarrationLangu
   if (gemini) {
     // Checked here, not only inside the Gemini service, so the message names the rule: Georgian never drops to the Azure voice.
     if (!isGeminiTtsConfigured()) throw new Error('Georgian narration uses Gemini TTS only (no Azure fallback), and GEMINI_API_KEY is not set on the server.');
-    const { wav } = await synthesizeGeminiSpeech({ text, voice: gemini.voice, blockKey: gemini.blockKey, language });
+    // Long lines in pieces of at most LESSON_PIECE_LIMIT characters, joined: 2.5 Pro fails or cuts the audio on long text.
+    const { wav, models } = await geminiSpeechWithModels({ text, voice: gemini.voice, blockKey: gemini.blockKey, language, pieceLimit: LESSON_PIECE_LIMIT });
+    if (models.some((m) => m !== GEMINI_TTS_MODEL)) console.warn(`[lessonNarration] ${gemini.blockKey}: part of the line was spoken by the fallback model (${[...new Set(models)].join(', ')}).`);
     await fs.promises.writeFile(outMp3, wav);
     if (report) report.current = { engine: 'gemini', voice: gemini.voice, fallbackVoice: false };
     return 'gemini';

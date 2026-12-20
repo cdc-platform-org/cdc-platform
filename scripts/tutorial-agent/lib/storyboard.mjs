@@ -61,7 +61,7 @@ async function rewriteNarration(env, tool, steps) {
   const prompt = `Rewrite the voiceover lines of a screen tutorial for "${tool.name}" in short, friendly, conversational British English (max 25 words each, keep the meaning, invent no features or prices). ${FENCE_NOTE}
 Return JSON {"narration": [string, ...]} with exactly ${steps.length} items.
 <data>${JSON.stringify(steps.map((s) => s.narration))}\n${sourceBlock(tool)}</data>`;
-  const { narration } = await askModelForJson(env, prompt);
+  const { narration } = await askModelForJson(env, prompt, { step: 'storyboard narration' });
   if (!Array.isArray(narration) || narration.length !== steps.length) throw new Error('Model returned the wrong number of lines.');
   return steps.map((s, i) => ({ ...s, narration: String(narration[i]) }));
 }
@@ -73,7 +73,7 @@ Return JSON {"steps":[{"narration":string,"actions":[{"type":"navigate","url":st
 The first action of step 1 is navigate to /${tool.locale}${tool.route}. Selectors are Playwright selectors, preferring [data-testid="x"], #id, or role=button[name="Text"] taken from the source.
 Never click anything that pays, deletes, publishes, sends or signs out.
 <data>${sourceBlock(tool)}</data>`;
-  return (await askModelForJson(env, prompt)).steps;
+  return (await askModelForJson(env, prompt, { step: 'storyboard draft' })).steps;
 }
 
 function genericSteps(tool) {

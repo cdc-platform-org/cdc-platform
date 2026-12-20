@@ -71,18 +71,33 @@ export function joinWavs(wavs: Buffer[]): Buffer {
 }
 
 /**
- * Georgian `text` of any length as one WAV, spoken by `voice` (default Aoede) with `model` (default GEMINI_TTS_MODEL). `deadlineAt`
- * (epoch ms) bounds the model calls' retries for a caller that answers an HTTP request (geminiTtsService.ts callGemini).
+ * Lesson and tutorial narration pieces (learning/lessonNarration.ts): 2.5 Pro TTS often answers HTTP 500 or cuts the audio short on
+ * long text, so a lesson line is spoken in pieces of at most this many characters (sentence ends first) and joined.
  */
-export async function geminiSpeechWav(params: { text: string; voice?: string; blockKey: string; model?: string; deadlineAt?: number }): Promise<Buffer> {
-  const pieces = splitForGemini(params.text);
+export const LESSON_PIECE_LIMIT = 500;
+
+/**
+ * `text` of any length (default language Georgian) as one WAV, spoken by `voice` (default Aoede) with `model` (default GEMINI_TTS_MODEL),
+ * in pieces of at most `pieceLimit` characters (default GEMINI_PIECE_LIMIT). `deadlineAt` (epoch ms) bounds the model calls' retries
+ * for a caller that answers an HTTP request (geminiTtsService.ts callGemini). `models` lists the model that spoke each piece.
+ */
+export async function geminiSpeechWithModels(params: { text: string; voice?: string; blockKey: string; model?: string; deadlineAt?: number; language?: string; pieceLimit?: number }): Promise<{ wav: Buffer; models: string[] }> {
+  const pieces = splitForGemini(params.text, params.pieceLimit ?? GEMINI_PIECE_LIMIT);
   if (!pieces.length) throw new GeminiTtsError('There is no readable text to narrate.', 400);
   const wavs: Buffer[] = [];
+  const models: string[] = [];
   // One at a time: the per-minute quota is shared with lesson renders, and the order of the pieces is the order of the speech.
   for (const text of pieces) {
-    wavs.push((await synthesizeGeminiSpeech({ text, voice: params.voice ?? DEFAULT_NARRATION_VOICE, blockKey: params.blockKey, language: 'ka', model: params.model, deadlineAt: params.deadlineAt })).wav);
+    const piece = await synthesizeGeminiSpeech({ text, voice: params.voice ?? DEFAULT_NARRATION_VOICE, blockKey: params.blockKey, language: params.language ?? 'ka', model: params.model, deadlineAt: params.deadlineAt });
+    wavs.push(piece.wav);
+    models.push(piece.model);
   }
-  return wavs.length === 1 ? wavs[0] : joinWavs(wavs);
+  return { wav: wavs.length === 1 ? wavs[0] : joinWavs(wavs), models };
+}
+
+/** Georgian `text` of any length as one WAV (see geminiSpeechWithModels). */
+export async function geminiSpeechWav(params: { text: string; voice?: string; blockKey: string; model?: string; deadlineAt?: number }): Promise<Buffer> {
+  return (await geminiSpeechWithModels(params)).wav;
 }
 
 /** WAV -> MP3 (24 kHz, 96 kbps mono, as the Azure narration was) or raw 16 kHz 16-bit mono PCM (Simli); `tempo` 0.5-2 keeps the pitch. */

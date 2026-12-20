@@ -88,8 +88,9 @@ async function runJob({ job, dir, record, call, jobUrl, deadline, now, log }) {
     }
   }
   if (!uploaded && !problems.length) problems.push('The agent produced no video.');
-  // Only a short reason goes back: agent output can quote page text (never secrets), keep it brief anyway.
-  const reason = problems.join('; ').replace(/\s+/g, ' ').slice(0, 300);
+  // Only a short reason goes back: agent output can quote page text (never secrets), keep it brief anyway. 1000 characters: room for
+  // several languages' step + model + provider reason ("ka: [translate] Model request failed (step: ..., gemini <model>, HTTP 404: ...)").
+  const reason = problems.join('; ').replace(/\s+/g, ' ').slice(0, 1000);
   if (reason) log(`Recording problem: ${reason}`);
   await call('POST', `${jobUrl}/finish`, reason ? { ok: false, error: reason } : { ok: true }).catch((err) => log(`Could not report the end: ${err.message}`));
   return !reason;

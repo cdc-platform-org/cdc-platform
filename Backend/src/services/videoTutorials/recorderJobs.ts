@@ -73,7 +73,7 @@ export function finishJob(jobs: RecorderJob[], id: string, outcome: { ok: boolea
   if (!job || job.status !== 'recording') return { jobs, error: 'This job is not recording.' };
   const hasResults = Object.keys(job.results).length > 0;
   const status: RecorderStatus = hasResults ? 'review' : 'failed';
-  const error = outcome.ok ? (hasResults ? undefined : 'The recorder sent no video.') : (outcome.error || 'The recording failed.').slice(0, 300);
+  const error = outcome.ok ? (hasResults ? undefined : 'The recorder sent no video.') : (outcome.error || 'The recording failed.').slice(0, 1000);
   return { jobs: jobs.map((j) => (j.id === id ? { ...j, status, finishedAt: new Date(now).toISOString(), ...(error ? { error } : {}) } : j)) };
 }
 
