@@ -61,7 +61,7 @@ describe('buildPatternKit (full run, real PDF + raster)', () => {
     const kit = await buildPatternKit(makeSpec({ garment: 'tshirt', sizeRange: 'kids-0-11', brand: 'Tailor.ge', title: 'Kids T-shirt Sewing Pattern, 0–11 Years' }));
     expect((await PDFDocument.load(kit.a4Pdf)).getPageCount()).toBe(kit.tiling.pages.length + 1);
     expect((await PDFDocument.load(kit.plotterPdf)).getPageCount()).toBe(1);
-    expect((await PDFDocument.load(kit.specPdf)).getPageCount()).toBeGreaterThanOrEqual(5); // cover, parts, size chart + the 0-to-finish guide pages
+    for (const pdf of [kit.instructionsEn, kit.instructionsKa]) expect((await PDFDocument.load(pdf)).getPageCount()).toBeGreaterThanOrEqual(5); // cover, parts, size chart + the 0-to-finish guide pages
     expect(kit.svg).toContain('<svg');
     for (const img of [kit.mockups.cover, kit.mockups.sizeChart, kit.mockups.printGuide, kit.mockups.flatLay]) {
       expect(img.length).toBeGreaterThan(10_000);
@@ -72,12 +72,17 @@ describe('buildPatternKit (full run, real PDF + raster)', () => {
     expect(names.some((n) => n.endsWith('_A4-home-print.pdf'))).toBe(true);
     expect(names.some((n) => n.endsWith('_A0-copyshop-plotter.pdf'))).toBe(true);
     expect(names.some((n) => n.endsWith('.svg'))).toBe(true);
+    expect(names.some((n) => n.endsWith('_instructions-EN.pdf'))).toBe(true);
+    expect(names.some((n) => n.endsWith('_instructions-KA.pdf'))).toBe(true);
     expect(names).toEqual(expect.arrayContaining(['etsy-listing/title.txt', 'etsy-listing/tags.txt', 'etsy-listing/description-en.txt', 'etsy-listing/description-ka.txt', 'etsy-listing/images/1-cover.jpg']));
     expect((await zip.file('etsy-listing/tags.txt')!.async('string')).split('\n')).toHaveLength(13);
 
     const draft = kitToDraft(kit);
     expect(draft.category).toBe('SEWING_PATTERN');
-    expect(draft.files.map((f) => f.mimetype)).toEqual(['application/pdf', 'application/pdf', 'image/svg+xml', 'application/pdf']);
+    expect(draft.files.map((f) => f.mimetype)).toEqual(['application/pdf', 'application/pdf', 'image/svg+xml', 'application/pdf', 'application/pdf']);
+    expect(draft.files.map((f) => f.name)).toEqual(expect.arrayContaining([expect.stringMatching(/_instructions-EN\.pdf$/), expect.stringMatching(/_instructions-KA\.pdf$/)]));
+    // Etsy gets the English instructions only.
+    expect(draft.etsy?.files.map((f) => f.name).some((n) => n.endsWith('_instructions-KA.pdf'))).toBe(false);
     expect(draft.etsy?.gallery).toHaveLength(3);
   }, 120_000);
 });

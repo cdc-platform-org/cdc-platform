@@ -201,7 +201,7 @@ function hat(sz: SizeDef): PieceDef[] {
   return [
     { id: 'crown', nameEn: 'Crown (top circle)', nameKa: 'თავი (წრე)', edges: [edge(crown, 'seam')], grain: { a: P(0, -r * 0.5), b: P(0, r * 0.5) }, notches: [P(0, -r), P(r, 0), P(0, r), P(-r, 0)], cut: { count: 2, onFold: false } },
     rect('hat-side', 'Side band', 'გვერდითი ზოლი', mm(head) + mm(2), sideH, { count: 2, onFold: false }),
-    { id: 'brim', nameEn: 'Brim (half ring)', nameKa: 'არშია (ნახევარი რგოლი)', edges: [edge(outer, 'seam'), edge(line(P(ro, 0), P(r, 0)), 'seam'), edge(inner, 'seam'), edge(line(P(-r, 0), P(-ro, 0)), 'seam')], grain: { a: P(0, -ro * 0.9), b: P(0, -r * 1.1) }, notches: [P(0, -r), P(0, -ro)], cut: { count: 4, onFold: false } },
+    { id: 'brim', nameEn: 'Brim (half ring)', nameKa: 'ფარფლი (ნახევარი რგოლი)', edges: [edge(outer, 'seam'), edge(line(P(ro, 0), P(r, 0)), 'seam'), edge(inner, 'seam'), edge(line(P(-r, 0), P(-ro, 0)), 'seam')], grain: { a: P(0, -ro * 0.9), b: P(0, -r * 1.1) }, notches: [P(0, -r), P(0, -ro)], cut: { count: 4, onFold: false } },
   ];
 }
 

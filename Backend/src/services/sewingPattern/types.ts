@@ -5,6 +5,8 @@
  * Units: millimetres everywhere, y grows DOWN (like SVG). Each piece is drawn around its own origin so that every
  * size of one piece nests in the same coordinate system (the usual graded-pattern overlay).
  */
+import type { Attribution } from './attribution';
+
 export const GARMENT_TYPES = ['tshirt', 'dress', 'skirt', 'hoodie', 'tote', 'vest', 'trousers', 'shorts', 'apron', 'jacket', 'shirt', 'hat', 'scarf', 'sweatshirt', 'joggers', 'tracksuit'] as const;
 export type GarmentType = (typeof GARMENT_TYPES)[number];
 
@@ -67,6 +69,8 @@ export interface PatternSpec {
   styleNotes: string;
   seamAllowanceMm: number;
   hemAllowanceMm: number;
+  // Brand / creator / studio credit printed on every PDF (optional so specs saved before it still load).
+  attribution?: Attribution;
 }
 
 export interface GradedPiece {

@@ -55,7 +55,7 @@ export function joggers(sz: SizeDef): PieceDef[] {
     rect('waistband', 'Waistband', 'წელის ქამარი', mm(m.waist + 6), mm(kid ? 7 : 9), { count: 1, onFold: true }),
     stripePiece,
     rect('pocket-bag', 'Side pocket bag', 'გვერდითი ჯიბის ტომარა', mm(kid ? 12 : 17), mm(kid ? 16 : 24), { count: 4, onFold: false }),
-    rect('ankle-cuff', 'Ankle cuff (rib)', 'ტერფის მანჟეტი (რიბანა)', ankle * 0.8, cuffH, rib(2)),
+    rect('ankle-cuff', 'Ankle cuff (rib)', 'კოჭის მანჟეტი (რიბანა)', ankle * 0.8, cuffH, rib(2)),
     rect('elastic', 'Waist elastic (cut length)', 'ელასტიკი წელზე', mm(m.waist * 0.92), mm(3), { count: 1, onFold: false }, ['none', 'none', 'none', 'none']),
     rect('drawstring', 'Drawstring (cord or fabric tie)', 'ქამარი-ბაწარი', mm(m.waist * 1.6 + 30), mm(2.5), { count: 1, onFold: false }),
   ];

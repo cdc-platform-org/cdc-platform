@@ -1,12 +1,12 @@
 /**
  * Sewing pattern studio — English listing graphics for Etsy / the store (cover, size chart, print guide, flat-lay).
- * Exports: buildMockups, PatternMockups.
+ * Exports: buildMockups, PatternMockups, toJpeg, MOCKUP_W, MOCKUP_H.
  *
  * Each graphic is typeset as a PDF page from the same drawing primitives as the pattern and rasterised
  * (the same route the other product formats use), so fonts and the pattern preview are identical everywhere.
  */
 import sharp from 'sharp';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, type PDFPage } from 'pdf-lib';
 import { renderPdfPages } from '../productAgent/files';
 import { transformPrims, type Drawing, type Prim } from './drawing';
 import { flatSketch, primsBox } from './flatSketch';
@@ -29,6 +29,8 @@ export interface PatternMockups {
 
 const W = 400;
 const H = 300;
+export const MOCKUP_W = W;
+export const MOCKUP_H = H;
 const INK = '#111827';
 const MUTED = '#6b7280';
 const ACCENT = '#5b4bdb';
@@ -47,11 +49,13 @@ const wrap = (s: string, max: number): string[] => {
   return lines;
 };
 
-async function toJpeg(prims: Prim[]): Promise<Buffer> {
+/** Typesets one 400 × 300 mm listing graphic and rasterises it; `extra` may draw more (e.g. an embedded PDF page) on top. */
+export async function toJpeg(prims: Prim[], extra?: (doc: PDFDocument, page: PDFPage) => Promise<void>): Promise<Buffer> {
   const doc = await PDFDocument.create();
   const fonts = new PdfFonts(doc);
   const page = doc.addPage([W * MM_PT, H * MM_PT]);
   await drawPrims(page, fonts, [{ t: 'rect', x: 0, y: 0, w: W, h: H, style: { stroke: PAPER, width: 0, fill: PAPER } }, ...prims], { ox: 0, oy: 0, pageHpt: H * MM_PT });
+  if (extra) await extra(doc, page);
   const pdf = Buffer.from(await doc.save());
   const [png] = await renderPdfPages(pdf, 1, 2000);
   return sharp(png).flatten({ background: '#ffffff' }).jpeg({ quality: 90 }).toBuffer();
