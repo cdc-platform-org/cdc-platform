@@ -118,7 +118,7 @@ export function useStoreTools(lang: 'ka' | 'en', viewerIsAdmin: boolean): { tool
     STORE_TOOLS.forEach((tool) => {
       // The two business cards read their own row, filled in from the shared "enterprise-ai" one (toolCatalog.ts).
       const cms: ToolCatalogEntry | undefined = cardCatalogEntry(catalog?.tools, tool.id);
-      if (cms?.status === 'DISABLED' || isHiddenAdminOnly(catalog?.tools, tool.id, viewerIsAdmin)) return;
+      const toolStatus = String(cms?.status ?? '').toUpperCase(); if (toolStatus === 'DISABLED' || (!viewerIsAdmin && toolStatus === 'DRAFT') || isHiddenAdminOnly(catalog?.tools, tool.id, viewerIsAdmin)) return;
       const d = defaults[tool.id];
       // The QR card's badge and features come from the code (freemium rules, promo), so an older CMS text ("5 codes free") cannot contradict them.
       const promoCard = tool.id === 'qr-generator';
