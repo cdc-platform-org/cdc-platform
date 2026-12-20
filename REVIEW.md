@@ -54,6 +54,11 @@ Two fix rounds at most. A blocking finding that survives them is reported to the
    URLs; uploads confined to their container/path.
 5. **Conventions** (CLAUDE.md §6, `docs/ARCHITECTURE.md` §5) — thin routes, header comment, files
    under ~400 lines, new UI under `Frontend/src/`.
+6. **Deterministic-First / Minimal-AI** (`docs/DETERMINISTIC_FIRST.md`) — a new or widened AI call
+   without the "AI cost" block, a model deciding what code can decide (scores, gates, closed-answer
+   grading, sorting, template text), or per-learner generation of shareable material is MEDIUM; HIGH
+   when the call is unbounded (no per-user cap, no global budget, whole documents or full history as
+   context) or reachable without sign-in.
 
 ## Output format (every reviewer)
 

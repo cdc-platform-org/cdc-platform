@@ -27,6 +27,9 @@ You will maintain this for years.
    `prisma` from `src/lib/prisma.ts`, AI only through `aiAgentService.callTextModel()`, user-visible
    text in locale JSON, header comment on non-trivial files, files under ~400 lines, new UI under
    `Frontend/src/` (not legacy `Frontend/components/` or `Frontend/context/`).
+   Deterministic-First (`docs/DETERMINISTIC_FIRST.md`, `REVIEW.md` check 6): no model call for what
+   code, SQL or a stored bank can decide; shareable material generated once and reused, not per
+   learner; a new or widened AI call carries the "AI cost" block.
 5. **Would a reviewer accept it without a rewrite?** If not, name the one change that flips it.
 
 Never file a preference. "I would write it differently" is not a defect; "this duplicates
