@@ -2,11 +2,13 @@
 // One or more existing PDF sewing patterns (A4, A0, plotter roll, mixed) → the server reports every page (size in mm,
 // layout, A4 tile count) before anything is generated; then a ZIP (A4 home print at exact 1:1, full-size plotter file,
 // assembly maps, optional print-shop adhesive guide, originals, listing assets) or a PENDING CDC store product.
+// The PDFs are read on the server (pdf-lib), not in the browser: a check that fails shows the server's reason (which file,
+// which page, what to do) and keeps "ZIP" / "Publish" locked until a check of exactly these files + settings succeeds.
 // API: services/adminProductStudioService.ts (inspectPatternPdfs / downloadPdfImportKit / publishPdfImport);
 // backend: Backend/src/routes/admin/adminPatternPdfImport.ts, services/sewingPattern/tileUploadedPdf.ts + pdfImportKit.ts.
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Download, FileText, Loader2, Send, Trash2 } from 'lucide-react';
+import { AlertTriangle, Download, FileText, Loader2, RefreshCw, Send, Trash2 } from 'lucide-react';
 import {
   Attribution,
   GarmentType,
@@ -14,9 +16,10 @@ import {
   PdfImportFields,
   PdfImportInspection,
   PdfSheetMode,
-  blobErrorMessage,
   downloadPdfImportKit,
+  formatBytes,
   inspectPatternPdfs,
+  pdfImportErrorMessage,
   publishPdfImport,
   saveBlob,
 } from '../../../services/adminProductStudioService';
@@ -32,7 +35,6 @@ interface Props {
   garments: GarmentOption[];
 }
 
-const MB = (n: number) => `${(n / 1024 / 1024).toFixed(1)} MB`;
 const isPdf = (f: File) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
 const MODE_TEXT: Record<PdfSheetMode, string> = {
   tiled: 'დაიყოფა A4-ებად',
@@ -40,6 +42,8 @@ const MODE_TEXT: Record<PdfSheetMode, string> = {
   passthrough: 'A4 — უცვლელად',
   blank: 'ცარიელი — გამოტოვდება',
 };
+// Identifies one check: the files (name, size, modified time, order) and the settings it was made with.
+const checkKey = (files: File[], margin: number, overlap: number) => `${files.map((f) => `${f.name}:${f.size}:${f.lastModified}`).join('|')}#${margin}#${overlap}`;
 
 export default function PatternPdfImportPanel({ attribution, garments }: Props) {
   const [files, setFiles] = useState<File[]>([]);
@@ -52,8 +56,10 @@ export default function PatternPdfImportPanel({ attribution, garments }: Props) 
   const [garment, setGarment] = useState<GarmentType | 'other'>('other');
   const [sizeRange, setSizeRange] = useState('');
   const [notes, setNotes] = useState('');
-  const [inspection, setInspection] = useState<PdfImportInspection | null>(null);
-  const [inspecting, setInspecting] = useState(false);
+  const [checked, setChecked] = useState<{ key: string; data: PdfImportInspection } | null>(null);
+  const [failed, setFailed] = useState<{ key: string; message: string } | null>(null);
+  const [retry, setRetry] = useState(0);
+  const [fileProblems, setFileProblems] = useState<string[]>([]);
   const [busy, setBusy] = useState<'kit' | 'publish' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -61,9 +67,16 @@ export default function PatternPdfImportPanel({ attribution, garments }: Props) 
   const requestId = useRef(0);
 
   const totalBytes = files.reduce((s, f) => s + f.size, 0);
-  const marginOk = margin >= 5 && margin <= 25;
-  const overlapOk = overlap >= 0 && overlap <= 30;
+  const marginOk = Number.isFinite(margin) && margin >= 5 && margin <= 25;
+  const overlapOk = Number.isFinite(overlap) && overlap >= 0 && overlap <= 30;
   const adhesiveOk = !adhesiveZones || overlap >= 5;
+  // Results are tagged with the files + settings they were made for: only a check of exactly the current ones counts,
+  // and "checking" simply means the current ones have neither a result nor an error yet.
+  const key = checkKey(files, margin, overlap);
+  const inspection = checked && checked.key === key ? checked.data : null;
+  const inspectError = failed && failed.key === key ? failed.message : null;
+  const inspecting = files.length > 0 && marginOk && overlapOk && !inspection && !inspectError;
+  const ready = !!inspection && inspection.tilePages > 0 && adhesiveOk;
   const fields: PdfImportFields = { margin, overlap, adhesiveZones, title, titleKa, brand, garment, sizeRange, notes, attribution };
 
   const addFiles = (list: FileList | null) => {
@@ -73,50 +86,46 @@ export default function PatternPdfImportPanel({ attribution, garments }: Props) 
     let total = totalBytes;
     for (const f of Array.from(list)) {
       if (!isPdf(f)) problems.push(`${f.name}: მხოლოდ PDF ფაილი`);
-      else if (f.size > PDF_IMPORT_LIMITS.maxFileBytes) problems.push(`${f.name}: ${MB(f.size)} — ზღვარია ${MB(PDF_IMPORT_LIMITS.maxFileBytes)}`);
+      else if (f.size === 0) problems.push(`${f.name}: ფაილი ცარიელია (0 B) — აირჩიე ლოკალური ასლი (ღრუბლოვანი placeholder ფაილი მონაცემს არ აგზავნის)`);
+      else if (f.size > PDF_IMPORT_LIMITS.maxFileBytes) problems.push(`${f.name}: ${formatBytes(f.size)} — ზღვარია ${formatBytes(PDF_IMPORT_LIMITS.maxFileBytes)}`);
       else if (next.some((x) => x.name === f.name && x.size === f.size)) problems.push(`${f.name}: უკვე დამატებულია`);
       else if (next.length >= PDF_IMPORT_LIMITS.maxFiles) problems.push(`${f.name}: მაქსიმუმ ${PDF_IMPORT_LIMITS.maxFiles} ფაილი`);
-      else if (total + f.size > PDF_IMPORT_LIMITS.maxTotalBytes) problems.push(`${f.name}: ჯამური ზომა აღემატება ${MB(PDF_IMPORT_LIMITS.maxTotalBytes)}`);
+      else if (total + f.size > PDF_IMPORT_LIMITS.maxTotalBytes) problems.push(`${f.name}: ჯამური ზომა აღემატება ${formatBytes(PDF_IMPORT_LIMITS.maxTotalBytes)}`);
       else {
         next.push(f);
         total += f.size;
       }
     }
     setFiles(next);
-    setError(problems.length ? problems.join(' · ') : null);
+    setFileProblems(problems);
   };
 
   // Pages, sizes and tile counts come from the server as soon as files / margin / overlap change (debounced; a newer
-  // request wins over a slower older one).
+  // request wins over a slower older one). The server also test-copies every page, so a file it cannot use fails here.
   useEffect(() => {
-    if (!files.length || !marginOk || !overlapOk) {
-      setInspection(null);
-      return;
-    }
+    if (!files.length || !marginOk || !overlapOk) return;
     const id = ++requestId.current;
+    const thisKey = checkKey(files, margin, overlap);
     const timer = setTimeout(async () => {
-      setInspecting(true);
       try {
         const r = await inspectPatternPdfs(files, { margin, overlap });
-        if (id === requestId.current) {
-          setInspection(r);
-          setError(null);
-        }
+        if (id !== requestId.current) return;
+        setChecked({ key: thisKey, data: r }); // the latest answer wins: a success clears an older error, and back
+        setFailed(null);
       } catch (err) {
-        if (id === requestId.current) {
-          setInspection(null);
-          setError(await blobErrorMessage(err, 'PDF-ის წაკითხვა ვერ მოხერხდა.'));
-        }
-      } finally {
-        if (id === requestId.current) setInspecting(false);
+        const message = await pdfImportErrorMessage(err, 'PDF-ის შემოწმება ვერ მოხერხდა.');
+        if (id !== requestId.current) return;
+        setFailed({ key: thisKey, message });
+        setChecked(null);
       }
     }, 600);
     return () => clearTimeout(timer);
-  }, [files, margin, overlap, marginOk, overlapOk]);
+  }, [files, margin, overlap, marginOk, overlapOk, retry]);
 
   const run = async (kind: 'kit' | 'publish') => {
     if (!files.length) return setError('ჯერ ატვირთე მინიმუმ ერთი PDF.');
     if (!adhesiveOk) return setError('წებოვანი ზონებისთვის გადაფარვა მინიმუმ 5 მმ უნდა იყოს.');
+    if (!ready) return setError('ჯერ დაელოდე PDF-ების წარმატებულ შემოწმებას.');
     if (kind === 'publish' && !window.confirm('შევქმნა პროდუქტი CDC მარკეტში ამ PDF-ებიდან? ის დამტკიცებას დაელოდება და საჯარო არ იქნება.')) return;
     setBusy(kind);
     setError(null);
@@ -132,7 +141,7 @@ export default function PatternPdfImportPanel({ attribution, garments }: Props) 
         setNotice(`პროდუქტი შეიქმნა (PENDING) · A4: ${r.a4Pages} თარგის გვერდი, სულ ${r.totalPages}.`);
       }
     } catch (err) {
-      setError(await blobErrorMessage(err, 'ოპერაცია ვერ შესრულდა.'));
+      setError(await pdfImportErrorMessage(err, 'ოპერაცია ვერ შესრულდა.'));
     } finally {
       setBusy(null);
     }
@@ -151,29 +160,36 @@ export default function PatternPdfImportPanel({ attribution, garments }: Props) 
         <section className="bg-white border border-gray-200 rounded-xl p-5 space-y-4 lg:col-span-1">
           <label className="block text-sm">
             <span className="block text-xs text-gray-500 mb-1">
-              PDF ფაილები / PDF patterns (≤ {PDF_IMPORT_LIMITS.maxFiles} ფაილი · ≤ {MB(PDF_IMPORT_LIMITS.maxFileBytes)} თითო · ≤ {MB(PDF_IMPORT_LIMITS.maxTotalBytes)} ჯამში)
+              PDF ფაილები / PDF patterns — მაქსიმუმ {PDF_IMPORT_LIMITS.maxFiles} ფაილი, თითო ≤ {formatBytes(PDF_IMPORT_LIMITS.maxFileBytes)}, ჯამში ≤ {formatBytes(PDF_IMPORT_LIMITS.maxTotalBytes)}
             </span>
             <input
               type="file"
               accept="application/pdf,.pdf"
               multiple
               onChange={(e) => {
-                addFiles(e.target.files);
+                addFiles(e.target.files); // copies the File objects before the reset below
                 e.target.value = ''; // the same file can be picked again after removing it
               }}
               className="block w-full text-sm"
             />
           </label>
+          {fileProblems.length > 0 && (
+            <ul className="text-xs text-red-600 space-y-0.5">
+              {fileProblems.map((p) => (
+                <li key={p}>{p}</li>
+              ))}
+            </ul>
+          )}
           {files.length > 0 && (
             <ul className="text-sm divide-y divide-gray-100 border border-gray-200 rounded-lg">
               {files.map((f, i) => (
-                <li key={`${f.name}-${f.size}`} className="flex items-center justify-between gap-2 px-3 py-2">
+                <li key={`${f.name}-${f.size}-${f.lastModified}`} className="flex items-center justify-between gap-2 px-3 py-2">
                   <span className="flex items-center gap-2 min-w-0">
                     <FileText className="w-4 h-4 text-indigo-600 shrink-0" />
                     <span className="truncate" title={f.name}>{i + 1}. {f.name}</span>
                   </span>
                   <span className="flex items-center gap-2 shrink-0 text-xs text-gray-500">
-                    {MB(f.size)}
+                    <span title={`${f.size.toLocaleString()} bytes`}>{formatBytes(f.size)}</span>
                     {inspection?.files[i] && <span>· {inspection.files[i].pages} გვ.</span>}
                     <button type="button" aria-label={`წაშლა ${f.name}`} onClick={() => setFiles((cur) => cur.filter((_, j) => j !== i))} className="p-1 text-gray-400 hover:text-red-600">
                       <Trash2 className="w-4 h-4" />
@@ -181,7 +197,9 @@ export default function PatternPdfImportPanel({ attribution, garments }: Props) 
                   </span>
                 </li>
               ))}
-              <li className="px-3 py-1.5 text-xs text-gray-500">ჯამში {MB(totalBytes)}</li>
+              <li className="px-3 py-1.5 text-xs text-gray-500">
+                {files.length} ფაილი · ჯამში {formatBytes(totalBytes)}
+              </li>
             </ul>
           )}
 
@@ -243,8 +261,27 @@ export default function PatternPdfImportPanel({ attribution, garments }: Props) 
             <div className="bg-white border border-gray-200 rounded-xl p-4 space-y-3">
               <div className="flex items-center justify-between gap-3">
                 <h3 className="font-semibold text-gray-900 text-sm">გვერდები · Detected pages</h3>
-                {inspecting && <Loader2 className="w-4 h-4 animate-spin text-indigo-600" />}
+                {inspecting && (
+                  <span className="inline-flex items-center gap-1.5 text-xs text-indigo-700">
+                    <Loader2 className="w-4 h-4 animate-spin" /> მოწმდება…
+                  </span>
+                )}
               </div>
+              {inspectError && (
+                <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                  <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
+                  <span className="flex-1 break-words">{inspectError}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFailed(null);
+                      setRetry((n) => n + 1);
+                    }}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-red-700 hover:underline shrink-0">
+                    <RefreshCw className="w-3.5 h-3.5" /> თავიდან
+                  </button>
+                </div>
+              )}
               {inspection && (
                 <>
                   <div className="flex flex-wrap gap-2 text-xs text-gray-700">
@@ -281,13 +318,16 @@ export default function PatternPdfImportPanel({ attribution, garments }: Props) 
               )}
             </div>
           )}
-          <div className="flex flex-wrap gap-3">
-            <button type="button" disabled={!!busy || !files.length || !inspection} onClick={() => run('kit')} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 disabled:opacity-50">
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="button" disabled={!!busy || !ready} onClick={() => run('kit')} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 disabled:opacity-50">
               {busy === 'kit' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} PDF-ების გენერაცია & ZIP
             </button>
-            <button type="button" disabled={!!busy || !files.length || !inspection} onClick={() => run('publish')} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700 disabled:opacity-50">
+            <button type="button" disabled={!!busy || !ready} onClick={() => run('publish')} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700 disabled:opacity-50">
               {busy === 'publish' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />} Publish to Store (PENDING)
             </button>
+            {files.length > 0 && !ready && !busy && (
+              <span className="text-xs text-gray-500">{inspecting ? 'ღილაკები გააქტიურდება შემოწმების შემდეგ.' : inspectError ? 'ჯერ გამოასწორე ფაილის პრობლემა.' : ''}</span>
+            )}
             {published && (
               <Link href={`/admin/products#product-${published}`} className="inline-flex items-center px-3 py-2 text-sm text-indigo-700 underline">
                 პროდუქტის გახსნა

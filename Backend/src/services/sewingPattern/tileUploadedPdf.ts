@@ -3,7 +3,10 @@
  * roll, mixed) become a home-print A4 PDF at exact 1:1 scale, assembly maps, a full-size plotter PDF and (optionally) a
  * print-shop adhesive guide.
  * Exports: UploadedPdf, ImportOptions, SheetMode, SourceSheet, ImportPlan, ImportResult, PDF_IMPORT_LIMITS, PdfImportError,
- *          ptToMm, loadUploadedPdfs, planImport, inspectUploadedPdfs, tileUploadedPdfs.
+ *          ptToMm, loadUploadedPdfs, planImport, probeSheets, inspectUploadedPdfs, tileUploadedPdfs.
+ *
+ * Every problem with an upload becomes a PdfImportError that names the file (and page) and says what to do, so the admin
+ * never sees a bare "could not read": empty upload, not a PDF, encrypted, damaged, a page whose drawing cannot be copied.
  *
  * Grid / overlap maths is tiling.ts (computeTiling), the same as for generated patterns. An uploaded page has no vector
  * boxes, so the whole sheet is passed as one box and no window is ever skipped. Each tile embeds the source page once as
@@ -12,7 +15,7 @@
  * with the credit followed by every uploaded page copied unchanged (same size, same content, rotation kept). Page furniture (marks, maps, overview, adhesive zones) is uploadedPdfPages.ts; listing + ZIP is
  * pdfImportKit.ts.
  */
-import { EncryptedPDFError, PDFArray, PDFDocument, PDFEmbeddedPage, PDFPage, clip, closePath, degrees, endPath, lineTo, moveTo, popGraphicsState, pushGraphicsState } from 'pdf-lib';
+import { PDFArray, PDFDocument, PDFEmbeddedPage, PDFPage, clip, closePath, degrees, endPath, lineTo, moveTo, popGraphicsState, pushGraphicsState } from 'pdf-lib';
 import { applyPdfAttribution, resolveAttribution, type Attribution } from './attribution';
 import { MM_PT, PdfFonts, drawPrims } from './pdf';
 import { A4, computeTiling, type Tiling } from './tiling';
@@ -79,6 +82,8 @@ interface LoadedPdf {
 const EPS = 0.5; // mm: "A4" PDFs are 595.28 × 841.89 pt; anything within half a millimetre still counts as A4
 const safeName = (s: string) => s.replace(/[\u0000-\u001f\u007f]/g, '').replace(/[\\/]+/g, '_').trim().slice(0, 80) || 'pattern.pdf';
 const clampNum = (n: unknown, lo: number, hi: number, d: number) => (typeof n === 'number' && Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d);
+// A library error's own words, shortened, for the admin-facing message (no stack, no paths).
+const reason = (err: unknown) => (err instanceof Error ? err.message : String(err)).replace(/\s+/g, ' ').replace(/[A-Za-z]:\\[^ ]+|\/[^ ]+\/[^ ]+/g, '').trim().slice(0, 120) || 'unknown error';
 
 export async function loadUploadedPdfs(files: UploadedPdf[]): Promise<LoadedPdf[]> {
   const L = PDF_IMPORT_LIMITS;
@@ -89,16 +94,23 @@ export async function loadUploadedPdfs(files: UploadedPdf[]): Promise<LoadedPdf[
   for (const f of files) {
     const name = safeName(f.name);
     if (f.buffer.length > L.maxFileBytes) throw new PdfImportError(`"${name}" exceeds ${L.maxFileBytes / 1024 / 1024} MB.`);
+    // 0 bytes = the browser sent no data (e.g. a cloud-only placeholder file that was never downloaded).
+    if (!f.buffer.length) throw new PdfImportError(`"${name}" arrived empty (0 bytes). Pick the file again from a local folder (a cloud-only placeholder sends no data).`);
     // The claimed mimetype is not trusted: a PDF starts with "%PDF-" (some writers put junk bytes before it).
-    if (!f.buffer.subarray(0, 1024).includes('%PDF-')) throw new PdfImportError(`"${name}" is not a PDF file.`);
+    if (!f.buffer.subarray(0, 1024).includes('%PDF-')) throw new PdfImportError(`"${name}" is not a PDF file (no %PDF- header). Upload the pattern as a .pdf export.`);
     let doc: PDFDocument;
+    let pageCount: number;
     try {
-      doc = await PDFDocument.load(f.buffer, { updateMetadata: false });
+      // ignoreEncryption only lets the check below see the flag: pdf-lib's own EncryptedPDFError is compiled to ES5, so
+      // `instanceof` never matches it, and encrypted uploads used to be reported as unreadable.
+      doc = await PDFDocument.load(f.buffer, { updateMetadata: false, ignoreEncryption: true });
+      pageCount = doc.getPageCount(); // throws when the catalog / page tree is missing
     } catch (err) {
-      if (err instanceof EncryptedPDFError) throw new PdfImportError(`"${name}" is password-protected — upload an unlocked copy.`);
-      throw new PdfImportError(`"${name}" could not be read as a PDF.`);
+      throw new PdfImportError(`"${name}" is damaged or incomplete and could not be read (${reason(err)}). Re-download or re-export it and try again.`);
     }
-    if (doc.getPageCount() === 0) throw new PdfImportError(`"${name}" has no pages.`);
+    // An owner-password PDF (print/edit restrictions) opens in viewers, but pdf-lib cannot decrypt its drawing streams.
+    if (doc.isEncrypted) throw new PdfImportError(`"${name}" is encrypted (password or print/edit restrictions), so its lines cannot be copied at 1:1. Upload an unlocked copy: re-export it without protection from the program that made it ("Print to PDF" can change the scale).`);
+    if (pageCount === 0) throw new PdfImportError(`"${name}" has no pages.`);
     out.push({ name, buffer: f.buffer, doc });
   }
   return out;
@@ -153,7 +165,12 @@ export function planImport(loaded: Array<{ name: string; doc: PDFDocument }>, op
   let next = 2; // page 1 = print check
   loaded.forEach((f, fi) => {
     f.doc.getPages().forEach((page, pi) => {
-      const g = geometry(page);
+      let g: Geo;
+      try {
+        g = geometry(page);
+      } catch (err) {
+        throw new PdfImportError(`"${f.name}" page ${pi + 1} has no readable page size (${reason(err)}). Re-export the file and try again.`);
+      }
       const wMm = ptToMm(g.wPt);
       const hMm = ptToMm(g.hPt);
       if (!hasContent(page) || wMm < 1 || hMm < 1) {
@@ -174,8 +191,38 @@ export function planImport(loaded: Array<{ name: string; doc: PDFDocument }>, op
   return { margin, overlap, files: loaded.length, sheets, tilePages, mapPages, totalPages: 1 + tilePages + mapPages };
 }
 
+/**
+ * Embeds one source page (its crop box) into `doc` right away, so a page whose drawing cannot be copied fails here with
+ * its file and page number instead of as a bare error when the finished PDF is saved.
+ */
+async function embedSheet(doc: PDFDocument, page: PDFPage, sheet: Pick<SourceSheet, 'fileName' | 'page'>): Promise<PDFEmbeddedPage> {
+  try {
+    const { box } = geometry(page);
+    const emb = await doc.embedPage(page, { left: box.x, bottom: box.y, right: box.x + box.width, top: box.y + box.height });
+    await emb.embed();
+    return emb;
+  } catch (err) {
+    throw new PdfImportError(`"${sheet.fileName}" page ${sheet.page} cannot be copied at 1:1 (${reason(err)}). Re-export the file and try again.`);
+  }
+}
+
+/** Test-copies every non-blank page, so "inspect" already rejects what "kit" / "publish" could not build. */
+export async function probeSheets(loaded: Array<{ doc: PDFDocument }>, plan: ImportPlan): Promise<void> {
+  const scratch = await PDFDocument.create();
+  let si = 0;
+  for (const f of loaded) {
+    for (const page of f.doc.getPages()) {
+      const sheet = plan.sheets[si++];
+      if (sheet.mode !== 'blank') await embedSheet(scratch, page, sheet);
+    }
+  }
+}
+
 export async function inspectUploadedPdfs(files: UploadedPdf[], opts: ImportOptions = {}): Promise<ImportPlan> {
-  return planImport(await loadUploadedPdfs(files), opts);
+  const loaded = await loadUploadedPdfs(files);
+  const plan = planImport(loaded, opts);
+  await probeSheets(loaded, plan);
+  return plan;
 }
 
 /**
@@ -231,7 +278,7 @@ export async function tileUploadedPdfs(files: UploadedPdf[], opts: ImportOptions
       const t = sheet.tiling;
       const g = geometry(srcPage);
       // Embed the crop box once per sheet; every tile reuses the same XObject (small file, identical vectors).
-      const emb = await print.doc.embedPage(srcPage, { left: g.box.x, bottom: g.box.y, right: g.box.x + g.box.width, top: g.box.y + g.box.height });
+      const emb = await embedSheet(print.doc, srcPage, sheet);
       const single = t.cols === 1 && t.rows === 1;
       for (const tile of t.pages) {
         const page = addA4(print.doc, t);
