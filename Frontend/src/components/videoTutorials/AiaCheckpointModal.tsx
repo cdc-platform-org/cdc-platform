@@ -58,14 +58,19 @@ export default function AiaCheckpointModal({ state, list, onAnswer, onContinue, 
 
   let body: JSX.Element;
   if (phase === 'summary') {
-    const perfect = state.missed.length === 0;
-    body = (
-      <>
-        <p className="text-lg font-semibold text-white">{perfect ? t('summaryPerfect') : t('summaryMastered')}</p>
-        <ul className="space-y-1 text-sm text-slate-200">
-          <li>{t('summaryFirstTry', { correct: state.firstTryCorrect, total: list.length })}</li>
-          {!perfect && <li>{t('summaryReviewed', { count: state.missed.length })}</li>}
-        </ul>
+    const hasCheckpoints = list.length > 0;
+      const perfect = hasCheckpoints && state.missed.length === 0;
+      body = (
+        <>
+          {hasCheckpoints && (
+            <>
+              <p className="text-lg font-semibold text-white">{perfect ? t('summaryPerfect') : t('summaryMastered')}</p>
+              <ul className="space-y-1 text-sm text-slate-200">
+                <li>{t('summaryFirstTry', { correct: state.firstTryCorrect, total: list.length })}</li>
+                {!perfect && <li>{t('summaryReviewed', { count: state.missed.length })}</li>}
+              </ul>
+            </>
+          )}
         <button ref={continueRef} type="button" onClick={onRestart} className="inline-flex items-center gap-2 self-start rounded-lg bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-100">
           <RotateCcw className="h-4 w-4" /> {t('watchAgain')}
         </button>
