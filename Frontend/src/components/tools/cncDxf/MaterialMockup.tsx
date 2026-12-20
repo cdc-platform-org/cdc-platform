@@ -2,8 +2,9 @@
 // "realistic mockup" - how the piece looks after the machine: the material (plywood / walnut grain, glossy black
 // acrylic) with a drop shadow under the cut-out part, laser-burnt cut edges, and engraving sunk into the surface.
 // Everything is SVG (feTurbulence grain, feDropShadow, an inner-shadow filter); no image files. The geometry is
-// numbers-only path data from our own API (Backend svgWriter.toLayerGeometry).
-import { useId } from 'react';
+// numbers-only path data from our own API (Backend svgWriter.toLayerGeometry). `children` are drawn last inside the
+// y-up millimetre group (the clean-up editor's selection, ContourEditor.tsx).
+import { useId, type ReactNode } from 'react';
 import type { CncGeometry } from '../../../services/cncDxfService';
 
 export type MockupMaterial = 'PLYWOOD' | 'WALNUT' | 'ACRYLIC';
@@ -32,7 +33,7 @@ function hasOuterLoop(closedParts: string[], w: number, h: number): boolean {
   });
 }
 
-export function CamLines({ geometry }: { geometry: CncGeometry }) {
+export function CamLines({ geometry, children }: { geometry: CncGeometry; children?: ReactNode }) {
   const { widthMm: w, heightMm: h } = geometry;
   const pad = Math.max(3, w * 0.03);
   const hair = Math.max(0.2, w / 500);
@@ -43,12 +44,13 @@ export function CamLines({ geometry }: { geometry: CncGeometry }) {
         <path d={geometry.engraveLine ?? ''} stroke="#00B8D9" />
         <path d={geometry.engrave} stroke="#0000FF" />
         <path d={geometry.cut} stroke="#FF0000" />
+        {children}
       </g>
     </svg>
   );
 }
 
-export default function MaterialMockup({ geometry, material }: { geometry: CncGeometry; material: MockupMaterial }) {
+export default function MaterialMockup({ geometry, material, children }: { geometry: CncGeometry; material: MockupMaterial; children?: ReactNode }) {
   const { widthMm: w, heightMm: h } = geometry;
   const look = LOOK[material];
   // Unique per instance: every studio tab stays mounted with its own panel, and SVG ids are document-wide.
@@ -107,6 +109,7 @@ export default function MaterialMockup({ geometry, material }: { geometry: CncGe
         {engrave.closed && <path d={engrave.closed} fill={look.engrave} fillOpacity={look.engraveOpacity} fillRule="evenodd" filter={`url(#${id}-recess)`} />}
         {geometry.engraveLine && <path d={geometry.engraveLine} fill="none" stroke={look.engrave} strokeOpacity={look.engraveOpacity} strokeWidth={Math.max(0.35, w / 300)} filter={'url(#' + id + '-recess)'} />}
         {engrave.open && <path d={engrave.open} fill="none" stroke={look.engrave} strokeOpacity={look.engraveOpacity} strokeWidth={Math.max(0.35, w / 300)} filter={`url(#${id}-recess)`} />}
+        {children}
       </g>
     </svg>
   );

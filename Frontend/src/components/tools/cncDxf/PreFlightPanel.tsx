@@ -3,16 +3,28 @@
 // download: physical size (mm x mm), cut / engrave length (m), node count, the layer breakdown,
 // what the cleanup removed, and the preset's speed / power guidance.
 // The geometry is numbers-only path data from our own API (Backend svgWriter.toLayerGeometry), drawn as <path d>.
-import { useState } from 'react';
+// With `editor` (a generated file set in the portrait tab) the preview is also the clean-up editor (ContourEditor.tsx):
+// the caller then passes the edited geometry and statistics, and `sizeMm` (the edited file frame) for the size tile.
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'next-i18next';
 import ZoomPanViewport from './ZoomPanViewport';
 import { ClipboardCheck, Gauge, PenTool, Sparkles } from 'lucide-react';
 import MaterialMockup, { CamLines, type MockupMaterial } from './MaterialMockup';
+import { ContourEditLayer, ContourEditStatus, ContourToolbar } from './ContourEditor';
+import type { ContourEditorState } from './useContourEditor';
 import type { CncGeometry, CncPreset, CncStats } from '../../../services/cncDxfService';
 
 const PRESET_GUIDE: Record<CncPreset, string> = { WOOD_CUT: 'guideWood', LEATHER_ACRYLIC: 'guideLeather', METAL_PLASMA: 'guideMetal', CNC_VCARVE: 'guideRouter' };
 
-export default function PreFlightPanel({ geometry, stats, preset }: { geometry: CncGeometry; stats: CncStats; preset: CncPreset }) {
+interface Props {
+  geometry: CncGeometry;
+  stats: CncStats;
+  preset: CncPreset;
+  editor?: ContourEditorState | null;
+  sizeMm?: { widthMm: number; heightMm: number } | null;
+}
+
+export default function PreFlightPanel({ geometry, stats, preset, editor, sizeMm }: Props) {
   const { t } = useTranslation('cncDxf');
   const [view, setView] = useState<'CAM' | 'MOCKUP'>('MOCKUP');
   const [material, setMaterial] = useState<MockupMaterial>('PLYWOOD');
@@ -28,6 +40,9 @@ export default function PreFlightPanel({ geometry, stats, preset }: { geometry: 
     { layer: 'ENGRAVE', color: '#0000FF', label: t('legendEngrave'), s: stats.layers.ENGRAVE },
     { layer: 'ENGRAVE_LINE', color: '#00B8D9', label: t('legendEngraveLine'), s: stats.layers.ENGRAVE_LINE },
   ].flatMap((row) => (row.s && (row.layer !== 'ENGRAVE_LINE' || row.s.paths > 0) ? [{ ...row, s: row.s }] : []));
+  const editing = editor?.enabled ? editor : null;
+  const size = sizeMm ?? geometry;
+  const drawView = (overlay: ReactNode) => (view === 'CAM' ? <CamLines geometry={geometry}>{overlay}</CamLines> : <MaterialMockup geometry={geometry} material={material}>{overlay}</MaterialMockup>);
 
   return (
     <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-5" data-testid="cnc-preflight">
@@ -49,10 +64,20 @@ export default function PreFlightPanel({ geometry, stats, preset }: { geometry: 
           ))}
         </div>
       )}
-      <ZoomPanViewport className="rounded-2xl bg-slate-100 dark:bg-slate-950 p-2">{view === 'CAM' ? <CamLines geometry={geometry} /> : <MaterialMockup geometry={geometry} material={material} />}</ZoomPanViewport>
+      {editing ? (
+        // Keys pressed on the preview or the toolbar reach the editor (Delete, Ctrl/Cmd+Z, Space to pan); nothing global.
+        <div onKeyDown={editing.onKeyDown} onKeyUp={editing.onKeyUp} onBlur={editing.onBlur}>
+          <ZoomPanViewport className="rounded-2xl bg-slate-100 dark:bg-slate-950 p-2" overlay={<ContourToolbar editor={editing} />}>
+            <ContourEditLayer editor={editing} heightMm={geometry.heightMm} render={drawView} />
+          </ZoomPanViewport>
+          <ContourEditStatus editor={editing} />
+        </div>
+      ) : (
+        <ZoomPanViewport className="rounded-2xl bg-slate-100 dark:bg-slate-950 p-2">{drawView(null)}</ZoomPanViewport>
+      )}
 
       <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="cnc-stats">
-        <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3"><dt className="text-[11px] text-slate-500">{t('statSize')}</dt><dd className="text-sm font-black tabular-nums text-slate-900 dark:text-white">{geometry.widthMm.toFixed(1)} × {geometry.heightMm.toFixed(1)} {t('mm')}</dd></div>
+        <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3"><dt className="text-[11px] text-slate-500">{t('statSize')}</dt><dd className="text-sm font-black tabular-nums text-slate-900 dark:text-white">{size.widthMm.toFixed(1)} × {size.heightMm.toFixed(1)} {t('mm')}</dd></div>
         <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3"><dt className="text-[11px] text-slate-500">{t('statCut')}</dt><dd className="text-sm font-black tabular-nums text-slate-900 dark:text-white">{m(stats.cutLengthMm)} {t('m')}</dd></div>
         <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3"><dt className="text-[11px] text-slate-500">{t('statEngrave')}</dt><dd className="text-sm font-black tabular-nums text-slate-900 dark:text-white">{m(stats.engraveLengthMm)} {t('m')}</dd></div>
         <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3"><dt className="text-[11px] text-slate-500">{t('statNodes')}</dt><dd className="text-sm font-black tabular-nums text-slate-900 dark:text-white">{stats.points.toLocaleString()}</dd></div>

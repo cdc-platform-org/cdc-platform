@@ -25,6 +25,12 @@ export function jpgFilename(files: CncZipSource): string {
   return files.filenames.jpg ?? files.filenames.svg.replace(/\.svg$/i, '.jpg');
 }
 
+/** A set cleaned up in the Pre-Flight editor: "-edited" before the version / extension, so it never overwrites the first download. */
+export function editedFilenames(names: CncZipSource['filenames']): CncZipSource['filenames'] {
+  const tag = (name: string) => name.replace(/(-R2000\.dxf|-R12\.dxf|\.[a-z0-9]+)$/i, '-edited$1');
+  return { dxf: tag(names.dxf), dxfR12: tag(names.dxfR12), svg: tag(names.svg), ...(names.jpg ? { jpg: tag(names.jpg) } : {}) };
+}
+
 /** The .zip's entries in order; the JPG only when the server sent one. */
 export function cncZipEntries(files: CncZipSource, readme: string): ZipEntry[] {
   return [

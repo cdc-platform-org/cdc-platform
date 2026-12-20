@@ -56,11 +56,6 @@ export function portraitStyle(settings: CncSettings): CncSettings {
   return settings.preset === 'WOOD_CUT' ? { ...settings, mode: 'ENGRAVE', cutShape: 'SILHOUETTE', offsetMm: 3 } : { ...settings, mode: undefined };
 }
 
-/** A ready-made logo or graphic is a through-cut part on wood: back to the material's own mode and defaults. */
-export function logoStyle(settings: CncSettings): CncSettings {
-  return applyPreset(settings, settings.preset);
-}
-
 export interface CncLayerStats { paths: number; nodes: number; lengthMm: number }
 
 export interface CncStats {

@@ -10,9 +10,10 @@ export const BOARD_H = 700;
 /** Points closer than this (board units) to the last kept one are skipped: smaller requests, same line. */
 const MIN_STEP = 2.5;
 
-function drawStroke(ctx: CanvasRenderingContext2D, s: CncStroke) {
+/** One stroke (also used by the portrait tab's stencil touch-up, StencilEditor.tsx, which paints pure black ink). */
+export function drawStroke(ctx: CanvasRenderingContext2D, s: CncStroke, ink = '#0f172a') {
   const p = s.points;
-  ctx.strokeStyle = s.erase ? '#ffffff' : '#0f172a';
+  ctx.strokeStyle = s.erase ? '#ffffff' : ink;
   ctx.fillStyle = ctx.strokeStyle;
   ctx.lineWidth = s.width;
   ctx.lineCap = 'round';

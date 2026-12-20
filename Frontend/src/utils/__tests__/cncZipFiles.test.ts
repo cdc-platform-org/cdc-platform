@@ -8,7 +8,7 @@ import { join } from 'node:path';
 // @ts-expect-error TS5097: Node's built-in type stripping needs the explicit .ts extension.
 import { buildZip } from '../zipStore.ts';
 // @ts-expect-error TS5097: as above.
-import { cncZipEntries, jpgFilename } from '../cncZipFiles.ts';
+import { cncZipEntries, editedFilenames, jpgFilename } from '../cncZipFiles.ts';
 
 const JPEG_HEAD = [0xff, 0xd8, 0xff, 0xe0];
 const files = {
@@ -50,6 +50,16 @@ test('an older server answer without a JPG still gives a valid archive, and the 
   void _jpg;
   assert.equal(cncZipEntries(old, 'r').some((e: { name: string }) => e.name.endsWith('.jpg')), false);
   assert.equal(jpgFilename({ ...old, filenames: { dxf: 'a.dxf', dxfR12: 'b.dxf', svg: 'x-150mm.svg' } }), 'x-150mm.jpg');
+});
+
+test('a cleaned-up set is named "-edited", so it never overwrites the first download', () => {
+  assert.deepEqual(editedFilenames(files.filenames), {
+    dxf: 'portrait-wood-150mm-edited-R2000.dxf', dxfR12: 'portrait-wood-150mm-edited-R12.dxf', svg: 'portrait-wood-150mm-edited.svg', jpg: 'portrait-wood-150mm-edited.jpg',
+  });
+  // An older answer without a JPG name: the JPG name still follows the (edited) SVG name.
+  const old = editedFilenames({ dxf: 'a-R2000.dxf', dxfR12: 'a-R12.dxf', svg: 'a.svg' });
+  assert.equal(old.jpg, undefined);
+  assert.equal(jpgFilename({ ...files, filenames: old }), 'a-edited.jpg');
 });
 
 test('every locale README lists the .jpg file, and the JPG button and zip contents are translated', () => {
