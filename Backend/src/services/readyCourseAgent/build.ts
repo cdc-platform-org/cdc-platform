@@ -9,7 +9,8 @@
  *  2. runReadyCourseBuild: every verified document becomes a source of the AI teacher (documentIngestion.processDocument:
  *     chunks + embeddings), then curriculumPlanner.runCoursePlanning plans modules and lessons from those sources ONLY.
  *  3. materializeCourse: catalog sections and lessons mirror the plan (each AI lesson linked to its catalog lesson, which is
- *     what the certificate gate counts), lessons get platform workspace links (studioLinks.ts), the course gets the
+ *     what the certificate gate counts), each lesson gets its own length from its kind and content (lessonDurations.ts; never
+ *     one fixed number for all), lessons get platform workspace links (studioLinks.ts), the course gets the
  *     platform's AI exam (Exam row: AI questions, Focus Guard proctoring of an AI_AGENT_COURSE, QR certificate on a pass),
  *     and knowledge version 1 records the modules, so a later update can be reviewed Before / After.
  * The course stays DRAFT: publish.ts puts it on sale with one admin click.
@@ -21,15 +22,18 @@ import { processDocument } from '../courseMentorAgent/documentIngestion';
 import { runCoursePlanning } from '../courseMentorAgent/curriculumPlanner';
 import { listHubEntries } from '../knowledgeBase';
 import type { CreateReadyCourseInput } from '../../schemas/readyCourseSchemas';
-import { MAX_QUESTIONS, MIN_EXAMPLES, MIN_LESSON_MINUTES } from '../learning/lessonBlueprint';
+import { MAX_QUESTIONS, MIN_EXAMPLES } from '../learning/lessonBlueprint';
+import { LESSON_MINUTES_BY_KIND, PLANNER_LESSON_LENGTH } from '../learning/lessonDuration';
+import { moduleLessonSeconds } from './lessonDurations';
 import { localizeCatalog } from './localize';
 import { loadVerifiedDocuments, VerifiedDocument } from './ragSources';
 import { matchStudioLinks, StudioTool } from './studioLinks';
 import { BUILD_STALE_MS, RagSourceState, ReadyCourseError, SELF_PACED_START } from './types';
 
 const DAY_MS = 86_400_000;
-// One number for the whole platform (learning/lessonBlueprint.ts): a lesson is at least this long counting video, questions and practice.
-const MINUTES_PER_LESSON = MIN_LESSON_MINUTES;
+// Only the AI-teacher calendar's label (MentorCourse.minutesPerLesson is required): the planner is given ranges per lesson kind instead
+// (PLANNER_LESSON_LENGTH) and every catalog lesson gets its own length in materializeCourse.
+const MINUTES_PER_LESSON = LESSON_MINUTES_BY_KIND.LEARN.max;
 const TASK_TYPES = ['QUIZ', 'SHORT_ANSWER', 'PRACTICAL', 'CASE_STUDY', 'MATCHING', 'PROJECT'];
 
 // Goes into the planner's brief ("Extra instructions"). The admin's topic is trusted text; the documents themselves stay
@@ -37,7 +41,7 @@ const TASK_TYPES = ['QUIZ', 'SHORT_ANSWER', 'PRACTICAL', 'CASE_STUDY', 'MATCHING
 export const BUILD_INSTRUCTIONS = [
   'This is a READY-MADE, self-paced paid course that a learner studies alone with the AI teacher.',
   'Build it ONLY from the supplied source documents: they are verified by the platform. Never add facts, numbers, names, prices or links that are not in the sources; leave out what the sources do not cover.',
-  `Every lesson is a full ${MIN_LESSON_MINUTES}-minute lesson, not a short one: about 15-20 minutes of explained video (never longer; a bigger topic is split into two lessons), about 5 minutes of questions and about 12 minutes of hands-on practice (budget the "flow" that way).`,
+  'Lessons differ in length by what they are and how much they cover: a short theory, a summary or a quiz is short, a main lesson with examples is longer, a practice task or project is the longest (the lesson rules give the minutes). A lesson never explains more than 20 minutes in one go; a bigger topic is split into two lessons.',
   `Teach in blocks: explain the idea, give at least ${MIN_EXAMPLES} different examples from the sources (simple, typical, harder), restate the one key point in a sentence, and only then ask one question. At most ${MAX_QUESTIONS} questions per lesson, never two in a row without teaching in between.`,
   'Practice is step-by-step work in the platform workspace where each step builds on the previous one; a learner who is stuck gets a hint, not the answer. Wrong answers are marked for review and come back at the end of the lesson.',
   'Every module has a clear goal and a measurable skill; the key point of a lesson is the same in its theory, its video and its practice.',
@@ -147,7 +151,7 @@ export async function runReadyCourseBuild(courseId: string): Promise<void> {
     if (Object.keys(state).length === 0) throw new Error('None of the verified documents could be read.');
 
     await prisma.mentorCourse.update({ where: { id: mentorCourseId }, data: { status: 'PLANNING', planError: null, planProgress: { step: 'structure', done: 0, total: 1 } } });
-    await runCoursePlanning(mentorCourseId);
+    await runCoursePlanning(mentorCourseId, { lessonLength: PLANNER_LESSON_LENGTH });
     const planned = await prisma.mentorCourse.findUniqueOrThrow({ where: { id: mentorCourseId }, select: { status: true, planError: true } });
     if (planned.status !== 'PLAN_READY') throw new Error(planned.planError || 'The course plan could not be generated.');
 
@@ -195,12 +199,13 @@ export async function materializeCourse(courseId: string): Promise<void> {
   const config = await prisma.courseAgentConfig.findUniqueOrThrow({ where: { courseId }, select: { mentorCourseId: true, topic: true } });
   const mentorCourseId = config.mentorCourseId!;
   const [mentor, modules, tools] = await Promise.all([
-    prisma.mentorCourse.findUniqueOrThrow({ where: { id: mentorCourseId }, select: { planSummary: true, minutesPerLesson: true } }),
+    prisma.mentorCourse.findUniqueOrThrow({ where: { id: mentorCourseId }, select: { planSummary: true } }),
     prisma.mentorModule.findMany({ where: { courseId: mentorCourseId }, orderBy: { position: 'asc' }, include: { lessons: { orderBy: { position: 'asc' } } } }),
     loadStudioTools(),
   ]);
   if (modules.length === 0) throw new Error('The plan has no modules.');
   const summary = (mentor.planSummary as { courseSummary?: string } | null)?.courseSummary?.trim();
+  const seconds = moduleLessonSeconds(modules);
 
   await prisma.$transaction(
     async (tx) => {
@@ -208,13 +213,13 @@ export async function materializeCourse(courseId: string): Promise<void> {
       if (course.status === 'PUBLISHED') throw new Error('A published course is not rebuilt.');
       if (course._count.enrollments > 0) throw new Error('The course has students: a rebuild would erase their progress.');
       await tx.courseSection.deleteMany({ where: { courseId } });
-      for (const mod of modules) {
+      for (const [mi, mod] of modules.entries()) {
         const section = await tx.courseSection.create({ data: { courseId, title: mod.title, titleEn: mod.title, order: mod.position }, select: { id: true } });
         for (const [li, lesson] of mod.lessons.entries()) {
           const links = matchStudioLinks(lessonText(lesson), tools);
           const plan = lesson.plan as { homework?: { description?: string } } & Record<string, unknown>;
           const created = await tx.lesson.create({
-            data: { sectionId: section.id, title: lesson.title, titleEn: lesson.title, durationSeconds: mentor.minutesPerLesson * 60, order: li + 1, resources: links.map((l) => l.url), assignmentPrompt: plan.homework?.description ?? null },
+            data: { sectionId: section.id, title: lesson.title, titleEn: lesson.title, durationSeconds: seconds[mi][li], order: li + 1, resources: links.map((l) => l.url), assignmentPrompt: plan.homework?.description ?? null },
             select: { id: true },
           });
           await tx.mentorLesson.update({ where: { id: lesson.id }, data: { catalogLessonId: created.id, plan: { ...plan, workspaceLinks: links } as Prisma.InputJsonValue } });

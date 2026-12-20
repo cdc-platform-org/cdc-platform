@@ -51,6 +51,26 @@ test('a document cannot close its <source> fence in the planner prompt', () => {
   expect(prompt.match(/<source /g)).toHaveLength(1);
 });
 
+test('lesson length in the planner prompt: one fixed number for a teacher course, a range per kind for a ready-made course', () => {
+  const { buildModuleLessonsPrompt, buildCurriculumPrompt } = jest.requireActual('../../courseMentorAgent/prompts/plannerPrompts');
+  const { PLANNER_LESSON_LENGTH } = jest.requireActual('../../learning/lessonDuration');
+  const brief = { title: 'T', audience: 'a', goals: 'g', instructions: null, teachingLocale: 'ka', minutesPerLesson: 35, taskTypes: [], totalLessons: 4, startDate: '2025-01-01', endDate: '2025-01-04' };
+  const ctx = { moduleNumber: 1, moduleCount: 1, title: 'M', summary: 's', skills: [], previousModules: [], nextModule: null, firstLessonNumber: 1, lessonCount: 4, moduleLessonTotal: 4, alreadyPlanned: [], excerpts: [] };
+
+  const teacher: string = buildModuleLessonsPrompt(brief, ctx);
+  expect(teacher).toContain('minutes must add up to 35');
+
+  const ready = { ...brief, lessonLength: PLANNER_LESSON_LENGTH };
+  for (const prompt of [buildModuleLessonsPrompt(ready, ctx), buildCurriculumPrompt(ready, [])] as string[]) {
+    expect(prompt).not.toMatch(/\b35\b/);
+  }
+  const lessons: string = buildModuleLessonsPrompt(ready, ctx);
+  expect(lessons).toContain('LEARN 15-20');
+  expect(lessons).toContain('PRACTICE 20-25');
+  expect(lessons).toContain('REVIEW 10-15');
+  expect(lessons).toContain('up to 30');
+});
+
 test('change set: changed text, new document, withdrawn document', () => {
   const keep = doc('keep', 'same text');
   const changedOld = doc('chg', 'old text');

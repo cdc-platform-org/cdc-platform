@@ -40,3 +40,6 @@ export const readyCourseSettingsSchema = z
   .refine((v) => Object.keys(v).length > 0, { message: 'Nothing to change.' });
 
 export const deliveryModeSchema = z.object({ deliveryMode: z.enum(['LIVE_WORKSHOP', 'AI_AGENT_COURSE']) });
+
+// POST /:courseId/recompute-durations: a preview unless the admin explicitly asks to save.
+export const recomputeDurationsSchema = z.object({ dryRun: z.boolean().default(true) });

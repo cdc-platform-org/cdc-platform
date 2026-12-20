@@ -18,12 +18,14 @@ jest.mock('../../services/readyCourseAgent', () => {
     publishReadyCourse: jest.fn(async () => { throw new ReadyCourseError(409, 'The course cannot be published yet: MONTHLY_NOT_AVAILABLE.', 'MONTHLY_NOT_AVAILABLE'); }),
     setDeliveryMode: jest.fn(), startReadyCourseBuild: jest.fn(), unpublishReadyCourse: jest.fn(), updateReadyCourseSettings: jest.fn(),
     previewRagUpdate: jest.fn(), createRagUpdateDraft: jest.fn(),
+    recomputeLegacyDurations: jest.fn(async (_id: string, opts: { dryRun: boolean }) => ({ candidates: 1, skipped: 0, applied: !opts.dryRun, changes: [{ lessonId: 'l1', title: 'L1', fromSeconds: 2100, toSeconds: 1080, source: 'ESTIMATE' }] })),
   };
 });
 
 import { prisma } from '../../lib/prisma';
 import { JWT_SECRET } from '../../utils/env';
 import * as agent from '../../services/readyCourseAgent';
+import { logAdminAction } from '../../services/account/auditLogService';
 import router from '../admin/adminReadyCourses';
 
 const db = prisma as any;
@@ -77,4 +79,22 @@ test('delivery mode accepts only the two kinds', async () => {
   expect((await call('/c1/delivery-mode', 'PATCH', { deliveryMode: 'AI_AGENT_COURSE' })).status).toBe(200);
   expect(agent.setDeliveryMode).toHaveBeenCalledWith('c1', 'AI_AGENT_COURSE');
   expect((await call('/c1/delivery-mode', 'PATCH', { deliveryMode: 'HYBRID' })).status).toBe(400);
+});
+
+test('recompute durations: admin only, a dry run by default, only a real run is audited', async () => {
+  expect((await call('/c1/recompute-durations', 'POST', {}, false)).status).toBe(401);
+  db.user.findUnique.mockResolvedValueOnce({ adminRole: null, isBanned: false, deletionRequestedAt: null }).mockResolvedValueOnce({ adminRole: null, isBanned: false, deletionRequestedAt: null });
+  expect((await call('/c1/recompute-durations', 'POST', {})).status).toBe(403);
+  expect((await call('/c1/recompute-durations', 'POST', { dryRun: 'yes' })).status).toBe(400);
+  expect(agent.recomputeLegacyDurations).not.toHaveBeenCalled();
+
+  const dry = await call('/c1/recompute-durations', 'POST', {});
+  expect(dry.status).toBe(200);
+  expect(agent.recomputeLegacyDurations).toHaveBeenLastCalledWith('c1', { dryRun: true });
+  expect(((await dry.json()) as { data: { changes: unknown[]; applied: boolean } }).data).toMatchObject({ applied: false, changes: [{ lessonId: 'l1', toSeconds: 1080 }] });
+  expect(logAdminAction).not.toHaveBeenCalled();
+
+  expect((await call('/c1/recompute-durations', 'POST', { dryRun: false })).status).toBe(200);
+  expect(agent.recomputeLegacyDurations).toHaveBeenLastCalledWith('c1', { dryRun: false });
+  expect(logAdminAction).toHaveBeenCalledWith(expect.objectContaining({ action: 'READY_COURSE_RECOMPUTE_DURATIONS', targetId: 'c1' }));
 });

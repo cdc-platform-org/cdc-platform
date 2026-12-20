@@ -12,6 +12,7 @@
  *   PATCH /:courseId/delivery-mode          move a course between the AI and LIVE lists
  *   GET   /:courseId/update-preview         what changed in the knowledge hub, which modules are outdated
  *   POST  /:courseId/update                 re-plan only the outdated modules as a DRAFT version (reviewed in /admin/course-agent/[courseId])
+ *   POST  /:courseId/recompute-durations    lessons still at the old fixed 35:00 get a real length ({ dryRun } = preview, the default)
  */
 import { Router, Request, Response } from 'express';
 import { z } from 'zod';
@@ -22,9 +23,9 @@ import { logAdminAction } from '../../services/account/auditLogService';
 import { listFolders } from '../../services/knowledgeBase';
 import {
   createReadyCourse, createRagUpdateDraft, isVerifiedStatus, listCoursesByKind, previewRagUpdate, publishReadyCourse, ReadyCourseError, setDeliveryMode,
-  localizeCourseImages, startReadyCourseBuild, unpublishReadyCourse, updateReadyCourseSettings,
+  localizeCourseImages, recomputeLegacyDurations, startReadyCourseBuild, unpublishReadyCourse, updateReadyCourseSettings,
 } from '../../services/readyCourseAgent';
-import { createReadyCourseSchema, deliveryModeSchema, readyCourseSettingsSchema } from '../../schemas/readyCourseSchemas';
+import { createReadyCourseSchema, deliveryModeSchema, readyCourseSettingsSchema, recomputeDurationsSchema } from '../../schemas/readyCourseSchemas';
 
 const router = Router();
 router.use(authenticate, requireNotBannedOrDeleted, requireAdminRole('SUPER_ADMIN', 'MANAGER'));
@@ -152,6 +153,17 @@ router.post('/:courseId/update', async (req: Request, res: Response) => {
     const result = await createRagUpdateDraft(req.params.courseId);
     audit(req, 'READY_COURSE_UPDATE_DRAFT', req.params.courseId, { versionId: result.versionId, modules: result.preview.outdatedModules.map((m) => m.position) });
     res.status(201).json({ data: result });
+  } catch (err) {
+    handle(err, res);
+  }
+});
+
+router.post('/:courseId/recompute-durations', async (req: Request, res: Response) => {
+  try {
+    const { dryRun } = recomputeDurationsSchema.parse(req.body ?? {});
+    const data = await recomputeLegacyDurations(req.params.courseId, { dryRun });
+    if (!dryRun) audit(req, 'READY_COURSE_RECOMPUTE_DURATIONS', req.params.courseId, { changed: data.changes.length, skipped: data.skipped });
+    res.json({ data });
   } catch (err) {
     handle(err, res);
   }

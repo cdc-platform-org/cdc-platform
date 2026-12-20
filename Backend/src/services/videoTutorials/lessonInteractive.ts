@@ -2,7 +2,8 @@
  * "Video lesson with AIA quiz checkpoints" for one course lesson, in one of the nine languages: drafts a full lesson (slides + voice-over + the quiz
  * checkpoints, block by block: lessonDraft.ts) from the lesson's own title and notes, renders them with the same renderer as the tool walkthroughs
  * (render.ts: Gemini TTS voice for Georgian, 48 kHz Azure Neural for other languages, burned-in subtitles), stores the MP4 and puts the result at Lesson.generatedContent.interactive[language]
- * (JSON, no migration). The learner page plays it with InteractiveVideoPlayer (seek-lock, review round, onComplete -> lesson done).
+ * (JSON, no migration); a new main video in the course's language also sets Lesson.durationSeconds to its real length (learning/lessonDuration.ts).
+ * The learner page plays it with InteractiveVideoPlayer (seek-lock, review round, onComplete -> lesson done).
  * Tool/product walkthroughs have NO quiz; this file is the LMS-only path. Lesson text is admin/instructor content, sent to the model as quoted DATA.
  * One render at a time on the server (ffmpeg); job state is in memory like videoTutorials/jobs.ts.
  */
@@ -19,6 +20,7 @@ import { isGeminiTtsConfigured } from '../ai/geminiTtsService';
 import { DEFAULT_PRACTICE_MINUTES, LessonFacts, draftFullLessonPlan } from './lessonDraft';
 import { draftSourceHash, reusableDraft, withDraft, withoutDraft } from './lessonDraftStore';
 import { MAX_LESSON_CAPTIONS, renderTutorialVideo } from './render';
+import { videoDurationPatch } from '../learning/lessonDuration';
 
 /** The same lesson re-voiced: every voice has its own timing, so its own checkpoints. */
 export interface VoiceVideo { mp4Url: string; coverUrl?: string; seconds: number; checkpoints: TutorialCheckpoint[]; renderedAt: string }
@@ -39,6 +41,12 @@ function storedVideos(lesson: { generatedContent?: unknown }): Partial<Record<Tu
   const content = lesson.generatedContent;
   const map = content && typeof content === 'object' && !Array.isArray(content) ? (content as { interactive?: unknown }).interactive : null;
   return map && typeof map === 'object' ? (map as Partial<Record<TutorialLanguage, InteractiveVideo>>) : {};
+}
+
+/** Length in seconds of the lesson's main AI video in one language, or null (readyCourseAgent/lessonDurations.ts). */
+export function interactiveVideoSeconds(lesson: { generatedContent?: unknown }, language: string): number | null {
+  const seconds = storedVideos(lesson)[language as TutorialLanguage]?.seconds;
+  return typeof seconds === 'number' && seconds > 0 ? seconds : null;
 }
 
 /** What the learner page needs per language: the video and its (timed) checkpoints, without the stored lesson plan. */
@@ -102,7 +110,7 @@ async function run(job: LessonVideoJob): Promise<void> {
     if (job.addVoice && !stored?.plan) throw new Error('This video lesson has no stored plan to voice again. Generate the video lesson again first.');
     const lesson = await prisma.lesson.findUnique({
       where: { id: job.lessonId },
-      select: { title: true, titleEn: true, assignmentPrompt: true, assignmentPromptEn: true, conspectusKa: true, conspectusEn: true, section: { select: { title: true, titleEn: true, course: { select: { title: true, titleEn: true } } } } },
+      select: { title: true, titleEn: true, assignmentPrompt: true, assignmentPromptEn: true, conspectusKa: true, conspectusEn: true, section: { select: { title: true, titleEn: true, course: { select: { title: true, titleEn: true, language: true, teachingLanguages: true } } } } },
     });
     if (!lesson) throw new Error('Lesson not found.');
     const ka = job.language === 'ka';
@@ -140,7 +148,9 @@ async function run(job: LessonVideoJob): Promise<void> {
     const interactive = { ...all, [job.language]: next };
     // A finished video replaces the old one; only now is the saved draft of its plan no longer needed.
     const finished = job.addVoice ? content : withoutDraft(content, job.language);
-    await prisma.lesson.update({ where: { id: job.lessonId }, data: { generatedContent: { ...finished, interactive } as unknown as Prisma.InputJsonValue } });
+    // A new main video in the course's language also becomes the lesson's shown length (learning/lessonDuration.ts).
+    const duration = videoDurationPatch({ addVoice: job.addVoice, language: job.language, seconds }, lesson.section.course);
+    await prisma.lesson.update({ where: { id: job.lessonId }, data: { generatedContent: { ...finished, interactive } as unknown as Prisma.InputJsonValue, ...duration } });
     job.status = 'done';
   } catch (err) {
     job.status = 'failed';

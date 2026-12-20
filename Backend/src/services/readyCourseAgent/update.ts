@@ -12,6 +12,7 @@
  *    admin reviews it Before / After in /admin/course-agent/[courseId] (review.ts) like any other proposal.
  *  - applyRagUpdateInTx (inside the publish transaction, publish.ts): lessons are rewritten IN PLACE (same ids, same
  *    positions), so students keep their progress and certificates; retired sources are removed and ragSourceState moves on.
+ *    A rewritten lesson whose length is still the agent's estimate gets a new one; a hand-set or real-video length stays.
  *    A rollback of the knowledge version does not rewrite the lessons back.
  */
 import { Prisma } from '@prisma/client';
@@ -22,7 +23,9 @@ import { clearRetrievalCache, searchCourseChunks } from '../courseMentorAgent/re
 import { isoDate } from '../courseMentorAgent/calendar';
 import { CourseBrief, LessonBlueprint, moduleLessonsSchema } from '../courseMentorAgent/types';
 import { stemSet } from '../knowledgeBase/textTerms';
+import { LEGACY_FIXED_LESSON_SECONDS, PLANNER_LESSON_LENGTH } from '../learning/lessonDuration';
 import { ingestDocuments, lessonText, loadStudioTools, moduleItem } from './build';
+import { moduleLessonSeconds } from './lessonDurations';
 import { loadVerifiedDocuments, VerifiedDocument } from './ragSources';
 import { matchStudioLinks } from './studioLinks';
 import { RagSourceState, readSourceState, ReadyCourseError } from './types';
@@ -157,7 +160,7 @@ export async function createRagUpdateDraft(courseId: string): Promise<{ versionI
     const mentor = await prisma.mentorCourse.findUniqueOrThrow({ where: { id: a.mentorCourseId } });
     const brief: CourseBrief = {
       title: mentor.title, audience: mentor.audience, goals: mentor.goals, instructions: mentor.instructions, teachingLocale: mentor.teachingLocale,
-      minutesPerLesson: mentor.minutesPerLesson, taskTypes: mentor.taskTypes, totalLessons: a.modules.reduce((n, m) => n + m.lessons.length, 0),
+      minutesPerLesson: mentor.minutesPerLesson, lessonLength: PLANNER_LESSON_LENGTH, taskTypes: mentor.taskTypes, totalLessons: a.modules.reduce((n, m) => n + m.lessons.length, 0),
       startDate: isoDate(mentor.startDate), endDate: isoDate(mentor.endDate),
     };
     const outdated = new Set(a.preview.outdatedModules.map((m) => m.position));
@@ -252,6 +255,14 @@ export async function applyRagUpdateInTx(tx: Prisma.TransactionClient, prepared:
   const version = await tx.courseKnowledgeVersion.findUniqueOrThrow({ where: { id: prepared.versionId }, include: { items: true } });
   const diff = readDiff(version.diff)!;
   const modules = await tx.mentorModule.findMany({ where: { courseId: mentorCourseId }, orderBy: { position: 'asc' }, include: { lessons: { orderBy: { position: 'asc' } } } });
+  // Lengths as the agent estimated them before and after this update (lessonDurations.ts). A catalog lesson still at its old estimate
+  // (or the pre-2026-12-20 fixed 35:00) gets the new one; any other value was set by hand or by a real video and stays.
+  const oldSeconds = moduleLessonSeconds(modules);
+  const newSeconds = moduleLessonSeconds(modules.map((m) => {
+    const planned = diff.updated.includes(`module:${m.position}`) ? diff.rag.modules?.[`module:${m.position}`]?.lessons : undefined;
+    return { lessons: m.lessons.map((l, li) => (planned?.[li] ? { kind: planned[li].kind, objectives: planned[li].objectives, topics: planned[li].topics, plan: planned[li] } : l)) };
+  }));
+  const catalogSeconds = new Map((await tx.lesson.findMany({ where: { section: { courseId } }, select: { id: true, durationSeconds: true } })).map((l) => [l.id, l.durationSeconds]));
   for (const key of diff.updated) {
     const item = version.items.find((i) => i.stableKey === key);
     const mod = modules.find((m) => `module:${m.position}` === key);
@@ -270,9 +281,12 @@ export async function applyRagUpdateInTx(tx: Prisma.TransactionClient, prepared:
         data: { kind, title, objectives, topics, plan: { ...plan, workspaceLinks: links } as unknown as Prisma.InputJsonValue, sourceChunkIds: payload.chunkIds?.[li] ?? [], teacherEdited: false },
       });
       if (lesson.catalogLessonId) {
+        const mi = modules.indexOf(mod);
+        const current = catalogSeconds.get(lesson.catalogLessonId);
+        const agentSet = current === oldSeconds[mi][li] || current === LEGACY_FIXED_LESSON_SECONDS;
         await tx.lesson.updateMany({
           where: { id: lesson.catalogLessonId, section: { courseId } },
-          data: { title, titleEn: title, resources: links.map((l) => l.url), assignmentPrompt: plan.homework?.description ?? null },
+          data: { title, titleEn: title, resources: links.map((l) => l.url), assignmentPrompt: plan.homework?.description ?? null, ...(agentSet ? { durationSeconds: newSeconds[mi][li] } : {}) },
         });
       }
     }
