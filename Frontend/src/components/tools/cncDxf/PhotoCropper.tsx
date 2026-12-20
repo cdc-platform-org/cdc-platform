@@ -16,7 +16,8 @@ const RATIO: Record<Exclude<CropAspect, 'free'>, number> = { '1:1': 1, '3:4': 3 
 const MIN_SIDE = 0.08;
 const FULL: CropRect = { x: 0, y: 0, w: 1, h: 1 };
 
-function loadImage(file: Blob): Promise<HTMLImageElement> {
+/** Decodes a picture file (also used by the stencil touch-up, StencilEditor.tsx). */
+export function loadImage(file: Blob): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const img = new Image();

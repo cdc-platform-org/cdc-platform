@@ -6,7 +6,7 @@
  * SVG + README):
  *   text      CncTextStudio.tsx     - lettering and signs (font library, curved text, plate / ring / cake topper)
  *   draw      CncDrawStudio.tsx     - freehand drawing board and AI sketch from a description
- *   portrait  CncPortraitStudio.tsx - photo portrait (AI stencil, recommended) or a ready logo (direct trace)
+ *   portrait  CncPortraitStudio.tsx - photo portrait: AI stencil, brush / eraser touch-up, contour clean-up on the preview
  * The tab is kept in the URL (?tab=), so a link can open a tab. Access, the free demo (one watermarked preview) and
  * credits are enforced by Backend routes/cncDxf.ts; the pages wrap this in ToolAccessGate.
  * Shared state: useCncStudio.ts. Local file history: CncHistory.tsx. Copy: public/locales/<lang>/cncDxf.json.

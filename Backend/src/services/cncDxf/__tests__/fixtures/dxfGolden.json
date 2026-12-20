@@ -1,0 +1,217 @@
+{
+  "comment": "Server output of Backend services/cncDxf dxfWriter/svgWriter/jpgWriter for these drawings. Frontend src/utils/cncDxfWriter.ts is a port of those writers and must produce the same text (src/utils/__tests__/cncDxfWriter.test.ts). When a server writer changes on purpose, regenerate this file and update the port.",
+  "cases": [
+    {
+      "name": "portrait with centre lines",
+      "drawing": {
+        "widthMm": 52.5,
+        "heightMm": 40.25,
+        "paths": [
+          {
+            "layer": "ENGRAVE",
+            "closed": true,
+            "points": [
+              [
+                5,
+                5
+              ],
+              [
+                20,
+                5
+              ],
+              [
+                20,
+                15
+              ],
+              [
+                5,
+                15
+              ]
+            ]
+          },
+          {
+            "layer": "ENGRAVE",
+            "closed": true,
+            "points": [
+              [
+                8,
+                8
+              ],
+              [
+                12,
+                8
+              ],
+              [
+                12,
+                12
+              ]
+            ]
+          },
+          {
+            "layer": "ENGRAVE_LINE",
+            "closed": false,
+            "points": [
+              [
+                25.12345,
+                10
+              ],
+              [
+                30,
+                12.5
+              ],
+              [
+                35.5,
+                10.0001
+              ]
+            ]
+          },
+          {
+            "layer": "ENGRAVE",
+            "closed": false,
+            "points": [
+              [
+                1,
+                1
+              ]
+            ]
+          },
+          {
+            "layer": "CUT",
+            "closed": true,
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                52.5,
+                0
+              ],
+              [
+                52.5,
+                40.25
+              ],
+              [
+                0,
+                40.25
+              ]
+            ]
+          }
+        ]
+      },
+      "r2000": "0\r\nSECTION\r\n2\r\nHEADER\r\n9\r\n$ACADVER\r\n1\r\nAC1015\r\n9\r\n$INSBASE\r\n10\r\n0.0000\r\n20\r\n0.0000\r\n30\r\n0.0000\r\n9\r\n$EXTMIN\r\n10\r\n0.0000\r\n20\r\n0.0000\r\n30\r\n0.0000\r\n9\r\n$EXTMAX\r\n10\r\n52.5000\r\n20\r\n40.2500\r\n30\r\n0.0000\r\n9\r\n$LIMMIN\r\n10\r\n0.0000\r\n20\r\n0.0000\r\n9\r\n$LIMMAX\r\n10\r\n52.5000\r\n20\r\n40.2500\r\n9\r\n$HANDSEED\r\n5\r\n11F\r\n9\r\n$INSUNITS\r\n70\r\n4\r\n9\r\n$MEASUREMENT\r\n70\r\n1\r\n0\r\nENDSEC\r\n0\r\nSECTION\r\n2\r\nCLASSES\r\n0\r\nENDSEC\r\n0\r\nSECTION\r\n2\r\nTABLES\r\n0\r\nTABLE\r\n2\r\nVPORT\r\n5\r\n102\r\n330\r\n0\r\n100\r\nAcDbSymbolTable\r\n70\r\n1\r\n0\r\nVPORT\r\n5\r\n103\r\n330\r\n102\r\n100\r\nAcDbSymbolTableRecord\r\n100\r\nAcDbViewportTableRecord\r\n2\r\n*ACTIVE\r\n70\r\n0\r\n10\r\n0.0000\r\n20\r\n0.0000\r\n11\r\n1.0000\r\n21\r\n1.0000\r\n12\r\n26.2500\r\n22\r\n20.1250\r\n40\r\n57.7500\r\n41\r\n1.5000\r\n0\r\nENDTAB\r\n0\r\nTABLE\r\n2\r\nLTYPE\r\n5\r\n104\r\n330\r\n0\r\n100\r\nAcDbSymbolTable\r\n70\r\n3\r\n0\r\nLTYPE\r\n5\r\n105\r\n330\r\n104\r\n100\r\nAcDbSymbolTableRecord\r\n100\r\nAcDbLinetypeTableRecord\r\n2\r\nByBlock\r\n70\r\n0\r\n3\r\n\r\n72\r\n65\r\n73\r\n0\r\n40\r\n0.0000\r\n0\r\nLTYPE\r\n5\r\n106\r\n330\r\n104\r\n100\r\nAcDbSymbolTableRecord\r\n100\r\nAcDbLinetypeTableRecord\r\n2\r\nByLayer\r\n70\r\n0\r\n3\r\n\r\n72\r\n65\r\n73\r\n0\r\n40\r\n0.0000\r\n0\r\nLTYPE\r\n5\r\n107\r\n330\r\n104\r\n100\r\nAcDbSymbolTableRecord\r\n100\r\nAcDbLinetypeTableRecord\r\n2\r\nContinuous\r\n70\r\n0\r\n3\r\nSolid line\r\n72\r\n65\r\n73\r\n0\r\n40\r\n0.0000\r\n0\r\nENDTAB\r\n0\r\nTABLE\r\n2\r\nLAYER\r\n5\r\n108\r\n330\r\n0\r\n100\r\nAcDbSymbolTable\r\n70\r\n4\r\n0\r\nLAYER\r\n5\r\n109\r\n330\r\n108\r\n100\r\nAcDbSymbolTableRecord\r\n100\r\nAcDbLayerTableRecord\r\n2\r\n0\r\n70\r\n0\r\n62\r\n7\r\n6\r\nContinuous\r\n370\r\n-3\r\n0\r\nLAYER\r\n5\r\n10A\r\n330\r\n108\r\n100\r\nAcDbSymbolTableRecord\r\n100\r\nAcDbLayerTableRecord\r\n2\r\nCUT\r\n70\r\n0\r\n62\r\n1\r\n420\r\n16711680\r\n6\r\nContinuous\r\n370\r\n-3\r\n0\r\nLAYER\r\n5\r\n10B\r\n330\r\n108\r\n100\r\nAcDbSymbolTableRecord\r\n100\r\nAcDbLayerTableRecord\r\n2\r\nENGRAVE\r\n70\r\n0\r\n62\r\n5\r\n420\r\n255\r\n6\r\nContinuous\r\n370\r\n-3\r\n0\r\nLAYER\r\n5\r\n10C\r\n330\r\n108\r\n100\r\nAcDbSymbolTableRecord\r\n100\r\nAcDbLayerTableRecord\r\n2\r\nENGRAVE_LINE\r\n70\r\n0\r\n62\r\n4\r\n420\r\n65535\r\n6\r\nContinuous\r\n370\r\n-3\r\n0\r\nENDTAB\r\n0\r\nTABLE\r\n2\r\nSTYLE\r\n5\r\n10D\r\n330\r\n0\r\n100\r\nAcDbSymbolTable\r\n70\r\n1\r\n0\r\nSTYLE\r\n5\r\n10E\r\n330\r\n10D\r\n100\r\nAcDbSymbolTableRecord\r\n100\r\nAcDbTextStyleTableRecord\r\n2\r\nStandard\r\n70\r\n0\r\n40\r\n0.0000\r\n41\r\n1.0000\r\n50\r\n0.0000\r\n71\r\n0\r\n42\r\n2.5000\r\n3\r\ntxt\r\n4\r\n\r\n0\r\nENDTAB\r\n0\r\nTABLE\r\n2\r\nVIEW\r\n5\r\n10F\r\n330\r\n0\r\n100\r\nAcDbSymbolTable\r\n70\r\n0\r\n0\r\nENDTAB\r\n0\r\nTABLE\r\n2\r\nUCS\r\n5\r\n110\r\n330\r\n0\r\n100\r\nAcDbSymbolTable\r\n70\r\n0\r\n0\r\nENDTAB\r\n0\r\nTABLE\r\n2\r\nAPPID\r\n5\r\n111\r\n330\r\n0\r\n100\r\nAcDbSymbolTable\r\n70\r\n1\r\n0\r\nAPPID\r\n5\r\n112\r\n330\r\n111\r\n100\r\nAcDbSymbolTableRecord\r\n100\r\nAcDbRegAppTableRecord\r\n2\r\nACAD\r\n70\r\n0\r\n0\r\nENDTAB\r\n0\r\nTABLE\r\n2\r\nDIMSTYLE\r\n5\r\n113\r\n330\r\n0\r\n100\r\nAcDbSymbolTable\r\n70\r\n1\r\n100\r\nAcDbDimStyleTable\r\n0\r\nDIMSTYLE\r\n105\r\n114\r\n330\r\n113\r\n100\r\nAcDbSymbolTableRecord\r\n100\r\nAcDbDimStyleTableRecord\r\n2\r\nStandard\r\n70\r\n0\r\n0\r\nENDTAB\r\n0\r\nTABLE\r\n2\r\nBLOCK_RECORD\r\n5\r\n115\r\n330\r\n0\r\n100\r\nAcDbSymbolTable\r\n70\r\n2\r\n0\r\nBLOCK_RECORD\r\n5\r\n100\r\n330\r\n115\r\n100\r\nAcDbSymbolTableRecord\r\n100\r\nAcDbBlockTableRecord\r\n2\r\n*Model_Space\r\n0\r\nBLOCK_RECORD\r\n5\r\n101\r\n330\r\n115\r\n100\r\nAcDbSymbolTableRecord\r\n100\r\nAcDbBlockTableRecord\r\n2\r\n*Paper_Space\r\n0\r\nENDTAB\r\n0\r\nENDSEC\r\n0\r\nSECTION\r\n2\r\nBLOCKS\r\n0\r\nBLOCK\r\n5\r\n116\r\n330\r\n100\r\n100\r\nAcDbEntity\r\n8\r\n0\r\n100\r\nAcDbBlockBegin\r\n2\r\n*Model_Space\r\n70\r\n0\r\n10\r\n0.0000\r\n20\r\n0.0000\r\n30\r\n0.0000\r\n3\r\n*Model_Space\r\n1\r\n\r\n0\r\nENDBLK\r\n5\r\n117\r\n330\r\n100\r\n100\r\nAcDbEntity\r\n8\r\n0\r\n100\r\nAcDbBlockEnd\r\n0\r\nBLOCK\r\n5\r\n118\r\n330\r\n101\r\n100\r\nAcDbEntity\r\n67\r\n1\r\n8\r\n0\r\n100\r\nAcDbBlockBegin\r\n2\r\n*Paper_Space\r\n70\r\n0\r\n10\r\n0.0000\r\n20\r\n0.0000\r\n30\r\n0.0000\r\n3\r\n*Paper_Space\r\n1\r\n\r\n0\r\nENDBLK\r\n5\r\n119\r\n330\r\n101\r\n100\r\nAcDbEntity\r\n67\r\n1\r\n8\r\n0\r\n100\r\nAcDbBlockEnd\r\n0\r\nENDSEC\r\n0\r\nSECTION\r\n2\r\nENTITIES\r\n0\r\nLWPOLYLINE\r\n5\r\n11A\r\n330\r\n100\r\n100\r\nAcDbEntity\r\n8\r\nENGRAVE\r\n62\r\n5\r\n420\r\n255\r\n100\r\nAcDbPolyline\r\n90\r\n4\r\n70\r\n1\r\n43\r\n0.0000\r\n10\r\n5.0000\r\n20\r\n5.0000\r\n10\r\n20.0000\r\n20\r\n5.0000\r\n10\r\n20.0000\r\n20\r\n15.0000\r\n10\r\n5.0000\r\n20\r\n15.0000\r\n0\r\nLWPOLYLINE\r\n5\r\n11B\r\n330\r\n100\r\n100\r\nAcDbEntity\r\n8\r\nENGRAVE\r\n62\r\n5\r\n420\r\n255\r\n100\r\nAcDbPolyline\r\n90\r\n3\r\n70\r\n1\r\n43\r\n0.0000\r\n10\r\n8.0000\r\n20\r\n8.0000\r\n10\r\n12.0000\r\n20\r\n8.0000\r\n10\r\n12.0000\r\n20\r\n12.0000\r\n0\r\nLWPOLYLINE\r\n5\r\n11C\r\n330\r\n100\r\n100\r\nAcDbEntity\r\n8\r\nENGRAVE_LINE\r\n62\r\n4\r\n420\r\n65535\r\n100\r\nAcDbPolyline\r\n90\r\n3\r\n70\r\n0\r\n43\r\n0.0000\r\n10\r\n25.1234\r\n20\r\n10.0000\r\n10\r\n30.0000\r\n20\r\n12.5000\r\n10\r\n35.5000\r\n20\r\n10.0001\r\n0\r\nLWPOLYLINE\r\n5\r\n11D\r\n330\r\n100\r\n100\r\nAcDbEntity\r\n8\r\nCUT\r\n62\r\n1\r\n420\r\n16711680\r\n100\r\nAcDbPolyline\r\n90\r\n4\r\n70\r\n1\r\n43\r\n0.0000\r\n10\r\n0.0000\r\n20\r\n0.0000\r\n10\r\n52.5000\r\n20\r\n0.0000\r\n10\r\n52.5000\r\n20\r\n40.2500\r\n10\r\n0.0000\r\n20\r\n40.2500\r\n0\r\nENDSEC\r\n0\r\nSECTION\r\n2\r\nOBJECTS\r\n0\r\nDICTIONARY\r\n5\r\nC\r\n330\r\n0\r\n100\r\nAcDbDictionary\r\n281\r\n1\r\n3\r\nACAD_GROUP\r\n350\r\nD\r\n0\r\nDICTIONARY\r\n5\r\nD\r\n330\r\nC\r\n100\r\nAcDbDictionary\r\n281\r\n1\r\n0\r\nENDSEC\r\n0\r\nEOF\r\n",
+      "r12": "0\r\nSECTION\r\n2\r\nHEADER\r\n9\r\n$ACADVER\r\n1\r\nAC1009\r\n9\r\n$INSBASE\r\n10\r\n0.0000\r\n20\r\n0.0000\r\n30\r\n0.0000\r\n9\r\n$EXTMIN\r\n10\r\n0.0000\r\n20\r\n0.0000\r\n30\r\n0.0000\r\n9\r\n$EXTMAX\r\n10\r\n52.5000\r\n20\r\n40.2500\r\n30\r\n0.0000\r\n9\r\n$LIMMIN\r\n10\r\n0.0000\r\n20\r\n0.0000\r\n9\r\n$LIMMAX\r\n10\r\n52.5000\r\n20\r\n40.2500\r\n9\r\n$MEASUREMENT\r\n70\r\n1\r\n0\r\nENDSEC\r\n0\r\nSECTION\r\n2\r\nTABLES\r\n0\r\nTABLE\r\n2\r\nLTYPE\r\n70\r\n1\r\n0\r\nLTYPE\r\n2\r\nCONTINUOUS\r\n70\r\n0\r\n3\r\nSolid line\r\n72\r\n65\r\n73\r\n0\r\n40\r\n0.0000\r\n0\r\nENDTAB\r\n0\r\nTABLE\r\n2\r\nLAYER\r\n70\r\n4\r\n0\r\nLAYER\r\n2\r\n0\r\n70\r\n0\r\n62\r\n7\r\n6\r\nCONTINUOUS\r\n0\r\nLAYER\r\n2\r\nCUT\r\n70\r\n0\r\n62\r\n1\r\n6\r\nCONTINUOUS\r\n0\r\nLAYER\r\n2\r\nENGRAVE\r\n70\r\n0\r\n62\r\n5\r\n6\r\nCONTINUOUS\r\n0\r\nLAYER\r\n2\r\nENGRAVE_LINE\r\n70\r\n0\r\n62\r\n4\r\n6\r\nCONTINUOUS\r\n0\r\nENDTAB\r\n0\r\nENDSEC\r\n0\r\nSECTION\r\n2\r\nBLOCKS\r\n0\r\nENDSEC\r\n0\r\nSECTION\r\n2\r\nENTITIES\r\n0\r\nPOLYLINE\r\n8\r\nENGRAVE\r\n62\r\n5\r\n66\r\n1\r\n10\r\n0.0000\r\n20\r\n0.0000\r\n30\r\n0.0000\r\n70\r\n1\r\n0\r\nVERTEX\r\n8\r\nENGRAVE\r\n62\r\n5\r\n10\r\n5.0000\r\n20\r\n5.0000\r\n30\r\n0.0000\r\n0\r\nVERTEX\r\n8\r\nENGRAVE\r\n62\r\n5\r\n10\r\n20.0000\r\n20\r\n5.0000\r\n30\r\n0.0000\r\n0\r\nVERTEX\r\n8\r\nENGRAVE\r\n62\r\n5\r\n10\r\n20.0000\r\n20\r\n15.0000\r\n30\r\n0.0000\r\n0\r\nVERTEX\r\n8\r\nENGRAVE\r\n62\r\n5\r\n10\r\n5.0000\r\n20\r\n15.0000\r\n30\r\n0.0000\r\n0\r\nSEQEND\r\n8\r\nENGRAVE\r\n0\r\nPOLYLINE\r\n8\r\nENGRAVE\r\n62\r\n5\r\n66\r\n1\r\n10\r\n0.0000\r\n20\r\n0.0000\r\n30\r\n0.0000\r\n70\r\n1\r\n0\r\nVERTEX\r\n8\r\nENGRAVE\r\n62\r\n5\r\n10\r\n8.0000\r\n20\r\n8.0000\r\n30\r\n0.0000\r\n0\r\nVERTEX\r\n8\r\nENGRAVE\r\n62\r\n5\r\n10\r\n12.0000\r\n20\r\n8.0000\r\n30\r\n0.0000\r\n0\r\nVERTEX\r\n8\r\nENGRAVE\r\n62\r\n5\r\n10\r\n12.0000\r\n20\r\n12.0000\r\n30\r\n0.0000\r\n0\r\nSEQEND\r\n8\r\nENGRAVE\r\n0\r\nPOLYLINE\r\n8\r\nENGRAVE_LINE\r\n62\r\n4\r\n66\r\n1\r\n10\r\n0.0000\r\n20\r\n0.0000\r\n30\r\n0.0000\r\n70\r\n0\r\n0\r\nVERTEX\r\n8\r\nENGRAVE_LINE\r\n62\r\n4\r\n10\r\n25.1234\r\n20\r\n10.0000\r\n30\r\n0.0000\r\n0\r\nVERTEX\r\n8\r\nENGRAVE_LINE\r\n62\r\n4\r\n10\r\n30.0000\r\n20\r\n12.5000\r\n30\r\n0.0000\r\n0\r\nVERTEX\r\n8\r\nENGRAVE_LINE\r\n62\r\n4\r\n10\r\n35.5000\r\n20\r\n10.0001\r\n30\r\n0.0000\r\n0\r\nSEQEND\r\n8\r\nENGRAVE_LINE\r\n0\r\nPOLYLINE\r\n8\r\nCUT\r\n62\r\n1\r\n66\r\n1\r\n10\r\n0.0000\r\n20\r\n0.0000\r\n30\r\n0.0000\r\n70\r\n1\r\n0\r\nVERTEX\r\n8\r\nCUT\r\n62\r\n1\r\n10\r\n0.0000\r\n20\r\n0.0000\r\n30\r\n0.0000\r\n0\r\nVERTEX\r\n8\r\nCUT\r\n62\r\n1\r\n10\r\n52.5000\r\n20\r\n0.0000\r\n30\r\n0.0000\r\n0\r\nVERTEX\r\n8\r\nCUT\r\n62\r\n1\r\n10\r\n52.5000\r\n20\r\n40.2500\r\n30\r\n0.0000\r\n0\r\nVERTEX\r\n8\r\nCUT\r\n62\r\n1\r\n10\r\n0.0000\r\n20\r\n40.2500\r\n30\r\n0.0000\r\n0\r\nSEQEND\r\n8\r\nCUT\r\n0\r\nENDSEC\r\n0\r\nEOF\r\n",
+      "svg": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:inkscape=\"http://www.inkscape.org/namespaces/inkscape\" width=\"52.500mm\" height=\"40.250mm\" viewBox=\"0 0 52.500 40.250\"><g transform=\"translate(0 40.250) scale(1 -1)\" fill=\"none\" stroke-width=\"0.1\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><g id=\"CUT\" inkscape:groupmode=\"layer\" inkscape:label=\"CUT\" stroke=\"#FF0000\"><path d=\"M0.000 0.000L52.500 0.000L52.500 40.250L0.000 40.250Z\"/></g><g id=\"ENGRAVE\" inkscape:groupmode=\"layer\" inkscape:label=\"ENGRAVE\" stroke=\"#0000FF\"><path d=\"M5.000 5.000L20.000 5.000L20.000 15.000L5.000 15.000ZM8.000 8.000L12.000 8.000L12.000 12.000ZM1.000 1.000\"/></g><g id=\"ENGRAVE_LINE\" inkscape:groupmode=\"layer\" inkscape:label=\"ENGRAVE_LINE\" stroke=\"#00FFFF\"><path d=\"M25.123 10.000L30.000 12.500L35.500 10.000\"/></g></g></svg>\n",
+      "layerGeometry": {
+        "widthMm": 52.5,
+        "heightMm": 40.25,
+        "cut": "M0.000 0.000L52.500 0.000L52.500 40.250L0.000 40.250Z",
+        "engrave": "M5.000 5.000L20.000 5.000L20.000 15.000L5.000 15.000ZM8.000 8.000L12.000 8.000L12.000 12.000ZM1.000 1.000",
+        "engraveLine": "M25.123 10.000L30.000 12.500L35.500 10.000"
+      }
+    },
+    {
+      "name": "stencil without centre lines",
+      "drawing": {
+        "widthMm": 120,
+        "heightMm": 80.5,
+        "paths": [
+          {
+            "layer": "CUT",
+            "closed": true,
+            "points": [
+              [
+                10,
+                10
+              ],
+              [
+                60,
+                10
+              ],
+              [
+                60,
+                70.5
+              ],
+              [
+                10,
+                70.5
+              ]
+            ]
+          },
+          {
+            "layer": "CUT",
+            "closed": false,
+            "points": [
+              [
+                70,
+                10
+              ],
+              [
+                110,
+                10
+              ],
+              [
+                110,
+                40
+              ]
+            ]
+          },
+          {
+            "layer": "ENGRAVE",
+            "closed": true,
+            "points": [
+              [
+                20,
+                20
+              ],
+              [
+                40,
+                20
+              ],
+              [
+                30,
+                50.25
+              ]
+            ]
+          }
+        ]
+      },
+      "r2000": "0\r\nSECTION\r\n2\r\nHEADER\r\n9\r\n$ACADVER\r\n1\r\nAC1015\r\n9\r\n$INSBASE\r\n10\r\n0.0000\r\n20\r\n0.0000\r\n30\r\n0.0000\r\n9\r\n$EXTMIN\r\n10\r\n0.0000\r\n20\r\n0.0000\r\n30\r\n0.0000\r\n9\r\n$EXTMAX\r\n10\r\n120.0000\r\n20\r\n80.5000\r\n30\r\n0.0000\r\n9\r\n$LIMMIN\r\n10\r\n0.0000\r\n20\r\n0.0000\r\n9\r\n$LIMMAX\r\n10\r\n120.0000\r\n20\r\n80.5000\r\n9\r\n$HANDSEED\r\n5\r\n11D\r\n9\r\n$INSUNITS\r\n70\r\n4\r\n9\r\n$MEASUREMENT\r\n70\r\n1\r\n0\r\nENDSEC\r\n0\r\nSECTION\r\n2\r\nCLASSES\r\n0\r\nENDSEC\r\n0\r\nSECTION\r\n2\r\nTABLES\r\n0\r\nTABLE\r\n2\r\nVPORT\r\n5\r\n102\r\n330\r\n0\r\n100\r\nAcDbSymbolTable\r\n70\r\n1\r\n0\r\nVPORT\r\n5\r\n103\r\n330\r\n102\r\n100\r\nAcDbSymbolTableRecord\r\n100\r\nAcDbViewportTableRecord\r\n2\r\n*ACTIVE\r\n70\r\n0\r\n10\r\n0.0000\r\n20\r\n0.0000\r\n11\r\n1.0000\r\n21\r\n1.0000\r\n12\r\n60.0000\r\n22\r\n40.2500\r\n40\r\n132.0000\r\n41\r\n1.5000\r\n0\r\nENDTAB\r\n0\r\nTABLE\r\n2\r\nLTYPE\r\n5\r\n104\r\n330\r\n0\r\n100\r\nAcDbSymbolTable\r\n70\r\n3\r\n0\r\nLTYPE\r\n5\r\n105\r\n330\r\n104\r\n100\r\nAcDbSymbolTableRecord\r\n100\r\nAcDbLinetypeTableRecord\r\n2\r\nByBlock\r\n70\r\n0\r\n3\r\n\r\n72\r\n65\r\n73\r\n0\r\n40\r\n0.0000\r\n0\r\nLTYPE\r\n5\r\n106\r\n330\r\n104\r\n100\r\nAcDbSymbolTableRecord\r\n100\r\nAcDbLinetypeTableRecord\r\n2\r\nByLayer\r\n70\r\n0\r\n3\r\n\r\n72\r\n65\r\n73\r\n0\r\n40\r\n0.0000\r\n0\r\nLTYPE\r\n5\r\n107\r\n330\r\n104\r\n100\r\nAcDbSymbolTableRecord\r\n100\r\nAcDbLinetypeTableRecord\r\n2\r\nContinuous\r\n70\r\n0\r\n3\r\nSolid line\r\n72\r\n65\r\n73\r\n0\r\n40\r\n0.0000\r\n0\r\nENDTAB\r\n0\r\nTABLE\r\n2\r\nLAYER\r\n5\r\n108\r\n330\r\n0\r\n100\r\nAcDbSymbolTable\r\n70\r\n3\r\n0\r\nLAYER\r\n5\r\n109\r\n330\r\n108\r\n100\r\nAcDbSymbolTableRecord\r\n100\r\nAcDbLayerTableRecord\r\n2\r\n0\r\n70\r\n0\r\n62\r\n7\r\n6\r\nContinuous\r\n370\r\n-3\r\n0\r\nLAYER\r\n5\r\n10A\r\n330\r\n108\r\n100\r\nAcDbSymbolTableRecord\r\n100\r\nAcDbLayerTableRecord\r\n2\r\nCUT\r\n70\r\n0\r\n62\r\n1\r\n420\r\n16711680\r\n6\r\nContinuous\r\n370\r\n-3\r\n0\r\nLAYER\r\n5\r\n10B\r\n330\r\n108\r\n100\r\nAcDbSymbolTableRecord\r\n100\r\nAcDbLayerTableRecord\r\n2\r\nENGRAVE\r\n70\r\n0\r\n62\r\n5\r\n420\r\n255\r\n6\r\nContinuous\r\n370\r\n-3\r\n0\r\nENDTAB\r\n0\r\nTABLE\r\n2\r\nSTYLE\r\n5\r\n10C\r\n330\r\n0\r\n100\r\nAcDbSymbolTable\r\n70\r\n1\r\n0\r\nSTYLE\r\n5\r\n10D\r\n330\r\n10C\r\n100\r\nAcDbSymbolTableRecord\r\n100\r\nAcDbTextStyleTableRecord\r\n2\r\nStandard\r\n70\r\n0\r\n40\r\n0.0000\r\n41\r\n1.0000\r\n50\r\n0.0000\r\n71\r\n0\r\n42\r\n2.5000\r\n3\r\ntxt\r\n4\r\n\r\n0\r\nENDTAB\r\n0\r\nTABLE\r\n2\r\nVIEW\r\n5\r\n10E\r\n330\r\n0\r\n100\r\nAcDbSymbolTable\r\n70\r\n0\r\n0\r\nENDTAB\r\n0\r\nTABLE\r\n2\r\nUCS\r\n5\r\n10F\r\n330\r\n0\r\n100\r\nAcDbSymbolTable\r\n70\r\n0\r\n0\r\nENDTAB\r\n0\r\nTABLE\r\n2\r\nAPPID\r\n5\r\n110\r\n330\r\n0\r\n100\r\nAcDbSymbolTable\r\n70\r\n1\r\n0\r\nAPPID\r\n5\r\n111\r\n330\r\n110\r\n100\r\nAcDbSymbolTableRecord\r\n100\r\nAcDbRegAppTableRecord\r\n2\r\nACAD\r\n70\r\n0\r\n0\r\nENDTAB\r\n0\r\nTABLE\r\n2\r\nDIMSTYLE\r\n5\r\n112\r\n330\r\n0\r\n100\r\nAcDbSymbolTable\r\n70\r\n1\r\n100\r\nAcDbDimStyleTable\r\n0\r\nDIMSTYLE\r\n105\r\n113\r\n330\r\n112\r\n100\r\nAcDbSymbolTableRecord\r\n100\r\nAcDbDimStyleTableRecord\r\n2\r\nStandard\r\n70\r\n0\r\n0\r\nENDTAB\r\n0\r\nTABLE\r\n2\r\nBLOCK_RECORD\r\n5\r\n114\r\n330\r\n0\r\n100\r\nAcDbSymbolTable\r\n70\r\n2\r\n0\r\nBLOCK_RECORD\r\n5\r\n100\r\n330\r\n114\r\n100\r\nAcDbSymbolTableRecord\r\n100\r\nAcDbBlockTableRecord\r\n2\r\n*Model_Space\r\n0\r\nBLOCK_RECORD\r\n5\r\n101\r\n330\r\n114\r\n100\r\nAcDbSymbolTableRecord\r\n100\r\nAcDbBlockTableRecord\r\n2\r\n*Paper_Space\r\n0\r\nENDTAB\r\n0\r\nENDSEC\r\n0\r\nSECTION\r\n2\r\nBLOCKS\r\n0\r\nBLOCK\r\n5\r\n115\r\n330\r\n100\r\n100\r\nAcDbEntity\r\n8\r\n0\r\n100\r\nAcDbBlockBegin\r\n2\r\n*Model_Space\r\n70\r\n0\r\n10\r\n0.0000\r\n20\r\n0.0000\r\n30\r\n0.0000\r\n3\r\n*Model_Space\r\n1\r\n\r\n0\r\nENDBLK\r\n5\r\n116\r\n330\r\n100\r\n100\r\nAcDbEntity\r\n8\r\n0\r\n100\r\nAcDbBlockEnd\r\n0\r\nBLOCK\r\n5\r\n117\r\n330\r\n101\r\n100\r\nAcDbEntity\r\n67\r\n1\r\n8\r\n0\r\n100\r\nAcDbBlockBegin\r\n2\r\n*Paper_Space\r\n70\r\n0\r\n10\r\n0.0000\r\n20\r\n0.0000\r\n30\r\n0.0000\r\n3\r\n*Paper_Space\r\n1\r\n\r\n0\r\nENDBLK\r\n5\r\n118\r\n330\r\n101\r\n100\r\nAcDbEntity\r\n67\r\n1\r\n8\r\n0\r\n100\r\nAcDbBlockEnd\r\n0\r\nENDSEC\r\n0\r\nSECTION\r\n2\r\nENTITIES\r\n0\r\nLWPOLYLINE\r\n5\r\n119\r\n330\r\n100\r\n100\r\nAcDbEntity\r\n8\r\nCUT\r\n62\r\n1\r\n420\r\n16711680\r\n100\r\nAcDbPolyline\r\n90\r\n4\r\n70\r\n1\r\n43\r\n0.0000\r\n10\r\n10.0000\r\n20\r\n10.0000\r\n10\r\n60.0000\r\n20\r\n10.0000\r\n10\r\n60.0000\r\n20\r\n70.5000\r\n10\r\n10.0000\r\n20\r\n70.5000\r\n0\r\nLWPOLYLINE\r\n5\r\n11A\r\n330\r\n100\r\n100\r\nAcDbEntity\r\n8\r\nCUT\r\n62\r\n1\r\n420\r\n16711680\r\n100\r\nAcDbPolyline\r\n90\r\n3\r\n70\r\n0\r\n43\r\n0.0000\r\n10\r\n70.0000\r\n20\r\n10.0000\r\n10\r\n110.0000\r\n20\r\n10.0000\r\n10\r\n110.0000\r\n20\r\n40.0000\r\n0\r\nLWPOLYLINE\r\n5\r\n11B\r\n330\r\n100\r\n100\r\nAcDbEntity\r\n8\r\nENGRAVE\r\n62\r\n5\r\n420\r\n255\r\n100\r\nAcDbPolyline\r\n90\r\n3\r\n70\r\n1\r\n43\r\n0.0000\r\n10\r\n20.0000\r\n20\r\n20.0000\r\n10\r\n40.0000\r\n20\r\n20.0000\r\n10\r\n30.0000\r\n20\r\n50.2500\r\n0\r\nENDSEC\r\n0\r\nSECTION\r\n2\r\nOBJECTS\r\n0\r\nDICTIONARY\r\n5\r\nC\r\n330\r\n0\r\n100\r\nAcDbDictionary\r\n281\r\n1\r\n3\r\nACAD_GROUP\r\n350\r\nD\r\n0\r\nDICTIONARY\r\n5\r\nD\r\n330\r\nC\r\n100\r\nAcDbDictionary\r\n281\r\n1\r\n0\r\nENDSEC\r\n0\r\nEOF\r\n",
+      "r12": "0\r\nSECTION\r\n2\r\nHEADER\r\n9\r\n$ACADVER\r\n1\r\nAC1009\r\n9\r\n$INSBASE\r\n10\r\n0.0000\r\n20\r\n0.0000\r\n30\r\n0.0000\r\n9\r\n$EXTMIN\r\n10\r\n0.0000\r\n20\r\n0.0000\r\n30\r\n0.0000\r\n9\r\n$EXTMAX\r\n10\r\n120.0000\r\n20\r\n80.5000\r\n30\r\n0.0000\r\n9\r\n$LIMMIN\r\n10\r\n0.0000\r\n20\r\n0.0000\r\n9\r\n$LIMMAX\r\n10\r\n120.0000\r\n20\r\n80.5000\r\n9\r\n$MEASUREMENT\r\n70\r\n1\r\n0\r\nENDSEC\r\n0\r\nSECTION\r\n2\r\nTABLES\r\n0\r\nTABLE\r\n2\r\nLTYPE\r\n70\r\n1\r\n0\r\nLTYPE\r\n2\r\nCONTINUOUS\r\n70\r\n0\r\n3\r\nSolid line\r\n72\r\n65\r\n73\r\n0\r\n40\r\n0.0000\r\n0\r\nENDTAB\r\n0\r\nTABLE\r\n2\r\nLAYER\r\n70\r\n3\r\n0\r\nLAYER\r\n2\r\n0\r\n70\r\n0\r\n62\r\n7\r\n6\r\nCONTINUOUS\r\n0\r\nLAYER\r\n2\r\nCUT\r\n70\r\n0\r\n62\r\n1\r\n6\r\nCONTINUOUS\r\n0\r\nLAYER\r\n2\r\nENGRAVE\r\n70\r\n0\r\n62\r\n5\r\n6\r\nCONTINUOUS\r\n0\r\nENDTAB\r\n0\r\nENDSEC\r\n0\r\nSECTION\r\n2\r\nBLOCKS\r\n0\r\nENDSEC\r\n0\r\nSECTION\r\n2\r\nENTITIES\r\n0\r\nPOLYLINE\r\n8\r\nCUT\r\n62\r\n1\r\n66\r\n1\r\n10\r\n0.0000\r\n20\r\n0.0000\r\n30\r\n0.0000\r\n70\r\n1\r\n0\r\nVERTEX\r\n8\r\nCUT\r\n62\r\n1\r\n10\r\n10.0000\r\n20\r\n10.0000\r\n30\r\n0.0000\r\n0\r\nVERTEX\r\n8\r\nCUT\r\n62\r\n1\r\n10\r\n60.0000\r\n20\r\n10.0000\r\n30\r\n0.0000\r\n0\r\nVERTEX\r\n8\r\nCUT\r\n62\r\n1\r\n10\r\n60.0000\r\n20\r\n70.5000\r\n30\r\n0.0000\r\n0\r\nVERTEX\r\n8\r\nCUT\r\n62\r\n1\r\n10\r\n10.0000\r\n20\r\n70.5000\r\n30\r\n0.0000\r\n0\r\nSEQEND\r\n8\r\nCUT\r\n0\r\nPOLYLINE\r\n8\r\nCUT\r\n62\r\n1\r\n66\r\n1\r\n10\r\n0.0000\r\n20\r\n0.0000\r\n30\r\n0.0000\r\n70\r\n0\r\n0\r\nVERTEX\r\n8\r\nCUT\r\n62\r\n1\r\n10\r\n70.0000\r\n20\r\n10.0000\r\n30\r\n0.0000\r\n0\r\nVERTEX\r\n8\r\nCUT\r\n62\r\n1\r\n10\r\n110.0000\r\n20\r\n10.0000\r\n30\r\n0.0000\r\n0\r\nVERTEX\r\n8\r\nCUT\r\n62\r\n1\r\n10\r\n110.0000\r\n20\r\n40.0000\r\n30\r\n0.0000\r\n0\r\nSEQEND\r\n8\r\nCUT\r\n0\r\nPOLYLINE\r\n8\r\nENGRAVE\r\n62\r\n5\r\n66\r\n1\r\n10\r\n0.0000\r\n20\r\n0.0000\r\n30\r\n0.0000\r\n70\r\n1\r\n0\r\nVERTEX\r\n8\r\nENGRAVE\r\n62\r\n5\r\n10\r\n20.0000\r\n20\r\n20.0000\r\n30\r\n0.0000\r\n0\r\nVERTEX\r\n8\r\nENGRAVE\r\n62\r\n5\r\n10\r\n40.0000\r\n20\r\n20.0000\r\n30\r\n0.0000\r\n0\r\nVERTEX\r\n8\r\nENGRAVE\r\n62\r\n5\r\n10\r\n30.0000\r\n20\r\n50.2500\r\n30\r\n0.0000\r\n0\r\nSEQEND\r\n8\r\nENGRAVE\r\n0\r\nENDSEC\r\n0\r\nEOF\r\n",
+      "svg": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:inkscape=\"http://www.inkscape.org/namespaces/inkscape\" width=\"120.000mm\" height=\"80.500mm\" viewBox=\"0 0 120.000 80.500\"><g transform=\"translate(0 80.500) scale(1 -1)\" fill=\"none\" stroke-width=\"0.1\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><g id=\"CUT\" inkscape:groupmode=\"layer\" inkscape:label=\"CUT\" stroke=\"#FF0000\"><path d=\"M10.000 10.000L60.000 10.000L60.000 70.500L10.000 70.500ZM70.000 10.000L110.000 10.000L110.000 40.000\"/></g><g id=\"ENGRAVE\" inkscape:groupmode=\"layer\" inkscape:label=\"ENGRAVE\" stroke=\"#0000FF\"><path d=\"M20.000 20.000L40.000 20.000L30.000 50.250Z\"/></g></g></svg>\n",
+      "layerGeometry": {
+        "widthMm": 120,
+        "heightMm": 80.5,
+        "cut": "M10.000 10.000L60.000 10.000L60.000 70.500L10.000 70.500ZM70.000 10.000L110.000 10.000L110.000 40.000",
+        "engrave": "M20.000 20.000L40.000 20.000L30.000 50.250Z",
+        "engraveLine": ""
+      }
+    }
+  ],
+  "jpgSizes": [
+    {
+      "viewW": 200,
+      "viewH": 150,
+      "width": 3000,
+      "height": 2250
+    },
+    {
+      "viewW": 100,
+      "viewH": 600,
+      "width": 2000,
+      "height": 12000
+    },
+    {
+      "viewW": 10,
+      "viewH": 500,
+      "width": 240,
+      "height": 12000
+    },
+    {
+      "viewW": 300,
+      "viewH": 300,
+      "width": 3000,
+      "height": 3000
+    }
+  ]
+}
