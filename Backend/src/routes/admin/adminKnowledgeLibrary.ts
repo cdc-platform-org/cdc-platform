@@ -8,8 +8,12 @@
  *   POST  /reindex                  chunk published documents that have no chunks yet and embed one batch
  *   GET   /curator/status           what the curator can do right now (AI, embeddings, search layer, today's runs)
  *   POST  /curator/run              the curator agent drafts entries for a gap or a topic (rate limited, daily cap)
- *   POST  /curator/freshness        re-check the sources ("check for updates"): dead links / changed sources / outdated -> trash or
- *                                   new version; a forced run books a curator run (over the cap: links only, no model)
+ *   POST  /curator/freshness        re-check the sources ("check for updates"): changed sources -> new version; broken links,
+ *                                   outdated and duplicate material -> the hygiene queue (never the trash); a forced run books a
+ *                                   curator run (over the cap: links only, no model)
+ *   GET   /issues                   the hygiene queue: open problems ("პრობლემური მასალები") with document, folder and reason
+ *   POST  /issues/trash             move the chosen problems' documents to the trash (their vectors go with them)
+ *   POST  /issues/:id/ignore        keep the document, hide the problem until it changes
  * The public read endpoint (GET /api/admin/knowledge) stays in adminKnowledge.ts and sees only PUBLISHED + PUBLIC.
  * Thin: validation here, logic in services/knowledgeBase and services/knowledgeCurator.
  */
@@ -19,10 +23,10 @@ import { rateLimit } from '../../middleware/rateLimit';
 import { logAdminAction } from '../../services/account/auditLogService';
 import { isAzureOpenAiConfigured } from '../../services/ai/azureOpenAiService';
 import { isEmbeddingConfigured } from '../../services/courseMentorAgent/embeddings';
-import { KnowledgeLibraryError, createFolder, listDocuments, listFolders, reindexPublished, updateDocument, updateFolder } from '../../services/knowledgeBase';
+import { KnowledgeLibraryError, createFolder, ignoreIssue, listDocuments, listFolders, listIssues, reindexPublished, trashIssues, updateDocument, updateFolder } from '../../services/knowledgeBase';
 import { DEFAULT_MAX_PAGES, SOURCE_REGISTRY, assertFreshnessIdle, checkFreshness, curateTopic, getSearchProvider } from '../../services/knowledgeCurator';
 import { CURATOR_DAILY_RUN_CAP, bookCuratorRun, curatorRunsToday } from '../../services/knowledgeCurator/runBudget';
-import { curatorRunSchema, documentListQuerySchema, documentPatchSchema, folderCreateSchema, folderUpdateSchema, freshnessSchema } from '../../schemas/knowledgeLibrarySchemas';
+import { curatorRunSchema, documentListQuerySchema, documentPatchSchema, folderCreateSchema, folderUpdateSchema, freshnessSchema, issueIdSchema, issueTrashSchema } from '../../schemas/knowledgeLibrarySchemas';
 
 const router = Router();
 
@@ -129,8 +133,26 @@ router.post('/curator/freshness', curatorLimit, handle(async (req, res) => {
   assertFreshnessIdle(); // a click while the daily job runs must not use up a run
   const withinBudget = !parsed.data.force || (await bookCuratorRun(req.user!.id, 'CdcKnowledgeDocument', 'freshness'));
   const result = await checkFreshness({ force: parsed.data.force }, withinBudget ? {} : { redistill: undefined });
-  await logAdminAction({ action: 'knowledge-curator.freshness', targetType: 'CdcKnowledgeDocument', targetId: 'all', performedById: req.user!.id, metadata: { checked: result.checked, broken: result.broken.length, trashed: result.trashed.length, updated: result.updated.length } });
+  await logAdminAction({ action: 'knowledge-curator.freshness', targetType: 'CdcKnowledgeDocument', targetId: 'all', performedById: req.user!.id, metadata: { checked: result.checked, broken: result.broken.length, trashed: result.trashed.length, updated: result.updated.length, openIssues: result.issues?.open ?? null } });
   res.json({ data: result });
+}));
+
+router.get('/issues', handle(async (req, res) => res.json({ data: await listIssues() })));
+
+router.post('/issues/trash', handle(async (req, res) => {
+  const parsed = issueTrashSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ errors: parsed.error.issues });
+  const result = await trashIssues(parsed.data.ids, req.user!.id);
+  await logAdminAction({ action: 'knowledge-issue.trash', targetType: 'CdcKnowledgeDocument', targetId: 'issues', performedById: req.user!.id, metadata: { trashed: result.trashed.map((t) => t.sourceFilename), skipped: result.skipped.length } });
+  res.json({ data: result });
+}));
+
+router.post('/issues/:id/ignore', handle(async (req, res) => {
+  const id = issueIdSchema.safeParse(req.params.id);
+  if (!id.success) return res.status(400).json({ errors: id.error.issues });
+  await ignoreIssue(id.data, req.user!.id);
+  await logAdminAction({ action: 'knowledge-issue.ignore', targetType: 'KnowledgeIssue', targetId: id.data, performedById: req.user!.id });
+  res.json({ data: { id: id.data } });
 }));
 
 export default router;

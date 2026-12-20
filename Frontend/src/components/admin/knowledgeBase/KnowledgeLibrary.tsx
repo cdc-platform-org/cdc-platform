@@ -1,5 +1,6 @@
 // The knowledge library of the Aia knowledge centre (/admin/aia/knowledge, sources tab): folder tree on the left; on the right the
-// filters (VERIFIED / PENDING / INTERNAL / trash, type, search), the vector index and link-freshness buttons, and the documents -
+// filters (VERIFIED / PENDING / INTERNAL / trash, type, search), the vector index and link-freshness buttons, the "პრობლემური
+// მასალები" queue of the RAG hygiene check (KnowledgeIssuesPanel: broken / outdated / duplicate -> trash or ignore), and the documents -
 // including the PENDING ones the curator agent made, which an admin reads, edits, verifies ("Publish + Reindex") or trashes.
 // Deleting for good happens only in the trash tab (the server refuses it elsewhere). Only PUBLISHED + PUBLIC documents reach visitors, the homepage
 // assistant and Aia; the banner says so. API: services/adminKnowledgeService.ts (Backend routes/admin/adminKnowledgeLibrary.ts).
@@ -10,6 +11,7 @@ import {
   KnowledgeDocument,
   KnowledgeDocumentPatch,
   KnowledgeFolder,
+  KnowledgeIssue,
   KnowledgeResourceType,
   checkKnowledgeFreshness,
   createKnowledgeFolder,
@@ -24,6 +26,7 @@ import {
 } from '../../../services/adminKnowledgeService';
 import DocumentCard from './DocumentCard';
 import FolderTree from './FolderTree';
+import KnowledgeIssuesPanel from './KnowledgeIssuesPanel';
 import { TYPE_LABEL, VIEW_TABS, ViewKey, filterOfView, freshnessSummary, inView, uploadOutcomeText } from './knowledgeLibraryLabels';
 
 interface Props {
@@ -59,6 +62,7 @@ export default function KnowledgeLibrary({ refreshKey, onFolderChange, viewReque
   const [busyTool, setBusyTool] = useState<'reindex' | 'freshness' | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
   const [curator, setCurator] = useState<CuratorStatus | null>(null);
+  const [issuesKey, setIssuesKey] = useState(0);
   const requestId = useRef(0);
 
   useEffect(() => {
@@ -114,6 +118,7 @@ export default function KnowledgeLibrary({ refreshKey, onFolderChange, viewReque
       } else {
         setMessage({ tone: 'ok', text: `შენახულია: ${doc.title}.` });
       }
+      setIssuesKey((n) => n + 1); // a trashed or edited document may leave the problem list
       await load();
     } catch (err) {
       setMessage({ tone: 'error', text: errorText(err, 'ცვლილება ვერ შეინახა.') });
@@ -174,12 +179,20 @@ export default function KnowledgeLibrary({ refreshKey, onFolderChange, viewReque
     setMessage(null);
     try {
       setMessage(freshnessSummary(await checkKnowledgeFreshness(true)));
+      setIssuesKey((n) => n + 1); // the problems it found are listed in the block below
       await load();
     } catch (err) {
       setMessage({ tone: 'error', text: errorText(err, 'განახლებების შემოწმება ვერ მოხერხდა.') });
     } finally {
       setBusyTool(null);
     }
+  };
+
+  // A problem's title shows that document: its folder, every stage but the trash, and its name in the search box.
+  const openIssue = (issue: KnowledgeIssue) => {
+    setView('ALL');
+    selectFolder(issue.folderId);
+    setQuery(issue.title);
   };
 
   const draftTotal = folders.reduce((sum, f) => sum + f.counts.draft, 0);
@@ -259,6 +272,8 @@ export default function KnowledgeLibrary({ refreshKey, onFolderChange, viewReque
               {message.text}
             </div>
           )}
+
+          <KnowledgeIssuesPanel refreshKey={refreshKey + issuesKey} onOpen={openIssue} onChanged={() => void load()} />
 
           {loading ? (
             <p className="text-sm text-gray-400">იტვირთება…</p>

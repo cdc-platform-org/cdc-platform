@@ -1,6 +1,6 @@
 /**
  * Knowledge curator - the freshness check ("check for updates" in the admin panel, and once a day on its own).
- * Exports: FRESHNESS_CYCLE_DAYS, MAX_CHECKS_PER_RUN, MAX_REDISTILLS_PER_RUN, MAX_STALE_PER_RUN, FRESHNESS_DEADLINE_MS,
+ * Exports: FRESHNESS_CYCLE_DAYS, MAX_CHECKS_PER_RUN, MAX_REDISTILLS_PER_RUN, FRESHNESS_DEADLINE_MS,
  *          FreshnessResult, FreshnessOptions, FreshnessDeps, checkFreshness.
  *
  * 1. Links. Every document that carries a link (sourceUrl / officialInstallUrl) is re-verified through the same door as a new link
@@ -9,10 +9,10 @@
  *    has a link. At most MAX_CHECKS_PER_RUN documents per call, one after another. A passed check sets verifiedAt and
  *    freshnessCheckedAt (= "lastCheckedAt") to the same instant; a failed one moves only freshnessCheckedAt ("broken"). A link outside
  *    the allow-list (e.g. the admin-only origin of a distilled video transcript) is never fetched and not checked.
- * 2. Dead links. A document DERIVED from its source (written by the agent, or keyed "url:" - a distilled / discovered / imported
- *    note) whose source page answers 404 or 410 at two checks in a row (lastCheckStatus keeps the previous answer) goes to the
- *    trash: "ბმული აღარ არის ხელმისაწვდომი (404)". Any other failure of an agent entry twice in a row also trashes it (as before).
- *    An admin's own document is only marked broken. Documents with no allow-listed link are not in the queue at all.
+ * 2. Dead links. Every result (passed or failed) goes to the RAG hygiene queue (hygiene.ts -> knowledge_issues): a 404 / 410 or a
+ *    redirect dead end is queued at once, a server error or timeout at the second failure in a row. Nothing is trashed here any
+ *    more (owner rule 2026-12-20: the agent only queues, an admin moves to the trash). lastCheckStatus still keeps the source page's
+ *    last answer. Documents with no allow-listed link are not in this queue; hygiene.ts checks their other https links.
  * 3. Changed sources. For a derived document whose source is plain text / Markdown (llms.txt, *.md, *.txt) the page text itself is
  *    read and fingerprinted (a source too large or of an odd type for text mode is only checked for being alive). When it differs
  *    from originContentHash, the note is distilled again (`redistill`, at most MAX_REDISTILLS_PER_RUN per run, PENDING) and written
@@ -20,11 +20,11 @@
  *    ვერსიით" - at once if it was only PENDING, when the new one is verified if it was VERIFIED. A source text that already has a
  *    version (waiting, verified, or rejected into the trash by an admin) is not distilled again. A document with no fingerprint yet
  *    only records it (the first check is the baseline).
- * 4. Staleness. A folder may set stalenessDays: its documents not confirmed (reviewedAt, else createdAt) for that long go to the
- *    trash as "მოძველებული მასალა" (at most MAX_STALE_PER_RUN per run). Aia's hub entries are not aged.
+ * 4. Hygiene. Then hygiene.ts runs: non-official links, outdated material (180 days, or the folder's stalenessDays, or an old
+ *    newest year in the text) and duplicates are QUEUED as "პრობლემური მასალები" for an admin; the summary is `issues`.
  * 5. Policy. Aia's hub entries that break the media rule (knowledgeBase/mediaPolicy.ts) go to the trash on every whole-library run.
- * Steps 2-4 are the agent's trash right: off with KNOWLEDGE_AGENT_AUTONOMY=false (then documents are only marked). Nothing is ever
- * deleted here - the trash is restorable, and only an admin empties it (knowledgeBase/lifecycle.ts).
+ * Step 3 (new versions) is the agent's remaining autonomy: off with KNOWLEDGE_AGENT_AUTONOMY=false. Nothing is ever deleted here -
+ * the trash is restorable, and only an admin empties it (knowledgeBase/lifecycle.ts).
  * Runs: the admin's "შეამოწმე განახლებები" (routes/admin/adminKnowledgeLibrary.ts), daily at 04:37 (server.ts) and
  * POST /api/cron/knowledge-freshness for an external scheduler.
  */
@@ -34,10 +34,13 @@ import { TRASH_REASON, contentHashOf, isTextSourceUrl } from '../knowledgeBase/c
 import { KnowledgeLibraryError } from '../knowledgeBase/errors';
 import { trashDisallowedHubEntries } from '../knowledgeBase/hubEntries';
 import { clearKnowledgeIndex } from '../knowledgeBase/knowledgeIndex';
-import { isAgentAutonomyOn, trashDocument } from '../knowledgeBase/lifecycle';
+import type { LinkCheckResult } from '../knowledgeBase/issues';
+import { isAgentAutonomyOn } from '../knowledgeBase/lifecycle';
 import { writeVersionedDocument } from '../knowledgeBase/versioning';
 import { CuratorFetchError, FetchedPage, fetchPublicPage } from './curatorFetch';
 import { distillSource } from './distill';
+import { HygieneSummary, runHygiene } from './hygiene';
+import { classifyLinkFailure } from './hygieneRules';
 import { loadFolderIndex } from './ingestTargets';
 import { LinkCheck, LinkValidator, validateOfficialLink } from './linkValidator';
 import { isOfficialUrl } from './sourceRegistry';
@@ -45,9 +48,7 @@ import { isOfficialUrl } from './sourceRegistry';
 export const FRESHNESS_CYCLE_DAYS = 7;
 export const MAX_CHECKS_PER_RUN = 40;
 export const MAX_REDISTILLS_PER_RUN = 3;
-export const MAX_STALE_PER_RUN = 200;
 export const FRESHNESS_DEADLINE_MS = 100_000;
-const DEAD_STATUSES = new Set([404, 410]);
 /** Text-mode refusals that do not mean the page is gone (the same page may pass a plain link check). */
 const TEXT_MODE_ONLY = new Set(['TOO_LARGE', 'BAD_CONTENT_TYPE']);
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -55,7 +56,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export interface FreshnessResult {
   checked: number;
   ok: number;
-  broken: Array<{ sourceFilename: string; url: string; reason: string }>;
+  broken: Array<{ sourceFilename: string; url: string; reason: string; status: number | null }>;
   /** Documents moved to the trash by this run, with the reason. */
   trashed: string[];
   trashedDetails: Array<{ sourceFilename: string; reason: string }>;
@@ -65,6 +66,8 @@ export interface FreshnessResult {
   changedNotUpdated: string[];
   /** Documents with a link that were not due and not forced. */
   notDue: number;
+  /** The RAG hygiene queue after this run (hygiene.ts); null when the hygiene step failed (the link results above still count). */
+  issues: HygieneSummary | null;
 }
 
 export interface FreshnessOptions {
@@ -83,6 +86,8 @@ export interface FreshnessDeps {
   redistill?: (doc: { title: string; folderSlug: string | null; sourceUrl: string }, sourceText: string) => Promise<{ title: string; content: string } | null>;
   now?: () => Date;
   deadlineMs?: number;
+  /** The hygiene step's checker of non-official links (hygiene.ts; default: a status-only public fetch). */
+  checkExternalLink?: LinkValidator;
 }
 
 type Row = {
@@ -157,13 +162,8 @@ async function runFreshness(options: FreshnessOptions, deps: FreshnessDeps): Pro
   const officialLinks = (row: Row) => [...new Set([row.sourceUrl, row.officialInstallUrl].filter((url): url is string => !!url && isOfficialUrl(url)))];
   const checkable = rows.filter((row) => officialLinks(row).length > 0);
   const due = checkable.filter((row) => options.force || !row.freshnessCheckedAt || row.freshnessCheckedAt < dueBefore);
-  const result: FreshnessResult = { checked: 0, ok: 0, broken: [], trashed: [], trashedDetails: [], updated: [], changedNotUpdated: [], notDue: checkable.length - due.length };
-  const trash = async (sourceFilename: string, reason: string) => {
-    if ((await trashDocument(sourceFilename, reason)) > 0) {
-      result.trashed.push(sourceFilename);
-      result.trashedDetails.push({ sourceFilename, reason });
-    }
-  };
+  const result: FreshnessResult = { checked: 0, ok: 0, broken: [], trashed: [], trashedDetails: [], updated: [], changedNotUpdated: [], notDue: checkable.length - due.length, issues: null };
+  const linkChecks: LinkCheckResult[] = []; // for the hygiene queue
   let redistills = 0;
 
   // The media policy is enforced on every whole-library run (it is not the agent's autonomy: a third-party video is never shown).
@@ -181,6 +181,7 @@ async function runFreshness(options: FreshnessOptions, deps: FreshnessDeps): Pro
     let allOk = true;
     let sourceStatus: number | null = null; // the answer of the source page itself (sourceUrl), stored as lastCheckStatus
     let sourceText: string | null = null;
+    const rowChecks: LinkCheckResult[] = [];
     for (const url of urls) {
       let check: LinkCheck;
       if (url === row.sourceUrl && derived && isTextSourceUrl(url)) {
@@ -201,11 +202,14 @@ async function runFreshness(options: FreshnessOptions, deps: FreshnessDeps): Pro
       if (url === row.sourceUrl) sourceStatus = check.ok ? (check.status ?? 200) : check.status;
       if (!check.ok) {
         allOk = false;
-        result.broken.push({ sourceFilename: row.sourceFilename, url, reason: check.reason ?? 'unknown' });
+        result.broken.push({ sourceFilename: row.sourceFilename, url, reason: check.reason ?? 'unknown', status: check.status });
+        const verdict = classifyLinkFailure(check.status, check.reason);
+        rowChecks.push(verdict.severity === 'none' ? { sourceFilename: row.sourceFilename, url, ok: true } : { sourceFilename: row.sourceFilename, url, ok: false, reason: verdict.reason, status: check.status, definitive: verdict.severity === 'definitive' });
+      } else {
+        rowChecks.push({ sourceFilename: row.sourceFilename, url, ok: true });
       }
     }
     const at = now();
-    const brokenBefore = !!row.freshnessCheckedAt && (!row.verifiedAt || row.freshnessCheckedAt > row.verifiedAt);
     // Only if the links are still the ones that were checked: an admin may have replaced one while this (slow) run was on another URL.
     const { count } = await prisma.cdcKnowledgeDocument.updateMany({
       where: { sourceFilename: row.sourceFilename, sourceUrl: row.sourceUrl, officialInstallUrl: row.officialInstallUrl, status: { not: 'ARCHIVED' } },
@@ -213,15 +217,9 @@ async function runFreshness(options: FreshnessOptions, deps: FreshnessDeps): Pro
     });
     if (count === 0) continue; // changed or trashed by an admin while this run was on its link: this check no longer describes it
     result.checked++;
+    linkChecks.push(...rowChecks); // only results that still describe the document's links
     if (allOk) result.ok++;
-
-    if (!allOk && autonomy) {
-      // "Gone" needs the SAME answer twice: 404/410 now and at the previous check, on the source page itself.
-      const goneTwice = derived && sourceStatus !== null && DEAD_STATUSES.has(sourceStatus) && row.lastCheckStatus !== null && DEAD_STATUSES.has(row.lastCheckStatus);
-      if (goneTwice) await trash(row.sourceFilename, TRASH_REASON.deadLink(sourceStatus!));
-      else if (brokenBefore && row.createdBy === 'CURATOR_AGENT') await trash(row.sourceFilename, TRASH_REASON.AGENT_BROKEN_LINK);
-      continue;
-    }
+    else continue; // a broken source is queued for an admin (hygiene.ts), never trashed here
     if (allOk && sourceText !== null && row.sourceUrl && autonomy) {
       const hash = contentHashOf([sourceText]);
       if (!row.originContentHash) {
@@ -288,21 +286,11 @@ async function runFreshness(options: FreshnessOptions, deps: FreshnessDeps): Pro
     result.trashed.push(...written.trashed);
   }
 
-  // Staleness TTL per folder (hub entries and the trash excluded).
-  if (autonomy && Date.now() <= deadline) {
-    const folders = await prisma.knowledgeFolder.findMany({ where: { stalenessDays: { gt: 0 }, ...(options.folderId ? { id: options.folderId } : {}) }, select: { id: true, stalenessDays: true } });
-    let aged = 0;
-    for (const folder of folders) {
-      const cutoff = new Date(now().getTime() - (folder.stalenessDays ?? 0) * DAY_MS);
-      const stale = await prisma.cdcKnowledgeDocument.findMany({
-        where: { folderId: folder.id, chunkIndex: 0, status: { not: 'ARCHIVED' }, NOT: { sourceFilename: { startsWith: 'aia-hub/' } }, OR: [{ reviewedAt: { lt: cutoff } }, { reviewedAt: null, createdAt: { lt: cutoff } }] },
-        select: { sourceFilename: true },
-        take: MAX_STALE_PER_RUN - aged,
-      });
-      for (const { sourceFilename } of stale) await trash(sourceFilename, TRASH_REASON.STALE);
-      aged += stale.length;
-      if (aged >= MAX_STALE_PER_RUN) break;
-    }
+  // RAG hygiene: queue broken / outdated / duplicate material for an admin. Its failure must not lose the link results above.
+  try {
+    result.issues = await runHygiene({ folderId: options.folderId, force: options.force, officialChecks: linkChecks, deadline }, { checkLink: deps.checkExternalLink, now });
+  } catch (err) {
+    console.warn('[knowledgeCurator/freshness] the hygiene step failed:', err instanceof Error ? err.message : err);
   }
 
   if (result.checked > 0 || result.trashed.length > 0) clearKnowledgeIndex();

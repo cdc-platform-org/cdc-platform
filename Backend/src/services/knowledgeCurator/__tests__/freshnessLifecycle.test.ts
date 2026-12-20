@@ -1,7 +1,8 @@
-// The freshness check's trash rights on the real database (network and model injected, one test folder so the shared test DB
-// cannot interfere): a derived note whose source answers 404 / 410 twice goes to the trash with a Georgian reason, an admin's own
-// document is only marked; a changed llms.txt / .md source becomes a new PENDING version (once), a first check only records the
-// fingerprint; a folder's staleness period trashes unconfirmed material; links outside the allow-list are never fetched.
+// The freshness check on the real database (network and model injected, one test folder so the shared test DB cannot interfere):
+// it never trashes on its own any more (owner rule 2026-12-20) - a 404 / 410 is QUEUED at once as a broken link, a server error at
+// the second failure in a row, outdated material is queued as OUTDATED; a changed llms.txt / .md source becomes a new PENDING
+// version (once), a first check only records the fingerprint; links outside the allow-list are never fetched by freshness itself.
+import type { KnowledgeIssueType } from '@prisma/client';
 import { prisma } from '../../../lib/prisma';
 import { TRASH_REASON, contentHashOf } from '../../knowledgeBase/canonical';
 import { updateDocument } from '../../knowledgeBase/documents';
@@ -22,12 +23,14 @@ beforeAll(async () => {
 beforeEach(async () => {
   delete process.env.KNOWLEDGE_AGENT_AUTONOMY; // on by default
   await prisma.cdcKnowledgeDocument.deleteMany({ where: { OR: [{ sourceFilename: { startsWith: PREFIX } }, { folderId }] } });
+  await prisma.knowledgeIssue.deleteMany({ where: { sourceFilename: { startsWith: PREFIX } } });
   await prisma.knowledgeFolder.update({ where: { id: folderId }, data: { stalenessDays: null } });
 });
 afterAll(async () => {
   if (autonomyBefore === undefined) delete process.env.KNOWLEDGE_AGENT_AUTONOMY;
   else process.env.KNOWLEDGE_AGENT_AUTONOMY = autonomyBefore;
   await prisma.cdcKnowledgeDocument.deleteMany({ where: { OR: [{ sourceFilename: { startsWith: PREFIX } }, { folderId }] } });
+  await prisma.knowledgeIssue.deleteMany({ where: { sourceFilename: { startsWith: PREFIX } } });
   await prisma.knowledgeFolder.deleteMany({ where: { id: folderId } });
   await prisma.$disconnect();
 });
@@ -50,59 +53,60 @@ const row = (name: string) => prisma.cdcKnowledgeDocument.findFirstOrThrow({ whe
 const check = (over: Partial<LinkCheck>): LinkCheck => ({ ok: false, finalUrl: null, status: 404, reason: 'HTTP_ERROR: HTTP 404', checkedAt: new Date(), ...over });
 const okPage = (url: string, text: string): FetchedPage => ({ requestedUrl: url, finalUrl: url, status: 200, contentType: 'text/plain', bytes: text.length, text });
 const run = (deps: FreshnessDeps) => checkFreshness({ force: true, folderId }, { redistill: undefined, ...deps });
+const issue = (name: string, issueType: KnowledgeIssueType) => prisma.knowledgeIssue.findUnique({ where: { sourceFilename_issueType: { sourceFilename: `${PREFIX}${name}`, issueType } } });
 
-describe('dead links', () => {
-  it('a derived note whose source answers 404 twice in a row goes to the trash with the reason; its vectors go with it', async () => {
+describe('dead links: queued for an admin, never trashed', () => {
+  it('a 404 is queued at once as a broken link with its reason; the document and its vectors stay', async () => {
     const doc = await seed({ name: 'dead.md', url: 'https://nextjs.org/docs/app/old-page' });
     const validateLink = jest.fn(async () => check({ status: 404 }));
     const first = await run({ validateLink });
     expect(first.trashed).toEqual([]);
     expect(first.broken.map((b) => b.sourceFilename)).toEqual([`${PREFIX}dead.md`]);
-    expect((await row('dead.md')).status).toBe('PUBLISHED'); // one failure may be a hiccup
+    expect(await issue('dead.md', 'BROKEN_LINK')).toMatchObject({ status: 'OPEN', reason: 'ბმული გატეხილია (404)' });
+    expect(first.issues).toMatchObject({ brokenLinks: expect.any(Number) });
 
-    const second = await run({ validateLink });
-    expect(second.trashedDetails).toEqual([{ sourceFilename: `${PREFIX}dead.md`, reason: 'ბმული აღარ არის ხელმისაწვდომი (404)' }]);
-    expect(await row('dead.md')).toMatchObject({ status: 'ARCHIVED', trashedReason: 'ბმული აღარ არის ხელმისაწვდომი (404)' });
-    expect(await prisma.cdcKnowledgeChunk.count({ where: { documentId: doc.id } })).toBe(0);
+    await run({ validateLink });
+    expect((await row('dead.md')).status).toBe('PUBLISHED');
+    expect(await prisma.cdcKnowledgeChunk.count({ where: { documentId: doc.id } })).toBe(1);
+    expect(await issue('dead.md', 'BROKEN_LINK')).toMatchObject({ status: 'OPEN', occurrences: 2 });
   });
 
-  it('410 is named in the reason; a note keyed by its page counts as derived even when an admin imported it', async () => {
+  it('410 is named in the reason; nobody\'s document is trashed, whoever made it and whatever the autonomy switch says', async () => {
     await seed({ name: 'gone.md', createdBy: 'ADMIN', url: 'https://nextjs.org/docs/app/gone' });
-    const validateLink = jest.fn(async () => check({ status: 410, reason: 'HTTP_ERROR: HTTP 410' }));
-    await run({ validateLink });
-    await run({ validateLink });
-    expect(await row('gone.md')).toMatchObject({ status: 'ARCHIVED', trashedReason: TRASH_REASON.deadLink(410) });
-  });
-
-  it('an admin\'s own document is only marked broken, and nothing is trashed with the agent\'s autonomy off', async () => {
-    await seed({ name: 'admin.md', createdBy: 'ADMIN', key: `file:${PREFIX}admin.md`, url: 'https://nextjs.org/docs/app/a' });
     await seed({ name: 'agent.md', url: 'https://nextjs.org/docs/app/b' });
-    process.env.KNOWLEDGE_AGENT_AUTONOMY = 'false';
-    const validateLink = jest.fn(async () => check({ status: 404 }));
-    await run({ validateLink });
-    await run({ validateLink });
+    const validateLink = jest.fn(async () => check({ status: 410, reason: 'HTTP_ERROR: HTTP 410' }));
+    for (const autonomy of [undefined, 'false']) {
+      if (autonomy) process.env.KNOWLEDGE_AGENT_AUTONOMY = autonomy;
+      else delete process.env.KNOWLEDGE_AGENT_AUTONOMY;
+      await run({ validateLink });
+      await run({ validateLink });
+    }
+    expect((await row('gone.md')).status).toBe('PUBLISHED');
     expect((await row('agent.md')).status).toBe('PUBLISHED');
-    delete process.env.KNOWLEDGE_AGENT_AUTONOMY;
-    const r = await run({ validateLink });
-    expect(r.trashed).toEqual([`${PREFIX}agent.md`]);
-    expect((await row('admin.md')).status).toBe('PUBLISHED');
+    expect(await issue('gone.md', 'BROKEN_LINK')).toMatchObject({ status: 'OPEN', reason: 'ბმული გატეხილია (410)' });
   });
 
-  it('a server error twice trashes an agent entry with the general reason, never with "404"', async () => {
+  it('a server error once stays hidden (WATCH); twice in a row it is queued; a later pass resolves it', async () => {
     await seed({ name: 'flaky.md', url: 'https://nextjs.org/docs/app/flaky' });
     const validateLink = jest.fn(async () => check({ status: 503, reason: 'HTTP_ERROR: HTTP 503' }));
     await run({ validateLink });
+    expect(await issue('flaky.md', 'BROKEN_LINK')).toMatchObject({ status: 'WATCH' });
     await run({ validateLink });
-    expect(await row('flaky.md')).toMatchObject({ status: 'ARCHIVED', trashedReason: TRASH_REASON.AGENT_BROKEN_LINK });
+    expect(await issue('flaky.md', 'BROKEN_LINK')).toMatchObject({ status: 'OPEN', reason: 'სერვერის შეცდომა (503)' });
+    expect((await row('flaky.md')).status).toBe('PUBLISHED');
+    await run({ validateLink: async (url: string) => check({ ok: true, status: 200, reason: null, finalUrl: url }) });
+    expect(await issue('flaky.md', 'BROKEN_LINK')).toMatchObject({ status: 'RESOLVED' });
   });
 
   it('an origin outside the allow-list (a video a note was distilled from) is never fetched or checked', async () => {
     await seed({ name: 'video-note.md', createdBy: 'ADMIN', url: 'https://www.youtube.com/watch?v=abc' });
     const validateLink = jest.fn(async () => check({}));
     const fetchText = jest.fn();
-    const r = await run({ validateLink, fetchText });
+    const checkExternalLink = jest.fn(async () => check({}));
+    const r = await run({ validateLink, fetchText, checkExternalLink });
     expect(validateLink).not.toHaveBeenCalled();
     expect(fetchText).not.toHaveBeenCalled();
+    expect(checkExternalLink).not.toHaveBeenCalled(); // a video platform page is not even status-checked
     expect(r.checked).toBe(0);
     expect((await row('video-note.md')).status).toBe('PUBLISHED');
   });
@@ -118,13 +122,13 @@ describe('review fixes', () => {
     expect(r.checked).toBe(1);
   });
 
-  it('a timeout followed by ONE 404 is not "gone twice"; a second 404 is', async () => {
+  it('a timeout alone stays hidden; a 404 after it is queued at once, and nothing is trashed', async () => {
     await seed({ name: 'imported.md', createdBy: 'ADMIN', url: 'https://nextjs.org/docs/app/moved' });
     await run({ validateLink: async () => check({ status: null, reason: 'TIMEOUT: slow' }) });
+    expect(await issue('imported.md', 'BROKEN_LINK')).toMatchObject({ status: 'WATCH', reason: 'საიტი დროულად არ პასუხობს (timeout)' });
     await run({ validateLink: async () => check({ status: 404 }) });
+    expect(await issue('imported.md', 'BROKEN_LINK')).toMatchObject({ status: 'OPEN', reason: 'ბმული გატეხილია (404)' });
     expect((await row('imported.md')).status).toBe('PUBLISHED');
-    await run({ validateLink: async () => check({ status: 404 }) });
-    expect(await row('imported.md')).toMatchObject({ status: 'ARCHIVED', trashedReason: TRASH_REASON.deadLink(404) });
   });
 
   it('a link an admin replaced while the run was checking the old one is neither stamped nor trashed', async () => {
@@ -138,6 +142,7 @@ describe('review fixes', () => {
     });
     expect(r.trashed).toEqual([]);
     expect((await row('edited.md')).status).toBe('PUBLISHED');
+    expect(await issue('edited.md', 'BROKEN_LINK')).toMatchObject({ occurrences: 1 }); // the check of the replaced link is not counted
   });
 
   it('a new address starts a new count: the old address\'s 404 plus one 404 of the new one is not "twice"', async () => {
@@ -236,21 +241,26 @@ describe('changed text sources', () => {
   });
 });
 
-describe('staleness', () => {
-  it('a folder\'s staleness period trashes material not confirmed for that long, as "მოძველებული მასალა"', async () => {
+describe('outdated material: queued, never trashed', () => {
+  it('a folder\'s staleness period queues material not confirmed for that long; nothing goes to the trash', async () => {
     await prisma.knowledgeFolder.update({ where: { id: folderId }, data: { stalenessDays: 30 } });
     await seed({ name: 'old.md', url: null, createdBy: 'ADMIN', reviewedAt: longAgo(40) });
     await seed({ name: 'recent.md', url: null, createdBy: 'ADMIN', reviewedAt: longAgo(5) });
     await seed({ name: 'never-reviewed.md', url: null, createdBy: 'ADMIN', reviewedAt: null, createdAt: longAgo(45) });
     const r = await run({});
-    expect(r.trashed.sort()).toEqual([`${PREFIX}never-reviewed.md`, `${PREFIX}old.md`]);
-    expect(await row('old.md')).toMatchObject({ status: 'ARCHIVED', trashedReason: 'მოძველებული მასალა' });
-    expect((await row('recent.md')).status).toBe('PUBLISHED');
+    expect(r.trashed).toEqual([]);
+    expect(await issue('old.md', 'OUTDATED')).toMatchObject({ status: 'OPEN', reason: '40 დღეა არ განახლებულა (ზღვარი 30 დღე)' });
+    expect(await issue('never-reviewed.md', 'OUTDATED')).toMatchObject({ status: 'OPEN' });
+    expect(await issue('recent.md', 'OUTDATED')).toBeNull();
+    expect((await row('old.md')).status).toBe('PUBLISHED');
   });
 
-  it('a folder without a period is never aged', async () => {
+  it('a folder without a period uses 180 days', async () => {
     await seed({ name: 'ancient.md', url: null, createdBy: 'ADMIN', reviewedAt: longAgo(4000) });
+    await seed({ name: 'half-year.md', url: null, createdBy: 'ADMIN', reviewedAt: longAgo(170) });
     expect((await run({})).trashed).toEqual([]);
+    expect(await issue('ancient.md', 'OUTDATED')).toMatchObject({ status: 'OPEN', reason: '4000 დღეა არ განახლებულა (ზღვარი 180 დღე)' });
+    expect(await issue('half-year.md', 'OUTDATED')).toBeNull();
   });
 });
 

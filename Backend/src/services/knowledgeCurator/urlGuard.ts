@@ -1,6 +1,6 @@
 /**
  * Knowledge curator - which URLs may be touched at all (pure, no I/O).
- * Exports: UrlGuardError, UrlGuardCode, isAllowedHost, parsePublicHttpsUrl, normalizeSourceUrl, domainOf.
+ * Exports: UrlGuardError, UrlGuardCode, isAllowedHost, parsePublicHttpsUrl, parsePublicHttpsUrlAnyHost, normalizeSourceUrl, domainOf.
  *
  * The curator agent only ever reads official, public pages. A URL is acceptable when it is HTTPS on the
  * default port, carries no credentials, names a host (never a bare IP) and that host is exactly one of the allow-listed
@@ -35,6 +35,22 @@ export function isAllowedHost(hostname: string, allowedHosts: readonly string[])
 
 /** Parses `raw` and applies every static rule; throws UrlGuardError with the reason. */
 export function parsePublicHttpsUrl(raw: string, allowedDomains: readonly string[]): URL {
+  const url = parseHttpsShape(raw);
+  const host = cleanHost(url.hostname);
+  if (!isAllowedHost(host, allowedDomains)) throw new UrlGuardError('NOT_ALLOWED', `The host ${host} is not on the list of official sources.`);
+  return url;
+}
+
+/**
+ * The same static rules WITHOUT the allow-list, for the RAG hygiene's "is this admin link still alive?" check of links that are
+ * not official sources (knowledgeCurator/hygiene.ts). Only curatorFetch's `status` mode may use it: the page text of such a host is
+ * never read. The public-address check still runs on every hop inside the connection (curatorFetch.ts).
+ */
+export function parsePublicHttpsUrlAnyHost(raw: string): URL {
+  return parseHttpsShape(raw);
+}
+
+function parseHttpsShape(raw: string): URL {
   let url: URL;
   try {
     url = new URL(raw);
@@ -46,7 +62,6 @@ export function parsePublicHttpsUrl(raw: string, allowedDomains: readonly string
   if (url.port && url.port !== '443') throw new UrlGuardError('BAD_PORT', 'Only the default https port is accepted.');
   const host = cleanHost(url.hostname);
   if (net.isIP(host)) throw new UrlGuardError('IP_LITERAL', 'A bare IP address is not accepted.');
-  if (!isAllowedHost(host, allowedDomains)) throw new UrlGuardError('NOT_ALLOWED', `The host ${host} is not on the list of official sources.`);
   return url;
 }
 
