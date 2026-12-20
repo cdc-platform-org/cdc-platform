@@ -41,7 +41,7 @@ export default function CncDxfStudio() {
     <ToolShell>
       {!standalone && <Head><title>{t('title')}</title></Head>}
       <ToolPageHeader icon={Scissors} accent="cyan" title={t('title')} subtitle={t('subtitle')} />
-      {access.demo === false && !standalone && <div className="mb-5"><CreditBalanceBar status={access.credits.status} /></div>}
+      {access.demo === false && !standalone && <div className="mb-5"><CreditBalanceBar status={access.credits.status} toolKey="cnc-dxf" /></div>}
       {access.demo && <p className="mb-5 rounded-xl border border-cyan-200 bg-cyan-50 dark:bg-cyan-950/30 dark:border-cyan-900 px-4 py-3 text-sm text-cyan-900 dark:text-cyan-200">{t('demoNote')}</p>}
       <ToolTabs<Tab>
         ariaLabel={t('tabsLabel')}

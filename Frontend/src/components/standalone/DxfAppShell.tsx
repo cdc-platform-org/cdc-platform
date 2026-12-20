@@ -55,7 +55,7 @@ export default function DxfAppShell({ children }: { children: ReactNode }) {
             </div>
             {isAuthenticated && credits.status && (
               <div className="w-full sm:w-auto sm:order-none flex justify-end" data-testid="dxf-header-credits">
-                <CreditBalanceBar status={credits.status} />
+                <CreditBalanceBar status={credits.status} toolKey="cnc-dxf" />
               </div>
             )}
           </div>
