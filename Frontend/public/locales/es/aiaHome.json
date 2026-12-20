@@ -1,9 +1,10 @@
 {
   "hero": {
     "title": "Plataforma de aprendizaje automatizada y multiagente",
-    "subtitle": "Cursos Lego a tu medida, con un mentor de IA verificado (Aia)",
+    "subtitle": "Cursos Lego a tu medida y <aia>Aia</aia>, tu mentor de IA verificado",
     "ctaDiagnostic": "Haz el diagnóstico de IA gratis",
     "ctaMentor": "Conoce a Aia, tu mentor de IA",
+    "mentorStatus": "En línea · 24/7 · 9 idiomas",
     "note": "El diagnóstico es gratis, no requiere registro y dura unos 3 minutos.",
     "trustGoogle": "Supported by Google for Startups",
     "trustMicrosoft": "Backed by Microsoft for Startups · Powered by Microsoft Azure",

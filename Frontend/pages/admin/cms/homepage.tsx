@@ -150,7 +150,7 @@ function HomepageCmsDashboard() {
                 value={content.heroTaglineKa ?? ''}
                 onChange={(e) => setContent({ ...content, heroTaglineKa: e.target.value })}
                 className={inputClass}
-                placeholder="(default) შენს საჭიროებებზე აწყობილი ლეგო-კურსები ვერიფიცირებული AI მენტორით (აია)"
+                placeholder="(default) შენს საჭიროებებზე აწყობილი ლეგო-კურსები და აია — ვერიფიცირებული AI მენტორი"
               />
             </div>
             <div>

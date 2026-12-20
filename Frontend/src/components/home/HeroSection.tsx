@@ -8,10 +8,13 @@
  * The default headline, the one-line note and the two main buttons (free AI diagnostic, meet Aia) come from the
  * `aiaHome` namespace in all nine languages; Aia links go to the Aia domain when NEXT_PUBLIC_AIA_HOSTS is set,
  * else to the in-site /aia page (utils/aiaHosts.ts).
+ * Aia is the product's lead character (2026-12-20): the default tagline names her in gradient text (`<aia>` tag in
+ * hero.subtitle) and her button is a branded outline with the live orb and a status line - still an outline, so the
+ * filled diagnostic button stays the single main call to action.
  */
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { useTranslation } from 'next-i18next';
+import { Trans, useTranslation } from 'next-i18next';
 import { ArrowRight, Play } from 'lucide-react';
 import type { Dispatch, ReactNode, SetStateAction } from 'react';
 import type { TFunction } from 'i18next';
@@ -23,6 +26,7 @@ import FeaturedCourseRail from '../courses/FeaturedCourseRail';
 import HeroSlideshow from './HeroSlideshow';
 import HeroPosters from './HeroPosters';
 import AiaCodeRain from '../aia/AiaCodeRain';
+import AiaOrb from '../aia/AiaOrb';
 import HeroTrustStrip from '../common/HeroTrustStrip';
 import styles from './HeroSection.module.css';
 
@@ -83,12 +87,17 @@ export default function HeroSection({ courses, coursesLoading, cms, translate, p
               )}
             </h1>
             <p className={styles.tagline} data-testid="hero-tagline">
-              {cmsTagline ? translate(cms?.heroTaglineKa || cms?.heroTaglineEn, cms?.heroTaglineEn || cms?.heroTaglineKa) : ta('hero.subtitle')}
+              {cmsTagline
+                ? translate(cms?.heroTaglineKa || cms?.heroTaglineEn, cms?.heroTaglineEn || cms?.heroTaglineKa)
+                : <Trans t={ta} i18nKey="hero.subtitle" components={{ aia: <b className={styles.aiaName} /> }} />}
             </p>
             <p className={styles.sub}>{cmsSub ? translate(cms?.heroSubtitleKa || cms?.heroSubtitleEn, cms?.heroSubtitleEn || cms?.heroSubtitleKa) : ta('hero.note')}</p>
             <div className={styles.ctas}>
               <Link href="/skill-test" className={`${styles.cta} ${styles.main}`} data-testid="hero-cta-diagnostic">{ta('hero.ctaDiagnostic')}<ArrowRight size={17} aria-hidden="true" /></Link>
-              <Link href={aiaLink('/aia')} className={`${styles.cta} ${styles.alt}`} data-testid="hero-cta-mentor">{ta('hero.ctaMentor')}</Link>
+              <Link href={aiaLink('/aia')} className={`${styles.cta} ${styles.aia}`} data-testid="hero-cta-mentor">
+                <AiaOrb size={32} live />
+                <span className={styles.aiaText}><span>{ta('hero.ctaMentor')}</span><small>{ta('hero.mentorStatus')}</small></span>
+              </Link>
               {promoVideo && (
                 <button type="button" onClick={() => setShowPromoVideo(true)} className="inline-flex items-center gap-2 px-1 text-sm font-bold text-[color:var(--h-ink)] underline-offset-4 hover:underline"><Play size={15} aria-hidden="true" />{lang === 'ka' ? 'ნახე როგორ მუშაობს' : 'See how it works'}</button>
               )}

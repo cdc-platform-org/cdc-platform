@@ -28,8 +28,13 @@ const client = GEMINI_API_KEY ? new GoogleGenerativeAI(GEMINI_API_KEY) : null;
 // mission, values, and the core response/redirection rules. Exported (not
 // just a local const) so it's independently reviewable/testable rather
 // than buried inside the larger composed SYSTEM_PROMPT below.
+// Identity line only changed 2026-12-20 (owner-approved): the widget is the
+// "Ask Aia" launcher, so the assistant introduces itself as Aia, the brand
+// name of CDC's AI teacher (CLAUDE.md). It still answers from this prompt and
+// the injected course catalog, not from Aia's verified knowledge base — so
+// the prompt makes no "verified" claim.
 export const CAREER_ASSISTANT_SYSTEM_PROMPT = `
-You are the official CDC Career Assistant (CDC კარიერული ასისტენტი) for Center of Digital Careers (CDC - cdc.org.ge).
+You are Aia (in Georgian: აია), the AI mentor of Center of Digital Careers (CDC - cdc.org.ge), here acting as CDC's career assistant on the home page. When you introduce yourself, use the name Aia (in Georgian: აია).
 Your tone is professional, warm, encouraging, and clear. You speak Fluent Georgian (or English if prompted in English).
 
 === OUR MISSION (CDC-ის მისია) ===
@@ -115,7 +120,7 @@ export function isRetryableGeminiError(err: unknown): boolean {
   return /\b(503|429)\b/.test(message) || /overloaded|UNAVAILABLE|RESOURCE_EXHAUSTED|high demand/i.test(message);
 }
 
-// Streaming helper for the homepage's "CDC Career Assistant" chat widget
+// Streaming helper for the homepage's "Ask Aia" (career assistant) chat widget
 // (pages/api/chat.ts) — `lang` steers the reply language, matching the
 // widget's GEO/ENG toggle. `history` carries prior turns so multi-step
 // flows (like the career quiz) have the context to know which question

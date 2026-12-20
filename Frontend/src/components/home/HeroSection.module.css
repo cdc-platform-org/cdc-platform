@@ -33,7 +33,15 @@
 .cta:hover { transform: translateY(-2px); }
 .main { background: linear-gradient(90deg, #C026D3, #7C3AED 55%, #0891B2); color: #fff; box-shadow: 0 12px 34px -12px rgb(192 38 211 / .75); }
 .main:hover { box-shadow: 0 18px 40px -12px rgb(192 38 211 / .9); }
-.alt { border: 1px solid var(--h-line); background: rgb(255 255 255 / .7); color: var(--h-ink); }
+/* Aia button: gradient ring (two backgrounds: the fill on padding-box, the logo gradient on border-box), violet ink, live orb
+   and a small status line. An outline, not a fill, so it never competes with .main. */
+.aia { --aia-ring: linear-gradient(90deg, #8B5CF6, #4F46E5 55%, #06B6D4); padding: 0 22px 0 11px; border: 1.5px solid transparent; color: #3B1F8C;
+  background: linear-gradient(#fff, #fff) padding-box, var(--aia-ring) border-box; box-shadow: 0 10px 28px -16px rgb(79 70 229 / .75); }
+.aia:hover { background: linear-gradient(#F5F3FF, #F5F3FF) padding-box, var(--aia-ring) border-box; box-shadow: 0 16px 34px -16px rgb(79 70 229 / .9); }
+.aiaText { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.25; }
+.aiaText small { margin-top: 2px; font-size: 12px; font-weight: 600; color: var(--h-muted); }
+/* "Aia" inside the tagline. */
+.aiaName { font-weight: 700; background-image: linear-gradient(90deg, #7C3AED, #4F46E5 55%, #0891B2); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .stats { display: flex; flex-wrap: wrap; gap: 36px; margin-top: 40px; }
 .stats b { display: block; font-size: 28px; font-weight: 800; letter-spacing: -.02em; }
 .stats span { font-size: 13px; color: var(--h-muted); }
@@ -69,4 +77,7 @@
 :global(.dark) .kicker i { background: #22D3EE; }
 :global(.dark) .chrome { background-image: linear-gradient(180deg, #ffffff 0%, #d9d6ff 38%, #8b7cf6 52%, #f0abfc 70%, #67e8f9 100%); filter: drop-shadow(0 0 22px rgb(224 64 251 / .35)); }
 :global(.dark) .main { background: linear-gradient(90deg, #E040FB, #7C3AED 55%, #22D3EE); }
-:global(.dark) .alt { background: rgb(255 255 255 / .04); color: #fff; }
+:global(.dark) .aia { --aia-ring: linear-gradient(90deg, #A78BFA, #6366F1 55%, #22D3EE); --aia-orb-ring: #100C2A; color: #F4F2FF;
+  background: linear-gradient(#100C2A, #100C2A) padding-box, var(--aia-ring) border-box; box-shadow: 0 12px 34px -14px rgb(139 92 246 / .7); }
+:global(.dark) .aia:hover { background: linear-gradient(#18123D, #18123D) padding-box, var(--aia-ring) border-box; }
+:global(.dark) .aiaName { background-image: linear-gradient(90deg, #C4B5FD, #A5B4FC 45%, #67E8F9); }
