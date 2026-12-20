@@ -320,7 +320,7 @@
     },
     "reinforce": {
       "title": "Topics to reinforce",
-      "subtitle": "Topics you got wrong are kept here. Read the short explanation and practise until you answer correctly twice in a row.",
+      "subtitle": "Topics you got wrong are kept here. Read the short explanation and practise until you answer several different questions correctly in a row.",
       "empty": "Nothing to reinforce yet. Keep it up!",
       "practice": "Practise",
       "preparing": "Preparing practice…",

@@ -42,6 +42,11 @@ import {
   practiceWeakTopic,
   getMyMastery,
   listMyTaskAttempts,
+  getDrill,
+  answerDrill,
+  explainDifferently,
+  getDrillReadiness,
+  drillAnswerSchema,
 } from '../services/courseMentorAgent';
 import { SUBMISSION_EXTENSIONS } from '../services/courseMentorAgent/submissionContent';
 import { activeMentorPasses } from '../services/courseMentorAgent/seats/passService';
@@ -56,6 +61,8 @@ router.use(authenticate, requireApproved);
 // 10 min per IP stopped the 11th student from joining at all).
 const byUser = (req: Request) => `u:${req.user!.id}`;
 const chatRateLimit = rateLimit({ windowMs: 60 * 1000, max: 12, keyGenerator: byUser, message: 'Too many messages. Please slow down a little.' });
+// The drill is database-only (no model), but a script must not hammer it: ~1 answer every 2 seconds is plenty for a person.
+const drillRateLimit = rateLimit({ windowMs: 60 * 1000, max: 40, keyGenerator: byUser, message: 'Too many answers. Please slow down a little.' });
 const joinRateLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 10, keyGenerator: byUser, message: 'Too many attempts. Please wait a few minutes.' });
 // Code guessing across many accounts from one IP stays bounded.
 const joinIpRateLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 200, message: 'Too many attempts. Please wait a few minutes.' });
@@ -154,6 +161,26 @@ router.get('/courses/:courseId/mastery', handle(async (req, res) => {
 
 router.post('/courses/:courseId/mastery/:masteryId/practice', chatRateLimit, handle(async (req, res) => {
   res.json(await practiceWeakTopic(req.user!.id, req.params.courseId, req.params.masteryId));
+}));
+
+// Mastery Drill (MENTOR_DRILL_ENABLED): stored questions on the weak topics, graded by code; answers in DISPLAY indexes,
+// mapped back on the server. "Explain differently" is the only model call (after 3 misses in a row, cached).
+router.get('/courses/:courseId/drill', drillRateLimit, handle(async (req, res) => {
+  res.json(await getDrill(req.user!.id, req.params.courseId));
+}));
+
+router.post('/courses/:courseId/drill/answer', drillRateLimit, handle(async (req, res) => {
+  res.json(await answerDrill(req.user!.id, req.params.courseId, drillAnswerSchema.parse(req.body)));
+}));
+
+router.post('/courses/:courseId/drill/explain', chatRateLimit, handle(async (req, res) => {
+  const { itemId } = z.object({ itemId: z.string().min(1).max(64) }).parse(req.body);
+  res.json(await explainDifferently(req.user!.id, req.params.courseId, itemId));
+}));
+
+// The "repeat your weak topics" gate in front of the final exam.
+router.get('/courses/:courseId/drill/readiness', handle(async (req, res) => {
+  res.json(await getDrillReadiness(req.user!.id, req.params.courseId));
 }));
 
 router.get('/tasks/:taskId/attempts', handle(async (req, res) => {

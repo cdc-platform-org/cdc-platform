@@ -1,6 +1,6 @@
 /**
  * Course Mentor Agent — prompts for teaching a lesson (stage 2).
- * Exports: LessonContext, agentBlock, proctoringBlock, buildTutorSystemPrompt, OPENING_INSTRUCTION,
+ * Exports: LessonContext, fenceSafe, plain, sourcesBlock, agentBlock, proctoringBlock, buildTutorSystemPrompt, OPENING_INSTRUCTION,
  * buildTaskGenerationPrompt, buildGradingPrompt, buildEvaluationPrompt.
  * Every prompt ends with the shared writing-quality block (writingStyle.ts): clean Markdown, and Georgian style rules for "ka".
  *
@@ -31,7 +31,7 @@ const FENCE_TAG = new RegExp(`[<${LT_LIKE}](${GAP}[/${SLASH_LIKE}]?${GAP}(?:${['
 export const fenceSafe = (text: string): string => text.replace(FENCE_TAG, `${LEFT_QUOTE}$1`);
 // Short model-written notes about the learner (what they found hard, the mistakes of graded tasks) are derived from the learner's own text, so
 // they re-enter a prompt as data: every angle bracket is neutralised (which also keeps them from opening or closing any tag) and each note is capped.
-const plain = (text: string, max = 200): string =>
+export const plain = (text: string, max = 200): string =>
   text.slice(0, max).replace(new RegExp(`[<${LT_LIKE}]`, 'g'), LEFT_QUOTE).replace(new RegExp(`[>${GT_LIKE}]`, 'g'), RIGHT_QUOTE);
 
 export interface LessonContext {
@@ -106,7 +106,8 @@ ${ctx.agent.extra ? `Course agent instructions: ${ctx.agent.extra}
 ${ctx.agent.knowledgeBlock}`;
 }
 
-function sourcesBlock(ctx: LessonContext): string {
+// Exported for the shared Mastery Drill bank prompt (prompts/drillPrompts.ts), which must use the same fencing.
+export function sourcesBlock(ctx: Pick<LessonContext, 'sources'>): string {
   return ctx.sources.length
     ? ctx.sources.map((s, i) => `<source n="${i + 1}" section="${(s.heading ?? '').replace(/["<>]/g, "'")}">\n${fenceSafe(s.text)}\n</source>`).join('\n')
     : '(no excerpts — teach from the lesson plan)';

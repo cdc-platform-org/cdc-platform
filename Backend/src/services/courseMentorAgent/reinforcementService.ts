@@ -16,7 +16,7 @@ const HISTORY_POINTS = 12;
 const MISSED_QUESTIONS = 3;
 
 export interface MasteryInputRow {
-  id: string; topic: string; attempts: number; failures: number; streak: number; lastScore: number | null;
+  id: string; topic: string; attempts: number; failures: number; streak: number; lastScore: number | null; requiredStreak?: number;
   firstScore: number | null; bestScore: number | null; firstFailedAt: Date | null; sourceLessonId: string | null; masteredAt: Date | null; lastAttemptAt: Date | null;
 }
 export interface AttemptInputRow { topic: string; score: number | null; kind: string; createdAt: Date; title: string | null }
@@ -118,7 +118,7 @@ export async function masteryViewForEnrollment(enrollmentId: string, courseId: s
   const [mastery, attemptsDesc, lessons, reviewRows] = await Promise.all([
     prisma.mentorTopicMastery.findMany({
       where: { enrollmentId },
-      select: { id: true, topic: true, attempts: true, failures: true, streak: true, lastScore: true, firstScore: true, bestScore: true, firstFailedAt: true, sourceLessonId: true, masteredAt: true, lastAttemptAt: true },
+      select: { id: true, topic: true, attempts: true, failures: true, streak: true, requiredStreak: true, lastScore: true, firstScore: true, bestScore: true, firstFailedAt: true, sourceLessonId: true, masteredAt: true, lastAttemptAt: true },
     }),
     prisma.mentorTaskAttempt.findMany({
       where: { enrollmentId },

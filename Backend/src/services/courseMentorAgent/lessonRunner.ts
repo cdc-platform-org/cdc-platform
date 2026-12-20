@@ -161,7 +161,7 @@ export async function getLessonSession(studentId: string, sessionId: string) {
   // this after a reload (it used to live only in the browser's memory and vanished).
   const topics = [...new Set(s.tasks.map((t) => cleanTopic(t.topic, s.lesson.title)))];
   const weakRows = topics.length
-    ? await prisma.mentorTopicMastery.findMany({ where: { enrollmentId: s.enrollmentId, topic: { in: topics }, failures: { gt: 0 } }, select: { topic: true, failures: true, streak: true } })
+    ? await prisma.mentorTopicMastery.findMany({ where: { enrollmentId: s.enrollmentId, topic: { in: topics }, failures: { gt: 0 } }, select: { topic: true, failures: true, streak: true, requiredStreak: true } })
     : [];
   const weakTopics = weakRows.map((m) => ({ topic: m.topic, status: masteryStatus(m) }));
   return { ...s, tasks: s.tasks.map(publicTask), weakTopics, lesson: { ...s.lesson, date: s.lesson.date.toISOString().slice(0, 10) } };

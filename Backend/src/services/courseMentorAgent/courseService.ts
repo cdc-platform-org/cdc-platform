@@ -15,6 +15,7 @@ import { clearRetrievalCache } from './retrieval';
 import { CourseMentorError } from './types';
 import { purgeDocument, purgeDocuments } from '../materialRights/purge';
 import { capacitiesForTeacher, groupCapacity } from './seats/groupCapacity';
+import { markLessonBankStale } from './drillBank';
 
 // A planner that has not reported progress for this long was killed by a
 // restart/deploy — surface it as failed so the teacher can retry.
@@ -192,17 +193,23 @@ export async function updateLesson(teacherId: string, courseId: string, lessonId
   const plan = { ...(lesson.plan as Record<string, unknown>) };
   if (edit.summary !== undefined) plan.summary = edit.summary;
   if (edit.homework !== undefined) plan.homework = edit.homework;
-  const updated = await prisma.mentorLesson.update({
-    where: { id: lessonId },
-    data: {
-      ...(edit.title !== undefined ? { title: edit.title } : {}),
-      ...(edit.objectives !== undefined ? { objectives: edit.objectives } : {}),
-      ...(edit.topics !== undefined ? { topics: edit.topics } : {}),
-      plan: plan as Prisma.InputJsonValue,
-      teacherEdited: true,
-      // The class's shared BASIC practice / homework was built from the old plan: the next BASIC student gets a fresh set.
-      sharedTasks: Prisma.DbNull,
-    },
+  // The Mastery Drill bank tests topics, objectives and the summary: a change to any of them retires it (drillBank.ts).
+  const contentChanged = edit.topics !== undefined || edit.objectives !== undefined || edit.summary !== undefined;
+  const updated = await prisma.$transaction(async (tx) => {
+    const row = await tx.mentorLesson.update({
+      where: { id: lessonId },
+      data: {
+        ...(edit.title !== undefined ? { title: edit.title } : {}),
+        ...(edit.objectives !== undefined ? { objectives: edit.objectives } : {}),
+        ...(edit.topics !== undefined ? { topics: edit.topics } : {}),
+        plan: plan as Prisma.InputJsonValue,
+        teacherEdited: true,
+        // The class's shared BASIC practice / homework was built from the old plan: the next BASIC student gets a fresh set.
+        sharedTasks: Prisma.DbNull,
+      },
+    });
+    if (contentChanged) await markLessonBankStale(tx, lessonId);
+    return row;
   });
   return { ...updated, date: isoDate(updated.date) };
 }

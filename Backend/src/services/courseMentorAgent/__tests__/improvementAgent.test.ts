@@ -14,6 +14,8 @@ jest.mock('../../../lib/prisma', () => ({ prisma: db, Prisma: {} }));
 jest.mock('../mentorModels', () => ({ jsonWithModel: (...a: unknown[]) => mockJson(...a), CONFUSION: /don'?t understand|არ მესმის/i }));
 jest.mock('../teacherAnalytics', () => ({ getCourseAnalytics: (...a: unknown[]) => mockAnalytics(...a) }));
 jest.mock('../courseService', () => ({ assertTeacherOwnsCourse: (...a: unknown[]) => mockOwns(...a) }));
+const mockStale = jest.fn();
+jest.mock('../drillBank', () => ({ markLessonBankStale: (...a: unknown[]) => mockStale(...a) }));
 
 import { applyImprovement, rejectImprovement, runImprovementAnalysis } from '../improvementAgent';
 
@@ -94,6 +96,7 @@ describe('applyImprovement / rejectImprovement', () => {
     expect(data.plan.extraExamples).toEqual(['Count to ten']);
     expect(data.teacherEdited).toBe(true);
     expect('sharedTasks' in data && 'theory' in data).toBe(true);
+    expect(mockStale).toHaveBeenCalledWith(db, 'l1'); // the Mastery Drill bank tested the old plan
   });
 
   it('refuses a lesson that changed since the proposal (STALE) and a proposal that was already decided', async () => {

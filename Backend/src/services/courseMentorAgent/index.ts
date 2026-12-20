@@ -22,6 +22,9 @@
  *   remedialService.ts     adaptive follow-up practice on a weak topic (in the lesson or from the queue)
  *   attemptHistory.ts      append-only answer history: every attempt kept (before vs after)
  *   reinforcementService.ts weak-topic queue + before/after progress (student course page + teacher student report)
+ *   drillEngine.ts         Mastery Drill: next question, grading, Leitner boxes, exam gate (pure code, no model)
+ *   drillBank*.ts          the shared question bank of a lesson: written once, checked by code; drillTeacher.ts = list / hide
+ *   drillService.ts        the learner's drill: question, answer, "explain it differently" (cached), readiness
  *   lessonAccess.ts        calendar lock + teacher unlock (group / one student)
  *   teacherAnalytics.ts    teacher dashboard: completion, quiz scores, wrong answers, top struggling topics
  *   sources/               every file format, links (web, Google, YouTube), OCR
@@ -53,6 +56,8 @@ export { generateTasks, submitTask } from './taskService';
 export { getLessonTheory } from './lessonTheory';
 export { generateRemedial, practiceWeakTopic } from './remedialService';
 export { getMyMastery } from './reinforcementService';
+export { getDrill, answerDrill, explainDifferently, getDrillReadiness, drillAnswerSchema } from './drillService';
+export { listLessonBank, setBankItemStatus } from './drillTeacher';
 export { listMyTaskAttempts } from './attemptHistory';
 export { getCourseAnalytics } from './teacherAnalytics';
 export { getClassSummary, getStudentSummary } from './analyticsSummary';

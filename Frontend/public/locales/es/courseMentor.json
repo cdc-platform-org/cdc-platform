@@ -320,7 +320,7 @@
     },
     "reinforce": {
       "title": "Temas para reforzar",
-      "subtitle": "Aquí se guardan los temas en los que te equivocaste. Lee la explicación breve y practica hasta responder bien dos veces seguidas.",
+      "subtitle": "Aquí se guardan los temas en los que te equivocaste. Lee la explicación breve y practica hasta responder bien varias preguntas distintas seguidas.",
       "empty": "Todavía no hay nada que reforzar. ¡Sigue así!",
       "practice": "Practicar",
       "preparing": "Preparando la práctica…",
