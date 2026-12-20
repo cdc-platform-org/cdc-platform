@@ -43,7 +43,17 @@ function briefBlock(brief: CourseBrief): string {
 - Extra instructions: ${brief.instructions?.trim() || 'none'}
 - Task types to use${brief.taskTypes.length ? ' (chosen by the teacher — use only these)' : ' (teacher left it to you — pick what suits the subject)'}:
 ${describeTaskTypes(brief.taskTypes)}
-- Calendar: ${brief.totalLessons} class days between ${brief.startDate} and ${brief.endDate}, ${brief.minutesPerLesson} minutes each.`;
+- Calendar: ${brief.totalLessons} class days between ${brief.startDate} and ${brief.endDate}, ${brief.lessonLength ? 'each lesson as long as its kind needs (see the lesson rules)' : `${brief.minutesPerLesson} minutes each`}.`;
+}
+
+// A ready-made course sizes each lesson by its kind (brief.lessonLength, from learning/lessonDuration.ts); a teacher's course has one
+// class length for every day. The catalog length itself is computed in code afterwards; this only keeps the model's "flow" realistic.
+function flowRule(brief: CourseBrief): string {
+  const length = brief.lessonLength;
+  if (!length) return `- "flow" splits the ${brief.minutesPerLesson} minutes into steps (minutes must add up to ${brief.minutesPerLesson}), include breaks for long days.`;
+  const ranges = Object.entries(length.byKind).map(([kind, r]) => `${kind} ${r.min}-${r.max}`).join(', ');
+  return `- Lessons differ in length: size each one by its kind and by how much it covers, in minutes: ${ranges}; only the course's final project may take up to ${length.finalProjectMax}. Never give every lesson the same length.
+- "flow" splits that lesson's minutes into steps; its total stays inside the kind's range.`;
 }
 
 export interface DocumentOutlineForPrompt {
@@ -144,11 +154,11 @@ SOURCE EXCERPTS FOR THIS MODULE
 ${excerpts || '(no excerpts found — rely on the module summary)'}
 
 TASK
-Plan EXACTLY ${ctx.lessonCount} lessons (lessons ${ctx.alreadyPlanned.length + 1}-${lastInBatch} of this module's ${ctx.moduleLessonTotal}), numbered from ${ctx.firstLessonNumber} in the course. Each lesson is one ${brief.minutesPerLesson}-minute class day
+Plan EXACTLY ${ctx.lessonCount} lessons (lessons ${ctx.alreadyPlanned.length + 1}-${lastInBatch} of this module's ${ctx.moduleLessonTotal}), numbered from ${ctx.firstLessonNumber} in the course. Each lesson is one ${brief.lessonLength ? '' : `${brief.minutesPerLesson}-minute `}class day
 run by an AI mentor: short explanation with examples -> guided practice -> independent tasks -> quick check -> homework.
 - Mostly kind "LEARN"; add "PRACTICE" days after hard topics, a "REVIEW" day every 6-8 lessons,
   ${closesModule} Use "PROJECT" for real-world build days.
-- "flow" splits the ${brief.minutesPerLesson} minutes into steps (minutes must add up to ${brief.minutesPerLesson}), include breaks for long days.
+${flowRule(brief)}
 - practiceIdeas must be varied, suited to the topic, and use ONLY the task types listed in the brief.
 - realWorldExample = where a practitioner of this field uses this in real life or work.
 - homework is done on the platform and must produce something checkable (code, answers, a file).

@@ -148,7 +148,8 @@ export async function startCoursePlanning(courseId: string): Promise<void> {
   });
 }
 
-export async function runCoursePlanning(courseId: string): Promise<void> {
+/** `lessonLength`: a ready-made course sizes each lesson by its kind (services/readyCourseAgent/build.ts); a teacher's course leaves it out. */
+export async function runCoursePlanning(courseId: string, options: { lessonLength?: CourseBrief['lessonLength'] } = {}): Promise<void> {
   try {
     const course = await prisma.mentorCourse.findUniqueOrThrow({
       where: { id: courseId },
@@ -162,6 +163,7 @@ export async function runCoursePlanning(courseId: string): Promise<void> {
       instructions: course.instructions,
       teachingLocale: course.teachingLocale,
       minutesPerLesson: course.minutesPerLesson,
+      lessonLength: options.lessonLength,
       taskTypes: course.taskTypes,
       totalLessons: classDays.length,
       startDate: isoDate(course.startDate),

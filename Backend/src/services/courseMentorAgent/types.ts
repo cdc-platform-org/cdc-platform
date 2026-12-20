@@ -19,6 +19,9 @@ export interface CourseBrief {
   instructions?: string | null;
   teachingLocale: string;
   minutesPerLesson: number;
+  // Ready-made courses only (services/readyCourseAgent): each lesson's length follows its kind instead of one minutesPerLesson for all
+  // (ranges from learning/lessonDuration.ts PLANNER_LESSON_LENGTH). Absent = a teacher's course with its fixed class length.
+  lessonLength?: { byKind: Readonly<Record<string, { min: number; max: number }>>; finalProjectMax: number };
   // Task types the teacher asked for; empty = agent decides per subject.
   taskTypes: string[];
   totalLessons: number;
