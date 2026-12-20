@@ -1,22 +1,26 @@
 // "Add credits" dialog, opened from a tool header (CreditBalanceBar). A holder of the paid 30-day pass sees the
 // one-time top-up packs (TopupPacks, BOG checkout); without a pass it explains the monthly subscription (29 GEL /
-// 30 days with its monthly credits) and links to the AI tools, because top-ups only stack on top of a pass.
-// The packs and prices are server-side (Backend creditCosts.ts); this dialog never charges anything by itself.
+// 30 days with its monthly credits) and its "Buy" button (BuyPassButton) goes straight to the BOG checkout of
+// this tool's pass, because top-ups only stack on top of a pass.
+// The packs and prices are server-side (Backend creditCosts.ts, aiToolSubscriptions.ts); nothing is charged here.
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useTranslation } from 'next-i18next';
 import { CalendarClock, Coins, X } from 'lucide-react';
 import type { CreditStatus } from '../../services/aiCreditsService';
 import TopupPacks from './TopupPacks';
+import BuyPassButton from './BuyPassButton';
 import { AI_CREDITS_USAGE_PATH, MONTHLY_CREDITS } from './aiCreditCosts';
 
 interface Props {
   open: boolean;
   onClose: () => void;
   status: CreditStatus | null;
+  /** The tool whose 30-day pass "Buy" checks out (a key of Backend AI_SUBSCRIPTION_TOOLS, e.g. 'cnc-dxf'). */
+  toolKey: string;
 }
 
-export default function TopupModal({ open, onClose, status }: Props) {
+export default function TopupModal({ open, onClose, status, toolKey }: Props) {
   const { t } = useTranslation('aiCredits');
   const closeRef = useRef<HTMLButtonElement>(null);
 
@@ -58,7 +62,7 @@ export default function TopupModal({ open, onClose, status }: Props) {
               <CalendarClock className="h-4 w-4 text-cdc-primary" aria-hidden />{t('subscriptionTitle')}
             </p>
             <p className="mt-1 text-sm text-cdc-muted">{t('subscriptionBody', { credits: MONTHLY_CREDITS })}</p>
-            <Link href="/dashboard/ai-tools" className="mt-3 inline-block text-sm font-semibold text-cdc-primary hover:underline">{t('noPassLink')}</Link>
+            <BuyPassButton toolKey={toolKey} />
           </div>
         )}
       </div>

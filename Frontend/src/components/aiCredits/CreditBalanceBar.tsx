@@ -1,14 +1,15 @@
 // Compact credit balance for a tool header: the paid period's monthly credits and the bought (never-expiring)
 // extra credits shown apart, plus an "Add credits" button that opens TopupModal. Monthly credits are spent
 // first, extra credits after them (Backend aiCredits/creditService.ts); this only reads the status.
-// Rendered for everyone signed in: without a pass the button explains the monthly subscription instead.
+// Rendered for everyone signed in: without a pass the button explains the monthly subscription and offers to buy
+// `toolKey`'s 30-day pass instead.
 import { useState } from 'react';
 import { useTranslation } from 'next-i18next';
 import { CalendarClock, Plus, Wallet } from 'lucide-react';
 import type { CreditStatus } from '../../services/aiCreditsService';
 import TopupModal from './TopupModal';
 
-export default function CreditBalanceBar({ status }: { status: CreditStatus | null }) {
+export default function CreditBalanceBar({ status, toolKey }: { status: CreditStatus | null; toolKey: string }) {
   const { t } = useTranslation('aiCredits');
   const [open, setOpen] = useState(false);
   if (!status) return null;
@@ -39,7 +40,7 @@ export default function CreditBalanceBar({ status }: { status: CreditStatus | nu
         className="inline-flex items-center gap-1 rounded-full bg-cdc-primary px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">
         <Plus className="h-3.5 w-3.5" aria-hidden />{t('addCredits')}
       </button>
-      <TopupModal open={open} onClose={() => setOpen(false)} status={status} />
+      <TopupModal open={open} onClose={() => setOpen(false)} status={status} toolKey={toolKey} />
     </div>
   );
 }
