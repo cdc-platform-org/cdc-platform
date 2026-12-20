@@ -85,7 +85,7 @@ export default function MobileTabBar() {
           path.startsWith('/projects')
         );
       case 'tools':
-        return path.startsWith('/tools') || path.startsWith('/career-test');
+        return path.startsWith('/tools');
       case 'profile':
         return path.startsWith('/dashboard') || path.startsWith('/profile') || path.startsWith('/account');
       default:

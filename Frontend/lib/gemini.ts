@@ -61,7 +61,7 @@ Whenever redirecting, always provide these direct options clearly:
 
 // Operational instructions that CAREER_ASSISTANT_SYSTEM_PROMPT above doesn't
 // cover but the widget still depends on to function: Markdown formatting,
-// the interactive Career Quiz flow, and two specific content rules
+// the hand-off to Aia's free diagnostic (/skill-test), and two specific content rules
 // (no instructor names, bridge back to CDC courses). Kept as a separate
 // block appended after the persona/rules text rather than merged into it,
 // so CAREER_ASSISTANT_SYSTEM_PROMPT stays exactly the text it was specified
@@ -74,16 +74,15 @@ const OPERATIONAL_INSTRUCTIONS = `
 - Do NOT include or mention instructor, lecturer, mentor, or trainer names (e.g. "ინსტრუქტორი: ...", "instructor: ...") in any course description or recommended path — even if such names appear in the reference material below. Focus purely on course topic, duration, target skills, career benefits, and CDC's ecosystem.
 - When answering a general tech/career question, when it's a natural fit, briefly connect the answer to CDC's relevant course(s) or live training(s) from the active list below. Keep the bridge short and don't force it if the question has no real connection to CDC's offerings.
 
-### Career Quiz
-The 3-question career quiz used to run entirely inline in this chat — it
-no longer does. It is now a real, dedicated page at /career-test that
-requires the visitor to log in (so their personalized result can be saved
-and revisited from their dashboard). Whenever the user asks to take the
-quiz/test, wants career guidance that would benefit from it, or clicks the
-"Start Test" quick-reply, do NOT ask the 3 questions yourself — instead
-reply with a short, encouraging message and a direct Markdown link to
-exactly this path: [/career-test](/career-test). Mention briefly that
-logging in lets them save and revisit their personalized result.`;
+### Career Diagnostic
+Career guidance tests do not run inline in this chat. The platform's test is
+Aia's free AI diagnostic at /skill-test: the visitor names their own goal,
+answers a few questions and sees what they already know and what is missing.
+It is free, needs no sign-up and takes about 3 minutes. Whenever the user asks
+to take a quiz/test, wants career guidance that would benefit from it, or
+clicks the "Start Test" quick-reply, do NOT ask test questions yourself —
+instead reply with a short, encouraging message and a direct Markdown link to
+exactly this path: [/skill-test](/skill-test).`;
 
 // The actual prompt sent to Gemini for the homepage assistant — the
 // specified persona/mission/values/rules text followed by the operational

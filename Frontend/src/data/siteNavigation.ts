@@ -28,7 +28,7 @@ import { AI_TOOLS_FILTER, ProductCategoryKey } from './productCategories';
 // Existing routes stay on the same domain; terms are discoverable from About and the footer.
 
 export type NavItemKey =
-  | 'courses' | 'liveTrainings' | 'careerTest' | 'tutorials'
+  | 'courses' | 'liveTrainings' | 'aiDiagnostic' | 'tutorials'
   | 'ebooks' | 'designAssets' | 'allProducts' | 'aiToolsLink' | 'aiTutor'
   | 'jobs' | 'employerVerification' | 'mentors' | 'studio' | 'forum'
   | 'aboutCenter' | 'trainers' | 'team' | 'gallery' | 'contact' | 'terms' | 'blog'
@@ -70,7 +70,8 @@ export function getSiteNavigation(_locale: SupportedLocale): NavEntry[] {
       items: [
         { key: 'courses', href: '/courses', icon: GraduationCap },
         { key: 'liveTrainings', href: '/live-trainings', icon: Video },
-        { key: 'careerTest', href: '/career-test', icon: Sparkles },
+        // Aia's free goal-based diagnostic (pages/skill-test.tsx) — the same route as the hero's main button; it replaced the old /career-test form.
+        { key: 'aiDiagnostic', href: '/skill-test', icon: Sparkles },
         { key: 'tutorials', href: '/tutorials', icon: PlayCircle },
       ],
     },
@@ -135,7 +136,7 @@ const ka: NavDict = {
     blog: { title: 'ბლოგი', desc: 'სტატიები და სიახლეები' },
     courses: { title: 'კურსები', desc: 'ონლაინ კურსები სერტიფიკატით' },
     liveTrainings: { title: 'ლაივ ტრენინგები', desc: 'პირდაპირი სესიები ტრენერთან' },
-    careerTest: { title: 'AI კარიერული ტესტი', desc: 'გაიგე, რომელი პროფესია გიხდება' },
+    aiDiagnostic: { title: 'უფასო AI დიაგნოსტიკა', desc: 'აია გაჩვენებს, რა იცი და რა გაკლია' },
     tutorials: { title: 'ვიდეო ინსტრუქციები', desc: 'როგორ გამოიყენო პლატფორმა' },
     ebooks: { title: 'ელექტრონული წიგნები', desc: 'ჩამოტვირთე და წაიკითხე' },
     designAssets: { title: 'ლოგოები და დიზაინი', desc: 'ბანერები და საბეჭდი მასალები' },
@@ -166,7 +167,7 @@ const en: NavDict = {
     blog: { title: 'Blog', desc: 'Articles and news' },
     courses: { title: 'Courses', desc: 'Online courses with certificates' },
     liveTrainings: { title: 'Live trainings', desc: 'Live sessions with a trainer' },
-    careerTest: { title: 'AI Career Test', desc: 'Find the profession that fits you' },
+    aiDiagnostic: { title: 'Free AI diagnostic', desc: 'Aia shows what you know and what is missing' },
     tutorials: { title: 'Video tutorials', desc: 'How to use the platform' },
     ebooks: { title: 'E-books', desc: 'Download and read' },
     designAssets: { title: 'Logos & design', desc: 'Banners and print assets' },
@@ -197,7 +198,7 @@ const de: NavDict = {
     blog: { title: 'Blog', desc: 'Artikel und Neuigkeiten' },
     courses: { title: 'Kurse', desc: 'Online-Kurse mit Zertifikat' },
     liveTrainings: { title: 'Live-Trainings', desc: 'Live-Sitzungen mit Trainer' },
-    careerTest: { title: 'KI-Karrieretest', desc: 'Finde den Beruf, der zu dir passt' },
+    aiDiagnostic: { title: 'Kostenlose KI-Diagnose', desc: 'Aia zeigt, was du kannst und was dir fehlt' },
     tutorials: { title: 'Video-Tutorials', desc: 'So nutzt du die Plattform' },
     ebooks: { title: 'E-Books', desc: 'Herunterladen und lesen' },
     designAssets: { title: 'Logos & Design', desc: 'Banner und Druckmaterialien' },
@@ -228,7 +229,7 @@ const es: NavDict = {
     blog: { title: 'Blog', desc: 'Artículos y noticias' },
     courses: { title: 'Cursos', desc: 'Cursos en línea con certificado' },
     liveTrainings: { title: 'Formaciones en vivo', desc: 'Sesiones en directo con un formador' },
-    careerTest: { title: 'Test de carrera IA', desc: 'Descubre la profesión ideal para ti' },
+    aiDiagnostic: { title: 'Diagnóstico de IA gratis', desc: 'Aia te muestra lo que sabes y lo que te falta' },
     tutorials: { title: 'Video tutoriales', desc: 'Cómo usar la plataforma' },
     ebooks: { title: 'Libros electrónicos', desc: 'Descarga y lee' },
     designAssets: { title: 'Logos y diseño', desc: 'Banners y material impreso' },
@@ -259,7 +260,7 @@ const fr: NavDict = {
     blog: { title: 'Blog', desc: 'Articles et actualités' },
     courses: { title: 'Cours', desc: 'Cours en ligne avec certificat' },
     liveTrainings: { title: 'Formations en direct', desc: 'Sessions en direct avec un formateur' },
-    careerTest: { title: 'Test de carrière IA', desc: 'Trouvez le métier qui vous correspond' },
+    aiDiagnostic: { title: 'Diagnostic IA gratuit', desc: 'Aia montre ce que vous savez et ce qui manque' },
     tutorials: { title: 'Tutoriels vidéo', desc: 'Comment utiliser la plateforme' },
     ebooks: { title: 'Livres numériques', desc: 'Téléchargez et lisez' },
     designAssets: { title: 'Logos et design', desc: 'Bannières et supports imprimés' },
@@ -290,7 +291,7 @@ const uk: NavDict = {
     blog: { title: 'Блог', desc: 'Статті та новини' },
     courses: { title: 'Курси', desc: 'Онлайн-курси з сертифікатом' },
     liveTrainings: { title: 'Живі тренінги', desc: 'Сесії наживо з тренером' },
-    careerTest: { title: "AI тест кар'єри", desc: 'Дізнайся, яка професія тобі пасує' },
+    aiDiagnostic: { title: 'Безкоштовна ШІ-діагностика', desc: 'Айя покаже, що ти знаєш і чого бракує' },
     tutorials: { title: 'Відеоуроки', desc: 'Як користуватися платформою' },
     ebooks: { title: 'Електронні книги', desc: 'Завантажуй і читай' },
     designAssets: { title: 'Логотипи та дизайн', desc: 'Банери та поліграфія' },

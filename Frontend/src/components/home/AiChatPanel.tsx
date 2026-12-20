@@ -136,14 +136,13 @@ export default function AiChatPanel({ isChatOpen, chatPanelRef, t, setIsChatOpen
               )}
             </div>
 
-            {/* QUICK REPLY: links to the real, auth-gated /career-test page —
-                the quiz used to run entirely inline in this chat, but a
-                dedicated page is what actually saves results to the user's
-                account and lets them revisit recommendations from the
-                dashboard (see /career-test and /dashboard/career-quiz). */}
+            {/* QUICK REPLY: links to Aia's free goal-based diagnostic
+                (/skill-test, public, no sign-up) — the same route as the
+                hero's main button. The quiz used to run inline in this chat,
+                then on the retired /career-test form (now a redirect). */}
             <div className="flex gap-2 p-2 justify-center bg-slate-50 dark:bg-[#0b0f17]">
               <Link
-                href="/career-test"
+                href="/skill-test"
                 className="flex items-center gap-1.5 bg-cyan-500 text-white px-4 py-1.5 rounded-full text-[11px] font-black no-underline hover:bg-cyan-600 transition shadow"
               >
                 <Rocket className="w-3.5 h-3.5" />{t('startTest')}
