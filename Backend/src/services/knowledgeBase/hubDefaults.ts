@@ -32,7 +32,7 @@ export const HUB_DEFAULT_ENTRIES: Array<{ id: string; category: HubCategory; inp
       title: 'LEGO QR გენერატორი',
       url: '/tools/qr-generator',
       topics: 'QR კოდი, ბმულის გაზიარება, LEGO, მარკეტინგი, QR code',
-      description: 'შექმენი წვრილი LEGO სტილის QR კოდი ნებისმიერი ბმულისთვის და გადმოწერე PNG ან SVG ფორმატში. ყველა ანგარიშს აქვს 5 უფასო უვადო კოდი, შემდეგ 29 ₾ / თვე ან 249 ₾ / წელი. Create a LEGO style QR code for any link: 5 free lifetime codes per account, then 29 GEL / month or 249 GEL / year.',
+      description: 'შექმენი წვრილი LEGO სტილის QR კოდი ნებისმიერი ბმულისთვის ან ფაილისთვის და გადმოწერე PNG ან SVG ფორმატში. ბმულის QR კოდები ყველა რეგისტრირებული მომხმარებლისთვის უფასოა (უფასო კოდს კუთხეში პატარა cdc.org.ge წარწერა აქვს); ფოტოს, დოკუმენტის, ვიდეოსა და PDF-ის კოდები — 29 ₾ / თვე ან 249 ₾ / წელი. აქციით 2027 წლის 31 მარტამდე ყველა კოდი უფასოა. Create a LEGO style QR code for any link or file: link QR codes are free for every registered user (a free code carries a small cdc.org.ge corner label); photo, document, video and PDF codes cost 29 GEL / month or 249 GEL / year. Every code is free until 31 March 2027 (launch promo).',
     },
   },
   {

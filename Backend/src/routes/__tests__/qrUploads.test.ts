@@ -1,7 +1,8 @@
 /**
  * QR file uploads over HTTP (POST /api/qr-uploads/:kind) and the counted short link (GET /q/:publicId): auth, type decided by the
  * file bytes (not the client name or Content-Type), per-tier size/storage limits (free vs plan, services/qrUploads/qrLimits.ts),
- * generated filenames, and the monthly traffic cap. Image storage is mocked; nothing here touches Bunny.
+ * the free tier's lock after the launch promo (only link codes stay free: no upload at all), generated filenames, and the monthly
+ * traffic cap. The promo is switched with env LEGO_QR_PROMO_UNTIL (read on every call), so these tests do not depend on today's date. Image storage is mocked; nothing here touches Bunny.
  */
 import 'express-async-errors';
 import express from 'express';
@@ -59,6 +60,13 @@ async function post(kind: string, bytes: Buffer, name = 'файл ../x.bin', aut
 }
 
 const publicIdOf = (url: string) => url.split('/q/')[1];
+
+/** Runs the tests of the enclosing describe with the launch promo on (cutoff far ahead) or over (cutoff in the past). */
+function promo(active: boolean) {
+  let saved: string | undefined;
+  beforeEach(() => { saved = process.env.LEGO_QR_PROMO_UNTIL; process.env.LEGO_QR_PROMO_UNTIL = active ? '2099-01-01T00:00:00+04:00' : '2020-01-01T00:00:00+04:00'; });
+  afterEach(() => { if (saved === undefined) delete process.env.LEGO_QR_PROMO_UNTIL; else process.env.LEGO_QR_PROMO_UNTIL = saved; });
+}
 const open = (publicId: string, method = 'GET') => fetch(`${base}/q/${publicId}`, { method, redirect: 'manual' });
 const trafficOf = async (uid: string) => Number((await prisma.qrTrafficMonth.findUnique({ where: { userId_month: { userId: uid, month: monthKey() } } }))?.bytes ?? 0);
 
@@ -147,7 +155,8 @@ describe('POST /api/qr-uploads/:kind', () => {
   });
 });
 
-describe('free tier (no active plan)', () => {
+describe('free tier (no active plan) during the promo', () => {
+  promo(true);
   beforeEach(() => prisma.qrUpload.deleteMany({ where: { userId: freeUserId } }));
 
   it('cannot upload a video at all (402, nothing stored)', async () => {
@@ -169,6 +178,31 @@ describe('free tier (no active plan)', () => {
     const full = await post('document', PDF, 'a.pdf', freeHeaders);
     expect(full.status).toBe(413);
     expect(full.body).toMatchObject({ code: 'STORAGE_LIMIT', message: expect.stringContaining('20 MB') });
+  });
+});
+
+describe('free tier after the promo: only link codes stay free', () => {
+  promo(false);
+  beforeEach(() => prisma.qrUpload.deleteMany({ where: { userId: { in: [freeUserId, userId] } } }));
+
+  it('refuses a photo, a document and a video with 402 PLAN_REQUIRED before reading them, and stores nothing', async () => {
+    for (const [kind, bytes, name] of [['image', PNG, 'a.png'], ['document', PDF, 'a.pdf'], ['video', MP4, 'clip.mp4']] as const) {
+      const res = await post(kind, bytes, name, freeHeaders);
+      expect(res.status).toBe(402);
+      expect(res.body.code).toBe('PLAN_REQUIRED');
+    }
+    expect(uploadImage).not.toHaveBeenCalled();
+    expect(await prisma.qrUpload.count({ where: { userId: freeUserId } })).toBe(0);
+  });
+
+  it('a plan account still uploads (the lock is the free tier\'s only)', async () => {
+    expect((await post('image', PNG, 'a.png')).status).toBe(201);
+  });
+
+  it('a file uploaded during the promo keeps being served by its short link', async () => {
+    resetQrOpenDedupe();
+    const row = await prisma.qrUpload.create({ data: { userId: freeUserId, kind: 'image', mimeType: 'image/png', sizeBytes: 500, sha256: 'b'.repeat(64), url: 'https://cdn.test/qr-uploads/promo.png', publicId: 'PromoOld01' } });
+    expect((await open(row.publicId!)).status).toBe(302);
   });
 });
 

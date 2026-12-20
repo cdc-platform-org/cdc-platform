@@ -1,9 +1,9 @@
 /**
- * LEGO QR launch promo (owner decisions 2026-12-19). Until the cutoff every QR code is free (source PROMO, 50 per rolling day as
- * an abuse guard). After it the freemium rule in qrCodeAccess.ts applies by itself: the base codes (a link, a photo, Photos -> PDF,
- * all opening with the CDC corner button) stay free for every registered user, an uploaded document goes back to the 5 free codes
- * and then a plan. Removing the CDC corner button is never part of the promo (qrUploads/qrBranding.ts). Upload and traffic limits do
- * not change either: a free account keeps the free tier (qrUploads/qrLimits.ts).
+ * LEGO QR launch promo (owner decisions 2026-12-19, rule after it 2026-12-20). Until the cutoff every QR code is free (source PROMO,
+ * 50 per rolling day as an abuse guard) and a free account may upload photos and documents within the free tier. After it the
+ * freemium rule in qrCodeAccess.ts applies by itself: only link codes stay free for every registered user; a photo, document, video
+ * or Photos -> PDF code needs a plan, and the free tier uploads nothing (qrUploads/qrLimits.ts qrUploadLimits; files from the promo
+ * keep being served). Removing the CDC corner button is never part of the promo (qrUploads/qrBranding.ts).
  *
  * The cutoff is env LEGO_QR_PROMO_UNTIL: the first moment AFTER the promo, an ISO date-time with its offset (so it does not depend
  * on the server's time zone), default 1 April 2027 00:00 Tbilisi time (UTC+4, no daylight saving) = free through 31 March. It is

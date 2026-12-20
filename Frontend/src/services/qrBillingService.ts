@@ -1,7 +1,8 @@
-// API client for LEGO QR billing. Freemium: link and photo QR codes are always free (up to 50 a day; the photo page carries the CDC
-// corner button); until the promo cutoff every code is free (Backend services/payments/qrPromo.ts, env LEGO_QR_PROMO_UNTIL); after it an
-// uploaded document spends one of 5 free codes, then needs a plan: monthly 29 GEL or annual 249 GEL. Premium (= a plan) also removes the
-// CDC button (setQrBranding), adds video and more storage. The server decides everything (Backend services/payments/qrCodeAccess.ts,
+// API client for LEGO QR billing. Freemium (owner decision 2026-12-20): only link QR codes are always free (up to 50 a day); until the
+// promo cutoff every code is free (Backend services/payments/qrPromo.ts, env LEGO_QR_PROMO_UNTIL); after it a photo, document, video or
+// Photos -> PDF code needs a plan, monthly 29 GEL or annual 249 GEL, and a free account cannot upload those files (the status then
+// lists no upload kind). Premium (= a plan) also removes the CDC button (setQrBranding) and the cdc.org.ge corner label of free exports
+// (drawn in the browser, qrExportUtils.ts withCdcCornerLabel), adds video and more storage. The server decides everything (Backend services/payments/qrCodeAccess.ts,
 // services/qrUploads/qrBranding.ts); the prices below are only the display fallback until the status answer arrives, and a backend test
 // keeps them equal to the server's. Promo date and badge texts: qrPromo.ts.
 import { isAxiosError } from 'axios';
@@ -10,12 +11,12 @@ import type { QrPromoState } from './qrPromo';
 
 export { QR_FREE_BASE_LABEL, QR_PREMIUM_LABEL, QR_PROMO_DEFAULT_ENDS_AT, isQrPromoActive, qrPromoLabel, type QrPromoState } from './qrPromo';
 
-export const QR_FREE_CODES = 5;
 export const QR_PLAN_DAILY_LIMIT = 50;
 export const QR_PRICE_MONTHLY_GEL = 29;
 export const QR_PRICE_ANNUAL_GEL = 249;
 // Upload and traffic limits per tier (Backend services/qrUploads/qrLimits.ts; a backend test keeps them equal). Shown on the tool page
-// and in the paywall; the live numbers for the signed-in account come with the status answer (uploads / traffic).
+// and in the paywall; the live numbers for the signed-in account come with the status answer (uploads / traffic). The free row holds
+// only during the promo: after it the status sends a free account maxMb {} (no upload kind).
 // pdfImages = Photos -> PDF: photos per PDF and the whole upload in MB.
 export const QR_UPLOAD_TIERS = {
   free: { maxMb: { image: 10, document: 10 }, storageMb: 20, trafficGb: 2, pdfImages: { maxImages: 5, maxTotalMb: 40 } },
@@ -28,7 +29,6 @@ export type QrPlanKey = 'monthly' | 'annual';
 
 export interface QrBillingStatus {
   isAdmin: boolean;
-  freeCodes: { limit: number; used: number; remaining: number };
   plan: { active: boolean; planKey: QrPlanKey | null; expiresAt: string | null };
   daily: { limit: number; used: number; remaining: number };
   // Missing only while an older backend is live.
@@ -48,16 +48,19 @@ export async function getQrPromo(): Promise<QrPromoState> {
   return data;
 }
 
-/** What the code is made of: link and photo codes (image, pdf = Photos -> PDF) are always free; a document counts after the promo. */
+/** What the code is made of: link codes are always free; image, pdf (= Photos -> PDF), document and video need a plan after the promo. */
 export type QrCodeKind = 'link' | 'image' | 'pdf' | 'document' | 'video';
 
-/** 'ok' = this code may be made (a free code or a plan code was spent); 'payment' = choose a plan first; 'daily' = 50 codes today already. */
-export type QrSpendResult = 'ok' | 'payment' | 'daily';
+/**
+ * 'ok' = this code may be made on a plan (or as admin); 'free' = it may be made, but as a free code (BASE / PROMO), so the export carries
+ * the cdc.org.ge label even if the page still thought the account was paying; 'payment' = choose a plan first; 'daily' = 50 codes today already.
+ */
+export type QrSpendResult = 'ok' | 'free' | 'payment' | 'daily';
 
 export async function spendQrCode(kind: QrCodeKind): Promise<QrSpendResult> {
   try {
-    await apiClient.post('/payments/qr-code/consume', { kind });
-    return 'ok';
+    const { data } = await apiClient.post<{ reason?: string }>('/payments/qr-code/consume', { kind });
+    return data?.reason === 'BASE' || data?.reason === 'PROMO' ? 'free' : 'ok';
   } catch (err) {
     if (isAxiosError(err) && err.response?.status === 402) return 'payment';
     if (isAxiosError(err) && err.response?.status === 429) return 'daily';

@@ -1,11 +1,12 @@
-// Billing UI of the public LEGO QR tool: the banner (link and photo codes free; the document free-code counter "უფასო კოდები: X / 5";
-// during the promo the promo line with today's codes left, no prices; or the plan line), and the paywall dialog that offers the monthly
-// (29 GEL) and annual (249 GEL) plans (= Premium). Rules and prices come from the server (services/qrBillingService.ts); this file only
-// shows them. Also the upload allowance line (stored MB and this month's traffic) and the plan's upload limits in the paywall, which
-// opens when the document free codes are used (reason 'codes'), a free account picks the video tab ('video'), wants more than 5 photos
-// in one PDF ('pdf', from ImagesToPdfPanel.tsx) or tries to remove the CDC corner button of the photo page ('branding', QrBrandingToggle.tsx).
+// Billing UI of the public LEGO QR tool: the banner (link codes free + prices; during the promo the promo line with today's codes left,
+// no prices; or the plan line), and the paywall dialog that offers the monthly (29 GEL) and annual (249 GEL) plans (= Premium). Rules
+// and prices come from the server (services/qrBillingService.ts); this file only shows them. Also the upload allowance line (stored MB
+// and this month's traffic), the plan prompt that replaces a locked upload tab (QrUploadLocked) and the plan's upload limits in the
+// paywall, which opens when the server refuses a non-link code (reason 'codes'), a free account picks the video tab ('video') or, after
+// the promo, a photo / document / Photos -> PDF tab ('upload'), wants more than 5 photos in one PDF ('pdf', from ImagesToPdfPanel.tsx)
+// or tries to remove the CDC corner button of the photo page ('branding', QrBrandingToggle.tsx).
 import { Check, Loader2, X } from 'lucide-react';
-import { QR_FREE_BASE_LABEL, QR_FREE_CODES, QR_PLAN_DAILY_LIMIT, QR_PRICE_ANNUAL_GEL, QR_PRICE_MONTHLY_GEL, QR_PROMO_DEFAULT_ENDS_AT, QR_UPLOAD_TIERS, QrBillingStatus, QrPlanKey, qrPromoLabel } from '../../../services/qrBillingService';
+import { QR_FREE_BASE_LABEL, QR_PLAN_DAILY_LIMIT, QR_PRICE_ANNUAL_GEL, QR_PRICE_MONTHLY_GEL, QR_PROMO_DEFAULT_ENDS_AT, QR_UPLOAD_TIERS, QrBillingStatus, QrPlanKey, qrPromoLabel } from '../../../services/qrBillingService';
 
 const P = QR_UPLOAD_TIERS.plan;
 const F = QR_UPLOAD_TIERS.free;
@@ -17,14 +18,13 @@ const fmt = (bytes: number, unit: number) => { const v = bytes / unit; return v 
 type Locale = 'ka' | 'en';
 const T = {
   ka: {
-    free: (used: number) => `${QR_FREE_BASE_LABEL.ka} • დოკუმენტის უფასო კოდები: ${Math.max(0, QR_FREE_CODES - used)} / ${QR_FREE_CODES}`,
-    freeEmpty: `${QR_FREE_BASE_LABEL.ka} • დოკუმენტის უფასო კოდები: 0 / ${QR_FREE_CODES}`,
+    free: QR_FREE_BASE_LABEL.ka,
     plan: (key: QrPlanKey, until: string) => `${key === 'annual' ? 'წლიური' : 'თვიური'} გეგმა აქტიურია ${until}-მდე • დღეს დარჩა ${'{n}'} კოდი`,
     promo: (label: string, left: number) => `${label} • დღეს დარჩა ${left} კოდი`,
     monthly: `${QR_PRICE_MONTHLY_GEL} ₾ / თვე`,
     annual: `${QR_PRICE_ANNUAL_GEL} ₾ / წელი`,
-    title: 'დოკუმენტის უფასო კოდები ამოიწურა',
-    body: 'ბმულისა და ფოტოების QR კოდები ისევ უფასოა. დოკუმენტის მეტი კოდისთვის აირჩიე გეგმა. ბმულის კოდები სამუდამოდ მუშაობს, ატვირთული ფაილის კოდები — შენი პაკეტის თვიური ტრაფიკის ფარგლებში.',
+    title: 'ეს QR კოდი ფასიან გეგმაშია',
+    body: 'ბმულის QR კოდები ისევ უფასოა. ფოტოს, დოკუმენტის, ვიდეოსა და PDF-ის QR კოდებისთვის აირჩიე გეგმა. ბმულის კოდები სამუდამოდ მუშაობს, ატვირთული ფაილის კოდები — შენი პაკეტის თვიური ტრაფიკის ფარგლებში.',
     monthlyPerks: `დღეში ${QR_PLAN_DAILY_LIMIT}-მდე უვადო QR კოდი`,
     annualPerks: `დღეში ${QR_PLAN_DAILY_LIMIT}-მდე უვადო QR კოდი • ბმულის კოდები სამუდამოდ მუშაობს`,
     pay: 'გადახდა',
@@ -32,8 +32,11 @@ const T = {
     daily: `დღევანდელი ლიმიტი (${QR_PLAN_DAILY_LIMIT} კოდი) ამოიწურა. სცადე ხვალ.`,
     planLimits: `ფოტო ${P.maxMb.image} MB · დოკუმენტი ${P.maxMb.document} MB · ვიდეო ${P.maxMb.video} MB · ${P.pdfImages.maxImages} ფოტო ერთ PDF-ში · ${P.storageMb} MB საცავი · ${P.trafficGb} GB ტრაფიკი თვეში`,
     videoTitle: 'ვიდეოს ატვირთვა ფასიან გეგმაშია',
-    videoBody: `უფასოდ შეგიძლია ატვირთო ფოტო ან დოკუმენტი ${F.maxMb.document} MB-მდე (ჯამში ${F.storageMb} MB). ვიდეოსთვის აირჩიე გეგმა.`,
+    videoBody: `გეგმით შეგიძლია ატვირთო ვიდეო ${P.maxMb.video} MB-მდე, ასევე ფოტო და დოკუმენტი (${P.storageMb} MB საცავი), და კოდებზე cdc.org.ge წარწერა აღარ იქნება.`,
     videoLocked: `ვიდეოს ატვირთვა (${P.maxMb.video} MB-მდე) ფასიან გეგმაშია.`,
+    uploadTitle: 'ფოტოს, დოკუმენტისა და PDF-ის QR კოდები ფასიან გეგმაშია',
+    uploadBody: 'აქცია დასრულდა: უფასო რჩება ბმულის QR კოდები. ფაილის ასატვირთად და მისი QR კოდისთვის აირჩიე გეგმა — გეგმით კოდებზე cdc.org.ge წარწერაც აღარ იქნება.',
+    uploadLocked: 'ფოტოს, დოკუმენტისა და PDF-ის QR კოდები ფასიან გეგმაშია. ბმულის QR კოდი უფასოა.',
     pdfTitle: `${F.pdfImages.maxImages}-ზე მეტი ფოტო ერთ PDF-ში ფასიან გეგმაშია`,
     pdfBody: `უფასოდ ერთ PDF-ში ${F.pdfImages.maxImages} ფოტომდე შეგიძლია გააერთიანო. გეგმით — ${P.pdfImages.maxImages}-მდე. ამას ემატება ვიდეოს ატვირთვა და მეტი საცავი.`,
     brandingTitle: 'CDC ღილაკის მოხსნა Premium-შია',
@@ -42,14 +45,13 @@ const T = {
     usage: (stored: string, quota: string, used: string, cap: string | null) => `საცავი: ${stored} / ${quota} MB${cap ? ` · ტრაფიკი ამ თვეში: ${used} / ${cap} GB` : ''}`,
   },
   en: {
-    free: (used: number) => `${QR_FREE_BASE_LABEL.en} • free document codes: ${Math.max(0, QR_FREE_CODES - used)} / ${QR_FREE_CODES}`,
-    freeEmpty: `${QR_FREE_BASE_LABEL.en} • free document codes: 0 / ${QR_FREE_CODES}`,
+    free: QR_FREE_BASE_LABEL.en,
     plan: (key: QrPlanKey, until: string) => `${key === 'annual' ? 'Annual' : 'Monthly'} plan active until ${until} • {n} codes left today`,
     promo: (label: string, left: number) => `${label} • ${left} codes left today`,
     monthly: `${QR_PRICE_MONTHLY_GEL} GEL / month`,
     annual: `${QR_PRICE_ANNUAL_GEL} GEL / year`,
-    title: 'Your free document codes are used up',
-    body: 'Link and photo QR codes stay free. Choose a plan for more document codes. Link codes keep working forever; codes for uploaded files are served within your monthly traffic.',
+    title: 'This QR code is part of the paid plan',
+    body: 'Link QR codes stay free. Choose a plan for photo, document, video and PDF QR codes. Link codes keep working forever; codes for uploaded files are served within your monthly traffic.',
     monthlyPerks: `Up to ${QR_PLAN_DAILY_LIMIT} permanent QR codes per day`,
     annualPerks: `Up to ${QR_PLAN_DAILY_LIMIT} permanent QR codes per day • link codes keep working forever`,
     pay: 'Pay',
@@ -57,8 +59,11 @@ const T = {
     daily: `Today's limit (${QR_PLAN_DAILY_LIMIT} codes) is used. Try again tomorrow.`,
     planLimits: `Photo ${P.maxMb.image} MB · document ${P.maxMb.document} MB · video ${P.maxMb.video} MB · ${P.pdfImages.maxImages} photos per PDF · ${P.storageMb} MB storage · ${P.trafficGb} GB traffic a month`,
     videoTitle: 'Video upload is part of the paid plan',
-    videoBody: `Free accounts can upload a photo or a document up to ${F.maxMb.document} MB (${F.storageMb} MB in total). Choose a plan for video.`,
+    videoBody: `With a plan you can upload videos up to ${P.maxMb.video} MB as well as photos and documents (${P.storageMb} MB storage), and your codes carry no cdc.org.ge label.`,
     videoLocked: `Video upload (up to ${P.maxMb.video} MB) is part of the paid plan.`,
+    uploadTitle: 'Photo, document and PDF QR codes are part of the paid plan',
+    uploadBody: 'The launch promo is over: link QR codes stay free. Choose a plan to upload a file and make its QR code; a plan also removes the cdc.org.ge label from your codes.',
+    uploadLocked: 'Photo, document and PDF QR codes are part of the paid plan. Link QR codes are free.',
     pdfTitle: `More than ${F.pdfImages.maxImages} photos in one PDF is part of the paid plan`,
     pdfBody: `Free accounts can combine up to ${F.pdfImages.maxImages} photos into one PDF. A plan allows up to ${P.pdfImages.maxImages}, plus video uploads and more storage.`,
     brandingTitle: 'Removing the CDC button is part of Premium',
@@ -82,12 +87,12 @@ export function QrUploadUsage({ status, locale }: { status: QrBillingStatus | nu
   );
 }
 
-/** Shown instead of the file picker when a free account opens the video tab. */
-export function QrVideoLocked({ locale, onChoosePlan }: { locale: Locale; onChoosePlan: () => void }) {
+/** Shown instead of the file picker when a free account opens the video tab, or (after the promo) the photo, document or Photos -> PDF tab. */
+export function QrUploadLocked({ kind, locale, onChoosePlan }: { kind: 'image' | 'document' | 'video' | 'pdf'; locale: Locale; onChoosePlan: () => void }) {
   const t = T[locale];
   return (
-    <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-cyan-500/50 bg-slate-950 px-4 py-8 text-center text-sm text-slate-300" data-testid="qr-video-locked">
-      <span>{t.videoLocked}</span>
+    <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-cyan-500/50 bg-slate-950 px-4 py-8 text-center text-sm text-slate-300" data-testid={`qr-${kind}-locked`}>
+      <span>{kind === 'video' ? t.videoLocked : t.uploadLocked}</span>
       <button type="button" onClick={onChoosePlan} className="rounded-lg bg-cyan-500 px-3 py-2 text-sm font-bold text-slate-950 hover:bg-cyan-400">{t.choosePlan}</button>
     </div>
   );
@@ -101,7 +106,7 @@ export function QrBillingBanner({ status, locale }: { status: QrBillingStatus | 
   const text = status.plan.active && status.plan.planKey
     ? t.plan(status.plan.planKey, new Date(status.plan.expiresAt!).toLocaleDateString(locale === 'ka' ? 'ka-GE' : 'en-GB')).replace('{n}', String(status.daily.remaining))
     : promo ? t.promo(qrPromoLabel(status.promo?.endsAt ?? QR_PROMO_DEFAULT_ENDS_AT, locale), status.daily.remaining)
-    : status.freeCodes.remaining > 0 ? t.free(status.freeCodes.used) : t.freeEmpty;
+    : t.free;
   return (
     <p className="mt-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200" data-testid="qr-billing">
       {text}
@@ -110,12 +115,12 @@ export function QrBillingBanner({ status, locale }: { status: QrBillingStatus | 
   );
 }
 
-export type QrPaywallReason = 'codes' | 'video' | 'pdf' | 'branding';
+export type QrPaywallReason = 'codes' | 'video' | 'upload' | 'pdf' | 'branding';
 
 export function QrPaywall({ locale, busy, onPick, onClose, reason = 'codes' }: { locale: Locale; busy: QrPlanKey | null; onPick: (plan: QrPlanKey) => void; onClose: () => void; reason?: QrPaywallReason }) {
   const t = T[locale];
-  const title = { codes: t.title, video: t.videoTitle, pdf: t.pdfTitle, branding: t.brandingTitle }[reason];
-  const body = { codes: t.body, video: t.videoBody, pdf: t.pdfBody, branding: t.brandingBody }[reason];
+  const title = { codes: t.title, video: t.videoTitle, upload: t.uploadTitle, pdf: t.pdfTitle, branding: t.brandingTitle }[reason];
+  const body = { codes: t.body, video: t.videoBody, upload: t.uploadBody, pdf: t.pdfBody, branding: t.brandingBody }[reason];
   const plans: { key: QrPlanKey; price: string; perks: string; badge?: string }[] = [
     { key: 'monthly', price: t.monthly, perks: t.monthlyPerks },
     { key: 'annual', price: t.annual, perks: t.annualPerks, badge: locale === 'ka' ? '≈ 20.75 ₾ / თვე' : '≈ 20.75 GEL / month' },

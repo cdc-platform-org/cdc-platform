@@ -11,12 +11,13 @@ import paymentsRouter from '../payments';
 import { applyBogPaymentResult } from '../payments/bogCallback';
 import { errorHandler } from '../../middleware/errorHandler';
 import { createBogOrder } from '../../services/payments/bogPaymentService';
-import { QR_FREE_CODES, QR_PLAN_DAILY_LIMIT, activeQrPlan } from '../../services/payments/qrCodeAccess';
+import { QR_PLAN_DAILY_LIMIT, activeQrPlan } from '../../services/payments/qrCodeAccess';
 import { isQrPromoActive } from '../../services/payments/qrPromo';
 
 // ============================================================
-// LEGO QR generator billing: 5 free codes per account, then the monthly (29 GEL) or annual (249 GEL) plan with 50 codes per
-// rolling day; until 31 March 2027 every code is free (promo). createBogOrder is mocked: no real BOG order is ever placed.
+// LEGO QR generator billing (owner decision 2026-12-20): link codes are free for good (50 per rolling day); every other code needs
+// the monthly (29 GEL) or annual (249 GEL) plan with 50 codes per rolling day; until 31 March 2027 every code is free (promo).
+// The 5 free document codes of the earlier rule are gone. createBogOrder is mocked: no real BOG order is ever placed.
 // The promo switch is mocked too, so the rules after the promo are tested today; the real date boundary has its own test.
 // ============================================================
 
@@ -77,8 +78,6 @@ async function buy(user: User, plan: 'monthly' | 'annual', result: 'completed' |
   return checkout.body.paymentId as string;
 }
 
-const spendFree = async (user: User) => { for (let i = 0; i < QR_FREE_CODES; i += 1) expect((await call('consume', user)).status).toBe(200); };
-
 describe('QR plan checkout', () => {
   it.each([['monthly', 2900, 'qr-plan-monthly'], ['annual', 24900, 'qr-plan-annual']] as const)('opens a %s BOG order at the server price, and a double click reuses it', async (plan, amount, referenceId) => {
     const user = await createUser();
@@ -101,28 +100,36 @@ describe('QR plan checkout', () => {
   });
 });
 
-describe('free codes', () => {
-  it('gives every account 5 free codes, then asks for a plan', async () => {
+describe('no plan, after the promo', () => {
+  it('a non-link code asks for a plan at once (no free codes left over), and the status lists no upload kind', async () => {
     const user = await createUser();
-    expect((await call('status', user, 'GET')).body.freeCodes).toMatchObject({ limit: 5, used: 0, remaining: 5 });
-    expect((await call('status', user, 'GET')).body).toMatchObject({
-      uploads: { tier: 'free', maxMb: { image: 10, document: 10 }, quotaBytes: 20 * 1024 * 1024, usedBytes: 0 },
+    const status = (await call('status', user, 'GET')).body;
+    expect(status.freeCodes).toBeUndefined();
+    expect(status).toMatchObject({
+      uploads: { tier: 'free', maxMb: {}, quotaBytes: 20 * 1024 * 1024, usedBytes: 0, pdfImages: { maxImages: 0, maxTotalMb: 0 } },
       traffic: { limitBytes: 2 * 1024 ** 3, usedBytes: 0 },
     });
-    await spendFree(user);
-    expect((await call('status', user, 'GET')).body.freeCodes).toMatchObject({ used: 5, remaining: 0 });
-    const sixth = await call('consume', user);
-    expect(sixth.status).toBe(402);
-    expect(sixth.body).toMatchObject({ code: 'PAYMENT_REQUIRED' });
-    expect(sixth.body.plans).toEqual([{ key: 'monthly', priceTetri: 2900, days: 30 }, { key: 'annual', priceTetri: 24900, days: 365 }]);
+    expect(status.uploads.maxMb).toEqual({});
+    const first = await call('consume', user);
+    expect(first.status).toBe(402);
+    expect(first.body).toMatchObject({ code: 'PAYMENT_REQUIRED', message: expect.stringContaining('Link QR codes stay free') });
+    expect(first.body.plans).toEqual([{ key: 'monthly', priceTetri: 2900, days: 30 }, { key: 'annual', priceTetri: 24900, days: 365 }]);
+    expect(await prisma.qrCodeIssue.count({ where: { userId: user.id } })).toBe(0);
   });
 
-  it('parallel requests cannot take more than the 5 free codes, and one account never uses another\'s', async () => {
+  it('parallel non-link requests all get 402 and record nothing; another account\'s link code still works', async () => {
     const user = await createUser();
-    const results = await Promise.all(Array.from({ length: 12 }, () => call('consume', user)));
-    expect(results.filter((r) => r.status === 200)).toHaveLength(QR_FREE_CODES);
-    expect(results.filter((r) => r.status === 402)).toHaveLength(12 - QR_FREE_CODES);
-    expect((await call('consume', await createUser())).status).toBe(200);
+    const results = await Promise.all(Array.from({ length: 12 }, () => call('consume', user, 'POST', { kind: 'image' })));
+    expect(results.every((r) => r.status === 402)).toBe(true);
+    expect(await prisma.qrCodeIssue.count({ where: { userId: user.id } })).toBe(0);
+    expect((await call('consume', await createUser(), 'POST', { kind: 'link' })).body).toMatchObject({ allowed: true, reason: 'BASE' });
+  });
+
+  it('rows left by the removed 5 free codes give nothing', async () => {
+    const user = await createUser();
+    await prisma.qrCodeIssue.createMany({ data: Array.from({ length: 2 }, () => ({ userId: user.id, source: 'FREE' })) });
+    expect((await call('consume', user, 'POST', { kind: 'document' })).status).toBe(402);
+    expect((await call('status', user, 'GET')).body.daily).toMatchObject({ used: 0 });
   });
 
   it('platform admins are never limited and use no free codes', async () => {
@@ -135,7 +142,6 @@ describe('free codes', () => {
 describe('a paid plan', () => {
   it('a completed monthly payment unlocks codes and grants nothing else', async () => {
     const user = await createUser();
-    await spendFree(user);
     const paymentId = await buy(user, 'monthly');
     await applyBogPaymentResult(paymentId, 'completed', { retry: true });
 
@@ -151,7 +157,6 @@ describe('a paid plan', () => {
 
   it('a rejected or refunded payment gives no plan', async () => {
     const user = await createUser();
-    await spendFree(user);
     await buy(user, 'monthly', 'rejected');
     expect((await call('consume', user)).status).toBe(402);
     const paymentId = await buy(user, 'annual');
@@ -161,7 +166,6 @@ describe('a paid plan', () => {
 
   it('allows 50 codes per rolling day and no more, even in parallel', async () => {
     const user = await createUser();
-    await spendFree(user);
     await buy(user, 'annual');
     const results = await Promise.all(Array.from({ length: QR_PLAN_DAILY_LIMIT + 5 }, () => call('consume', user)));
     expect(results.filter((r) => r.status === 200)).toHaveLength(QR_PLAN_DAILY_LIMIT);
@@ -195,16 +199,15 @@ describe('promo: every code free until 31 March 2027', () => {
     expect(realPromo.qrPromoEndsAt().toISOString()).toBe('2027-03-31T20:00:00.000Z');
   });
 
-  it('gives more than 5 codes without a plan, keeps the 5 free codes and the free upload tier, and says so in the status', async () => {
+  it('gives every code without a plan, keeps the free upload tier, and says so in the status', async () => {
     jest.mocked(isQrPromoActive).mockReturnValue(true);
     const user = await createUser();
-    for (let i = 0; i < QR_FREE_CODES + 2; i += 1) expect((await call('consume', user)).body).toMatchObject({ allowed: true, reason: 'PROMO' });
+    for (let i = 0; i < 7; i += 1) expect((await call('consume', user)).body).toMatchObject({ allowed: true, reason: 'PROMO' });
     const status = (await call('status', user, 'GET')).body;
     expect(status.promo).toEqual({ active: true, endsAt: '2027-03-31T20:00:00.000Z' });
-    expect(status.freeCodes).toMatchObject({ used: 0, remaining: QR_FREE_CODES });
-    expect(status.daily).toMatchObject({ used: QR_FREE_CODES + 2, remaining: QR_PLAN_DAILY_LIMIT - QR_FREE_CODES - 2 });
-    expect(status.uploads).toMatchObject({ tier: 'free' });
-    expect(await prisma.qrCodeIssue.count({ where: { userId: user.id, source: 'PROMO' } })).toBe(QR_FREE_CODES + 2);
+    expect(status.daily).toMatchObject({ used: 7, remaining: QR_PLAN_DAILY_LIMIT - 7 });
+    expect(status.uploads).toMatchObject({ tier: 'free', maxMb: { image: 10, document: 10 }, pdfImages: { maxImages: 5, maxTotalMb: 40 } });
+    expect(await prisma.qrCodeIssue.count({ where: { userId: user.id, source: 'PROMO' } })).toBe(7);
     expect(createBogOrder).not.toHaveBeenCalled();
   });
 
@@ -220,14 +223,17 @@ describe('promo: every code free until 31 March 2027', () => {
     expect((await call('status', user, 'GET')).body.daily).toMatchObject({ used: 1, remaining: QR_PLAN_DAILY_LIMIT - 1 });
   });
 
-  it('after the promo the account still has its 5 free codes, then needs a plan', async () => {
+  it('when the promo ends a photo / document / PDF code needs a plan at once and the uploads lock; link codes stay free', async () => {
     const user = await createUser();
     jest.mocked(isQrPromoActive).mockReturnValue(true);
-    for (let i = 0; i < 3; i += 1) expect((await call('consume', user)).status).toBe(200);
+    for (const kind of ['image', 'pdf', 'document']) expect((await call('consume', user, 'POST', { kind })).body).toMatchObject({ allowed: true, reason: 'PROMO' });
     jest.mocked(isQrPromoActive).mockReturnValue(false);
-    expect((await call('status', user, 'GET')).body.promo).toMatchObject({ active: false });
-    for (let i = 0; i < QR_FREE_CODES; i += 1) expect((await call('consume', user)).body).toMatchObject({ allowed: true, reason: 'FREE_QUOTA' });
-    expect((await call('consume', user)).status).toBe(402);
+    const status = (await call('status', user, 'GET')).body;
+    expect(status.promo).toMatchObject({ active: false });
+    expect(status.uploads).toMatchObject({ tier: 'free', pdfImages: { maxImages: 0 } });
+    expect(status.uploads.maxMb).toEqual({});
+    for (const kind of ['image', 'pdf', 'document', 'video']) expect((await call('consume', user, 'POST', { kind })).status).toBe(402);
+    expect((await call('consume', user, 'POST', { kind: 'link' })).body).toMatchObject({ allowed: true, reason: 'BASE' });
   });
 
   it('an account with a plan keeps spending plan codes during the promo', async () => {
@@ -239,26 +245,25 @@ describe('promo: every code free until 31 March 2027', () => {
   });
 });
 
-describe('freemium: link and photo codes stay free after the promo, a document spends the free codes', () => {
-  it('after the cutoff, link / photo / Photos -> PDF codes are free past 5 (source BASE) and do not touch the free codes', async () => {
+describe('freemium after the promo: only link codes stay free', () => {
+  it('after the cutoff link codes are free past any count (source BASE), within the 50-a-day limit', async () => {
     const user = await createUser();
-    for (const kind of ['link', 'image', 'pdf', 'link', 'image', 'pdf', 'link']) {
-      expect((await call('consume', user, 'POST', { kind })).body).toMatchObject({ allowed: true, reason: 'BASE' });
-    }
-    const status = (await call('status', user, 'GET')).body;
-    expect(status.freeCodes).toMatchObject({ used: 0, remaining: QR_FREE_CODES });
-    expect(status.daily).toMatchObject({ used: 7, remaining: QR_PLAN_DAILY_LIMIT - 7 });
+    for (let i = 0; i < 7; i += 1) expect((await call('consume', user, 'POST', { kind: 'link' })).body).toMatchObject({ allowed: true, reason: 'BASE' });
+    expect((await call('status', user, 'GET')).body.daily).toMatchObject({ used: 7, remaining: QR_PLAN_DAILY_LIMIT - 7 });
     expect(await prisma.qrCodeIssue.count({ where: { userId: user.id, source: 'BASE' } })).toBe(7);
+    await prisma.qrCodeIssue.createMany({ data: Array.from({ length: QR_PLAN_DAILY_LIMIT - 7 }, () => ({ userId: user.id, source: 'BASE' })) });
+    expect((await call('consume', user, 'POST', { kind: 'link' })).status).toBe(429);
   });
 
-  it('after the cutoff, a document (or a page that sends no kind) spends the 5 free codes, then 402; link codes still work', async () => {
+  it('after the cutoff a photo, Photos -> PDF, document, video or a page that sends no kind gets 402 and records nothing', async () => {
     const user = await createUser();
-    for (let i = 0; i < QR_FREE_CODES; i += 1) {
-      expect((await call('consume', user, 'POST', { kind: 'document' })).body).toMatchObject({ allowed: true, reason: 'FREE_QUOTA' });
+    for (const kind of ['image', 'pdf', 'document', 'video']) {
+      const res = await call('consume', user, 'POST', { kind });
+      expect(res.status).toBe(402);
+      expect(res.body).toMatchObject({ allowed: false, code: 'PAYMENT_REQUIRED' });
     }
-    expect((await call('consume', user, 'POST', { kind: 'document' })).status).toBe(402);
     expect((await call('consume', user)).status).toBe(402);
-    expect((await call('consume', user, 'POST', { kind: 'pdf' })).body).toMatchObject({ allowed: true, reason: 'BASE' });
+    expect(await prisma.qrCodeIssue.count({ where: { userId: user.id } })).toBe(0);
   });
 
   it('during the promo a document is free too (PROMO), a link is BASE, and both share the 50-a-day limit', async () => {

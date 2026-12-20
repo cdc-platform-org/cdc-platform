@@ -22,8 +22,9 @@ describe('public QR tool billing (frontend source)', () => {
     }
   });
 
-  it('shows the plan prices and the free-code counter in Georgian, and no old pay-per-code copy', () => {
-    expect(panel()).toContain('უფასო კოდები:');
+  it('shows the plan prices and the link-codes-free line in Georgian, and no old pay-per-code or free-code-counter copy', () => {
+    expect(panel()).toContain('free: QR_FREE_BASE_LABEL.ka,');
+    expect(panel()).not.toContain('უფასო კოდები:');
     expect(read('pages/tools/qr-generator.tsx')).toContain('29 ₾ / თვე');
     expect(read('pages/tools/qr-generator.tsx')).toContain('249 ₾ / წელი');
     for (const source of [view(), panel(), read('pages/tools/qr-generator.tsx')]) {
@@ -43,9 +44,11 @@ describe('public QR tool billing (frontend source)', () => {
   it('plan prices and limits match the backend', () => {
     const backend = fs.readFileSync(path.resolve(__dirname, '../../services/payments/qrCodeAccess.ts'), 'utf8');
     const service = read('src/services/qrBillingService.ts');
-    for (const [name, value] of [['QR_FREE_CODES', '5'], ['QR_PLAN_DAILY_LIMIT', '50']]) {
-      expect(backend).toContain(`${name} = ${value}`);
-    }
+    expect(backend).toContain('QR_PLAN_DAILY_LIMIT = 50');
+    expect(service).toContain('QR_PLAN_DAILY_LIMIT = 50');
+    // The 5 free document codes are gone on both sides (owner decision 2026-12-20).
+    expect(backend).not.toContain('QR_FREE_CODES');
+    expect(service).not.toContain('QR_FREE_CODES');
     expect(backend).toContain('priceTetri: 2900');
     expect(backend).toContain('priceTetri: 24900');
     expect(service).toContain('QR_PRICE_MONTHLY_GEL = 29');
@@ -67,9 +70,15 @@ describe('public QR tool billing (frontend source)', () => {
     expect(read('src/components/marketplace/useStoreTools.ts')).toContain('qrPromoLabel(');
   });
 
-  it('link and photo codes are the free kinds on both sides, and every export says its kind', () => {
-    expect(QR_BASE_KINDS).toEqual(['link', 'image', 'pdf']);
-    expect(read('src/services/qrPromo.ts')).toContain("QR_FREE_BASE_LABEL: Record<QrLang, string> = { ka: 'ბმულისა და ფოტოების QR კოდები უფასოა'");
+  it('only link codes are free after the promo on both sides, the labels say so, and every export says its kind', () => {
+    expect(QR_BASE_KINDS).toEqual(['link']);
+    const promo = read('src/services/qrPromo.ts');
+    expect(promo).toContain("QR_FREE_BASE_LABEL: Record<QrLang, string> = { ka: 'ბმულის QR კოდები ყოველთვის უფასოა', en: 'Link QR codes are always free' }");
+    expect(promo).toContain("QR_PREMIUM_LABEL: Record<QrLang, string> = { ka: 'Premium: ფოტოს, დოკუმენტის, ვიდეოსა და PDF-ის კოდები, CDC ნიშნის გარეშე', en: 'Premium: photo, document, video & PDF codes, no CDC branding' }");
+    // No copy may still promise free photo codes or free document codes.
+    for (const source of [promo, panel(), read('pages/tools/qr-generator.tsx'), read('src/components/marketplace/useStoreTools.ts')]) {
+      expect(source).not.toMatch(/ბმულისა და ფოტოების|Link (&|and) photo|დოკუმენტის უფასო კოდები|free document codes/);
+    }
     expect(view()).toContain("CODE_KIND: Record<Source, QrCodeKind> = { url: 'link', image: 'image', pdf: 'pdf', document: 'document', video: 'video' }");
     expect(view()).toContain('spendQrCode(CODE_KIND[source])');
   });
@@ -91,6 +100,36 @@ describe('public QR tool billing (frontend source)', () => {
     expect(logo).toContain('LOGO_MAX_SIDE = 1024;');
     expect(logo).not.toMatch(/apiClient|fetch\(/);
     expect(view()).toContain('{LOGO_MAX_MB} MB');
+  });
+});
+
+describe('free-tier branding and locked uploads (frontend source)', () => {
+  it('every free export (PNG and SVG, from the same SVG tree as the preview) gets the cdc.org.ge label; a plan or the admin page does not', () => {
+    const utils = read('src/components/admin/qr-generator/qrExportUtils.ts');
+    expect(utils).toContain("CDC_CORNER_LABEL = 'cdc.org.ge'");
+    expect(view()).toContain('const cornerLabel = !premium;');
+    expect(view()).toContain('withCdcCornerLabel(build.root, style)');
+    // PNG keeps the taller proportion of the labelled SVG.
+    expect(view()).toContain('svgToPngBlob(svg, size, exportSizePx(root, size).height)');
+    // A plan that ended while the page was open: the server's free spend (BASE / PROMO) still labels the export.
+    expect(read('src/services/qrBillingService.ts')).toContain("return data?.reason === 'BASE' || data?.reason === 'PROMO' ? 'free' : 'ok';");
+    expect(view()).toContain("if (spent === 'free' && !cornerLabel) blob = await render(withCdcCornerLabel(built.build.root, style));");
+  });
+
+  it('the own centre logo stays open to free accounts (no plan check on picking it)', () => {
+    const pickLogo = view().match(/const pickLogo = async[\s\S]*?\n {2}};/)?.[0];
+    expect(pickLogo).toBeDefined();
+    expect(pickLogo).not.toMatch(/premium|billing|setPaywall/);
+  });
+
+  it('a tab the server lists no upload kind for shows the plan prompt; the PDF tab follows the photo kind', () => {
+    expect(view()).toContain("const pdfLocked = isPublic && !maxMbFor('image');");
+    expect(view()).toContain('<QrUploadLocked kind="pdf"');
+    expect(view()).toContain("setPaywall(kind === 'video' ? 'video' : 'upload')");
+    expect(panel()).toContain("upload: t.uploadTitle");
+    // A refused Photos -> PDF upload opens the plan dialog even when the status could not be read.
+    expect(read('src/components/admin/qr-generator/ImagesToPdfPanel.tsx')).toContain("if (data.code === 'PLAN_REQUIRED') { onPlanRequired(); return; }");
+    expect(view()).toContain("onPlanRequired={() => { setPaywall('upload');");
   });
 });
 

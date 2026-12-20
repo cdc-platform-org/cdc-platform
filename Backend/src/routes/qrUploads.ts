@@ -5,17 +5,19 @@
  *                        -> 201 { data: { url, viewerUrl, publicId, brandingRemoved, pages, sizeBytes } }
  *                        Photos -> PDF: N = 5 on the free tier (more = 403 PLAN_LIMIT_IMAGES), 30 with a plan or as admin (more = 400
  *                        TOO_MANY_IMAGES); each photo up to the tier's image size, the whole upload up to pdfImages.maxTotalMb.
+ *                        After the launch promo a free account gets 402 PLAN_REQUIRED (only link codes stay free, qrLimits.ts).
  *                        The PDF is built by services/qrUploads/imagesToPdf.ts and stored like an uploaded document, together with
  *                        its pages as web images for the photo viewer (viewerUrl = <site>/qr/<publicId>, what the QR should hold).
  *   POST /image          PNG / JPEG / WebP          -> { data: { url, viewerUrl, publicId, brandingRemoved } }  (re-encoded to WebP; must decode)
  *   POST /document       PDF / DOCX / PPTX / XLSX   -> { data: { url } }
  *   POST /video          MP4 / MOV / WebM           -> { data: { url } }  (plan or admin only: 402 PLAN_REQUIRED otherwise)
+ *   (photo and document: also 402 PLAN_REQUIRED for a free account once the launch promo is over)
  *   (multipart field "file" for the three single-file endpoints; documents and videos get viewerUrl null)
  *   PATCH /:publicId/branding  { removed: boolean } -> { data: { publicId, brandingRemoved } }  the owner's switch for the CDC corner
  *                        button on the photo viewer; removing needs a paid QR plan (402 PREMIUM_REQUIRED, also during the promo),
  *                        someone else's / unknown file = 404. Rules: services/qrUploads/qrBranding.ts.
- * Size and storage limits depend on the account's tier (services/qrUploads/qrLimits.ts): free = photo/document up to 10 MB, 20 MB
- * stored; plan/admin = photo 10, document 25, video 50 MB, 200 MB stored. Plus a daily limit (QR_DAILY_UPLOAD_LIMIT, default 50).
+ * Size and storage limits depend on the account's tier and the promo (services/qrUploads/qrLimits.ts qrUploadLimits): free = photo/document
+ * up to 10 MB, 20 MB stored, during the promo only; plan/admin = photo 10, document 25, video 50 MB, 200 MB stored. Plus a daily limit (QR_DAILY_UPLOAD_LIMIT, default 50).
  * The returned url is the counted short link (/q/<publicId>, routes/qrFiles.ts), never the CDN url: the monthly traffic cap only
  * works if the QR goes through it. Every upload is recorded (services/qrUploads/qrStore.ts); admins can take files down.
  * Safety: the type comes from the file BYTES (never the client Content-Type or name); the stored name is generated
@@ -26,7 +28,7 @@ import multer from 'multer';
 import sharp from 'sharp';
 import { authenticate, requireNotBannedOrDeleted } from '../middleware/auth';
 import { rateLimit } from '../middleware/rateLimit';
-import { QR_TIER_LIMITS, qrTierOf, type QrUploadKind } from '../services/qrUploads/qrLimits';
+import { QR_TIER_LIMITS, qrTierOf, qrUploadLimits, type QrUploadKind } from '../services/qrUploads/qrLimits';
 import { qrStoreRefusal, storeQrFile } from '../services/qrUploads/qrStore';
 import { acquirePdfBuildSlot, buildPdfWithPages, cleanPdfTitle, PdfImageError, type PdfPageImage } from '../services/qrUploads/imagesToPdf';
 import { setQrBranding } from '../services/qrUploads/qrBranding';
@@ -54,6 +56,12 @@ export const QR_UPLOAD_EXT: Record<string, string> = {
 };
 
 const byUser = (req: Request) => req.user?.id ?? req.ip ?? 'unknown';
+
+const PLAN_REQUIRED_MESSAGE: Record<QrUploadKind, string> = {
+  image: 'Photo QR codes are part of the paid plan. Link QR codes stay free.',
+  document: 'Document QR codes are part of the paid plan. Link QR codes stay free.',
+  video: 'Video upload is part of the paid plan.',
+};
 
 router.use(authenticate, requireNotBannedOrDeleted);
 
@@ -83,9 +91,13 @@ const pdfBuildsInProgress = new Map<string, number>();
 router.post('/images-to-pdf', pdfRateLimit, async (req: Request, res: Response) => {
   const userId = req.user!.id;
   const tier = await qrTierOf(userId);
-  const limits = QR_TIER_LIMITS[tier];
+  const limits = qrUploadLimits(tier);
+  // A free account after the promo: refused before the body is read (Photos -> PDF is a photo code, part of the plan).
+  if (!limits.maxMb.image || limits.pdfImages.maxImages < 1) {
+    return res.status(402).json({ code: 'PLAN_REQUIRED', message: PLAN_REQUIRED_MESSAGE.image });
+  }
   const { maxImages, maxTotalMb } = limits.pdfImages;
-  const maxImageMb = limits.maxMb.image ?? 10;
+  const maxImageMb = limits.maxMb.image;
   // Node ends a body at its Content-Length, so this caps what multer can buffer in memory. A body without a length (chunked) is refused.
   const declared = Number(req.headers['content-length']);
   if (!Number.isFinite(declared) || declared <= 0) return res.status(411).json({ message: 'The upload could not be read.' });
@@ -185,10 +197,10 @@ router.post('/:kind', async (req: Request, res: Response) => {
   if (!spec) return res.status(404).json({ message: 'Unknown upload type.' });
   const userId = req.user!.id;
   const tier = await qrTierOf(userId);
-  const limits = QR_TIER_LIMITS[tier];
+  const limits = qrUploadLimits(tier);
   const maxMb = limits.maxMb[kind];
-  // Refused before the body is read, so a free account cannot even stream a video in.
-  if (!maxMb) return res.status(402).json({ code: 'PLAN_REQUIRED', message: 'Video upload is part of the paid plan.' });
+  // Refused before the body is read, so a free account cannot even stream a video in (nor, after the promo, a photo or document).
+  if (!maxMb) return res.status(402).json({ code: 'PLAN_REQUIRED', message: PLAN_REQUIRED_MESSAGE[kind] });
 
   const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: maxMb * MB, files: 1, fields: 0, parts: 1, fieldNameSize: 20 } });
   upload.single('file')(req, res, async (err: unknown) => {

@@ -8775,12 +8775,12 @@ model QrTrafficMonth {
   @@map("qr_traffic_months")
 }
 
-// One LEGO QR code a user made (services/payments/qrCodeAccess.ts): counts the 5 free codes per account (source FREE) and the daily
-// limit of a paid plan (source PLAN). userId has no foreign key on purpose, same as QrUpload: the record outlives the account.
+// One LEGO QR code a user made (services/payments/qrCodeAccess.ts): counts the daily limits of the free codes (sources BASE and PROMO)
+// and of a paid plan (source PLAN). FREE rows are left from the removed 5 free codes (until 2026-12-20) and count for nothing. userId has no foreign key on purpose, same as QrUpload: the record outlives the account.
 model QrCodeIssue {
   id        String   @id @default(uuid())
   userId    String
-  source    String // FREE | PLAN | PROMO (promo until LEGO_QR_PROMO_UNTIL, services/payments/qrPromo.ts) | BASE (link / photo codes, always free)
+  source    String // PLAN | PROMO (promo until LEGO_QR_PROMO_UNTIL, services/payments/qrPromo.ts) | BASE (link codes, always free) | FREE (legacy)
   createdAt DateTime @default(now())
 
   @@index([userId, source, createdAt])

@@ -1,5 +1,6 @@
 // QR generator helpers (admin): the micro-LEGO QR as a list of SVG nodes (one source for the on-screen preview AND the SVG / PNG
-// export, so what you see is what you download), URL validation, contrast check and the file download helpers.
+// export, so what you see is what you download), URL validation, contrast check and the file download helpers. Free-tier exports get
+// a small cdc.org.ge label in a strip below the code (withCdcCornerLabel), so the export may be taller than wide (exportSizePx).
 // Rendering component: MicroLegoQrRenderer.tsx. Uploading files (photo / video -> public URL): services/adminMediaService.ts.
 import QRCode from 'qrcode';
 import { isSafeLogoDataUrl } from './qrLogo';
@@ -137,27 +138,65 @@ export function buildMicroLegoQr(text: string, ecRequested: EcLevel, style: QrSt
   return { root, modules: n, version: qr.version, logoModules };
 }
 
+// ---------- free-tier corner label ----------
+/** The text every free-tier export carries; a paid plan (and the admin page) exports without it. */
+export const CDC_CORNER_LABEL = 'cdc.org.ge';
+
+/**
+ * Free-tier branding: adds a strip BELOW the code with a small "cdc.org.ge" in its right corner. Nothing is drawn on the matrix or
+ * its 4-module quiet zone (the strip starts where the quiet zone ends), so the code scans exactly as before, logo or not. The label
+ * is vector text, crisp in the SVG at any size and in the PNG at every export size (the PNG is rasterised from this SVG). It is
+ * sized from the code's width (~3 % of it) so it stays equally discreet for every QR version, and drawn in a muted tone that
+ * contrasts with the background: dark on a light background, light on a dark one, the block colour on a transparent one (the
+ * surface it goes on must contrast with the blocks anyway). Right-aligned with the matrix's right edge.
+ */
+export function withCdcCornerLabel(root: SvgNode, style: QrStyle): SvgNode {
+  const width = Number(root.attrs.width);
+  const height = Number(root.attrs.height);
+  const fontSize = Math.max(UNIT * 1.2, Math.round(width * 0.03 * 10) / 10);
+  const strip = Math.round(fontSize * 2.2);
+  const fill = style.transparentBg ? (style.accent === 'gradient' ? GRADIENT_TO : style.blockColor) : luminance(style.bgColor) > 0.35 ? '#0f172a' : '#ffffff';
+  const children: (SvgNode | string)[] = [...(root.children ?? [])];
+  if (!style.transparentBg) children.push({ tag: 'rect', attrs: { x: 0, y: height, width, height: strip, fill: style.bgColor } });
+  children.push({
+    tag: 'text',
+    attrs: {
+      x: width - QUIET * UNIT, y: height + strip / 2, 'text-anchor': 'end', 'dominant-baseline': 'central', 'font-family': 'Arial, Helvetica, sans-serif',
+      'font-size': fontSize, 'font-weight': 600, 'letter-spacing': Math.round(fontSize * 0.03 * 100) / 100, fill, 'fill-opacity': 0.62, 'text-rendering': 'geometricPrecision',
+    },
+    children: [CDC_CORNER_LABEL],
+  });
+  return { ...root, attrs: { ...root.attrs, viewBox: `0 0 ${width} ${height + strip}`, height: height + strip }, children };
+}
+
 // ---------- serialisation + export ----------
+/** Pixel size of an export: sizePx wide, the height in the SVG's own proportion (square, or taller with the corner label strip). */
+export function exportSizePx(root: SvgNode, sizePx: number): { width: number; height: number } {
+  const w = Number(root.attrs.width);
+  const h = Number(root.attrs.height);
+  return { width: sizePx, height: w > 0 && h > 0 ? Math.round((sizePx * h) / w) : sizePx };
+}
+
 const esc = (v: string | number) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 export function serializeSvg(node: SvgNode, sizePx?: number): string {
-  const attrs = { ...node.attrs, ...(sizePx && node.tag === 'svg' ? { width: sizePx, height: sizePx } : {}) };
+  const attrs = { ...node.attrs, ...(sizePx && node.tag === 'svg' ? exportSizePx(node, sizePx) : {}) };
   const a = Object.entries(attrs).map(([k, v]) => ` ${k}="${esc(v)}"`).join('');
   if (!node.children?.length) return `<${node.tag}${a}/>`;
   return `<${node.tag}${a}>${node.children.map((ch) => (typeof ch === 'string' ? esc(ch) : serializeSvg(ch))).join('')}</${node.tag}>`;
 }
 
-export function svgToPngBlob(svg: string, sizePx: number): Promise<Blob> {
+export function svgToPngBlob(svg: string, sizePx: number, heightPx: number = sizePx): Promise<Blob> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
     const img = new Image();
     img.onload = () => {
       try {
         const canvas = document.createElement('canvas');
-        canvas.width = sizePx; canvas.height = sizePx;
+        canvas.width = sizePx; canvas.height = heightPx;
         const ctx = canvas.getContext('2d');
         if (!ctx) throw new Error('Canvas is not available.');
         ctx.imageSmoothingEnabled = true;
-        ctx.drawImage(img, 0, 0, sizePx, sizePx);
+        ctx.drawImage(img, 0, 0, sizePx, heightPx);
         canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('PNG export failed.'))), 'image/png');
       } catch (e) { reject(e); } finally { URL.revokeObjectURL(url); }
     };
