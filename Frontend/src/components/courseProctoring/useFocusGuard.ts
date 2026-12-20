@@ -1,7 +1,9 @@
 /**
  * Focus Guard hook - loads the guard's state from the server and, once the learner accepted the rules, reports what the
  * browser can see: leaving the page (visibilitychange / blur), screenshot keys, copy / cut / paste, right click.
- * Exports: useFocusGuard, GuardBanner, GuardStatus, GUARD_REFRESH_EVENT.
+ * Exports: useFocusGuard, GuardBanner, GuardStatus, GuardTransport, GUARD_REFRESH_EVENT.
+ * A `transport` replaces the catalog endpoints (/api/course-proctoring): the group final exam of a mentor course keeps its
+ * own per-attempt log (Backend finalExamService.ts, client src/services/courseMentorDrillService.ts) with the same view shape.
  *
  * The server is the source of truth for warnings, the limit and the pause; this hook only sends reports and shows what
  * comes back. Reports are best effort (a failed request is ignored), and nothing here calls an AI model or the camera.
@@ -30,6 +32,12 @@ export interface GuardBanner {
   limit: boolean;
 }
 
+/** Where the guard reads its state and sends reports; the default is the catalog proctoring API. Keep it stable (useMemo). */
+export interface GuardTransport {
+  load: () => Promise<ProctoringView>;
+  report: (eventType: ProctoringEventType) => Promise<ProctoringView>;
+}
+
 /** Dispatched on window by the lesson UI when an AI endpoint answers 423 PROCTORING_PAUSED, so the guard asks the server again. */
 export const GUARD_REFRESH_EVENT = 'cdc:focus-guard-refresh';
 
@@ -43,6 +51,7 @@ interface Options {
   enforce: boolean;
   /** Listen for violations (a lesson is open / the exam is running). */
   listening: boolean;
+  transport?: GuardTransport;
 }
 
 const BLUR_DEBOUNCE_MS = 250; // a modal confirm() freezes timers, so its blur never reports
@@ -64,7 +73,7 @@ function httpStatus(err: unknown): number | null {
   return typeof status === 'number' ? status : null;
 }
 
-export function useFocusGuard({ courseId, lessonId, context, enforce, listening }: Options) {
+export function useFocusGuard({ courseId, lessonId, context, enforce, listening, transport }: Options) {
   const [status, setStatus] = useState<GuardStatus>('idle');
   const [view, setView] = useState<ProctoringView | null>(null);
   /** Client time (Date.now) at which `view` arrived - the base the pause countdown runs from. */
@@ -94,7 +103,7 @@ export function useFocusGuard({ courseId, lessonId, context, enforce, listening 
     // Only the very first load hides the page; later reloads (another lesson, the end of a pause) keep what is on screen.
     if (!viewRef.current) setStatus('loading');
     try {
-      const next = await getProctoringPolicy(courseId, { context, lessonId });
+      const next = transport ? await transport.load() : await getProctoringPolicy(courseId, { context, lessonId });
       if (apply(mySeq, next)) {
         firstLoadFailures.current = 0;
         setStatus('ready');
@@ -115,7 +124,7 @@ export function useFocusGuard({ courseId, lessonId, context, enforce, listening 
     } finally {
       if (mySeq === seq.current) setSettled((n) => n + 1);
     }
-  }, [courseId, lessonId, context, enforce, apply]);
+  }, [courseId, lessonId, context, enforce, apply, transport]);
 
   useEffect(() => {
     load();
@@ -146,7 +155,7 @@ export function useFocusGuard({ courseId, lessonId, context, enforce, listening 
       const before = viewRef.current;
       const mySeq = ++seq.current;
       try {
-        const next = await reportProctoringEvent({ courseId, context, lessonId, eventType });
+        const next = transport ? await transport.report(eventType) : await reportProctoringEvent({ courseId, context, lessonId, eventType });
         if (!apply(mySeq, next)) {
           // Two reports raced and this (older) answer lost: if it carried the pause, ask the server for the real state.
           if (next.enabled && (next.paused || next.limitReached)) load();
@@ -160,7 +169,7 @@ export function useFocusGuard({ courseId, lessonId, context, enforce, listening 
         /* best effort: a lost report must never break the lesson */
       }
     },
-    [courseId, lessonId, context, apply, load]
+    [courseId, lessonId, context, apply, load, transport]
   );
 
   const acceptRules = useCallback(async () => {
@@ -169,13 +178,13 @@ export function useFocusGuard({ courseId, lessonId, context, enforce, listening 
     setAcceptFailed(false);
     const mySeq = ++seq.current;
     try {
-      apply(mySeq, await reportProctoringEvent({ courseId, context, eventType: 'RULES_ACCEPTED' }));
+      apply(mySeq, transport ? await transport.report('RULES_ACCEPTED') : await reportProctoringEvent({ courseId, context, eventType: 'RULES_ACCEPTED' }));
     } catch {
       setAcceptFailed(true);
     } finally {
       setAccepting(false);
     }
-  }, [courseId, context, apply]);
+  }, [courseId, context, apply, transport]);
 
   useEffect(() => {
     if (!banner) return;

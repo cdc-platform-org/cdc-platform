@@ -4,6 +4,7 @@
  * untouched. For a guarded course it shows the rules first, then renders the children with: no text selection on the
  * teaching content (typed text in inputs stays selectable), a watermark, the warning banner "Warning n/max" and, when a
  * lesson hits the limit, a pause screen. Violation detection itself lives in useFocusGuard.ts.
+ * `transport` (optional) points the guard at another log: the group final exam of a mentor course (per attempt).
  */
 import { ReactNode, useEffect, useState } from 'react';
 import { useTranslation } from 'next-i18next';
@@ -12,7 +13,7 @@ import { useAuth } from '../../context/AuthContext';
 import { ProctoringContext } from '../../services/courseProctoringService';
 import FocusGuardWatermark from './FocusGuardWatermark';
 import ProctoringRulesGate from './ProctoringRulesGate';
-import { useFocusGuard } from './useFocusGuard';
+import { GuardTransport, useFocusGuard } from './useFocusGuard';
 
 interface Props {
   /** Catalog course id, or the mentor course id of an AI lesson page. */
@@ -30,6 +31,8 @@ interface Props {
    * Pass false where the course is known to be guarded (the exam): show a retry box instead of an unguarded start button.
    */
   failOpen?: boolean;
+  /** Another guard log than the catalog one (keep it stable: useMemo). */
+  transport?: GuardTransport;
   children: ReactNode;
 }
 
@@ -48,10 +51,10 @@ function Countdown({ remainingMs, since }: { remainingMs: number; since: number 
   return <>{`${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`}</>;
 }
 
-export default function FocusGuardShell({ courseId, lessonId = null, context, enforce = true, listening, failOpen = true, children }: Props) {
+export default function FocusGuardShell({ courseId, lessonId = null, context, enforce = true, listening, failOpen = true, transport, children }: Props) {
   const { t } = useTranslation('courseProctoring');
   const { user } = useAuth();
-  const guard = useFocusGuard({ courseId, lessonId, context, enforce, listening: listening ?? (context === 'EXAM' || !!lessonId) });
+  const guard = useFocusGuard({ courseId, lessonId, context, enforce, listening: listening ?? (context === 'EXAM' || !!lessonId), transport });
   const { status, view, banner } = guard;
 
   if (!enforce || !courseId) return <>{children}</>;

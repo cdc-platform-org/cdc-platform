@@ -98,3 +98,15 @@ BASIC 7 ₾ / თვეში (AI ჭერი 1.2 ₾), MENTOR **29 ₾ / თ�
 - **AI მხოლოდ**: „ამიხსენი სხვაგვარად“ — თემაზე ზედიზედ 3 შეცდომის შემდეგ, mini, ქეში კითხვა + ენა + შეცდომაზე.
 - **კარიბჭე**: `GET /api/course-mentor/learn/courses/:id/drill/readiness` — ღიაა, როცა არც ერთი თემა WEAK/PRACTICING არ არის.
 - მასწავლებელი: `GET .../lessons/:lessonId/question-bank`, `PATCH .../question-bank/:itemId {status: RETIRED|ACTIVE}`.
+
+### ჯგუფის ფინალური გამოცდა (`finalExam.ts` წესები, `finalExamService.ts` I/O; ცხრილები `mentor_exam_attempts` / `mentor_exam_events`)
+
+- იხსნება, როცა ყველა გაკვეთილი დასრულებულია და კარიბჭე ღიაა (სუსტი თემა აღარ არის). იგივე `MENTOR_DRILL_ENABLED` გადამრთველი.
+- 20 კითხვა იმავე ბანკებიდან (ჯერ `examOnly`, თემებზე თანაბრად, მცდელობის seed-ით), 30 წთ, გამსვლელი 70%; მინ. 8 კითხვა —
+  ნაკლებზე ერთ ვიზიტზე ერთი ახალი ბანკი იწერება (`startOneMissingBank`, იგივე `aiCalls` ლიმიტი). შეფასება კოდით, AI-ს გარეშე.
+- ყოველთვის ფოკუს-დაცვით: ჯერ წესები (თანხმობა რთავს ტაიმერს), შემდეგ კითხვები; ფანჯრიდან გასვლა / სქრინშოტი / კოპირება
+  იწერება მცდელობის ლოგში (`courseProctoring/state.ts` წესებით); 3 გაფრთხილება = მცდელობა მოინიშნება მასწავლებლისთვის, ტაიმერი არ ჩერდება.
+- ჩაჭრის შემდეგ ხელახლა 24 სთ-ში; ჩაბარებული აღარ მეორდება; ვადაგასული მცდელობა `EXPIRED` 0%-ით იხურება (+60 წმ grace).
+- AI-led კატალოგის კურსი (`CourseAgentConfig`) საკუთარ გამოცდაზე გადადის (`/courses/:id/exam`).
+- მოსწავლე: `GET .../courses/:id/final-exam`, `POST .../final-exam/start`, `GET /final-exam/:attemptId`, `GET|POST .../guard|events`,
+  `POST .../submit`. მასწავლებელი: `GET /api/course-mentor/courses/:id/final-exam/results`.

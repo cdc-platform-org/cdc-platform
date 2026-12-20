@@ -6,7 +6,8 @@
     "points": {
       "progress": "Der Fortschritt jedes einzelnen Lernenden: Punkte, Antworten und schwache Themen",
       "plan": "Aia erstellt die Lektionen aus deinem Material, und du gibst sie frei",
-      "free": "Deine ersten 2 Gruppen sind kostenlos — mit bis zu 30 Lernenden pro Gruppe"
+      "free": "Deine ersten 2 Gruppen sind kostenlos — mit bis zu 30 Lernenden pro Gruppe",
+      "drill": "Aia übt jedes schwache Thema, bis es sitzt; danach läuft die Abschlussprüfung unter KI-Proctoring (Fokus-Schutz)"
     },
     "create": "Gruppe erstellen",
     "haveCode": "Ich habe einen Klassencode",

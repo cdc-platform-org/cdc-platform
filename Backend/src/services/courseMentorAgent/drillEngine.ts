@@ -3,7 +3,7 @@
  * and says whether the final exam is open. Pure functions only: no database, no model, no clock of its own (the caller
  * passes `now`). I/O lives in drillService.ts; the bank is written once per lesson by drillBank.ts.
  * Exports: DrillItemType, DRILL_ITEM_TYPES, DrillContent, DrillKey, BOX_INTERVAL_MS, RETRY_GAP, EXPLAIN_AFTER_WRONG, nextBox,
- * pickNext, normalizeAnswer, levenshtein, gradeAnswer, shuffleOrder, presentContent, toOriginalAnswer, correctAnswerView,
+ * pickNext, normalizeAnswer, levenshtein, gradeAnswer, seededPermutation, shuffleOrder, presentContent, toOriginalAnswer, correctAnswerView,
  * examGate, wrongStreak, TopicState, CardState, ItemRef, RecentAnswer, PickResult, DrillAnswer, GateTopic.
  *
  * Why no model here: picking, grading and scheduling closed questions is arithmetic. docs/DETERMINISTIC_FIRST.md §2 forbids
@@ -189,15 +189,22 @@ function seededRandom(seed: string): () => number {
  * shownOrder[displayIndex] = original index. TRUE_FALSE keeps its order (true, false); ORDERING never starts in the solved
  * order (that would give the answer away); MATCHING shuffles only the right column.
  */
-export function shuffleOrder(type: DrillItemType, content: DrillContent, key: DrillKey, seed: string): number[] {
-  const n = type === 'ORDERING' ? content.items?.length ?? 0 : type === 'MATCHING' ? content.right?.length ?? 0 : content.options?.length ?? 0;
+/** A seeded Fisher-Yates permutation of 0..n-1 (also used to pick and order the final exam's questions, finalExam.ts). */
+export function seededPermutation(n: number, seed: string): number[] {
   const order = Array.from({ length: n }, (_, i) => i);
-  if (type === 'TRUE_FALSE' || type === 'FILL_BLANK' || n < 2) return type === 'FILL_BLANK' ? [] : order;
   const rand = seededRandom(seed);
   for (let i = n - 1; i > 0; i--) {
     const j = Math.floor(rand() * (i + 1));
     [order[i], order[j]] = [order[j], order[i]];
   }
+  return order;
+}
+
+export function shuffleOrder(type: DrillItemType, content: DrillContent, key: DrillKey, seed: string): number[] {
+  const n = type === 'ORDERING' ? content.items?.length ?? 0 : type === 'MATCHING' ? content.right?.length ?? 0 : content.options?.length ?? 0;
+  if (type === 'FILL_BLANK') return [];
+  if (type === 'TRUE_FALSE' || n < 2) return Array.from({ length: n }, (_, i) => i);
+  const order = seededPermutation(n, seed);
   if (type === 'ORDERING' && sameList(order, key.order)) order.push(order.shift()!); // rotate: a solved start gives it away
   return order;
 }

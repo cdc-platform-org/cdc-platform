@@ -6,7 +6,8 @@
     "points": {
       "progress": "Her öğrencinin ilerlemesi ayrı ayrı: puanlar, cevaplar ve zayıf konular",
       "plan": "Aia dersleri senin materyalinden hazırlar, sen de onaylarsın",
-      "free": "İlk 2 grubun ücretsiz — her birinde 30 öğrenciye kadar"
+      "free": "İlk 2 grubun ücretsiz — her birinde 30 öğrenciye kadar",
+      "drill": "Aia her zayıf konuyu pekişene kadar çalıştırır; ardından final sınavı yapay zekâ gözetimiyle (Odak Koruması) yapılır"
     },
     "create": "Grup oluştur",
     "haveCode": "Sınıf kodum var",

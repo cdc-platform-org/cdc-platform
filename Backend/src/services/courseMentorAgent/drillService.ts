@@ -3,7 +3,8 @@
  * the "repeat your weak topics" gate in front of the final exam. Choosing, grading and scheduling are drillEngine.ts (pure
  * code, no model); the questions come from the shared lesson bank (drillBank.ts). The only model call here is "explain it
  * differently", after EXPLAIN_AFTER_WRONG wrong answers in a row, cached per question + locale + wrong answer.
- * Exports: isDrillEnabled, getDrill, answerDrill, explainDifferently, getDrillReadiness, DrillView.
+ * Exports: isDrillEnabled, drillAccess, drillLocale, readinessFor, startOneMissingBank, getDrill, answerDrill, explainDifferently,
+ * getDrillReadiness, DrillView.
  *
  * Off unless MENTOR_DRILL_ENABLED=true. A topic whose bank cannot serve a question falls back to the phase-1 AI practice
  * round (remedialService.practiceWeakTopic) through `fallback`, so the drill never strands a learner.
@@ -14,7 +15,7 @@ import { CourseMentorError } from './types';
 import { assertCourseServing, assertEnrolled } from './enrollmentService';
 import { assertLinkedCourseAccess } from '../courseAgent/progressBridge';
 import { requireSeat } from './seats/seatAccess';
-import { consumeUsage } from './usageLimits';
+import { consumeUsage, type UsageOptions } from './usageLimits';
 import { jsonWithModel } from './mentorModels';
 import { SAFE_LOCALES } from './lessonRunner';
 import { cleanTopic, masteryStatus, recordTopicAttempt, type MasteryStatus } from './topicMastery';
@@ -42,7 +43,7 @@ import { buildExplainDifferentlyPrompt } from './prompts/drillPrompts';
 export const isDrillEnabled = (): boolean => process.env.MENTOR_DRILL_ENABLED === 'true';
 const RECENT_ANSWERS = 12;
 
-async function drillAccess(studentId: string, courseId: string) {
+export async function drillAccess(studentId: string, courseId: string) {
   if (!isDrillEnabled()) throw new CourseMentorError(404, 'Practice drill is not available.', 'DRILL_DISABLED');
   const enrollment = await assertEnrolled(studentId, courseId);
   await assertCourseServing(courseId);
@@ -70,7 +71,7 @@ const topicView = (r: MasteryRow & { status: MasteryStatus }): TopicView =>
 
 // Shared by the whole group, so the bank is written in the course's teaching language (as the shared BASIC tasks are,
 // taskService.ts), never in one learner's UI language: one bank per lesson, not one per language a learner switches to.
-async function drillLocale(courseId: string): Promise<string> {
+export async function drillLocale(courseId: string): Promise<string> {
   const course = await prisma.mentorCourse.findUnique({ where: { id: courseId }, select: { teachingLocale: true } });
   const locale = course?.teachingLocale ?? 'ka';
   return SAFE_LOCALES.includes(locale) ? locale : 'ka';
@@ -85,6 +86,36 @@ export interface DrillView {
   fallback: { masteryId: string; topic: string } | null;
   // Why a missing bank was not started now (e.g. the daily AI limit): the learner can still drill the banks that exist.
   bankBlocked: string | null;
+}
+
+type BankStateRow = { id: string; lessonId: string; status: string; startedAt: Date; tries: number };
+
+/**
+ * Starts at most ONE missing (or stale / retryable) bank among `lessonIds`, in their order, so a page load costs one model
+ * call at most. The learner spends one 'aiCalls' unit (as for the shared theory page); a refusal gives the claim back and is
+ * reported in `bankBlocked` instead of failing the page. Shared by the drill and the final exam (finalExamService.ts).
+ */
+export async function startOneMissingBank(input: {
+  studentId: string; courseId: string; lessonIds: string[]; banks: BankStateRow[]; locale: string; usage: UsageOptions;
+}): Promise<{ preparing: boolean; bankBlocked: string | null }> {
+  const now = new Date();
+  const bankOf = new Map(input.banks.map((b) => [b.lessonId, b]));
+  // A FAILED bank waiting for its retry is not "preparing": its topics fall back to the AI practice round meanwhile.
+  let preparing = input.banks.some((b) => b.status === 'GENERATING' && decideClaim(b, now) === 'WAIT');
+  const missing = input.lessonIds.find((id) => { const d = decideClaim(bankOf.get(id) ?? null, now); return d === 'CREATE' || d === 'TAKE_OVER'; });
+  if (!missing) return { preparing, bankBlocked: null };
+  const claim = await claimBank(input.courseId, missing, input.locale);
+  if (!('bankId' in claim)) return { preparing: preparing || claim.state === 'WAIT', bankBlocked: null };
+  try {
+    await consumeUsage(input.studentId, 'aiCalls', input.usage);
+  } catch (err) {
+    await releaseClaim(claim.bankId, claim.claimedAt, err instanceof CourseMentorError ? err.code ?? 'LIMIT' : 'ERROR');
+    if (!(err instanceof CourseMentorError)) throw err;
+    return { preparing, bankBlocked: err.code ?? 'LIMIT' };
+  }
+  void writeBank(claim.bankId, claim.claimedAt, { userId: input.studentId, kind: 'TASK' });
+  preparing = true;
+  return { preparing, bankBlocked: null };
 }
 
 const asQuestion = (itemId: string, topic: string, type: string, content: unknown, shownOrder: number[]): DrillView['question'] =>
@@ -117,29 +148,8 @@ export async function getDrill(studentId: string, courseId: string): Promise<Dri
   const lessonIds = [...new Set(open.map(lessonOf).filter((id): id is string => !!id))];
   const locale = await drillLocale(courseId);
   const banks = await prisma.mentorQuestionBank.findMany({ where: { lessonId: { in: lessonIds }, locale }, select: { id: true, lessonId: true, status: true, startedAt: true, tries: true } });
-  const bankOf = new Map(banks.map((b) => [b.lessonId, b]));
-
-  // At most ONE new bank per request, for the weakest topic's lesson: the cost of a page load stays one model call at most.
-  // A FAILED bank waiting for its retry is not "preparing": its topics fall back to the AI practice round meanwhile.
-  let preparing = banks.some((b) => b.status === 'GENERATING' && decideClaim(b, new Date()) === 'WAIT');
-  let bankBlocked: string | null = null;
-  const missing = lessonIds.find((id) => { const d = decideClaim(bankOf.get(id) ?? null, new Date()); return d === 'CREATE' || d === 'TAKE_OVER'; });
-  if (missing) {
-    const claim = await claimBank(courseId, missing, locale);
-    if ('bankId' in claim) {
-      try {
-        await consumeUsage(studentId, 'aiCalls', { tier: seat.limits });
-        void writeBank(claim.bankId, claim.claimedAt, { userId: studentId, kind: 'TASK' });
-        preparing = true;
-      } catch (err) {
-        await releaseClaim(claim.bankId, claim.claimedAt, err instanceof CourseMentorError ? err.code ?? 'LIMIT' : 'ERROR');
-        if (!(err instanceof CourseMentorError)) throw err;
-        bankBlocked = err.code ?? 'LIMIT';
-      }
-    } else if (claim.state === 'WAIT') {
-      preparing = true;
-    }
-  }
+  // At most ONE new bank per request, for the weakest topic's lesson (lessonIds are in weakest-first order).
+  const { preparing, bankBlocked } = await startOneMissingBank({ studentId, courseId, lessonIds, banks, locale, usage: { tier: seat.limits } });
 
   const ready = banks.filter((b) => b.status === 'READY').map((b) => b.id);
   const items = ready.length
@@ -291,10 +301,15 @@ export async function explainDifferently(studentId: string, courseId: string, it
   return { explanation: stored.text, cached: false };
 }
 
+/** The "repeat your weak topics" gate of one enrollment (access already checked by the caller). */
+export async function readinessFor(enrollmentId: string, courseId: string) {
+  const mastery = await loadMastery(enrollmentId);
+  const lessons = await prisma.mentorLesson.findMany({ where: { courseId }, select: { topics: true } });
+  return examGate(mastery.map((m) => ({ topic: m.topic, status: m.status, masteryScore: m.masteryScore })), lessons.flatMap((l) => l.topics.map((t) => cleanTopic(t, t))));
+}
+
 /** The gate alone (for the exam page): open when no answered topic is WEAK or PRACTICING. */
 export async function getDrillReadiness(studentId: string, courseId: string) {
   const { enrollment } = await drillAccess(studentId, courseId);
-  const mastery = await loadMastery(enrollment.id);
-  const lessons = await prisma.mentorLesson.findMany({ where: { courseId }, select: { topics: true } });
-  return examGate(mastery.map((m) => ({ topic: m.topic, status: m.status, masteryScore: m.masteryScore })), lessons.flatMap((l) => l.topics.map((t) => cleanTopic(t, t))));
+  return readinessFor(enrollment.id, courseId);
 }

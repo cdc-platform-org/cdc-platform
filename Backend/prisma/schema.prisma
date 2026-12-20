@@ -7088,6 +7088,7 @@ model MentorEnrollment {
   remediations MentorRemediation[]
   drillCards   MentorDrillCard[]
   drillAttempts MentorDrillAttempt[]
+  examAttempts MentorExamAttempt[]
 
   @@unique([courseId, studentId])
   @@index([studentId])
@@ -7434,6 +7435,54 @@ model MentorExplanationCache {
 
   @@unique([itemId, locale, answerHash])
   @@map("mentor_explanation_cache")
+}
+
+// ---- Group final exam (services/courseMentorAgent/finalExam*.ts) ----
+// Questions come from the shared lesson banks (exam-only ones first) and are graded by code: no model call. Opens only when
+// the "repeat your weak topics" gate is open and every lesson is done. Always under the Focus Guard: its events of one
+// attempt live in mentor_exam_events and use the same rules as the catalog guard (courseProctoring/state.ts); reaching the
+// limit flags the attempt for the teacher, the timer keeps running.
+model MentorExamAttempt {
+  id             String             @id @default(uuid())
+  enrollmentId   String
+  enrollment     MentorEnrollment   @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  courseId       String
+  // IN_PROGRESS | SUBMITTED | EXPIRED
+  status         String             @default("IN_PROGRESS")
+  startedAt      DateTime           @default(now())
+  // Set when the learner accepts the Focus Guard rules: the timer starts then, not while the rules are being read.
+  rulesAcceptedAt DateTime?
+  deadlineAt     DateTime?
+  submittedAt    DateTime?
+  // The questions of this attempt and, per question, the order its options were shown in (display index -> stored index).
+  itemIds        String[]
+  shownOrders    Json
+  // What the learner sent, in stored indexes (JSON per question), kept for the teacher.
+  answers        Json?
+  total          Int
+  correctCount   Int?
+  scorePct       Int?
+  passed         Boolean?
+  // Denormalised from mentor_exam_events for the teacher's list: counted warnings, and how often the limit was reached.
+  warnings       Int                @default(0)
+  flagged        Int                @default(0)
+  events         MentorExamEvent[]
+
+  @@index([enrollmentId, startedAt])
+  @@index([courseId, startedAt])
+  @@map("mentor_exam_attempts")
+}
+
+model MentorExamEvent {
+  id         String            @id @default(uuid())
+  attemptId  String
+  attempt    MentorExamAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  // TAB_HIDDEN | WINDOW_BLUR | SCREENSHOT_KEY | COPY_ATTEMPT | PASTE_ATTEMPT | CUT_ATTEMPT | CONTEXT_MENU | LIMIT_REACHED
+  eventType  String
+  occurredAt DateTime          @default(now())
+
+  @@index([attemptId, eventType, occurredAt])
+  @@map("mentor_exam_events")
 }
 
 // Daily per-student AI call counter — the cost cap behind the seat price.

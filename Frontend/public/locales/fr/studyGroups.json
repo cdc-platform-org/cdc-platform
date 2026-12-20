@@ -6,7 +6,8 @@
     "points": {
       "progress": "La progression de chaque élève, séparément : notes, réponses et points faibles",
       "plan": "Aia construit les leçons à partir de votre support, et vous les validez",
-      "free": "Vos 2 premiers groupes sont gratuits — jusqu'à 30 élèves chacun"
+      "free": "Vos 2 premiers groupes sont gratuits — jusqu'à 30 élèves chacun",
+      "drill": "Aia fait travailler chaque point faible jusqu'à ce qu'il soit acquis, puis l'examen final se déroule sous surveillance IA (Focus Guard)"
     },
     "create": "Créer un groupe",
     "haveCode": "J'ai un code de classe",
