@@ -73,7 +73,6 @@ test.describe('photo page /qr/<id>', () => {
 
 const freeStatus = {
   isAdmin: false,
-  freeCodes: { limit: 5, used: 0, remaining: 5 },
   plan: { active: false, planKey: null, expiresAt: null },
   daily: { limit: 50, used: 0, remaining: 50 },
   promo: { active: true, endsAt: '2027-03-31T20:00:00.000Z' },
@@ -98,11 +97,11 @@ async function openGenerator(page: Page, branding: { status: number; body: unkno
 }
 
 test.describe('generator: CDC button switch and logo limit (free account)', () => {
-  test('the header is accurate: link & photo codes free, the promo badge from the server, Premium with prices', async ({ page }) => {
+  test('the header is accurate: link codes free, the promo badge from the server, Premium with prices', async ({ page }) => {
     await openGenerator(page, { status: 402, body: { code: 'PREMIUM_REQUIRED' } });
-    await expect(page.getByTestId('qr-free-base-chip')).toContainText('Link & photo QR codes are free');
+    await expect(page.getByTestId('qr-free-base-chip')).toContainText('Link QR codes are always free');
     await expect(page.getByTestId('qr-promo-badge')).toContainText('All QR codes free until March 31');
-    await expect(page.getByTestId('qr-premium-chip')).toContainText('no CDC button');
+    await expect(page.getByTestId('qr-premium-chip')).toContainText('no CDC branding');
   });
 
   test('a photo QR holds the photo page link; removing the CDC button is Premium and a 402 opens the plan dialog', async ({ page }) => {

@@ -26,7 +26,7 @@ const STORE_TOOLS = [
   { id: 'smart-reader', href: '/dashboard/tools/smart-reader', icon: BookOpen, accent: 'from-cyan-500 to-emerald-600' },
   // Free, runs entirely in the browser (no access state, no backend): see pages/dashboard/tools/audio-studio.tsx.
   { id: 'audio-studio', href: '/dashboard/tools/audio-studio', icon: AudioLines, accent: 'from-pink-500 to-purple-600' },
-  // Opens the tool page, where billing lives (5 free codes per account, then 29 GEL / month or 249 GEL / year; every code free until 31 March 2027): the public face of the admin QR generator, see pages/tools/qr-generator.tsx.
+  // Opens the tool page, where billing lives (link codes free for good; photo, document, video and PDF codes 29 GEL / month or 249 GEL / year; every code free until 31 March 2027): the public face of the admin QR generator, see pages/tools/qr-generator.tsx.
   { id: 'qr-generator', href: '/tools/qr-generator', icon: QrCode, accent: 'from-cyan-500 to-violet-600' },
   // Self-service practice version, distinct from the Business-gated
   // candidate-screening system at /dashboard/ai-tools.
@@ -100,11 +100,11 @@ export function useStoreTools(lang: 'ka' | 'en', viewerIsAdmin: boolean): { tool
       'qr-generator': {
         title: ka ? 'LEGO QR გენერატორი' : 'LEGO QR Generator',
         desc: ka ? 'შექმენი წვრილი LEGO სტილის QR კოდი ნებისმიერი ბმულისთვის და გადმოწერე PNG ან SVG ფორმატში.' : 'Create a micro-LEGO style QR code for any link and download it as PNG or SVG.',
-        // Freemium (services/qrPromo.ts): link and photo codes are always free; the promo badge is built from the default cutoff.
+        // Freemium (services/qrPromo.ts): only link codes are always free; the promo badge is built from the default cutoff.
         badge: qrPromo ? qrPromoLabel(QR_PROMO_DEFAULT_ENDS_AT, ka ? 'ka' : 'en') : QR_FREE_BASE_LABEL[ka ? 'ka' : 'en'],
         features: ka
-          ? ['ბმულისა და ფოტოების QR კოდები ყოველთვის უფასოა (დღეში 50 კოდამდე)', 'ფოტოები დასკანერებისას პირდაპირ ბრაუზერში იხსნება', 'Premium (29 ₾ / თვე ან 249 ₾ / წელი): CDC ღილაკის გარეშე, ვიდეო, მეტი საცავი', 'PNG და SVG გადმოწერა']
-          : ['Link and photo QR codes are always free (up to 50 codes a day)', 'Scanned photos open right in the browser', 'Premium (29 GEL / month or 249 GEL / year): no CDC button, video, more storage', 'PNG and SVG download'],
+          ? ['ბმულის QR კოდები ყოველთვის უფასოა (დღეში 50 კოდამდე), შენი ლოგოთიც', 'Premium (29 ₾ / თვე ან 249 ₾ / წელი): ფოტოს, დოკუმენტის, ვიდეოსა და PDF-ის კოდები', 'Premium: cdc.org.ge წარწერისა და CDC ღილაკის გარეშე, მეტი საცავი', 'PNG და SVG გადმოწერა']
+          : ['Link QR codes are always free (up to 50 codes a day), with your own logo too', 'Premium (29 GEL / month or 249 GEL / year): photo, document, video and PDF codes', 'Premium: no cdc.org.ge label or CDC button, more storage', 'PNG and SVG download'],
       },
       proctoring: { title: t('proctoringTitle'), desc: t('proctoringDesc'), badge: t('proctoringBadge') },
       'childrens-book': {

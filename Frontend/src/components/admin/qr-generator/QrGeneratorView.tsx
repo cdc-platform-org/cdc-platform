@@ -11,7 +11,11 @@
 // the picked photos. A photo and Photos -> PDF put the photo page link (<site>/qr/<id>, pages/qr/[id].tsx) into the code, not the file:
 // a phone opens the photos at once. That page shows a CDC corner button unless a paying owner removed it (QrBrandingToggle.tsx; a removal
 // paid for through the plan dialog is finished after the BOG redirect, qrBrandingAfterPlan.ts).
-// Freemium (Backend qrCodeAccess.ts): each export tells the server the code's kind; link and photo codes are always free.
+// Freemium (Backend qrCodeAccess.ts, owner decision 2026-12-20): each export tells the server the code's kind; only link codes are always
+// free. After the promo the server lists no upload kind for a free account, so the photo / document / video / Photos -> PDF tabs show a
+// plan prompt (QrUploadLocked) instead of the uploader. Every export of a free account (PNG and SVG, the preview too) carries a small
+// cdc.org.ge label in a strip below the code, outside the matrix and its quiet zone (qrExportUtils.ts withCdcCornerLabel); a plan or the
+// admin page exports without it. The own centre logo stays available to free accounts.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Check, Copy, Crown, Download, FileText, Film, ImagePlus, Images, Link2, Loader2, Upload } from 'lucide-react';
 import MicroLegoQrRenderer from './MicroLegoQrRenderer';
@@ -21,14 +25,14 @@ import QrBrandingToggle, { useBrandingAfterPlan } from './QrBrandingToggle';
 import { browserKeyStore, rememberBrandingAfterPlan } from './qrBrandingAfterPlan';
 import { QR_UPLOAD_LIMITS, uploadQrFile, validateQrFile, type QrPdfResult, type QrUploadKind, type QrUploadResult } from '../../../services/qrUploadService';
 import {
-  analyzeContrast, buildMicroLegoQr, copyText, downloadBlob, effectiveEc, isHex, serializeSvg, svgToPngBlob, validateQrUrl,
-  type EcLevel, type QrStyle,
+  analyzeContrast, buildMicroLegoQr, copyText, downloadBlob, effectiveEc, exportSizePx, isHex, serializeSvg, svgToPngBlob, validateQrUrl, withCdcCornerLabel,
+  type EcLevel, type QrBuild, type QrStyle,
 } from './qrExportUtils';
 import { useRouter } from 'next/router';
 import { at, useAdminLangValue } from '../../../i18n/admin';
 import { KA } from '../../../i18n/admin/ka';
 import { getQrBillingStatus, QR_UPLOAD_TIERS, QrBillingStatus, QrCodeKind, QrPlanKey, spendQrCode, startQrCheckout } from '../../../services/qrBillingService';
-import { QrBillingBanner, QrPaywall, QrUploadUsage, QrVideoLocked, qrDailyLimitText, type QrPaywallReason } from './QrPlanPanel';
+import { QrBillingBanner, QrPaywall, QrUploadLocked, QrUploadUsage, qrDailyLimitText, type QrPaywallReason } from './QrPlanPanel';
 
 type Source = 'url' | QrUploadKind | 'pdf';
 const CODE_KIND: Record<Source, QrCodeKind> = { url: 'link', image: 'image', pdf: 'pdf', document: 'document', video: 'video' };
@@ -82,6 +86,8 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
   const refreshBilling = () => getQrBillingStatus().then(setBilling).catch(() => setBillingFailed(true));
   // Paying (plan or admin): no Premium marks. The admin page never charges. The server decides every paid action anyway.
   const premium = !isPublic || Boolean(billing?.isAdmin || billing?.plan.active);
+  // Free-tier exports carry the cdc.org.ge corner label (also while the status is loading or could not be read: never unbranded by mistake).
+  const cornerLabel = !premium;
   // The photo QR whose CDC-button removal opened the plan dialog: kept across the BOG redirect (qrBrandingAfterPlan.ts), applied on return.
   const brandingPending = useRef<string | null>(null);
   const brandingAfterPlanNote = useBrandingAfterPlan(billing, isPublic, lang);
@@ -92,6 +98,8 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
   const maxMbFor = (kind: QrUploadKind): number | undefined => (isPublic && billing?.uploads ? billing.uploads.maxMb[kind] : QR_UPLOAD_LIMITS[kind].maxMb);
   // Photos -> PDF: the account's tier from the billing status (free until it arrives); the admin page has the plan's limits.
   const pdfIsFree = isPublic && (billing?.uploads?.tier ?? 'free') === 'free';
+  // Photos -> PDF is a photo upload: locked whenever the account may not upload photos (a free account after the promo).
+  const pdfLocked = isPublic && !maxMbFor('image');
   const pdfLimits: ImagesToPdfLimits = {
     ...(isPublic ? billing?.uploads?.pdfImages ?? QR_UPLOAD_TIERS.free.pdfImages : QR_UPLOAD_TIERS.plan.pdfImages),
     maxImageMb: maxMbFor('image') ?? QR_UPLOAD_LIMITS.image.maxMb,
@@ -108,8 +116,10 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
 
   const built = useMemo(() => {
     if (!target) return { build: null, error: null as string | null };
-    try { return { build: buildMicroLegoQr(target, ec, style), error: null }; } catch { return { build: null, error: 'The link is too long for this error correction level. Use a shorter link or a lower level.' }; }
-  }, [target, ec, style]);
+    let build: QrBuild;
+    try { build = buildMicroLegoQr(target, ec, style); } catch { return { build: null, error: 'The link is too long for this error correction level. Use a shorter link or a lower level.' }; }
+    return { build: cornerLabel ? { ...build, root: withCdcCornerLabel(build.root, style) } : build, error: null };
+  }, [target, ec, style, cornerLabel]);
 
   const contrast = analyzeContrast(style);
   const usedEc = effectiveEc(ec, style.logo);
@@ -118,7 +128,7 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
     if (!file || source === 'url' || source === 'pdf') return;
     const kind: QrUploadKind = source;
     const maxMb = maxMbFor(kind);
-    if (!maxMb) { setPaywall('video'); return; }
+    if (!maxMb) { setPaywall(kind === 'video' ? 'video' : 'upload'); return; }
     const problem = validateQrFile(file, kind, maxMb);
     if (problem) { setUploadError(tx(problem)); return; }
     setUploadError(null);
@@ -130,7 +140,7 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
       if (isPublic) void refreshBilling();
     } catch (e) {
       const response = (e as { response?: { status?: number; data?: { message?: string } } })?.response;
-      if (response?.status === 402) { setPaywall('video'); void refreshBilling(); return; }
+      if (response?.status === 402) { setPaywall(kind === 'video' ? 'video' : 'upload'); void refreshBilling(); return; }
       const message = response?.data?.message;
       setUploadError(message ? tx(message) : tx('Upload failed. Please try again.'));
     } finally {
@@ -159,13 +169,18 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
     try {
       // Render before paying, so a failed export never spends a credit.
       const name = `aia-qr-${usedEc}-${size}`;
-      const svg = serializeSvg(built.build.root, size);
-      const blob = format === 'svg' ? new Blob([svg], { type: 'image/svg+xml' }) : await svgToPngBlob(svg, size);
+      const render = async (root: QrBuild['root']): Promise<Blob> => {
+        const svg = serializeSvg(root, size);
+        return format === 'svg' ? new Blob([svg], { type: 'image/svg+xml' }) : svgToPngBlob(svg, size, exportSizePx(root, size).height);
+      };
+      let blob = await render(built.build.root);
       // One code (a free one or one of the plan's) unlocks this link in both formats until the page is closed.
       if (isPublic && !unlockedTargets[target]) {
         const spent = await spendQrCode(CODE_KIND[source]);
         if (spent === 'payment') { setPaywall('codes'); void refreshBilling(); return; }
         if (spent === 'daily') { setExportError(qrDailyLimitText(locale === 'ka' ? 'ka' : 'en')); return; }
+        // The server spent a free code although the page drew a paid (unlabelled) code: the plan ended while the page was open.
+        if (spent === 'free' && !cornerLabel) blob = await render(withCdcCornerLabel(built.build.root, style));
         setUnlockedTargets((prev) => ({ ...prev, [target]: true }));
         void refreshBilling();
       }
@@ -190,6 +205,8 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
     { id: 'pdf', label: tx('Images → PDF'), icon: Images },
   ];
   const uploading = progress !== null;
+  // Crown on the tabs a free account cannot use: video always, every upload tab once the server lists no upload kind (after the promo).
+  const tabLocked = (id: Source): boolean => id !== 'url' && !premium && (id === 'video' || !maxMbFor(id === 'pdf' ? 'image' : id));
   // The CDC-button switch of the current photo tab's upload (none for links, documents and videos: they have no photo page).
   const viewerNow = source === 'image' || source === 'pdf' ? viewer[source] : null;
   const brandingToggle = viewerNow && (
@@ -221,7 +238,7 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
                 <button key={id} role="tab" type="button" aria-selected={source === id} onClick={() => { setSource(id); setUploadError(null); }} data-testid={`qr-tab-${id}`}
                   className={`flex items-center justify-center gap-1.5 rounded-md px-2 py-2 text-sm font-bold ${id === 'pdf' ? 'col-span-2 sm:col-span-1' : ''} ${source === id ? 'bg-gradient-to-r from-cyan-500 to-violet-600 text-white' : 'text-slate-400 hover:text-white'}`}>
                   <Icon className="h-4 w-4" aria-hidden />{label}
-                  {id === 'video' && !premium && <Crown className="h-3.5 w-3.5 text-amber-300" aria-label="Premium" data-testid="qr-tab-video-premium" />}
+                  {tabLocked(id) && <Crown className="h-3.5 w-3.5 text-amber-300" aria-label="Premium" data-testid={`qr-tab-${id}-premium`} />}
                 </button>
               ))}
             </div>
@@ -233,7 +250,7 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
                 {urlError && <p role="alert" className="mt-2 text-sm text-red-300">{tx(urlError)}</p>}
               </div>
             ) : source === 'pdf' ? null : !maxMbFor(source) ? (
-              <div className="mt-4"><QrVideoLocked locale={locale === 'ka' ? 'ka' : 'en'} onChoosePlan={() => setPaywall('video')} /></div>
+              <div className="mt-4"><QrUploadLocked kind={source} locale={locale === 'ka' ? 'ka' : 'en'} onChoosePlan={() => setPaywall(source === 'video' ? 'video' : 'upload')} /></div>
             ) : (
               <div className="mt-4">
                 <input ref={fileRef} type="file" id="qr-file" accept={QR_UPLOAD_LIMITS[source].accept} className="sr-only" onChange={(e) => upload(e.target.files?.[0])} disabled={uploading} />
@@ -255,6 +272,9 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
               </div>
             )}
             <div hidden={source !== 'pdf'}>
+              {pdfLocked ? (
+                <div className="mt-4"><QrUploadLocked kind="pdf" locale={locale === 'ka' ? 'ka' : 'en'} onChoosePlan={() => setPaywall('upload')} /></div>
+              ) : (
               <ImagesToPdfPanel
                 lang={lang}
                 limits={pdfLimits}
@@ -269,7 +289,9 @@ export default function QrGeneratorView({ variant = 'admin' }: { variant?: 'admi
                 }}
                 onChoosePlan={() => setPaywall('pdf')}
                 onPlanLimit={() => { if (isPublic) void refreshBilling(); }}
+                onPlanRequired={() => { setPaywall('upload'); if (isPublic) void refreshBilling(); }}
               />
+              )}
               {/* This block stays mounted (hidden) on other tabs: render the switch only here on the PDF tab, never twice. */}
               {source === 'pdf' && brandingToggle}
               {isPublic && <QrUploadUsage status={billing} locale={locale === 'ka' ? 'ka' : 'en'} />}

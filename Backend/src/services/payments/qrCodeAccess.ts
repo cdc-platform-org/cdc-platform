@@ -1,26 +1,27 @@
 /**
- * Who may make a LEGO QR code, and what it costs. Every account gets QR_FREE_CODES free permanent codes; after that a plan is
- * needed: monthly 29 GEL (30 days) or annual 249 GEL (365 days), each with up to QR_PLAN_DAILY_LIMIT new codes per rolling 24 h.
+ * Who may make a LEGO QR code, and what it costs. Only link codes are free for good; every other code needs a plan: monthly 29 GEL
+ * (30 days) or annual 249 GEL (365 days), each with up to QR_PLAN_DAILY_LIMIT new codes per rolling 24 h.
  * Link codes stay valid forever (a static link, nothing expires with the plan). A code for an uploaded file is a counted short link,
  * served within the owner's monthly traffic of their current tier (services/qrUploads/qrLimits.ts), so after a plan ends it falls to the free cap. Platform admins are exempt.
  *
  * A plan is one COMPLETED BogPayment with purpose QR_CODE and referenceId QR_PLAN_MONTHLY / QR_PLAN_ANNUAL; nothing else is granted
  * (bogCallback only marks it COMPLETED), and a refunded payment stops counting because its status changes. Several payments stack:
- * a renewal bought before expiry starts when the previous one ends. Every issued code is one qr_code_issues row (free quota,
- * daily limit). HTTP: routes/payments/qrCodeCheckout.ts.
+ * a renewal bought before expiry starts when the previous one ends. Every issued code is one qr_code_issues row (daily limit).
+ * HTTP: routes/payments/qrCodeCheckout.ts.
  *
- * Freemium (owner decision 2026-12-19): a BASE code (a link, a photo or Photos -> PDF, see QR_BASE_KINDS; the photo ones open the
- * viewer with the CDC corner button) is free for every registered user, before and after the promo, within the daily limit (source
- * BASE). Launch promo (qrPromo.ts, until LEGO_QR_PROMO_UNTIL): every other code is free too (source PROMO, within the same daily
- * limit) and the 5 free codes are kept for after the promo. After the cutoff the other kinds (an uploaded document; video needs a
- * plan to upload at all) spend the 5 free codes, then need a plan, with no code change. An active plan still spends plan codes.
+ * Freemium (owner decision 2026-12-20, replaces the 2026-12-19 one that also made photo codes free and gave 5 free document codes):
+ * a BASE code (a link, see QR_BASE_KINDS) is free for every registered user, before and after the promo, within the daily limit
+ * (source BASE). Launch promo (qrPromo.ts, until LEGO_QR_PROMO_UNTIL): every other code is free too (source PROMO, within the same
+ * daily limit). After the cutoff a photo, document, video or Photos -> PDF code needs a plan, with no code change; the free tier
+ * cannot upload those files either (qrUploads/qrLimits.ts qrUploadLimits). Older 'FREE' rows (the removed 5 free codes) stay in
+ * the table and count for nothing. An active plan still spends plan codes.
  * The code itself is drawn in the browser, so the per-code count is a nudge, not a lock (anyone can paste a link into any QR tool):
  * the paid limits that are enforced are on uploads (qrUploads/qrLimits.ts) and on removing the CDC button (qrUploads/qrBranding.ts).
+ * The cdc.org.ge corner label on free exports is drawn in the browser too (Frontend qrExportUtils.ts withCdcCornerLabel).
  */
 import { prisma } from '../../lib/prisma';
 import { isQrPromoActive, qrPromoEndsAt } from './qrPromo';
 
-export const QR_FREE_CODES = 5;
 export const QR_PLAN_DAILY_LIMIT = 50;
 export const QR_PLAN_MONTHLY = 'qr-plan-monthly';
 export const QR_PLAN_ANNUAL = 'qr-plan-annual';
@@ -38,8 +39,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** What a code is made of; the tool sends it with each spend (routes/payments/qrCodeCheckout.ts). */
 export const QR_CODE_KINDS = ['link', 'image', 'pdf', 'document', 'video'] as const;
 export type QrCodeKind = (typeof QR_CODE_KINDS)[number];
-/** Free for every registered user, also after the promo: a link, a photo and Photos -> PDF (both open the photo viewer). */
-export const QR_BASE_KINDS: readonly QrCodeKind[] = ['link', 'image', 'pdf'];
+/** Free for every registered user, also after the promo: only a link. Photo, document, video and Photos -> PDF need a plan then. */
+export const QR_BASE_KINDS: readonly QrCodeKind[] = ['link'];
 export const isQrBaseKind = (kind: QrCodeKind | null | undefined): boolean => kind != null && QR_BASE_KINDS.includes(kind);
 /** Sources of the codes that cost nothing without a plan; they share one daily limit. */
 const FREE_DAILY_SOURCES = ['PROMO', 'BASE'];
@@ -73,7 +74,6 @@ export async function isPlatformAdmin(userId: string): Promise<boolean> {
 
 export interface QrAccessStatus {
   isAdmin: boolean;
-  free: { limit: number; used: number; remaining: number };
   plan: QrPlanState;
   /** Codes of the path the next code takes: PLAN rows while a plan is active, else the free daily codes (PROMO + BASE rows). */
   daily: { limit: number; used: number; remaining: number };
@@ -82,10 +82,9 @@ export interface QrAccessStatus {
 
 export async function getQrAccessStatus(userId: string, now = new Date()): Promise<QrAccessStatus> {
   const dayStart = new Date(now.getTime() - DAY_MS);
-  const [isAdmin, plan, freeUsed, planDayUsed, freeDayUsed] = await Promise.all([
+  const [isAdmin, plan, planDayUsed, freeDayUsed] = await Promise.all([
     isPlatformAdmin(userId),
     activeQrPlan(userId, now),
-    prisma.qrCodeIssue.count({ where: { userId, source: 'FREE' } }),
     prisma.qrCodeIssue.count({ where: { userId, source: 'PLAN', createdAt: { gte: dayStart } } }),
     prisma.qrCodeIssue.count({ where: { userId, source: { in: FREE_DAILY_SOURCES }, createdAt: { gte: dayStart } } }),
   ]);
@@ -93,7 +92,6 @@ export async function getQrAccessStatus(userId: string, now = new Date()): Promi
   const dayUsed = plan.active ? planDayUsed : freeDayUsed;
   return {
     isAdmin,
-    free: { limit: QR_FREE_CODES, used: freeUsed, remaining: Math.max(0, QR_FREE_CODES - freeUsed) },
     plan,
     daily: { limit: QR_PLAN_DAILY_LIMIT, used: dayUsed, remaining: Math.max(0, QR_PLAN_DAILY_LIMIT - dayUsed) },
     promo: { active: promoActive, endsAt: qrPromoEndsAt() },
@@ -101,14 +99,13 @@ export async function getQrAccessStatus(userId: string, now = new Date()): Promi
 }
 
 export type QrIssueResult =
-  | { allowed: true; reason: 'ADMIN' | 'PLAN' | 'BASE' | 'PROMO' | 'FREE_QUOTA' }
+  | { allowed: true; reason: 'ADMIN' | 'PLAN' | 'BASE' | 'PROMO' }
   | { allowed: false; code: 'PAYMENT_REQUIRED' | 'DAILY_LIMIT' };
 
 /**
  * Spends one code of `kind` (null = not said, e.g. an older open page: treated as a non-base code): an active plan first, else a
- * base code (always) or any code while the promo runs (all within the shared daily limit), else one of the 5 free codes, else
- * payment is required. Checking and recording happen under a per-user advisory lock, so two parallel requests cannot both take
- * the last free code or the 50th.
+ * base code (always) or any code while the promo runs (all within the shared daily limit), else payment is required. Checking and
+ * recording happen under a per-user advisory lock, so two parallel requests cannot both take the 50th code of the day.
  */
 export async function issueQrCode(userId: string, kind: QrCodeKind | null = null, now = new Date()): Promise<QrIssueResult> {
   if (await isPlatformAdmin(userId)) return { allowed: true, reason: 'ADMIN' };
@@ -122,15 +119,10 @@ export async function issueQrCode(userId: string, kind: QrCodeKind | null = null
       return { allowed: true, reason: 'PLAN' } as const;
     }
     const source = isQrBaseKind(kind) ? 'BASE' : isQrPromoActive(now) ? 'PROMO' : null;
-    if (source) {
-      const used = await tx.qrCodeIssue.count({ where: { userId, source: { in: FREE_DAILY_SOURCES }, createdAt: { gte: new Date(now.getTime() - DAY_MS) } } });
-      if (used >= QR_PLAN_DAILY_LIMIT) return { allowed: false, code: 'DAILY_LIMIT' } as const;
-      await tx.qrCodeIssue.create({ data: { userId, source } });
-      return { allowed: true, reason: source } as const;
-    }
-    const freeUsed = await tx.qrCodeIssue.count({ where: { userId, source: 'FREE' } });
-    if (freeUsed >= QR_FREE_CODES) return { allowed: false, code: 'PAYMENT_REQUIRED' } as const;
-    await tx.qrCodeIssue.create({ data: { userId, source: 'FREE' } });
-    return { allowed: true, reason: 'FREE_QUOTA' } as const;
+    if (!source) return { allowed: false, code: 'PAYMENT_REQUIRED' } as const;
+    const used = await tx.qrCodeIssue.count({ where: { userId, source: { in: FREE_DAILY_SOURCES }, createdAt: { gte: new Date(now.getTime() - DAY_MS) } } });
+    if (used >= QR_PLAN_DAILY_LIMIT) return { allowed: false, code: 'DAILY_LIMIT' } as const;
+    await tx.qrCodeIssue.create({ data: { userId, source } });
+    return { allowed: true, reason: source } as const;
   });
 }

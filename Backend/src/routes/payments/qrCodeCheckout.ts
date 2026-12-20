@@ -1,8 +1,8 @@
 /**
- * LEGO QR generator billing: status (free codes left, plan, daily use), the public promo state, BOG checkout of a plan (monthly
- * 29 GEL / annual 249 GEL) and spending a code. Freemium: link and photo codes are always free (daily limit); until the promo cutoff
- * (env LEGO_QR_PROMO_UNTIL, services/payments/qrPromo.ts) every code is; after it an uploaded document spends one of 5 free codes,
- * then needs a plan. Rules, prices and the atomic spend live in services/payments/qrCodeAccess.ts. (`/consume` keeps its old path
+ * LEGO QR generator billing: status (plan, daily use, upload limits), the public promo state, BOG checkout of a plan (monthly
+ * 29 GEL / annual 249 GEL) and spending a code. Freemium: link codes are always free (daily limit); until the promo cutoff
+ * (env LEGO_QR_PROMO_UNTIL, services/payments/qrPromo.ts) every code is; after it a photo, document, video or Photos -> PDF code
+ * needs a plan. Rules, prices and the atomic spend live in services/payments/qrCodeAccess.ts. (`/consume` keeps its old path
  * so an already open page keeps working; its body { kind } is optional for the same reason.)
  *   GET  /qr-code/status    signed in: the account's billing state
  *   GET  /qr-code/promo     public: { active, endsAt } for the tool page's badge before sign-in (follows the env, no deploy needed)
@@ -17,7 +17,7 @@ import { paymentModelForPurpose } from '../../services/payments/paymentModel';
 import { QR_PLANS, getQrAccessStatus, isQrPlanKey, issueQrCode } from '../../services/payments/qrCodeAccess';
 import { isQrPromoActive, qrPromoEndsAt } from '../../services/payments/qrPromo';
 import { qrConsumeSchema } from '../../schemas/qrSchemas';
-import { QR_TIER_LIMITS, qrTierOf } from '../../services/qrUploads/qrLimits';
+import { qrTierOf, qrUploadLimits } from '../../services/qrUploads/qrLimits';
 import { usedQrBytes } from '../../services/qrUploads/qrUploadRecords';
 import { qrTrafficUsed } from '../../services/qrUploads/qrTraffic';
 import { checkoutRateLimit, CALLBACK_URL, checkoutLang, createBogOrderOrRespond, findReusablePendingOrder, resultRedirects } from './shared';
@@ -29,15 +29,15 @@ const plansForClient = () => Object.entries(QR_PLANS).map(([key, p]) => ({ key, 
 router.get('/qr-code/status', authenticate, async (req: Request, res: Response) => {
   const userId = req.user!.id;
   const [s, tier, storedBytes, trafficBytes] = await Promise.all([getQrAccessStatus(userId), qrTierOf(userId), usedQrBytes(userId), qrTrafficUsed(userId)]);
-  const limits = QR_TIER_LIMITS[tier];
+  const limits = qrUploadLimits(tier);
   res.json({
     isAdmin: s.isAdmin,
-    freeCodes: s.free,
     plan: { active: s.plan.active, planKey: s.plan.planKey, expiresAt: s.plan.expiresAt?.toISOString() ?? null },
     daily: s.daily,
     promo: { active: s.promo.active, endsAt: s.promo.endsAt.toISOString() },
     plans: plansForClient(),
-    // Upload and traffic limits of the account's tier (services/qrUploads/qrLimits.ts), shown next to the uploader.
+    // Upload and traffic limits of the account's tier right now (services/qrUploads/qrLimits.ts; a free account after the promo: no
+    // upload kind at all, so the tool locks those tabs), shown next to the uploader.
     uploads: { tier, maxMb: limits.maxMb, quotaBytes: limits.quotaBytes, usedBytes: storedBytes, pdfImages: limits.pdfImages },
     traffic: { limitBytes: limits.trafficBytesPerMonth, usedBytes: trafficBytes },
   });
@@ -82,12 +82,12 @@ router.post('/qr-code/consume', authenticate, requireNotBannedOrDeleted, async (
   const result = await issueQrCode(req.user!.id, body.data.kind ?? null);
   if (result.allowed) {
     const s = await getQrAccessStatus(req.user!.id);
-    return res.json({ allowed: true, reason: result.reason, freeRemaining: s.free.remaining, dailyRemaining: s.daily.remaining });
+    return res.json({ allowed: true, reason: result.reason, dailyRemaining: s.daily.remaining });
   }
   if (result.code === 'DAILY_LIMIT') {
     return res.status(429).json({ allowed: false, code: 'DAILY_LIMIT', message: 'Daily limit of 50 QR codes reached. Try again tomorrow.' });
   }
-  res.status(402).json({ allowed: false, code: 'PAYMENT_REQUIRED', plans: plansForClient(), message: 'The 5 free document QR codes are used. Choose a plan to make more.' });
+  res.status(402).json({ allowed: false, code: 'PAYMENT_REQUIRED', plans: plansForClient(), message: 'Photo, document, video and PDF QR codes are part of the paid plan. Link QR codes stay free.' });
 });
 
 export default router;

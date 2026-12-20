@@ -7,7 +7,7 @@
 import { prisma } from '../../lib/prisma';
 import { DIGITAL_TOOLS } from '../../config/digitalTools';
 import { customKey, getCustomItem, listCustomItems } from './customItems';
-import { QR_FREE_CODES, QR_PLANS, QR_PLAN_DAILY_LIMIT } from '../payments/qrCodeAccess';
+import { QR_PLANS, QR_PLAN_DAILY_LIMIT } from '../payments/qrCodeAccess';
 
 export type TutorialItemKind = 'tool' | 'product' | 'custom';
 
@@ -50,12 +50,12 @@ const BUILT_IN_TOOLS: Record<string, { label: string; pricing: { ka: string; en:
   'qr-generator': {
     label: 'LEGO QR Generator',
     pricing: {
-      ka: `პირველი ${QR_FREE_CODES} უვადო QR კოდი უფასოა, შემდეგ ${lariText(QR_PLANS.monthly.priceTetri)} ₾ / თვე ან ${lariText(QR_PLANS.annual.priceTetri)} ₾ / წელი`,
-      en: `First ${QR_FREE_CODES} lifetime QR codes free, then ${lariText(QR_PLANS.monthly.priceTetri)} GEL / month or ${lariText(QR_PLANS.annual.priceTetri)} GEL / year`,
+      ka: `ბმულის QR კოდები უფასოა; ფოტოს, დოკუმენტის, ვიდეოსა და PDF-ის კოდები — ${lariText(QR_PLANS.monthly.priceTetri)} ₾ / თვე ან ${lariText(QR_PLANS.annual.priceTetri)} ₾ / წელი`,
+      en: `Link QR codes are free; photo, document, video and PDF codes: ${lariText(QR_PLANS.monthly.priceTetri)} GEL / month or ${lariText(QR_PLANS.annual.priceTetri)} GEL / year`,
     },
     features: {
-      ka: [`ყველა ანგარიშს აქვს ${QR_FREE_CODES} უფასო უვადო კოდი`, `თვიური გეგმა: დღეში ${QR_PLAN_DAILY_LIMIT} უვადო კოდამდე`, 'წლიური გეგმა: იგივე ლიმიტი, უფრო ხელმისაწვდომი ფასი', 'შექმნილი კოდები სამუდამოდ მუშაობს'],
-      en: [`Every account gets ${QR_FREE_CODES} free lifetime codes`, `Monthly plan: up to ${QR_PLAN_DAILY_LIMIT} lifetime codes per day`, 'Annual plan: same limit at a lower yearly price', 'Every code you make works forever'],
+      ka: ['ბმულის QR კოდი ყველა ანგარიშისთვის უფასოა', `თვიური გეგმა: დღეში ${QR_PLAN_DAILY_LIMIT} უვადო კოდამდე, ფოტო, დოკუმენტი, ვიდეო და PDF`, 'წლიური გეგმა: იგივე ლიმიტი, უფრო ხელმისაწვდომი ფასი', 'გეგმით კუთხეში cdc.org.ge წარწერა აღარ ჩანს'],
+      en: ['Link QR codes are free for every account', `Monthly plan: up to ${QR_PLAN_DAILY_LIMIT} lifetime codes per day, with photo, document, video and PDF`, 'Annual plan: same limit at a lower yearly price', 'A plan removes the cdc.org.ge corner label'],
     },
   },
 };

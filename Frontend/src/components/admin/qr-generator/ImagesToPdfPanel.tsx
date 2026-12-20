@@ -26,6 +26,8 @@ interface Props {
   onChoosePlan: () => void;
   /** The server refused the count for the plan: the parent refreshes the billing status. */
   onPlanLimit: () => void;
+  /** The server refused the upload itself (a free account after the promo): the parent opens the plan dialog and refreshes the status. */
+  onPlanRequired: () => void;
 }
 
 interface Item { id: number; file: File; preview: string }
@@ -38,7 +40,7 @@ let nextItemId = 1;
 const iconButton = 'inline-flex h-8 w-8 items-center justify-center rounded-md bg-slate-900/85 text-slate-100 hover:bg-violet-600 disabled:opacity-30 disabled:hover:bg-slate-900/85';
 const listNames = (names: string[]) => (names.length > 3 ? `${names.slice(0, 3).join(', ')} +${names.length - 3}` : names.join(', '));
 
-export default function ImagesToPdfPanel({ lang, limits, isFree, ready, result, onResult, onChoosePlan, onPlanLimit }: Props) {
+export default function ImagesToPdfPanel({ lang, limits, isFree, ready, result, onResult, onChoosePlan, onPlanLimit, onPlanRequired }: Props) {
   const t = IMAGES_TO_PDF_COPY[lang];
   const { maxImages, maxTotalMb, maxImageMb, planMaxImages } = limits;
   const [items, setItems] = useState<Item[]>([]);
@@ -119,6 +121,9 @@ export default function ImagesToPdfPanel({ lang, limits, isFree, ready, result, 
     const response = (e as ApiError)?.response;
     const data = response?.data ?? {};
     if (data.code === 'PLAN_LIMIT_IMAGES') { setNotAdded(0); setLimitHitFor(maxImages); onPlanLimit(); return; }
+    // A free account after the promo (the page was opened before the cutoff, or the status could not be read): the plan dialog opens at
+    // once, and the refreshed status then locks this tab with a plan prompt.
+    if (data.code === 'PLAN_REQUIRED') { onPlanRequired(); return; }
     if (data.code === 'INVALID_IMAGE' && typeof data.index === 'number') { setBadIndex(data.index); setError(t.invalidImage(data.index + 1)); return; }
     const messages: Record<string, string> = {
       TOO_MANY_IMAGES: t.planMaxReached(data.maxImages ?? maxImages),

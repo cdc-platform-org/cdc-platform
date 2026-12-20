@@ -1,7 +1,9 @@
 /**
  * Photos -> PDF over HTTP (POST /api/qr-uploads/images-to-pdf, routes/qrUploads.ts): sign-in, the tier's photo count (free 5 -> 403
  * PLAN_LIMIT_IMAGES above it, plan/admin 30 -> 400 TOO_MANY_IMAGES above it), photo type decided by the bytes, per-photo size, and
- * a real multi-page PDF stored and recorded like an uploaded document behind the counted short link. Image storage is mocked (the
+ * a real multi-page PDF stored and recorded like an uploaded document behind the counted short link. After the launch promo a free
+ * account gets 402 PLAN_REQUIRED (Photos -> PDF is a photo code; only link codes stay free). The promo is switched with env
+ * LEGO_QR_PROMO_UNTIL (read on every call), so these tests do not depend on today's date. Image storage is mocked (the
  * mock keeps the stored bytes so the PDF can be opened); nothing here touches Bunny. The PDF builder itself:
  * services/qrUploads/__tests__/imagesToPdf.test.ts.
  */
@@ -55,6 +57,13 @@ async function postPdf(parts: Part[], auth: Record<string, string> | null, title
   return { status: res.status, body: (await res.json()) as PdfAnswer };
 }
 const photos = (n: number): Part[] => Array.from({ length: n }, () => ({ bytes: PNG }));
+
+/** Runs the tests of the enclosing describe with the launch promo on (cutoff far ahead) or over (cutoff in the past). */
+function promo(active: boolean) {
+  let saved: string | undefined;
+  beforeEach(() => { saved = process.env.LEGO_QR_PROMO_UNTIL; process.env.LEGO_QR_PROMO_UNTIL = active ? '2099-01-01T00:00:00+04:00' : '2020-01-01T00:00:00+04:00'; });
+  afterEach(() => { if (saved === undefined) delete process.env.LEGO_QR_PROMO_UNTIL; else process.env.LEGO_QR_PROMO_UNTIL = saved; });
+}
 const lastPdf = () => PDFDocument.load(stored[stored.length - 1]);
 
 beforeAll(async () => {
@@ -94,6 +103,8 @@ beforeEach(async () => {
 });
 
 describe('POST /api/qr-uploads/images-to-pdf: access and plan limits', () => {
+  promo(true);
+
   it('requires sign-in', async () => {
     expect((await postPdf(photos(1), null)).status).toBe(401);
   });
@@ -139,7 +150,27 @@ describe('POST /api/qr-uploads/images-to-pdf: access and plan limits', () => {
   });
 });
 
+describe('POST /api/qr-uploads/images-to-pdf: after the promo', () => {
+  promo(false);
+
+  it('free account: 402 PLAN_REQUIRED before reading the photos, nothing stored', async () => {
+    const { status, body } = await postPdf(photos(2), freeHeaders);
+    expect(status).toBe(402);
+    expect(body).toMatchObject({ code: 'PLAN_REQUIRED' });
+    expect(uploadImageWithSize).not.toHaveBeenCalled();
+    expect(await prisma.qrUpload.count({ where: { userId: freeUserId } })).toBe(0);
+  });
+
+  it('a plan account and an admin still build PDFs', async () => {
+    expect((await postPdf(photos(6), planHeaders)).status).toBe(201);
+    expect((await postPdf(photos(2), adminHeaders)).status).toBe(201);
+  });
+});
+
 describe('POST /api/qr-uploads/images-to-pdf: files and output', () => {
+  // These use the free account, which uploads only while the promo runs.
+  promo(true);
+
   it('keeps the page order and each photo\'s shape (PNG, JPEG and transparent WebP mixed)', async () => {
     const { status } = await postPdf([{ bytes: WIDE_JPEG }, { bytes: WEBP }, { bytes: PNG }], freeHeaders, '  მენიუ\u0000 2026 ');
     expect(status).toBe(201);

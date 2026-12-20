@@ -123,6 +123,15 @@ beforeEach(async () => {
   await prisma.qrTrafficMonth.deleteMany({ where: { userId: { in: ids } } });
 });
 
+// The free account below uploads photos, which a free account may only do during the launch promo (qrLimits.ts qrUploadLimits):
+// pin the promo open (env override, read on every call) so the whole file keeps testing that case after the real cutoff date too.
+const savedPromoUntil = process.env.LEGO_QR_PROMO_UNTIL;
+beforeAll(() => { process.env.LEGO_QR_PROMO_UNTIL = '2099-01-01T00:00:00Z'; });
+afterAll(() => {
+  if (savedPromoUntil === undefined) delete process.env.LEGO_QR_PROMO_UNTIL;
+  else process.env.LEGO_QR_PROMO_UNTIL = savedPromoUntil;
+});
+
 describe('Photos -> PDF: the QR gets the photo page, the photos are kept in order', () => {
   it('answers with the viewer link (the QR target) next to the PDF short link, and stores the pages as web images', async () => {
     const up = await uploadPhotos(free, [PNG_WIDE, PNG_TALL, PNG_SQUARE], 'მენიუ');
@@ -211,14 +220,7 @@ describe('GET /api/qr-view/:publicId', () => {
 });
 
 describe('CDC corner button: removing it needs a paid QR plan, also during the promo', () => {
-  // Pin the promo open (env override) so these refusals keep testing the promo case after the real cutoff date too.
-  const savedPromoUntil = process.env.LEGO_QR_PROMO_UNTIL;
-  beforeAll(() => { process.env.LEGO_QR_PROMO_UNTIL = '2099-01-01T00:00:00Z'; });
-  afterAll(() => {
-    if (savedPromoUntil === undefined) delete process.env.LEGO_QR_PROMO_UNTIL;
-    else process.env.LEGO_QR_PROMO_UNTIL = savedPromoUntil;
-  });
-
+  // The promo is pinned open for the whole file (top of the file), so these refusals test the promo case.
   it('the promo runs while these tests run (so the refusals below happen during it)', () => {
     expect(isQrPromoActive()).toBe(true);
   });
