@@ -67,6 +67,8 @@ import {
   rejectImprovement,
   unlockLessons,
   setOpenAheadDays,
+  listLessonBank,
+  setBankItemStatus,
 } from '../services/courseMentorAgent';
 
 const router = Router();
@@ -202,6 +204,16 @@ router.post('/courses/:courseId/approve', handle(async (req, res) => {
 router.patch('/courses/:courseId/lessons/:lessonId', handle(async (req, res) => {
   const edit = lessonEditSchema.parse(req.body);
   res.json({ lesson: await updateLesson(req.user!.id, req.params.courseId, req.params.lessonId, edit) });
+}));
+
+// Mastery Drill bank of a lesson (every question with its key), and hiding / restoring one question.
+router.get('/courses/:courseId/lessons/:lessonId/question-bank', handle(async (req, res) => {
+  res.json(await listLessonBank(req.user!.id, req.params.courseId, req.params.lessonId));
+}));
+
+router.patch('/courses/:courseId/question-bank/:itemId', handle(async (req, res) => {
+  const { status } = z.object({ status: z.enum(['ACTIVE', 'RETIRED']) }).parse(req.body);
+  res.json(await setBankItemStatus(req.user!.id, req.params.courseId, req.params.itemId, status));
 }));
 
 router.get('/courses/:courseId/students', handle(async (req, res) => {

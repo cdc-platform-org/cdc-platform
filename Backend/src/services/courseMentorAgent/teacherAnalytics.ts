@@ -29,7 +29,7 @@ export interface AnalyticsTaskRow {
 }
 
 interface StudentRow { enrollmentId: string; name: string; email: string; completed: number }
-interface MasteryRow { enrollmentId: string; topic: string; attempts: number; failures: number; streak: number; lastScore: number | null }
+interface MasteryRow { enrollmentId: string; topic: string; attempts: number; failures: number; streak: number; lastScore: number | null; requiredStreak?: number }
 
 const avg = (xs: number[]): number | null => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : null);
 
@@ -124,7 +124,7 @@ export async function getCourseAnalytics(teacherId: string, courseId: string) {
         id: true,
         student: { select: { name: true, email: true } },
         sessions: { where: { status: 'COMPLETED' }, select: { id: true } },
-        topicMastery: { select: { topic: true, attempts: true, failures: true, streak: true, lastScore: true } },
+        topicMastery: { select: { topic: true, attempts: true, failures: true, streak: true, lastScore: true, requiredStreak: true } },
       },
     }),
     prisma.mentorTask.findMany({

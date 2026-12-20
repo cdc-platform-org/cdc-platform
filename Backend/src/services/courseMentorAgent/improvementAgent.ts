@@ -18,6 +18,7 @@ import { fence } from './analyticsSummary';
 import { getCourseAnalytics } from './teacherAnalytics';
 import { assertTeacherOwnsCourse } from './courseService';
 import { CourseMentorError } from './types';
+import { markLessonBankStale } from './drillBank';
 import {
   IMPROVEMENT_KINDS, THRESHOLDS, WeakLesson, ImprovementKind, Change, applyChange, diagnose, evidenceOf, parseChange, planHash,
 } from './improvementPolicy';
@@ -188,6 +189,7 @@ export async function applyImprovement(teacherId: string, courseId: string, prop
         ...(next.clearsTheory ? { theory: Prisma.DbNull } : {}),
       },
     });
+    await markLessonBankStale(tx, p.lessonId); // the drill bank tested the old plan (drillBank.ts)
   });
   return { id: p.id, status: 'APPLIED' as const };
 }

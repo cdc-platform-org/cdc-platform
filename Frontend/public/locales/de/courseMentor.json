@@ -320,7 +320,7 @@
     },
     "reinforce": {
       "title": "Themen zum Festigen",
-      "subtitle": "Hier stehen die Themen, bei denen du Fehler gemacht hast. Lies die kurze Erklärung und übe, bis du zweimal hintereinander richtig antwortest.",
+      "subtitle": "Hier stehen die Themen, bei denen du Fehler gemacht hast. Lies die kurze Erklärung und übe, bis du mehrere verschiedene Fragen hintereinander richtig beantwortest.",
       "empty": "Noch nichts zu festigen. Weiter so!",
       "practice": "Üben",
       "preparing": "Übung wird vorbereitet…",

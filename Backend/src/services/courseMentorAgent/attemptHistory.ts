@@ -9,7 +9,7 @@
  */
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
-import { recordTopicAttempt, MasteryStatus, MASTERY_BAR } from './topicMastery';
+import { recordTopicAttempt, MASTERY_BAR, type TopicAttemptResult } from './topicMastery';
 import { CourseMentorError } from './types';
 
 export type AttemptKind = 'INITIAL' | 'RESUBMIT' | 'VARIATION';
@@ -80,12 +80,12 @@ export async function saveAnswer(input: SaveAnswerInput) {
       },
     });
 
-    let weakSpot: { topic: string; status: MasteryStatus; streak: number; masteryId: string } | null = null;
+    let weakSpot: TopicAttemptResult | null = null;
     // A resubmission of a task that was already answered above the bar is history only: mastery needs new questions answered right,
     // not the same answer polished twice with the feedback pasted in. Failed resubmissions still count (they show the topic is weak).
     const passedBefore = graded && attemptNo > 1
       && (await tx.mentorTaskAttempt.count({ where: { taskId: input.taskId, attemptNo: { lt: attemptNo }, score: { gte: MASTERY_BAR } } })) > 0;
-    if (graded && !passedBefore) weakSpot = await recordTopicAttempt(input.enrollmentId, input.topic, input.score as number, input.lessonId, tx);
+    if (graded && !passedBefore) weakSpot = await recordTopicAttempt(input.enrollmentId, input.topic, input.score as number, input.lessonId, tx, `task:${input.taskId}`);
     return { task, weakSpot, attemptNo };
   });
 }

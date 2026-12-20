@@ -39,7 +39,7 @@ const remedialSchema = z.object({
 });
 
 type RoundSession = { id: string; lessonId: string; enrollmentId: string; status: string; locale: string; enrollment: { studentId: string; courseId: string } };
-type MasteryRow = { id: string; topic: string; failures: number; streak: number };
+type MasteryRow = { id: string; topic: string; failures: number; streak: number; requiredStreak?: number };
 
 const startOfUtcDay = (d = new Date()) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 

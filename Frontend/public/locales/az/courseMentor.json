@@ -320,7 +320,7 @@
     },
     "reinforce": {
       "title": "Möhkəmləndiriləcək mövzular",
-      "subtitle": "Səhv etdiyin mövzular burada saxlanılır. Qısa izahı oxu və ardıcıl iki dəfə düz cavab verənə qədər məşq et.",
+      "subtitle": "Səhv etdiyin mövzular burada saxlanılır. Qısa izahı oxu və ardıcıl bir neçə fərqli suala düz cavab verənə qədər məşq et.",
       "empty": "Hələ möhkəmləndiriləcək mövzu yoxdur. Belə davam et!",
       "practice": "Məşq et",
       "preparing": "Məşq hazırlanır…",

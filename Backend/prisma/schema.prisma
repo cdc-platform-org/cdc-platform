@@ -7062,6 +7062,8 @@ model MentorLesson {
   updatedAt      DateTime              @updatedAt
   sessions       MentorLessonSession[]
   improvements   MentorImprovementProposal[]
+  // Mastery Drill: the shared question bank of this lesson, one per locale (drillBank.ts).
+  questionBanks  MentorQuestionBank[]
 
   @@unique([courseId, position])
   @@index([courseId, date])
@@ -7084,6 +7086,8 @@ model MentorEnrollment {
   topicMastery MentorTopicMastery[]
   taskAttempts MentorTaskAttempt[]
   remediations MentorRemediation[]
+  drillCards   MentorDrillCard[]
+  drillAttempts MentorDrillAttempt[]
 
   @@unique([courseId, studentId])
   @@index([studentId])
@@ -7296,10 +7300,140 @@ model MentorTopicMastery {
   // When a topic that had been failed became MASTERED; kept if it is failed again later.
   masteredAt     DateTime?
   lastAttemptAt  DateTime?
+  // 0-100, deterministic: the first graded score, then 0.6 x previous + 0.4 x new (topicMastery.ts). Orders the drill queue.
+  masteryScore   Int              @default(0)
+  // Good answers in a row needed for MASTERED. Rows that existed before the Mastery Drill keep 2 (the migration fills them),
+  // new rows get 3 (owner decision 2026-12-21): with closed questions, two lucky guesses in a row are too likely.
+  requiredStreak Int              @default(3)
+  // The questions ("task:<id>" / "item:<id>") counted in the current streak: a question answered right twice counts once,
+  // so MASTERED always means N DIFFERENT questions in a row. Emptied by a wrong answer.
+  streakItemIds  String[]         @default([])
   updatedAt    DateTime         @updatedAt
 
   @@unique([enrollmentId, topic])
   @@map("mentor_topic_mastery")
+}
+
+// ---- Mastery Drill (services/courseMentorAgent/drill*.ts, docs/DETERMINISTIC_FIRST.md audit P2-1) ----
+// A question bank per lesson and locale, written ONCE by the model and shared by every learner of the group; practice,
+// grading, scheduling (Leitner) and the exam gate are deterministic code. One row per bank = the generation job: a second
+// request while it is GENERATING waits instead of paying for a second bank.
+model MentorQuestionBank {
+  id            String               @id @default(uuid())
+  courseId      String
+  lessonId      String
+  lesson        MentorLesson         @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  locale        String
+  // GENERATING | READY | FAILED | STALE (the lesson was edited: its questions are retired, the next request writes new ones)
+  status        String               @default("GENERATING")
+  // Bumped when the bank prompt changes, so an old bank can be told apart (and regenerated on purpose, never silently).
+  promptVersion Int
+  // Claim of the current writer: a GENERATING row older than a few minutes is taken over (crashed process), a FAILED row is
+  // retried after a pause, at most MAX_BANK_TRIES times (drillBank.ts) - a lesson can never cost more than a few bank calls.
+  startedAt     DateTime             @default(now())
+  tries         Int                  @default(1)
+  generatedAt   DateTime?
+  error         String?
+  items         MentorQuestionItem[]
+
+  @@unique([lessonId, locale])
+  @@index([courseId])
+  @@map("mentor_question_banks")
+}
+
+model MentorQuestionItem {
+  id            String                   @id @default(uuid())
+  bankId        String
+  bank          MentorQuestionBank       @relation(fields: [bankId], references: [id], onDelete: Cascade)
+  courseId      String
+  lessonId      String
+  topic         String
+  // MCQ | TRUE_FALSE | FILL_BLANK | ORDERING | MATCHING
+  type          String
+  // What the learner sees: { prompt, options? (MCQ / TRUE_FALSE), items? (ORDERING), left? / right? (MATCHING) }. Never the key.
+  content       Json
+  // Server only: { correct? (option index), accepted? (FILL_BLANK answers), order? (ORDERING: item indexes in the right
+  // order), pairs? (MATCHING: right index for each left index) }.
+  answerKey     Json
+  // The rule and why: shown after a wrong answer without any model call.
+  explanation   String                   @db.Text
+  // The passage of the teacher's material the question is built on, shown next to the explanation.
+  sourceExcerpt String?                  @db.Text
+  difficulty    String                   @default("medium")
+  // Reserved for the final exam: the drill never shows it, so the exam does not repeat practised questions.
+  examOnly      Boolean                  @default(false)
+  // ACTIVE | RETIRED (hidden by the teacher; kept for the history of answers given to it).
+  status        String                   @default("ACTIVE")
+  // sha256 of type + normalised prompt + options: the same question is stored once per bank.
+  contentHash   String
+  timesShown    Int                      @default(0)
+  timesCorrect  Int                      @default(0)
+  createdAt     DateTime                 @default(now())
+  cards         MentorDrillCard[]
+  attempts      MentorDrillAttempt[]
+  explanations  MentorExplanationCache[]
+
+  @@unique([bankId, contentHash])
+  @@index([courseId, topic, status])
+  @@map("mentor_question_items")
+}
+
+// Leitner card of one learner for one bank question: box 1 = practise now, box 5 = long-term.
+model MentorDrillCard {
+  id           String             @id @default(uuid())
+  enrollmentId String
+  enrollment   MentorEnrollment   @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  itemId       String
+  item         MentorQuestionItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  topic        String
+  box          Int                @default(1)
+  dueAt        DateTime           @default(now())
+  seen         Int                @default(0)
+  lastResult   Boolean?
+  lastShownAt  DateTime?
+  // The order the options / items were shown in (display index -> original index), kept server-side, so an answer maps back
+  // to the key without trusting the browser (empty for FILL_BLANK).
+  shownOrder   Int[]              @default([])
+  // Set when the question is served, cleared by its answer: an open question is shown again on reload (no re-rolling for an
+  // easier one) and can be answered once.
+  openedAt     DateTime?
+  updatedAt    DateTime           @updatedAt
+
+  @@unique([enrollmentId, itemId])
+  @@index([enrollmentId, topic, dueAt])
+  @@map("mentor_drill_cards")
+}
+
+// Append-only: every drill answer (the teacher report and the "N different questions in a row" rule read it).
+model MentorDrillAttempt {
+  id           String             @id @default(uuid())
+  enrollmentId String
+  enrollment   MentorEnrollment   @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  itemId       String
+  item         MentorQuestionItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  topic        String
+  // The learner's answer in original indexes (JSON text), or the typed text of a FILL_BLANK.
+  answer       String             @db.Text
+  correct      Boolean
+  createdAt    DateTime           @default(now())
+
+  @@index([enrollmentId, topic, createdAt])
+  @@map("mentor_drill_attempts")
+}
+
+// "Explain it differently": one model answer per question, locale and (normalised) wrong answer, reused by every learner
+// who makes the same mistake.
+model MentorExplanationCache {
+  id         String             @id @default(uuid())
+  itemId     String
+  item       MentorQuestionItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  locale     String
+  answerHash String
+  text       String             @db.Text
+  createdAt  DateTime           @default(now())
+
+  @@unique([itemId, locale, answerHash])
+  @@map("mentor_explanation_cache")
 }
 
 // Daily per-student AI call counter — the cost cap behind the seat price.

@@ -320,7 +320,7 @@
     },
     "reinforce": {
       "title": "Pekiştirilecek konular",
-      "subtitle": "Hata yaptığın konular burada saklanır. Kısa açıklamayı oku ve art arda iki kez doğru cevap verene kadar alıştırma yap.",
+      "subtitle": "Hata yaptığın konular burada saklanır. Kısa açıklamayı oku ve art arda birkaç farklı soruyu doğru cevaplayana kadar alıştırma yap.",
       "empty": "Henüz pekiştirilecek bir konu yok. Böyle devam et!",
       "practice": "Alıştırma yap",
       "preparing": "Alıştırma hazırlanıyor…",
