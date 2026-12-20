@@ -26,6 +26,8 @@ const router = Router();
 
 const upload = multer({
   storage: multer.memoryStorage(),
+  // Browsers send the file name as UTF-8; multer's default (latin1) turns Georgian names into mojibake.
+  defParamCharset: 'utf8',
   // The claimed type is only a first filter; loadUploadedPdfs checks the %PDF- header and parses every file.
   fileFilter: (_req, file, cb) => (/^application\/(x-)?pdf$/.test(file.mimetype) || /\.pdf$/i.test(file.originalname) ? cb(null, true) : cb(new PdfImportError('Only PDF files can be uploaded.'))),
   limits: { fileSize: PDF_IMPORT_LIMITS.maxFileBytes, files: PDF_IMPORT_LIMITS.maxFiles, fields: 20, fieldSize: 8 * 1024 },
@@ -78,7 +80,9 @@ function parse(req: Request, res: Response): Parsed | null {
   }
   const fields = fieldsSchema.safeParse(req.body ?? {});
   if (!fields.success) {
-    res.status(400).json({ errors: fields.error.issues });
+    // `message` for the panel, `errors` for anything that wants the details.
+    const what = fields.error.issues.map((i) => `${i.path.join('.') || 'field'}: ${i.message}`).join('; ');
+    res.status(400).json({ message: `Invalid settings — ${what}`, errors: fields.error.issues });
     return null;
   }
   return { files, fields: fields.data };

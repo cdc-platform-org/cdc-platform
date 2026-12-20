@@ -107,6 +107,54 @@ describe('planning (inspect)', () => {
   });
 });
 
+// Every unusable upload must end as a PdfImportError (→ HTTP 400 with this text) naming the file, never a bare 500.
+describe('unreadable uploads get a clear, file-specific reason', () => {
+  const inspectOne = (name: string, buffer: Buffer) => inspectUploadedPdfs([{ name, buffer }]);
+  const expectImportError = async (p: Promise<unknown>, re: RegExp) => {
+    const err = await p.then(() => null, (e: unknown) => e);
+    expect(err).toBeInstanceOf(PdfImportError);
+    expect((err as Error).message).toMatch(re);
+  };
+  const withDoc = async (edit: (doc: PDFDocument) => void) => {
+    const { buffer } = await makePdf('x.pdf', [A4]);
+    const doc = await PDFDocument.load(buffer);
+    edit(doc);
+    return Buffer.from(await doc.save({ useObjectStreams: false }));
+  };
+
+  it('an empty (0-byte) file says it arrived empty', async () => {
+    await expectImportError(inspectOne('4. koka kola wina.PDF', Buffer.alloc(0)), /"4\. koka kola wina\.PDF" arrived empty \(0 bytes\)/);
+  });
+
+  it('an encrypted PDF says encrypted, not "could not be read" (pdf-lib errors fail instanceof)', async () => {
+    const enc = await withDoc((doc) => {
+      doc.context.trailerInfo.Encrypt = doc.context.obj({ Filter: 'Standard', V: 2, R: 3 });
+    });
+    await expectImportError(inspectOne('ქართული თარგი.pdf', enc), /"ქართული თარგი\.pdf" is encrypted .*unlocked copy/);
+  });
+
+  it('truncated and catalog-less files say damaged, with the parser reason', async () => {
+    const { buffer } = await makePdf('x.pdf', [A4]);
+    await expectImportError(inspectOne('cut.pdf', buffer.subarray(0, 60)), /"cut\.pdf" is damaged or incomplete .*\(.+\)\. Re-download/);
+    await expectImportError(inspectOne('nocat.pdf', Buffer.from(`%PDF-1.7\n${'x'.repeat(400)}`)), /"nocat\.pdf" is damaged or incomplete/);
+  });
+
+  it('a page without a readable size names the file and page', async () => {
+    const bad = await withDoc((doc) => doc.getPage(0).node.set(PDFName.of('MediaBox'), PDFNumber.of(3)));
+    await expectImportError(inspectOne('box.pdf', bad), /"box\.pdf" page 1 has no readable page size/);
+  });
+
+  it('inspect already fails on a page whose drawing cannot be copied (what kit / publish would hit later)', async () => {
+    const bad = await withDoc((doc) => doc.getPage(0).node.set(PDFName.of('Contents'), PDFNumber.of(5)));
+    await expectImportError(inspectOne('lines.pdf', bad), /"lines\.pdf" page 1 cannot be copied at 1:1/);
+  });
+
+  it('a file of the batch that fails is named, after the good ones', async () => {
+    const good = await makePdf('1. koka kola hudi.PDF', [A3]);
+    await expectImportError(inspectUploadedPdfs([good, { name: '2. koka kola jibe.PDF', buffer: Buffer.alloc(0) }]), /^"2\. koka kola jibe\.PDF"/);
+  });
+});
+
 describe('tileUploadedPdfs (rendering)', () => {
   it('draws every A0 tile at scale 1 at the exact window offset, with print check and assembly map', async () => {
     const file = await makePdf('a0.pdf', [A0]);

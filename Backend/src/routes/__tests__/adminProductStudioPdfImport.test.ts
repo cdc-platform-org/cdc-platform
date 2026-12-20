@@ -76,7 +76,10 @@ describe('PDF import routes', () => {
     const fake = await post('inspect', form([['fake.pdf', Buffer.from('hello')]]));
     expect(fake.status).toBe(400);
     expect(((await fake.json()) as { message: string }).message).toMatch(/not a PDF/);
-    expect((await post('inspect', form([['a3.pdf', a3]], { margin: '2' }))).status).toBe(400);
+    const badMargin = await post('inspect', form([['a3.pdf', a3]], { margin: '2' }));
+    expect(badMargin.status).toBe(400);
+    // The panel shows `message`; without it the admin only saw a generic "could not read the PDF".
+    expect(((await badMargin.json()) as { message: string }).message).toMatch(/^Invalid settings — margin:/);
     expect((await post('kit', form([['a3.pdf', a3]], { attribution: '{"creator": 5}' }))).status).toBe(400);
   });
 
@@ -89,6 +92,17 @@ describe('PDF import routes', () => {
     expect(data.sheets[0].wMm).toBeCloseTo(297, 3);
     expect(data.sheets[0].hMm).toBeCloseTo(420, 3);
     expect(data).toMatchObject({ tilePages: 4, mapPages: 1, totalPages: 6 });
+  });
+
+  it('keeps UTF-8 (Georgian) file names and upper-case .PDF; an encrypted file is a 400 naming it', async () => {
+    const ok = await post('inspect', form([['1. ქართული თარგი.PDF', a3, '']]));
+    expect(ok.status).toBe(200);
+    expect(((await ok.json()) as { data: { files: Array<{ name: string }> } }).data.files[0].name).toBe('1. ქართული თარგი.PDF');
+    const doc = await PDFDocument.load(a3);
+    doc.context.trailerInfo.Encrypt = doc.context.obj({ Filter: 'Standard', V: 2, R: 3 });
+    const enc = await post('inspect', form([['2. დახურული.pdf', Buffer.from(await doc.save())]]));
+    expect(enc.status).toBe(400);
+    expect(((await enc.json()) as { message: string }).message).toMatch(/^"2\. დახურული\.pdf" is encrypted/);
   });
 
   it('kit returns the ZIP; the adhesive guide is inside only when adhesiveZones is true', async () => {

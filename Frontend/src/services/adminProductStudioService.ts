@@ -173,18 +173,42 @@ export async function publishPdfImport(files: File[], fields: PdfImportFields): 
   return res.data.data;
 }
 
-// A failed blob request carries its JSON error as a Blob: read the server's message out of it.
-export async function blobErrorMessage(err: unknown, fallback: string): Promise<string> {
-  const data = (err as { response?: { data?: unknown } })?.response?.data;
+/** File sizes as people read them: 812 B, 38 KB, 4.2 MB (one-decimal MB alone shows every small PDF as "0.0 MB"). */
+export function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 0) return '—';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  const mb = bytes / 1024 / 1024;
+  return `${mb < 10 ? mb.toFixed(1).replace(/\.0$/, '') : Math.round(mb)} MB`;
+}
+
+/**
+ * A readable reason for a failed PDF-import call: the server's own message when there is one (also inside a Blob
+ * response of the ZIP download), otherwise what the HTTP status means — e.g. 404 = the API runs an older backend
+ * without the PDF-import routes, which otherwise surfaced as a bare "could not read the PDF".
+ */
+export async function pdfImportErrorMessage(err: unknown, fallback: string): Promise<string> {
+  const e = err as { code?: string; response?: { status?: number; data?: unknown } };
+  if (!e?.response) {
+    return e?.code === 'ECONNABORTED'
+      ? 'სერვერმა დროულად ვერ უპასუხა — სცადე ნაკლები ან უფრო მცირე ფაილით.'
+      : 'სერვერთან კავშირი ვერ დამყარდა — შეამოწმე ინტერნეტი და სცადე თავიდან.';
+  }
+  let data = e.response.data;
   if (typeof Blob !== 'undefined' && data instanceof Blob) {
     try {
-      const parsed = JSON.parse(await data.text()) as { message?: string };
-      return parsed.message || fallback;
+      data = JSON.parse(await data.text());
     } catch {
-      return fallback;
+      data = undefined;
     }
   }
-  return (data as { message?: string } | undefined)?.message || fallback;
+  const message = (data as { message?: unknown } | undefined)?.message;
+  if (typeof message === 'string' && message) return message;
+  const status = e.response.status;
+  if (status === 404) return 'სერვერზე PDF-იმპორტის ფუნქცია ვერ მოიძებნა (404) — API-ს ძველი ვერსია მუშაობს, backend-ს განახლება (deploy) სჭირდება.';
+  if (status === 413) return `ფაილები ზედმეტად დიდია (413) — თითო ≤ ${formatBytes(PDF_IMPORT_LIMITS.maxFileBytes)}, ჯამში ≤ ${formatBytes(PDF_IMPORT_LIMITS.maxTotalBytes)}.`;
+  if (status === 401 || status === 403) return `წვდომა არ გაქვს (${status}) — შედი ადმინისტრატორის ანგარიშით.`;
+  return status ? `${fallback} (HTTP ${status})` : fallback;
 }
 
 export async function downloadEtsyPackage(productId: string): Promise<Blob> {
