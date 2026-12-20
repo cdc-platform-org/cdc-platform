@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'next-i18next';
 import type { SupportedLocale } from '../../utils/locale';
+import InAppBrowserHint from './InAppBrowserHint';
 
 interface GoogleSignInButtonProps {
   mode: 'login' | 'register';
@@ -115,6 +116,8 @@ export default function GoogleSignInButton({ mode, role, lang, onCredential, dis
           {t('googleSignInError')}
         </p>
       )}
+      {/* Renders nothing outside the Facebook/Messenger in-app browser. */}
+      <InAppBrowserHint />
     </div>
   );
 }
