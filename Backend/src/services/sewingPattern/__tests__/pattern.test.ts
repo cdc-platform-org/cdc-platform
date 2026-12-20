@@ -125,7 +125,7 @@ describe('pattern sheet', () => {
     expect(svg).toContain('ძაფის მიმართულება');
     expect(svg).toContain('ნაჭრის ნაკეცის ხაზი');
     expect(svg).toContain('CUT 1 ON FOLD');
-    expect(svg).toContain('ამოჭერით 2 ცალი');
+    expect(svg).toContain('გამოჭერით 2 ცალი');
     expect(svg).toContain('Tailor.ge');
     expect(svg).toContain('stroke-dasharray');
   });

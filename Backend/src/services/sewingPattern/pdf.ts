@@ -1,11 +1,14 @@
 /**
  * Sewing pattern studio — PDF output from the sheet drawing: tiled home-print A4 and the full-size plotter sheet.
  * Exports: PdfFonts, hexRgb, drawPrims, renderPlotterPdf, renderTiledA4Pdf, MM_PT.
+ * Every page carries the brand / creator / studio credit (attribution.ts) in a margin or a title block, never in the
+ * pattern window.
  *
  * Fonts: Noto Sans Georgian files (Georgian + Latin subsets, same @fontsource package the template renderer uses), picked
  * per character so one line can mix Georgian and English. Vector throughout: nothing is rasterised, so the 1:1 scale is exact.
  */
 import { chartPrims, type SizeChart } from './sizeChart';
+import { DEFAULT_ATTRIBUTION, applyPdfAttribution, attributionBlock, attributionLine, type Attribution } from './attribution';
 import fs from 'fs';
 import fontkit from '@pdf-lib/fontkit';
 import { PDFDocument, PDFFont, PDFPage, clip, closePath, degrees, endPath, lineTo, moveTo, popGraphicsState, pushGraphicsState, rgb } from 'pdf-lib';
@@ -141,28 +144,30 @@ export async function drawPrims(page: PDFPage, fonts: PdfFonts, prims: Prim[], f
   }
 }
 
-function newDoc(title: string, brand: string) {
+function newDoc(title: string, brand: string, credit: Attribution) {
   return PDFDocument.create().then((doc) => {
     doc.setTitle(title);
-    doc.setCreator(brand);
     doc.setProducer('CDC Studio sewing pattern studio');
+    applyPdfAttribution(doc, credit, `${brand} sewing pattern`);
     return doc;
   });
 }
 
 /** One page the size of the whole sheet (copy-shop / plotter roll), true 1:1. */
-export async function renderPlotterPdf(d: Drawing, title: string, brand: string): Promise<Buffer> {
-  const doc = await newDoc(`${title} — plotter sheet`, brand);
+export async function renderPlotterPdf(d: Drawing, title: string, brand: string, credit: Attribution = DEFAULT_ATTRIBUTION): Promise<Buffer> {
+  const doc = await newDoc(`${title} — plotter sheet`, brand, credit);
   const fonts = new PdfFonts(doc);
   const page = doc.addPage([d.w * MM_PT, d.h * MM_PT]);
   await drawPrims(page, fonts, d.prims, { ox: 0, oy: 0, pageHpt: d.h * MM_PT });
+  // Credit block in the bottom-right corner of the sheet's 20 mm margin (layoutSheet keeps every piece out of it).
+  await drawPrims(page, fonts, attributionBlock(credit, d.w - 4, d.h - 17, 'both', 'end', 1.1), { ox: 0, oy: 0, pageHpt: d.h * MM_PT });
   return Buffer.from(await doc.save());
 }
 
 const INK = '#111827';
 const MUTED = '#6b7280';
 
-async function assemblyMapPage(doc: PDFDocument, fonts: PdfFonts, t: Tiling, title: string, brand: string, sheet: { w: number; h: number }, chart?: SizeChart) {
+async function assemblyMapPage(doc: PDFDocument, fonts: PdfFonts, t: Tiling, title: string, brand: string, sheet: { w: number; h: number }, credit: Attribution, chart?: SizeChart) {
   const page = doc.addPage([t.pageW * MM_PT, t.pageH * MM_PT]);
   const H = t.pageH * MM_PT;
   const prims: Prim[] = [];
@@ -188,7 +193,7 @@ async function assemblyMapPage(doc: PDFDocument, fonts: PdfFonts, t: Tiling, tit
     'Cut out your size, add nothing: seam allowances are already included.',
     'დაბეჭდეთ PDF 100%-ზე („Fit to page“ გამორთეთ). შეამოწმეთ 5 სმ სახაზავი ყველა გვერდზე.',
     'გვერდები მოჭერით გარე ხაზის გასწვრივ და შეაერთეთ შავი რომბების დამთხვევით რუკაზე მითითებული რიგით.',
-    'ამოჭერით თქვენი ზომა — ნაკერის დაშვება უკვე შედის თარგში.',
+    'გამოჭერით თქვენი ზომა — ნაკერის მარაგი უკვე შედის თარგში.',
   ];
   steps.forEach((s, i) => {
     // 190 mm of 3.6 mm text holds ~70 Georgian characters: wrap instead of running off the page.
@@ -212,16 +217,18 @@ async function assemblyMapPage(doc: PDFDocument, fonts: PdfFonts, t: Tiling, tit
     const font = Math.min(3.2, Math.max(2.4, (t.pageH - t.margin - ty - 8) / (chart.rows.length * 1.45 + 6.5)));
     prims.push(...chartPrims(chart, t.margin, ty + 2, t.pageW - 2 * t.margin, { font }).prims);
   }
+  // Credit line in the bottom margin (below the chart / steps, which stop at the margin).
+  prims.push({ t: 'text', x: t.margin, y: t.pageH - t.margin / 2 + 1, size: 2.6, text: attributionLine(credit, 'tile'), anchor: 'start', color: MUTED });
   await drawPrims(page, fonts, prims, { ox: 0, oy: 0, pageHpt: H });
 }
 
 /** A4 home-print version: assembly map first, then one numbered tile per page. */
-export async function renderTiledA4Pdf(d: Drawing, title: string, brand: string, chart?: SizeChart): Promise<{ pdf: Buffer; tiling: Tiling }> {
+export async function renderTiledA4Pdf(d: Drawing, title: string, brand: string, chart?: SizeChart, credit: Attribution = DEFAULT_ATTRIBUTION): Promise<{ pdf: Buffer; tiling: Tiling }> {
   const boxes = d.prims.map(primBBox);
   const tiling = computeTiling(d.w, d.h, boxes);
-  const doc = await newDoc(`${title} — A4 home print`, brand);
+  const doc = await newDoc(`${title} — A4 home print`, brand, credit);
   const fonts = new PdfFonts(doc);
-  await assemblyMapPage(doc, fonts, tiling, title, brand, d, chart);
+  await assemblyMapPage(doc, fonts, tiling, title, brand, d, credit, chart);
   const total = tiling.pages.length;
   const byPos = new Map(tiling.tiles.map((x) => [`${x.col},${x.row}`, x]));
   for (const tile of tiling.pages) {
@@ -248,10 +255,14 @@ export async function renderTiledA4Pdf(d: Drawing, title: string, brand: string,
       if (label) p.push({ t: 'text', x, y, size: 3.2, text: `join · შეაერთე ${label}`, anchor, color: MUTED, ...(vertical ? { rotate: -90 as const } : {}) });
     };
     hint(byPos.get(`${tile.col},${tile.row - 1}`)?.number, tiling.pageW / 2, m - 3, 'middle');
-    hint(byPos.get(`${tile.col},${tile.row + 1}`)?.number, tiling.pageW / 2, m + tiling.winH + 5.5, 'middle');
+    // Bottom hint right of centre: the left part of the bottom margin carries the credit line.
+    hint(byPos.get(`${tile.col},${tile.row + 1}`)?.number, m + tiling.winW * 0.6, m + tiling.winH + 4.6, 'middle');
     hint(byPos.get(`${tile.col + 1},${tile.row}`)?.number, tiling.pageW - 4, tiling.pageH / 2, 'middle', true);
     hint(byPos.get(`${tile.col - 1},${tile.row}`)?.number, 6.5, tiling.pageH / 2, 'middle', true);
-    p.push({ t: 'text', x: m, y: tiling.pageH - 2.4, size: 3, text: `${brand} · ${title} · Page ${tile.number}/${total} · Row ${tile.row + 1} Col ${tile.col + 1}`, anchor: 'start', color: MUTED });
+    const label = `${brand} · ${title}`;
+    p.push({ t: 'text', x: m, y: tiling.pageH - 2.4, size: 3, text: `${label.length > 60 ? `${label.slice(0, 59)}…` : label} · Page ${tile.number}/${total} · Row ${tile.row + 1} Col ${tile.col + 1}`, anchor: 'start', color: MUTED });
+    // Credit line inside the bottom margin, clear of the window (ends ~1.7 mm below it) and left of the ruler.
+    p.push({ t: 'text', x: m, y: m + tiling.winH + 4.2, size: 2.2, text: attributionLine(credit, 'tile'), anchor: 'start', color: MUTED });
     // 50 mm scale ruler.
     const rx = tiling.pageW - m - 50;
     const ry = tiling.pageH - 5.4;

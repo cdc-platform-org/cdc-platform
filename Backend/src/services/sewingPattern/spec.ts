@@ -5,6 +5,7 @@
  * Grading = building each size's block from its own measurements (not scaling one block), so sleeve cap, neck and
  * armhole change shape between sizes the way a commercial graded pattern does. All sizes share the piece origin.
  */
+import { resolveAttribution, type Attribution } from './attribution';
 import { buildPieces } from './garments';
 import { flatten, offsetPolygon } from './geometry';
 import { parseSizeRange, RANGE_INFO, sizesFor } from './sizes';
@@ -20,6 +21,7 @@ export interface SpecInput {
   styleNotes?: string;
   seamAllowanceMm?: number;
   hemAllowanceMm?: number;
+  attribution?: Partial<Attribution> | null;
 }
 
 export const GARMENT_LABELS: Record<GarmentType, { en: string; ka: string }> = {
@@ -63,6 +65,7 @@ export function makeSpec(input: SpecInput): PatternSpec {
     styleNotes: (input.styleNotes ?? '').trim().slice(0, 500),
     seamAllowanceMm: clamp(input.seamAllowanceMm, 5, 20, 10),
     hemAllowanceMm: clamp(input.hemAllowanceMm, 10, 40, 20),
+    attribution: resolveAttribution(input.attribution),
   };
 }
 

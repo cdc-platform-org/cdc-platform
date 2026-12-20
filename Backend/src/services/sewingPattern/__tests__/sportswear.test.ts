@@ -142,7 +142,8 @@ describe('full kit (real PDFs) for the new garments', () => {
     const kit = await buildPatternKit(makeSpec({ garment, sizeRange, brand: 'Tailor.ge' }));
     expect((await PDFDocument.load(kit.a4Pdf)).getPageCount()).toBe(kit.tiling.pages.length + 1);
     expect((await PDFDocument.load(kit.plotterPdf)).getPageCount()).toBe(1);
-    expect((await PDFDocument.load(kit.specPdf)).getPageCount()).toBeGreaterThanOrEqual(5);
+    expect((await PDFDocument.load(kit.instructionsEn)).getPageCount()).toBeGreaterThanOrEqual(5);
+    expect((await PDFDocument.load(kit.instructionsKa)).getPageCount()).toBeGreaterThanOrEqual(5);
     expect(kit.svg).toContain('<svg');
   }, 120_000);
 });

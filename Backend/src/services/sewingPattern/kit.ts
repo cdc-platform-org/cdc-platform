@@ -1,14 +1,16 @@
 /**
- * Sewing pattern studio — assembles the complete kit from a spec: SVG, tiled A4 PDF, plotter PDF, cover sheet PDF,
- * Etsy/store listing copy + graphics, one downloadable ZIP, and the ProductDraft for one-click CDC publishing.
- * Exports: buildPatternKit, kitToDraft, PatternKit.
+ * Sewing pattern studio — assembles the complete kit from a spec: SVG, tiled A4 PDF, plotter PDF, English and Georgian
+ * instruction PDFs (cover sheet + 0-to-finish guide), Etsy/store listing copy + graphics, one downloadable ZIP, and the
+ * ProductDraft for one-click CDC publishing.
+ * Exports: buildPatternKit, kitToDraft, PatternKit, addListingFolder, slugify.
  *
  * Stateless: the admin routes rebuild the kit from the (editable) spec on every call, so nothing has to be stored
- * between "preview", "download .zip" and "publish".
+ * between "preview", "download .zip" and "publish". The PDF-import mode (pdfImportKit.ts) reuses addListingFolder/slugify.
  */
 import JSZip from 'jszip';
 import { AGENT_CATEGORIES } from '../productAgent/categories';
 import type { ProductDraft } from '../productAgent/publish';
+import { attributionLine, resolveAttribution } from './attribution';
 import { buildSheetDrawing, drawingToSvg, type Drawing } from './drawing';
 import { applyContentToPattern, buildContent, mergeContent, type ContentEdits, type PatternContent } from './content';
 import { guideToText } from './guide';
@@ -29,14 +31,29 @@ export interface PatternKit {
   a4Pdf: Buffer;
   tiling: Tiling;
   plotterPdf: Buffer;
-  specPdf: Buffer;
+  instructionsEn: Buffer; // 100% English (Etsy buyers)
+  instructionsKa: Buffer; // 100% Georgian (CDC store buyers)
   listing: PatternListing;
   mockups: PatternMockups;
   zip: Buffer;
   fileBase: string;
 }
 
-const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'pattern';
+export const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'pattern';
+
+/** The `etsy-listing/` folder every kit ZIP carries: title, tags, EN/KA descriptions, price ladder, images, extras. */
+export function addListingFolder(zip: JSZip, listing: PatternListing, images: Record<string, Buffer>, extra: Record<string, string> = {}): void {
+  const etsy = zip.folder('etsy-listing')!;
+  etsy.file('title.txt', listing.titleEn);
+  etsy.file('title-ka.txt', listing.titleKa);
+  etsy.file('tags.txt', listing.tags.join('\n'));
+  etsy.file('description-en.txt', listing.descriptionEn);
+  etsy.file('description-ka.txt', listing.descriptionKa);
+  for (const [name, text] of Object.entries(extra)) etsy.file(name, text);
+  etsy.file('price.txt', `Etsy USD ${listing.pricing.etsyUsd}\nCDC store GEL ${listing.pricing.cdcGel}\n${listing.pricing.tiers.map((t) => `${t.labelEn}: $${t.etsyUsd} / ${t.cdcGel} GEL`).join('\n')}`);
+  const folder = etsy.folder('images')!;
+  for (const [name, buf] of Object.entries(images)) folder.file(name, buf);
+}
 
 export async function buildPatternKit(inputSpec: PatternSpec, edits?: ContentEdits | null): Promise<PatternKit> {
   // Draft from the engine, the admin's edits laid over it, and only then everything is rendered from the merged content.
@@ -44,10 +61,16 @@ export async function buildPatternKit(inputSpec: PatternSpec, edits?: ContentEdi
   const content = mergeContent(buildContent(base), edits);
   const pattern = applyContentToPattern(base, content);
   const spec = pattern.spec;
+  const credit = resolveAttribution(spec.attribution);
   const drawing = buildSheetDrawing(pattern, undefined, content.sizeChart); // A0 sheet + SVG: size chart in the header block
   const a4Drawing = buildSheetDrawing(pattern); // A4 tiles: no chart in the drawing (it is on the assembly sheet instead)
   const svg = drawingToSvg(drawing);
-  const [{ pdf: a4Pdf, tiling }, plotterPdf, specPdf] = await Promise.all([renderTiledA4Pdf(a4Drawing, spec.title, spec.brand, content.sizeChart), renderPlotterPdf(drawing, spec.title, spec.brand), renderSpecPdf(pattern, content)]);
+  const [{ pdf: a4Pdf, tiling }, plotterPdf, instructionsEn, instructionsKa] = await Promise.all([
+    renderTiledA4Pdf(a4Drawing, spec.title, spec.brand, content.sizeChart, credit),
+    renderPlotterPdf(drawing, spec.title, spec.brand, credit),
+    renderSpecPdf(pattern, content, 'en'),
+    renderSpecPdf(pattern, content, 'ka'),
+  ]);
   const defaults = buildPatternListing(pattern);
   const listing: PatternListing = {
     ...defaults,
@@ -64,34 +87,30 @@ export async function buildPatternKit(inputSpec: PatternSpec, edits?: ContentEdi
   zip.file(`${fileBase}_A4-home-print.pdf`, a4Pdf);
   zip.file(`${fileBase}_A0-copyshop-plotter.pdf`, plotterPdf);
   zip.file(`${fileBase}_graded-pattern.svg`, svg);
-  zip.file(`${fileBase}_cover-sheet-and-instructions.pdf`, specPdf);
-  const etsy = zip.folder('etsy-listing')!;
-  etsy.file('title.txt', listing.titleEn);
-  etsy.file('tags.txt', listing.tags.join('\n'));
-  etsy.file('description-en.txt', listing.descriptionEn);
-  etsy.file('description-ka.txt', listing.descriptionKa);
-  etsy.file('size-chart.txt', chartAsText(content.sizeChart));
-  etsy.file('sewing-guide-en.txt', guideToText(content.guide, 'en', spec.title));
-  etsy.file('sewing-guide-ka.txt', guideToText(content.guide, 'ka', spec.title));
-  etsy.file('price.txt', `Etsy USD ${listing.pricing.etsyUsd}\nCDC store GEL ${listing.pricing.cdcGel}\n${listing.pricing.tiers.map((t) => `${t.labelEn}: $${t.etsyUsd} / ${t.cdcGel} GEL`).join('\n')}`);
-  const images = etsy.folder('images')!;
-  images.file('1-cover.jpg', mockups.cover);
-  images.file('2-size-chart.jpg', mockups.sizeChart);
-  images.file('3-a4-print-guide.jpg', mockups.printGuide);
-  images.file('4-flat-sketch.jpg', mockups.flatLay);
-  zip.file('README.txt', `${spec.title}\n${spec.brand}\n\nA4: print at 100% (Actual size), check the 100 mm square, trim and tape along the numbered diamonds.\nA0: send the plotter file to a copy shop at 100%.\nSVG: the same graded pattern as editable vectors.\nThe cover sheet PDF has the size chart (cm / inch) and the 0-to-finish sewing guide (English + Georgian).\n`);
-  return { pattern, content, drawing, svg, a4Pdf, tiling, plotterPdf, specPdf, listing, mockups, zip: await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE', compressionOptions: { level: 6 } }), fileBase };
+  zip.file(`${fileBase}_instructions-EN.pdf`, instructionsEn);
+  zip.file(`${fileBase}_instructions-KA.pdf`, instructionsKa);
+  addListingFolder(
+    zip,
+    listing,
+    { '1-cover.jpg': mockups.cover, '2-size-chart.jpg': mockups.sizeChart, '3-a4-print-guide.jpg': mockups.printGuide, '4-flat-sketch.jpg': mockups.flatLay },
+    { 'size-chart.txt': chartAsText(content.sizeChart), 'sewing-guide-en.txt': guideToText(content.guide, 'en', spec.title), 'sewing-guide-ka.txt': guideToText(content.guide, 'ka', spec.title) },
+  );
+  zip.file(
+    'README.txt',
+    `${spec.title}\n${spec.brand}\n${attributionLine(credit, 'tile')}\n\nA4: print at 100% (Actual size), check the 100 mm square, trim and tape along the numbered diamonds.\nA0: send the plotter file to a copy shop at 100%.\nSVG: the same graded pattern as editable vectors.\ninstructions-EN.pdf: cover sheet, size chart and the 0-to-finish sewing guide in English.\ninstructions-KA.pdf: the same in Georgian (ქართული ინსტრუქცია).\n`,
+  );
+  return { pattern, content, drawing, svg, a4Pdf, tiling, plotterPdf, instructionsEn, instructionsKa, listing, mockups, zip: await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE', compressionOptions: { level: 6 } }), fileBase };
 }
 
 /** The pending DigitalProduct the CDC store creates from a kit (an admin still approves it). */
 export function kitToDraft(kit: PatternKit): ProductDraft {
   const { listing, mockups } = kit;
-  const files = [
-    { buffer: kit.a4Pdf, name: `${kit.fileBase}_A4-home-print.pdf`, mimetype: 'application/pdf' },
-    { buffer: kit.plotterPdf, name: `${kit.fileBase}_A0-copyshop-plotter.pdf`, mimetype: 'application/pdf' },
-    { buffer: Buffer.from(kit.svg, 'utf8'), name: `${kit.fileBase}_graded-pattern.svg`, mimetype: 'image/svg+xml' },
-    { buffer: kit.specPdf, name: `${kit.fileBase}_cover-sheet-and-instructions.pdf`, mimetype: 'application/pdf' },
-  ];
+  const pdf = (buffer: Buffer, suffix: string) => ({ buffer, name: `${kit.fileBase}_${suffix}`, mimetype: 'application/pdf' });
+  const a4 = pdf(kit.a4Pdf, 'A4-home-print.pdf');
+  const plotter = pdf(kit.plotterPdf, 'A0-copyshop-plotter.pdf');
+  const svg = { buffer: Buffer.from(kit.svg, 'utf8'), name: `${kit.fileBase}_graded-pattern.svg`, mimetype: 'image/svg+xml' };
+  const ka = pdf(kit.instructionsKa, 'instructions-KA.pdf');
+  const en = pdf(kit.instructionsEn, 'instructions-EN.pdf');
   return {
     category: 'SEWING_PATTERN',
     titleKa: listing.titleKa,
@@ -102,12 +121,13 @@ export function kitToDraft(kit: PatternKit): ProductDraft {
     license: 'PERSONAL_USE',
     cover: mockups.cover,
     gallery: [mockups.sizeChart, mockups.printGuide, mockups.flatLay],
-    files,
+    // CDC store buyers get both instruction languages; the Etsy stream gets the English one only.
+    files: [a4, plotter, svg, ka, en],
     etsy: {
       locale: 'en',
       cover: mockups.cover,
       gallery: [mockups.sizeChart, mockups.printGuide, mockups.flatLay],
-      files: files.map((f, i) => ({ ...f, meta: { format: i === 2 ? 'SVG' : 'PDF' } })),
+      files: [a4, plotter, svg, en].map((f) => ({ ...f, meta: { format: f.mimetype === 'image/svg+xml' ? 'SVG' : 'PDF' } })),
       texts: [listing.titleEn, ...mockups.texts],
     },
   };

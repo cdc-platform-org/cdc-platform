@@ -6,9 +6,11 @@
  *   POST /patterns/kit            { spec, content? } → the complete .zip (A4 + A0 PDFs, SVG, cover sheet, Etsy listing + images)
  *   POST /patterns/publish        { spec, content? } → creates the PENDING CDC Digital Market product (an admin still approves it)
  *   GET  /patterns/saved[/:productId]   saved patterns (editable source) of earlier publishes
+ *   POST /patterns/pdf/inspect|kit|publish   "PDF import" mode: uploaded PDF patterns → A4 1:1 tiles (adminPatternPdfImport.ts)
  *   GET  /etsy-package/:productId any store product → Etsy listing package .zip (title, 13 tags, description, images, files)
  * Ideation (niche / seed / surprise) is on /api/admin/product-agent/run; the agent products list stays there too.
  * Logic: services/sewingPattern/, services/productAgent/. Admin-only (SUPER_ADMIN, MANAGER); the photo is never stored.
+ * `spec.attribution` ({studio, creator, organization}) is the credit printed on every PDF; blank fields use the defaults.
  */
 import { Router, Request, Response } from 'express';
 import multer from 'multer';
@@ -27,6 +29,7 @@ import { publishDraft } from '../../services/productAgent/publish';
 import { etsyTags, sanitizeEtsyTitle } from '../../services/etsy/listing';
 import { resolveProductFileDeliveryUrl } from '../../services/marketplace/productFileDelivery';
 import { analyzeGarmentPhoto } from '../../services/sewingPattern/analyze';
+import { attributionSchema } from '../../services/sewingPattern/attribution';
 import { buildSheetDrawing, cutLabel, drawingToSvg, primBBox } from '../../services/sewingPattern/drawing';
 import { applyContentToPattern, buildContent, contentSchema, mergeContent } from '../../services/sewingPattern/content';
 import { buildPatternKit, kitToDraft } from '../../services/sewingPattern/kit';
@@ -34,9 +37,12 @@ import { computeTiling } from '../../services/sewingPattern/tiling';
 import { gradePattern, makeSpec } from '../../services/sewingPattern/spec';
 import { SIZE_TABLES } from '../../services/sewingPattern/sizes';
 import { GARMENT_TYPES } from '../../services/sewingPattern/types';
+import patternPdfImportRoutes from './adminPatternPdfImport';
 
 const router = Router();
 router.use(authenticate, requireAdminRole('SUPER_ADMIN', 'MANAGER'), hideMoneyFromNonSuperAdmin);
+// PDF import mode (multipart, own multer limits) — after the auth line above, so it is admin-only too.
+router.use('/patterns/pdf', patternPdfImportRoutes);
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -53,6 +59,7 @@ const specSchema = z.object({
   styleNotes: z.string().max(500).optional(),
   seamAllowanceMm: z.number().min(5).max(20).optional(),
   hemAllowanceMm: z.number().min(10).max(40).optional(),
+  attribution: attributionSchema.optional(),
 });
 // `content` = the admin's edits of the draft (names, size chart, sewing guide, listing copy); every output is rendered from draft + edits.
 const bodySchema = z.object({ spec: specSchema, content: contentSchema.optional() });
@@ -66,7 +73,7 @@ router.post(
       return res.status(400).json({ message: err instanceof Error ? err.message : 'Upload a JPG, PNG or WebP photo.' });
     }),
   async (req: Request, res: Response) => {
-    const fields = specSchema.partial().safeParse({ ...req.body, sizes: undefined, seamAllowanceMm: undefined, hemAllowanceMm: undefined });
+    const fields = specSchema.partial().safeParse({ ...req.body, sizes: undefined, seamAllowanceMm: undefined, hemAllowanceMm: undefined, attribution: undefined });
     if (!fields.success) return res.status(400).json({ errors: fields.error.issues });
     let garment = fields.data.garment;
     let styleNotes = fields.data.styleNotes ?? '';

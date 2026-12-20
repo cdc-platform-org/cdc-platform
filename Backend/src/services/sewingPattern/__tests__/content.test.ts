@@ -140,9 +140,10 @@ describe('edited content flows into every output', () => {
     });
     const kit = await buildPatternKit(spec, edits);
 
-    // chart drawn with the edited cell by three different renderers (A0 header, A4 assembly page, cover PDF)
+    // chart drawn with the edited cell by four renderers (A0 header, A4 assembly page, EN and KA instruction PDFs)
     const withEdit = spy.mock.calls.filter(([chart]) => chart.rows[3].cm[0] === 99.9);
-    expect(withEdit.length).toBe(3);
+    expect(withEdit.length).toBe(4);
+    expect(withEdit.map((c) => c[4]?.lang ?? 'both').sort()).toEqual(['both', 'both', 'en', 'ka']);
     const widths = new Set(withEdit.map((c) => c[3]));
     expect(widths.size).toBeGreaterThanOrEqual(2); // different layouts: header block, full A4 width, cover page
     expect(row.cm[0]).not.toBe(99.9);
@@ -150,7 +151,8 @@ describe('edited content flows into every output', () => {
     // all three PDFs exist and the cover PDF now carries the guide pages (edited step count: 2 steps still fits on the guide page)
     expect((await PDFDocument.load(kit.plotterPdf)).getPageCount()).toBe(1);
     expect((await PDFDocument.load(kit.a4Pdf)).getPageCount()).toBe(kit.tiling.pages.length + 1);
-    expect((await PDFDocument.load(kit.specPdf)).getPageCount()).toBeGreaterThanOrEqual(4);
+    expect((await PDFDocument.load(kit.instructionsEn)).getPageCount()).toBeGreaterThanOrEqual(4);
+    expect((await PDFDocument.load(kit.instructionsKa)).getPageCount()).toBeGreaterThanOrEqual(4);
 
     // SVG (A0 sheet) prints the edited brand, part name and chart value
     expect(kit.svg).toContain('Edited Brand');

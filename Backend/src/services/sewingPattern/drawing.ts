@@ -53,11 +53,11 @@ const MUTED = '#6b7280';
 
 export function cutLabel(cut: GradedPiece['cut']): { en: string; ka: string } {
   const fabric = cut.fabric === 'rib' ? { en: ' · RIB FABRIC', ka: ' · რიბანა' } : cut.fabric === 'interfacing' ? { en: ' · INTERFACING', ka: ' · ფლიზელინი' } : { en: '', ka: '' };
-  if (cut.onFold) return { en: `CUT 1 ON FOLD${fabric.en}`, ka: `ამოჭერით 1 ცალი ნაჭრის ნაკეცზე${fabric.ka}` };
-  if (cut.count === 1) return { en: `CUT 1${fabric.en}`, ka: `ამოჭერით 1 ცალი${fabric.ka}` };
+  if (cut.onFold) return { en: `CUT 1 ON FOLD${fabric.en}`, ka: `გამოჭერით 1 ცალი ქსოვილის ნაკეცზე${fabric.ka}` };
+  if (cut.count === 1) return { en: `CUT 1${fabric.en}`, ka: `გამოჭერით 1 ცალი${fabric.ka}` };
   return cut.mirror
-    ? { en: `CUT 2, MIRRORED PAIR${fabric.en}`, ka: `ამოჭერით 2 ცალი, სარკისებურად${fabric.ka}` }
-    : { en: `CUT ${cut.count}${fabric.en}`, ka: `ამოჭერით ${cut.count} ცალი${fabric.ka}` };
+    ? { en: `CUT 2, MIRRORED PAIR${fabric.en}`, ka: `გამოჭერით 2 ცალი, სარკისებურად${fabric.ka}` }
+    : { en: `CUT ${cut.count}${fabric.en}`, ka: `გამოჭერით ${cut.count} ცალი${fabric.ka}` };
 }
 
 function pieceBox(piece: GradedPiece) {
@@ -152,7 +152,7 @@ export function buildSheetDrawing(pattern: GradedPattern, maxWidth = SHEET_ROLL_
   const titleSize = Math.min(9, (sq - MARGIN - 10) / (Math.max(spec.title.length, 1) * 0.66));
   text(MARGIN, MARGIN + 9, titleSize, spec.title, { bold: true });
   text(MARGIN, MARGIN + 17, 4.6, `${spec.brand} · ${spec.sizes[0]}–${spec.sizes[spec.sizes.length - 1]}`, { color: MUTED });
-  text(MARGIN, MARGIN + 25, 3.8, `Seam allowance ${spec.seamAllowanceMm} mm and hem ${spec.hemAllowanceMm} mm are INCLUDED · ნაკერის დაშვება ${spec.seamAllowanceMm} მმ და ნაკეცის დაშვება ${spec.hemAllowanceMm} მმ შედის თარგში`, { color: MUTED });
+  text(MARGIN, MARGIN + 25, 3.8, `Seam allowance ${spec.seamAllowanceMm} mm and hem ${spec.hemAllowanceMm} mm are INCLUDED · ნაკერის მარაგი ${spec.seamAllowanceMm} მმ და ბოლოს მარაგი ${spec.hemAllowanceMm} მმ შედის თარგში`, { color: MUTED });
   text(MARGIN, MARGIN + 31, 3.8, 'Print at 100% / Actual size — verify the 100 mm square · დაბეჭდეთ 100%-ზე, შეამოწმეთ 100 მმ კვადრატი', { color: MUTED });
   prims.push({ t: 'rect', x: sq, y: MARGIN, w: 100, h: 100, style: { stroke: INK, width: 0.35 } });
   text(sq + 50, MARGIN + 52, 4, '100 mm × 100 mm', { anchor: 'middle' });
