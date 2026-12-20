@@ -1,9 +1,10 @@
 {
   "hero": {
     "title": "Çoxagentli avtomatlaşdırılmış təlim platforması",
-    "subtitle": "Ehtiyaclarına uyğun qurulan Lego kurslar və yoxlanılmış AI mentor (Aia)",
+    "subtitle": "Ehtiyaclarına uyğun qurulan Lego kurslar və yoxlanılmış AI mentorun <aia>Aia</aia>",
     "ctaDiagnostic": "Pulsuz AI diaqnostikasını keç",
     "ctaMentor": "AI mentorun Aia ilə tanış ol",
+    "mentorStatus": "Onlayn · 24/7 · 9 dil",
     "note": "Diaqnostika pulsuzdur, qeydiyyat tələb etmir və təxminən 3 dəqiqə çəkir.",
     "trustGoogle": "Supported by Google for Startups",
     "trustMicrosoft": "Backed by Microsoft for Startups · Powered by Microsoft Azure",

@@ -1,9 +1,10 @@
 {
   "hero": {
     "title": "Мультиагентна автоматизована навчальна платформа",
-    "subtitle": "Lego-курси, зібрані під твої потреби, з верифікованим ШІ-ментором (Айя)",
+    "subtitle": "Lego-курси, зібрані під твої потреби, і <aia>Айя</aia> — верифікований ШІ-ментор",
     "ctaDiagnostic": "Пройти безкоштовну ШІ-діагностику",
     "ctaMentor": "Познайомитися з Айєю, ШІ-ментором",
+    "mentorStatus": "Онлайн · 24/7 · 9 мов",
     "note": "Діагностика безкоштовна, не потребує реєстрації й триває близько 3 хвилин.",
     "trustGoogle": "Supported by Google for Startups",
     "trustMicrosoft": "Backed by Microsoft for Startups · Powered by Microsoft Azure",

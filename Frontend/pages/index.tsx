@@ -95,8 +95,9 @@ export default function Home() {
 
   // 🤖 ჩატბოტის ინტერაქტიული სთეითები
   const [isChatOpen, setIsChatOpen] = useState<boolean>(false);
-  const [chatMessages, setChatMessages] = useState<Array<{ sender: 'bot' | 'user'; text: string }>>([
-    { sender: 'bot', text: 'გამარჯობა! მე იაკო ვარ, CDC-ის ციფრული ასისტენტი. გსურთ გაიაროთ სწრაფი ტესტირება, რომ კურსის სწორად შერჩევაში დაგეხმაროთ?' }
+  // Opening greeting: Aia introduces herself in the page language (home:chatGreeting); it used to be one Georgian string with another name.
+  const [chatMessages, setChatMessages] = useState<Array<{ sender: 'bot' | 'user'; text: string }>>(() => [
+    { sender: 'bot', text: t('chatGreeting') }
   ]);
   const [userInput, setUserInput] = useState('');
   const [chatSending, setChatSending] = useState(false);

@@ -1,9 +1,10 @@
 {
   "hero": {
     "title": "Բազմագործակալ ավտոմատացված ուսուցման հարթակ",
-    "subtitle": "Քո կարիքներին հարմարեցված Lego-դասընթացներ՝ ստուգված AI մենթորով (Այա)",
+    "subtitle": "Քո կարիքներին հարմարեցված Lego-դասընթացներ և <aia>Այա</aia>՝ ստուգված AI մենթոր",
     "ctaDiagnostic": "Անցիր անվճար AI ախտորոշումը",
     "ctaMentor": "Ծանոթացիր Այայի՝ քո AI մենթորի հետ",
+    "mentorStatus": "Առցանց · 24/7 · 9 լեզու",
     "note": "Ախտորոշումն անվճար է, գրանցում չի պահանջում և տևում է մոտ 3 րոպե։",
     "trustGoogle": "Supported by Google for Startups",
     "trustMicrosoft": "Backed by Microsoft for Startups · Powered by Microsoft Azure",
