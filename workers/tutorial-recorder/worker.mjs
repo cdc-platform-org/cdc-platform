@@ -2,20 +2,34 @@
 // scripts/tutorial-agent (live site, remote demo: every /api call stubbed, nothing written), upload each language's MP4 +
 // subtitles + cover, and report the end. The backend side is Backend/src/routes/tutorialRecorderWorker.ts; the job is started
 // by the admin button (Backend/src/services/videoTutorials/recorderJobs.ts). The process entry point is entry.mjs.
+// A job carries the script the admin approved on /admin/tutorials (steps + narration per language): it is handed to the agent as
+// --approved-script, which plays exactly that and never asks a model for words (protocol 2, sent with every claim).
 // Every call carries the worker key; the worker never sees a user, a token or any other secret of the platform.
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const LANG = /^[a-z]{2}$/;
 const SLUG = /^[a-z0-9][a-z0-9-]*$/;
+/** This worker plays approved scripts; the backend hands a job with scripts only to a worker that says so. */
+export const PROTOCOL = 2;
 
-/** The claim answer is checked before anything is run with it: it becomes command-line arguments of the agent. */
+/** The claim answer is checked before anything is run with it: it becomes command-line arguments of the agent. The script's
+ * steps themselves are checked by the agent (storyboard.mjs validateSteps); here only that every language has one. */
 export function readClaim(body) {
   const job = body?.job;
   if (!job || typeof job.id !== 'string' || !/^[A-Za-z0-9_-]{8,64}$/.test(job.id)) return null;
   if (typeof job.storyboard !== 'string' || !SLUG.test(job.storyboard)) return null;
   if (!Array.isArray(job.languages) || !job.languages.length || job.languages.length > 9 || !job.languages.every((l) => LANG.test(l))) return null;
-  return { id: job.id, storyboard: job.storyboard, languages: [...new Set(job.languages)] };
+  const languages = [...new Set(job.languages)];
+  if (job.scripts === undefined) return { id: job.id, storyboard: job.storyboard, languages };
+  if (!job.scripts || typeof job.scripts !== 'object') return null;
+  const scripts = {};
+  for (const lang of languages) {
+    const steps = job.scripts[lang];
+    if (!Array.isArray(steps) || !steps.length || steps.length > 8) return null;
+    scripts[lang] = steps;
+  }
+  return { id: job.id, storyboard: job.storyboard, languages, scripts };
 }
 
 /** Seconds the job may still run when it would claim another recording: below this it stops and leaves it to the next start. */
@@ -27,7 +41,7 @@ export const MIN_TIME_FOR_NEXT_MS = 20 * 60_000;
  * @param {object} o
  * @param {string} o.backendUrl   https://api... (the platform API, without /api)
  * @param {string} o.workerKey    TUTORIAL_RECORDER_WORKER_KEY, the same value the backend holds
- * @param {(job: {storyboard: string, languages: string[], outDir: string, manifest: string, signal: AbortSignal}) => Promise<void>} o.record
+ * @param {(job: {storyboard: string, languages: string[], outDir: string, manifest: string, signal: AbortSignal, approvedScript?: string}) => Promise<void>} o.record
  * @param {string} o.workDir      empty folder for this run
  * @param {number} [o.deadline]   epoch ms by which the recording in progress is stopped (before the Azure replica timeout)
  * @returns {Promise<'idle'|'done'|'failed'>}  idle: nothing was waiting; failed: at least one job did not fully succeed
@@ -44,7 +58,7 @@ export async function runWorker({ backendUrl, workerKey, record, workDir, deadli
   let ran = 0;
   let allOk = true;
   while (deadline - now() > MIN_TIME_FOR_NEXT_MS) {
-    const claimed = await call('POST', `${base}/claim`);
+    const claimed = await call('POST', `${base}/claim`, { protocol: PROTOCOL });
     if (claimed.status === 204) break;
     const job = readClaim(await claimed.json());
     if (!job) throw new Error('The backend sent a job this worker cannot read.');
@@ -61,10 +75,16 @@ async function runJob({ job, dir, record, call, jobUrl, deadline, now, log }) {
   log(`Recording "${job.storyboard}" in ${job.languages.join(', ')} (job ${job.id}).`);
   const problems = [];
   const manifest = path.join(dir, 'manifest.json');
+  // The admin's approved words and clicks: a file the agent reads (never command-line text).
+  let approvedScript;
+  if (job.scripts) {
+    approvedScript = path.join(dir, 'approved-script.json');
+    writeFileSync(approvedScript, JSON.stringify({ scripts: job.scripts }));
+  }
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), Math.max(0, Math.min(deadline - now(), 2 ** 31 - 1)));
   try {
-    await record({ storyboard: job.storyboard, languages: job.languages, outDir: path.join(dir, 'out'), manifest, signal: stop.signal });
+    await record({ storyboard: job.storyboard, languages: job.languages, outDir: path.join(dir, 'out'), manifest, signal: stop.signal, ...(approvedScript ? { approvedScript } : {}) });
   } catch (err) {
     problems.push(stop.signal.aborted ? 'The time for this run ran out; record the missing languages again.' : String(err?.message ?? err));
   } finally {

@@ -320,3 +320,39 @@ test('the backend list of recorder storyboards equals tools/*.json (the recorder
   const configs = files.map((f) => ({ slug: f.replace(/\.json$/, ''), name: JSON.parse(readBackendFile(new URL(`../tools/${f}`, import.meta.url), 'utf8')).name }));
   assert.deepEqual(listed.sort((a, b) => a.slug.localeCompare(b.slug)), configs.sort((a, b) => a.slug.localeCompare(b.slug)));
 });
+
+test('the backend copy of the starting scripts equals tools/*.json (run sync-backend-defaults.mjs after editing a tool)', async () => {
+  const { BACKEND_DEFAULTS_FILE, renderBackendDefaults } = await import('../sync-backend-defaults.mjs');
+  assert.equal(readBackendFile(BACKEND_DEFAULTS_FILE, 'utf8').replace(/\r\n/g, '\n'), renderBackendDefaults(agentDir));
+});
+
+test('approved script: every requested language must have valid steps, checked before anything is voiced', async () => {
+  const { readApproved } = await import('../lib/approved.mjs');
+  const { mkdtempSync, writeFileSync: write } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const dir = mkdtempSync(path.join(tmpdir(), 'approved-'));
+  const file = (content) => { const f = path.join(dir, `${Math.random()}.json`); write(f, typeof content === 'string' ? content : JSON.stringify(content)); return f; };
+  const steps = [{ narration: 'ეს არის AIA.', actions: [{ type: 'navigate', url: '/ka/aia' }] }];
+  assert.deepEqual(readApproved(file({ scripts: { ka: steps } }), ['ka']), { ka: [{ id: 1, ...steps[0] }] });
+  assert.throws(() => readApproved(file({ scripts: { ka: steps } }), ['ka', 'en']), /no en text/);
+  assert.throws(() => readApproved(file({ scripts: { ka: [{ narration: 'x', actions: [{ type: 'navigate', url: 'https://evil.example' }] }] } }), ['ka']), /ka script is not valid: .*relative path/);
+  assert.throws(() => readApproved(file('not json'), ['ka']), /could not be read/);
+});
+
+test('approved script: run.mjs plays the given words for a language with no written lines and no model configured', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const { mkdtempSync, writeFileSync: write } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const dir = mkdtempSync(path.join(tmpdir(), 'approved-run-'));
+  const scriptFile = path.join(dir, 'approved.json');
+  const de = [{ narration: 'Das ist AIA, genau so freigegeben.', actions: [{ type: 'navigate', url: '/en/aia' }] }];
+  write(scriptFile, JSON.stringify({ scripts: { de } }));
+  // No env file and no model keys: without the approved script, German would need a model (translate.mjs) and stop.
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(AZURE_OPENAI|GEMINI)/.test(k)));
+  const run = spawnSync(process.execPath, [path.join(agentDir, 'run.mjs'), '--tool', 'aia', '--lang', 'de', '--approved-script', scriptFile, '--dry-run', '--no-env-file', '--out-dir', dir], { encoding: 'utf8', env });
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(run.stdout, /1\. Das ist AIA, genau so freigegeben\./);
+  const missing = spawnSync(process.execPath, [path.join(agentDir, 'run.mjs'), '--tool', 'aia', '--lang', 'de,ka', '--approved-script', scriptFile, '--dry-run', '--no-env-file', '--out-dir', dir], { encoding: 'utf8', env });
+  assert.notEqual(missing.status, 0);
+  assert.match(missing.stderr, /no ka text/);
+});

@@ -19,6 +19,15 @@ describe('recorder queue', () => {
     expect(claimNext([], T0).job).toBeNull();
   });
 
+  it('a job with approved scripts goes only to a recorder that plays them (protocol 2); an old job to any recorder', () => {
+    const scripted = job({ createdAt: new Date(T0 - 1000).toISOString(), scripts: { ka: [{ narration: 'გამარჯობა', actions: [] }] } });
+    const legacy = job();
+    // An older recorder image skips the scripted job (it would write its own words) and takes the old one.
+    expect(claimNext([scripted, legacy], T0).job?.id).toBe(legacy.id);
+    expect(claimNext([scripted], T0, 1).job).toBeNull();
+    expect(claimNext([scripted, legacy], T0, 2).job?.id).toBe(scripted.id);
+  });
+
   it('takes a video only while recording and only in a language that was asked for', () => {
     const recording = job({ status: 'recording', claimedAt: new Date(T0).toISOString() });
     expect(addResult([recording], recording.id, 'en', video).error).toBeDefined();

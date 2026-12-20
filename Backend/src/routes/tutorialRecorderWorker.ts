@@ -1,7 +1,9 @@
 /**
  * Express router mounted at `/api/video-tutorials/recorder` (see server.ts): the side of the tutorial recorder job
  * (workers/tutorial-recorder). Not for browsers: every call needs `Authorization: Bearer <TUTORIAL_RECORDER_WORKER_KEY>`.
- *   POST /claim                 -> 200 { job: { id, storyboard, languages } } (now 'recording') | 204 nothing waits
+ *   POST /claim                 { protocol? } -> 200 { job: { id, storyboard, languages, scripts? } } (now 'recording') | 204 nothing
+ *                               waits. scripts = the admin-approved steps per language; a job that has them goes only to a recorder
+ *                               sending protocol 2 (an older image would write its own words), see recorderJobs.ts claimNext.
  *   POST /jobs/:id/results      multipart: language, video (MP4), srt, cover -> stored, kept for the admin's review (not public)
  *   POST /jobs/:id/finish       { ok, error? } -> 'review' (has videos) or 'failed'
  * Queue logic: services/videoTutorials/recorderJobs.ts. The admin side: routes/admin/adminTutorialRecorder.ts.
@@ -32,13 +34,15 @@ router.use((req: Request, res: Response, next: NextFunction) => {
   next();
 });
 
-router.post('/claim', async (_req: Request, res: Response) => {
+router.post('/claim', async (req: Request, res: Response) => {
+  // An older recorder posts no body: protocol 1.
+  const protocol = Number.isInteger(req.body?.protocol) ? Number(req.body.protocol) : 1;
   const job = await updateJobs((jobs) => {
-    const { jobs: next, job: claimed } = claimNext(jobs, Date.now());
+    const { jobs: next, job: claimed } = claimNext(jobs, Date.now(), protocol);
     return { jobs: next, value: claimed };
   });
   if (!job) return res.status(204).end();
-  res.json({ job: { id: job.id, storyboard: job.storyboard, languages: job.languages } });
+  res.json({ job: { id: job.id, storyboard: job.storyboard, languages: job.languages, ...(job.scripts ? { scripts: job.scripts } : {}) } });
 });
 
 const JOB_ID = /^rec_[0-9a-f]{16}$/;

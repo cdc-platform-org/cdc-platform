@@ -1,10 +1,10 @@
 // Run: node --test workers/tutorial-recorder/test/worker.test.mjs
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { MIN_TIME_FOR_NEXT_MS, readClaim, runWorker } from '../worker.mjs';
+import { MIN_TIME_FOR_NEXT_MS, PROTOCOL, readClaim, runWorker } from '../worker.mjs';
 
 // claims: what each /claim call answers, in order (then 204); reject: languages whose upload the backend refuses.
 function fakeBackend(claims, { reject = [] } = {}) {
@@ -40,6 +40,37 @@ test('claim answers are checked before they become agent arguments', () => {
   assert.equal(readClaim({ job: { ...job.job, languages: [] } }), null);
   assert.equal(readClaim({ job: { ...job.job, id: 'x' } }), null);
   assert.equal(readClaim(null), null);
+});
+
+test('an approved script must cover every language of the job; an old job has none', () => {
+  const steps = [{ narration: 'გამარჯობა', actions: [] }];
+  const scripted = { job: { ...job.job, scripts: { ka: steps, en: steps, de: steps } } };
+  assert.deepEqual(readClaim(scripted), { id: 'job_12345678', storyboard: 'aia', languages: ['ka', 'en'], scripts: { ka: steps, en: steps } });
+  assert.equal(readClaim({ job: { ...job.job, scripts: { ka: steps } } }), null);
+  assert.equal(readClaim({ job: { ...job.job, scripts: { ka: steps, en: [] } } }), null);
+  assert.equal(readClaim({ job: { ...job.job, scripts: { ka: steps, en: Array(9).fill(steps[0]) } } }), null);
+  assert.equal(readClaim({ job: { ...job.job, scripts: null } }), null);
+  assert.equal(readClaim(job).scripts, undefined);
+});
+
+test('every claim says the worker plays approved scripts; the script reaches the agent as a file', async () => {
+  const steps = [{ narration: 'ეს არის AIA.', actions: [{ type: 'navigate', url: '/ka/aia' }] }];
+  const { calls, fetchImpl } = fakeBackend({ job: { ...job.job, languages: ['ka'], scripts: { ka: steps } } });
+  let given;
+  const record = async (args) => { given = { file: args.approvedScript, content: JSON.parse(readFileSync(args.approvedScript, 'utf8')) }; await fakeRecord()(args); };
+  assert.equal(await runWorker({ backendUrl: 'https://api.test', workerKey: 'k', record, workDir: workDir(), fetchImpl, log: () => {} }), 'done');
+  assert.equal(PROTOCOL, 2);
+  assert.ok(calls.filter((c) => c.path.endsWith('/claim')).every((c) => JSON.parse(c.body).protocol === 2));
+  assert.match(given.file, /approved-script\.json$/);
+  assert.deepEqual(given.content, { scripts: { ka: steps } });
+});
+
+test('a job without a script (queued before scripts existed) is recorded as before', async () => {
+  const { fetchImpl } = fakeBackend(job);
+  let approved = 'unset';
+  const record = async (args) => { approved = args.approvedScript; await fakeRecord()(args); };
+  await runWorker({ backendUrl: 'https://api.test', workerKey: 'k', record, workDir: workDir(), fetchImpl, log: () => {} });
+  assert.equal(approved, undefined);
 });
 
 test('nothing waiting: one claim, no recording', async () => {

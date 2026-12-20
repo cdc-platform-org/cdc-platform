@@ -12,6 +12,7 @@ import { LANGUAGES, localizeSteps, parseLanguages, uiLocaleFor } from './lib/lan
 import { FORMATS, record } from './lib/recorder.mjs';
 import { loadTool, staleSelectors } from './lib/repo.mjs';
 import { buildStoryboard, validateSteps } from './lib/storyboard.mjs';
+import { readApproved } from './lib/approved.mjs';
 import { narrationFor } from './lib/translate.mjs';
 import { spokenText } from './lib/pronunciation.mjs';
 import { buildSrt } from './lib/subtitles.mjs';
@@ -27,6 +28,8 @@ const HELP = `node scripts/tutorial-agent/run.mjs --tool <slug> [options]
   --base-url <url>       default http://localhost:3000
   --dry-run              write storyboard.json only
   --storyboard <file>    render an edited storyboard.json instead of generating one
+  --approved-script <file>  {"scripts": {"ka": [steps], ...}}: the script an admin approved on /admin/tutorials; each language plays
+                         exactly its steps and words (no model call, no translation; a language without one is an error)
   --llm                  use the configured model: rewrite narration, or draft a tool that has no steps
   --allow-writes         token/login only: let the recording send non-GET API calls (blocked by default)
   --lang <code|a,b|all>  ka en de es fr uk tr hy az; default en. Narration: tools/<slug>.json "i18n" or the model (--llm not needed)
@@ -47,7 +50,7 @@ async function main() {
       lang: { type: 'string', default: 'en' }, 'dry-run': { type: 'boolean' }, storyboard: { type: 'string' }, llm: { type: 'boolean' }, tts: { type: 'string', default: 'auto' }, voice: { type: 'string' },
       auth: { type: 'string', default: 'auto' }, 'auth-cookie': { type: 'string' }, 'no-env-file': { type: 'boolean' },
       'allow-writes': { type: 'boolean' }, headed: { type: 'boolean' }, 'keep-temp': { type: 'boolean' }, help: { type: 'boolean' },
-      'remote-demo': { type: 'boolean' }, 'out-dir': { type: 'string' }, manifest: { type: 'string' },
+      'remote-demo': { type: 'boolean' }, 'out-dir': { type: 'string' }, manifest: { type: 'string' }, 'approved-script': { type: 'string' },
     },
   });
   if (opt.help || !opt.tool) { console.log(HELP); process.exit(opt.help ? 0 : 1); }
@@ -60,14 +63,20 @@ async function main() {
   const env = () => (settings ??= loadSettings(repoRoot, { useEnvFile: !opt['no-env-file'] }));
 
   const tool = loadTool(repoRoot, agentDir, opt.tool);
+  const languages = parseLanguages(opt.lang);
+  if (opt['approved-script'] && (opt.storyboard || opt.llm)) throw new Error('--approved-script is played as it is: it cannot be combined with --storyboard or --llm.');
+  // Every language's approved steps are checked before anything is voiced, so a bad script costs nothing.
+  const approved = opt['approved-script'] ? readApproved(path.resolve(opt['approved-script']), languages) : null;
   let storyboard;
-  if (opt.storyboard) {
+  if (approved) {
+    storyboard = { tool: tool.slug, title: tool.name, language: languages[0], route: `/${tool.locale}${tool.route}`, generatedBy: 'approved script', steps: approved[languages[0]] };
+  } else if (opt.storyboard) {
     const given = JSON.parse(readFileSync(path.resolve(opt.storyboard), 'utf8'));
     storyboard = { ...given, tool: tool.slug, route: `/${tool.locale}${tool.route}`, steps: validateSteps(given.steps) };
   } else {
     storyboard = await buildStoryboard(tool, { useLlm: opt.llm, env, warn });
   }
-  for (const selector of staleSelectors(storyboard.steps, tool.sources.map((s) => s.text).join('\n'))) {
+  for (const selector of staleSelectors(approved ? Object.values(approved).flat() : storyboard.steps, tool.sources.map((s) => s.text).join('\n'))) {
     warn(`selector ${selector} was not found in the tool's source - update tools/${tool.slug}.json.`);
   }
 
@@ -76,7 +85,6 @@ async function main() {
   mkdirSync(outDir, { recursive: true });
   // Videos of a real account can show personal details: keep this folder out of git.
   if (!opt['out-dir']) writeFileSync(path.join(repoRoot, 'artifacts/tutorials/.gitignore'), '*\n');
-  const languages = parseLanguages(opt.lang);
   const baseUrl = opt['base-url'].replace(/\/+$/, '');
   const token = opt['auth-cookie'] || process.env.TUTORIAL_AUTH_TOKEN || '';
   const authMode = pickAuthMode({ requested: opt.auth, token, baseUrl, remoteDemo: opt['remote-demo'] });
@@ -88,7 +96,7 @@ async function main() {
     throw new Error('Signing in on a remote site needs an https:// --base-url.');
   }
   // A tour that signs in half-way (the "signIn" action) cannot do so as a visitor: say so before any speech is billed.
-  if (authMode === 'none' && storyboard.steps.some((s) => s.actions.some((a) => a.type === 'signIn'))) {
+  if (authMode === 'none' && (approved ? Object.values(approved).flat() : storyboard.steps).some((s) => s.actions.some((a) => a.type === 'signIn'))) {
     throw new Error('This storyboard signs in half-way: record it with --auth demo on a local build (or token / login).');
   }
   const master = storyboard; // English steps: the clicks every language repeats
@@ -96,6 +104,8 @@ async function main() {
   // One storyboard file per language, so hand edits to the wording survive (the English one is storyboard.json, as before).
   const boardFor = async (lang) => {
     const file = path.join(outDir, lang === 'en' ? 'storyboard.json' : `storyboard.${lang}.json`);
+    // The admin approved these exact words and clicks: no tool-file text, no saved file and no model translation can replace them.
+    if (approved) return { board: { ...master, language: lang, steps: approved[lang] }, file, approved: true };
     if (lang === 'en') {
       const json = `${JSON.stringify(master, null, 2)}\n`;
       // Never lose hand edits (or a paid model draft) when regenerating.
@@ -139,9 +149,10 @@ async function main() {
   for (const lang of languages) {
     try {
       const spec = LANGUAGES[lang];
-      const { board } = await boardFor(lang);
+      const { board, approved: asApproved } = await boardFor(lang);
       const uiLocale = uiLocaleFor(tool, lang);
-      const prepared = { ...board, route: `/${uiLocale}${tool.route}`, steps: localizeSteps(board.steps, uiLocale) };
+      // An approved script already holds the paths and typed text of its locale (the admin saw and edited them): played as it is.
+      const prepared = { ...board, route: `/${uiLocale}${tool.route}`, steps: asApproved ? board.steps : localizeSteps(board.steps, uiLocale) };
       const provider = providers[lang];
       const voice = provider === 'gemini' ? opt.voice || DEFAULT_GEMINI_VOICE : provider === 'edge' ? opt.voice || (lang === 'en' ? DEFAULT_EDGE_VOICE : spec.voice) : opt.voice || spec.voice;
       log(`\n== ${spec.name} (${lang}) - voice ${provider === 'azure' || provider === 'edge' || provider === 'gemini' ? voice : provider}, UI ${uiLocale}`);

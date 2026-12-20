@@ -31,9 +31,11 @@ if (!site.startsWith('https://') && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$
 const isLocalSite = site.startsWith('http://');
 
 /** Runs the agent as its own process (so a crash in Chromium cannot take the upload with it). Arguments, never a shell. */
-const record = ({ storyboard, languages, outDir, manifest, signal }) => new Promise((resolve, reject) => {
+const record = ({ storyboard, languages, outDir, manifest, signal, approvedScript }) => new Promise((resolve, reject) => {
   const args = [agent, '--tool', storyboard, '--lang', languages.join(','), '--auth', 'demo', '--base-url', site,
-    ...(useEnvFile ? [] : ['--no-env-file']), '--out-dir', outDir, '--manifest', manifest, ...(isLocalSite ? [] : ['--remote-demo'])];
+    ...(useEnvFile ? [] : ['--no-env-file']), '--out-dir', outDir, '--manifest', manifest, ...(isLocalSite ? [] : ['--remote-demo']),
+    // The admin-approved script (worker.mjs): the agent plays it word for word, no model call.
+    ...(approvedScript ? ['--approved-script', approvedScript] : [])];
   const child = spawn(process.execPath, args, { cwd: repoRoot, env: { ...process.env, TUTORIAL_REPO_ROOT: repoRoot }, stdio: ['ignore', 'inherit', 'pipe'] });
   let stderr = '';
   child.stderr.on('data', (d) => { process.stderr.write(d); stderr = (stderr + d).slice(-2000); });
