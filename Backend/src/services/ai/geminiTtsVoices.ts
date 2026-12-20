@@ -24,6 +24,14 @@ export function resolveGeminiTtsModel(value: string | undefined, fallback: strin
 }
 export const GEMINI_TTS_MODEL = resolveGeminiTtsModel(process.env.GEMINI_TTS_MODEL);
 /**
+ * The model that speaks a line the main model cannot (geminiTtsService.ts callGemini): after two failed tries of it (HTTP 500/503/429, an
+ * answer without audio, a timeout), at once on its used-up daily quota or a 404. 2.5 Flash: same family and voices as Pro, its own quota,
+ * and it rarely answers 500 (owner request 2026-12-20). GEMINI_TTS_FALLBACK_MODEL switches it (same allowlist). When it equals the model
+ * of the call (the live voice is already Flash) there is no fallback. The tutorial agent keeps a copy (scripts/tutorial-agent/lib/geminiTts.mjs).
+ */
+export const DEFAULT_GEMINI_TTS_FALLBACK_MODEL = 'gemini-2.5-flash-preview-tts';
+export const GEMINI_TTS_FALLBACK_MODEL = resolveGeminiTtsModel(process.env.GEMINI_TTS_FALLBACK_MODEL, DEFAULT_GEMINI_TTS_FALLBACK_MODEL);
+/**
  * The live avatar (routes/liveAvatar.ts) and the site read-aloud (routes/tts.ts) wait for each line while someone listens. Default:
  * 2.5 Flash, the same family as Pro (same Georgian, same prompt handling) with its own Tier 1 daily quota, so conversations do not use
  * up the lesson narration quota of Pro. NOT a 3.8 model: on 2026-12-19 gemini-3.8-flash-lite-tts turned a 75-character Georgian line into

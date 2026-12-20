@@ -8,7 +8,7 @@ jest.mock('../geminiTtsService', () => {
 });
 
 import { pcmToWav } from '../geminiTtsService';
-import { GEMINI_PIECE_LIMIT, geminiSpeechWav, joinWavs, splitForGemini, transcodeWav } from '../geminiSpeech';
+import { GEMINI_PIECE_LIMIT, LESSON_PIECE_LIMIT, geminiSpeechWav, geminiSpeechWithModels, joinWavs, splitForGemini, transcodeWav } from '../geminiSpeech';
 import { GEMINI_TTS_LIVE_MODEL } from '../geminiTtsVoices';
 
 const tone = (ms: number, rate = 24000) => {
@@ -80,6 +80,26 @@ describe('geminiSpeechWav', () => {
     expect(synth.mock.calls.length).toBeGreaterThan(1);
     for (const [p] of synth.mock.calls) expect(p).toMatchObject({ voice: 'Aoede', language: 'ka', blockKey: 'read-aloud', model: GEMINI_TTS_LIVE_MODEL, deadlineAt });
     expect(wav.readUInt32LE(40)).toBe(synth.mock.calls.length * 2 * 2400);
+  });
+
+  it('lesson narration: a long line goes out in pieces of at most LESSON_PIECE_LIMIT (500) characters, in its language, joined in order', async () => {
+    synth.mockImplementation(async (p: { text: string }) => ({ wav: tone(100), cached: false, model: p.text.includes('ბ') ? 'gemini-2.5-flash-preview-tts' : 'gemini-2.5-pro-preview-tts' }));
+    const sentences = Array.from({ length: 12 }, (_, i) => `${i === 6 ? 'ბ' : 'ა'}${'ა'.repeat(110)}.`);
+    const r = await geminiSpeechWithModels({ text: sentences.join(' '), voice: 'Kore', blockKey: 'slide4', language: 'en', pieceLimit: LESSON_PIECE_LIMIT });
+    const texts = synth.mock.calls.map(([p]) => (p as { text: string }).text);
+    expect(LESSON_PIECE_LIMIT).toBe(500);
+    expect(texts.length).toBeGreaterThan(2);
+    expect(texts.every((t) => t.length <= 500)).toBe(true);
+    expect(texts.join(' ')).toBe(sentences.join(' '));
+    for (const [p] of synth.mock.calls) expect(p).toMatchObject({ voice: 'Kore', blockKey: 'slide4', language: 'en' });
+    expect(r.models).toContain('gemini-2.5-flash-preview-tts');
+    expect(r.wav.readUInt32LE(40)).toBe(texts.length * 2 * 2400);
+  });
+
+  it('a short lesson line stays one call with the same text (its cached audio is reused)', async () => {
+    synth.mockImplementation(async () => ({ wav: tone(100), cached: true, model: 'gemini-2.5-pro-preview-tts' }));
+    await geminiSpeechWithModels({ text: '  მოკლე   ხაზი. ', blockKey: 'slide0', pieceLimit: LESSON_PIECE_LIMIT });
+    expect(synth.mock.calls.map(([p]) => (p as { text: string }).text)).toEqual(['მოკლე ხაზი.']);
   });
 });
 

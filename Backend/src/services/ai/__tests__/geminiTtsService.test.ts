@@ -4,7 +4,7 @@ jest.mock('../../integrations/bunnyStorage', () => ({ isBunnyStorageConfigured: 
 const uploadImage = jest.fn(async () => 'http://localhost:5000/uploads/tts-cache/x.wav');
 jest.mock('../../integrations/imageStorage', () => ({ uploadImage: (...a: unknown[]) => (uploadImage as (...x: unknown[]) => unknown)(...a) }));
 
-import { synthesizeGeminiSpeech, pcmToWav, ttsCacheFile, GeminiTtsError, audioToWav, describeQuota } from '../geminiTtsService';
+import { synthesizeGeminiSpeech, pcmToWav, ttsCacheFile, GeminiTtsError, audioToWav, describeQuota, MAX_BACKGROUND_CALLS, RETRY_WAITS_MS } from '../geminiTtsService';
 import { DEFAULT_GEMINI_TTS_MODEL, NARRATION_VOICE_IDS, resolveGeminiTtsModel, resolveNarrationVoice, narrationVoiceSchema } from '../geminiTtsVoices';
 
 const pcm = Buffer.alloc(4800, 1);
@@ -113,12 +113,13 @@ describe('model, audio format and quota errors', () => {
     expect(describeQuota(null).daily).toBe(false);
   });
 
-  it('a used-up daily quota fails at once with that message, without retrying', async () => {
+  it('a used-up daily quota moves to the fallback model at once; when that one is used up too it fails with the quota message', async () => {
     const f = jest.spyOn(global, 'fetch').mockImplementation((async (url: string) =>
       String(url).includes('generativelanguage') ? { ok: false, status: 429, json: async () => dailyQuota } : miss()) as never);
     const run = synthesizeGeminiSpeech({ text: 'ქვოტა', voice: 'Aoede', blockKey: 'slide0', language: 'ka' });
     await expect(run).rejects.toMatchObject({ status: 429, message: expect.stringMatching(/daily quota is used up/) });
-    expect(f.mock.calls.filter((c) => String(c[0]).includes('generativelanguage'))).toHaveLength(1);
+    const models = f.mock.calls.filter((c) => String(c[0]).includes('generativelanguage')).map((c) => /models\/([^:]+):/.exec(String(c[0]))?.[1]);
+    expect(models).toEqual(['gemini-2.5-pro-preview-tts', 'gemini-2.5-flash-preview-tts']);
   });
 
   it('accepts the WAV that the 3.x models return', async () => {
@@ -152,5 +153,91 @@ describe('deadline for callers that answer an HTTP request (Media Studio)', () =
     await expect(run).rejects.toMatchObject({ status: 503, message: expect.stringMatching(/after 1 attempt \(HTTP 503\)/) });
     expect(geminiCalls(f)).toHaveLength(1);
     expect(Date.now() - started).toBeLessThan(1_000);
+  });
+});
+
+describe('Pro -> Flash fallback, backoff and the background call limit (2026-12-20: Pro answered 500 or no audio on some lessons)', () => {
+  const modelOf = (url: unknown) => /models\/([^:]+):/.exec(String(url))?.[1];
+  const isModelCall = (url: unknown) => String(url).includes('generativelanguage');
+  let waits: number[];
+  beforeEach(() => {
+    uploadImage.mockClear();
+    waits = [];
+    // The retry pauses (2 s, 5 s, 10 s) are recorded and skipped; every other timer runs as usual.
+    const realSetTimeout = global.setTimeout;
+    jest.spyOn(global, 'setTimeout').mockImplementation(((fn: () => void, ms?: number) => {
+      if (ms && RETRY_WAITS_MS.includes(ms)) { waits.push(ms); fn(); return 0 as never; }
+      return realSetTimeout(fn, ms);
+    }) as never);
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('two failed Pro tries (HTTP 500, then 200 without audio) move the line to Flash in the same voice; pauses 2 s then 5 s', async () => {
+    const answers = [
+      { ok: false, status: 500, json: async () => ({ error: { message: 'Internal error encountered.' } }) },
+      { ok: true, status: 200, json: async () => ({ candidates: [{ finishReason: 'OTHER', content: { parts: [] } }] }) },
+      geminiOk(),
+    ];
+    const f = jest.spyOn(global, 'fetch').mockImplementation((async (url: string) => (isModelCall(url) ? answers.shift() : miss())) as never);
+    const r = await synthesizeGeminiSpeech({ text: 'სამი ცდა', voice: 'Aoede', blockKey: 'slide3', language: 'ka' });
+    expect(r.model).toBe('gemini-2.5-flash-preview-tts');
+    const calls = f.mock.calls.filter((c) => isModelCall(c[0]));
+    expect(calls.map((c) => modelOf(c[0]))).toEqual(['gemini-2.5-pro-preview-tts', 'gemini-2.5-pro-preview-tts', 'gemini-2.5-flash-preview-tts']);
+    expect(JSON.parse((calls[2][1] as { body: string }).body).generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName).toBe('Aoede');
+    expect(waits).toEqual([2000, 5000]);
+    // Stored under the model that spoke, so the next render tries Pro again instead of serving Flash audio as Pro's.
+    const flashFile = ttsCacheFile({ text: 'სამი ცდა', voice: 'Aoede', blockKey: 'slide3', language: 'ka', model: 'gemini-2.5-flash-preview-tts' });
+    expect(uploadImage).toHaveBeenCalledWith(expect.objectContaining({ filename: flashFile }));
+  });
+
+  it('a 404 on Pro goes to Flash at once, without a pause', async () => {
+    const answers = [{ ok: false, status: 404, json: async () => ({ error: { message: 'models/x is not found' } }) }, geminiOk()];
+    const f = jest.spyOn(global, 'fetch').mockImplementation((async (url: string) => (isModelCall(url) ? answers.shift() : miss())) as never);
+    const r = await synthesizeGeminiSpeech({ text: 'ოთხასოთხი', voice: 'Kore', blockKey: 'slide1', language: 'ka' });
+    expect(r.model).toBe('gemini-2.5-flash-preview-tts');
+    expect(f.mock.calls.filter((c) => isModelCall(c[0])).map((c) => modelOf(c[0]))).toEqual(['gemini-2.5-pro-preview-tts', 'gemini-2.5-flash-preview-tts']);
+    expect(waits).toEqual([]);
+  });
+
+  it('when both models keep failing, the error names both models and Google\'s short reason, after 2 + 3 tries', async () => {
+    const f = jest.spyOn(global, 'fetch').mockImplementation((async (url: string) =>
+      isModelCall(url) ? { ok: false, status: 503, json: async () => ({ error: { message: 'The model is overloaded. Please try again later.' } }) } : miss()) as never);
+    const run = synthesizeGeminiSpeech({ text: 'გადატვირთვა', voice: 'Aoede', blockKey: 'slide2', language: 'ka' });
+    await expect(run).rejects.toMatchObject({
+      status: 503,
+      message: 'Gemini TTS failed after 5 attempts (HTTP 503: The model is overloaded. Please try again later.) — models tried: gemini-2.5-pro-preview-tts → gemini-2.5-flash-preview-tts.',
+    });
+    expect(f.mock.calls.filter((c) => isModelCall(c[0]))).toHaveLength(5);
+    expect(waits).toEqual([2000, 5000, 10_000, 10_000]);
+  });
+
+  it('a bad request is not retried and names the model', async () => {
+    jest.spyOn(global, 'fetch').mockImplementation((async (url: string) =>
+      isModelCall(url) ? { ok: false, status: 400, json: async () => ({ error: { message: 'Invalid voice.' } }) } : miss()) as never);
+    await expect(synthesizeGeminiSpeech({ text: 'ცუდი', voice: 'Aoede', blockKey: 'slide0', language: 'ka' }))
+      .rejects.toMatchObject({ status: 400, message: 'Gemini TTS request failed (gemini-2.5-pro-preview-tts, HTTP 400: Invalid voice.).' });
+  });
+
+  it('background narration makes at most MAX_BACKGROUND_CALLS model calls at once', async () => {
+    let inFlight = 0;
+    let peak = 0;
+    const release: (() => void)[] = [];
+    jest.spyOn(global, 'fetch').mockImplementation((async (url: string) => {
+      if (!isModelCall(url)) return miss();
+      inFlight++;
+      peak = Math.max(peak, inFlight);
+      await new Promise<void>((resolve) => release.push(resolve));
+      inFlight--;
+      return geminiOk();
+    }) as never);
+    const runs = ['ერთი', 'ორი', 'სამი', 'ოთხი'].map((text) => synthesizeGeminiSpeech({ text, voice: 'Aoede', blockKey: 'slide9', language: 'ka' }));
+    for (let i = 0; i < 4; i++) {
+      // Let the waiting calls reach fetch, then let one finish.
+      while (release.length === 0) await new Promise((r) => setImmediate(r));
+      release.shift()!();
+    }
+    await Promise.all(runs);
+    expect(MAX_BACKGROUND_CALLS).toBe(2);
+    expect(peak).toBe(2);
   });
 });

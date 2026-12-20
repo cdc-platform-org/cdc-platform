@@ -32,9 +32,10 @@ describe('recorder queue', () => {
     const withVideo = job({ status: 'recording', results: { ka: video } });
     expect(finishJob([withVideo], withVideo.id, { ok: true }, T0).jobs[0].status).toBe('review');
     const empty = job({ status: 'recording' });
-    const failed = finishJob([empty], empty.id, { ok: false, error: 'x'.repeat(900) }, T0).jobs[0];
+    // 1000 characters: room for several languages' step + model + provider reason (the worker sends at most that).
+    const failed = finishJob([empty], empty.id, { ok: false, error: 'x'.repeat(1900) }, T0).jobs[0];
     expect(failed.status).toBe('failed');
-    expect(failed.error).toHaveLength(300);
+    expect(failed.error).toHaveLength(1000);
     expect(finishJob([job()], 'nope', { ok: true }, T0).error).toBeDefined();
     expect(finishJob([empty], empty.id, { ok: true }, T0).jobs[0].status).toBe('failed');
   });

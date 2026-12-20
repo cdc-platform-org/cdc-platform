@@ -137,6 +137,8 @@ async function main() {
   const made = []; // --manifest: what each language produced, for the recorder job (workers/tutorial-recorder)
   const failed = []; // a language that fails does not throw away the ones already made (their voices are paid for)
   for (const lang of languages) {
+    // Which part of the run failed (the model step names its model itself): shown to the admin with the error.
+    let step = lang === 'en' ? 'script' : 'translate';
     try {
       const spec = LANGUAGES[lang];
       const { board } = await boardFor(lang);
@@ -149,15 +151,17 @@ async function main() {
 
       const work = mkdtempSync(path.join(tmpdir(), 'tutorial-'));
       try {
+        step = `tts ${provider}`;
         const clipFiles = [];
         const durations = [];
-        for (const [i, step] of prepared.steps.entries()) {
+        for (const [i, line] of prepared.steps.entries()) {
           // The voice gets the spoken form ("AIA" -> "აია" / "Aya"); the subtitles below keep the narration as written.
-          const file = await synthesize({ provider, voice, langCode: lang, lang: spec, env: env(), bin, text: spokenText(step.narration, lang, tool.pronounce), dir: work, index: i + 1 });
+          const file = await synthesize({ provider, voice, langCode: lang, lang: spec, env: env(), bin, text: spokenText(line.narration, lang, tool.pronounce), dir: work, index: i + 1, log: warn });
           clipFiles.push(file);
           durations.push(await durationOf(bin, file));
         }
 
+        step = 'record';
         log('Recording...');
         const capture = await record({ repoRoot, baseUrl, storyboard: prepared, durations, format, framesDir: work, authMode, token, allowWrites: opt['allow-writes'], headed: opt.headed, log, demo: tool.demo, locale: uiLocale });
 
@@ -170,6 +174,7 @@ async function main() {
         writeFileSync(path.join(work, 'subtitles.srt'), srt);
 
         const output = path.join(outDir, `tutorial-${suffix}.mp4`);
+        step = 'encode';
         log('Encoding...');
         await assemble({
           bin, workDir: work, frames: timeline.frames, total: timeline.total, format, width: capture.width, height: capture.height,
@@ -185,8 +190,9 @@ async function main() {
         else rmSync(work, { recursive: true, force: true });
       }
     } catch (error) {
-      warn(`${lang} failed: ${error.message}`);
-      failed.push({ lang, error: String(error.message).slice(0, 200) });
+      const where = String(error.message).includes('(step:') ? '' : `[${step}] `;
+      warn(`${lang} failed: ${where}${error.message}`);
+      failed.push({ lang, error: `${where}${String(error.message)}`.slice(0, 300) });
     }
   }
   if (opt.manifest) writeFileSync(path.resolve(opt.manifest), `${JSON.stringify({ tool: tool.slug, results: made, failed }, null, 2)}\n`);

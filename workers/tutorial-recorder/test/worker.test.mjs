@@ -122,9 +122,9 @@ test('a recording stopped at the deadline uploads what it made and says why', as
 
 test('a failed recording is reported as failed, with a short reason', async () => {
   const { calls, fetchImpl } = fakeBackend(job);
-  const out = await runWorker({ backendUrl: 'https://api.test', workerKey: 'k', record: async () => { throw new Error(`selector never appeared ${'x'.repeat(500)}`); }, workDir: workDir(), fetchImpl, log: () => {} });
+  const out = await runWorker({ backendUrl: 'https://api.test', workerKey: 'k', record: async () => { throw new Error(`selector never appeared ${'x'.repeat(1500)}`); }, workDir: workDir(), fetchImpl, log: () => {} });
   assert.equal(out, 'failed');
   const finish = JSON.parse(calls.find((c) => c.path.endsWith('/finish')).body);
   assert.equal(finish.ok, false);
-  assert.ok(finish.error.startsWith('selector never appeared') && finish.error.length <= 300);
+  assert.ok(finish.error.startsWith('selector never appeared') && finish.error.length <= 1000);
 });

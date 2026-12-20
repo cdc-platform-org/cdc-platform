@@ -84,10 +84,10 @@ function windowsClip(text, file) {
   if (res.status !== 0) throw new Error(`Windows speech failed: ${String(res.stderr).slice(0, 300)}`);
 }
 
-export async function synthesize({ provider, voice, langCode = 'en', lang = LANGUAGES.en, env, bin, text, dir, index }) {
+export async function synthesize({ provider, voice, langCode = 'en', lang = LANGUAGES.en, env, bin, text, dir, index, log = () => {} }) {
   const base = path.join(dir, `step-${index}`);
   if (provider === 'azure') { await azureClip(env, lang, voice || lang.voice, text, `${base}.mp3`); return `${base}.mp3`; }
-  if (provider === 'gemini') { await geminiClip(env, { langCode, voice, text, file: `${base}.wav` }); return `${base}.wav`; }
+  if (provider === 'gemini') { await geminiClip(env, { langCode, voice, text, file: `${base}.wav` }, { log }); return `${base}.wav`; }
   if (provider === 'windows') { windowsClip(text, `${base}.wav`); return `${base}.wav`; }
   if (provider === 'edge') {
     const res = spawnSync(edgeCommand(), ['--voice', voice || DEFAULT_VOICE, `--text=${text}`, '--write-media', `${base}.mp3`], { windowsHide: true });
