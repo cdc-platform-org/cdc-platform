@@ -11,22 +11,25 @@ import { CareerQuizSubmission } from '../../src/types/careerQuiz';
 import { getMyCareerQuizSubmissions } from '../../src/services/careerQuizService';
 import { resolveLocale, contentLocale } from '@/src/utils/locale';
 
+// Archive of the results of the retired /career-test form (it now redirects to Aia's diagnostic, see next.config.mjs).
+// The page only reads old results (GET /api/career-quiz/mine); a new check goes to /skill-test, the same route as the
+// homepage hero's main diagnostic button.
+const DIAGNOSTIC_HREF = '/skill-test';
+
 const dict = {
   ka: {
     title: 'ჩემი კარიერული ტესტი / AI რეკომენდაციები',
-    subtitle: 'აქ ინახება თქვენი ყველა წარსული AI კარიერული ტესტის შედეგი.',
+    subtitle: 'აქ ინახება თქვენი წარსული AI კარიერული ტესტის შედეგები. ახალი შეფასებისთვის გაიარეთ აიას უფასო AI დიაგნოსტიკა.',
     loading: 'იტვირთება…',
-    empty: 'ჯერ არცერთი ტესტი არ გაგივლიათ.',
-    takeTest: 'ტესტის გავლა',
-    retake: 'ხელახლა გავლა',
+    empty: 'ძველი კარიერული ტესტის შედეგები არ გაქვთ.',
+    takeTest: 'გაიარე უფასო AI დიაგნოსტიკა',
   },
   en: {
     title: 'My Career Test / AI Recommendations',
-    subtitle: 'Every past result from your AI Career Test lives here.',
+    subtitle: "Your past AI Career Test results live here. For a fresh check, take Aia's free AI diagnostic.",
     loading: 'Loading…',
-    empty: "You haven't taken the career test yet.",
-    takeTest: 'Take the Test',
-    retake: 'Retake the Test',
+    empty: 'You have no results from the old career test.',
+    takeTest: 'Take the free AI diagnostic',
   },
 };
 
@@ -69,10 +72,10 @@ function CareerQuizContent() {
             <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{t.subtitle}</p>
           </div>
           <Link
-            href="/career-test"
+            href={DIAGNOSTIC_HREF}
             className="inline-block text-xs font-bold text-white bg-slate-900 dark:bg-cyan-600 px-4 py-2.5 rounded-xl no-underline"
           >
-            {submissions.length > 0 ? t.retake : t.takeTest}
+            {t.takeTest}
           </Link>
         </div>
 
@@ -81,7 +84,7 @@ function CareerQuizContent() {
         ) : submissions.length === 0 ? (
           <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/60 p-10 text-center">
             <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">{t.empty}</p>
-            <Link href="/career-test" className="inline-block text-xs font-bold text-white bg-slate-900 dark:bg-cyan-600 px-4 py-2.5 rounded-xl no-underline">
+            <Link href={DIAGNOSTIC_HREF} className="inline-block text-xs font-bold text-white bg-slate-900 dark:bg-cyan-600 px-4 py-2.5 rounded-xl no-underline">
               {t.takeTest}
             </Link>
           </div>

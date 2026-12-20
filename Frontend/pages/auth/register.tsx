@@ -76,7 +76,7 @@ function RegisterPage() {
 
   // Rules in utils/postAuthRedirect.ts, same as login: a pending-approval account hits its hard gate first (it can't use
   // whatever page it was trying to reach yet); an explicit, same-site ?redirect= (set by AuthModal.tsx's goToRegister when a
-  // guest chose "Register" instead of logging in, e.g. from /career-test) next; every Employer signup (role: Client, reachable
+  // guest chose "Register" instead of logging in, e.g. from /skill-test) next; every Employer signup (role: Client, reachable
   // only via the ?intent=EMPLOYER deep-link, see this file's header comment) gets the company-KYC prompt; everyone else lands
   // straight on the home page ("/": the Aia landing on aia.cdc.org.ge). register()/loginWithGoogle() have already stored the
   // session and updated the auth state, so the header shows the signed-in menu as soon as the page changes.

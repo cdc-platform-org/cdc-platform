@@ -71,8 +71,8 @@ export default function AuthModal() {
   // making the user re-pick "Hiring & B2B" themselves.
   //
   // ?redirect= carries the caller's intended destination through registration
-  // too — e.g. a guest opening this modal from /career-test (via openAuthModal
-  // with redirectPath set) still lands back on the quiz after signing up, not
+  // too — e.g. a guest opening this modal from /skill-test (via openAuthModal
+  // with redirectPath set) still lands back on the diagnostic after signing up, not
   // just after logging in. Falls back to the current page's own ?redirect=
   // (the ProtectedRoute-bounced-here case), same precedence handlePostLogin
   // already uses for login.

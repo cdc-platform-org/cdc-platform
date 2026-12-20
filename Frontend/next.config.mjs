@@ -66,6 +66,10 @@ const nextConfig = {
       { source: '/register', destination: '/auth/register', permanent: false },
       // The RAG knowledge base page was merged into the Aia knowledge centre (one place for tools, links, sources, media, agents).
       { source: '/admin/bot-knowledge', destination: '/admin/aia/knowledge?tab=sources', permanent: false },
+      // The old 2-step "AI Career Test" form was retired in favour of Aia's free diagnostic (/skill-test, the hero's main
+      // button). Old bookmarks, shared links and DB banners keep working: Next applies this to every locale prefix
+      // (/en/career-test -> /en/skill-test) and keeps the query string. Past results stay readable at /dashboard/career-quiz.
+      { source: '/career-test', destination: '/skill-test', permanent: true },
     ];
   },
   async rewrites() {

@@ -1,6 +1,9 @@
 /**
- * Homepage AI career quiz promo banner, shown right before the course
- * catalog so an undecided visitor is offered a recommendation first.
+ * Homepage "not sure which profession?" banner, shown right before the course
+ * catalog so an undecided visitor is offered Aia's free diagnostic first.
+ * It links to /skill-test — the same route as the hero's main diagnostic button
+ * (HeroSection.tsx); the old /career-test form was retired and now redirects
+ * there (next.config.mjs). Copy: `home` namespace, careerQuizBanner* keys.
  * 2026-11 redesign: solid brand-violet banner card (cdc-* tokens).
  */
 import { ArrowRight, Sparkles } from 'lucide-react';
@@ -25,7 +28,7 @@ export default function CareerQuizPromo({ t }: CareerQuizPromoProps) {
           <p className="text-sm text-cdc-muted max-w-2xl">{t('careerQuizBannerSubtitle')}</p>
         </div>
         <Link
-          href="/career-test"
+          href="/skill-test"
           className="relative inline-flex items-center justify-center gap-2 shrink-0 rounded-lg bg-cdc-ink px-5 py-3 text-sm font-semibold text-cdc-surface no-underline hover:opacity-90 transition-opacity"
         >
           {String(t('careerQuizBannerCta')).replace(/\s*→\s*$/, '')}

@@ -80,10 +80,9 @@ function sleep(ms: number): Promise<void> {
 // largest bulk-generation payloads like a full exam) is far too long to
 // leave them staring at nothing. Bounds each provider attempt below to
 // 10s and moves on (to the next model, or to the graceful CourseTutorError)
-// rather than actually waiting out the full request — same reasoning as
-// careerQuizService.ts's Tier 1 budget, just slightly more generous since
-// this feature has no local Tier 3 to fall back to if both providers are
-// abandoned too aggressively.
+// rather than actually waiting out the full request. 10s rather than
+// something tighter because this feature has no local deterministic
+// fallback if both providers are abandoned too aggressively.
 const INTERACTIVE_TIMEOUT_MS = 10_000;
 
 async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | 'TIMEOUT'> {
