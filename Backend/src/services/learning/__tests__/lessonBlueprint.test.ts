@@ -34,7 +34,7 @@ describe('checkLessonShape', () => {
   });
   it('reports a video under 15 minutes in a lesson that is under 35', () => {
     const short = goodPlan();
-    short.slides = short.slides.map((s) => ({ ...s, narration: 'ა'.repeat(600) }));
+    short.slides = short.slides.map((s) => ({ ...s, narration: 'ა'.repeat(300) }));
     expect(checkLessonShape(short, 0, 'ka').some((i) => i.code === 'TOO_SHORT')).toBe(true);
     expect(lessonMinutes(short, 0, 'ka')).toBeLessThan(MIN_LESSON_MINUTES);
   });
@@ -75,16 +75,16 @@ describe('video minimum tolerance', () => {
     const gap = videoMinutes(first, 'ka') - spokenMinutes(800 * plan.slides.length, 'ka');
     return withChars(Math.round(((minutes - gap) * 713) / plan.slides.length));
   };
-  it('passes a video a few seconds under 15 minutes, but the drafter still treats it as short', () => {
-    const plan = planOf(14.8);
-    expect(videoMinutes(plan, 'ka')).toBeGreaterThan(14.6);
-    expect(videoMinutes(plan, 'ka')).toBeLessThan(15);
+  it('passes a video a few seconds under 10 minutes, but the drafter still treats it as short', () => {
+    const plan = planOf(9.8);
+    expect(videoMinutes(plan, 'ka')).toBeGreaterThan(9.6);
+    expect(videoMinutes(plan, 'ka')).toBeLessThan(10);
     expect(checkLessonShape(plan, 0, 'ka').some((i) => i.code === 'TOO_SHORT')).toBe(false);
     expect(isUnderVideoTarget(plan, 0, 'ka')).toBe(true);
   });
-  it('still refuses a video clearly under 15 minutes', () => {
-    const plan = planOf(14);
-    expect(videoMinutes(plan, 'ka')).toBeLessThan(14.5);
+  it('still refuses a video clearly under 10 minutes', () => {
+    const plan = planOf(9);
+    expect(videoMinutes(plan, 'ka')).toBeLessThan(9.5);
     expect(checkLessonShape(plan, 0, 'ka').some((i) => i.code === 'TOO_SHORT')).toBe(true);
   });
 });
