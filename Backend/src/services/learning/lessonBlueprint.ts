@@ -1,6 +1,6 @@
 /**
  * The shape and length rules of a full lesson: about 35 minutes counting the voiced video, the questions and the practice, where the
- * VIDEO itself stays between 15 and 20 minutes (the learner keeps time and energy for the practice), built from blocks of explain -> examples -> "remember" -> one question. Decided here, in code: the model drafts the text,
+ * VIDEO itself stays between 10 and 20 minutes, drafted to about 17 (the learner keeps time and energy for the practice), built from blocks of explain -> examples -> "remember" -> one question. Decided here, in code: the model drafts the text,
  * this file says whether the lesson is long enough and shaped right. The slide/plan types live in videoTutorials/plan.ts, the
  * drafting in videoTutorials/lessonInteractive.ts.
  */
@@ -14,7 +14,7 @@ export const TARGET_VIDEO_MINUTES = 17;
 export const MIN_VIDEO_MINUTES = 10;
 /**
  * How far under MIN_VIDEO_MINUTES a finished draft may land and still pass. videoMinutes() is an estimate from characters per minute (only
- * Georgian is measured), so a 14.8-minute estimate is inside its own error; refusing it threw away a whole drafted lesson (outline + 4-5
+ * Georgian is measured), so an estimate a few seconds short (9.8 minutes) is inside its own error; refusing it threw away a whole drafted lesson (outline + 4-5
  * blocks of text-model calls) and blocked "re-voice the old videos". The drafter still aims at MIN (see isUnderVideoTarget).
  */
 export const MIN_VIDEO_TOLERANCE_MINUTES = 0.5;

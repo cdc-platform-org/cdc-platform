@@ -1,5 +1,5 @@
 /**
- * Drafts a FULL lesson (about 35 minutes with the practice, the video itself 15-20 minutes) block by block: one call for the outline, one call per block
+ * Drafts a FULL lesson (about 35 minutes with the practice, the video itself aimed at 15-20 minutes, accepted from 10) block by block: one call for the outline, one call per block
  * (explain -> two examples -> "remember", plus the one question that follows), then deterministic code assembles the plan and
  * checks length and shape (learning/lessonBlueprint.ts). A block that fails validation is asked for again once; a lesson that
  * is still too short gets one extra block; one that is still wrong throws, so nothing short is ever rendered or published. Texts a little over
