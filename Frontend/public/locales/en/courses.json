@@ -45,6 +45,12 @@
   "continueLearning": "Continue Learning →",
   "backToCourses": "← All Courses",
   "mentor": "Instructor",
+  "mentorCv": {
+    "button": "CV / Experience",
+    "openFull": "View full CV",
+    "newTab": "opens in a new tab",
+    "close": "Close"
+  },
   "duration": "Duration",
   "courseLessons": "lessons",
   "syllabus": "Syllabus",

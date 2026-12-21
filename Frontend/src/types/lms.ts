@@ -87,6 +87,10 @@ export interface Course {
   // comment on Course.introVideoUrl.
   introVideoUrl: string | null;
   mentorAvatarUrl: string | null;
+  // Mentor CV link + Markdown experience summary (see utils/courseMentorCv.ts). Absent on an API that predates them.
+  mentorCvUrl?: string | null;
+  mentorExperience?: string | null;
+  mentorExperienceEn?: string | null;
   // Freelancer skills this course teaches (see
   // src/data/freelancerSkills.ts) — auto-verifies each on a student's
   // profile once they earn this course's certificate, no AI test needed.
@@ -139,6 +143,10 @@ export interface CoursePayload {
   coverImageUrlEn?: string;
   introVideoUrl?: string;
   mentorAvatarUrl?: string;
+  // '' clears the stored value.
+  mentorCvUrl?: string;
+  mentorExperience?: string;
+  mentorExperienceEn?: string;
   language?: CourseLanguage;
   teachingLanguages?: string[];
   learnTools?: string[];

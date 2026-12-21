@@ -23,6 +23,28 @@ const courseImageUrlField = z.string().trim().max(2000)
   .refine((v) => v === '' || /^https?:\/\//i.test(v) || v.startsWith('/'), { message: 'Image link must start with http(s):// or /' })
   .optional();
 
+// '' from the admin form clears the field, so it is stored as null; an omitted field stays untouched.
+const blankToNull = (v: string | null | undefined) => (v === '' ? null : v);
+
+// A mentor CV opens in the visitor's browser, so only a complete http(s) address passes (no javascript:, data: or bare host).
+function isHttpUrl(value: string): boolean {
+  if (!/^https?:\/\//i.test(value)) return false;
+  try {
+    return !!new URL(value).hostname;
+  } catch {
+    return false;
+  }
+}
+
+// Mentor CV link + experience summary behind the "CV / Experience" button of a live workshop's mentor card.
+const courseMentorCvFields = {
+  mentorCvUrl: z.string().trim().max(2000)
+    .refine((v) => v === '' || isHttpUrl(v), { message: 'Mentor CV link must be a full http(s):// address' })
+    .nullable().optional().transform(blankToNull),
+  mentorExperience: z.string().trim().max(5000).nullable().optional().transform(blankToNull),
+  mentorExperienceEn: z.string().trim().max(5000).nullable().optional().transform(blankToNull),
+};
+
 const coursePricingFields = {
   originalPrice: z.number().int().min(0),
   isOnSale: z.boolean().optional().default(false),
@@ -71,6 +93,7 @@ export const courseCreateSchema = z
     coverImageUrlEn: courseImageUrlField,
     introVideoUrl: z.string().trim().max(2000).optional(),
     mentorAvatarUrl: z.string().trim().max(2000).optional(),
+    ...courseMentorCvFields,
     language: z.enum(['GEORGIAN', 'ENGLISH', 'BOTH']).optional(),
     teachingLanguages: z.array(z.enum(['ka', 'en', 'de', 'es', 'fr', 'uk', 'tr', 'hy', 'az'])).max(9).optional(),
     learnTools: z.array(z.enum(['auto', 'design', 'code'])).max(3).optional(),
@@ -107,6 +130,7 @@ export const courseUpdateSchema = z
     coverImageUrlEn: courseImageUrlField,
     introVideoUrl: z.string().trim().max(2000).optional(),
     mentorAvatarUrl: z.string().trim().max(2000).optional(),
+    ...courseMentorCvFields,
     language: z.enum(['GEORGIAN', 'ENGLISH', 'BOTH']).optional(),
     teachingLanguages: z.array(z.enum(['ka', 'en', 'de', 'es', 'fr', 'uk', 'tr', 'hy', 'az'])).max(9).optional(),
     learnTools: z.array(z.enum(['auto', 'design', 'code'])).max(3).optional(),

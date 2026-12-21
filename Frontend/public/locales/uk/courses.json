@@ -45,6 +45,12 @@
   "continueLearning": "Продовжити навчання →",
   "backToCourses": "← Усі курси",
   "mentor": "Викладач",
+  "mentorCv": {
+    "button": "CV / Досвід",
+    "openFull": "Переглянути повне CV",
+    "newTab": "відкривається в новій вкладці",
+    "close": "Закрити"
+  },
   "duration": "Тривалість",
   "courseLessons": "уроків",
   "syllabus": "Програма курсу",

@@ -13,6 +13,8 @@ import { courseCoverSpec, courseThumbnailSpec } from '../imageField/imageSpecs';
 import { Course, CoursePayload, CourseDeliveryMode } from '../../../types/lms';
 import SkillPicker from '../../shared/SkillPicker';
 import CourseAiToolsPicker from './CourseAiToolsPicker';
+import MentorCvFields from './MentorCvFields';
+import { isHttpUrl } from '../../../utils/courseMentorCv';
 import AITranslateButton from '../AITranslateButton';
 import { createCourse, updateCourse, uploadCourseThumbnail, uploadCourseCoverImage, uploadCourseMentorAvatar, translateCourse } from '../../../services/courseService';
 import { AI_MENTOR_DEFAULTS, DEFAULT_PROCTORING_MAX_WARNINGS, DISCOUNT_PRESETS, emptyForm, formatGel, inputClass } from './courseAdminShared';
@@ -67,6 +69,9 @@ export function CourseForm({
         coverImageUrlEn: editingCourse.coverImageUrlEn ?? '',
         introVideoUrl: editingCourse.introVideoUrl ?? '',
         mentorAvatarUrl: editingCourse.mentorAvatarUrl ?? '',
+        mentorCvUrl: editingCourse.mentorCvUrl ?? '',
+        mentorExperience: editingCourse.mentorExperience ?? '',
+        mentorExperienceEn: editingCourse.mentorExperienceEn ?? '',
         language: editingCourse.language ?? 'GEORGIAN',
         teachingLanguages: effectiveTeachingLanguages(editingCourse),
         learnTools: editingCourse.learnTools && editingCourse.learnTools.length >= 0 && editingCourse.learnTools !== undefined ? editingCourse.learnTools : ['auto'],
@@ -148,6 +153,8 @@ export function CourseForm({
     if (form.title.trim().length < 3) return setError(at("Title is too short."));
     if (form.description.trim().length < 20) return setError(at("Description is too short."));
     if (!form.category.trim()) return setError(at("Category is required."));
+    if (!isAiAgentCourse && form.mentorCvUrl.trim() && !isHttpUrl(form.mentorCvUrl.trim())) return setError(at("The mentor CV link must be a full address starting with https://"));
+    if (!isAiAgentCourse && Math.max(form.mentorExperience.trim().length, form.mentorExperienceEn.trim().length) > 5000) return setError(at("The mentor experience summary can be up to 5000 characters."));
     if (form.isOnSale && effectiveDiscountPercent <= 0) return setError(at("Enter a valid discount percentage."));
 
     setSubmitting(true);
@@ -175,6 +182,8 @@ export function CourseForm({
         coverImageUrlEn: form.coverImageUrlEn.trim() || (editingCourse ? '' : undefined),
         introVideoUrl: form.introVideoUrl.trim() || undefined,
         mentorAvatarUrl: form.mentorAvatarUrl.trim() || undefined,
+        // Live workshops only (the AI teacher has no CV). A blank value is sent on purpose: it clears the stored one.
+        ...(isAiAgentCourse ? {} : { mentorCvUrl: form.mentorCvUrl.trim(), mentorExperience: form.mentorExperience.trim(), mentorExperienceEn: form.mentorExperienceEn.trim() }),
         language: deriveLanguageEnum(form.teachingLanguages),
         teachingLanguages: form.teachingLanguages,
         learnTools: form.learnTools,
@@ -339,6 +348,7 @@ export function CourseForm({
           <input value={form.mentorTitle} onChange={(e) => setForm({ ...form, mentorTitle: e.target.value })} className={inputClass} />
         </div>
       </div>
+      {!isAiAgentCourse && <MentorCvFields value={form} onChange={(next) => setForm((f) => ({ ...f, ...next }))} />}
       <div className="grid md:grid-cols-2 gap-5">
         <ImageField
           label={at("Thumbnail")}

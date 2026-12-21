@@ -45,6 +45,12 @@
   "continueLearning": "Weiterlernen →",
   "backToCourses": "← Alle Kurse",
   "mentor": "Dozent",
+  "mentorCv": {
+    "button": "Lebenslauf / Erfahrung",
+    "openFull": "Vollständigen Lebenslauf ansehen",
+    "newTab": "öffnet in neuem Tab",
+    "close": "Schließen"
+  },
   "duration": "Dauer",
   "courseLessons": "Lektionen",
   "syllabus": "Lehrplan",

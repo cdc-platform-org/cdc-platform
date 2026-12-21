@@ -45,6 +45,12 @@
   "continueLearning": "Öyrənməyə Davam Et →",
   "backToCourses": "← Bütün Kurslar",
   "mentor": "Müəllim",
+  "mentorCv": {
+    "button": "CV / Təcrübə",
+    "openFull": "Tam CV-yə bax",
+    "newTab": "yeni vərəqdə açılır",
+    "close": "Bağla"
+  },
   "duration": "Müddət",
   "courseLessons": "dərs",
   "syllabus": "Tədris Proqramı",

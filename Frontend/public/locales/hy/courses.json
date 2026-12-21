@@ -45,6 +45,12 @@
   "continueLearning": "Շարունակել Ուսուցումը →",
   "backToCourses": "← Բոլոր Դասընթացները",
   "mentor": "Դասախոս",
+  "mentorCv": {
+    "button": "CV / Փորձ",
+    "openFull": "Դիտել ամբողջական CV-ն",
+    "newTab": "բացվում է նոր ներդիրում",
+    "close": "Փակել"
+  },
   "duration": "Տևողություն",
   "courseLessons": "դասեր",
   "syllabus": "Ուսումնական Ծրագիր",
