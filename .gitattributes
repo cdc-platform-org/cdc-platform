@@ -2,3 +2,5 @@
 *.sh text eol=lf
 # Git hooks run through sh as well (core.hooksPath = .githooks).
 .githooks/* text eol=lf
+# Golden SVGs of the sewing-pattern flat sketches are compared byte for byte (patternDiagram.test.ts).
+Backend/src/services/sewingPattern/__tests__/__golden__/*.svg text eol=lf
