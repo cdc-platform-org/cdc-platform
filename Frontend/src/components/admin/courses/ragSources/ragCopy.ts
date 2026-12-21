@@ -5,7 +5,7 @@
  */
 import axios from 'axios';
 import { at, atf } from '../../../../i18n/admin';
-import type { RagDocument, RagWarning } from '../../../../services/courseRagService';
+import type { RagDocument, RagSourceState, RagWarning } from '../../../../services/courseRagService';
 
 const pct = (share?: number) => Math.round((share ?? 0) * 100);
 
@@ -13,6 +13,8 @@ export function ragWarningText(w: RagWarning): string {
   switch (w.code) {
     case 'SKIPPED_UNVERIFIED':
       return atf('{0} picked item(s) are not verified (draft, trash or internal) and are not used.', w.count ?? 0);
+    case 'PENDING_REPLACEMENT':
+      return atf('{0} document(s) have a newer version waiting for a check: the verified version is used until then.', w.count ?? 0);
     case 'LOCALE_MISMATCH':
       return atf('Only {0}% of the source text is in the generation language: check terms and translations in the preview.', pct(w.share));
     case 'LOW_COVERAGE':
@@ -47,6 +49,16 @@ export function ragErrorText(err: unknown): string {
     default:
       if (response?.status === 429) return at('Too many course generations. Please wait a few minutes.');
       return at('Course generation from knowledge sources failed. Please try again.');
+  }
+}
+
+/** What became of a cited document since the lesson was built; '' while nothing changed. */
+export function sourceStateText(state: RagSourceState | undefined): string {
+  switch (state) {
+    case 'pending_replacement': return at('newer version waiting for a check; this one is still used');
+    case 'replaced': return at('replaced by a newer verified version');
+    case 'removed': return at('no longer published; not used');
+    default: return '';
   }
 }
 

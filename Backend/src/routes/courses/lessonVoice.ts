@@ -39,7 +39,7 @@ router.get('/lessons/:lessonId/narration-voice', authenticate, requireNotBannedO
   const video = lessonVoiceVideo(lesson, q.data.language, q.data.voice);
   if (video) return res.json({ data: { status: 'ready', video } });
   const job = getLessonVoiceJob(lesson.id, q.data.language, q.data.voice);
-  res.json({ data: { status: job?.status ?? 'none', done: job?.done ?? 0, total: job?.total ?? 0, error: job?.status === 'failed' ? job.error : undefined } });
+  res.json({ data: { status: job?.status ?? 'none', done: job?.done ?? 0, total: job?.total ?? 0 } });
 });
 
 router.post('/lessons/:lessonId/narration-voice', authenticate, requireNotBannedOrDeleted, startVoiceLimit, async (req: Request, res: Response) => {

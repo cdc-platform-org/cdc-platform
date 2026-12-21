@@ -341,6 +341,8 @@ export interface LessonRagDraftContent {
   keyTerms: { term: string; definition: string; sources: string[] }[];
   quickChecks: { question: string; sources: string[] }[];
   sources: { id: string; sourceKey: string; title: string; documentId: string; chunkId: string | null; kind: 'document' | 'glossary' }[];
+  // Which documents each generated format cites, per language (absent until the lesson's material is generated).
+  grounded?: Partial<Record<'ka' | 'en', Partial<Record<'slides' | 'audioDrill' | 'quiz' | 'practice', { sourceKey: string; title: string }[]>>>>;
 }
 
 // AI material per language, shown in full to admins only (Backend services/learning/lessonContentGenerator.ts),

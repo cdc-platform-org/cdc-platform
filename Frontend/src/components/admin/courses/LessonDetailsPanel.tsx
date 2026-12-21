@@ -188,7 +188,7 @@ export function LessonDetailsPanel({ lesson, onChanged, hidden, togglingPreview,
         <p className="mt-1 text-[11px] text-gray-500">{at("Shown to students in the course player. A rendered AI video replaces it with its real length.")}</p>
       </div>
 
-      <LessonRagDraft draft={lesson.generatedContent?.ragDraft} />
+      <LessonRagDraft lessonId={lesson.id} draft={lesson.generatedContent?.ragDraft} />
       <LessonGeneratedContent content={lesson.generatedContent} />
 
       <div>

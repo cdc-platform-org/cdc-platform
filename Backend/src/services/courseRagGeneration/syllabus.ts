@@ -90,7 +90,8 @@ export async function generateSyllabus(courseId: string, request: SyllabusReques
 
   const key = cacheKey(course, grounding, request);
   const cached = findPreviewByKey(key);
-  if (cached) return { ...cached, cached: true };
+  // What the sources are worth NOW: a newer version may have started waiting for its check since the draft was made.
+  if (cached) return { ...cached, cached: true, warnings: [...grounding.warnings, ...cached.warnings.filter((w) => w.code === 'DROPPED_UNCITED' || w.code === 'EXTRACTIVE_FALLBACK')] };
 
   return runOnce(key, async () => {
     const allowed = new Set(grounding.sources.map((s) => s.id));

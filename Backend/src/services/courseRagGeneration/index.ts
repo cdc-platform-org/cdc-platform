@@ -7,6 +7,8 @@
  *   syllabus.ts      "Generate Syllabus (Preview)": one bounded model call, validated, cached per input for an hour
  *   previewStore.ts  the in-memory previews (repeat clicks, preview -> build), one generation per input in flight
  *   build.ts         "Build Full Course": appends sections + lessons with Lesson.generatedContent.ragDraft (citations)
+ *   sourceStatus.ts  what became of the cited documents: live, pending replacement, replaced, removed (database, not the cache)
+ *   lessonGrounding.ts + groundingPrompt.ts  the passages of one built lesson for its slides, quiz, assignments and videos (imported directly)
  * Exports: generateCourseFromKnowledge, listCourseKnowledgeSources, autoMatchSources, checkSelection, loadCourseForGeneration,
  * CourseRagError, and the draft types.
  */
@@ -18,6 +20,7 @@ import { generateSyllabus } from './syllabus';
 import { CourseRagError, SyllabusDraft } from './types';
 
 export { autoMatchSources, checkSelection, listCourseKnowledgeSources, loadCourseForGeneration } from './sources';
+export { lessonSourceStatus } from './sourceStatus';
 export { CourseRagError } from './types';
 export type { RagLessonDraft, RagWarning, RagWarningCode, SyllabusDraft } from './types';
 

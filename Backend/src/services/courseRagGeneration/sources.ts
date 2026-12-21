@@ -7,7 +7,8 @@
  * Verified = in the public knowledge index (knowledgeBase/knowledgeIndex.ts: status PUBLISHED and visibility PUBLIC). The
  * picker lists only those, and the grounding reads only the index, so a DRAFT, ARCHIVED, INTERNAL or AI_ONLY document can never
  * reach a syllabus even when its key is sent by hand: it is counted as skipped instead. Same rule as the ready-made course
- * agent (readyCourseAgent/ragSources.ts), whose folder subtree helper is reused here.
+ * agent (readyCourseAgent/ragSources.ts), whose folder subtree helper is reused here. The index is cached for up to a minute, so the
+ * matches are checked against the database once more (sourceStatus.ts) before anything reaches a prompt or a preview's cache key.
  */
 import crypto from 'crypto';
 import { prisma } from '../../lib/prisma';
@@ -20,6 +21,7 @@ import { folderSubtreeIds } from '../readyCourseAgent/ragSources';
 import {
   coverageShare, dominantScript, filterEntries, groupHitsByDocument, isGlossaryDocument, labelSources, localeWarning, scriptShare, selectGroundingChunks,
 } from './selection';
+import { resolveSources } from './sourceStatus';
 import { CourseRagError, GroundingSource, RagWarning } from './types';
 
 export interface CourseForGeneration {
@@ -120,8 +122,14 @@ export async function resolveGrounding(
   const [index, folders] = await Promise.all([getKnowledgeIndex(), prisma.knowledgeFolder.findMany({ select: { id: true, parentId: true, slug: true } })]);
   const uncategorizedId = folders.find((f) => f.slug === DEFAULT_FOLDER_SLUG)?.id ?? null;
   const folderIds = folderSubtreeIds(selection.folderIds, folders);
-  const keys = [...selection.knowledgeSourceIds];
-  const matched = filterEntries(index.entries, { folderIds, sourceKeys: keys }, { uncategorizedId });
+  // A picked name may have passed to a newer version that still waits for its check: the verified version behind it is used.
+  const requested = (await resolveSources(selection.knowledgeSourceIds.map((sourceKey) => ({ sourceKey, documentId: null })))).statuses;
+  const keys = [...new Set(requested.map((s) => s.servedBy ?? s.sourceKey))];
+  // Both names: a cached index may still list the serving version under the name it had before the rename.
+  const found = filterEntries(index.entries, { folderIds, sourceKeys: [...new Set([...keys, ...selection.knowledgeSourceIds])] }, { uncategorizedId });
+  const { statuses, liveRows } = await resolveSources(found.map((e) => ({ sourceKey: e.sourceFilename, documentId: e.documentId })));
+  const matched = found.filter((e) => liveRows.has(e.documentId));
+  const pendingReplacement = new Set(statuses.flatMap((s) => (s.state === 'pending_replacement' ? [s.servedBy] : []))).size;
 
   // Metadata of every picked document, verified or not: glossary sets are told apart, the unverified ones are counted as skipped.
   const hubIds = new Set(folders.filter((f) => HUB_FOLDER_SLUGS.has(f.slug)).map((f) => f.id));
@@ -135,13 +143,15 @@ export async function resolveGrounding(
           ...(keys.length ? [{ sourceFilename: { in: keys } }] : []),
         ],
       },
-      select: { sourceFilename: true, title: true, sourceType: true, folderId: true },
+      select: { sourceFilename: true, title: true, sourceType: true, folderId: true, canonicalKey: true },
     })
     : [];
-  const indexedKeys = new Set(index.entries.map((e) => e.sourceFilename));
+  const usedKeys = new Set(statuses.flatMap((s) => (s.servedBy && s.state !== 'replaced' ? [s.servedBy] : [])));
+  // Other versions of a used document are not "skipped": a waiting one has its own warning, an older one is history.
+  const usedFamilies = new Set(picked.flatMap((p) => (p.canonicalKey && usedKeys.has(p.sourceFilename) ? [p.canonicalKey] : [])));
   const known = new Set(picked.map((p) => p.sourceFilename));
   const skippedUnverified =
-    picked.filter((p) => !indexedKeys.has(p.sourceFilename) && !(p.folderId && hubIds.has(p.folderId))).length +
+    picked.filter((p) => !usedKeys.has(p.sourceFilename) && !(p.canonicalKey && usedFamilies.has(p.canonicalKey)) && !(p.folderId && hubIds.has(p.folderId))).length +
     keys.filter((k) => !known.has(k)).length;
   const glossaryKeys = new Set(picked.filter((p) => isGlossaryDocument(p)).map((p) => p.sourceFilename));
 
@@ -157,6 +167,7 @@ export async function resolveGrounding(
   const coverage = coverageShare(topicTerms(`${course.title}\n${course.description}`), matched);
   const warnings: RagWarning[] = [];
   if (skippedUnverified > 0) warnings.push({ code: 'SKIPPED_UNVERIFIED', count: skippedUnverified });
+  if (pendingReplacement > 0) warnings.push({ code: 'PENDING_REPLACEMENT', count: pendingReplacement });
   const locale = localeWarning(options.language, scriptShare(chunks.map((c) => c.content)));
   if (locale) warnings.push(locale);
   if (matched.length > 0 && coverage !== null && coverage < LOW_COVERAGE) warnings.push({ code: 'LOW_COVERAGE', share: coverage });

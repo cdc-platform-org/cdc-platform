@@ -23,6 +23,8 @@ import { VideoLanguage, renderSlidesToMp4 } from './lessonVideoRender';
 import { SlideSpec, planStoryboard } from './lessonStoryboard';
 import { lessonVideoIds, withGeneratedVideo } from './lessonVideos';
 import { recordDefaultLanguage } from './lessonVideoStore';
+import { groundLesson } from '../courseRagGeneration/lessonGrounding';
+import { groundingNotes } from '../courseRagGeneration/groundingPrompt';
 
 function buildSlidesForLesson(params: {
   language: VideoLanguage;
@@ -32,12 +34,15 @@ function buildSlidesForLesson(params: {
   lessonTitleEn?: string | null;
   assignmentPrompt?: string | null;
   conspectus?: string | null;
+  /** The conspectus is made of verified knowledge sources: the built-in curriculum below must not stand in for them. */
+  sourcesOnly?: boolean;
 }): SlideSpec[] {
   const { language } = params;
   const normalizedTitle = (params.lessonTitleEn || params.lessonTitle).trim().toLowerCase();
 
   // Rich English curriculum match (AI Business English)
   if (
+    !params.sourcesOnly &&
     language === 'en' &&
     (params.courseTitle.toLowerCase().includes('business english') || params.courseTitle === BIZ_COURSE.titleEn)
   ) {
@@ -214,9 +219,13 @@ export async function generateAndUploadSingleLessonVideo(
   // The other language is better source material than none.
   const assignmentPrompt =
     language === 'ka' ? lesson.assignmentPrompt || lesson.assignmentPromptEn : lesson.assignmentPromptEn || lesson.assignmentPrompt;
-  const conspectus = language === 'ka' ? lesson.conspectusKa || lesson.conspectusEn : lesson.conspectusEn || lesson.conspectusKa;
-  const fallback = buildSlidesForLesson({ language, courseTitle, sectionTitle, lessonTitle, lessonTitleEn: lesson.titleEn, assignmentPrompt, conspectus });
-  const slides = await planStoryboard({ language, courseTitle, sectionTitle, lessonTitle, assignment: assignmentPrompt, notes: conspectus, fallback });
+  // A lesson built from knowledge sources is narrated from them alone, not from notes transcribed from an earlier video.
+  const grounding = await groundLesson(lesson);
+  const conspectus = grounding
+    ? groundingNotes(grounding)
+    : language === 'ka' ? lesson.conspectusKa || lesson.conspectusEn : lesson.conspectusEn || lesson.conspectusKa;
+  const fallback = buildSlidesForLesson({ language, courseTitle, sectionTitle, lessonTitle, lessonTitleEn: lesson.titleEn, assignmentPrompt, conspectus, sourcesOnly: !!grounding });
+  const slides = await planStoryboard({ language, courseTitle, sectionTitle, lessonTitle, assignment: assignmentPrompt, notes: conspectus, sourcesOnly: !!grounding, fallback });
 
   const tmpMp4 = path.join(os.tmpdir(), `cdc_lesson_${lesson.id}_${language}_${Date.now()}.mp4`);
   try {

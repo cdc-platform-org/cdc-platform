@@ -21,14 +21,18 @@ import { DEFAULT_PRACTICE_MINUTES, LessonFacts, draftFullLessonPlan } from './le
 import { draftSourceHash, reusableDraft, withDraft, withoutDraft } from './lessonDraftStore';
 import { MAX_LESSON_CAPTIONS, renderTutorialVideo } from './render';
 import { videoDurationPatch } from '../learning/lessonDuration';
+import { assertPlanSourcesLive, groundLesson } from '../courseRagGeneration/lessonGrounding';
+import { groundingNotes } from '../courseRagGeneration/groundingPrompt';
+import type { CitedDocument } from '../courseRagGeneration/sourceStatus';
 
 /** The same lesson re-voiced: every voice has its own timing, so its own checkpoints. */
 export interface VoiceVideo { mp4Url: string; coverUrl?: string; seconds: number; checkpoints: TutorialCheckpoint[]; renderedAt: string }
 /**
  * `voice` = the Gemini TTS voice of the main video (absent: an older video spoken by the Azure Neural voice). `plan` is kept so another voice
  * can be rendered later without drafting a new lesson (never sent to learners); `voices` = the other voices rendered so far.
+ * `planSources` = the knowledge documents that plan was written from (admin-only): once one is removed, the plan is not voiced again.
  */
-export interface InteractiveVideo extends VoiceVideo { voice?: NarrationVoiceId; plan?: TutorialPlan; voices?: Partial<Record<NarrationVoiceId, VoiceVideo>> }
+export interface InteractiveVideo extends VoiceVideo { voice?: NarrationVoiceId; plan?: TutorialPlan; planSources?: CitedDocument[]; voices?: Partial<Record<NarrationVoiceId, VoiceVideo>> }
 export type LessonJobStatus = 'running' | 'done' | 'failed';
 export interface LessonVideoJob { lessonId: string; language: TutorialLanguage; voice: NarrationVoiceId; /** True: only voices the stored lesson plan again (a learner picked another voice). */ addVoice: boolean; status: LessonJobStatus; done: number; total: number; error?: string; startedAt: string }
 
@@ -50,10 +54,10 @@ export function interactiveVideoSeconds(lesson: { generatedContent?: unknown }, 
 }
 
 /** What the learner page needs per language: the video and its (timed) checkpoints, without the stored lesson plan. */
-export function lessonInteractiveVideos(lesson: { generatedContent?: unknown }): Partial<Record<TutorialLanguage, Omit<InteractiveVideo, 'plan'> & { canRevoice?: boolean }>> {
-  const out: Partial<Record<TutorialLanguage, Omit<InteractiveVideo, 'plan'> & { canRevoice?: boolean }>> = {};
+export function lessonInteractiveVideos(lesson: { generatedContent?: unknown }): Partial<Record<TutorialLanguage, Omit<InteractiveVideo, 'plan' | 'planSources'> & { canRevoice?: boolean }>> {
+  const out: Partial<Record<TutorialLanguage, Omit<InteractiveVideo, 'plan' | 'planSources'> & { canRevoice?: boolean }>> = {};
   for (const [language, video] of Object.entries(storedVideos(lesson))) {
-    const { plan, ...publicVideo } = video as InteractiveVideo;
+    const { plan, planSources: _planSources, ...publicVideo } = video as InteractiveVideo;
     // `canRevoice`: the stored plan lets a learner pick another voice (older videos have none).
     out[language as TutorialLanguage] = { ...publicVideo, ...(plan ? { canRevoice: true } : {}) };
   }
@@ -79,7 +83,11 @@ export const getLessonVoiceJob = (lessonId: string, language: TutorialLanguage, 
 export function lessonVoiceVideo(lesson: { generatedContent?: unknown }, language: TutorialLanguage, voice: NarrationVoiceId): VoiceVideo | null {
   const base = storedVideos(lesson)[language];
   if (!base) return null;
-  if (base.voice === voice) return base;
+  if (base.voice === voice) {
+    // Goes to learners: only the video itself, never the stored lesson plan or its sources.
+    const { mp4Url, coverUrl, seconds, checkpoints, renderedAt } = base;
+    return { mp4Url, ...(coverUrl ? { coverUrl } : {}), seconds, checkpoints, renderedAt };
+  }
   return base.voices?.[voice] ?? null;
 }
 
@@ -110,15 +118,19 @@ async function run(job: LessonVideoJob): Promise<void> {
     if (job.addVoice && !stored?.plan) throw new Error('This video lesson has no stored plan to voice again. Generate the video lesson again first.');
     const lesson = await prisma.lesson.findUnique({
       where: { id: job.lessonId },
-      select: { title: true, titleEn: true, assignmentPrompt: true, assignmentPromptEn: true, conspectusKa: true, conspectusEn: true, section: { select: { title: true, titleEn: true, course: { select: { title: true, titleEn: true, language: true, teachingLanguages: true } } } } },
+      select: { title: true, titleEn: true, assignmentPrompt: true, assignmentPromptEn: true, conspectusKa: true, conspectusEn: true, generatedContent: true, section: { select: { title: true, titleEn: true, course: { select: { title: true, titleEn: true, language: true, teachingLanguages: true } } } } },
     });
     if (!lesson) throw new Error('Lesson not found.');
     const ka = job.language === 'ka';
+    // A lesson built from knowledge sources is taught from them alone (lessonDraft.ts: "teach only what the lesson data supports").
+    // Another voice speaks the stored plan: it needs no passages, but the plan's documents must still be published.
+    if (job.addVoice) await assertPlanSourcesLive(stored?.planSources);
+    const grounding = job.addVoice ? null : await groundLesson(lesson);
     const facts: LessonFacts = {
       course: clip(ka ? lesson.section.course.title : lesson.section.course.titleEn || lesson.section.course.title, 160),
       section: clip(ka ? lesson.section.title : lesson.section.titleEn || lesson.section.title, 160),
       title: clip(ka ? lesson.title : lesson.titleEn || lesson.title, 160),
-      notes: clip(lesson.conspectusKa || lesson.conspectusEn, 3500),
+      notes: grounding ? groundingNotes(grounding) : clip(lesson.conspectusKa || lesson.conspectusEn, 3500),
       assignment: clip(lesson.assignmentPrompt || lesson.assignmentPromptEn, 600),
     };
     const practiceMinutes = lesson.assignmentPrompt || lesson.assignmentPromptEn ? DEFAULT_PRACTICE_MINUTES : 0;
@@ -144,7 +156,7 @@ async function run(job: LessonVideoJob): Promise<void> {
     // A voice added later sits next to the main video; a new main video replaces all of them (its lesson text and timings are new).
     const next: InteractiveVideo = job.addVoice && base
       ? { ...base, voices: { ...base.voices, [job.voice]: video } }
-      : { ...video, ...(isGeminiTtsConfigured() ? { voice: job.voice } : {}), plan };
+      : { ...video, ...(isGeminiTtsConfigured() ? { voice: job.voice } : {}), plan, ...(grounding ? { planSources: grounding.documents } : {}) };
     const interactive = { ...all, [job.language]: next };
     // A finished video replaces the old one; only now is the saved draft of its plan no longer needed.
     const finished = job.addVoice ? content : withoutDraft(content, job.language);
