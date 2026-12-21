@@ -1,5 +1,6 @@
 // The overlay Aia shows over the video: a quiz question at a checkpoint (or in the end-of-lesson review round), then praise or the
-// explanation of the right answer, and finally the completion summary. Pure view: the logic is checkpointFlow.ts, the owner is
+// explanation of the right answer, and finally the completion summary. A guide video without questions is no lesson: when it ends there is
+// only a "watch again" button, no Aia card and no "lesson complete". Pure view: the logic is checkpointFlow.ts, the owner is
 // InteractiveVideoPlayer.tsx. Texts of the question and the feedback come with the checkpoint (already in the video language);
 // the labels are i18n namespace videoTutorial.
 import { useEffect, useRef } from 'react';
@@ -37,6 +38,13 @@ export default function AiaCheckpointModal({ state, list, onAnswer, onContinue, 
 
   if (phase === 'playing') return null;
 
+  const watchAgain = (
+    <button ref={continueRef} type="button" onClick={onRestart} className="inline-flex items-center gap-2 self-start rounded-lg bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-100">
+      <RotateCcw className="h-4 w-4" /> {t('watchAgain')}
+    </button>
+  );
+  if (list.length === 0) return <div className="absolute inset-0 z-20 flex items-center justify-center bg-slate-950/60"><div>{watchAgain}</div></div>;
+
   const header = (
     <div className="flex items-center gap-3">
       <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-cyan-400 text-white shadow-lg"><Sparkles className="h-5 w-5" /></span>
@@ -58,22 +66,15 @@ export default function AiaCheckpointModal({ state, list, onAnswer, onContinue, 
 
   let body: JSX.Element;
   if (phase === 'summary') {
-    const hasCheckpoints = list.length > 0;
-      const perfect = hasCheckpoints && state.missed.length === 0;
-      body = (
-        <>
-          {hasCheckpoints && (
-            <>
-              <p className="text-lg font-semibold text-white">{perfect ? t('summaryPerfect') : t('summaryMastered')}</p>
-              <ul className="space-y-1 text-sm text-slate-200">
-                <li>{t('summaryFirstTry', { correct: state.firstTryCorrect, total: list.length })}</li>
-                {!perfect && <li>{t('summaryReviewed', { count: state.missed.length })}</li>}
-              </ul>
-            </>
-          )}
-        <button ref={continueRef} type="button" onClick={onRestart} className="inline-flex items-center gap-2 self-start rounded-lg bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-100">
-          <RotateCcw className="h-4 w-4" /> {t('watchAgain')}
-        </button>
+    const perfect = state.missed.length === 0;
+    body = (
+      <>
+        <p className="text-lg font-semibold text-white">{perfect ? t('summaryPerfect') : t('summaryMastered')}</p>
+        <ul className="space-y-1 text-sm text-slate-200">
+          <li>{t('summaryFirstTry', { correct: state.firstTryCorrect, total: list.length })}</li>
+          {!perfect && <li>{t('summaryReviewed', { count: state.missed.length })}</li>}
+        </ul>
+        {watchAgain}
       </>
     );
   } else if (cp) {

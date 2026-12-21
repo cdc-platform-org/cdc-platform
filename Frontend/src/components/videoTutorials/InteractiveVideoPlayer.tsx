@@ -7,8 +7,10 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'r
 import { useTranslation } from 'next-i18next';
 import { Maximize, Music, Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import AiaCheckpointModal from './AiaCheckpointModal';
+import PlayerLanguageSelect from './PlayerLanguageSelect';
 import { NARRATION_VOICES, NarrationVoice, isNarrationVoice } from './narrationVoices';
 import { VideoCheckpoint, dueCheckpoint, flowReducer, initialFlow, nextUnasked, sortCheckpoints } from './checkpointFlow';
+import { ResumePoint, resumeSeconds } from './tutorialLanguage';
 
 export interface MasteryResult { total: number; firstTryCorrect: number; missed: number; reviewRounds: number }
 
@@ -21,20 +23,18 @@ interface Props {
   autoPlay?: boolean;
   /** Called once per watch-through when the summary is reached (e.g. to mark an LMS lesson complete). */
   onComplete?: (result: MasteryResult) => void;
-  /** Languages this video exists in (site language codes) and the one playing: shows KA/EN/DE… pills inside the player. */
+  /** Languages this video exists in (site language codes) and the one playing: shows the language switcher in the player's corner. */
   languages?: string[];
   language?: string;
-  /** The viewer picked another language; `fraction` is how far (0..1) they had watched, to resume the new video there. */
-  onLanguageChange?: (code: string, fraction: number) => void;
-  /** Start at this share (0..1) of the video, once its length is known (used after a language switch). */
-  startFraction?: number;
+  /** The viewer picked another language. Pass its `src` and `language` to this same player (same React key) and it carries on from there. */
+  onLanguageChange?: (code: string) => void;
   /** Narrator voice picker: `current` is the voice playing ('' = an older video in the original voice); `src`/`checkpoints` already follow it. */
   voice?: { current: string; preparing: string | null; failed: boolean; onChange: (voice: NarrationVoice) => void };
 }
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
-export default function InteractiveVideoPlayer({ src, title, checkpoints = [], music = null, autoPlay = false, onComplete, languages = [], language, onLanguageChange, startFraction = 0, voice }: Props) {
+export default function InteractiveVideoPlayer({ src, title, checkpoints = [], music = null, autoPlay = false, onComplete, languages = [], language, onLanguageChange, voice }: Props) {
   const { t } = useTranslation('videoTutorial');
   const list = useMemo(() => sortCheckpoints(checkpoints), [checkpoints]);
   const reducer = useMemo(() => flowReducer(list), [list]);
@@ -49,31 +49,32 @@ export default function InteractiveVideoPlayer({ src, title, checkpoints = [], m
   const [duration, setDuration] = useState(0);
   const [failed, setFailed] = useState(false);
   const completed = useRef(false);
-  // A voice switch swaps the video file in place: the same lesson, so keep the position (as a share, since the voices differ by a few
-  // seconds) and keep playing if it was playing. The quiz state is kept: the checkpoints are the same questions in the same order.
-  const lastSrc = useRef(src);
-  const resume = useRef<{ fraction: number; wasPlaying: boolean } | null>(null);
-  if (lastSrc.current !== src) {
-    resume.current = { fraction: duration > 0 ? position / duration : 0, wasPlaying: playing };
-    lastSrc.current = src;
-  }
-
   const asking = flow.phase !== 'playing';
-  const resumed = useRef(false);
+  // A video without questions has nothing to answer: `asking` then only means "ended, the watch-again button is up".
+  const ended = asking && list.length === 0;
+  // A voice or language switch swaps the video file in place, so fullscreen, mute and the music stay as they are; keep the position and
+  // keep playing only if it was playing. Voices differ by a few seconds, so there the position is a share. The quiz state is kept on a voice
+  // switch: the checkpoints are the same questions in the same order. A video that had ended starts from the beginning in the new language.
+  const last = useRef({ src, language });
+  const resume = useRef<ResumePoint | null>(null);
+  if (last.current.src !== src) {
+    const share = last.current.language === language && duration > 0 ? position / duration : null;
+    // A second switch before the first file has loaded still continues from where the viewer really was.
+    resume.current ??= { seconds: ended ? 0 : position, share, wasPlaying: playing };
+    last.current = { src, language };
+  }
+  // A new file starts loading: forget the old one's error, and take the watch-again button away.
+  const onNewFile = () => { setFailed(false); if (ended) dispatch({ type: 'restart' }); };
+
   const readDuration = (media: HTMLVideoElement) => {
     setDuration(Number.isFinite(media.duration) ? media.duration : 0);
     if (resume.current && Number.isFinite(media.duration) && media.duration > 0) {
-      const { fraction, wasPlaying } = resume.current;
+      const point = resume.current;
       resume.current = null;
-      media.currentTime = media.duration * Math.min(0.995, fraction);
+      media.currentTime = resumeSeconds(point, media.duration);
+      setPosition(media.currentTime);
       media.muted = muted;
-      if (wasPlaying) void media.play().catch(() => undefined);
-    }
-    // After a language switch the new video continues where the old one was (never for a video with questions: its quiz starts fresh).
-    if (!resumed.current && startFraction > 0 && list.length === 0 && Number.isFinite(media.duration) && media.duration > 0) {
-      resumed.current = true;
-      media.currentTime = media.duration * Math.min(0.98, startFraction);
-      void media.play().catch(() => undefined);
+      if (point.wasPlaying) void media.play().catch(() => setPlaying(false));
     }
   };
   // The page is server-rendered: the video can have loaded its metadata before React attached onLoadedMetadata.
@@ -148,19 +149,9 @@ export default function InteractiveVideoPlayer({ src, title, checkpoints = [], m
         onSeeking={(e) => { if (flow.phase === 'playing') reach(e.currentTarget.currentTime); }}
         onEnded={() => { const a = audio.current; if (a) { a.pause(); a.currentTime = 0; } dispatch({ type: 'ended' }); }}
         onLoadedMetadata={(e) => readDuration(e.currentTarget)} onDurationChange={(e) => readDuration(e.currentTarget)}
-        onError={() => setFailed(true)}
+        onLoadStart={onNewFile} onError={() => setFailed(true)}
       />
-      {languages.length > 1 && onLanguageChange && (
-        <div role="group" aria-label={t('sectionLanguage')} className="absolute right-2 top-2 z-10 flex flex-wrap justify-end gap-1 rounded-full bg-black/55 p-1 backdrop-blur" data-testid="player-language-pills">
-          {languages.map((code) => (
-            <button key={code} type="button" disabled={asking} aria-pressed={code === language}
-              onClick={() => { if (code !== language) onLanguageChange(code, duration > 0 ? position / duration : 0); }}
-              className={`rounded-full px-2 py-0.5 text-[11px] font-bold uppercase focus-visible:outline focus-visible:outline-white disabled:opacity-50 ${code === language ? 'bg-cyan-400 text-slate-950' : 'text-slate-100 hover:bg-white/20'}`}>
-              {code}
-            </button>
-          ))}
-        </div>
-      )}
+      {onLanguageChange && <PlayerLanguageSelect languages={languages} language={language} disabled={asking && !ended} onTop={ended} onChange={onLanguageChange} />}
       {music && <audio ref={audio} src={music.url} loop preload="auto" aria-hidden />}
       {!failed && (
         <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-center gap-3 bg-gradient-to-t from-black/90 to-black/40 p-3 sm:flex-nowrap">

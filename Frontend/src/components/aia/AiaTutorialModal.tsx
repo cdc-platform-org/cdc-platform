@@ -1,6 +1,6 @@
 // "How to use AIA" dialog: the tutorial video and three short written steps (start, ask a question, get an answer), so the steps are
 // there even before the video is published. The video is the screen recording published at /admin/tutorials (walkthrough key in
-// utils/aiaTutorial.ts; site player with the KA/EN switch), else the NEXT_PUBLIC_AIA_TUTORIAL_VIDEO_URL link, else "being prepared". Opened
+// utils/aiaTutorial.ts; site player with the language switcher), else the NEXT_PUBLIC_AIA_TUTORIAL_VIDEO_URL link, else "being prepared". Opened
 // from the button on the cover (AiaCover). It is a portal on <body>: the sticky top bar has its own stacking level and would
 // otherwise sit on top of the backdrop. Esc, a click outside and the close button close it; focus moves in and returns to the button.
 // Copy: public/locales/<lang>/aiaLanding.json (tutorial.*).
@@ -65,8 +65,8 @@ export default function AiaTutorialModal({ url, onClose }: { url: string | null;
         </div>
         {recording.video ? (
           <InteractiveVideoPlayer
-            key={recording.video.mp4Url} src={recording.video.mp4Url} title={t('tutorial.title')} music={recording.video.music}
-            languages={recording.video.availableLanguages} language={recording.video.language} startFraction={recording.startFraction}
+            key={recording.playerKey} src={recording.video.mp4Url} title={t('tutorial.title')} music={recording.video.music}
+            languages={recording.video.availableLanguages} language={recording.video.language}
             onLanguageChange={recording.switchLanguage}
           />
         ) : url ? (
