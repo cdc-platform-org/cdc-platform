@@ -1,6 +1,6 @@
 /**
  * Knowledge base - Aia's knowledge hub entries: platform TOOLS (workspaces), LINKS and MEDIA (videos, photos).
- * Exports: HUB_CATEGORIES, HubCategory, HubEntry, HubEntryInput, validateHubInput, listHubEntries, createHubEntry, updateHubEntry,
+ * Exports: HUB_CATEGORIES, HUB_FOLDER_SLUGS, HubCategory, HubEntry, HubEntryInput, validateHubInput, listHubEntries, createHubEntry, updateHubEntry,
  *          setHubEntryStage, moveHubEntry, deleteHubEntry, renderHubContent, parseHubContent, trashDisallowedHubEntries.
  *
  * No new table: an entry is ONE row of cdc_knowledge_documents in a reserved folder (aia-tools / aia-links / aia-media,
@@ -36,6 +36,8 @@ const FOLDERS: Record<HubCategory, { slug: string; nameKa: string; nameEn: strin
   links: { slug: 'aia-links', nameKa: 'აიას ბმულები', nameEn: 'Aia links', sortOrder: 911, type: 'TUTORIAL' },
   media: { slug: 'aia-media', nameKa: 'აიას მედია (ვიდეო და ფოტო)', nameEn: 'Aia media (videos and photos)', sortOrder: 912, type: 'TUTORIAL' },
 };
+/** The reserved hub folders: workspace links and media, never teaching material (courseRagGeneration skips them). */
+export const HUB_FOLDER_SLUGS: ReadonlySet<string> = new Set(Object.values(FOLDERS).map((f) => f.slug));
 const ID_PREFIX = 'aia-hub/';
 
 export interface HubEntryInput {

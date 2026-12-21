@@ -24,6 +24,7 @@ import { KA_OFFICE_TUTOR } from './officeTutor';
 import { KA_REVOICE } from './revoice';
 import { KA_COURSE_EDITOR } from './courseEditor';
 import { KA_PROJECTS_EDITOR } from './projectsEditor';
+import { KA_COURSE_RAG_SOURCES } from './courseRagSources';
 
 export const KA: Record<string, string> = {
   ...KA_ENUMS,
@@ -48,4 +49,5 @@ export const KA: Record<string, string> = {
   ...KA_REVOICE,
   ...KA_COURSE_EDITOR,
   ...KA_PROJECTS_EDITOR,
+  ...KA_COURSE_RAG_SOURCES,
 };
