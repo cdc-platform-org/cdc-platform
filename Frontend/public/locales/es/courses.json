@@ -45,6 +45,12 @@
   "continueLearning": "Continuar Aprendiendo →",
   "backToCourses": "← Todos los Cursos",
   "mentor": "Instructor",
+  "mentorCv": {
+    "button": "CV / Experiencia",
+    "openFull": "Ver CV completo",
+    "newTab": "se abre en una pestaña nueva",
+    "close": "Cerrar"
+  },
   "duration": "Duración",
   "courseLessons": "lecciones",
   "syllabus": "Programa",

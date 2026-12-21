@@ -45,6 +45,12 @@
   "continueLearning": "სწავლის გაგრძელება →",
   "backToCourses": "← ყველა კურსი",
   "mentor": "ლექტორი",
+  "mentorCv": {
+    "button": "CV / გამოცდილება",
+    "openFull": "სრული CV-ის ნახვა",
+    "newTab": "იხსნება ახალ ჩანართში",
+    "close": "დახურვა"
+  },
   "duration": "ხანგრძლივობა",
   "courseLessons": "გაკვეთილი",
   "syllabus": "სილაბუსი",

@@ -45,6 +45,12 @@
   "continueLearning": "Öğrenmeye Devam Et →",
   "backToCourses": "← Tüm Kurslar",
   "mentor": "Eğitmen",
+  "mentorCv": {
+    "button": "CV / Deneyim",
+    "openFull": "CV’nin tamamını gör",
+    "newTab": "yeni sekmede açılır",
+    "close": "Kapat"
+  },
   "duration": "Süre",
   "courseLessons": "ders",
   "syllabus": "Müfredat",

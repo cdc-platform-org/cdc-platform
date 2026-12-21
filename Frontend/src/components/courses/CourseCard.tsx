@@ -16,6 +16,7 @@ import { courseLanguagesBadge, effectiveTeachingLanguages } from '../../utils/co
 import { isReadyMadeAiCourse } from '../../utils/courseCatalog';
 import { useCourseDisplayPrice } from '../../hooks/useCourseDisplayPrice';
 import { useCourseWishlist } from '../../hooks/useCourseWishlist';
+import MentorCvButton from './mentorCv/MentorCvButton';
 
 export interface CourseCardProps {
   course: Course;
@@ -57,7 +58,7 @@ export default function CourseCard({ course, lang, enrolling = false, onEnroll, 
       <div className="flex flex-1 flex-col p-4">
         <div className="mb-2 flex flex-wrap gap-1.5 text-[11px] font-semibold text-cdc-muted">{course.category && <span className="rounded-md bg-cdc-bg px-2 py-0.5">{course.category}</span>}<span className="rounded-md bg-cdc-bg px-2 py-0.5">{languages}</span></div>
         <Link href={href} className="text-cdc-ink no-underline hover:text-cdc-primary-ink"><h3 className="line-clamp-2 min-h-[2.8em] text-base font-bold leading-[1.4] tracking-tight">{title}</h3></Link>
-        <div className="mt-2 min-h-[2.5rem] text-xs text-cdc-muted"><p className="truncate font-medium text-cdc-ink">{course.mentorName || t('academy.cdcTeam')}</p>{course.mentorTitle && <p className="mt-0.5 truncate">{course.mentorTitle}</p>}</div>
+        <div className="mt-2 min-h-[2.5rem] text-xs text-cdc-muted"><p className="truncate font-medium text-cdc-ink">{course.mentorName || t('academy.cdcTeam')}</p>{course.mentorTitle && <p className="mt-0.5 truncate">{course.mentorTitle}</p>}<MentorCvButton course={course} lang={lang} size="sm" className="mt-2" /></div>
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-cdc-muted">
           <span className="inline-flex items-center gap-1"><Users className="h-3.5 w-3.5" />{course.enrolledCount ?? 0} {t('academy.students')}</span>
           {course.averageRating != null && <span className="inline-flex items-center gap-1 font-semibold text-cdc-ink"><Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />{course.averageRating.toFixed(1)} <span className="font-normal text-cdc-muted">({course.reviewCount ?? 0})</span></span>}

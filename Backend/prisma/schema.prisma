@@ -1532,6 +1532,11 @@ model Course {
   // Rendered as a vertical portrait next to mentorName/mentorTitle on the
   // landing page — falls back to initials when unset.
   mentorAvatarUrl   String?
+  // The mentor's experience shown to prospective students of a live workshop: an external CV / portfolio / LinkedIn
+  // link and a short Markdown summary (ka + en twin). All null = the public "CV / Experience" button is not rendered.
+  mentorCvUrl        String?
+  mentorExperience   String?       @db.Text
+  mentorExperienceEn String?       @db.Text
   // Instruction language, shown as a badge on course cards. Defaults to
   // GEORGIAN since every pre-existing course is Georgian-taught.
   language          CourseLanguage @default(GEORGIAN)

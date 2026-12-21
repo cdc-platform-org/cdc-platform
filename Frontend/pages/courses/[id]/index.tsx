@@ -20,6 +20,7 @@ import { checkoutCourse, validatePromoCode, PromoValidationResult } from '../../
 import LearnLanguagePicker from '../../../src/components/courses/LearnLanguagePicker';
 import LearningPassOffer from '../../../src/components/learning/LearningPassOffer';
 import CoursePurchaseCard, { CourseCtaButton } from '../../../src/components/courses/detail/CoursePurchaseCard';
+import MentorCvButton from '../../../src/components/courses/mentorCv/MentorCvButton';
 import CourseSyllabus from '../../../src/components/courses/detail/CourseSyllabus';
 import { checkoutCourseStripe, stripeWithBogFallback } from '../../../src/services/stripePaymentService';
 import CheckoutGatewayPicker, { useCheckoutGateway } from '../../../src/components/payments/CheckoutGatewayPicker';
@@ -264,7 +265,7 @@ export default function CourseDetailPage({ initialCourse }: { initialCourse: Cou
             </section>
 
             <section id="instructor" className="scroll-mt-28 border-t border-cdc-border pt-8"><h2 className="text-2xl font-extrabold mb-5">{t('mentor')}</h2>
-              {course.mentorName ? <div className="flex items-center gap-5 rounded-xl bg-cdc-surface border border-cdc-border p-6">{course.mentorAvatarUrl && <img src={course.mentorAvatarUrl} alt={course.mentorName} className="h-16 w-16 sm:h-24 sm:w-24 shrink-0 rounded-2xl object-cover" />}<div className="min-w-0"><h3 className="text-xl font-bold">{course.mentorName}</h3><p className="mt-2 text-cdc-muted">{course.mentorTitle || t('mentor')}</p></div></div> : <p className="text-cdc-muted">{t('detailPage.instructorSoon')}</p>}
+              {course.mentorName ? <div className="flex items-center gap-5 rounded-xl bg-cdc-surface border border-cdc-border p-6">{course.mentorAvatarUrl && <img src={course.mentorAvatarUrl} alt={course.mentorName} className="h-16 w-16 sm:h-24 sm:w-24 shrink-0 rounded-2xl object-cover" />}<div className="min-w-0"><h3 className="text-xl font-bold">{course.mentorName}</h3><p className="mt-2 text-cdc-muted">{course.mentorTitle || t('mentor')}</p><MentorCvButton course={course} lang={lang} className="mt-4" /></div></div> : <p className="text-cdc-muted">{t('detailPage.instructorSoon')}</p>}
             </section>
 
             <section className="border-t border-cdc-border pt-8"><h2 className="text-2xl font-extrabold mb-5">{t('detailPage.faq')}</h2>{['access', 'preview', 'payment'].map(key => <details key={key} className="border-b border-cdc-border py-5"><summary className="cursor-pointer font-bold">{t(`detailPage.faqItems.${key}.question`)}</summary><p className="pt-3 text-sm leading-relaxed text-cdc-muted">{t(`detailPage.faqItems.${key}.answer`)}</p></details>)}</section>
