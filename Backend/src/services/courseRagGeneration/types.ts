@@ -1,7 +1,7 @@
 /**
  * Course generation from knowledge (RAG) sources - shared types, limits and the error the route turns into an HTTP status.
  * Exports: CourseRagError, RagWarning, RagWarningCode, GroundingSource, DraftLesson, DraftSection, SyllabusDraft, RagLessonDraft,
- * MAX_GROUNDING_CHUNKS, MAX_GROUNDING_CHARS, MAX_TOTAL_LESSONS, PROMPT_VERSION.
+ * GroundedFormat, MAX_GROUNDING_CHUNKS, MAX_GROUNDING_CHARS, MAX_TOTAL_LESSONS, PROMPT_VERSION.
  */
 
 export class CourseRagError extends Error {
@@ -25,6 +25,7 @@ export const PROMPT_VERSION = 'course-rag-syllabus-v1';
  */
 export type RagWarningCode =
   | 'SKIPPED_UNVERIFIED' // picked documents that are DRAFT / ARCHIVED / INTERNAL / AI_ONLY: never used
+  | 'PENDING_REPLACEMENT' // a newer version of a used document waits for an admin's check; the verified one is still used
   | 'LOCALE_MISMATCH' // most source text is in another script than the generation language
   | 'LOW_COVERAGE' // the course title / description words are barely found in the sources
   | 'TRUNCATED' // more chunks matched than fit the prompt budget
@@ -80,10 +81,14 @@ export interface SyllabusDraft {
   createdAt: string;
 }
 
+/** Text formats of a lesson whose citations are recorded (schemas/lessonGenerationSchemas.ts TextFormat). */
+export type GroundedFormat = 'slides' | 'audioDrill' | 'quiz' | 'practice';
+
 /**
  * What a built lesson keeps in Lesson.generatedContent.ragDraft (admin-only JSON, never in learner responses).
- * Nothing that grades reads it: quiz / assignment answer keys (generatedContent[lang]), Mastery Drill banks and the Exam
- * stay produced by their own pipelines, so a draft can never become an answer key.
+ * Nothing that grades reads it: Mastery Drill banks and the Exam stay produced by their own pipelines, so a draft can never become
+ * an answer key. The lesson's own quiz and assignments (generatedContent[lang]) are written later by lessonContentGenerator.ts from
+ * the still-published documents cited here (lessonGrounding.ts).
  */
 export interface RagLessonDraft {
   version: 1;
@@ -95,5 +100,8 @@ export interface RagLessonDraft {
   objectives: string[];
   keyTerms: DraftLesson['keyTerms'];
   quickChecks: DraftLesson['quickChecks'];
-  sources: Omit<GroundingSource, 'excerpt'>[];
+  /** `anchor`: the passage's opening words, which find it again after a re-index gave it a new chunkId (lessonGrounding.ts). */
+  sources: (Omit<GroundingSource, 'excerpt'> & { anchor?: string })[];
+  /** Per language: which documents each generated format cites (lessonGrounding.ts withGroundedFormats). Absent until then. */
+  grounded?: Partial<Record<'ka' | 'en', Partial<Record<GroundedFormat, { sourceKey: string; title: string }[]>>>>;
 }

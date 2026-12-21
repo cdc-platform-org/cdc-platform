@@ -50,6 +50,15 @@ it('fences lesson text as data and falls back to template slides on a bad answer
   expect(result[0].imagePrompt).not.toContain('Pitch');
 });
 
+it('restricts the script to the notes only when they are verified knowledge sources', async () => {
+  ai.mockReset();
+  ai.mockResolvedValue('not json');
+  await planStoryboard(input);
+  await planStoryboard({ ...input, sourcesOnly: true });
+  expect(ai.mock.calls[0][0]).not.toContain('Teach ONLY what they say');
+  expect(ai.mock.calls[1][0]).toContain('Teach ONLY what they say');
+});
+
 it('uses a valid AI storyboard', async () => {
   ai.mockResolvedValueOnce(JSON.stringify({ slides: [1, 2, 3, 4].map((n) => ({ visualLayout: 'nonsense', badge: 'B', heading: `H${n}`, narration: 'Spoken words that are long enough.', imagePrompt: 'a desk' })) }));
   const result = await planStoryboard(input);

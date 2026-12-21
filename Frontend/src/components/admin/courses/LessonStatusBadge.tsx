@@ -21,7 +21,11 @@ const TONE = {
 function mainStatus(lesson: AdminLesson, ai: ReturnType<typeof useAiVideoLesson>, uploading: boolean, uploadPct: number): { tone: keyof typeof TONE; text: string; title?: string; alert?: boolean } {
   if (uploading) return { tone: 'busy', text: atf('Uploading {0}%…', uploadPct) };
   if (ai.running) return { tone: 'busy', text: `${at('Creating')}${ai.job && ai.job.total ? ` ${ai.job.done}/${ai.job.total}` : '…'}` };
-  if (ai.job?.status === 'failed') return { tone: 'error', text: `✕ ${ai.job.error ?? at('Could not start.')}`, title: ai.job.error ?? at('Could not start.'), alert: true };
+  if (ai.job?.status === 'failed') {
+    // Known server messages (e.g. removed knowledge sources) have translations; any other text comes back unchanged.
+    const error = at(ai.job.error ?? 'Could not start.');
+    return { tone: 'error', text: `✕ ${error}`, title: error, alert: true };
+  }
   if (ai.message) return { tone: ai.message.kind === 'error' ? 'error' : 'busy', text: ai.message.text, title: ai.message.text, alert: ai.message.kind === 'error' };
   const aiVideos = Object.entries(lesson.interactiveVideos ?? {});
   if (aiVideos.length) {

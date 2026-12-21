@@ -4,6 +4,7 @@
  *   GET  /:courseId/knowledge-sources              the picker: folders + VERIFIED documents and glossary sets
  *   GET  /:courseId/knowledge-sources/auto-match   documents the course's title / description are about (search only, no model)
  *   POST /:courseId/knowledge-sources/check        document / chunk counts and warnings for a selection (no model, no embeddings)
+ *   GET  /lessons/:lessonId/knowledge-status       state of the documents a built lesson cites (live, pending replacement, replaced, removed)
  *   POST /:courseId/generate-course                { generationMode: 'syllabus_only' | 'full_course', folderIds, knowledgeSourceIds, ... }
  * SUPER_ADMIN / MANAGER only. Thin: validation here, logic in services/courseRagGeneration.
  */
@@ -12,7 +13,7 @@ import { authenticate, requireAdminRole } from '../../middleware/auth';
 import { rateLimit } from '../../middleware/rateLimit';
 import { logAdminAction } from '../../services/account/auditLogService';
 import {
-  CourseRagError, autoMatchSources, checkSelection, generateCourseFromKnowledge, listCourseKnowledgeSources, loadCourseForGeneration,
+  CourseRagError, autoMatchSources, checkSelection, generateCourseFromKnowledge, lessonSourceStatus, listCourseKnowledgeSources, loadCourseForGeneration,
 } from '../../services/courseRagGeneration';
 import { courseRagGenerateSchema, knowledgeSelectionSchema } from '../../schemas/courseRagGenerationSchemas';
 
@@ -40,6 +41,10 @@ router.get('/:courseId/knowledge-sources', ...admin, handle(async (req, res) => 
 router.get('/:courseId/knowledge-sources/auto-match', ...admin, handle(async (req, res) => {
   const course = await loadCourseForGeneration(req.params.courseId);
   res.json({ data: await autoMatchSources(course) });
+}));
+
+router.get('/lessons/:lessonId/knowledge-status', ...admin, handle(async (req, res) => {
+  res.json({ data: await lessonSourceStatus(req.params.lessonId) });
 }));
 
 router.post('/:courseId/knowledge-sources/check', ...admin, handle(async (req, res) => {

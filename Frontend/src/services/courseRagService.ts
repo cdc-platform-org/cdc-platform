@@ -21,7 +21,7 @@ export interface RagDocument {
 }
 export interface RagSourceList { folders: RagFolder[]; documents: RagDocument[]; unverifiedCount: number }
 
-export type RagWarningCode = 'SKIPPED_UNVERIFIED' | 'LOCALE_MISMATCH' | 'LOW_COVERAGE' | 'TRUNCATED' | 'DROPPED_UNCITED' | 'EXTRACTIVE_FALLBACK';
+export type RagWarningCode = 'SKIPPED_UNVERIFIED' | 'PENDING_REPLACEMENT' | 'LOCALE_MISMATCH' | 'LOW_COVERAGE' | 'TRUNCATED' | 'DROPPED_UNCITED' | 'EXTRACTIVE_FALLBACK';
 export interface RagWarning { code: RagWarningCode; count?: number; share?: number }
 
 export interface RagSelectionCheck {
@@ -70,6 +70,10 @@ export interface RagGenerateBody extends RagSelection {
   previewId?: string;
 }
 
+/** What became of a document a built lesson cites (Backend courseRagGeneration/sourceStatus.ts). */
+export type RagSourceState = 'live' | 'pending_replacement' | 'replaced' | 'removed';
+export interface RagSourceStatus { sourceKey: string; documentId: string | null; state: RagSourceState; servedBy: string | null }
+
 const base = (courseId: string) => `/courses/${courseId}`;
 
 export const listRagSources = async (courseId: string) =>
@@ -77,6 +81,9 @@ export const listRagSources = async (courseId: string) =>
 
 export const autoMatchRagSources = async (courseId: string) =>
   (await apiClient.get<{ data: RagSelection & { matches: { key: string; title: string; score: number }[] } }>(`${base(courseId)}/knowledge-sources/auto-match`)).data.data;
+
+export const getLessonSourceStatus = async (lessonId: string) =>
+  (await apiClient.get<{ data: RagSourceStatus[] }>(`/courses/lessons/${lessonId}/knowledge-status`)).data.data;
 
 export const checkRagSelection = async (courseId: string, selection: RagSelection, language: RagLanguage) =>
   (await apiClient.post<{ data: RagSelectionCheck }>(`${base(courseId)}/knowledge-sources/check`, { ...selection, language })).data.data;

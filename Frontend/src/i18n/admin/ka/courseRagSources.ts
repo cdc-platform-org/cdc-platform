@@ -55,6 +55,17 @@ export const KA_COURSE_RAG_SOURCES: Record<string, string> = {
   '📚 Knowledge-source draft': '📚 ცოდნის წყაროებზე დაფუძნებული დრაფტი',
   'Quick checks (no answer key; not graded):': 'სწრაფი შემოწმება (პასუხების გასაღების გარეშე; არ ფასდება):',
   'Sources ({0})': 'წყაროები ({0})',
+  '{0} document(s) have a newer version waiting for a check: the verified version is used until then.': '{0} დოკუმენტს ახალი ვერსია აქვს, რომელიც შემოწმებას ელოდება: მანამდე დადასტურებული ვერსია გამოიყენება.',
+  'newer version waiting for a check; this one is still used': 'ახალი ვერსია შემოწმებას ელოდება; ჯერ ისევ ეს გამოიყენება',
+  'replaced by a newer verified version': 'ჩანაცვლდა ახალი დადასტურებული ვერსიით',
+  'no longer published; not used': 'აღარ არის გამოქვეყნებული; არ გამოიყენება',
+  'The current state of these documents could not be loaded.': 'ამ დოკუმენტების მიმდინარე მდგომარეობა ვერ ჩაიტვირთა.',
+  'A knowledge source of this video lesson was removed or replaced. Generate the video lesson again first.': 'ამ ვიდეოგაკვეთილის ცოდნის წყარო წაიშალა ან ჩანაცვლდა. ჯერ ვიდეოგაკვეთილი ხელახლა დააგენერირეთ.',
+  'The passages this lesson cites were not found in the current version of its documents. Build the lesson from the knowledge sources again.': 'გაკვეთილში მითითებული ფრაგმენტები დოკუმენტების მიმდინარე ვერსიაში ვერ მოიძებნა. ააწყვეთ გაკვეთილი ცოდნის წყაროებიდან ხელახლა.',
+  'Slides, quiz, assignments and videos of this lesson are generated only from these documents.': 'ამ გაკვეთილის სლაიდები, ქვიზი, დავალებები და ვიდეოები მხოლოდ ამ დოკუმენტებიდან იქმნება.',
+  'Documents cited by the generated material': 'დოკუმენტები, რომლებსაც გენერირებული მასალა ეყრდნობა',
+  'The knowledge sources of this lesson are no longer published. Publish them again or build the lesson from other sources.': 'ამ გაკვეთილის ცოდნის წყაროები აღარ არის გამოქვეყნებული. გამოაქვეყნეთ ისინი ხელახლა ან ააწყვეთ გაკვეთილი სხვა წყაროებიდან.',
+  'Assignments': 'დავალებები',
 
   // Warnings (codes from Backend services/courseRagGeneration)
   '{0} picked item(s) are not verified (draft, trash or internal) and are not used.': 'არჩეული {0} ერთეული დადასტურებული არ არის (დრაფტი, სანაგვე ან შიდა) და არ გამოიყენება.',

@@ -26,6 +26,10 @@ jest.mock('../../services/courseRagGeneration', () => {
     autoMatchSources: jest.fn(async () => ({ knowledgeSourceIds: ['figma.md'], folderIds: [], matches: [], mode: 'keyword' })),
     checkSelection: jest.fn(async () => ({ documents: 1, chunks: 2, matchedChunks: 2, skippedUnverified: 0, glossarySets: 0, coverage: 1, warnings: [] })),
     generateCourseFromKnowledge: jest.fn(),
+    lessonSourceStatus: jest.fn(async (id: string) => {
+      if (id === 'missing') throw new CourseRagError(404, 'Lesson not found.', 'LESSON_NOT_FOUND');
+      return [{ sourceKey: 'figma.md', documentId: 'd1', state: 'pending_replacement', servedBy: 'figma.md~v1' }];
+    }),
   };
 });
 
@@ -81,6 +85,16 @@ test('picker, auto-match and check answer for an existing course; an unknown cou
   const missing = await call('/missing/knowledge-sources');
   expect(missing.status).toBe(404);
   expect((await readJson(missing)).code).toBe('COURSE_NOT_FOUND');
+});
+
+test('the state of a lesson\'s documents: admins only, pending replacement told apart from removed, unknown lesson 404', async () => {
+  const ok = await call('/lessons/l1/knowledge-status');
+  expect(ok.status).toBe(200);
+  expect((await readJson(ok)).data[0].state).toBe('pending_replacement');
+  expect((await call('/lessons/missing/knowledge-status')).status).toBe(404);
+  expect((await call('/lessons/l1/knowledge-status', 'GET', undefined, false)).status).toBe(401);
+  db.user.findUnique.mockResolvedValue({ adminRole: null, isBanned: false, deletionRequestedAt: null });
+  expect((await call('/lessons/l1/knowledge-status')).status).toBe(403);
 });
 
 test('invalid bodies are 400: no mode, no sources, a non-uuid folder, a bad lesson count, a preview id with syllabus_only', async () => {

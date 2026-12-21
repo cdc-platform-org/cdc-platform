@@ -110,6 +110,8 @@ export async function planStoryboard(input: {
   lessonTitle: string;
   assignment?: string | null;
   notes?: string | null;
+  /** The notes are verified knowledge sources (courseRagGeneration/lessonGrounding.ts): teach nothing beyond them. */
+  sourcesOnly?: boolean;
   fallback: SlideSpec[];
 }): Promise<SlideSpec[]> {
   // Fenced as data: titles and notes can contain pasted text from anywhere.
@@ -121,7 +123,7 @@ export async function planStoryboard(input: {
     notes: (input.notes ?? '').slice(0, 6000),
     outline: input.fallback.map((s) => ({ heading: s.heading, points: s.bullets })),
   });
-  const prompt = buildPrompt(input.language, material);
+  const prompt = buildPrompt(input.language, material, input.sourcesOnly);
 
   try {
     let slides = await draftSlides(prompt);
@@ -147,7 +149,7 @@ const ENGLISH_RULES = [
   'Numbers inside "example" may be hypothetical; keep it clearly a sample, with no real companies or people.',
 ];
 
-function buildPrompt(language: VideoLanguage, material: string): string {
+function buildPrompt(language: VideoLanguage, material: string, sourcesOnly = false): string {
   const english = language === 'en';
   const layouts = english ? [...LAYOUTS, EXAMPLE_LAYOUT] : [...LAYOUTS];
   return [
@@ -161,6 +163,7 @@ function buildPrompt(language: VideoLanguage, material: string): string {
       : 'imagePrompt is ALWAYS in English: one concrete photographic scene that fits the slide, with no text, logos or real people named.',
     'Use "stat" only for a number that appears in the LESSON DATA. Never invent statistics, quotes, companies or links.',
     ...(english ? ENGLISH_RULES : []),
+    ...(sourcesOnly ? ['The "notes" are the verified sources of this lesson. Teach ONLY what they say: add no facts, definitions or claims of your own; when they say little, say less.'] : []),
     `LESSON DATA:\n${material}`,
   ].join('\n\n');
 }

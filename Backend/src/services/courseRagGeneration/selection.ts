@@ -3,7 +3,7 @@
  * which index chunks a picked selection may use, which of them fit the prompt, how they are labelled for citations,
  * and the deterministic warnings (script / locale mismatch, coverage of the course's own words).
  * Exports: isGlossaryDocument, scriptShare, dominantScript, localeWarning, filterEntries, coverageShare,
- * selectGroundingChunks, labelSources, groupHitsByDocument.
+ * selectGroundingChunks, fairShares, labelSources, groupHitsByDocument.
  * The I/O around these lives in sources.ts; the folder subtree rule is shared with the ready-made course agent.
  * Aia hub folders (tools / links / media, knowledgeBase/hubEntries.ts) hold workspace links, not teaching material: skipped.
  */
@@ -121,6 +121,23 @@ export function selectGroundingChunks<E extends Pick<IndexEntry, 'sourceFilename
   const rank = new Map(docOrder.map((key, i) => [key, i]));
   chosen.sort((a, b) => rank.get(a.entry.sourceFilename)! - rank.get(b.entry.sourceFilename)! || a.position - b.position);
   return { chosen, truncated: chosen.length < ranked.length };
+}
+
+/**
+ * Cuts texts so that together they fit `room` (each also costs `gap` characters): none is dropped, and what a short one does not
+ * need goes to the longer ones. The order is kept.
+ */
+export function fairShares(texts: readonly string[], room: number, gap = 0): string[] {
+  const out = [...texts];
+  let left = room;
+  [...texts.entries()].sort(([, a], [, b]) => a.length - b.length).forEach(([index, text], n) => {
+    const share = Math.max(0, Math.floor(left / (texts.length - n)) - gap);
+    const cut = text.slice(0, share);
+    const space = cut.lastIndexOf(' ');
+    out[index] = text.length <= share ? text : cut.slice(0, space > share / 2 ? space : share);
+    left -= out[index].length + gap;
+  });
+  return out;
 }
 
 const EXCERPT_CHARS = 220;

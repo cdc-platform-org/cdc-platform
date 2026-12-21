@@ -39,6 +39,7 @@ import { stemSet } from '../../knowledgeBase/textTerms';
 import { generateCourseFromKnowledge } from '..';
 import { clearPreviews } from '../previewStore';
 import { CourseRagError } from '../types';
+import { FakeDocument, fakeDocument, findIn } from './fakeKnowledgeDocuments';
 
 const db = prisma as unknown as {
   course: { findUnique: jest.Mock };
@@ -61,6 +62,10 @@ const ENTRIES = [
   entry('figma-frames.md', 'Auto layout places the children of a frame in a row or a column.', 1),
   entry('figma-glossary.md', 'Component: a reusable design element. Instance: a copy of a component.', 0),
 ];
+
+let documents: FakeDocument[] = [];
+const FRAMES = fakeDocument('figma-frames.md', { title: 'Figma frames', folderId: 'folder-figma' });
+const GLOSSARY = fakeDocument('figma-glossary.md', { title: 'Figma glossary', folderId: 'folder-figma' });
 
 const base = { folderIds: [] as string[], language: 'en' as const, lessonCount: 4 };
 const selection = { ...base, knowledgeSourceIds: ['figma-frames.md', 'figma-glossary.md'] };
@@ -91,10 +96,8 @@ beforeEach(() => {
   mockIndex.entries = ENTRIES;
   db.course.findUnique.mockResolvedValue(COURSE);
   db.knowledgeFolder.findMany.mockResolvedValue([{ id: 'folder-figma', parentId: null, slug: 'figma' }]);
-  db.cdcKnowledgeDocument.findMany.mockResolvedValue([
-    { sourceFilename: 'figma-frames.md', title: 'Figma frames', sourceType: null, folderId: 'folder-figma' },
-    { sourceFilename: 'figma-glossary.md', title: 'Figma glossary', sourceType: null, folderId: 'folder-figma' },
-  ]);
+  documents = [FRAMES, GLOSSARY];
+  db.cdcKnowledgeDocument.findMany.mockImplementation(findIn(() => documents));
   mockCallTextModel.mockResolvedValue(JSON.stringify(modelAnswer));
   let n = 0;
   mockTx.courseSection.aggregate.mockResolvedValue({ _max: { order: 2 } });
@@ -131,7 +134,7 @@ test('a source text cannot close its fence', async () => {
 });
 
 test('fallback when no source matches: 422 NO_MATCHING_SOURCES and no model call', async () => {
-  db.cdcKnowledgeDocument.findMany.mockResolvedValue([]);
+  documents = [];
   const run = generateCourseFromKnowledge(COURSE.id, { ...base, knowledgeSourceIds: ['not-in-the-library.md'], generationMode: 'syllabus_only' });
   await expect(run).rejects.toMatchObject({ status: 422, code: 'NO_MATCHING_SOURCES' });
   await expect(run).rejects.toBeInstanceOf(CourseRagError);
@@ -139,10 +142,7 @@ test('fallback when no source matches: 422 NO_MATCHING_SOURCES and no model call
 });
 
 test('a picked draft / internal document is never used, only counted as skipped', async () => {
-  db.cdcKnowledgeDocument.findMany.mockResolvedValue([
-    { sourceFilename: 'figma-frames.md', title: 'Figma frames', sourceType: null, folderId: 'folder-figma' },
-    { sourceFilename: 'draft-notes.md', title: 'Draft notes', sourceType: null, folderId: 'folder-figma' },
-  ]);
+  documents = [FRAMES, fakeDocument('draft-notes.md', { status: 'DRAFT', folderId: 'folder-figma' })];
   const { syllabus } = await generateCourseFromKnowledge(COURSE.id, { ...base, knowledgeSourceIds: ['figma-frames.md', 'draft-notes.md'], generationMode: 'syllabus_only' });
   expect(syllabus.sources.every((s) => s.sourceKey === 'figma-frames.md')).toBe(true);
   expect(syllabus.warnings).toContainEqual({ code: 'SKIPPED_UNVERIFIED', count: 1 });
@@ -181,7 +181,7 @@ test('full_course from a preview: sections appended after the existing ones, les
   expect(Object.keys(lessonData.generatedContent)).toEqual(['ragDraft']);
   expect(lessonData.generatedContent.ragDraft).toMatchObject({
     version: 1, previewId: syllabus.previewId, outline: ['Frames group layers', 'Frames hold auto layout'],
-    sources: [expect.objectContaining({ id: 'S1', sourceKey: 'figma-frames.md' }), expect.objectContaining({ id: 'S3', sourceKey: 'figma-glossary.md' })],
+    sources: [expect.objectContaining({ id: 'S1', sourceKey: 'figma-frames.md', anchor: 'Frames in Figma group layers. A frame can hold auto layout.' }), expect.objectContaining({ id: 'S3', sourceKey: 'figma-glossary.md' })],
   });
   expect(lessonData.durationSeconds).toBeGreaterThanOrEqual(15 * 60);
 
@@ -197,10 +197,53 @@ test('full_course is refused for a published course before any model call, and w
 
   db.course.findUnique.mockResolvedValue(COURSE);
   const { syllabus } = await generateCourseFromKnowledge(COURSE.id, { ...selection, generationMode: 'syllabus_only' });
-  mockIndex.entries = ENTRIES.filter((e) => e.sourceFilename !== 'figma-glossary.md');
+  // Only the database knows yet: the cached index still holds the document.
+  documents = [FRAMES, { ...GLOSSARY, status: 'ARCHIVED' }];
   await expect(generateCourseFromKnowledge(COURSE.id, { ...base, knowledgeSourceIds: [], previewId: syllabus.previewId, generationMode: 'full_course' }))
     .rejects.toMatchObject({ status: 409, code: 'SOURCES_CHANGED' });
   expect(db.$transaction).not.toHaveBeenCalled();
+});
+
+test('a document removed a moment ago reaches neither the prompt nor the cached preview, although the index cache still holds it', async () => {
+  const before = await generateCourseFromKnowledge(COURSE.id, { ...selection, generationMode: 'syllabus_only' });
+  documents = [FRAMES, { ...GLOSSARY, status: 'ARCHIVED' }];
+  const after = await generateCourseFromKnowledge(COURSE.id, { ...selection, generationMode: 'syllabus_only' });
+  expect(after.syllabus.cached).toBe(false);
+  expect(after.syllabus.previewId).not.toBe(before.syllabus.previewId);
+  expect(after.syllabus.sources.map((x) => x.sourceKey)).not.toContain('figma-glossary.md');
+  expect(mockCallTextModel.mock.calls[1][0]).not.toContain('a reusable design element');
+  expect(after.syllabus.warnings).toContainEqual({ code: 'SKIPPED_UNVERIFIED', count: 1 });
+});
+
+test('a newer version waiting for its check: the verified one is still used and built, with its own warning', async () => {
+  const { syllabus: before } = await generateCourseFromKnowledge(COURSE.id, { ...selection, generationMode: 'syllabus_only' });
+  // knowledgeBase/versioning.ts: the draft takes the name, the serving version is renamed and keeps its id.
+  const older = { ...GLOSSARY, sourceFilename: 'figma-glossary.md~v1' };
+  documents = [FRAMES, older, { ...GLOSSARY, id: 'doc-glossary-v2', version: 2, status: 'DRAFT' }];
+  // The preview still in the cache gets the new warning.
+  const cached = await generateCourseFromKnowledge(COURSE.id, { ...selection, generationMode: 'syllabus_only' });
+  expect(cached.syllabus.cached).toBe(true);
+  expect(cached.syllabus.warnings).toContainEqual({ code: 'PENDING_REPLACEMENT', count: 1 });
+  const built = await generateCourseFromKnowledge(COURSE.id, { ...base, knowledgeSourceIds: [], previewId: before.previewId, generationMode: 'full_course' });
+  expect(built.build?.lessonsCreated).toBe(1);
+
+  clearPreviews();
+  mockIndex.entries = ENTRIES.map((e) => (e.sourceFilename === 'figma-glossary.md' ? { ...e, sourceFilename: older.sourceFilename } : e));
+  const { syllabus } = await generateCourseFromKnowledge(COURSE.id, { ...selection, generationMode: 'syllabus_only' });
+  expect(syllabus.sources.map((x) => x.sourceKey)).toContain('figma-glossary.md~v1');
+  expect(syllabus.warnings).toContainEqual({ code: 'PENDING_REPLACEMENT', count: 1 });
+  expect(syllabus.warnings.map((w) => w.code)).not.toContain('SKIPPED_UNVERIFIED');
+  // The same through the folder, where the waiting version's own row is listed too.
+  const byFolder = await generateCourseFromKnowledge(COURSE.id, { ...base, folderIds: ['folder-figma'], knowledgeSourceIds: [], generationMode: 'syllabus_only' });
+  expect(byFolder.syllabus.warnings).toContainEqual({ code: 'PENDING_REPLACEMENT', count: 1 });
+  expect(byFolder.syllabus.warnings.map((w) => w.code)).not.toContain('SKIPPED_UNVERIFIED');
+});
+
+test('a preview drafted from a version that was replaced since is not built', async () => {
+  const { syllabus } = await generateCourseFromKnowledge(COURSE.id, { ...selection, generationMode: 'syllabus_only' });
+  documents = [FRAMES, { ...GLOSSARY, sourceFilename: 'figma-glossary.md~v1', status: 'ARCHIVED' }, { ...GLOSSARY, id: 'doc-glossary-v2', version: 2 }];
+  await expect(generateCourseFromKnowledge(COURSE.id, { ...base, knowledgeSourceIds: [], previewId: syllabus.previewId, generationMode: 'full_course' }))
+    .rejects.toMatchObject({ status: 409, code: 'SOURCES_CHANGED' });
 });
 
 test('a preview of another course cannot be built here', async () => {

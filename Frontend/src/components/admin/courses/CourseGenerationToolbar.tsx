@@ -118,7 +118,7 @@ export function CourseGenerationToolbar({ courseId, onFinished }: { courseId: st
         <details className="mt-1 text-xs text-red-600 dark:text-red-400">
           <summary className="cursor-pointer font-semibold">{atf('{0} lesson(s) failed — show details', failed.length)}</summary>
           <ul className="mt-1 max-h-32 space-y-0.5 overflow-y-auto pl-4">
-            {failed.map((f, i) => <li key={i}>{f.title} ({f.format}): {f.error}</li>)}
+            {failed.map((f, i) => <li key={i}>{f.title} ({f.format}): {at(f.error)}</li>)}
           </ul>
         </details>
       )}

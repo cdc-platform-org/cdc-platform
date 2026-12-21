@@ -6,16 +6,17 @@
  * included, is changed or deleted) and their lessons, each with a length estimated from its outline (learning/lessonDuration.ts)
  * and its outline, key terms, quick checks and source citations in Lesson.generatedContent.ragDraft (admin-only JSON).
  * What is NOT written: quiz / assignment answer keys (generatedContent[lang]), Mastery Drill banks, the Exam. Those keep their own
- * pipelines, so drafted text can never turn into an answer key or a grade. Slides, video and assignments are made afterwards with
- * the editor's existing "Generate whole course" button (learning/lessonGenerationJobs.ts).
+ * pipelines, so drafted text can never turn into an answer key or a grade. Slides, video, quiz and assignments are made afterwards with
+ * the editor's existing "Generate whole course" button (learning/lessonGenerationJobs.ts), which for these lessons writes only from
+ * the documents cited in the ragDraft (lessonGrounding.ts).
  * Guards: not for a PUBLISHED course (learners would see half-made lessons at once), each preview builds once, one build per course
  * at a time, and every cited source must still be verified at build time.
  */
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
-import { getKnowledgeIndex } from '../knowledgeBase';
 import { estimateLessonSeconds } from '../learning/lessonDuration';
 import { claimPreviewForBuild, releasePreviewClaim } from './previewStore';
+import { resolveSources } from './sourceStatus';
 import { CourseRagError, DraftLesson, RagLessonDraft, SyllabusDraft } from './types';
 
 const building = new Set<string>();
@@ -39,7 +40,7 @@ export function ragLessonDraft(draft: SyllabusDraft, lesson: DraftLesson): RagLe
     objectives: lesson.objectives,
     keyTerms: lesson.keyTerms,
     quickChecks: lesson.quickChecks,
-    sources: draft.sources.filter((s) => cited.has(s.id)).map(({ excerpt: _excerpt, ...source }) => source),
+    sources: draft.sources.filter((s) => cited.has(s.id)).map(({ excerpt, ...source }) => ({ ...source, anchor: excerpt })),
   };
 }
 
@@ -55,9 +56,10 @@ export async function buildCourseFromPreview(draft: SyllabusDraft): Promise<{ se
   if (!course) throw new CourseRagError(404, 'Course not found.', 'COURSE_NOT_FOUND');
   assertBuildable(course);
   // Verified when the preview was made is not enough: a document unpublished since then must not reach the course.
-  const live = new Set((await getKnowledgeIndex()).entries.map((e) => e.sourceFilename));
+  // Nor may text drafted from a version that was replaced meanwhile. A newer version that only waits for its check changes nothing.
   const cited = citedSourceIds(draft);
-  if (draft.sources.some((s) => cited.has(s.id) && !live.has(s.sourceKey))) {
+  const { statuses } = await resolveSources(draft.sources.filter((s) => cited.has(s.id)));
+  if (statuses.some((s) => s.state === 'removed' || s.state === 'replaced')) {
     throw new CourseRagError(409, 'Some sources of this preview are no longer published. Generate the preview again.', 'SOURCES_CHANGED');
   }
   if (building.has(draft.courseId)) throw new CourseRagError(409, 'A build is already running for this course.', 'BUILD_RUNNING');
