@@ -159,6 +159,9 @@ describe('questions and the answer sheet', () => {
     const view = await getExamAttempt('S1', 'A1');
     expect(view.questions[0]).toMatchObject({ itemId: 'I0', options: ['b', 'a', 'c', 'd'] });
     expect(JSON.stringify(view)).not.toContain('answerKey');
+    // getExamAttempt returns a union: a finished attempt has a result and no timer, an open one has
+    // result null and remainingMs. Narrow on result so the timer is typed (and the test fails if the branch is wrong).
+    if (view.result !== null) throw new Error(`expected an open attempt, got status ${view.status}`);
     expect(view.remainingMs).toBeGreaterThan(0);
   });
 
