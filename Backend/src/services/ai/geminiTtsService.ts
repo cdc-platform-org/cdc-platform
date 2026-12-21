@@ -4,13 +4,14 @@
  * (Bunny, or the local /uploads fallback) under a name derived from voice + block + text, so the same text in the same block and voice
  * is generated once and then only downloaded. The key comes from utils/env (GEMINI_API_KEY) and is sent as a header, never in a URL
  * or a log line. The lesson renderer calls this through learning/lessonNarration.ts, which splits long lines into short pieces first.
- * A line the main model cannot speak (500/503/429, no audio) goes to GEMINI_TTS_FALLBACK_MODEL in the same voice (see callGemini).
+ * A line the main model cannot speak (500/503/429, no audio) goes to GEMINI_TTS_FALLBACK_MODELS in the same voice (see callGemini); a model
+ * whose daily quota is used up is not asked again for a while (see quotaUsedUp).
  */
 import crypto from 'crypto';
 import { BACKEND_URL, BUNNY_CDN_URL, GEMINI_API_KEY } from '../../utils/env';
 import { isBunnyStorageConfigured } from '../integrations/bunnyStorage';
 import { uploadImage } from '../integrations/imageStorage';
-import { GEMINI_TTS_FALLBACK_MODEL, GEMINI_TTS_MODEL, GEMINI_TTS_MODELS, NARRATION_STYLE_VERSION, NarrationVoiceId, narrationStylePrompt, narrationVoiceSchema } from './geminiTtsVoices';
+import { GEMINI_TTS_FALLBACK_MODELS, GEMINI_TTS_MODEL, GEMINI_TTS_MODELS, NARRATION_STYLE_VERSION, NarrationVoiceId, narrationStylePrompt, narrationVoiceSchema } from './geminiTtsVoices';
 
 export class GeminiTtsError extends Error {
   status: number;
@@ -26,10 +27,8 @@ export const isGeminiTtsConfigured = (): boolean => !!GEMINI_API_KEY;
 /** One caption is a sentence or two; this only stops a runaway script from becoming one huge paid request. */
 export const MAX_GEMINI_TTS_TEXT = 1500;
 const REQUEST_TIMEOUT_MS = 90_000;
-/** Tries of the main model before the fallback model takes the line (when there is one), then tries of the fallback. */
+/** Tries of the main model while another model can still take the line; every other model gets ATTEMPTS, and so does a main model on its own. */
 const PRIMARY_ATTEMPTS = 2;
-const FALLBACK_ATTEMPTS = 3;
-/** Tries when the call has no fallback (its model is the fallback, e.g. the live Flash voice). */
 const ATTEMPTS = 3;
 /** Pause after the 1st, 2nd and later failed try: 2 s, 5 s, 10 s. */
 export const RETRY_WAITS_MS = [2000, 5000, 10_000];
@@ -75,7 +74,7 @@ export function audioToWav(audio: Buffer, mimeType = ''): Buffer {
  * The reason behind a 429, from Google's error body: a per-day quota will not clear by retrying a second later, so it is
  * reported at once with the time to wait; a per-minute limit is worth the short retries.
  */
-export function describeQuota(body: unknown): { daily: boolean; message: string } {
+export function describeQuota(body: unknown): { daily: boolean; message: string; retrySeconds: number | null } {
   const error = (body as { error?: { details?: { '@type'?: string; violations?: { quotaId?: string; quotaValue?: string; quotaDimensions?: { model?: string } }[]; retryDelay?: string }[] } })?.error;
   const details = Array.isArray(error?.details) ? error.details : [];
   const violation = details.flatMap((d) => (Array.isArray(d?.violations) ? d.violations : []))[0];
@@ -89,8 +88,31 @@ export function describeQuota(body: unknown): { daily: boolean; message: string 
   const message = daily
     ? `Gemini TTS daily quota is used up (${limit} requests a day for ${model}; one request = one narration line).${wait ? ` It resets in ${wait}.` : ''} Wait, raise the tier in Google AI Studio, or switch the GEMINI_TTS_MODEL app setting.`
     : 'Gemini TTS rate limit reached (HTTP 429).';
-  return { daily, message };
+  return { daily, message, retrySeconds: Number.isFinite(seconds) && seconds > 0 ? seconds : null };
 }
+
+/**
+ * Models whose daily quota Google reported as used up. Until `until` they are skipped without a request, so the other lines of a lesson
+ * go straight to a model that can speak. In memory, per instance: at worst another instance finds out with one refused request. At most
+ * QUOTA_RECHECK_MS, although the quota resets once a day: a raised tier or a new key is then noticed within the hour.
+ */
+const quotaUsedUp = new Map<string, { until: number; message: string }>();
+const QUOTA_RECHECK_MS = 60 * 60_000;
+const MIN_QUOTA_PAUSE_MS = 60_000;
+function rememberQuota(model: string, quota: { message: string; retrySeconds: number | null }): void {
+  const wait = quota.retrySeconds === null ? QUOTA_RECHECK_MS : quota.retrySeconds * 1000;
+  quotaUsedUp.set(model, { until: Date.now() + Math.min(QUOTA_RECHECK_MS, Math.max(MIN_QUOTA_PAUSE_MS, wait)), message: quota.message });
+}
+/** The quota message while `model` is out for the day, otherwise null. */
+function quotaMessageOf(model: string): string | null {
+  const entry = quotaUsedUp.get(model);
+  if (!entry) return null;
+  if (entry.until > Date.now()) return entry.message;
+  quotaUsedUp.delete(model);
+  return null;
+}
+/** For tests: the memory outlives a single call. */
+export const forgetUsedUpQuotas = (): void => quotaUsedUp.clear();
 
 /** Storage file name for one caption: the hash covers everything that changes the sound (model, style, voice, block, text). */
 export function ttsCacheFile(params: { text: string; voice: NarrationVoiceId; blockKey: string; language: string; model?: string }): string {
@@ -141,82 +163,95 @@ export function googleReason(body: unknown): string {
 type GeminiAnswer = { candidates?: { finishReason?: string; content?: { parts?: { inlineData?: { data?: string; mimeType?: string } }[] } }[] };
 
 /**
- * The model call with retries. The main `model` gets PRIMARY_ATTEMPTS tries; then GEMINI_TTS_FALLBACK_MODEL (same voice) gets
- * FALLBACK_ATTEMPTS. A 200 without `inlineData.data` is a failure like a 500 (Pro answers both on some long lines). The main model's
- * used-up daily quota or a 404 (model gone) moves to the fallback at once; the fallback's daily quota ends the call with that message.
- * Any other 4xx (bad request, bad key) ends it at once. Pauses: RETRY_WAITS_MS. Without a fallback (the call's model is the fallback):
- * ATTEMPTS tries. `deadlineAt` (epoch ms) is for callers that answer an HTTP request (Media Studio in routes/tts.ts): each try gets at
- * most the time left, and none starts, and no pause is taken, when less than MIN_ATTEMPT_MS would remain. Errors name the model(s) and
- * Google's short reason. Returns the model that spoke.
+ * The model call with retries. The main `model` gets PRIMARY_ATTEMPTS tries, then each of GEMINI_TTS_FALLBACK_MODELS (same voice) gets
+ * ATTEMPTS. A 200 without `inlineData.data` is a failure like a 500 (Pro answers both on some long lines). A used-up daily quota or a 404
+ * (model gone) moves to the next model at once. The call ends with the quota message (429) only when quotas are all that stopped it: a model
+ * that has quota but failed on this text makes it a 503, since shorter text may still work (videoTutorials/captionSpeech.ts tries that).
+ * Any other 4xx (bad request, bad key) ends it at once. Pauses: RETRY_WAITS_MS. `readStored` returns the audio a fallback model already
+ * made for this line: it is served before that model is asked again, so rendering a lesson again does not pay for its lines twice.
+ * `deadlineAt` (epoch ms) is for callers that answer an HTTP request (Media Studio in routes/tts.ts): each try gets at most the time left,
+ * and none starts, and no pause is taken, when less than MIN_ATTEMPT_MS would remain. Errors name the model(s) and Google's short reason.
+ * Returns the model that spoke.
  */
-async function callGemini(text: string, voice: NarrationVoiceId, language: string, model: string, deadlineAt?: number): Promise<{ audio: Buffer; mimeType: string; model: string }> {
-  const fallback = GEMINI_TTS_FALLBACK_MODEL !== model ? GEMINI_TTS_FALLBACK_MODEL : null;
-  const plan = fallback ? [...Array<string>(PRIMARY_ATTEMPTS).fill(model), ...Array<string>(FALLBACK_ATTEMPTS).fill(fallback)] : Array<string>(ATTEMPTS).fill(model);
+async function callGemini(text: string, voice: NarrationVoiceId, language: string, model: string, readStored: (model: string) => Promise<Buffer | null>, deadlineAt?: number): Promise<{ wav: Buffer; model: string; cached: boolean }> {
+  const chain = [model, ...GEMINI_TTS_FALLBACK_MODELS.filter((m) => m !== model)];
   const tried: string[] = [];
   let lastError = 'no time was left before the request deadline';
   let made = 0;
-  let failures = 0;
+  let pause = 0;
+  /** Set while the latest model in the chain is out of its daily quota. */
+  let quotaMessage: string | null = null;
+  /** The last error of a model that still had quota. */
+  let failure: string | null = null;
   const timeLeft = () => (deadlineAt === undefined ? Infinity : deadlineAt - Date.now());
-  /** Index of the first fallback try after `from` (the rest of the main model's tries are skipped). */
-  const toFallback = (from: number) => { const j = fallback ? plan.indexOf(fallback, from) : -1; return j >= 0 ? j : plan.length; };
-  for (let i = 0; i < plan.length; i++) {
-    const current = plan[i];
-    const timeoutMs = Math.min(REQUEST_TIMEOUT_MS, timeLeft());
-    if (timeoutMs < MIN_ATTEMPT_MS) break;
-    made++;
-    if (!tried.includes(current)) tried.push(current);
-    let next = i + 1;
-    try {
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${current}:generateContent`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: narrationStylePrompt(language) + text }] }],
-          generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } },
-        }),
-        signal: AbortSignal.timeout(timeoutMs),
-      });
-      if (res.ok) {
-        const candidate = ((await res.json()) as GeminiAnswer).candidates?.[0];
-        const inline = candidate?.content?.parts?.find((p) => p.inlineData?.data)?.inlineData;
-        if (inline?.data) {
-          if (current !== model) console.warn(`[geminiTts] ${model} failed (${lastError}); the line was spoken by ${current}.`);
-          return { audio: Buffer.from(inline.data, 'base64'), mimeType: inline.mimeType ?? '', model: current };
-        }
-        const reason = typeof candidate?.finishReason === 'string' && /^[A-Z_]{1,40}$/.test(candidate.finishReason) ? ` (finishReason ${candidate.finishReason})` : '';
-        lastError = `the model returned no audio${reason}`;
-      } else {
-        const body = await res.json().catch(() => null);
-        const reason = googleReason(body);
-        lastError = `HTTP ${res.status}${reason ? `: ${reason}` : ''}`;
-        if (res.status === 429) {
-          const quota = describeQuota(body);
-          if (quota.daily) {
-            // The main model's daily quota does not touch the fallback's own quota.
-            if (current === model && fallback) next = toFallback(i + 1);
-            else throw new GeminiTtsError(quota.message, 429);
-          }
-          lastError = quota.message;
-        } else if (res.status === 404 && current === model && fallback) {
-          next = toFallback(i + 1); // the main model is gone or renamed: no point in a second try
-        } else if (res.status >= 400 && res.status < 500) {
-          // A bad request or a bad key will not get better by trying again.
-          throw new GeminiTtsError(`Gemini TTS request failed (${current}, ${lastError}).`, res.status === 401 || res.status === 403 ? 502 : 400);
-        }
-      }
-    } catch (err) {
-      if (err instanceof GeminiTtsError) throw err;
-      lastError = err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError') ? 'timed out' : 'network error';
+
+  models: for (const [index, current] of chain.entries()) {
+    if (current !== model) {
+      const stored = await readStored(current);
+      if (stored) return { wav: stored, model: current, cached: true };
     }
-    failures++;
-    if (next < plan.length) {
-      // Moving to the fallback right after a 404 or a daily quota needs no pause: it is another model with its own limits.
-      const pause = next === i + 1 ? RETRY_WAITS_MS[Math.min(failures, RETRY_WAITS_MS.length) - 1] : 0;
-      if (timeLeft() - pause < MIN_ATTEMPT_MS) break;
+    quotaMessage = quotaMessageOf(current);
+    if (quotaMessage) {
+      lastError = quotaMessage;
+      continue;
+    }
+    const later = chain.slice(index + 1);
+    const attempts = current === model && later.some((m) => !quotaMessageOf(m)) ? PRIMARY_ATTEMPTS : ATTEMPTS;
+    for (let attempt = 0; attempt < attempts; attempt++) {
+      if (timeLeft() - pause < MIN_ATTEMPT_MS) break models;
       if (pause) await sleep(pause);
+      made++;
+      if (!tried.includes(current)) tried.push(current);
+      pause = RETRY_WAITS_MS[Math.min(made, RETRY_WAITS_MS.length) - 1];
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${current}:generateContent`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: narrationStylePrompt(language) + text }] }],
+            generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } },
+          }),
+          signal: AbortSignal.timeout(Math.min(REQUEST_TIMEOUT_MS, timeLeft())),
+        });
+        if (res.ok) {
+          const candidate = ((await res.json()) as GeminiAnswer).candidates?.[0];
+          const inline = candidate?.content?.parts?.find((p) => p.inlineData?.data)?.inlineData;
+          if (inline?.data) {
+            if (current !== model) console.warn(`[geminiTts] ${model} failed (${lastError}); the line was spoken by ${current}.`);
+            return { wav: audioToWav(Buffer.from(inline.data, 'base64'), inline.mimeType ?? ''), model: current, cached: false };
+          }
+          const reason = typeof candidate?.finishReason === 'string' && /^[A-Z_]{1,40}$/.test(candidate.finishReason) ? ` (finishReason ${candidate.finishReason})` : '';
+          lastError = `the model returned no audio${reason}`;
+        } else {
+          const body = await res.json().catch(() => null);
+          const reason = googleReason(body);
+          lastError = `HTTP ${res.status}${reason ? `: ${reason}` : ''}`;
+          if (res.status === 429) {
+            const quota = describeQuota(body);
+            lastError = quota.message;
+            if (quota.daily) {
+              rememberQuota(current, quota);
+              quotaMessage = quota.message;
+              pause = 0; // the next model has its own limits
+              continue models;
+            }
+          } else if (res.status === 404 && later.length) {
+            pause = 0;
+            continue models; // this model is gone or renamed: no point in a second try
+          } else if (res.status >= 400 && res.status < 500) {
+            // A bad request or a bad key will not get better by trying again.
+            throw new GeminiTtsError(`Gemini TTS request failed (${current}, ${lastError}).`, res.status === 401 || res.status === 403 ? 502 : 400);
+          }
+        }
+      } catch (err) {
+        if (err instanceof GeminiTtsError) throw err;
+        lastError = err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError') ? 'timed out' : 'network error';
+      }
+      failure = lastError;
     }
-    i = next - 1;
   }
+  if (quotaMessage && !failure) throw new GeminiTtsError(quotaMessage, 429);
+  if (quotaMessage) lastError = `${failure}; ${quotaMessage}`;
   throw new GeminiTtsError(`Gemini TTS failed after ${made} attempt${made === 1 ? '' : 's'} (${lastError})${tried.length ? ` — models tried: ${tried.join(' → ')}` : ''}.`, 503);
 }
 
@@ -235,20 +270,19 @@ export async function synthesizeGeminiSpeech(params: { text: string; voice: stri
 
   const model = params.model ?? GEMINI_TTS_MODEL;
   if (!(GEMINI_TTS_MODELS as readonly string[]).includes(model)) throw new GeminiTtsError('Unsupported Gemini TTS model.', 400);
-  const file = ttsCacheFile({ text, voice: voice.data, blockKey: params.blockKey, language: params.language, model });
-  const hit = await readCache(file);
+  const fileOf = (speaker: string) => ttsCacheFile({ text, voice: voice.data, blockKey: params.blockKey, language: params.language, model: speaker });
+  const hit = await readCache(fileOf(model));
   if (hit) return { wav: hit, cached: true, model };
 
   // Runs before the paid call only: a caller's budget check throws here to refuse, while cached audio is still served.
   params.onCacheMiss?.();
-  const call = () => callGemini(text, voice.data, params.language, model, params.deadlineAt);
+  const call = () => callGemini(text, voice.data, params.language, model, (speaker) => readCache(fileOf(speaker)), params.deadlineAt);
   const answer = params.deadlineAt === undefined ? await inBackgroundSlot(call) : await call();
-  const wav = audioToWav(answer.audio, answer.mimeType);
+  if (answer.cached) return answer;
   // Stored under the model that really spoke: a fallback line is not served as the main model's audio, and the next render tries
-  // the main model again.
-  const stored = answer.model === model ? file : ttsCacheFile({ text, voice: voice.data, blockKey: params.blockKey, language: params.language, model: answer.model });
+  // the main model again (and takes this file, without a new request, if the main model still cannot speak).
   // A failed store only costs a regeneration next time; it must not fail the render.
-  await uploadImage({ buffer: wav, mimetype: 'audio/wav', folderName: CACHE_FOLDER, filename: stored }).catch((err) =>
+  await uploadImage({ buffer: answer.wav, mimetype: 'audio/wav', folderName: CACHE_FOLDER, filename: fileOf(answer.model) }).catch((err) =>
     console.warn('[geminiTts] could not store the audio cache:', err instanceof Error ? err.message : 'upload failed'));
-  return { wav, cached: false, model: answer.model };
+  return answer;
 }

@@ -41,9 +41,10 @@ export function splitForGemini(text: string, limit = GEMINI_PIECE_LIMIT): string
   return parts;
 }
 
-interface WavInfo { rate: number; channels: number; bits: number; data: Buffer }
+export interface WavInfo { rate: number; channels: number; bits: number; data: Buffer }
 
-function readWav(wav: Buffer): WavInfo {
+/** The format and the PCM samples of a WAV file (also used by videoTutorials/captionTiming.ts). */
+export function readWav(wav: Buffer): WavInfo {
   if (wav.toString('ascii', 0, 4) !== 'RIFF' || wav.toString('ascii', 8, 12) !== 'WAVE') throw new GeminiTtsError('Gemini TTS returned audio that is not a WAV file.', 502);
   let offset = 12;
   let fmt: Omit<WavInfo, 'data'> | null = null;

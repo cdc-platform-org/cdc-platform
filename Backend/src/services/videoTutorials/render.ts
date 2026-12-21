@@ -2,23 +2,24 @@
  * Renders ONE tutorial video (one language) from its plan: 1920x1080 slides (slideSvg.ts), a picture per spoken caption line, the voice-over (lessonNarration.ts: Georgian always
  * Gemini TTS; other languages Azure Speech, Edge voice as fallback), an .srt with the exact caption timing.
  * Captions are burned in by drawing them into the slide picture (sharp/SVG, same Georgian-capable font as lesson videos), so the
- * ffmpeg build needs no subtitle filter. Each line is spoken and shown on its own, so timing comes from the measured audio length.
+ * ffmpeg build needs no subtitle filter. captionSpeech.ts speaks the lines (Gemini: several per request) and says when each one starts.
  * Orchestration, queue and storage: jobs.ts.
  */
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import sharp from 'sharp';
-import { VoiceReport, synthesizeNarration } from '../learning/lessonNarration';
+import type { VoiceReport } from '../learning/lessonNarration';
 import type { NarrationVoiceId } from '../ai/geminiTtsVoices';
-import { MASTERING, ffmpeg, probeDurationSeconds } from '../learning/lessonVideoRender';
+import { MASTERING, ffmpeg } from '../learning/lessonVideoRender';
+import { speakSlide } from './captionSpeech';
 import { TutorialLanguage, TutorialPlan, SlideTiming } from './plan';
 import { formatSrt, splitCaptions } from './script';
 import { CAPTION_GAP_SECONDS } from '../learning/lessonBlueprint';
 import { frameSvg } from './slideSvg';
 
 const FPS = 25;
-const GAP_SECONDS = CAPTION_GAP_SECONDS; // breath after each caption
+const GAP_SECONDS = CAPTION_GAP_SECONDS; // breath after each spoken block (one caption, or several that Gemini spoke together)
 const END_SECONDS = 2.5; // the music rings out under a still last slide
 export const MAX_CAPTIONS = 60;
 /** A full lesson video (15-20 min, about 110-character caption lines) has well over 60 lines; only lesson renders may use this. */
@@ -84,24 +85,30 @@ export async function renderTutorialVideo(params: {
     let cursor = 0;
     const voiceReport: { current?: VoiceReport } = {};
     let n = 0;
+    let voiceFiles = 0;
+    const nextFile = () => at(`v${voiceFiles++}.mp3`);
     for (let s = 0; s < perSlide.length; s++) {
       const slideStart = cursor;
-      for (let c = 0; c < perSlide[s].length; c++, n++) {
-        params.onProgress?.(n, count);
-        const caption = perSlide[s][c];
-        const mp3 = at(`v${n}.mp3`);
-        await synthesizeNarration(caption, params.language, mp3, voiceReport, params.voice ? { voice: params.voice, blockKey: `slide${s}` } : undefined);
-        const spoken = await probeDurationSeconds(mp3);
+      params.onProgress?.(n, count);
+      let c = 0;
+      for (const block of await speakSlide(perSlide[s], { language: params.language, voice: params.voice, report: voiceReport, nextFile })) {
         // Whole frames, so picture and voice stay in step over many captions.
-        const seconds = Math.ceil((spoken + GAP_SECONDS) * FPS) / FPS;
-        await ffmpeg('voice', ['-i', mp3, '-af', 'apad', '-t', seconds.toFixed(3), '-ar', '48000', '-ac', '1', at(`v${n}.wav`)]);
-        const svg = frameSvg({ slide: params.plan.slides[s], caption, captionIndex: c, captionCount: perSlide[s].length, slideIndex: s, slideCount: perSlide.length, language: params.language });
-        await sharp(Buffer.from(svg)).png().toFile(at(`s${n}.png`));
-        cues.push({ start: cursor, end: cursor + spoken, text: caption });
+        const seconds = Math.ceil((block.seconds + GAP_SECONDS) * FPS) / FPS;
+        const wav = `${block.file}.wav`;
+        await ffmpeg('voice', ['-i', block.file, '-af', 'apad', '-t', seconds.toFixed(3), '-ar', '48000', '-ac', '1', wav]);
+        voices.push(wav);
+        const starts = block.starts.map((start) => Math.round(start * FPS) / FPS);
+        for (const [i, caption] of block.captions.entries()) {
+          params.onProgress?.(n, count);
+          const svg = frameSvg({ slide: params.plan.slides[s], caption, captionIndex: c, captionCount: perSlide[s].length, slideIndex: s, slideCount: perSlide.length, language: params.language });
+          await sharp(Buffer.from(svg)).png().toFile(at(`s${n}.png`));
+          cues.push({ start: cursor + starts[i], end: cursor + (starts[i + 1] ?? block.seconds), text: caption });
+          durations.push((starts[i + 1] ?? seconds) - starts[i]);
+          images.push(at(`s${n}.png`));
+          c++;
+          n++;
+        }
         cursor += seconds;
-        durations.push(seconds);
-        voices.push(at(`v${n}.wav`));
-        images.push(at(`s${n}.png`));
       }
       timings.push({ start: slideStart, end: cursor });
     }

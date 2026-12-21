@@ -18,7 +18,7 @@ export const MIN_VIDEO_MINUTES = 10;
  * blocks of text-model calls) and blocked "re-voice the old videos". The drafter still aims at MIN (see isUnderVideoTarget).
  */
 export const MIN_VIDEO_TOLERANCE_MINUTES = 0.5;
-/** Silence after each caption line in the render (render.ts uses the same number). */
+/** The breath per caption line in the length estimate; the render adds it after each spoken block (between captions spoken together Gemini pauses itself). */
 export const CAPTION_GAP_SECONDS = 0.3;
 export const MAX_QUESTIONS = 6;
 export const MIN_EXAMPLES = 3;
