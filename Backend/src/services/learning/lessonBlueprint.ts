@@ -11,7 +11,7 @@ export const MIN_LESSON_MINUTES = 35;
 /** The video alone (speech + the breath after each caption): never longer than MAX, drafted to TARGET, never shorter than MIN while the lesson is under 35 min. */
 export const MAX_VIDEO_MINUTES = 20;
 export const TARGET_VIDEO_MINUTES = 17;
-export const MIN_VIDEO_MINUTES = 15;
+export const MIN_VIDEO_MINUTES = 10;
 /**
  * How far under MIN_VIDEO_MINUTES a finished draft may land and still pass. videoMinutes() is an estimate from characters per minute (only
  * Georgian is measured), so a 14.8-minute estimate is inside its own error; refusing it threw away a whole drafted lesson (outline + 4-5
