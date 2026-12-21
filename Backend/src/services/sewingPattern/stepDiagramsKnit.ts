@@ -85,7 +85,8 @@ function ribBand(line: Point[], dx: number, dy: number, depth: number, fill = RI
 }
 
 function tinted(spec: PatternSpec): { body: Prim[]; marks: Record<string, Point[][]> } {
-  const { prims, marks } = flatSketchMarks(spec, 'front');
+  // The bare body: every step below draws the part it adds (bands, cuffs, waistband) itself.
+  const { prims, marks } = flatSketchMarks(spec, 'front', { detail: 'body' });
   const body = prims.map((p): Prim => (p.t === 'poly' && p.style.fill ? { ...p, style: { ...p.style, fill: RS, stroke: RS_LINE, width: 0.6 } } : p));
   return { body, marks };
 }

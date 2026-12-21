@@ -11,6 +11,7 @@
  * Labels are in ONE language (the EN and KA instruction PDFs are separate documents).
  */
 import { transformPrims, type Prim, type Style } from './drawing';
+import { FABRIC, RIB } from './diagram';
 import { flatSketchMarks, primsBox } from './flatSketch';
 import { P } from './geometry';
 import { STEP } from './guideText';
@@ -86,17 +87,23 @@ const MARKS: Record<string, string[]> = {
   ankleCuffs: ['hem'],
   skirtSides: ['side'],
   apronHems: ['outline'],
+  kangaroo: ['pocketSides'],
   press: [],
 };
 
+// Steps that show the finished garment (or the part already on it) use the full flat; construction steps use the bare
+// body so the diagram does not show cuffs, bands or pockets before they are sewn.
+const FULL_FLAT = new Set(['press', 'kangaroo']);
+const FABRIC_FILLS = new Set([FABRIC.fill, RIB.fill]);
+
 function garmentDiagram(spec: PatternSpec, key: string): Prim[] {
-  const { prims, marks } = flatSketchMarks(spec, 'front');
+  const { prims, marks } = flatSketchMarks(spec, 'front', { detail: FULL_FLAT.has(key) ? 'full' : 'body' });
   const box = primsBox(prims);
   const k = Math.min((DIAGRAM_W - 6) / Math.max(box.w, 1), (DIAGRAM_H - 6) / Math.max(box.h, 1));
   const dx = DIAGRAM_W / 2 - ((box.minX + box.maxX) / 2) * k;
   const dy = DIAGRAM_H / 2 - ((box.minY + box.maxY) / 2) * k;
   // Re-colour the flat: shaded right side with a light outline.
-  const tinted = prims.map((p): Prim => (p.t === 'poly' && p.style.fill ? { ...p, style: { ...p.style, fill: RS, stroke: RS_LINE, width: 0.4 } } : p));
+  const tinted = prims.map((p): Prim => (p.t === 'poly' && FABRIC_FILLS.has(p.style.fill) ? { ...p, style: { ...p.style, fill: RS, stroke: RS_LINE, width: 0.4 } } : p));
   const out = transformPrims(tinted, k, dx, dy);
   const tp = (q: Point) => P(q.x * k + dx, q.y * k + dy);
   for (const name of MARKS[key] ?? []) for (const line of marks[name] ?? []) out.push(poly(line.map(tp), HI, name === 'outline'));
@@ -166,18 +173,6 @@ const weltPocket = (l: DiagramLang): Prim[] => [
   label(30, 33, tr(l, 'cut the slot, turn the welt', 'გაჭერით ჭრილი, ტომარა შიგნით'), 2.4),
   ...arrow(P(10, 30), P(10, 22), INK, 0.4),
 ];
-
-function kangaroo(spec: PatternSpec): Prim[] {
-  const base = garmentDiagram(spec, 'press').filter((p) => !(p.t === 'poly' && p.style.stroke === '#16a34a'));
-  return [
-    ...base,
-    poly([P(18, 26), P(42, 26), P(46, 36), P(14, 36)], { stroke: INK, width: 0.45, fill: '#e0e7ff' }, true),
-    poly([P(18, 26), P(14, 36)], ST),
-    poly([P(42, 26), P(46, 36)], ST),
-    ...arrow(P(10, 24), P(15.5, 33), STITCH, 0.5),
-    ...arrow(P(50, 24), P(44.5, 33), STITCH, 0.5),
-  ];
-}
 
 const zip = (): Prim[] => [
   rect(4, 3, 24, 36, RSF),
@@ -305,7 +300,7 @@ export function stepDiagram(key: string, spec: PatternSpec, lang: DiagramLang = 
     case 'interfacing': return fuse(lang);
     case 'patchPocket': return patchPocket(lang);
     case 'weltPocket': return weltPocket(lang);
-    case 'kangaroo': return kangaroo(spec);
+    case 'kangaroo': return garmentDiagram(spec, 'kangaroo'); // the pattern's own pocket, its stitched sides highlighted
     case 'zip': return zip();
     case 'buttons': return buttons(lang);
     case 'hood': return hoodDiagram(lang);
