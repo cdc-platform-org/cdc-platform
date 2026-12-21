@@ -1,15 +1,19 @@
 /**
- * The curriculum editor's one course-wide AI toolbar. It joins two jobs that used to be separate panels:
+ * The curriculum editor's one course-wide AI toolbar. It joins the course-wide jobs:
+ *  - "Knowledge / RAG sources": pick verified knowledge, preview a grounded syllabus, build sections + lessons from it
+ *    (ragSources/; the panel opens under the controls and keeps its selection while closed);
  *  - "Generate whole course" in KA/EN (state in courseGeneration.tsx; each lesson's formats come from its ⋯ menu);
  *  - "Re-voice video lessons" in a chosen Gemini TTS voice (state in useCourseRevoice.ts; server caps each batch,
  *    so the button is pressed again while videos remain).
- * Below the controls, one compact status area shows progress, warnings and failures of both.
+ * Below the controls, one compact status area shows progress, warnings and failures of the last two.
  */
+import { useState } from 'react';
 import VoiceEngineBadge from '../videoTutorials/VoiceEngineBadge';
 import { at, atf } from '../../../i18n/admin';
 import { NARRATION_VOICES } from '../../videoTutorials/narrationVoices';
 import { useCourseGeneration, type GenerationLanguage } from './courseGeneration';
 import { useCourseRevoice } from './useCourseRevoice';
+import { RagSourcesPanel, useRagCourseGeneration } from './ragSources';
 
 const selectClass = 'rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100';
 const labelClass = 'text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400';
@@ -17,6 +21,14 @@ const labelClass = 'text-[11px] font-semibold uppercase tracking-wide text-slate
 export function CourseGenerationToolbar({ courseId, onFinished }: { courseId: string; onFinished: () => void }) {
   const { language, setLanguage, status, busy, generateBatch } = useCourseGeneration();
   const revoice = useCourseRevoice(courseId, onFinished);
+  const rag = useRagCourseGeneration(courseId, language, onFinished);
+  // Mounted on first open, then only hidden: the picked sources and the preview survive closing the panel.
+  const [ragOpen, setRagOpen] = useState(false);
+  const [ragMounted, setRagMounted] = useState(false);
+  const toggleRag = () => {
+    setRagOpen((open) => !open);
+    setRagMounted(true);
+  };
   const failed = status?.failed ?? [];
   const noVideos = revoice.loaded && revoice.total === 0;
 
@@ -39,6 +51,16 @@ export function CourseGenerationToolbar({ courseId, onFinished }: { courseId: st
             className="rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-sky-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 disabled:opacity-50"
           >
             {at('✨ Generate whole course')}
+          </button>
+          <button
+            type="button"
+            onClick={toggleRag}
+            aria-expanded={ragOpen}
+            aria-controls="rag-sources-panel"
+            title={at('Generate the syllabus and lessons from verified knowledge-base folders, documents and glossary sets.')}
+            className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"
+          >
+            {at('📚 Knowledge / RAG sources')}{rag.selectedCount > 0 ? ` (${rag.selectedCount})` : ''} {ragOpen ? '▴' : '▾'}
           </button>
         </div>
 
@@ -64,6 +86,12 @@ export function CourseGenerationToolbar({ courseId, onFinished }: { courseId: st
 
         <VoiceEngineBadge className="sm:ml-auto" />
       </div>
+
+      {ragMounted && (
+        <div id="rag-sources-panel" hidden={!ragOpen}>
+          <RagSourcesPanel rag={rag} languageLabel={language.toUpperCase()} otherJobBusy={busy} />
+        </div>
+      )}
 
       {/* One status area for both jobs; polite so screen readers hear progress without being interrupted. */}
       <div role="status" aria-live="polite" className="mt-2 space-y-1 text-xs empty:hidden">

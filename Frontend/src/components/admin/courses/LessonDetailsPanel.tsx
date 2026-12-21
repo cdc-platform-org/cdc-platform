@@ -1,7 +1,8 @@
 /**
  * The expandable "details" part of one lesson row in the curriculum editor: the length students see in the player (minutes;
  * a rendered AI video overwrites it with its real length - Backend services/learning/lessonDuration.ts), English title and
- * assignment prompt, resources, the assignment prompt and the AI conspectus (ka/en/ru). Opened from the row's ⋯ menu (LessonMoreMenu.tsx);
+ * assignment prompt, resources, the assignment prompt and the AI conspectus (ka/en/ru), and for a lesson built from knowledge sources its
+ * cited draft (ragSources/LessonRagDraft.tsx). Opened from the row's ⋯ menu (LessonMoreMenu.tsx);
  * the row itself, its upload/AI/subtitle actions and delete live in LessonRow.tsx.
  */
 import { useState, useEffect } from 'react';
@@ -9,6 +10,7 @@ import RichTextEditor from '../../shared/RichTextEditor';
 import { AdminLesson } from '../../../types/lms';
 import { updateLesson } from '../../../services/courseService';
 import { LessonGeneratedContent } from './LessonGeneratedContent';
+import { LessonRagDraft } from './ragSources';
 import { at } from '../../../i18n/admin';
 import { MAX_LESSON_MINUTES, minutesOf, secondsFromMinutes } from './lessonDurationInput';
 
@@ -186,6 +188,7 @@ export function LessonDetailsPanel({ lesson, onChanged, hidden, togglingPreview,
         <p className="mt-1 text-[11px] text-gray-500">{at("Shown to students in the course player. A rendered AI video replaces it with its real length.")}</p>
       </div>
 
+      <LessonRagDraft draft={lesson.generatedContent?.ragDraft} />
       <LessonGeneratedContent content={lesson.generatedContent} />
 
       <div>

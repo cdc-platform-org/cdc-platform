@@ -27,6 +27,7 @@ import {
 } from '../../services/learning/subtitleService';
 import { lessonWithPlayback } from './shared';
 import generationRoutes from './generationAdmin';
+import ragGenerationRoutes from './ragGenerationAdmin';
 
 const router = Router();
 
@@ -224,6 +225,8 @@ router.post(
 
 // AI generation of lesson video / slides / drill / practice.
 router.use(generationRoutes);
+// Syllabus and lessons from knowledge (RAG) sources: picker, auto-match, coverage check, preview -> build.
+router.use(ragGenerationRoutes);
 
 export default router;
 

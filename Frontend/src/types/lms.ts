@@ -320,8 +320,24 @@ export interface GeneratedLessonMaterial {
   }[];
 }
 
-// AI material per language, shown in full to admins only (Backend services/learning/lessonContentGenerator.ts).
-export type GeneratedLessonContent = Partial<Record<'ka' | 'en', GeneratedLessonMaterial>>;
+// A lesson built from knowledge sources: outline, key terms, quick checks and their citations
+// (Backend services/courseRagGeneration/build.ts, RagLessonDraft). Admin-only, never an answer key.
+export interface LessonRagDraftContent {
+  version: 1;
+  previewId: string;
+  generatedAt: string;
+  language: 'ka' | 'en';
+  mode: 'ai' | 'extractive';
+  outline: string[];
+  objectives: string[];
+  keyTerms: { term: string; definition: string; sources: string[] }[];
+  quickChecks: { question: string; sources: string[] }[];
+  sources: { id: string; sourceKey: string; title: string; documentId: string; chunkId: string | null; kind: 'document' | 'glossary' }[];
+}
+
+// AI material per language, shown in full to admins only (Backend services/learning/lessonContentGenerator.ts),
+// plus the knowledge-source draft of a lesson built from the knowledge library.
+export type GeneratedLessonContent = Partial<Record<'ka' | 'en', GeneratedLessonMaterial>> & { ragDraft?: LessonRagDraftContent };
 
 export type SubtitlesStatus = 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED';
 
