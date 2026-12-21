@@ -90,6 +90,19 @@ it('a screen recording gets the site music once it is uploaded; volume and on/of
   expect(await publicMusic()).toBeNull();
 });
 
+it('offers only the languages that really have a video, and serves the one asked for', async () => {
+  const row = await prisma.siteContent.findUniqueOrThrow({ where: { page: 'video-tutorials-agent' } });
+  const items = (row.content as { items: Record<string, object> }).items;
+  const tr = { mp4Url: 'https://cdn.test/tr.mp4', srt: '', seconds: 50, renderedAt: '2026-12-22T00:00:00Z' };
+  await prisma.siteContent.update({ where: { page: 'video-tutorials-agent' }, data: { content: { items: { ...items, [KEY]: { ...items[KEY], tr } } } } });
+  const read = async (lang: string) => ((await (await fetch(`${url}/api/public/video-tutorials/${KEY}?lang=${lang}`)).json()) as { data: { language: string; availableLanguages: string[]; mp4Url: string } }).data;
+  const turkish = await read('tr');
+  expect(turkish).toMatchObject({ language: 'tr', mp4Url: 'https://cdn.test/tr.mp4' });
+  expect([...turkish.availableLanguages].sort()).toEqual(['ka', 'tr']);
+  // German was never recorded: not offered, and asking for it gives a video that exists.
+  expect(await read('de')).toMatchObject({ language: 'ka', mp4Url: 'https://cdn.test/a.mp4' });
+});
+
 it('rejects an out-of-range volume', async () => {
   expect((await put({ volume: '150' })).status).toBe(400);
 });

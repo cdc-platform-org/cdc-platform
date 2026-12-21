@@ -1,6 +1,6 @@
 // The "How to use AIA" video tutorial, in this order of preference:
 //  1. The screen recording published at /admin/tutorials on the walkthrough "How to use AIA" (key below; made by
-//     scripts/tutorial-agent, tools/aia.json). It plays in the site player with the KA/EN language switch and appears as soon as it
+//     scripts/tutorial-agent, tools/aia.json). It plays in the site player with the in-player language switcher and appears as soon as it
 //     is uploaded - no redeploy. NEXT_PUBLIC_AIA_TUTORIAL_ITEM overrides the key if the walkthrough is ever re-created.
 //  2. NEXT_PUBLIC_AIA_TUTORIAL_VIDEO_URL (a YouTube, Vimeo, Bunny or .mp4 https link, read at build time).
 //  3. Neither: the dialog shows "being prepared" and the written steps.
