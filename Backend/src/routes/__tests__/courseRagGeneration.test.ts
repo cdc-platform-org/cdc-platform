@@ -1,3 +1,5 @@
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const readJson = (r: { json: () => Promise<unknown> }): Promise<any> => r.json();
 /**
  * /api/courses/:courseId/knowledge-sources* and /generate-course: admin only, validated input (generationMode, knowledgeSourceIds /
  * folderIds, previewId only for full_course), service errors passed through with their code, the build audited.
@@ -72,13 +74,13 @@ test('signed-out callers get 401, non-admins 403, and the service is never reach
 test('picker, auto-match and check answer for an existing course; an unknown course is a 404', async () => {
   expect((await call('/course-1/knowledge-sources')).status).toBe(200);
   const auto = await call('/course-1/knowledge-sources/auto-match');
-  expect((await auto.json()).data.knowledgeSourceIds).toEqual(['figma.md']);
+  expect((await readJson(auto)).data.knowledgeSourceIds).toEqual(['figma.md']);
   const check = await call('/course-1/knowledge-sources/check', 'POST', { knowledgeSourceIds: ['figma.md'], language: 'en' });
   expect(check.status).toBe(200);
   expect(service.checkSelection).toHaveBeenCalledWith(expect.objectContaining({ id: 'course-1' }), expect.objectContaining({ knowledgeSourceIds: ['figma.md'], folderIds: [] }), 'en');
   const missing = await call('/missing/knowledge-sources');
   expect(missing.status).toBe(404);
-  expect((await missing.json()).code).toBe('COURSE_NOT_FOUND');
+  expect((await readJson(missing)).code).toBe('COURSE_NOT_FOUND');
 });
 
 test('invalid bodies are 400: no mode, no sources, a non-uuid folder, a bad lesson count, a preview id with syllabus_only', async () => {
@@ -101,7 +103,7 @@ test('syllabus_only: 200 with the preview, defaults applied, nothing audited', a
   generate.mockResolvedValue({ generationMode: 'syllabus_only', syllabus });
   const res = await call('/course-1/generate-course', 'POST', { generationMode: 'syllabus_only', knowledgeSourceIds: ['figma.md'] });
   expect(res.status).toBe(200);
-  expect((await res.json()).data.syllabus.previewId).toBe(PREVIEW);
+  expect((await readJson(res)).data.syllabus.previewId).toBe(PREVIEW);
   expect(generate).toHaveBeenCalledWith('course-1', { generationMode: 'syllabus_only', folderIds: [], knowledgeSourceIds: ['figma.md'], language: 'ka', lessonCount: 10 });
   expect(logAdminAction).not.toHaveBeenCalled();
 });
@@ -117,10 +119,10 @@ test('service errors keep their status and code (no-match fallback, published co
   generate.mockRejectedValueOnce(new service.CourseRagError(422, 'None of the picked sources holds verified material.', 'NO_MATCHING_SOURCES'));
   const none = await call('/course-1/generate-course', 'POST', { generationMode: 'syllabus_only', folderIds: [FOLDER] });
   expect(none.status).toBe(422);
-  expect((await none.json()).code).toBe('NO_MATCHING_SOURCES');
+  expect((await readJson(none)).code).toBe('NO_MATCHING_SOURCES');
 
   generate.mockRejectedValueOnce(new service.CourseRagError(409, 'The course is published.', 'COURSE_PUBLISHED'));
   const live = await call('/course-1/generate-course', 'POST', { generationMode: 'full_course', folderIds: [FOLDER] });
   expect(live.status).toBe(409);
-  expect((await live.json()).code).toBe('COURSE_PUBLISHED');
+  expect((await readJson(live)).code).toBe('COURSE_PUBLISHED');
 });
