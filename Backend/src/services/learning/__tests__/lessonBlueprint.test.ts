@@ -32,7 +32,7 @@ describe('checkLessonShape', () => {
     const issues = checkLessonShape(plan, 20, 'ka');
     expect(issues).toEqual([]);
   });
-  it('reports a video under 15 minutes in a lesson that is under 35', () => {
+  it('reports a video under 10 minutes in a lesson that is under 35', () => {
     const short = goodPlan();
     short.slides = short.slides.map((s) => ({ ...s, narration: 'ა'.repeat(300) }));
     expect(checkLessonShape(short, 0, 'ka').some((i) => i.code === 'TOO_SHORT')).toBe(true);
@@ -64,7 +64,7 @@ describe('checkLessonShape', () => {
   });
 });
 
-// "The video is about 14.8 minutes; it needs at least 15" blocked re-voicing an old lesson: the minute count is an estimate, so a near-miss passes.
+// "The video is about 14.8 minutes; it needs at least 15" (the minimum then) blocked re-voicing an old lesson: the minute count is an estimate, so a near-miss passes.
 describe('video minimum tolerance', () => {
   /** A plan whose video is close to `minutes` (no practice, so the 35-minute lesson rule does not cover it). */
   const planOf = (minutes: number): TutorialPlan => {

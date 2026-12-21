@@ -2,6 +2,7 @@
 import { callTextModel } from '../../ai/aiAgentService';
 import { draftFullLessonPlan, findForeignScript, targetNarrationChars } from '../lessonDraft';
 import { MAX_BULLETS, TEXT_LIMITS, planSchema } from '../plan';
+import { MIN_VIDEO_MINUTES, charsPerMinute, videoMinutes } from '../../learning/lessonBlueprint';
 
 jest.mock('../../ai/aiAgentService', () => ({ callTextModel: jest.fn(), isAiAgentConfigured: () => true }));
 const ask = callTextModel as jest.Mock;
@@ -76,12 +77,27 @@ describe('draftFullLessonPlan', () => {
 
   it('adds one extra block when the lesson is too short, then accepts it', async () => {
     ask.mockResolvedValueOnce(outline);
-    // 560 is under 80% of the target: each block is asked again twice, then accepted as written.
-    for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) ask.mockResolvedValueOnce(block(560));
+    // One spoken minute under the minimum over the 16 block slides, so the fixture stays short whatever MIN_VIDEO_MINUTES is.
+    // That is also under 80% of the target: each block is asked again twice, then accepted as written.
+    const shortChars = Math.floor(((MIN_VIDEO_MINUTES - 1) * charsPerMinute('ka')) / 16);
+    for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) ask.mockResolvedValueOnce(block(shortChars));
     ask.mockResolvedValueOnce(block(900));
     const plan = await draftFullLessonPlan(facts, 'ka', 10);
+    const withoutExtra = { slides: plan.slides.slice(0, 17), checkpoints: plan.checkpoints.slice(0, 4) };
+    expect(videoMinutes(withoutExtra, 'ka')).toBeLessThan(MIN_VIDEO_MINUTES);
     expect(plan.slides).toHaveLength(21);
     expect(plan.checkpoints).toHaveLength(5);
+    expect(videoMinutes(plan, 'ka')).toBeGreaterThanOrEqual(MIN_VIDEO_MINUTES);
+  });
+
+  it('adds no extra block when a lesson under its target length already reaches the minimum', async () => {
+    ask.mockResolvedValueOnce(outline);
+    // About 13 minutes: every block is under 80% of the target (asked three times), but the video is over the 10-minute minimum.
+    for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) ask.mockResolvedValueOnce(block(560));
+    const plan = await draftFullLessonPlan(facts, 'ka', 10);
+    expect(videoMinutes(plan, 'ka')).toBeGreaterThan(MIN_VIDEO_MINUTES);
+    expect(plan.slides).toHaveLength(17);
+    expect(ask).toHaveBeenCalledTimes(13);
   });
 
   it('refuses a lesson that is still too short, so nothing short is rendered', async () => {
