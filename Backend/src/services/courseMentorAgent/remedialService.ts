@@ -154,7 +154,7 @@ async function generateRound(
   const ctx = await loadLessonContext(session.enrollmentId, session.lessonId, session.locale, 3);
   // Easier first; once the learner is back above the bar once (PRACTICING) the next round is a notch harder.
   const difficulty = mastery.streak >= 1 ? 'medium' : 'easy';
-  const draft = await jsonWithModel('mini', buildRemedialPrompt(ctx, { topic, count: REMEDIAL_QUESTIONS, difficulty, mistakes }), remedialSchema, 3500, { userId: studentId, kind: 'TASK' });
+  const draft = await jsonWithModel('mini', buildRemedialPrompt(ctx, { topic, count: REMEDIAL_QUESTIONS, difficulty, mistakes }), remedialSchema, 3500, { userId: studentId, kind: 'TASK', courseId: session.enrollment.courseId });
 
   const tasks = await storeGeneratedTasks(session.id, draft.tasks.slice(0, REMEDIAL_QUESTIONS), {
     homework: false, remedial: true, fallbackTopic: topic, topic, retryOfTaskId: wrong[0]?.id ?? null,

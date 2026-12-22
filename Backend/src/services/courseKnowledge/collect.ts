@@ -46,7 +46,7 @@ export async function collectSources(courseId: string, opts: { officialOnly?: bo
         const fetched = await safeFetch(row.url);
         text = htmlToText(fetched.buffer.toString('utf8'));
       } else {
-        text = (await extractTextFromUrl(row.url)).text;
+        text = (await extractTextFromUrl(row.url, 'ka', { azureOnly: false })).text; // a public link of a catalog course, never a company's
       }
       text = text.replace(/\s+\n/g, '\n').trim();
       if (text.length < 200) throw new Error('Source returned too little text.');

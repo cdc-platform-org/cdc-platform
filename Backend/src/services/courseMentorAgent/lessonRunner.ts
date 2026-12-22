@@ -193,7 +193,7 @@ export async function startLessonSession(studentId: string, courseId: string, le
         { role: 'user', content: OPENING_INSTRUCTION },
       ],
       900,
-      { userId: studentId, kind: 'CHAT' }
+      { userId: studentId, kind: 'CHAT', courseId }
     );
   }
   const session = await prisma.mentorLessonSession.create({
@@ -261,7 +261,7 @@ export async function sendStudentMessage(studentId: string, sessionId: string, t
       ...toChatHistory(escalate ? turns.slice(-ESCALATED_HISTORY_TURNS) : turns),
       { role: 'user', content: message },
     ];
-    const meter = { userId: studentId, kind: 'CHAT' as const };
+    const meter = { userId: studentId, kind: 'CHAT' as const, courseId: session.enrollment.courseId };
     reply = escalate ? await chatWithMain(messages, 900, meter) : await chatWithMini(messages, 900, meter);
   } catch (err) {
     // No answer, no charge: whatever failed (the model, the lesson context, a second spend), every credit taken is given back.
@@ -327,7 +327,7 @@ export async function finishLessonSession(studentId: string, sessionId: string) 
     buildEvaluationPrompt({ locale: full.locale, lessonTitle: full.lesson.title, objectives: full.lesson.objectives, chatExcerpt, taskResults }),
     evaluationSchema,
     1500,
-    { userId: studentId, kind: 'TASK' }
+    { userId: studentId, kind: 'TASK', courseId: session.enrollment.courseId }
   );
   const graded = full.tasks.filter((t) => t.score !== null);
   const score = graded.length ? graded.reduce((a, t) => a + (t.score ?? 0), 0) / graded.length : null;

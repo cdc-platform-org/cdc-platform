@@ -56,18 +56,19 @@ export class MaterialLinkError extends Error {
 
 /**
  * A trainer's documents may only teach the trainer's own course: linking a MentorCourse to a catalog course is allowed
- * when it belongs to that course's instructor or to the CDC team, and is never allowed for a course library.
+ * when it belongs to that course's instructor or to the CDC team, and is never allowed for a course library or a company's course.
  */
 export async function assertLinkableMentorCourse(mentorCourseId: string, courseId: string): Promise<void> {
   const [mentor, course] = await Promise.all([
     prisma.mentorCourse.findUnique({
       where: { id: mentorCourseId },
-      select: { teacherId: true, teacher: { select: { adminRole: true, role: true } }, libraryOf: { select: { courseId: true } } },
+      select: { teacherId: true, organizationId: true, teacher: { select: { adminRole: true, role: true } }, libraryOf: { select: { courseId: true } } },
     }),
     prisma.course.findUnique({ where: { id: courseId }, select: { instructorId: true } }),
   ]);
   if (!mentor || !course) throw new MaterialLinkError(404, 'This AI-teacher structure was not found.');
   if (mentor.libraryOf) throw new MaterialLinkError(409, "This is a course's private material library: it cannot be linked to an AI teacher.");
+  if (mentor.organizationId !== null) throw new MaterialLinkError(409, "This structure holds a company's private material: it cannot be linked to a catalog course.");
   const isStaff = !!mentor.teacher.adminRole || mentor.teacher.role === 'SuperAdmin';
   if (!isStaff && mentor.teacherId !== course.instructorId) {
     throw new MaterialLinkError(409, "This structure holds another trainer's material: it can only be used for that trainer's own course.");

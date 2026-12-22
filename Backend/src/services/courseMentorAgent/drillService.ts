@@ -113,7 +113,7 @@ export async function startOneMissingBank(input: {
     if (!(err instanceof CourseMentorError)) throw err;
     return { preparing, bankBlocked: err.code ?? 'LIMIT' };
   }
-  void writeBank(claim.bankId, claim.claimedAt, { userId: input.studentId, kind: 'TASK' });
+  void writeBank(claim.bankId, claim.claimedAt, { userId: input.studentId, kind: 'TASK', courseId: input.courseId });
   preparing = true;
   return { preparing, bankBlocked: null };
 }
@@ -289,7 +289,7 @@ export async function explainDifferently(studentId: string, courseId: string, it
     storedExplanation: item.explanation,
     sourceExcerpt: item.sourceExcerpt,
   });
-  const { explanation } = await jsonWithModel('mini', prompt, z.object({ explanation: z.string().min(1) }), 700, { userId: studentId, kind: 'TASK' });
+  const { explanation } = await jsonWithModel('mini', prompt, z.object({ explanation: z.string().min(1) }), 700, { userId: studentId, kind: 'TASK', courseId });
   const text = explanation.trim().slice(0, 2000);
   // First writer wins: two learners with the same mistake at the same moment store one text.
   const stored = await prisma.mentorExplanationCache.upsert({

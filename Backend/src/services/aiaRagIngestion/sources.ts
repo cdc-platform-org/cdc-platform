@@ -18,11 +18,12 @@ const extensionOf = (name: string) => (/\.([a-z0-9]{1,8})$/i.exec(name)?.[1] ?? 
 export function queueMentorDocumentSync(input: { documentId: string; mentorCourseId: string; kind: 'file' | 'url' | 'text'; title: string; text: string }): Promise<IngestOutcome | null> {
   return queueAiaRagIngestion(async () => {
     const [course, toolkit] = await Promise.all([
-      prisma.mentorCourse.findUnique({ where: { id: input.mentorCourseId }, select: { teacherId: true, title: true } }),
+      prisma.mentorCourse.findUnique({ where: { id: input.mentorCourseId }, select: { teacherId: true, title: true, organizationId: true } }),
       // A trainer's private course library (CourseToolkit.libraryId) is named after its catalog course.
       prisma.courseToolkit.findUnique({ where: { libraryId: input.mentorCourseId }, select: { course: { select: { title: true } } } }),
     ]);
-    if (!course) return null;
+    // A company's material stays in its own course (courseMentorAgent/companyCourse.ts), whoever uploaded it.
+    if (!course || course.organizationId !== null) return null;
     return {
       sourceTool: toolkit ? 'teacher-toolkit' : 'course-mentor',
       sourceKey: input.documentId,

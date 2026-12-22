@@ -17,6 +17,7 @@
  */
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
+import { isCompanyCourse } from '../courseMentorAgent/companyCourse';
 import { callJson, normalizeHeading, normalizeLessonCount } from '../courseMentorAgent/curriculumPlanner';
 import { buildModuleLessonsPrompt } from '../courseMentorAgent/prompts/plannerPrompts';
 import { clearRetrievalCache, searchCourseChunks } from '../courseMentorAgent/retrieval';
@@ -214,7 +215,7 @@ async function replanModule(mentorCourseId: string, brief: CourseBrief, modules:
     firstLessonNumber: mod.lessons[0]?.position ?? 1, lessonCount: count, moduleLessonTotal: count, alreadyPlanned: [],
     excerpts: excerpts.map((e) => ({ heading: e.heading, text: e.content.slice(0, EXCERPT_CHARS) })),
   });
-  const batch = await callJson(prompt, moduleLessonsSchema, 9000);
+  const batch = await callJson(prompt, moduleLessonsSchema, 9000, { azureOnly: await isCompanyCourse(mentorCourseId) });
   const lessons = normalizeLessonCount(batch.lessons, count, mod.title, true);
   const chunkIds = lessons.map((l) => {
     const wanted = new Set(l.sourceHeadings.map(normalizeHeading));

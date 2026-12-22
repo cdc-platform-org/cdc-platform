@@ -13,7 +13,7 @@ jest.mock('../sources/ocr', () => ({
   ocrImage: (...a: unknown[]) => mockOcrImage(...a),
   ocrScannedPdf: (...a: unknown[]) => mockOcrScannedPdf(...a),
 }));
-jest.mock('../../ai/aiAgentService', () => ({ callTextModel: jest.fn() }));
+jest.mock('../../ai/aiAgentService', () => ({ ...jest.requireActual('../../ai/aiAgentService'), callTextModel: jest.fn() }));
 
 const file = (buffer: Buffer, originalname: string, mimetype = 'application/octet-stream') => ({ buffer, originalname, mimetype });
 

@@ -44,7 +44,7 @@ const MIN_CHARS_PER_PAGE = 80;
 
 export class TooManyPagesError extends Error {}
 
-async function extractPdf(buffer: Buffer, allowOcr: boolean, maxPages?: number, ocrPageLimit?: number): Promise<ExtractedText> {
+async function extractPdf(buffer: Buffer, allowOcr: boolean, azureOnly: boolean, maxPages?: number, ocrPageLimit?: number): Promise<ExtractedText> {
   const parser = new PDFParse({ data: buffer });
   let text = '';
   let pages = 1;
@@ -61,8 +61,8 @@ async function extractPdf(buffer: Buffer, allowOcr: boolean, maxPages?: number, 
   const readable = meaningful.length / pages >= MIN_CHARS_PER_PAGE;
   if (!readable && ocrPageLimit === 0) throw new Error("This PDF is a scan and the free plan's OCR page limit is used up.");
   if (readable || !allowOcr) return { text };
-  const ocr = await ocrScannedPdf(buffer, ocrPageLimit);
-  return { text: ocr.text, note: `OCR: ${ocr.pages} pages${ocr.truncated ? ' (limit reached)' : ''}`, ocrPages: ocr.pages };
+  const ocr = await ocrScannedPdf(buffer, ocrPageLimit, azureOnly);
+  return { text: ocr.text, note: `OCR: ${ocr.pages} pages${ocr.truncated ? ' (limit reached)' : ''}${ocr.failed ? `, ${ocr.failed} could not be read` : ''}`, ocrPages: ocr.pages };
 }
 
 function xmlText($: cheerio.CheerioAPI, selector: string, sep = ' '): string {
@@ -156,23 +156,28 @@ function rtfToText(rtf: string): string {
     .trim();
 }
 
-export interface ExtractOptions {
+interface ExtractLimits {
   /** PDF only: refuse (TooManyPagesError) a longer file, parsing no page past the limit. */
   maxPages?: number;
  
-  // false = never call the OCR model (scanned PDFs return only their text
-  // layer, images throw). Used for files inside a student's ZIP, to bound cost.
-  ocr?: boolean;
   // Most pages the OCR model may transcribe for this file (a free teacher's remaining budget). undefined = MAX_OCR_PAGES.
   ocrPageLimit?: number;
 }
 
-export async function extractTextFromFile(buffer: Buffer, filename: string, mimeType: string, opts: ExtractOptions = {}): Promise<ExtractedText> {
+/**
+ * ocr: false = never call the OCR model (scanned PDFs return only their text layer, images throw): files inside a student's ZIP, to
+ * bound cost. Otherwise the caller must say whether the pages may leave Azure: azureOnly true = never the Gemini fallback (a company's
+ * course, companyCourse.ts). Required on purpose, so that a new caller cannot forget it.
+ */
+export type ExtractOptions = ExtractLimits & ({ ocr: false; azureOnly?: undefined } | { ocr?: true; azureOnly: boolean });
+
+export async function extractTextFromFile(buffer: Buffer, filename: string, mimeType: string, opts: ExtractOptions = { ocr: false }): Promise<ExtractedText> {
   const ext = extensionOf(filename);
   const allowOcr = opts.ocr !== false && opts.ocrPageLimit !== 0;
+  const azureOnly = opts.azureOnly ?? true; // left out only with ocr: false, where no model is called
   switch (ext) {
     case 'pdf':
-      return extractPdf(buffer, allowOcr, opts.maxPages, opts.ocrPageLimit);
+      return extractPdf(buffer, allowOcr, azureOnly, opts.maxPages, opts.ocrPageLimit);
     case 'docx':
       return { text: await parseDocumentToMarkdown(buffer, mimeType, filename) };
     case 'doc': {
@@ -193,7 +198,7 @@ export async function extractTextFromFile(buffer: Buffer, filename: string, mime
       return { text: htmlToText(buffer.toString('utf8')) };
     case 'png': case 'jpg': case 'jpeg': case 'webp':
       if (!allowOcr) throw new Error(opts.ocrPageLimit === 0 ? "The free plan's OCR page limit is used up." : 'OCR disabled for this file.');
-      return { text: await ocrImage(buffer, ext === 'jpg' ? 'image/jpeg' : `image/${ext}`), note: 'OCR: 1 image', ocrPages: 1 };
+      return { text: await ocrImage(buffer, ext === 'jpg' ? 'image/jpeg' : `image/${ext}`, azureOnly), note: 'OCR: 1 image', ocrPages: 1 };
     case 'txt': case 'md': case 'csv': case 'tsv': case 'json':
       return { text: buffer.toString('utf8') };
     default:

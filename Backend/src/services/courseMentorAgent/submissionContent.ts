@@ -20,6 +20,7 @@
  * SUBMISSION_EXTENSIONS); the grading prompt is in prompts/tutorPrompts.ts.
  */
 import JSZip from 'jszip';
+import { AiAgentError } from '../ai/aiAgentService';
 import { extractTextFromFile } from './sources/fileExtractors';
 import { CourseMentorError } from './types';
 
@@ -107,12 +108,13 @@ const looksBinary = (text: string) => text.includes('\u0000');
 /** Scanned pages a student submission may send to the OCR model (~0.03 GEL a page); a longer scan is refused as unreadable. */
 export const SUBMISSION_OCR_PAGES = 8;
 
-async function readDocument(buffer: Buffer, ext: string, mime: string, ocr: boolean, onOcrPages?: (pages: number) => void): Promise<string> {
+async function readDocument(buffer: Buffer, ext: string, mime: string, ocr: boolean, onOcrPages: ((pages: number) => void) | undefined, azureOnly: boolean): Promise<string> {
   try {
-    const res = await extractTextFromFile(buffer, `submission.${ext}`, mime, ocr ? { ocrPageLimit: SUBMISSION_OCR_PAGES } : { ocr: false });
+    const res = await extractTextFromFile(buffer, `submission.${ext}`, mime, ocr ? { ocrPageLimit: SUBMISSION_OCR_PAGES, azureOnly } : { ocr: false });
     if (res.ocrPages) onOcrPages?.(res.ocrPages);
     return res.text ?? '';
-  } catch {
+  } catch (err) {
+    if (err instanceof AiAgentError) throw err; // the AI service is down: nothing is wrong with the learner's file
     // Password-protected, DRM'd or corrupt files all land here.
     return '';
   }
@@ -150,7 +152,7 @@ async function readZip(buffer: Buffer): Promise<string> {
     inflated += data.length;
     if (inflated > MAX_ZIP_TOTAL_BYTES) break;
 
-    const text = isDoc ? await readDocument(data, ext, '', false) : data.toString('utf8');
+    const text = isDoc ? await readDocument(data, ext, '', false, undefined, true) : data.toString('utf8');
     if (!text.trim() || looksBinary(text)) continue;
     const room = MAX_SUBMISSION_TEXT_CHARS - chars;
     const body = text.length > room ? `${text.slice(0, room)}\n[...file truncated]` : text;
@@ -160,7 +162,8 @@ async function readZip(buffer: Buffer): Promise<string> {
   return parts.join('\n\n');
 }
 
-export async function readSubmissionFile(file: { buffer: Buffer; mimetype: string; originalname: string }, onOcrPages?: (pages: number) => void): Promise<SubmissionContent> {
+/** azureOnly: a scanned page of a company's employee is never sent to Gemini (companyCourse.ts). A caller that leaves it out gets the strict rule. */
+export async function readSubmissionFile(file: { buffer: Buffer; mimetype: string; originalname: string }, onOcrPages?: (pages: number) => void, azureOnly = true): Promise<SubmissionContent> {
   const ext = detectExt(file);
   const mime = (file.mimetype || '').toLowerCase();
 
@@ -173,7 +176,7 @@ export async function readSubmissionFile(file: { buffer: Buffer; mimetype: strin
   if (ext === 'zip') {
     text = await readZip(file.buffer);
   } else if (DOCUMENT_EXTENSIONS.has(ext)) {
-    text = await readDocument(file.buffer, ext, mime, true, onOcrPages);
+    text = await readDocument(file.buffer, ext, mime, true, onOcrPages, azureOnly);
   } else if (TEXT_EXTENSIONS.has(ext)) {
     text = file.buffer.toString('utf8');
     if (looksBinary(text)) throw unreadable();

@@ -43,7 +43,7 @@ export async function getLessonTheory(studentId: string, sessionId: string): Pro
   await assertLessonNotPaused(studentId, session.enrollment.courseId, session.lessonId); // generating costs an AI call
   await consumeUsage(studentId, 'aiCalls', { tier: seat.limits });
   const ctx = await loadLessonContext(session.enrollmentId, session.lessonId, locale, 6);
-  const meter = { userId: studentId, kind: 'CHAT' as const };
+  const meter = { userId: studentId, kind: 'CHAT' as const, courseId: session.enrollment.courseId };
   const ask = () => chatWithMain([{ role: 'system', content: buildTheoryPrompt(ctx) }, { role: 'user', content: 'Write the theory page now.' }], 3600, meter);
   let text = (await ask()).trim();
   if (countWords(text) < MIN_THEORY_WORDS) {

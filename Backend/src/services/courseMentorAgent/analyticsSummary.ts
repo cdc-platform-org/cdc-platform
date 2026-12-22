@@ -101,7 +101,7 @@ async function summarise(teacherId: string, courseId: string, scope: 'class' | '
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.value as AnalyticsSummary;
 
   const language = LANGUAGE_NAME[locale] ?? 'Georgian';
-  const raw = await jsonWithModel('main', prompt(scope, facts.text, language), summarySchema, 1500, { userId: teacherId, kind: 'TASK' });
+  const raw = await jsonWithModel('main', prompt(scope, facts.text, language), summarySchema, 1500, { userId: teacherId, kind: 'TASK', courseId });
   const restore = (s: string) => restoreNames(s, facts.labels);
   const value: AnalyticsSummary = {
     headline: restore(raw.headline),

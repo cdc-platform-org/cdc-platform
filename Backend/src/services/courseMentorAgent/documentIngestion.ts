@@ -11,7 +11,8 @@
  * The three upload entry points (ingestDocument / ingestUrl / ingestText) also hand a READY text to Aia's knowledge base
  * (aiaRagIngestion: useful material only, PENDING review; Course Mentor from every approved teacher, a catalog course's
  * trainer material from staff only); direct processDocument callers (the ready-made course agent, the
- * Startup English seed) do not, because their text already comes from that knowledge base.
+ * Startup English seed) do not, because their text already comes from that knowledge base. A company's course never feeds it
+ * and is read by Azure only (companyCourse.ts).
  */
 import { prisma } from '../../lib/prisma';
 import { extractTextFromFile, SUPPORTED_FILE_EXTENSIONS } from './sources/fileExtractors';
@@ -21,6 +22,7 @@ import { cleanExtractedText, chunkWithHeadings, buildOutline } from './textProce
 import { repairLegacyGeorgianText } from './legacyGeorgianFont';
 import { embedTexts, isEmbeddingConfigured } from './embeddings';
 import { clearRetrievalCache } from './retrieval';
+import { isCompanyCourse } from './companyCourse';
 import { reserveOcrPages } from './seats/teacherQuota';
 import { deleteOriginalFile } from '../materialRights/purge';
 import { syncSharedCopy } from '../materialRights/sharing';
@@ -96,12 +98,13 @@ export async function processDocument(documentId: string, courseId: string, sour
     if (source.kind === 'text') {
       raw = source.text;
     } else {
+      const azureOnly = await isCompanyCourse(courseId);
       // Free plan: pages are reserved before OCR and settled after it, so parallel uploads cannot overspend the budget.
       // A failed extraction gives the whole reservation back (settle(0)); pages are paid even if the text later proves unusable.
       const reservation = await reserveOcrPages(courseId);
       try {
         if (source.kind === 'url') {
-          const res = await extractTextFromUrl(source.url, source.locale, { ocrPageLimit: reservation.limit });
+          const res = await extractTextFromUrl(source.url, source.locale, { ocrPageLimit: reservation.limit, azureOnly });
           raw = res.text;
           note = res.note ?? null;
           title = res.title;
@@ -113,7 +116,7 @@ export async function processDocument(documentId: string, courseId: string, sour
             const kept = await prisma.mentorSourceDocument.updateMany({ where: { id: documentId }, data: { storageUrl } });
             if (kept.count === 0) return void (await deleteOriginalFile(storageUrl));
           }
-          const res = await extractTextFromFile(source.buffer, source.originalname, source.mimetype, { ocrPageLimit: reservation.limit });
+          const res = await extractTextFromFile(source.buffer, source.originalname, source.mimetype, { ocrPageLimit: reservation.limit, azureOnly });
           raw = res.text;
           note = res.note ?? null;
           ocrPages = res.ocrPages ?? 0;

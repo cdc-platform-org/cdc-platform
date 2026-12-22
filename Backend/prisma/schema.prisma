@@ -6939,6 +6939,10 @@ model MentorCourse {
   unlockedThrough  Int                @default(0)
   // Automatic early opening: a lesson opens this many days before its date (0 = on the day; teacher sets 0-7).
   openAheadDays    Int                @default(0)
+  // Set = a company's course (work.cdc.org.ge): its material and AI calls are isolated, see courseMentorAgent/companyCourse.ts.
+  // Written once, when the course is created: moving an existing course would leave the copies it already made behind.
+  // A plain id until the Organization model exists (the next migration adds the foreign key).
+  organizationId   String?
   createdAt        DateTime           @default(now())
   updatedAt        DateTime           @updatedAt
 

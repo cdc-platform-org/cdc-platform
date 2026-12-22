@@ -46,9 +46,10 @@ async function writeSharedCopy(documentId: string): Promise<void> {
   if (await prisma.cdcKnowledgeDocument.findFirst({ where: { originConsentId: consent.id }, select: { id: true } })) return;
   const document = await prisma.mentorSourceDocument.findUnique({
     where: { id: documentId },
-    select: { status: true, filename: true, chunks: { orderBy: { position: 'asc' }, select: { content: true } } },
+    select: { status: true, filename: true, course: { select: { organizationId: true } }, chunks: { orderBy: { position: 'asc' }, select: { content: true } } },
   });
-  if (!document || document.status !== 'READY' || document.chunks.length === 0) return;
+  // A company's material is never shared, even with a consent row: one uploader cannot decide that for the company.
+  if (!document || document.course.organizationId !== null || document.status !== 'READY' || document.chunks.length === 0) return;
   const text = document.chunks.map((c) => c.content).join('\n\n').slice(0, MAX_SHARED_CHARS);
   const parts: string[] = [];
   for (let i = 0; i < text.length; i += PART_CHARS) parts.push(text.slice(i, i + PART_CHARS));

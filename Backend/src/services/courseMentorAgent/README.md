@@ -32,11 +32,22 @@ prompt-ში ყოველთვის `<source>` ბლოკშია დ�
 
 ## AI და Azure
 
-- ტექსტი: `ai/aiAgentService.callTextModel` — Azure OpenAI (ძირითადი → სარეზერვო რეგიონი) → Gemini.
+- ტექსტი: `ai/aiAgentService.callTextModel` — Azure OpenAI (ძირითადი → სარეზერვო რეგიონი) → Gemini. კომპანიის კურსზე Gemini-ს ნაბიჯი გამორთულია (იხ. ქვემოთ).
 - ძიება: `AZURE_OPENAI_EMBEDDING_DEPLOYMENT` (მაგ. `text-embedding-3-small`) — **არასავალდებულო**.
   თუ არ არის დაყენებული, ძიება keyword-ით (BM25) მუშაობს; დაყენების შემდეგ ახლად ატვირთული
   დოკუმენტები ავტომატურად მიიღებენ ვექტორებს.
 - ფაილები: Azure Blob (`private-media`, საქაღალდე `course-mentor/<courseId>`).
+
+## კომპანიის კურსი (`MentorCourse.organizationId`)
+
+`work.cdc.org.ge`-ისთვის: კურსი, რომელსაც `organizationId` აქვს, კომპანიის კონფიდენციალურ მასალას ინახავს. წესები (`companyCourse.ts`):
+
+- მასალა აიას საერთო ცოდნის ბაზაში **არასდროს** კოპირდება, ვინც უნდა ატვირთოს;
+- ყველა AI გამოძახება **მხოლოდ Azure OpenAI-ზეა**: თუ Azure არ პასუხობს, მოთხოვნა შეცდომით სრულდება, Gemini-სთან ტექსტი არ მიდის;
+- კურსი საჯარო კატალოგის კურსს ვერ მიებმება და კოდით გაწევრიანება არ მუშაობს;
+- `organizationId` მხოლოდ კურსის შექმნისას იწერება, მერე არ იცვლება.
+
+ახალი AI გამოძახება: `jsonWithModel`-ს `meter.courseId` გადაეცი, პირდაპირ `callTextModel`-ს კი `azureOnly`. ამას `companyIsolationGuard.test.ts` ამოწმებს.
 
 ## API
 

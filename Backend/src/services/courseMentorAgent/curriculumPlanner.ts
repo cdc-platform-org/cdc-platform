@@ -12,7 +12,7 @@
  * Then everything is written in one transaction with real dates.
  * Prompts: prompts/plannerPrompts.ts. Model calls go through the platform's
  * shared fallback chain (aiAgentService.callTextModel: Azure OpenAI primary ->
- * secondary region -> Gemini).
+ * secondary region -> Gemini; a company's course stops at Azure, companyCourse.ts).
  */
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
@@ -86,13 +86,13 @@ export function normalizeLessonCount(
 export const normalizeHeading = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 
 // Exported for services/readyCourseAgent (re-plans one module of an agent-built course with the same retry rules).
-export async function callJson<T>(prompt: string, schema: z.ZodType<T>, maxOutputTokens: number): Promise<T> {
+export async function callJson<T>(prompt: string, schema: z.ZodType<T>, maxOutputTokens: number, options: { azureOnly: boolean }): Promise<T> {
   let lastErr: unknown;
   // One extra attempt on malformed/invalid JSON — the transport layer
   // already retries provider errors (region failover, Gemini fallback).
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const raw = await callTextModel(prompt, attempt === 0 ? 0.4 : 0.2, undefined, { maxOutputTokens, timeoutMs: 180_000 });
+      const raw = await callTextModel(prompt, attempt === 0 ? 0.4 : 0.2, undefined, { maxOutputTokens, timeoutMs: 180_000, azureOnly: options.azureOnly });
       return parseModelJson(raw, schema);
     } catch (err) {
       lastErr = err;
@@ -155,6 +155,7 @@ export async function runCoursePlanning(courseId: string, options: { lessonLengt
       where: { id: courseId },
       include: { documents: { where: { status: 'READY' }, orderBy: { createdAt: 'asc' } } },
     });
+    const azureOnly = course.organizationId !== null;
     const classDays = listClassDays(course.startDate, course.endDate, course.weekdays, course.excludedDates);
     const brief: CourseBrief = {
       title: course.title,
@@ -185,7 +186,7 @@ export async function runCoursePlanning(courseId: string, options: { lessonLengt
         };
       })
     );
-    const draft: CurriculumDraft = await callJson(buildCurriculumPrompt(brief, docsForPrompt), curriculumDraftSchema, 6000);
+    const draft: CurriculumDraft = await callJson(buildCurriculumPrompt(brief, docsForPrompt), curriculumDraftSchema, 6000, { azureOnly });
 
     // More modules than class days (tiny calendars): keep the first ones.
     const modules = draft.modules.slice(0, classDays.length);
@@ -244,7 +245,7 @@ export async function runCoursePlanning(courseId: string, options: { lessonLengt
           alreadyPlanned: lessons.map((l) => l.title),
           excerpts: excerpts.map((e) => ({ heading: e.heading, text: e.content.slice(0, EXCERPT_CHARS) })),
         });
-        const batch = await callJson(prompt, moduleLessonsSchema, 9000);
+        const batch = await callJson(prompt, moduleLessonsSchema, 9000, { azureOnly });
         lessons.push(...normalizeLessonCount(batch.lessons, size, mod.title, offset + size >= counts[mi]));
         batchesDone++;
         await setProgress(courseId, 'lessons', batchesDone, totalBatches);

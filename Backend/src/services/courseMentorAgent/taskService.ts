@@ -27,6 +27,7 @@ import { assertCourseServing } from './enrollmentService';
 import { assertLinkedCourseAccess } from '../courseAgent/progressBridge';
 import { assertLessonNotPaused } from '../courseProctoring/eventLog';
 import { CourseMentorError } from './types';
+import { isCompanyCourse } from './companyCourse';
 import { TASK_TYPE_KEYS, TaskTypeKey, normalizeTaskType } from './taskTypes';
 import { readSubmissionFile } from './submissionContent';
 import { publicTask, type TaskAnswerKey } from './taskView';
@@ -117,7 +118,7 @@ export async function generateTasks(studentId: string, sessionId: string, opts: 
         buildTaskGenerationPrompt(ctx, { count: opts.homework ? 2 : TASKS_PER_REQUEST, homework: opts.homework, difficulty: 'medium', recentMistakes: [] }),
         generatedSchema,
         4000,
-        { userId: studentId, kind: 'TASK' }
+        { userId: studentId, kind: 'TASK', courseId: session.enrollment.courseId }
       );
       return toStoredTasks(draft.tasks, { fallbackTopic: ctx.topics[0] ?? ctx.title, lessonTopics: ctx.topics });
     });
@@ -139,7 +140,7 @@ export async function generateTasks(studentId: string, sessionId: string, opts: 
     buildTaskGenerationPrompt(ctx, { count: opts.homework ? 2 : isTest ? TEST_QUESTIONS : TASKS_PER_REQUEST, homework: opts.homework, difficulty, recentMistakes, test: isTest }),
     generatedSchema,
     isTest ? 8000 : 4000,
-    { userId: studentId, kind: 'TASK' }
+    { userId: studentId, kind: 'TASK', courseId: session.enrollment.courseId }
   );
 
   return createTasks(sessionId, { homework: opts.homework, remedial: false }, toStoredTasks(draft.tasks, { test: isTest, fallbackTopic: ctx.topics[0] ?? ctx.title, lessonTopics: ctx.topics }));
@@ -229,9 +230,11 @@ export async function submitTask(
   const aiGrading = !isQuizCheck && !keepForTeacher;
   // The usage unit and the monthly AI budget are checked BEFORE the file is read: reading a scan calls the OCR model.
   if (aiGrading) await consumeUsage(studentId, 'aiCalls', { tier: session.seat.limits });
-  const meter = { userId: studentId, kind: 'TASK' as const };
+  const meter = { userId: studentId, kind: 'TASK' as const, courseId: session.enrollment.courseId };
+  // The attached file is read and graded outside jsonWithModel, so the Azure-only rule of a company's course is applied here.
+  const azureOnly = !!input.file && aiGrading && (await isCompanyCourse(session.enrollment.courseId));
   let ocrPages = 0;
-  const fileContent = input.file && aiGrading ? await readSubmissionFile(input.file, (pages) => { ocrPages = pages; }) : null;
+  const fileContent = input.file && aiGrading ? await readSubmissionFile(input.file, (pages) => { ocrPages = pages; }, azureOnly) : null;
   // OCR runs outside jsonWithModel: book it in the monthly ledger (~1 500 prompt + 800 completion tokens a page on the vision model).
   if (ocrPages) await recordMentorAiUsage(meter, 'main', 'main-vision-ocr', { promptTokens: ocrPages * 1500, completionTokens: ocrPages * 800 });
 
@@ -282,7 +285,7 @@ export async function submitTask(
     const image = fileContent?.image ? [fileContent.image] : undefined;
     let visionUsage: { promptTokens: number; completionTokens: number } | undefined;
     const graded = image
-      ? parseModelJson(await callTextModel(prompt, 0.2, image, { maxOutputTokens: 1500, timeoutMs: 120_000, onUsage: (u) => { visionUsage = u; } }), gradeSchema)
+      ? parseModelJson(await callTextModel(prompt, 0.2, image, { maxOutputTokens: 1500, timeoutMs: 120_000, onUsage: (u) => { visionUsage = u; }, azureOnly }), gradeSchema)
       : await jsonWithModel('main', prompt, gradeSchema, 1500, meter);
     // The vision path bypasses jsonWithModel, so its tokens are booked here (an image costs far more than its text: count the typical ~1 500).
     if (image) await recordMentorAiUsage(meter, 'main', 'main-vision', visionUsage ?? { promptTokens: estimateTokens(prompt) + 1500, completionTokens: 400 });

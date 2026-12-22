@@ -104,7 +104,7 @@ describe('getDrill', () => {
     expect(view.state).toBe('PREPARING');
     expect(mockClaim).toHaveBeenCalledWith('C1', 'L1', 'ka');
     expect(mockConsume).toHaveBeenCalledWith('S1', 'aiCalls', expect.anything());
-    expect(mockWrite).toHaveBeenCalledWith('B9', claimedAt, { userId: 'S1', kind: 'TASK' });
+    expect(mockWrite).toHaveBeenCalledWith('B9', claimedAt, { userId: 'S1', kind: 'TASK', courseId: 'C1' });
   });
 
   it('a daily limit gives the claim back and falls back to the AI practice round', async () => {
@@ -183,6 +183,6 @@ describe('explainDifferently', () => {
     db.mentorExplanationCache.upsert.mockImplementation(async (args: { create: { text: string } }) => ({ text: args.create.text }));
     expect(await explainDifferently('S1', 'C1', 'I1')).toEqual({ explanation: 'New angle.', cached: false });
     expect(mockConsume).toHaveBeenCalledWith('S1', 'aiCalls', expect.anything());
-    expect(mockModel).toHaveBeenCalledWith('mini', expect.stringContaining('LEARNER ANSWERED (data): a'), expect.anything(), 700, { userId: 'S1', kind: 'TASK' });
+    expect(mockModel).toHaveBeenCalledWith('mini', expect.stringContaining('LEARNER ANSWERED (data): a'), expect.anything(), 700, { userId: 'S1', kind: 'TASK', courseId: 'C1' });
   });
 });

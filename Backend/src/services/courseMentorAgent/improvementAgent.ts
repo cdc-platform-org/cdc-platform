@@ -93,7 +93,7 @@ export async function runImprovementAnalysis(teacherId: string, courseId: string
       .map((a) => `- ${label.get(a.enrollmentId) ?? 'S?'} on <topic>${fence(a.topic, 80)}</topic>: "${fence(a.question, 160)}" <answer>${fence(a.studentAnswer)}</answer> (correct: ${fence(a.correctAnswer, 120)})`);
     let draft: z.infer<typeof draftSchema>;
     try {
-      draft = await jsonWithModel('main', prompt(w, { ...lesson, plan: (lesson.plan ?? {}) as Record<string, unknown> }, answers, language), draftSchema, 2500, { userId: teacherId, kind: 'TASK' });
+      draft = await jsonWithModel('main', prompt(w, { ...lesson, plan: (lesson.plan ?? {}) as Record<string, unknown> }, answers, language), draftSchema, 2500, { userId: teacherId, kind: 'TASK', courseId });
     } catch (err) {
       failed++;
       console.warn('[improvementAgent] draft failed for lesson', lesson.id, (err as Error).message);

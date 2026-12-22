@@ -24,8 +24,9 @@ export async function assertCourseServing(courseId: string) {
 
 export async function joinCourseByCode(studentId: string, rawCode: string) {
   const code = rawCode.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-  const course = await prisma.mentorCourse.findUnique({ where: { joinCode: code }, select: { id: true, title: true, teacherId: true } });
-  if (!course) throw new CourseMentorError(404, 'No course with this code.', 'BAD_CODE');
+  const course = await prisma.mentorCourse.findUnique({ where: { joinCode: code }, select: { id: true, title: true, teacherId: true, organizationId: true } });
+  // A company's course answers like an unknown code: a code can be forwarded to anyone, so it must not open confidential material.
+  if (!course || course.organizationId !== null) throw new CourseMentorError(404, 'No course with this code.', 'BAD_CODE');
   await assertCourseServing(course.id);
   // Every teacher-led group is capped (seats/groupCapacity.ts); the check and the insert are one locked transaction.
   const enrollment = await enrollWithinLimit(course, studentId);

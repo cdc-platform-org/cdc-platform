@@ -15,6 +15,11 @@ export interface MentorMeter {
   userId: string;
   /** CHAT = tutoring turn, TASK = task generation / grading / evaluation. */
   kind: 'CHAT' | 'TASK';
+  /**
+   * The MentorCourse the call is about. Always set inside courseMentorAgent (companyIsolationGuard.test.ts checks it): it keeps a
+   * company's text on Azure (mentorModels.jsonWithModel). Left out by callers that have no mentor course (personalCourses, englishVoice).
+   */
+  courseId?: string;
 }
 
 export interface TokenUsage {

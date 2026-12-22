@@ -11,6 +11,8 @@
  *                grading and teacher-facing evaluations, where accuracy matters.
  * If the mini deployment fails (missing, throttled), calls fall back to the
  * main chain so a student is never left without an answer.
+ * A company's course (companyCourse.ts) stays on Azure: its JSON calls skip the Gemini step and fail instead. The chat functions
+ * below call Azure OpenAI only, for every course.
  */
 import { AzureOpenAI } from 'openai';
 import { z } from 'zod';
@@ -18,6 +20,7 @@ import { AZURE_OPENAI_API_KEY, AZURE_OPENAI_ENDPOINT, AZURE_OPENAI_API_VERSION }
 import { callAzureChatCompletionFull, AzureChatMessage } from '../ai/azureChatCompletionService';
 import { callTextModel } from '../ai/aiAgentService';
 import { parseModelJson } from './curriculumPlanner';
+import { isCompanyCourse } from './companyCourse';
 import { MentorMeter, TokenUsage, estimateTokens, recordMentorAiUsage } from './aiCostLedger';
 
 export type ModelTier = 'mini' | 'main';
@@ -142,8 +145,10 @@ export async function jsonWithModel<T>(
   meter?: MentorMeter
 ): Promise<T> {
   // callTextModel retries a response that is not valid JSON (up to 3 Azure attempts, then Gemini); billedCall adds all of them up.
-  const callMain = async (): Promise<string> =>
-    (await billedCall(meter, 'main', 'main', prompt, async (onUsage) => ({ content: await callTextModel(prompt, 0.3, undefined, { maxOutputTokens: maxTokens, timeoutMs: 120_000, onUsage }) }))).content;
+  const callMain = async (): Promise<string> => {
+    const azureOnly = meter?.courseId ? await isCompanyCourse(meter.courseId) : false;
+    return (await billedCall(meter, 'main', 'main', prompt, async (onUsage) => ({ content: await callTextModel(prompt, 0.3, undefined, { maxOutputTokens: maxTokens, timeoutMs: 120_000, onUsage, azureOnly }) }))).content;
+  };
 
   let lastErr: unknown;
   for (let attempt = 0; attempt < 2; attempt++) {
