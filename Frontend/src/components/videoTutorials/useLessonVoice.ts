@@ -6,7 +6,7 @@ import apiClient from '../../services/apiClient';
 import type { InteractiveLessonVideo } from '../../types/lms';
 import { DEFAULT_VOICE, NarrationVoice, isNarrationVoice, readStoredVoice, storeVoice } from './narrationVoices';
 
-type Playable = { mp4Url: string; checkpoints: InteractiveLessonVideo['checkpoints'] };
+type Playable = { mp4Url: string; checkpoints: InteractiveLessonVideo['checkpoints']; hasCaptions?: boolean };
 const POLL_MS = 4000;
 
 export function useLessonVoice(lessonId: string, language: string | null, base: InteractiveLessonVideo | null) {

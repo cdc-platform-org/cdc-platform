@@ -36,5 +36,13 @@
   "voiceAoede": "Aoede — тепла наставниця",
   "voiceKore": "Kore — енергійний",
   "voiceSulafat": "Sulafat — м'який",
-  "voiceCharon": "Charon — спокійний, чоловічий"
+  "voiceCharon": "Charon — спокійний, чоловічий",
+  "captions": "Субтитри",
+  "captionsShow": "Показати субтитри",
+  "captionsHide": "Приховати субтитри",
+  "calloutTerm": "Ключовий термін",
+  "calloutTakeaway": "Головна думка",
+  "calloutSource": "Джерело",
+  "calloutClose": "Закрити картку",
+  "calloutFrom": "Джерело: {{title}}"
 }

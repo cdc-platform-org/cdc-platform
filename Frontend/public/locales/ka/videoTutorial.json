@@ -36,5 +36,13 @@
   "voiceAoede": "Aoede — თბილი მენტორი",
   "voiceKore": "Kore — ენერგიული",
   "voiceSulafat": "Sulafat — ნაზი",
-  "voiceCharon": "Charon — მშვიდი, მამაკაცის"
+  "voiceCharon": "Charon — მშვიდი, მამაკაცის",
+  "captions": "სუბტიტრები",
+  "captionsShow": "სუბტიტრების ჩვენება",
+  "captionsHide": "სუბტიტრების დამალვა",
+  "calloutTerm": "საკვანძო ტერმინი",
+  "calloutTakeaway": "მთავარი აზრი",
+  "calloutSource": "წყარო",
+  "calloutClose": "ბარათის დახურვა",
+  "calloutFrom": "წყარო: {{title}}"
 }

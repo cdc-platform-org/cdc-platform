@@ -21,6 +21,7 @@ import BackButton from '../../../src/components/common/BackButton';
 import CourseVideoPlayer from '../../../src/components/courses/CourseVideoPlayer';
 import InteractiveVideoPlayer from '../../../src/components/videoTutorials/InteractiveVideoPlayer';
 import { useLessonVoice } from '../../../src/components/videoTutorials/useLessonVoice';
+import { useVideoOverlays } from '../../../src/components/videoTutorials/useVideoOverlays';
 import CourseDiscussionPanel from '../../../src/components/shared/CourseDiscussionPanel';
 import MarkdownContent from '../../../src/components/shared/MarkdownContent';
 import VIPAudioNarrator from '../../../src/components/ui/VIPAudioNarrator';
@@ -263,6 +264,7 @@ function LearnContent() {
   const interactiveIsLearnersLang = !!interactiveLang && [pickedLang, router.locale, wantedCode].includes(interactiveLang);
   const interactive = interactiveLang && (interactiveIsLearnersLang || !plainInWanted) ? activeLesson?.interactiveVideos?.[interactiveLang] ?? null : null;
   const lessonVoice = useLessonVoice(activeLesson?.id ?? '', interactiveLang, interactive);
+  const overlays = useVideoOverlays(activeLesson?.id ?? '', lessonVoice.active?.mp4Url ?? null, !!lessonVoice.active?.hasCaptions);
   const hasVideo = !!(activeLesson?.embedUrl || interactiveLangs.length);
   const videoInWanted = interactiveLangs.includes(wantedCode) || plainInWanted || (!interactiveLangs.length && plainLangs.length === 0);
   const missingNote = !activeLesson || activeLesson.locked ? null
@@ -489,7 +491,8 @@ function LearnContent() {
           {/* A text lesson (notes, no video) shows no empty player. */}
           {activeLesson?.locked ? <FreeLessonGate courseId={courseId} /> : interactive && activeLesson ? (
             // Finishing the watch-through (every question answered right) marks the lesson complete, once.
-            <InteractiveVideoPlayer key={`${activeLesson.id}-${interactive.mp4Url}`} src={lessonVoice.active?.mp4Url ?? interactive.mp4Url} title={pick(activeLesson.title, activeLesson.titleEn)} checkpoints={lessonVoice.active?.checkpoints ?? interactive.checkpoints} voice={lessonVoice.offered ? { current: lessonVoice.voice, preparing: lessonVoice.preparing, failed: lessonVoice.failed, onChange: lessonVoice.choose } : undefined} languages={interactiveLangs} language={interactiveLang ?? undefined} onLanguageChange={(code) => setPickedLang(code)} onComplete={() => { setPracticeNudge((p) => ({ lessonId: activeLesson.id, n: p.lessonId === activeLesson.id ? p.n + 1 : 1 })); if (!activeLesson.completed) void toggleLessonComplete(activeLesson); }} />
+            // One player per lesson: a language or voice switch swaps the file inside it, at the same second.
+            <InteractiveVideoPlayer key={activeLesson.id} captions={overlays?.captions} callouts={overlays?.callouts} src={lessonVoice.active?.mp4Url ?? interactive.mp4Url} title={pick(activeLesson.title, activeLesson.titleEn)} checkpoints={lessonVoice.active?.checkpoints ?? interactive.checkpoints} voice={lessonVoice.offered ? { current: lessonVoice.voice, preparing: lessonVoice.preparing, failed: lessonVoice.failed, onChange: lessonVoice.choose } : undefined} languages={interactiveLangs} language={interactiveLang ?? undefined} onLanguageChange={(code) => setPickedLang(code)} onComplete={() => { setPracticeNudge((p) => ({ lessonId: activeLesson.id, n: p.lessonId === activeLesson.id ? p.n + 1 : 1 })); if (!activeLesson.completed) void toggleLessonComplete(activeLesson); }} />
           ) : !activeLesson?.embedUrl && conspectusText ? null : <CourseVideoPlayer key={activeLesson?.id} embedUrl={activeLesson?.embedUrl ?? null} videos={activeLesson?.videos} language={contentIsKa ? 'ka' : 'en'} onLanguageChange={setPickedLang} title={activeLesson ? pick(activeLesson.title, activeLesson.titleEn) : pick(course.title, course.titleEn)} />}
           {activeLesson && !activeLesson.locked && (
             <div role="group" aria-label={t('lessonLang.label')} className="mt-3 flex flex-wrap items-center gap-2 text-xs" data-testid="lesson-language-bar">

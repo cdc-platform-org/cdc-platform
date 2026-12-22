@@ -36,5 +36,13 @@
   "voiceAoede": "Aoede — ջերմ մենթոր",
   "voiceKore": "Kore — եռանդուն",
   "voiceSulafat": "Sulafat — մեղմ",
-  "voiceCharon": "Charon — հանգիստ, արական"
+  "voiceCharon": "Charon — հանգիստ, արական",
+  "captions": "Ենթագրեր",
+  "captionsShow": "Ցույց տալ ենթագրերը",
+  "captionsHide": "Թաքցնել ենթագրերը",
+  "calloutTerm": "Հիմնական եզրույթ",
+  "calloutTakeaway": "Գլխավոր միտքը",
+  "calloutSource": "Աղբյուր",
+  "calloutClose": "Փակել քարտը",
+  "calloutFrom": "Աղբյուր՝ {{title}}"
 }

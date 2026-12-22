@@ -36,5 +36,13 @@
   "voiceAoede": "Aoede — mentora cálida",
   "voiceKore": "Kore — enérgica",
   "voiceSulafat": "Sulafat — suave",
-  "voiceCharon": "Charon — tranquila, masculina"
+  "voiceCharon": "Charon — tranquila, masculina",
+  "captions": "Subtítulos",
+  "captionsShow": "Mostrar subtítulos",
+  "captionsHide": "Ocultar subtítulos",
+  "calloutTerm": "Término clave",
+  "calloutTakeaway": "Idea clave",
+  "calloutSource": "Fuente",
+  "calloutClose": "Cerrar tarjeta",
+  "calloutFrom": "Fuente: {{title}}"
 }

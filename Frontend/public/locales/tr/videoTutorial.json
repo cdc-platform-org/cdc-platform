@@ -36,5 +36,13 @@
   "voiceAoede": "Aoede — sıcak mentor",
   "voiceKore": "Kore — enerjik",
   "voiceSulafat": "Sulafat — yumuşak",
-  "voiceCharon": "Charon — sakin, erkek"
+  "voiceCharon": "Charon — sakin, erkek",
+  "captions": "Altyazılar",
+  "captionsShow": "Altyazıları göster",
+  "captionsHide": "Altyazıları gizle",
+  "calloutTerm": "Anahtar terim",
+  "calloutTakeaway": "Ana fikir",
+  "calloutSource": "Kaynak",
+  "calloutClose": "Kartı kapat",
+  "calloutFrom": "Kaynak: {{title}}"
 }

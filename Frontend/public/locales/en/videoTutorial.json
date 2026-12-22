@@ -36,5 +36,13 @@
   "voiceAoede": "Aoede — warm mentor",
   "voiceKore": "Kore — energetic",
   "voiceSulafat": "Sulafat — soft",
-  "voiceCharon": "Charon — calm, male"
+  "voiceCharon": "Charon — calm, male",
+  "captions": "Captions",
+  "captionsShow": "Show captions",
+  "captionsHide": "Hide captions",
+  "calloutTerm": "Key term",
+  "calloutTakeaway": "Key takeaway",
+  "calloutSource": "Source",
+  "calloutClose": "Close card",
+  "calloutFrom": "Source: {{title}}"
 }

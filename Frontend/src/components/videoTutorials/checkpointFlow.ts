@@ -38,7 +38,9 @@ export type FlowAction =
   | { type: 'answer'; option: number }
   | { type: 'continue' }
   | { type: 'ended' }
-  | { type: 'restart' };
+  | { type: 'restart' }
+  /** The same lesson in another language, at the same second: `list` is that video's (sorted) checkpoints. */
+  | { type: 'switch'; list: VideoCheckpoint[]; time: number };
 
 export const initialFlow: FlowState = {
   phase: 'playing', asked: [], active: null, selected: null, correct: null,
@@ -49,13 +51,30 @@ const startReview = (s: FlowState, list: number[], round: number): FlowState => 
   ...s, phase: 'reviewAsking', active: list[0], selected: null, correct: null, reviewRound: round, reviewList: list, reviewPos: 0, stillMissed: [],
 });
 
+const SLACK_SEC = 0.12;
+
 /** The first checkpoint not asked yet whose time is at or before `time` (seconds), or -1. `list` must be sorted by time. */
-export function dueCheckpoint(list: VideoCheckpoint[], asked: number[], time: number, slack = 0.12): number {
+export function dueCheckpoint(list: VideoCheckpoint[], asked: number[], time: number, slack = SLACK_SEC): number {
   return list.findIndex((c, i) => !asked.includes(i) && c.timestampSec <= time + slack);
 }
 
 /** The first checkpoint not asked yet, or -1: a seek may never go past its time. */
 export const nextUnasked = (list: VideoCheckpoint[], asked: number[]) => list.findIndex((_, i) => !asked.includes(i));
+
+/**
+ * Quiz state after a language switch. Every language of a lesson is drafted on its own, so its questions differ in number and time: those
+ * before the current second count as passed (the learner is not thrown back to them), and the n-th question stands for the n-th one.
+ * A passed question with no answered counterpart goes to the review round, so a switch never skips one. After the end it starts over.
+ */
+function switched(s: FlowState, list: VideoCheckpoint[], time: number): FlowState {
+  if (s.phase !== 'playing' && s.phase !== 'asking' && s.phase !== 'feedback') return initialFlow;
+  const passed = list.flatMap((c, i) => (c.timestampSec <= time + SLACK_SEC ? [i] : []));
+  // A question was on screen: its counterpart is asked right away, in the new language.
+  const open = s.phase === 'asking' && passed.length > s.asked.length ? passed[passed.length - 1] : null;
+  const asked = passed.filter((i) => i !== open);
+  const missed = asked.filter((i) => s.missed.includes(i) || i >= s.asked.length);
+  return { ...initialFlow, ...(open === null ? {} : { phase: 'asking', active: open }), asked, missed, firstTryCorrect: asked.length - missed.length };
+}
 
 export function flowReducer(list: VideoCheckpoint[]) {
   return (s: FlowState, a: FlowAction): FlowState => {
@@ -90,6 +109,8 @@ export function flowReducer(list: VideoCheckpoint[]) {
       }
       case 'restart':
         return initialFlow;
+      case 'switch':
+        return switched(s, a.list, a.time);
     }
   };
 }

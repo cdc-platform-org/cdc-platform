@@ -35,6 +35,8 @@ export interface FrameInput {
   slideIndex: number;
   slideCount: number;
   language: TutorialLanguage;
+  /** False: the caption is not drawn (the player shows it as text and can turn it off); its room stays empty for it. */
+  burnCaption?: boolean;
 }
 
 const text = (x: number, y: number, size: number, fill: string, value: string, extra = '') =>
@@ -137,6 +139,8 @@ export function frameSvg(f: FrameInput): string {
     }
   }
 
+  const captionBox = f.burnCaption === false ? '' : `<rect x="${(W - CAPTION_BOX) / 2}" y="${boxY}" width="${CAPTION_BOX}" height="${boxH}" rx="30" fill="#020617" fill-opacity="0.74" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="2"/>
+${cap.map((l, i) => text(W / 2, boxY + 30 + captionFont * 1.05 + i * captionFont * 1.4, captionFont, '#FFFFFF', l, ' text-anchor="middle"')).join('\n')}`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
 <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0A0F24"/><stop offset="0.6" stop-color="#1E1B4B"/><stop offset="1" stop-color="#0E4A5C"/></linearGradient></defs>
 <rect width="${W}" height="${H}" fill="url(#bg)"/>
@@ -144,8 +148,7 @@ export function frameSvg(f: FrameInput): string {
 <rect x="96" y="70" width="290" height="62" rx="31" fill="#FFFFFF" fill-opacity="0.12"/>${text(130, 112, 34, '#E2E8F0', 'CDC Academy', ' font-weight="700"')}
 ${text(W - 96, 112, 32, '#94A3B8', `${labels.tutorial} · ${f.slideIndex + 1}/${f.slideCount}`, ' text-anchor="end"')}
 ${body}
-<rect x="${(W - CAPTION_BOX) / 2}" y="${boxY}" width="${CAPTION_BOX}" height="${boxH}" rx="30" fill="#020617" fill-opacity="0.74" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="2"/>
-${cap.map((l, i) => text(W / 2, boxY + 30 + captionFont * 1.05 + i * captionFont * 1.4, captionFont, '#FFFFFF', l, ' text-anchor="middle"')).join('\n')}
+${captionBox}
 <rect x="96" y="${H - 72}" width="${W - 192}" height="8" rx="4" fill="#FFFFFF" fill-opacity="0.15"/>
 <rect x="96" y="${H - 72}" width="${Math.round(((W - 192) * (f.slideIndex + (f.captionIndex + 1) / Math.max(1, f.captionCount))) / f.slideCount)}" height="8" rx="4" fill="#22D3EE"/>
 </svg>`;

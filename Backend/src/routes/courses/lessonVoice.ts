@@ -3,6 +3,7 @@
  * POST starts voicing the stored lesson plan in that voice (once per lesson + language + voice, then it is stored and served like the main video).
  * Voice ids are checked against the allowlist in services/ai/geminiTtsVoices.ts before they reach a job, the model or a storage name.
  * Rendering: services/videoTutorials/lessonInteractive.ts.
+ * Also GET /lessons/:lessonId/video-overlays: the captions and callout cards the player draws over the lesson's videos.
  */
 import { Router, Request, Response } from 'express';
 import { z } from 'zod';
@@ -13,6 +14,8 @@ import { narrationVoiceSchema } from '../../services/ai/geminiTtsVoices';
 import { isGeminiTtsConfigured } from '../../services/ai/geminiTtsService';
 import { TUTORIAL_LANGUAGES } from '../../services/videoTutorials/plan';
 import { getLessonVoiceJob, lessonVoiceVideo, startLessonVoice } from '../../services/videoTutorials/lessonInteractive';
+import { lessonVideoOverlays } from '../../services/videoTutorials/lessonOverlays';
+import { freeLessonIds } from '../../services/learning/freeLessons';
 import { checkCourseAccess } from './shared';
 
 const router = Router();
@@ -23,11 +26,12 @@ const startVoiceLimit = rateLimit({ windowMs: 30 * 60 * 1000, max: 12, message: 
 
 const voiceRequestSchema = z.object({ language: z.enum(TUTORIAL_LANGUAGES), voice: narrationVoiceSchema.default('Aoede') });
 
-async function lessonForLearner(req: Request, res: Response) {
+/** `freeToo`: the course's free lessons are open to any signed-in learner (their videos play, so their captions must too). */
+async function lessonForLearner(req: Request, res: Response, freeToo = false) {
   const lesson = await prisma.lesson.findUnique({ where: { id: req.params.lessonId }, select: { id: true, generatedContent: true, section: { select: { courseId: true } } } });
   if (!lesson) { res.status(404).json({ message: 'Lesson not found.' }); return null; }
   const { allowed } = await checkCourseAccess(req.user!.id, lesson.section.courseId);
-  if (!allowed) { res.status(403).json({ message: 'You are not enrolled in this course.' }); return null; }
+  if (!allowed && !(freeToo && (await freeLessonIds(lesson.section.courseId)).includes(lesson.id))) { res.status(403).json({ message: 'You are not enrolled in this course.' }); return null; }
   return lesson;
 }
 
@@ -40,6 +44,12 @@ router.get('/lessons/:lessonId/narration-voice', authenticate, requireNotBannedO
   if (video) return res.json({ data: { status: 'ready', video } });
   const job = getLessonVoiceJob(lesson.id, q.data.language, q.data.voice);
   res.json({ data: { status: job?.status ?? 'none', done: job?.done ?? 0, total: job?.total ?? 0 } });
+});
+
+router.get('/lessons/:lessonId/video-overlays', authenticate, requireNotBannedOrDeleted, async (req: Request, res: Response) => {
+  const lesson = await lessonForLearner(req, res, true);
+  if (!lesson) return;
+  res.json({ data: { overlays: await lessonVideoOverlays(lesson) } });
 });
 
 router.post('/lessons/:lessonId/narration-voice', authenticate, requireNotBannedOrDeleted, startVoiceLimit, async (req: Request, res: Response) => {
