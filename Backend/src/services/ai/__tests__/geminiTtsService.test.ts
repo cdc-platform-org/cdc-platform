@@ -4,12 +4,15 @@ jest.mock('../../integrations/bunnyStorage', () => ({ isBunnyStorageConfigured: 
 const uploadImage = jest.fn(async () => 'http://localhost:5000/uploads/tts-cache/x.wav');
 jest.mock('../../integrations/imageStorage', () => ({ uploadImage: (...a: unknown[]) => (uploadImage as (...x: unknown[]) => unknown)(...a) }));
 
-import { synthesizeGeminiSpeech, pcmToWav, ttsCacheFile, GeminiTtsError, audioToWav, describeQuota, MAX_BACKGROUND_CALLS, RETRY_WAITS_MS } from '../geminiTtsService';
-import { DEFAULT_GEMINI_TTS_MODEL, NARRATION_VOICE_IDS, resolveGeminiTtsModel, resolveNarrationVoice, narrationVoiceSchema } from '../geminiTtsVoices';
+import { synthesizeGeminiSpeech, pcmToWav, ttsCacheFile, GeminiTtsError, audioToWav, describeQuota, forgetUsedUpQuotas, MAX_BACKGROUND_CALLS, RETRY_WAITS_MS } from '../geminiTtsService';
+import { DEFAULT_GEMINI_TTS_MODEL, NARRATION_VOICE_IDS, resolveGeminiTtsFallbacks, resolveGeminiTtsModel, resolveNarrationVoice, narrationVoiceSchema } from '../geminiTtsVoices';
 
 const pcm = Buffer.alloc(4800, 1);
 const geminiOk = () => ({ ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ inlineData: { data: pcm.toString('base64') } }] } }] }) });
 const miss = () => ({ ok: false, status: 404, arrayBuffer: async () => new ArrayBuffer(0) });
+
+// A used-up daily quota is remembered between calls: every test starts without one.
+beforeEach(() => forgetUsedUpQuotas());
 
 describe('voices', () => {
   it('offers only the confirmed voices and defaults to Aoede', () => {
@@ -239,5 +242,107 @@ describe('Pro -> Flash fallback, backoff and the background call limit (2026-12-
     await Promise.all(runs);
     expect(MAX_BACKGROUND_CALLS).toBe(2);
     expect(peak).toBe(2);
+  });
+});
+
+describe('used-up daily quota: skip the model, reuse stored audio, keep the clear message (2026-12-22)', () => {
+  const PRO = 'gemini-2.5-pro-preview-tts';
+  const FLASH = 'gemini-2.5-flash-preview-tts';
+  const isModelCall = (url: unknown) => String(url).includes('generativelanguage');
+  const refused = { ok: false, status: 429, json: async () => dailyQuota };
+  const line = (text: string) => ({ text, voice: 'Aoede', blockKey: 'default', language: 'ka' });
+  /** Models in `spent` answer with the daily quota error, the others speak; `stored` names the cache files that exist. */
+  const google = (spent: string[], stored: string[] = []) => {
+    const wav = pcmToWav(pcm);
+    const f = jest.spyOn(global, 'fetch').mockImplementation((async (url: string) => {
+      if (isModelCall(url)) return spent.some((m) => String(url).includes(`/${m}:`)) ? refused : geminiOk();
+      return stored.some((name) => String(url).endsWith(name))
+        ? { ok: true, status: 200, arrayBuffer: async () => wav.buffer.slice(wav.byteOffset, wav.byteOffset + wav.length) }
+        : miss();
+    }) as never);
+    return { models: () => f.mock.calls.filter((c) => isModelCall(c[0])).map((c) => /models[/]([^:]+):/.exec(String(c[0]))?.[1]) };
+  };
+  beforeEach(() => {
+    uploadImage.mockClear();
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('asks a used-up model once, then sends the next lines straight to the fallback', async () => {
+    const g = google([PRO]);
+    for (const text of ['ერთი', 'ორი', 'სამი']) expect((await synthesizeGeminiSpeech(line(text))).model).toBe(FLASH);
+    expect(g.models()).toEqual([PRO, FLASH, FLASH, FLASH]);
+  });
+
+  it('asks the used-up model again after an hour at most, although Google names a longer wait', async () => {
+    const g = google([PRO]);
+    const now = Date.now();
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(now);
+    await synthesizeGeminiSpeech(line('ერთი'));
+    clock.mockReturnValue(now + 59 * 60_000);
+    await synthesizeGeminiSpeech(line('ორი'));
+    clock.mockReturnValue(now + 61 * 60_000);
+    await synthesizeGeminiSpeech(line('სამი'));
+    expect(g.models()).toEqual([PRO, FLASH, FLASH, PRO, FLASH]);
+  });
+
+  it('takes the audio the fallback already made for the line instead of paying for it again', async () => {
+    const g = google([PRO], [ttsCacheFile({ text: 'ხელახლა', voice: 'Aoede', blockKey: 'default', language: 'ka', model: FLASH })]);
+    expect(await synthesizeGeminiSpeech(line('ხელახლა'))).toMatchObject({ cached: true, model: FLASH });
+    expect(g.models()).toEqual([PRO]);
+    expect(uploadImage).not.toHaveBeenCalled();
+  });
+
+  it('with every model used up: the quota message at once and no request, but stored fallback audio still plays', async () => {
+    const g = google([PRO, FLASH], [ttsCacheFile({ text: 'შენახული', voice: 'Aoede', blockKey: 'default', language: 'ka', model: FLASH })]);
+    const message = expect.stringMatching(/daily quota is used up [(]100 requests a day for gemini-2.5-flash-tts; one request = one narration line[)]/);
+    await expect(synthesizeGeminiSpeech(line('პირველი'))).rejects.toMatchObject({ status: 429, message });
+    expect(g.models()).toEqual([PRO, FLASH]);
+    await expect(synthesizeGeminiSpeech(line('მეორე'))).rejects.toMatchObject({ status: 429, message });
+    expect(await synthesizeGeminiSpeech(line('შენახული'))).toMatchObject({ cached: true, model: FLASH });
+    expect(g.models()).toEqual([PRO, FLASH]);
+  });
+
+  it('when Pro has quota but fails on the text and Flash is used up, it is a 503 with both reasons, not "quota used up"', async () => {
+    const real = global.setTimeout;
+    jest.spyOn(global, 'setTimeout').mockImplementation(((fn: () => void, ms?: number) => (ms && RETRY_WAITS_MS.includes(ms) ? (fn(), 0) : real(fn, ms))) as never);
+    jest.spyOn(global, 'fetch').mockImplementation((async (url: string) => {
+      if (!isModelCall(url)) return miss();
+      return String(url).includes(PRO) ? { ok: false, status: 500, json: async () => ({ error: { message: 'Internal error encountered.' } }) } : refused;
+    }) as never);
+    const both = expect.stringMatching(/HTTP 500: Internal error encountered.; Gemini TTS daily quota is used up/);
+    // Flash is refused in the first call and only remembered in the second: the answer must be the same.
+    await expect(synthesizeGeminiSpeech(line('გრძელი'))).rejects.toMatchObject({ status: 503, message: both });
+    await expect(synthesizeGeminiSpeech(line('კიდევ ერთი'))).rejects.toMatchObject({ status: 503, message: both });
+  });
+
+  it('a per-minute 429 is not remembered as a used-up day', async () => {
+    const answers = [{ ok: false, status: 429, json: async () => ({ error: { details: [{ violations: [{ quotaId: 'GenerateRequestsPerMinutePerProjectPerModel' }] }] } }) }, geminiOk(), geminiOk()];
+    const real = global.setTimeout;
+    jest.spyOn(global, 'setTimeout').mockImplementation(((fn: () => void, ms?: number) => (ms && RETRY_WAITS_MS.includes(ms) ? (fn(), 0) : real(fn, ms))) as never);
+    jest.spyOn(global, 'fetch').mockImplementation((async (url: string) => (isModelCall(url) ? answers.shift() : miss())) as never);
+    expect((await synthesizeGeminiSpeech(line('წუთი'))).model).toBe(PRO);
+    expect((await synthesizeGeminiSpeech(line('შემდეგი'))).model).toBe(PRO);
+  });
+
+  it('reads the fallback list from the setting: in order, allowlisted, never the main model; a Flash main model falls back to Pro', () => {
+    expect(resolveGeminiTtsFallbacks(undefined, PRO)).toEqual([FLASH]);
+    expect(resolveGeminiTtsFallbacks('', FLASH)).toEqual([PRO]);
+    expect(resolveGeminiTtsFallbacks(` ${FLASH}, gemini-3.1-flash-tts-preview,${FLASH} `, PRO)).toEqual([FLASH, 'gemini-3.1-flash-tts-preview']);
+    expect(resolveGeminiTtsFallbacks(`${PRO},../../v1/files?x=`, PRO)).toEqual([FLASH]);
+  });
+
+  it('goes through a configured list of several fallback models until one speaks', async () => {
+    process.env.GEMINI_TTS_FALLBACK_MODEL = `${FLASH},gemini-3.1-flash-tts-preview`;
+    try {
+      // The list is read when the module loads: a second copy of the service gets the setting above.
+      let service!: { synthesizeGeminiSpeech: typeof synthesizeGeminiSpeech };
+      jest.isolateModules(() => { service = jest.requireActual('../geminiTtsService'); });
+      const g = google([PRO, FLASH]);
+      expect((await service.synthesizeGeminiSpeech(line('მესამე'))).model).toBe('gemini-3.1-flash-tts-preview');
+      expect(g.models()).toEqual([PRO, FLASH, 'gemini-3.1-flash-tts-preview']);
+    } finally {
+      delete process.env.GEMINI_TTS_FALLBACK_MODEL;
+    }
   });
 });
