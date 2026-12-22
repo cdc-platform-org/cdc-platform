@@ -72,6 +72,9 @@ jobs:
       - script: npx tsc --noEmit -p tsconfig.json
         displayName: Typecheck
         workingDirectory: Backend
+        env:
+          # tsc needs ~2.2 GB here and overflows the default ~2 GB heap (exit 134, run 20261221.9).
+          NODE_OPTIONS: --max-old-space-size=4096
       - script: pnpm run lint
         displayName: Lint
         workingDirectory: Backend
