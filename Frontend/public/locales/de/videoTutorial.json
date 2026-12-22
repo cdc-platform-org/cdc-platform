@@ -36,5 +36,13 @@
   "voiceAoede": "Aoede — warmer Mentor",
   "voiceKore": "Kore — energisch",
   "voiceSulafat": "Sulafat — sanft",
-  "voiceCharon": "Charon — ruhig, männlich"
+  "voiceCharon": "Charon — ruhig, männlich",
+  "captions": "Untertitel",
+  "captionsShow": "Untertitel einblenden",
+  "captionsHide": "Untertitel ausblenden",
+  "calloutTerm": "Schlüsselbegriff",
+  "calloutTakeaway": "Das Wichtigste",
+  "calloutSource": "Quelle",
+  "calloutClose": "Karte schließen",
+  "calloutFrom": "Quelle: {{title}}"
 }

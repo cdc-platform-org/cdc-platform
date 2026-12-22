@@ -44,7 +44,7 @@ const storedDraft = z.object({
   objectives: z.array(z.string()).catch([]),
   keyTerms: z.array(z.object({ term: z.string(), definition: z.string(), sources: z.array(z.string()).catch([]) })).catch([]),
   sources: z
-    .array(z.object({ id: z.string().catch(''), sourceKey: z.string(), documentId: z.string().nullable().catch(null), chunkId: z.string().nullable().catch(null), anchor: z.string().catch('') }))
+    .array(z.object({ id: z.string().catch(''), sourceKey: z.string(), title: z.string().catch(''), documentId: z.string().nullable().catch(null), chunkId: z.string().nullable().catch(null), anchor: z.string().catch('') }))
     .catch([]),
 });
 
@@ -52,6 +52,7 @@ export interface GroundingPassage {
   /** "S1".."Sn" of THIS generation (not the ids of the syllabus preview). */
   id: string;
   sourceKey: string;
+  documentId: string;
   title: string;
   kind: 'document' | 'glossary';
   content: string;
@@ -62,7 +63,8 @@ export interface GroundingPassage {
 export interface LessonGrounding {
   outline: string[];
   objectives: string[];
-  keyTerms: { term: string; definition: string }[];
+  /** `documents`: where the definition comes from (for the player's cards, videoTutorials/lessonCallouts.ts; not part of prompts). */
+  keyTerms: { term: string; definition: string; documents?: (CitedDocument & { title: string })[] }[];
   /** Cited passages first, each group in reading order. */
   passages: GroundingPassage[];
   /** Beginnings of the same documents, not among the passages: only fills leftover room in the video notes. */
@@ -124,10 +126,15 @@ export async function groundLesson(lesson: { title: string; generatedContent?: u
   return {
     outline,
     objectives,
-    keyTerms: keyTerms.map(({ term, definition }) => ({ term, definition })),
+    keyTerms: keyTerms.map(({ term, definition, sources }) => ({
+      term,
+      definition,
+      documents: draft.sources.filter((s) => sources.includes(s.id)).map((s) => ({ sourceKey: s.sourceKey, documentId: s.documentId, title: s.title || s.sourceKey })),
+    })),
     passages: passages.map(({ entry, content, cited }, i) => ({
       id: `S${i + 1}`,
       sourceKey: entry.sourceFilename,
+      documentId: entry.documentId,
       title: entry.title,
       kind: isGlossaryDocument(entry) ? 'glossary' : 'document',
       content,

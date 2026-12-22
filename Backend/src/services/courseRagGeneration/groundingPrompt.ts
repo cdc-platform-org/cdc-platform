@@ -47,7 +47,7 @@ export function groundingNotes(grounding: LessonGrounding, maxChars = NOTES_MAX_
 
 /** The rules and the fenced sources a text-material prompt adds for a grounded lesson. */
 export function groundingPromptBlock(grounding: LessonGrounding): string {
-  const plan = defangMarkup(JSON.stringify({ outline: grounding.outline, objectives: grounding.objectives, keyTerms: grounding.keyTerms }));
+  const plan = defangMarkup(JSON.stringify({ outline: grounding.outline, objectives: grounding.objectives, keyTerms: grounding.keyTerms.map(({ term, definition }) => ({ term, definition })) }));
   const sources = grounding.passages
     .map((p) => `<source id="${p.id}" kind="${p.kind}" title="${defangMarkup(p.title).replace(/"/g, "'")}">\n${defangMarkup(p.content)}\n</source>`)
     .join('\n');

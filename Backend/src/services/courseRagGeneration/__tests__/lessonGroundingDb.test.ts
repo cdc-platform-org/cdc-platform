@@ -8,7 +8,7 @@ const mockRender = jest.fn();
 jest.mock('../../learning/lessonStoryboard', () => ({ planStoryboard: (...a: unknown[]) => mockStoryboard(...a) }));
 jest.mock('../../learning/lessonVideoRender', () => ({ renderSlidesToMp4: async () => { throw new Error('stop before the render'); } }));
 jest.mock('../../integrations/bunnyStreamService', () => ({ ...jest.requireActual('../../integrations/bunnyStreamService'), isBunnyConfigured: () => true }));
-jest.mock('../../integrations/imageStorage', () => ({ ...jest.requireActual('../../integrations/imageStorage'), uploadImage: async () => 'https://files.test/x' }));
+jest.mock('../../integrations/imageStorage', () => ({ ...jest.requireActual('../../integrations/imageStorage'), uploadImage: async ({ filename }: { filename: string }) => `https://files.test/${filename}` }));
 jest.mock('../../videoTutorials/lessonDraft', () => ({ DEFAULT_PRACTICE_MINUTES: 12, draftFullLessonPlan: (...a: unknown[]) => mockDraftPlan(...a) }));
 jest.mock('../../videoTutorials/render', () => ({ MAX_LESSON_CAPTIONS: 320, renderTutorialVideo: (...a: unknown[]) => mockRender(...a) }));
 jest.mock('../../courseMentorAgent/embeddings', () => ({ isEmbeddingConfigured: () => false, embedTexts: jest.fn() }));
@@ -20,7 +20,8 @@ import { clearKnowledgeIndex, getKnowledgeIndex, rebuildChunks, writeVersionedDo
 import { purgeDocument, trashDocument } from '../../knowledgeBase/lifecycle';
 import { updateDocument } from '../../knowledgeBase/documents';
 import { generateAndUploadSingleLessonVideo } from '../../learning/courseVideoGeneratorService';
-import { getLessonVideoJob, getLessonVoiceJob, lessonInteractiveVideos, lessonVoiceVideo, startLessonVideoLesson, startLessonVoice } from '../../videoTutorials/lessonInteractive';
+import { getLessonVideoJob, getLessonVoiceJob, lessonInteractiveVideos, lessonVoiceVideo, startLessonVideoLesson, startLessonVoice, storedVideos } from '../../videoTutorials/lessonInteractive';
+import { lessonVideoOverlays } from '../../videoTutorials/lessonOverlays';
 import { PLAN_SOURCES_GONE_MESSAGE, SOURCES_GONE_MESSAGE, groundLesson } from '../lessonGrounding';
 import { lessonSourceStatus } from '../sourceStatus';
 
@@ -38,7 +39,7 @@ beforeEach(async () => {
   mockRender.mockImplementation(async ({ outMp4, outCover }: { outMp4: string; outCover: string }) => {
     fs.writeFileSync(outMp4, 'mp4');
     fs.writeFileSync(outCover, 'png');
-    return { seconds: 600, timings: [] };
+    return { seconds: 600, timings: [], cues: [] };
   });
 });
 afterAll(async () => {
@@ -156,6 +157,40 @@ test('a removed document stops the video before any planning, and its stored pla
   expect(mockStoryboard).not.toHaveBeenCalled();
   expect(mockDraftPlan).not.toHaveBeenCalled();
   expect(mockRender).not.toHaveBeenCalled();
+});
+
+test('captions and cards are stored per voice; a withdrawn document takes its cards back from learners, the captions stay', async () => {
+  await write(A, text('Alpha', 3));
+  const lesson = await lessonOf([await citing(A, 1, 'S1')], [{ term: 'Lorem', definition: 'A filler word.', sources: ['S1'] }]);
+  const slides = [{ kind: 'bullets', title: 'One', bullets: [], narration: 'We begin here. Then comes lorem.' }];
+  mockDraftPlan.mockResolvedValue({ slides, checkpoints: [] });
+  const render = (cues: { start: number; end: number; text: string }[]) => mockRender.mockImplementationOnce(async ({ outMp4, outCover }: { outMp4: string; outCover: string }) => {
+    fs.writeFileSync(outMp4, 'mp4');
+    fs.writeFileSync(outCover, 'png');
+    return { seconds: 9, timings: [{ start: 0, end: 9 }], cues };
+  });
+  const read = async () => (await prisma.lesson.findUniqueOrThrow({ where: { id: lesson.id } }));
+  const main = async () => (storedVideos(await read()).en!);
+
+  render([{ start: 0, end: 2.00049, text: 'We begin here.' }, { start: 2.4, end: 5, text: 'Then comes lorem.' }]);
+  startLessonVideoLesson(lesson.id, 'en');
+  expect(await finished(() => getLessonVideoJob(lesson.id))).toMatchObject({ status: 'done' });
+  expect(mockRender.mock.calls[0][0].burnCaptions).toBe(false);
+  expect((await main()).captions![0]).toEqual({ start: 0, end: 2, text: 'We begin here.' });
+  expect((await main()).callouts).toMatchObject([{ kind: 'term', title: 'Lorem', start: 2.4 }]);
+
+  const other = (await main()).voice === 'Kore' ? 'Charon' : 'Kore';
+  render([{ start: 0, end: 3, text: 'We begin here.' }, { start: 3.3, end: 7, text: 'Then comes lorem.' }]);
+  startLessonVoice(lesson.id, 'en', other);
+  expect(await finished(() => getLessonVoiceJob(lesson.id, 'en', other))).toMatchObject({ status: 'done' });
+  expect((await main()).voices![other]!.callouts).toMatchObject([{ title: 'Lorem', start: 3.3 }]);
+  expect(lessonVoiceVideo(await read(), 'en', other)).toMatchObject({ hasCaptions: true });
+
+  const shown = async () => (await lessonVideoOverlays(await read()))[(await main()).mp4Url];
+  expect((await shown()).callouts).toEqual([{ start: 2.4, end: 10.4, kind: 'term', title: 'Lorem', text: 'A filler word.', source: A }]);
+  await trashDocument(A, 'test');
+  expect((await shown()).callouts).toEqual([]);
+  expect((await shown()).captions).toHaveLength(2);
 });
 
 test('a lesson without knowledge sources still narrates its own notes', async () => {

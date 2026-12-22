@@ -167,10 +167,12 @@ export interface InteractiveLessonVideo {
   coverUrl?: string;
   seconds: number;
   checkpoints: InteractiveCheckpoint[];
+  /** Captions and callout cards can be loaded (components/videoTutorials/useVideoOverlays.ts); absent: captions are part of the picture. */
+  hasCaptions?: boolean;
   /** Gemini TTS voice id of this video (absent: an older video in the Azure voice). */
   voice?: string;
   /** The same lesson in other voices, each with its own timing (and so its own checkpoint times). */
-  voices?: Partial<Record<string, { mp4Url: string; coverUrl?: string; seconds: number; checkpoints: InteractiveCheckpoint[] }>>;
+  voices?: Partial<Record<string, { mp4Url: string; coverUrl?: string; seconds: number; checkpoints: InteractiveCheckpoint[]; hasCaptions?: boolean }>>;
   /** True when another voice can be made for this video. */
   canRevoice?: boolean;
 }

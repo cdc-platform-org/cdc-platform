@@ -1,7 +1,7 @@
 /**
  * Renders ONE tutorial video (one language) from its plan: 1920x1080 slides (slideSvg.ts), a picture per spoken caption line, the voice-over (lessonNarration.ts: Georgian always
  * Gemini TTS; other languages Azure Speech, Edge voice as fallback), an .srt with the exact caption timing.
- * Captions are burned in by drawing them into the slide picture (sharp/SVG, same Georgian-capable font as lesson videos), so the
+ * Captions are burned in (unless `burnCaptions` is false: lesson videos, whose player draws them) by drawing them into the slide picture (sharp/SVG, same Georgian-capable font as lesson videos), so the
  * ffmpeg build needs no subtitle filter. captionSpeech.ts speaks the lines (Gemini: several per request) and says when each one starts.
  * Orchestration, queue and storage: jobs.ts.
  */
@@ -26,7 +26,7 @@ export const MAX_CAPTIONS = 60;
 export const MAX_LESSON_CAPTIONS = 320;
 
 export interface MusicInput { file: string; volume: number }
-export interface RenderResult { seconds: number; srt: string; timings: SlideTiming[]; voice?: VoiceReport }
+export interface RenderResult { seconds: number; srt: string; /** Every caption line in order, with its measured time. */ cues: { start: number; end: number; text: string }[]; timings: SlideTiming[]; voice?: VoiceReport }
 export type Progress = (done: number, total: number) => void;
 
 /**
@@ -64,6 +64,8 @@ export async function renderTutorialVideo(params: {
   voice?: NarrationVoiceId;
   /** Caption-line limit; tool walkthroughs keep MAX_CAPTIONS, lesson videos pass MAX_LESSON_CAPTIONS. */
   maxCaptions?: number;
+  /** False: the picture has no captions, the caller stores `cues` for the player instead. */
+  burnCaptions?: boolean;
 }): Promise<RenderResult> {
   const perSlide = slideCaptions(params.plan);
   const count = perSlide.reduce((n, c) => n + c.length, 0);
@@ -100,7 +102,7 @@ export async function renderTutorialVideo(params: {
         const starts = block.starts.map((start) => Math.round(start * FPS) / FPS);
         for (const [i, caption] of block.captions.entries()) {
           params.onProgress?.(n, count);
-          const svg = frameSvg({ slide: params.plan.slides[s], caption, captionIndex: c, captionCount: perSlide[s].length, slideIndex: s, slideCount: perSlide.length, language: params.language });
+          const svg = frameSvg({ slide: params.plan.slides[s], caption, captionIndex: c, captionCount: perSlide[s].length, slideIndex: s, slideCount: perSlide.length, language: params.language, burnCaption: params.burnCaptions ?? true });
           await sharp(Buffer.from(svg)).png().toFile(at(`s${n}.png`));
           cues.push({ start: cursor + starts[i], end: cursor + (starts[i + 1] ?? block.seconds), text: caption });
           durations.push((starts[i + 1] ?? seconds) - starts[i]);
@@ -139,7 +141,7 @@ export async function renderTutorialVideo(params: {
     );
     if (params.outCover) await fs.promises.copyFile(images[0], params.outCover);
     params.onProgress?.(count, count);
-    return { seconds: Math.round(total), srt: formatSrt(cues), timings, voice: voiceReport.current };
+    return { seconds: Math.round(total), srt: formatSrt(cues), cues, timings, voice: voiceReport.current };
   } finally {
     await fs.promises.rm(dir, { recursive: true, force: true });
   }

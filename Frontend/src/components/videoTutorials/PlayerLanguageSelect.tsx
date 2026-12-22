@@ -1,6 +1,6 @@
 // The language switcher in the top right corner of InteractiveVideoPlayer.tsx: a small "globe KA" pill that opens the list of languages the
 // video exists in. The pill only draws the short code; the real control is a native <select> stretched over it, so the list never covers the
-// video or its burned-in captions, works in fullscreen and with the keyboard, and is the system picker on phones. Hidden for one language.
+// video or its captions, works in fullscreen and with the keyboard, and is the system picker on phones. Hidden for one language.
 import { useTranslation } from 'next-i18next';
 import { ChevronDown, Globe } from 'lucide-react';
 import { LANGUAGE_NATIVE_NAMES } from '../../services/tutorialVideoService';

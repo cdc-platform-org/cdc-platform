@@ -36,5 +36,13 @@
   "voiceAoede": "Aoede — isti mentor",
   "voiceKore": "Kore — enerjili",
   "voiceSulafat": "Sulafat — yumşaq",
-  "voiceCharon": "Charon — sakit, kişi"
+  "voiceCharon": "Charon — sakit, kişi",
+  "captions": "Altyazılar",
+  "captionsShow": "Altyazıları göstər",
+  "captionsHide": "Altyazıları gizlət",
+  "calloutTerm": "Açar termin",
+  "calloutTakeaway": "Əsas fikir",
+  "calloutSource": "Mənbə",
+  "calloutClose": "Kartı bağla",
+  "calloutFrom": "Mənbə: {{title}}"
 }

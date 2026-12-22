@@ -339,7 +339,7 @@ test('keepCited: items without a supplied source id are removed', () => {
 });
 
 test('withGroundedFormats: assignments kept from an earlier run keep their documents listed', () => {
-  const passage = { id: 'S1', sourceKey: 'b.md', title: 'B', kind: 'document' as const, content: '', cited: true };
+  const passage = { id: 'S1', sourceKey: 'b.md', documentId: 'b', title: 'B', kind: 'document' as const, content: '', cited: true };
   const before = { grounded: { en: { practice: [{ sourceKey: 'a.md', title: 'A' }], quiz: [{ sourceKey: 'a.md', title: 'A' }] } } };
   expect(withGroundedFormats(before, 'en', { practice: ['S1'], quiz: ['S1'] }, [passage], ['practice'])).toEqual({
     grounded: { en: { practice: [{ sourceKey: 'a.md', title: 'A' }, { sourceKey: 'b.md', title: 'B' }], quiz: [{ sourceKey: 'b.md', title: 'B' }] } },

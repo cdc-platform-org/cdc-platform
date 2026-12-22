@@ -21,12 +21,19 @@ import { DEFAULT_PRACTICE_MINUTES, LessonFacts, draftFullLessonPlan } from './le
 import { draftSourceHash, reusableDraft, withDraft, withoutDraft } from './lessonDraftStore';
 import { MAX_LESSON_CAPTIONS, renderTutorialVideo } from './render';
 import { videoDurationPatch } from '../learning/lessonDuration';
+import { CaptionCue, TimedCallout, planCallouts, timeCallouts } from './lessonCallouts';
 import { assertPlanSourcesLive, groundLesson } from '../courseRagGeneration/lessonGrounding';
 import { groundingNotes } from '../courseRagGeneration/groundingPrompt';
 import type { CitedDocument } from '../courseRagGeneration/sourceStatus';
 
-/** The same lesson re-voiced: every voice has its own timing, so its own checkpoints. */
-export interface VoiceVideo { mp4Url: string; coverUrl?: string; seconds: number; checkpoints: TutorialCheckpoint[]; renderedAt: string }
+/**
+ * The same lesson re-voiced: every voice has its own timing, so its own checkpoints, captions and callout cards.
+ * `captions` absent = an older video with the captions burned into its picture. Learners get both from lessonOverlays.ts only.
+ */
+export interface VoiceVideo { mp4Url: string; coverUrl?: string; seconds: number; checkpoints: TutorialCheckpoint[]; renderedAt: string; captions?: CaptionCue[]; callouts?: TimedCallout[] }
+/** A video as the learner page gets it: `hasCaptions` tells the player to load its captions and cards. */
+export type PublicVoiceVideo = Omit<VoiceVideo, 'captions' | 'callouts'> & { hasCaptions?: boolean };
+type PublicVideo = PublicVoiceVideo & { voice?: NarrationVoiceId; voices?: Partial<Record<NarrationVoiceId, PublicVoiceVideo>>; canRevoice?: boolean };
 /**
  * `voice` = the Gemini TTS voice of the main video (absent: an older video spoken by the Azure Neural voice). `plan` is kept so another voice
  * can be rendered later without drafting a new lesson (never sent to learners); `voices` = the other voices rendered so far.
@@ -41,7 +48,7 @@ let queue: Promise<void> = Promise.resolve();
 
 export const getLessonVideoJob = (lessonId: string) => jobs.get(lessonId) ?? null;
 
-function storedVideos(lesson: { generatedContent?: unknown }): Partial<Record<TutorialLanguage, InteractiveVideo>> {
+export function storedVideos(lesson: { generatedContent?: unknown }): Partial<Record<TutorialLanguage, InteractiveVideo>> {
   const content = lesson.generatedContent;
   const map = content && typeof content === 'object' && !Array.isArray(content) ? (content as { interactive?: unknown }).interactive : null;
   return map && typeof map === 'object' ? (map as Partial<Record<TutorialLanguage, InteractiveVideo>>) : {};
@@ -53,13 +60,21 @@ export function interactiveVideoSeconds(lesson: { generatedContent?: unknown }, 
   return typeof seconds === 'number' && seconds > 0 ? seconds : null;
 }
 
+function withoutOverlays<T extends VoiceVideo>({ captions, callouts: _callouts, ...video }: T): Omit<T, 'captions' | 'callouts'> & { hasCaptions?: boolean } {
+  return { ...video, ...(captions?.length ? { hasCaptions: true } : {}) };
+}
+
 /** What the learner page needs per language: the video and its (timed) checkpoints, without the stored lesson plan. */
-export function lessonInteractiveVideos(lesson: { generatedContent?: unknown }): Partial<Record<TutorialLanguage, Omit<InteractiveVideo, 'plan' | 'planSources'> & { canRevoice?: boolean }>> {
-  const out: Partial<Record<TutorialLanguage, Omit<InteractiveVideo, 'plan' | 'planSources'> & { canRevoice?: boolean }>> = {};
+export function lessonInteractiveVideos(lesson: { generatedContent?: unknown }): Partial<Record<TutorialLanguage, PublicVideo>> {
+  const out: Partial<Record<TutorialLanguage, PublicVideo>> = {};
   for (const [language, video] of Object.entries(storedVideos(lesson))) {
-    const { plan, planSources: _planSources, ...publicVideo } = video as InteractiveVideo;
+    const { plan, planSources: _planSources, voices, ...own } = video as InteractiveVideo;
     // `canRevoice`: the stored plan lets a learner pick another voice (older videos have none).
-    out[language as TutorialLanguage] = { ...publicVideo, ...(plan ? { canRevoice: true } : {}) };
+    out[language as TutorialLanguage] = {
+      ...withoutOverlays(own),
+      ...(voices ? { voices: Object.fromEntries(Object.entries(voices).map(([id, v]) => [id, withoutOverlays(v)])) } : {}),
+      ...(plan ? { canRevoice: true } : {}),
+    };
   }
   return out;
 }
@@ -80,17 +95,19 @@ export const listLessonVideoJobs = (lessonIds?: Set<string>): LessonVideoJob[] =
 const voiceJobKey = (lessonId: string, language: TutorialLanguage, voice: NarrationVoiceId) => `${lessonId}:${language}:${voice}`;
 export const getLessonVoiceJob = (lessonId: string, language: TutorialLanguage, voice: NarrationVoiceId) => jobs.get(voiceJobKey(lessonId, language, voice)) ?? null;
 /** The voice's own video (the main one when it was rendered in that voice), or null while it still has to be made. */
-export function lessonVoiceVideo(lesson: { generatedContent?: unknown }, language: TutorialLanguage, voice: NarrationVoiceId): VoiceVideo | null {
+export function lessonVoiceVideo(lesson: { generatedContent?: unknown }, language: TutorialLanguage, voice: NarrationVoiceId): PublicVoiceVideo | null {
   const base = storedVideos(lesson)[language];
   if (!base) return null;
   if (base.voice === voice) {
     // Goes to learners: only the video itself, never the stored lesson plan or its sources.
-    const { mp4Url, coverUrl, seconds, checkpoints, renderedAt } = base;
-    return { mp4Url, ...(coverUrl ? { coverUrl } : {}), seconds, checkpoints, renderedAt };
+    const { mp4Url, coverUrl, seconds, checkpoints, renderedAt, captions } = base;
+    return withoutOverlays({ mp4Url, ...(coverUrl ? { coverUrl } : {}), seconds, checkpoints, renderedAt, captions });
   }
-  return base.voices?.[voice] ?? null;
+  const other = base.voices?.[voice];
+  return other ? withoutOverlays(other) : null;
 }
 
+const round = (seconds: number) => Math.round(seconds * 100) / 100;
 const clip = (s: string | null | undefined, max: number) => (s ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 
 /**
@@ -137,17 +154,22 @@ async function run(job: LessonVideoJob): Promise<void> {
     let plan: TutorialPlan;
     if (job.addVoice && stored?.plan) plan = stored.plan;
     else plan = await draftOrReuse(job, facts, practiceMinutes);
-    const { seconds, timings } = await renderTutorialVideo({
+    // Another voice says the same lines, so it keeps the cards of the main video (a video older than the cards gets its takeaways).
+    const cards = (job.addVoice && stored?.callouts) || planCallouts(plan, grounding);
+    const { seconds, timings, cues } = await renderTutorialVideo({
       plan, language: job.language, music: null, outMp4: out, outCover: cover,
       // Gemini TTS is the lesson narrator. Without its key, other languages keep their Azure voice, while Georgian fails (it is never voiced by Azure).
       voice: isGeminiTtsConfigured() ? job.voice : undefined,
       maxCaptions: MAX_LESSON_CAPTIONS,
+      // The player draws them, so a learner can turn them off.
+      burnCaptions: false,
       onProgress: (done, total) => { job.done = done; job.total = total; },
     });
+    const captions: CaptionCue[] = cues.map((c) => ({ start: round(c.start), end: round(c.end), text: c.text }));
     const stamp = `${job.voice}-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
     const mp4Url = await uploadImage({ buffer: await fs.promises.readFile(out), mimetype: 'video/mp4', folderName: 'lesson-videos', filename: `lesson-${job.language}-${stamp}.mp4` });
     const coverUrl = await uploadImage({ buffer: await fs.promises.readFile(cover), mimetype: 'image/png', folderName: 'lesson-videos', filename: `cover-${job.language}-${stamp}.png` });
-    const video: VoiceVideo = { mp4Url, coverUrl, seconds, checkpoints: withTimestamps(plan.checkpoints, timings), renderedAt: new Date().toISOString() };
+    const video: VoiceVideo = { mp4Url, coverUrl, seconds, checkpoints: withTimestamps(plan.checkpoints, timings), captions, callouts: timeCallouts(cards, plan, captions), renderedAt: new Date().toISOString() };
     // Read again: the render took minutes and other generation may have saved to generatedContent meanwhile.
     const fresh = await prisma.lesson.findUniqueOrThrow({ where: { id: job.lessonId }, select: { generatedContent: true } });
     const content = fresh.generatedContent && typeof fresh.generatedContent === 'object' && !Array.isArray(fresh.generatedContent) ? (fresh.generatedContent as Record<string, unknown>) : {};
